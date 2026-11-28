@@ -235,7 +235,7 @@ class TestRendering:
         caption = core.captions[0]
         markup = render(core, live_text=True)
         starts = [
-            float(line.split('x="')[1].split('"')[0])
+            float(line.split('x="')[1].split('"')[0].split()[0])
             for line in markup.splitlines()
             if "<text" in line
         ]

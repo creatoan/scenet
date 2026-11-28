@@ -809,9 +809,9 @@ def _live_text(
         for run in runs
     )
     x, baseline = line.origin
-    every = " ".join(fmt(x + offset) for offsets in line.offsets for offset in offsets)
+    xs = " ".join(fmt(x + offset) for offsets in line.offsets for offset in offsets)
     return (
-        f'      <text x="{every}" y="{fmt(baseline)}" font-size="{fmt(font_size)}" '
+        f'      <text x="{xs}" y="{fmt(baseline)}" font-size="{fmt(font_size)}" '
         f"font-family={attr(named + ', sans-serif')}{style} fill={attr(ink)} "
         f'stroke="none">{content}</text>'
     )

@@ -256,6 +256,8 @@ ALLOWED: dict[str, tuple[str, ...]] = {
         "veil.seed",
         "image.preserve_aspect_ratio",
         "XLINK",
+        # Every character's x in a live line, each number written by `fmt`.
+        "xs",
     ),
     "debug_svg.py": ("corners", "route", "points"),
     "conditioning.py": ("fill", "width", "height", "ramp_id", "ramp.start", "ramp.end"),
