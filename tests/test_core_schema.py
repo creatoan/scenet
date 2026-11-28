@@ -7,6 +7,7 @@ disagree, and checked here against every Core the gallery compiles to.
 
 import copy
 import json
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +15,8 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from scenet.cli import main
+from scenet.core import PageCore, PanelCore
+from scenet.errors import CoreSyntaxError
 from scenet.schema import core_schema, page_core_schema
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -117,3 +120,118 @@ def test_the_shipped_schema_is_up_to_date(kind: str):
     assert path.read_text(encoding="utf-8") == _written(make()), (
         f"{path} is stale; run `npm run schemas` in editor/"
     )
+
+
+def _strings_without_a_rule(node: object, path: str = "") -> list[str]:
+    """Every place a schema takes a string and says nothing of which strings."""
+    found: list[str] = []
+    if isinstance(node, dict):
+        kinds = node.get("type")
+        takes_text = kinds == "string" or (isinstance(kinds, list) and "string" in kinds)
+        if takes_text and not {"pattern", "enum", "const"} & set(node):
+            found.append(path)
+        for key, value in node.items():
+            found += _strings_without_a_rule(value, f"{path}/{key}")
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            found += _strings_without_a_rule(value, f"{path}/{index}")
+    return found
+
+
+@pytest.mark.parametrize("make", [core_schema, page_core_schema])
+def test_every_string_an_output_is_drawn_from_says_what_it_may_hold(make: Any):
+    """Text a Core holds reaches an SVG, a PDF and an export; what none can hold is refused.
+
+    `extras` and `extensions` are the exception: never interpreted, and never drawn.
+    """
+    schema = make()
+    unruled = [
+        path
+        for path in _strings_without_a_rule(schema)
+        if not path.startswith("/$defs/JsonValue")
+    ]
+    assert unruled == []
+
+
+def _edit(document: dict[str, Any], path: tuple[str | int, ...], value: object) -> dict[str, Any]:
+    document = copy.deepcopy(document)
+    node: Any = document
+    for part in path[:-1]:
+        node = node[part]
+    if value is DELETE:
+        del node[path[-1]]
+    else:
+        node[path[-1]] = value
+    return document
+
+
+DELETE = object()
+SITE = "https://creatoan.github.io/scenet/schemas/core"
+
+#: Edits of a format-2 panel, hostile and not. Each is refused by both or accepted by both.
+#: What a schema cannot say is not here: a balloon's runs spelling its lines, and whether this
+#: reader implements an extension a document requires.
+EDITS: list[tuple[tuple[str | int, ...], object]] = [
+    (("extensions",), {"BAD": 1}),
+    (("extensions",), {"com.example.x": 1}),
+    (("extensions",), {"com.example": {"BAD": 1}}),
+    (("actors", 0, "extensions"), {"x": 1}),
+    (("format_version",), "banana"),
+    (("format_version",), "3.0"),
+    (("format_version",), "1.0"),
+    (("format_version",), "2.3"),
+    (("format_version",), "02.0"),
+    (("format_version",), "٢.٠"),
+    (("format_version",), "2." + "9" * 12),
+    (("format_version",), DELETE),
+    (("format",), DELETE),
+    (("format",), "scenet.page"),
+    (("$schema",), "javascript:alert(1)"),
+    (("$schema",), f"{SITE}/2.0/page.schema.json"),
+    (("$schema",), f"{SITE}/2.4/panel.schema.json"),
+    (("$schema",), DELETE),
+    (("units",), "1mm"),
+    (("units",), DELETE),
+    (("extensions_required",), ["Not A Name"]),
+    (("actors", 0, "drawing", "kind"), "mannequinn"),
+    (("actors", 0, "drawing", "kind"), DELETE),
+    (("actors", 0, "drawing"), DELETE),
+    (("actors", 0, "pose"), "a\x01b"),
+    (("actors", 0, "pose"), "</text><script>"),
+    (("balloons", 0, "lines", 0), "a\x1bb"),
+    (("sfx", 0, "glyphs", 0, "char"), ""),
+    (("sfx", 0, "glyphs", 0, "char"), "AB"),
+    (("sfx", 0, "text"), "￾"),
+    (("backdrop", "masses", 0, "kind"), "</text><script>alert(1)</script>"),
+    (("fonts",), {"regular": {"family": "F", "style": "R", "sha256": "a(HI)Tj/Imb>>/X"}}),
+    (("fonts",), {"regular": {"family": "F", "style": "R", "sha256": "0" * 64}}),
+    (("fonts",), {"regular": {"family": "F\x01", "style": "R", "sha256": "0" * 64}}),
+]
+
+
+def _reads(document: dict[str, Any]) -> bool:
+    try:
+        PanelCore.from_json(json.dumps(document))
+    except CoreSyntaxError:
+        return False
+    return True
+
+
+@pytest.mark.parametrize(
+    ("path", "value"), EDITS, ids=lambda part: repr(part)[:24] if part is not DELETE else "del"
+)
+def test_the_schema_and_the_reader_agree(path: tuple[str | int, ...], value: object):
+    document = _edit(_a_panel(), path, value)
+    if path == ("format_version",) and value is DELETE:
+        # Without its version a document reads as format 1, if it is one.
+        document = _edit(document, ("format",), DELETE)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        read = _reads(document)
+    assert Draft202012Validator(core_schema()).is_valid(document) == read
+
+
+@pytest.mark.parametrize("path", GOLDEN, ids=lambda path: path.name)
+def test_every_golden_core_is_read_as_its_schema_says(path: Path):
+    text = path.read_text(encoding="utf-8")
+    (PageCore if _is_page(path) else PanelCore).from_json(text)

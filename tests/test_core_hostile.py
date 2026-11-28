@@ -16,7 +16,9 @@ from typing import Any
 import pytest
 
 from scenet.core import PanelCore
+from scenet.emit.pdf import render_pdf
 from scenet.errors import CoreSyntaxError
+from scenet.pipeline import compile_book_file
 from tests.under_mutmut import reads_the_source
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -125,6 +127,76 @@ def test_a_face_mark_id_is_checked_as_an_id():
     if not _has(payload, path):
         pytest.skip("this golden draws no face")
     assert "id" in _refused(_set(payload, path, HOSTILE))
+
+
+#: Strings a Core holds that an output writes as text, and a document that has each.
+TEXTS = [
+    (SOUND, "balloons.0.lines.0"),
+    (WARM, "captions.0.lines.0"),
+    (SOUND, "sfx.0.text"),
+    (SOUND, "actors.0.pose"),
+    (SOUND, "actors.0.reference"),
+    (AIR, "backdrop.masses.0.kind"),
+    (AIR, "backdrop.atmosphere.time"),
+    (SOUND, "camera.shot"),
+]
+
+
+@pytest.mark.parametrize("control", ["\x01", "\x1b", "￾"])
+@pytest.mark.parametrize(("payload", "path"), TEXTS)
+def test_a_character_an_svg_cannot_hold_is_refused_where_it_is(
+    payload: dict[str, Any], path: str, control: str
+):
+    assert _has(payload, path), f"the document has no {path}"
+    message = _refused(_set(payload, path, f"a{control}b"))
+    assert f"U+{ord(control):04X}" in message
+    assert path.rsplit(".", maxsplit=1)[-1] in message
+
+
+@pytest.mark.parametrize("char", ["", "AB", "\x01"])
+def test_a_letter_of_a_sound_effect_is_one_character(char: str):
+    message = _refused(_set(SOUND, "sfx.0.glyphs.0.char", char))
+    assert "sfx -> 0 -> glyphs -> 0 -> char" in message
+
+
+IMAGE = _golden("34-supplied-art.arrival")
+FONT = _golden("42-your-own-font.one-file")
+DIGESTS = [(IMAGE, "backdrop.image.sha256"), (FONT, "fonts.regular.sha256")]
+
+
+@pytest.mark.parametrize(
+    "digest",
+    ["a(HI)Tj/Imb>>/X", "a b", "", "0" * 63, "0" * 65, "A" * 64, "g" * 64, "0" * 63 + "\n"],
+    ids=lambda digest: repr(digest)[:12],
+)
+@pytest.mark.parametrize(("payload", "path"), DIGESTS)
+def test_a_digest_is_sixty_four_lowercase_hex_digits(
+    payload: dict[str, Any], path: str, digest: str
+):
+    assert _has(payload, path), f"the document has no {path}"
+    assert "sha256" in _refused(_set(payload, path, digest))
+
+
+@pytest.mark.parametrize(("payload", "path"), DIGESTS)
+def test_the_digest_the_compiler_wrote_is_accepted(payload: dict[str, Any], path: str):
+    PanelCore.from_json(json.dumps(payload))
+
+
+def test_a_picture_is_named_in_a_pdf_only_by_what_a_pdf_name_holds():
+    """Past the reader too: a digest set on a Core in Python is escaped as a PDF name is."""
+    book = compile_book_file(ROOT / "examples" / "gallery" / "34-supplied-art.scene.yaml")
+    core = book.panels["arrival"].core
+    assert core.backdrop is not None
+    assert core.backdrop.image is not None
+    hostile = "a(HI)Tj/Imb>>/X"
+    image = core.backdrop.image.model_copy(update={"sha256": hostile})
+    edited = core.model_copy(
+        update={"backdrop": core.backdrop.model_copy(update={"image": image})}
+    )
+    images = {hostile: book.images[core.backdrop.image.sha256]}
+    pdf = render_pdf((), {"arrival": edited}, fonts=book.fonts, images=images)
+    assert b"(HI)Tj" not in pdf
+    assert b"/Ima#28HI#29Tj#2FImb#3E#3E#2FX " in pdf
 
 
 class TestEveryAttributeIsEscaped:

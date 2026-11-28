@@ -108,6 +108,76 @@ class TestReadingPolicy:
         with pytest.raises(CoreSyntaxError, match="format_version"):
             _read(payload)
 
+    @pytest.mark.parametrize(
+        "version",
+        [
+            "٢.٠",
+            "2.٠",
+            "２.0",
+            "02.0",
+            "2.00",
+            " 2.0",
+            "2.0\n",
+            "+2.0",
+            "2." + "9" * 5000,
+            "9" * 5000 + ".0",
+            "2.1234567890",
+        ],
+        ids=lambda version: repr(version)[:16],
+    )
+    def test_a_version_written_any_other_way_is_refused_where_it_is(self, version: str):
+        """Only ASCII digits, without a leading zero, nine at most: one way to write each version.
+
+        So the same document is the same bytes, and a version no reader could mean is a
+        refusal that names `format_version`, never an error from inside the reader.
+        """
+        payload = _payload()
+        payload["format_version"] = version
+        with pytest.raises(CoreSyntaxError, match="format_version") as caught:
+            _read(payload)
+        assert len(str(caught.value)) < 400
+
+    def test_the_version_is_written_as_this_reader_writes_it(self):
+        payload = _payload()
+        payload["format_version"] = "2.123456789"
+        with pytest.warns(UserWarning, match="newer Scenet"):
+            payload["flair"] = 1
+            assert _read(payload).to_json() == _core().to_json()
+
+    def test_a_version_needs_the_format_it_is_a_version_of(self):
+        payload = _payload()
+        del payload["format"]
+        with pytest.raises(CoreSyntaxError, match='"format"'):
+            _read(payload)
+
+    @pytest.mark.parametrize(
+        "address",
+        [
+            "javascript:alert(1)",
+            "",
+            f"{SITE}/2.0/page.schema.json",
+            f"{SITE}/3.0/panel.schema.json",
+            f"{SITE}/02.0/panel.schema.json",
+            f"{SITE}/2.0/panel.schema.json?x",
+            "./panel.schema.json",
+        ],
+    )
+    def test_a_schema_address_that_is_not_one_of_this_format_is_refused(self, address: str):
+        payload = _payload()
+        payload["$schema"] = address
+        with pytest.raises(CoreSyntaxError, match=r"\$schema"):
+            _read(payload)
+
+    def test_a_schema_address_of_a_newer_minor_is_written_back_as_this_ones(self):
+        payload = _payload()
+        payload["$schema"] = f"{SITE}/2.7/panel.schema.json"
+        assert _read(payload).to_json() == _core().to_json()
+
+    def test_a_document_that_names_no_schema_is_written_with_it(self):
+        payload = _payload()
+        del payload["$schema"]
+        assert _read(payload).to_json() == _core().to_json()
+
     def test_the_same_version_reads(self):
         assert _read(_payload()) == _core()
 
@@ -230,6 +300,16 @@ class TestExtras:
         payload["extras"] = ["not", "an", "object"]
         with pytest.raises(CoreSyntaxError, match="extras"):
             _read(payload)
+
+    def test_what_survives_is_the_values_not_the_spelling(self):
+        """As the reference says: values come back, in the form `to_json` writes every value."""
+        payload = _payload()
+        text = json.dumps(payload)[:-1] + ', "extras": {"b": 1e2, "a": 1.10, "b": 3}}'
+        assert _read(json.loads(text)).extras == {"a": 1.1, "b": 3}
+        written = PanelCore.from_json(text).to_json()
+        assert '"extras": {\n    "a": 1.1,\n    "b": 3\n  }' in written
+        reference = (ROOT / "docs" / "reference" / "panel_core.md").read_text(encoding="utf-8")
+        assert "a duplicated key keeps its last value" in reference
 
     def test_a_misspelt_key_is_still_refused(self):
         payload = _payload()
@@ -381,15 +461,34 @@ class TestTheActor:
         assert drawing.kind == "mannequin"
         assert PanelCore.from_json(core.to_json()) == core
 
-    def test_a_drawing_of_a_kind_nobody_knows_reads_and_draws_nothing(self):
+    @pytest.mark.parametrize("kind", ["mannequinn", "Mannequin", "paper_doll", "", 7, None])
+    def test_a_drawing_of_a_kind_this_version_does_not_have_is_refused_where_it_is(
+        self, kind: object
+    ):
+        """At this version a kind is a value of the format, like a key: a typo is refused."""
         payload = _payload()
+        payload["actors"][0]["drawing"]["kind"] = kind
+        with pytest.raises(CoreSyntaxError) as caught:
+            _read(payload)
+        message = str(caught.value)
+        assert "actors -> 0 -> drawing" in message
+        assert "mannequin" in message
+
+    def test_a_newer_minor_may_draw_a_kind_this_does_not_know_and_says_so(self):
+        """It is left out, as a key a newer minor added is: the contract stays, and is drawn."""
+        payload = _payload()
+        payload["format_version"] = "2.3"
         payload["actors"][0]["drawing"] = {"kind": "paper_doll", "layers": [1, 2], "cutout": "x"}
-        core = _read(payload)
-        assert core.to_json() == _text(payload)
+        with pytest.warns(UserWarning, match="newer Scenet") as caught:
+            core = _read(payload)
+        assert "paper_doll" in str(caught.list[0].message)
+        assert core.actors[0].drawing is None
+        assert core.actors[0].hull == _core().actors[0].hull
         drawn = render(core)
         assert 'id="actor-bob"' in drawn
         assert 'id="actor-alice"' not in drawn
         assert "paper_doll" not in drawn
+        assert PanelCore.from_json(core.to_json()) == core
 
     def test_an_actor_with_no_drawing_is_a_contract(self):
         payload = _payload()
@@ -401,7 +500,7 @@ class TestTheActor:
 
     def test_the_contract_does_not_move_with_the_drawing(self):
         payload = _payload()
-        payload["actors"][0]["drawing"] = {"kind": "paper_doll"}
+        del payload["actors"][0]["drawing"]
         assert _read(payload).actors[0].hull == _core().actors[0].hull
 
 
@@ -443,6 +542,28 @@ class TestDefaultsAreLeftOut:
                 assert PageCore.from_json(text).to_json() == text, path.name
             else:
                 assert PanelCore.from_json(text).to_json() == text, path.name
+
+
+class TestEveryFailureIsLocated:
+    """Whatever the bytes, reading a Core answers with the Core or a `CoreSyntaxError`."""
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            '{"width": 1' + "0" * 5000 + ', "height": 1}',
+            "[" * 100_000,
+            "{" * 100_000,
+            '{"extras": {"a": ' + "[" * 50_000 + "]" * 50_000 + "}}",
+        ],
+        ids=["a 5000-digit number", "deep arrays", "deep objects", "deep extras"],
+    )
+    @pytest.mark.parametrize("model", [PanelCore, PageCore], ids=lambda model: model.__name__)
+    def test_what_json_cannot_hold_here_is_refused(
+        self, text: str, model: type[PanelCore] | type[PageCore]
+    ):
+        with pytest.raises(CoreSyntaxError, match="not JSON") as caught:
+            model.from_json(text)
+        assert len(str(caught.value)) < 400
 
 
 class TestVersionOne:
@@ -516,6 +637,31 @@ class TestVersionOne:
         old["actors"][0]["capsule"] = []
         with pytest.raises(CoreSyntaxError, match="capsule"):
             PanelCore.from_json(json.dumps(old))
+
+    @pytest.mark.parametrize("version", [None, 1])
+    def test_a_format_two_document_without_its_header_is_refused_not_wiped(
+        self, version: int | None
+    ):
+        """Format 1 had no `drawing`, so an actor that has one is format 2 with its header lost.
+
+        Read as format 1, its drawing would be replaced by an empty one, and the figures would
+        vanish with nothing to say so.
+        """
+        payload = _payload()
+        for key in ("$schema", "format", "format_version", "units"):
+            del payload[key]
+        if version is not None:
+            payload["format_version"] = version
+        with pytest.raises(CoreSyntaxError) as caught:
+            _read(payload)
+        message = str(caught.value)
+        assert "actors -> 0 -> drawing" in message
+        assert '"format_version"' in message
+        assert not Draft202012Validator(core_schema()).is_valid(payload)
+
+    def test_the_schema_requires_the_header_the_reader_reads_format_two_by(self):
+        for schema in (core_schema(), page_core_schema()):
+            assert {"format", "format_version"} <= set(schema["required"])
 
     def test_a_document_that_names_format_two_without_a_version_is_refused(self):
         payload = _payload()
