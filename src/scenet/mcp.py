@@ -981,14 +981,14 @@ def _obstacle(output: Path, shown: str, data: bytes) -> str | bool:
             return f"{named} is already in the output folder, and is not a folder"
     else:
         return _file_there(output / shown, shown, data)
-    _writable(place.parent)
+    _writable(place.parent, shown)
     return False
 
 
-def _writable(folder: Path) -> None:
+def _writable(folder: Path, shown: str) -> None:
     """Refuse a folder this process may not add a file to, before anything is written."""
     if not os.access(folder, os.W_OK | os.X_OK):
-        raise PermissionError(errno.EACCES, "Permission denied")
+        raise ToolError(f"{shown} cannot be written: {os.strerror(errno.EACCES)}")
 
 
 def _file_there(path: Path, shown: str, data: bytes) -> str | bool:
@@ -996,7 +996,7 @@ def _file_there(path: Path, shown: str, data: bytes) -> str | bool:
     try:
         found = path.lstat()
     except FileNotFoundError:
-        _writable(path.parent)
+        _writable(path.parent, shown)
         return False
     if stat.S_ISLNK(found.st_mode):
         return f"{shown} is already in the output folder, as a symbolic link"
