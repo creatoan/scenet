@@ -312,18 +312,23 @@ Each entry of `setting` is a line:
 | `origin` | `[x, y]`: the left edge of the line's first character, and its baseline, in panel units. Centring (a balloon's lines) and flush-left setting inside the box's padding (a caption's) are already in `x`; the distance from the top of the box to the first baseline is already in `y`. |
 | `width` | How far the line runs from `origin.x`, to the end of its last character's advance. A line's room inside its box is `origin.x - box.x` on the left and `box.x + box.width - (origin.x + width)` on the right: a check on the margin needs the Core and nothing else. |
 | `offsets` | One list for each run of the line -- one in all, when the line has no `runs` -- holding one number for each character of the run: the distance from `origin.x` along the baseline to that character's own origin. Every character has one, whether or not it has an outline to draw. Kerning is in these numbers. A run starts where the one before it ends, and kerns with nothing across the join. |
-| `glyph_ids` | Left out today. Reserved for shaped text, where what is drawn is not one glyph for each character: a reader that finds it draws these glyph ids of the face, one at each offset, in place of looking the characters up, and it has exactly one id for each offset. |
+| `glyph_ids` | Reserved for shaped text, where what is drawn is not one glyph for each character. Scenet does not shape text yet: it is never written, and a Core that gives it is refused, since no renderer of Scenet's would draw it. |
 
 The origin of a character is `origin.x + offset`, and its glyph is drawn there with its baseline at
 `origin.y`, scaled by `font_size` over the face's units per em and flipped, since fonts are y-up.
 The distance a text renderer steps from one character to the next is the difference of their
 offsets, and from the last character of the line, `width` less its offset.
 
+This holds for text set as text too. With `--live-text` the SVG writes each line as one `<text>`,
+with an `x` for every character of the line, in order, so that a viewer draws each glyph from the
+font it has and moves none of them by that font's advances or kerning. The print PDF sets each run
+in its embedded face, with the steps between characters as the offsets give them.
+
 Every number is rounded to the hundredth, as every coordinate is. A character's position is rounded
 once, as a position, and its offset is that position less the line's `origin.x`: so adding the
 two back gives the same hundredth the solver measured, and the offsets do not drift as a line grows.
 A Core whose `setting` has not one entry for each line, or not one offset for each character of
-each run, is refused.
+each run, is refused, and so is a `font_size` that is not more than zero.
 
 A panel lettered in an [author's face](language/lettering.md#letteringfont) carries `fonts`: each face set in a
 font other than the shipped one, by its family and style as the font names them, and the SHA-256 of

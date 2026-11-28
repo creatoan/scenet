@@ -19,6 +19,7 @@ from scenet.core import (
     CoreBalloon,
     CoreCaption,
     CoreImage,
+    CoreLine,
     CoreMass,
     CoreRun,
     CoreSfx,
@@ -650,9 +651,9 @@ def _render_balloon(balloon: CoreBalloon, family: Faces, *, live_text: bool, id_
 
     for index, line in enumerate(balloon.setting):
         runs = _runs_of(balloon.lines, balloon.runs, index, Face.REGULAR)
-        x, baseline = line.origin
+        baseline = line.origin[1]
         lines.append(
-            _live_text(runs, x, baseline, balloon.font_size, family, base=Face.REGULAR)
+            _live_text(runs, line, balloon.font_size, family, base=Face.REGULAR)
             if live_text
             else _outlined_text(place_line(line, runs, balloon.font_size, family), baseline)
         )
@@ -683,9 +684,9 @@ def _render_caption(caption: CoreCaption, family: Faces, *, live_text: bool, id_
     base = Face.ITALIC if caption.italic else Face.REGULAR
     for index, line in enumerate(caption.setting):
         runs = _runs_of(caption.lines, caption.runs, index, base)
-        x, baseline = line.origin
+        baseline = line.origin[1]
         lines.append(
-            _live_text(runs, x, baseline, caption.font_size, family, base=base, ink=caption.ink)
+            _live_text(runs, line, caption.font_size, family, base=base, ink=caption.ink)
             if live_text
             else _outlined_text(
                 place_line(line, runs, caption.font_size, family), baseline, ink=caption.ink
@@ -778,8 +779,7 @@ def _outlined_text(placed: Sequence[PlacedRun], baseline: float, *, ink: str = S
 
 def _live_text(
     runs: Sequence[CoreRun],
-    x: float,
-    baseline: float,
+    line: CoreLine,
     font_size: float,
     family: Faces,
     *,
@@ -791,6 +791,10 @@ def _live_text(
     Selectable and editable, at the cost of depending on the reader having a
     metrically compatible font. Offered as an option, never the default. A run in
     another face than the line's -- emphasis -- is a `<tspan>` saying which.
+
+    Every character is placed where Panel Core says, by an `x` for each one on the
+    `<text>`, which its `<tspan>`s inherit in order: a viewer draws each glyph from the font
+    it has, and moves none of them by that font's advances or kerning.
 
     The family named is the one measured, from the font's own `name` table: the shipped
     Source Sans Pro, or the author's. Quoted as any attribute is, since a font is as
@@ -804,8 +808,10 @@ def _live_text(
         else f"<tspan{_run_attributes(run.face, named, family)}>{escape(run.text)}</tspan>"
         for run in runs
     )
+    x, baseline = line.origin
+    every = " ".join(fmt(x + offset) for offsets in line.offsets for offset in offsets)
     return (
-        f'      <text x="{fmt(x)}" y="{fmt(baseline)}" font-size="{fmt(font_size)}" '
+        f'      <text x="{every}" y="{fmt(baseline)}" font-size="{fmt(font_size)}" '
         f"font-family={attr(named + ', sans-serif')}{style} fill={attr(ink)} "
         f'stroke="none">{content}</text>'
     )

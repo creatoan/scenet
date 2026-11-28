@@ -89,8 +89,8 @@ Compiles `SOURCE` to SVG. The frontend is chosen by extension:
 `--live-text`
 : Emit selectable `<text>` elements instead of glyph outlines. Smaller files and
   selectable text, but the result depends on the reader having a metrically compatible
-  font installed, and on the renderer kerning it as the compiler measured it — browsers
-  do by default. The default emits outlines, which makes the file genuinely
+  font installed. Every character is given its own position, as Panel Core places it, so
+  a viewer's own kerning does not move it. The default emits outlines, which makes the file genuinely
   self-contained. With `--pdf`, the print PDF is lettered in text too, and exactly: each
   face is embedded as a subset where its licence (the font's `OS/2` `fsType`) allows, and
   every glyph lands where its outline would; a face that may not be embedded stays in

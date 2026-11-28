@@ -29,6 +29,7 @@ from pydantic import (
     ValidationError,
     ValidationInfo,
     WithJsonSchema,
+    field_validator,
     model_serializer,
     model_validator,
 )
@@ -895,16 +896,33 @@ class CoreLine(CoreModel):
             emphasis -- the distance from `origin` along the baseline to the origin of each
             of its characters, in panel units, whether or not the character has an outline.
             Kerning is in these numbers.
-        glyph_ids: Empty today, and left out of the JSON. Reserved for text that has been
-            shaped, where what is drawn is not one glyph per character: a renderer that
-            reads it draws these glyph ids, one at each of `offsets`, by the face's own
-            glyph numbering. Where it is given it has one id for each offset.
+        glyph_ids: Reserved for text that has been shaped, where what is drawn is not one
+            glyph per character. Scenet does not shape text yet, so it is always empty, left
+            out of the JSON, and refused when a document gives it.
     """
 
     origin: tuple[float, float]
     width: float
     offsets: tuple[tuple[float, ...], ...]
-    glyph_ids: tuple[tuple[int, ...], ...] = ()
+    glyph_ids: Annotated[tuple[tuple[int, ...], ...], Field(json_schema_extra={"maxItems": 0})] = ()
+
+    @field_validator("glyph_ids")
+    @classmethod
+    def _not_shaped_yet(cls, value: tuple[tuple[int, ...], ...]) -> tuple[tuple[int, ...], ...]:
+        """Refuse glyph ids: no emitter draws them, so a document that gave them would lie.
+
+        Returns:
+            The value, empty.
+
+        Raises:
+            ValueError: It is not empty.
+        """
+        if value:
+            raise ValueError(
+                "glyph_ids is reserved for shaped text, which this Scenet does not draw; "
+                "leave it out"
+            )
+        return value
 
 
 def _check_setting(
@@ -923,8 +941,6 @@ def _check_setting(
             raise ValueError(
                 f"the offsets of line {index} must give one for each character of each run: {shape}"
             )
-        if placed.glyph_ids and [len(ids) for ids in placed.glyph_ids] != shape:
-            raise ValueError(f"the glyph_ids of line {index} must pair with its offsets")
 
 
 class CoreBalloon(CoreModel):
@@ -968,7 +984,7 @@ class CoreBalloon(CoreModel):
     # compilation using real font metrics, so the emitter never re-measures and can
     # never disagree with the solver about how wide the balloon needed to be.
     lines: tuple[CoreText, ...]
-    font_size: float
+    font_size: Annotated[float, Field(gt=0)]
     line_height: float
     tail: Tail
     setting: tuple[CoreLine, ...]
@@ -1049,7 +1065,7 @@ class CoreCaption(CoreModel):
     kind: CaptionKind
     box: Box
     lines: tuple[CoreText, ...]
-    font_size: float
+    font_size: Annotated[float, Field(gt=0)]
     line_height: float
     italic: bool
     setting: tuple[CoreLine, ...]
@@ -1116,7 +1132,7 @@ class CoreSfx(CoreModel):
     id: CoreId
     order: int
     text: CoreText
-    font_size: float
+    font_size: Annotated[float, Field(gt=0)]
     glyphs: tuple[CoreGlyph, ...]
     zone: tuple[tuple[float, float], ...]
     fill: Paint
@@ -1515,7 +1531,7 @@ def _set_as_it_was(item: object, fonts: object) -> object:
             centred="tail" in item,
             family=Typeface(),
         )
-    except (KeyError, TypeError, ValueError):
+    except (KeyError, TypeError, ValueError, OverflowError):
         return item
     return {**item, "setting": [json.loads(line.model_dump_json()) for line in setting]}
 

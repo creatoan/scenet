@@ -344,7 +344,7 @@ class TestEmitters:
         core = _panel(_say("I _told_ you."))
         (balloon,) = core.balloons
         svg = render(core, live_text=True)
-        found = re.search(r'<text x="([0-9.]+)"', svg)
+        found = re.search(r'<text x="([0-9.]+)[ "]', svg)
         assert found is not None
         start = float(found.group(1))
         width = Typeface().measure(styled("I _told_ you."), balloon.font_size)

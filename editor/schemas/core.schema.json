@@ -663,6 +663,7 @@
           "type": "object"
         },
         "font_size": {
+          "exclusiveMinimum": 0,
           "title": "Font Size",
           "type": "number"
         },
@@ -877,6 +878,7 @@
           "type": "string"
         },
         "font_size": {
+          "exclusiveMinimum": 0,
           "title": "Font Size",
           "type": "number"
         },
@@ -1303,6 +1305,7 @@
             },
             "type": "array"
           },
+          "maxItems": 0,
           "title": "Glyph Ids",
           "type": "array"
         },
@@ -1575,6 +1578,7 @@
           "type": "string"
         },
         "font_size": {
+          "exclusiveMinimum": 0,
           "title": "Font Size",
           "type": "number"
         },

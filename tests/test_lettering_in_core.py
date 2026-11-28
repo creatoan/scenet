@@ -9,13 +9,14 @@ line and every letter sits, and an emitter draws what it was told.
 import ast
 import itertools
 import json
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from scenet.core import CoreLine, PageCore, PanelCore
+from scenet.core import PageCore, PanelCore
 from scenet.emit.debug_svg import render_debug
 from scenet.emit.pdf import render_pdf
 from scenet.emit.svg import render
@@ -221,10 +222,7 @@ class TestCoreSaysWhereEveryLetterIs:
                 assert value == round(value, 2)
 
     def test_glyph_ids_are_left_out_until_text_is_shaped(self):
-        text = _core().to_json()
-        assert "glyph_ids" not in text
-        line = CoreLine(origin=(1.0, 2.0), width=3.0, offsets=((0.0, 1.0),), glyph_ids=((4, 5),))
-        assert json.loads(line.model_dump_json())["glyph_ids"] == [[4, 5]]
+        assert "glyph_ids" not in _core().to_json()
 
     def test_every_golden_core_names_the_setting_of_every_line(self):
         for path in _golden_panels():
@@ -242,6 +240,35 @@ class TestCoreSaysWhereEveryLetterIs:
         assert PageCore.from_json(pages[0].read_text(encoding="utf-8"))
 
 
+class TestLiveTextIsPlacedByTheCoreToo:
+    """`--live-text` sets real text, and still puts each character where Core says."""
+
+    @staticmethod
+    def _x(svg: str) -> list[list[float]]:
+        found = re.findall(r'<text x="([^"]*)"', svg)
+        return [[float(value) for value in listed.split()] for listed in found]
+
+    def test_every_character_of_a_live_line_has_its_own_x(self):
+        core = _core()
+        lists = self._x(render(core, live_text=True))
+        lettered = sorted([*core.balloons, *core.captions], key=lambda item: item.order)
+        expected = [
+            [line.origin[0] + offset for offsets in line.offsets for offset in offsets]
+            for item in lettered
+            for line in item.setting
+        ]
+        assert len(lists) == len(expected)
+        for got, wanted in zip(lists, expected, strict=True):
+            assert got == pytest.approx(wanted, abs=0.006)
+
+    def test_moving_an_offset_moves_the_live_letter(self):
+        core = _core()
+        payload = json.loads(core.to_json())
+        payload["balloons"][0]["setting"][0]["offsets"][0][1] += 40.0
+        moved = PanelCore.from_json(json.dumps(payload))
+        assert render(moved, live_text=True) != render(core, live_text=True)
+
+
 class TestACoreThatDoesNotAddUp:
     def test_a_line_without_its_setting_is_refused(self):
         def how(payload: dict[str, Any]) -> None:
@@ -257,9 +284,35 @@ class TestACoreThatDoesNotAddUp:
         with pytest.raises(CoreSyntaxError, match="offsets"):
             PanelCore.from_json(_shifted(_core(), how))
 
-    def test_glyph_ids_that_do_not_pair_with_the_offsets_are_refused(self):
+    def test_glyph_ids_are_refused_until_scenet_draws_shaped_text(self):
         def how(payload: dict[str, Any]) -> None:
-            payload["balloons"][0]["setting"][0]["glyph_ids"] = [[1]]
+            line = payload["balloons"][0]["setting"][0]
+            line["glyph_ids"] = [[1] * len(offsets) for offsets in line["offsets"]]
 
-        with pytest.raises(CoreSyntaxError, match="glyph_ids"):
+        with pytest.raises(CoreSyntaxError, match=r"balloons\.0\.setting\.0.*glyph_ids"):
             PanelCore.from_json(_shifted(_core(), how))
+
+    @pytest.mark.parametrize("key", ["balloons", "captions"])
+    @pytest.mark.parametrize("size", [0, -3])
+    def test_a_type_size_that_is_not_positive_is_refused(self, key: str, size: float):
+        def how(payload: dict[str, Any]) -> None:
+            payload[key][0]["font_size"] = size
+
+        with pytest.raises(CoreSyntaxError, match=rf"{key}\.0\.font_size"):
+            PanelCore.from_json(_shifted(_core(), how))
+
+    def test_a_format_one_type_size_too_large_for_a_float_is_a_core_error(self):
+        old = sorted((ROOT / "tests" / "data" / "core-0.11.1").glob("*.core.json"))
+        payload = next(
+            loaded
+            for loaded in (json.loads(path.read_text(encoding="utf-8")) for path in old)
+            if loaded.get("balloons")
+        )
+        text = json.dumps(payload).replace(
+            f'"font_size": {json.dumps(payload["balloons"][0]["font_size"])}',
+            '"font_size": 1' + "0" * 400,
+            1,
+        )
+        assert "0" * 400 in text
+        with pytest.raises(CoreSyntaxError, match="font_size"):
+            PanelCore.from_json(text)
