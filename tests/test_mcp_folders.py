@@ -13,6 +13,7 @@ Without them the server is what it was: five read-only tools, and no file is ope
 """
 
 import base64
+import errno
 import hashlib
 import json
 import multiprocessing
@@ -625,6 +626,305 @@ class TestBuild:
         assert (output / "w.svg").is_file()
         # The server was closed, and stopped the worker it started.
         assert set(multiprocessing.active_children()) <= before
+
+
+def leaks_no_folder(result: CallToolResult, *folders: Path) -> None:
+    """No message names a folder of the machine: only paths inside the output folder."""
+    text = text_of(result)
+    for folder in folders:
+        assert str(folder) not in text
+        assert str(folder.resolve()) not in text
+
+
+#: Whether this process can be refused a file by its mode: not as root, and not on Windows.
+CAN_BE_REFUSED = os.name != "nt" and os.geteuid() != 0
+
+
+def symlink(link: Path, target: Path) -> None:
+    try:
+        link.symlink_to(target, target_is_directory=target.is_dir())
+    except OSError:  # pragma: no cover -- no symbolic links here
+        pytest.skip("no symbolic links")
+
+
+class TestAllOrNothing:
+    """Every file is checked before any is written, and a failure leaves nothing behind."""
+
+    def test_a_file_where_a_folder_goes(self, folders: tuple[Path, Path]):
+        root, output = folders
+        (output / "art").write_bytes(b"x")
+        result = call("build", {"source": PICTURE, "name": "cover"}, root=root, output=output)
+        assert result.is_error
+        assert "art" in text_of(result)
+        leaks_no_folder(result, output)
+        assert tree(output) == {"art": b"x"}
+
+    @pytest.mark.skipif(not CAN_BE_REFUSED, reason="nothing refuses this process a folder")
+    def test_a_folder_that_cannot_be_written(self, folders: tuple[Path, Path]):
+        root, output = folders
+        (output / "art").mkdir()
+        (output / "art").chmod(0o555)
+        try:
+            result = call("build", {"source": PICTURE, "name": "cover"}, root=root, output=output)
+        finally:
+            (output / "art").chmod(0o755)
+        assert result.is_error
+        leaks_no_folder(result, output)
+        assert tree(output) == {}
+
+    def test_a_folder_that_links_out_is_not_written_through(
+        self, folders: tuple[Path, Path], tmp_path: Path
+    ):
+        root, output = folders
+        elsewhere = tmp_path / "elsewhere"
+        elsewhere.mkdir()
+        symlink(output / "art", elsewhere)
+        result = call("build", {"source": PICTURE, "name": "cover"}, root=root, output=output)
+        assert result.is_error
+        assert "link" in text_of(result)
+        leaks_no_folder(result, output, tmp_path)
+        assert list(elsewhere.iterdir()) == []
+        assert not (output / "cover.svg").exists()
+
+    def test_a_folder_that_links_inside_is_not_written_through_either(
+        self, folders: tuple[Path, Path]
+    ):
+        root, output = folders
+        (output / "real").mkdir()
+        symlink(output / "art", output / "real")
+        result = call("build", {"source": PICTURE, "name": "cover"}, root=root, output=output)
+        assert result.is_error
+        assert list((output / "real").iterdir()) == []
+
+    def test_a_dangling_link_where_a_file_goes_is_not_followed(
+        self, folders: tuple[Path, Path], tmp_path: Path
+    ):
+        _, output = folders
+        symlink(output / "cover.svg", tmp_path / "nowhere.svg")
+        result = call("build", {"source": PLAIN, "name": "cover"}, output=output)
+        assert result.is_error
+        assert "output-exists" in text_of(result)
+        assert "symbolic link" in text_of(result)
+        leaks_no_folder(result, output, tmp_path)
+        assert not (tmp_path / "nowhere.svg").exists()
+
+    def test_a_link_to_the_same_bytes_is_refused_too(
+        self, folders: tuple[Path, Path], tmp_path: Path
+    ):
+        _, output = folders
+        report(call("build", {"source": PLAIN, "name": "cover"}, output=output))
+        (output / "cover.svg").rename(tmp_path / "kept.svg")
+        symlink(output / "cover.svg", tmp_path / "kept.svg")
+        result = call("build", {"source": PLAIN, "name": "cover"}, output=output)
+        assert result.is_error
+        assert "output-exists" in text_of(result)
+
+    def test_a_failed_write_takes_back_what_it_wrote(
+        self, folders: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
+    ):
+        _, output = folders
+        place = scenet.mcp._place
+        placed: list[str] = []
+
+        def fail_on_the_second(target: Path, data: bytes) -> bool:
+            placed.append(target.name)
+            if len(placed) == 2:
+                raise OSError(errno.ENOSPC, "No space left on device", str(target))
+            return place(target, data)
+
+        monkeypatch.setattr(scenet.mcp, "_place", fail_on_the_second)
+        result = call("build", {"source": PLAIN, "name": "cover", "pdf": True}, output=output)
+        assert result.is_error
+        assert "cover.pdf" in text_of(result)
+        assert "No space left on device" in text_of(result)
+        leaks_no_folder(result, output)
+        assert tree(output) == {}
+
+    def test_no_temporary_file_is_left(self, folders: tuple[Path, Path]):
+        root, output = folders
+        report(call("build", {"source": PICTURE, "name": "cover"}, root=root, output=output))
+        assert sorted(tree(output)) == ["art/p01.png", "cover.svg"]
+        assert not list(output.rglob(".*"))
+
+    @pytest.mark.skipif(not CAN_BE_REFUSED, reason="nothing refuses this process a file")
+    def test_a_file_there_of_another_size_is_not_read(self, folders: tuple[Path, Path]):
+        """Sizes first, as `scenet build` compares them: a file is read only when they match."""
+        _, output = folders
+        (output / "cover.svg").write_bytes(b"x")
+        (output / "cover.svg").chmod(0)
+        try:
+            result = call("build", {"source": PLAIN, "name": "cover"}, output=output)
+        finally:
+            (output / "cover.svg").chmod(0o644)
+        assert "output-exists" in text_of(result)
+        leaks_no_folder(result, output)
+
+    def test_a_file_there_of_the_same_size_and_other_bytes_is_output_exists(
+        self, folders: tuple[Path, Path]
+    ):
+        _, output = folders
+        report(call("build", {"source": PLAIN, "name": "cover"}, output=output))
+        data = (output / "cover.svg").read_bytes()
+        (output / "cover.svg").write_bytes(data[:-1] + b"#")
+        result = call("build", {"source": PLAIN, "name": "cover"}, output=output)
+        assert "output-exists" in text_of(result)
+
+
+class TestTwoFilesOneName:
+    """Two files whose names a file system may take for one are refused, before any is written."""
+
+    @pytest.mark.parametrize(
+        ("one", "other"), [("first", "First"), ("\u00e9", "e\u0301")], ids=["case", "unicode-form"]
+    )
+    def test_two_panels(self, folders: tuple[Path, Path], one: str, other: str):
+        _, output = folders
+        scene = f"cast: {{a: {{reference: alice}}}}\npanels:\n  {one}: {{}}\n  {other}: {{}}\n"
+        result = call("build", {"source": scene, "name": "b"}, output=output)
+        assert result.is_error
+        assert "two files" in text_of(result)
+        assert tree(output) == {}
+
+
+class TestNamesTooLong:
+    def test_a_file_name_past_255_bytes(self, folders: tuple[Path, Path]):
+        _, output = folders
+        scene = "cast: {a: {reference: alice}}\npanels:\n  " + "\u4e01" * 60 + ": {}\n  two: {}\n"
+        result = call(
+            "build", {"source": scene, "name": "\u4e00" * 30, "conditioning": True}, output=output
+        )
+        assert result.is_error
+        assert "255 bytes" in text_of(result)
+        leaks_no_folder(result, output)
+        assert tree(output) == {}
+
+    @pytest.mark.parametrize("folder", ["x" * 5000, "art/" + "a" * 300])
+    def test_a_folder_past_255_bytes(self, folders: tuple[Path, Path], folder: str):
+        root, _ = folders
+        result = call("validate", {"source": PICTURE, "folder": folder}, root=root)
+        assert result.is_error
+        assert "folder" in text_of(result)
+        leaks_no_folder(result, root)
+
+
+class TestAWriterAtTheSameTime:
+    """A file that appears between the check and the write is compared, never assumed."""
+
+    def appear(
+        self, monkeypatch: pytest.MonkeyPatch, output: Path, data: bytes | None = None
+    ) -> None:
+        check = scenet.mcp._check_targets
+
+        def then_another_writer(*args: Any, **kwargs: Any) -> Any:
+            planned = check(*args, **kwargs)
+            (output / "cover.svg").write_bytes(data if data is not None else b"theirs")
+            return planned
+
+        monkeypatch.setattr(scenet.mcp, "_check_targets", then_another_writer)
+
+    def test_other_contents_are_output_exists_and_nothing_of_ours_stays(
+        self, folders: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
+    ):
+        _, output = folders
+        self.appear(monkeypatch, output)
+        result = call("build", {"source": PLAIN, "name": "cover", "pdf": True}, output=output)
+        assert result.is_error
+        assert "output-exists" in text_of(result)
+        assert tree(output) == {"cover.svg": b"theirs"}
+
+    def test_the_same_contents_count_as_written(
+        self, folders: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ):
+        _, output = folders
+        elsewhere = tmp_path / "first"
+        elsewhere.mkdir()
+        expected = report(call("build", {"source": PLAIN, "name": "cover"}, output=elsewhere))
+        self.appear(monkeypatch, output, (elsewhere / "cover.svg").read_bytes())
+        found = report(call("build", {"source": PLAIN, "name": "cover"}, output=output))
+        assert found["files"][0]["sha256"] == expected["files"][0]["sha256"]
+
+    def test_a_folder_that_becomes_a_link_is_not_written_through(
+        self, folders: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ):
+        root, output = folders
+        elsewhere = tmp_path / "elsewhere"
+        elsewhere.mkdir()
+        check = scenet.mcp._check_targets
+
+        def then_a_link(*args: Any, **kwargs: Any) -> Any:
+            planned = check(*args, **kwargs)
+            symlink(output / "art", elsewhere)
+            return planned
+
+        monkeypatch.setattr(scenet.mcp, "_check_targets", then_a_link)
+        result = call("build", {"source": PICTURE, "name": "cover"}, root=root, output=output)
+        assert result.is_error
+        leaks_no_folder(result, output, tmp_path)
+        assert list(elsewhere.iterdir()) == []
+        assert not (output / "cover.svg").exists()
+
+    def test_two_calls_at_once_report_what_is_on_disk(self, folders: tuple[Path, Path]):
+        """Over workers, two documents built under one name: what each says it wrote is there."""
+        _, output = folders
+        other = SCENE.replace('"One."', '"Two."')
+        server = build_server(output=output, timeout=60)
+        results: list[CallToolResult] = []
+
+        async def go() -> None:
+            async with Client(server) as client:
+                for round_ in range(4):
+                    async with anyio.create_task_group() as group:
+                        for source in (SCENE, other):
+
+                            async def one(source: str = source, round_: int = round_) -> None:
+                                arguments = {"source": source, "name": f"n{round_}", "core": True}
+                                results.append(await client.call_tool("build", arguments))
+
+                            group.start_soon(one)
+
+        try:
+            anyio.run(go)
+        finally:
+            server.close()
+        for result in results:
+            if result.is_error:
+                assert "output-exists" in text_of(result)
+                continue
+            assert result.structured_content is not None
+            for item in result.structured_content["files"]:
+                data = (output / item["path"]).read_bytes()
+                assert hashlib.sha256(data).hexdigest() == item["sha256"], item["path"]
+
+
+class TestFolderWithoutARoot:
+    @pytest.mark.parametrize(
+        ("tool", "arguments"),
+        [
+            ("validate", {"source": PLAIN, "folder": "."}),
+            ("list_puppets", {"paths": ["a.puppet.yaml"]}),
+        ],
+    )
+    def test_it_says_what_to_do(self, tool: str, arguments: dict[str, Any]):
+        result = call(tool, arguments)
+        assert result.is_error
+        text = text_of(result)
+        assert "--root" in text
+        assert "`files`" in text
+        assert "pydantic" not in text
+
+    def test_an_unknown_argument_is_still_refused_as_before(self):
+        result = call("validate", {"source": PLAIN, "sytnax": "script"})
+        assert result.is_error
+
+
+class TestOutsideTheRootAsksForNoMoreAccess:
+    def test_the_message_does_not_send_a_model_to_widen_the_root(self, folders: tuple[Path, Path]):
+        root, _ = folders
+        (root.parent / "secret.png").write_bytes(tiny_png())
+        source = PICTURE.replace("art/p01.png", "../secret.png")
+        (finding,) = report(call("validate", {"source": source}, root=root))["findings"]
+        assert "outside" in finding["message"]
+        assert "--root" not in finding["message"]
+        assert "scenet.toml" not in finding["message"]
 
 
 class TestTheCommand:

@@ -68,6 +68,7 @@ from scenet.safe_yaml import ProfileError, carrier, describe, is_json_file, load
 
 __all__ = [
     "MARKER",
+    "OUTSIDE_HINT",
     "FileTooLargeError",
     "Folder",
     "MarkerError",
@@ -623,12 +624,17 @@ def read_relative(
     return found
 
 
+#: What a refusal of a file outside the root says to do about it, on the command line. A host
+#: whose root is not the reader's to widen -- the MCP server's -- leaves it out.
+OUTSIDE_HINT = "; an empty scenet.toml in a folder that holds both, or a wider --root, lets it in"
+
+
 def _outside(
     declared: str, *, what: str, rule: str, loc: tuple[str | int, ...]
 ) -> PanelSyntaxError:
     return PanelSyntaxError(
         f"{what} file {declared!r} is outside the root folder, the only one this compile reads "
-        "from; an empty scenet.toml in a folder that holds both, or a wider --root, lets it in",
+        f"from{OUTSIDE_HINT}",
         rule=rule,
         loc=loc,
     )

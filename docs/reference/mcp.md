@@ -233,6 +233,16 @@ written, so a second identical call succeeds and changes nothing. A model makes 
 possibly at the request of a document it was handed, and the page it replaces might exist
 nowhere else.
 
+What else is in the way is refused the same way, before anything is written: a symbolic link
+where a file or a folder goes, inside the output folder or not, since `build` writes through
+none; a file where a folder goes; and a folder it may not write in. So are two files whose names
+a file system could take for one — differing only in case, or in how an accent is encoded — and
+a name longer than 255 bytes. Each file is written to a temporary name beside it and linked into
+place, so a call stopped mid-way leaves no half-written file under a name, and a file another call
+wrote under the same name in the meantime is compared, never assumed; a failure takes back every
+file the call wrote. A message names a file by its path in the output folder, never by where that
+folder is.
+
 ### Notes
 
 What the compiler decided that the document did not ask for, and what print leaves out, come

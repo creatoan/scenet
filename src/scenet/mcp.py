@@ -93,20 +93,26 @@ against the installed command to make sure neither ever matters.
 
 import base64
 import binascii
+import contextlib
+import errno
 import functools
 import hashlib
 import inspect
 import json
 import logging
 import multiprocessing
+import os
 import posixpath
 import re
+import secrets
+import stat
+import unicodedata
 from collections.abc import Awaitable, Callable, Generator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from multiprocessing.connection import Connection
 from pathlib import Path
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, NoReturn
 
 import anyio
 from anyio import to_thread
@@ -148,7 +154,7 @@ from scenet.frontends.script_front import parse_script
 from scenet.frontends.yaml_front import parse_scene_document
 from scenet.ir import IDENTIFIERS
 from scenet.limits import LIMIT_RULE, LIMITS, Limits, exceeded
-from scenet.paths import Folder, check_relative, contained, within
+from scenet.paths import OUTSIDE_HINT, Folder, check_relative, contained, within
 from scenet.pipeline import Book, CompileNoteRule, compile_book, compile_script
 from scenet.spec_pack import part
 
@@ -812,9 +818,7 @@ def build(
     if not embed_images:
         copied, copy_notes = _copied_pictures(book, base)
         planned += copied
-    _check_clashes(planned, output)
-    _refuse_other_contents(planned, output)
-    written = [_write_new(path, data, output) for path, data in planned]
+    written = _write_planned(_check_targets(planned, output), output)
     notes = [*_notes(book, printed, pdf=pdf, live_text=live_text), *_copy_notes(copy_notes)]
     report = BuildReport(files=written, notes=notes)
     lines = [f"Built {len(written)} file{'' if len(written) == 1 else 's'} in the output folder:"]
@@ -890,79 +894,275 @@ def _copied_pictures(book: Book, base: Path) -> tuple[list[tuple[Path, bytes]], 
     return copies, notes
 
 
-def _check_clashes(planned: list[tuple[Path, bytes]], output: Path) -> None:
-    """Refuse two files with one name, ignoring case as Windows and macOS do."""
+#: The most bytes one name in a path may have: NAME_MAX on Linux and macOS, and NTFS's 255
+#: UTF-16 units are never fewer.
+NAME_BYTES = 255
+
+
+@dataclass(frozen=True)
+class _Planned:
+    """One file `build` will write, checked."""
+
+    path: Path
+    #: Its path in the output folder, with `/`: the only path a message names.
+    shown: str
+    data: bytes
+    #: A file with exactly these bytes is there already, which counts as written.
+    there: bool
+
+
+def _same_name(shown: str) -> str:
+    """What a file system that ignores case and Unicode form takes a name for: APFS, NTFS."""
+    return unicodedata.normalize("NFC", unicodedata.normalize("NFD", shown).casefold())
+
+
+def _check_targets(planned: list[tuple[Path, bytes]], output: Path) -> list[_Planned]:
+    """Check every file `build` would write before any is: everything that would refuse one.
+
+    Two files a file system could take for one, a name too long for one, a folder on the way
+    that is a symbolic link, a file or out of reach, and a file there with other contents: each
+    is refused here, so a failure leaves nothing written. No message names a path outside the
+    output folder.
+    """
     seen: dict[str, str] = {}
     for path, _ in planned:
         shown = path.relative_to(output).as_posix()
-        if shown.casefold() in seen:
+        key = _same_name(shown)
+        if key in seen:
             raise ToolError(
-                f"two files would both be written to {shown}"
-                + (f" (and {seen[shown.casefold()]})" if seen[shown.casefold()] != shown else "")
-                + "; rename the panel that clashes"
+                f"two files would both be written to {shown} (and {seen[key]!a}, which "
+                f"{shown!a} a file system may take for the same name, ignoring case and "
+                "how an accent is written); rename the panel that clashes"
             )
-        seen[shown.casefold()] = shown
-
-
-def _refuse_other_contents(planned: list[tuple[Path, bytes]], output: Path) -> None:
-    """Refuse, before anything is written, a file that exists with other contents.
-
-    A file already there with the same bytes counts as written. One that is not a file, or
-    that a link carries out of the output folder, is refused too: nothing is replaced, and
-    nothing is written through a link.
-    """
-    found: list[Finding] = []
+        seen[key] = shown
+        long = [step for step in shown.split("/") if len(step.encode("utf-8")) > NAME_BYTES]
+        if long:
+            raise ToolError(
+                f"{shown} would be a file name of {len(long[0].encode('utf-8'))} bytes, and a "
+                f"file system takes at most {NAME_BYTES} bytes; choose a shorter `name`, or "
+                "shorten the panel's name"
+            )
+    checked: list[_Planned] = []
+    obstacles: list[str] = []
     for path, data in planned:
         shown = path.relative_to(output).as_posix()
-        if not (path.exists() or path.is_symlink()):
-            continue
-        if within(path, output) and path.is_file() and path.read_bytes() == data:
-            continue
-        found.append(
-            Finding(
-                rule=f"{RULE_NAMESPACE}/output-exists",
-                level="error",
-                message=f"{shown} is already in the output folder, with other contents",
-                fix=(
-                    "build never replaces a file: choose another `name` for this version, "
-                    "or build the same document again for the same files"
-                ),
-                help_uri=f"{WEBSITE}reference/mcp.html#output-exists",
-                where="name",
-                line=1,
-                column=1,
-                end_line=1,
-                end_column=1,
-            )
-        )
-    if found:
-        count = f"{len(found)} file{'' if len(found) == 1 else 's'}"
-        raise ToolError(
-            f"{count} already in the output folder with other contents, so nothing was written. "
-            "Choose another `name`.\n\n"
-            + "\n\n".join(f"{item.rule}\n  {item.message}\n  fix: {item.fix}" for item in found)
-        )
-
-
-def _write_new(path: Path, data: bytes, output: Path) -> WrittenFile:
-    """One file written if it is not there, and described either way."""
-    if not path.exists():
-        if not within(path.parent, output):
-            raise ToolError(f"{path.relative_to(output).as_posix()} would leave the output folder")
-        path.parent.mkdir(parents=True, exist_ok=True)
         try:
-            with path.open("xb") as handle:
-                handle.write(data)
-        except FileExistsError as exc:  # pragma: no cover -- a race with another process
-            raise ToolError(
-                f"{path.name} appeared in the output folder; choose another `name`"
-            ) from exc
+            obstacle = _obstacle(output, shown, data)
+        except OSError as exc:
+            raise ToolError(_failure(shown, exc)) from None
+        if isinstance(obstacle, str):
+            obstacles.append(obstacle)
+        else:
+            checked.append(_Planned(path, shown, data, there=obstacle))
+    if obstacles:
+        _refuse(obstacles)
+    return checked
+
+
+def _obstacle(output: Path, shown: str, data: bytes) -> str | bool:
+    """What stands in the way of writing one file: a reason, or whether it is there already.
+
+    Every folder on the way is looked at without following links: one that is a link is
+    refused, inside the output folder or not, so nothing is written through one. A file there
+    is compared by size first, and only one of the same size is read, a piece at a time.
+    """
+    *folders, _ = shown.split("/")
+    place = output
+    for step in folders:
+        place /= step
+        try:
+            mode = place.lstat().st_mode
+        except FileNotFoundError:
+            break
+        named = place.relative_to(output).as_posix()
+        if stat.S_ISLNK(mode):
+            return f"{named} is a symbolic link, and build writes through none"
+        if not stat.S_ISDIR(mode):
+            return f"{named} is already in the output folder, and is not a folder"
+    else:
+        return _file_there(output / shown, shown, data)
+    _writable(place.parent)
+    return False
+
+
+def _writable(folder: Path) -> None:
+    """Refuse a folder this process may not add a file to, before anything is written."""
+    if not os.access(folder, os.W_OK | os.X_OK):
+        raise PermissionError(errno.EACCES, "Permission denied")
+
+
+def _file_there(path: Path, shown: str, data: bytes) -> str | bool:
+    """Whether the file is there with these bytes; a reason, if something else is."""
+    try:
+        found = path.lstat()
+    except FileNotFoundError:
+        _writable(path.parent)
+        return False
+    if stat.S_ISLNK(found.st_mode):
+        return f"{shown} is already in the output folder, as a symbolic link"
+    if not stat.S_ISREG(found.st_mode):
+        return f"{shown} is already in the output folder, and is not a file"
+    if found.st_size != len(data) or not _holds(path, data):
+        return f"{shown} is already in the output folder, with other contents"
+    return True
+
+
+#: How much of a file is read at once to compare it with what would be written.
+_PIECE = 2**20
+
+
+def _holds(path: Path, data: bytes) -> bool:
+    """Whether a regular file holds exactly `data`: read a piece at a time, and no further."""
+    with path.open("rb") as handle:
+        for start in range(0, len(data), _PIECE):
+            if handle.read(_PIECE) != data[start : start + _PIECE]:
+                return False
+        return handle.read(1) == b""
+
+
+def _refuse(obstacles: list[str]) -> NoReturn:
+    """Refuse a build with `output-exists`, naming each file in the way: nothing was written."""
+    count = f"{len(obstacles)} file{'' if len(obstacles) == 1 else 's'}"
+    entries = [
+        f"{RULE_NAMESPACE}/output-exists\n  {message}\n  fix: {_OUTPUT_EXISTS_FIX}"
+        for message in obstacles
+    ]
+    raise ToolError(
+        f"{count} in the way in the output folder, so nothing was written. Choose another "
+        "`name`.\n\n" + "\n\n".join(entries)
+    )
+
+
+_OUTPUT_EXISTS_FIX = (
+    "build never replaces a file: choose another `name` for this version, or build the same "
+    "document again for the same files"
+)
+
+
+def _failure(shown: str, exc: OSError) -> str:
+    """What the system refused, naming the file by its path in the output folder alone."""
+    return f"{shown} cannot be written: {exc.strerror or type(exc).__name__}"
+
+
+class _TakenError(Exception):
+    """A file another call wrote, with other contents, between the check and the write."""
+
+    def __init__(self, shown: str) -> None:
+        super().__init__(shown)
+        self.shown = shown
+
+
+def _write_planned(checked: list[_Planned], output: Path) -> list[WrittenFile]:
+    """Write every file not there yet; on any failure, take back what this call wrote.
+
+    Each file is written to a temporary name beside it and linked into place, which fails if
+    a file of that name appeared since the check: that one is then compared, never assumed.
+    """
+    created: list[Path] = []
+    made: list[Path] = []
+    current = ""
+    try:
+        for item in checked:
+            current = item.shown
+            if not item.there and _write_one(item, output, made):
+                created.append(item.path)
+    except BaseException as exc:
+        for path in reversed(created):
+            with contextlib.suppress(OSError):
+                path.unlink()
+        for folder in reversed(made):
+            with contextlib.suppress(OSError):
+                folder.rmdir()
+        if isinstance(exc, _TakenError):
+            _refuse([f"{exc.shown} appeared in the output folder as it was written"])
+        if isinstance(exc, OSError):
+            raise ToolError(_failure(current, exc)) from None
+        raise
+    return [_written(item) for item in checked]
+
+
+def _write_one(item: _Planned, output: Path, made: list[Path]) -> bool:
+    """Write one file: whether this call wrote it, rather than finding the same bytes there.
+
+    Raises:
+        _TakenError: Another file took its name, or a folder on the way, since the check.
+    """
+    _make_folders(item.path.parent, output, made)
+    if _place(item.path, item.data):
+        return True
+    if not _holds_regular(item.path, item.data):
+        raise _TakenError(item.shown)
+    return False
+
+
+def _holds_regular(path: Path, data: bytes) -> bool:
+    found = path.lstat()
+    return stat.S_ISREG(found.st_mode) and found.st_size == len(data) and _holds(path, data)
+
+
+def _make_folders(folder: Path, output: Path, made: list[Path]) -> None:
+    """Make each folder on the way that is not there, and refuse one that is a link."""
+    place = output
+    for step in folder.relative_to(output).parts:
+        place /= step
+        try:
+            place.mkdir()
+            made.append(place)
+        except FileExistsError:
+            pass
+        if stat.S_ISLNK(place.lstat().st_mode):
+            raise _TakenError(place.relative_to(output).as_posix())
+
+
+def _place(target: Path, data: bytes) -> bool:
+    """Write one file, whole or not at all, unless one of that name is there: whether it did.
+
+    The bytes go to a temporary file beside it, which is then linked to the name: a link
+    fails if the name is taken, and never leaves half a file under it. A file system with no
+    hard links gets the file created exclusively instead.
+    """
+    temporary = target.with_name(f".scenet-{secrets.token_hex(8)}.tmp")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+    try:
+        with os.fdopen(os.open(temporary, flags, 0o666), "wb") as handle:
+            handle.write(data)
+        try:
+            os.link(temporary, target)
+        except FileExistsError:
+            return False
+        except OSError as exc:
+            if exc.errno not in _NO_HARD_LINKS:
+                raise
+            try:
+                with target.open("xb") as handle:
+                    handle.write(data)
+            except FileExistsError:
+                return False
+        return True
+    finally:
+        with contextlib.suppress(OSError):
+            temporary.unlink()
+
+
+#: What `os.link` fails with on a file system that has no hard links: FAT, some shares.
+_NO_HARD_LINKS = frozenset(
+    {
+        errno.EPERM,
+        errno.EXDEV,
+        errno.EMLINK,
+        errno.ENOTSUP,
+        getattr(errno, "EOPNOTSUPP", errno.ENOTSUP),
+    }
+)
+
+
+def _written(item: _Planned) -> WrittenFile:
     return WrittenFile(
-        path=path.relative_to(output).as_posix(),
-        uri=path.as_uri(),
-        mime_type=_MEDIA_TYPES.get(path.suffix.lower(), "application/octet-stream"),
-        size=len(data),
-        sha256=hashlib.sha256(data).hexdigest(),
+        path=item.shown,
+        uri=item.path.as_uri(),
+        mime_type=_MEDIA_TYPES.get(item.path.suffix.lower(), "application/octet-stream"),
+        size=len(item.data),
+        sha256=hashlib.sha256(item.data).hexdigest(),
     )
 
 
@@ -1047,15 +1247,23 @@ class Server(MCPServer[Any]):
     to the server's log, on stderr, and never to the client.
     """
 
-    def __init__(self, *, workers: "_Workers | None" = None, **options: Any) -> None:  # noqa: ANN401 -- the SDK's own options
+    def __init__(
+        self,
+        *,
+        workers: "_Workers | None" = None,
+        reads_a_folder: bool = False,
+        **options: Any,  # noqa: ANN401 -- the SDK's own options
+    ) -> None:
         """Build the server.
 
         Args:
             workers: The worker processes its calls run in, when they are bounded in time.
+            reads_a_folder: Whether it was started with a root, so its tools take `folder`.
             **options: The SDK's: its name, title, version, instructions and website.
         """
         super().__init__(**options)
         self._workers = workers
+        self._reads_a_folder = reads_a_folder
 
     def close(self) -> None:
         """Stop every worker process the server started, idle or not."""
@@ -1077,6 +1285,15 @@ class Server(MCPServer[Any]):
         Returns:
             The tool's result.
         """
+        sent = sorted(set(arguments) & set(_ROOT_ONLY)) if name in _READING_TOOLS else []
+        if sent and not self._reads_a_folder:
+            # Named, rather than refused as any unknown argument is: a model that sends one
+            # has a file to hand, and should be told the two ways it can send it.
+            raise ToolError(
+                f"{' and '.join(sent)}: this server was started without --root, so it reads no "
+                "folder: send the files the document names in `files`, or start the server "
+                "with --root"
+            )
         try:
             return await super().call_tool(name, arguments, context)
         except UnexpectedToolError as exc:
@@ -1127,6 +1344,7 @@ def build_server(
     )
     server = Server(
         workers=workers,
+        reads_a_folder=root is not None,
         name="scenet",
         title="Scenet",
         version=__version__,
@@ -1480,15 +1698,33 @@ def _folder(folder: str, root: Path) -> Path:
         check_relative(folder, what="folder", rule="image-file")
     except ScenetError as exc:
         raise ToolError(f"folder: {exc}") from exc
+    shown = _shortened(folder)
+    # Before the disk is asked: a name past the bound is refused by some systems with an
+    # error that names the whole path, and on others not at all.
+    if any(len(step.encode("utf-8")) > NAME_BYTES for step in folder.split("/")):
+        raise ToolError(
+            f"folder: {shown} has a name of more than {NAME_BYTES} bytes, and no folder can"
+        )
     wanted = posixpath.normpath(folder)
     path = root / wanted
-    # Lexical first: nothing outside the root is so much as looked at unless the path says
-    # it is inside; then links are followed, and one that leads out is no way in.
-    if wanted == ".." or wanted.startswith("../") or not within(path, root):
-        raise ToolError(f"folder: {folder!r} is outside the server's folder, the only one it reads")
-    if not path.is_dir():
-        raise ToolError(f"folder: {folder!r} is not a folder under the server's folder")
+    try:
+        # Lexical first: nothing outside the root is so much as looked at unless the path
+        # says it is inside; then links are followed, and one that leads out is no way in.
+        if wanted == ".." or wanted.startswith("../") or not within(path, root):
+            raise ToolError(
+                f"folder: {shown} is outside the server's folder, the only one it reads"
+            )
+        if not path.is_dir():
+            raise ToolError(f"folder: {shown} is not a folder under the server's folder")
+    except (OSError, ValueError) as exc:
+        reason = exc.strerror if isinstance(exc, OSError) else None
+        raise ToolError(f"folder: {shown} cannot be read: {reason or type(exc).__name__}") from None
     return path
+
+
+def _shortened(written: str) -> str:
+    """A value the caller wrote, quoted, and cut short if it is long: it is theirs already."""
+    return repr(written if len(written) <= 80 else written[:77] + "...")
 
 
 @contextmanager
@@ -1587,7 +1823,9 @@ def _finding(item: Diagnostic, mode: Mode = "text") -> Finding:
     return Finding(
         rule=f"{RULE_NAMESPACE}/{item.rule}",
         level=item.level,
-        message=item.message,
+        # Over MCP the root is the operator's, not the model's, to widen: a finding that says
+        # how would send a model to ask for more than it was given. The fix says what it can do.
+        message=item.message.replace(OUTSIDE_HINT, ""),
         fix=_fix(item.rule, mode),
         help_uri=help_uri(item.rule),
         where=".".join(str(step) for step in item.path),
