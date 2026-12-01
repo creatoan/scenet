@@ -58,6 +58,7 @@ DEFAULTS: dict[str, object] = {
     "CoreFrame.outline": None,
     "CoreFrame.bleed": [],
     "CoreImage.keep_out": [],
+    "CoreLine.glyph_ids": [],
     "CoreMannequin.kind": "mannequin",
     "CoreMannequin.capsules": [],
     "CoreMannequin.blobs": [],

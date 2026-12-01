@@ -1282,6 +1282,7 @@
       "description": "Where one line of lettering is set: its baseline, and every letter along it.",
       "properties": {
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"

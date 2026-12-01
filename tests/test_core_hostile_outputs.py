@@ -155,13 +155,20 @@ def _set(node: object, last: str) -> bool:
 
 
 def _spell(payload: dict[str, Any], owner: Shape) -> None:
-    """Make the first line of the balloon or caption at `owner` the hostile string, runs too."""
+    """Make the first line of the balloon or caption at `owner` the hostile string, runs too.
+
+    The line's setting is given a letter position for each of its new characters, 10 units
+    apart, so the reader still accepts the Core and the hostile lettering is drawn.
+    """
     node: Any = payload
     for part in owner:
         node = node[0] if part == "*" else node[part]
     node["lines"][0] = HOSTILE
     if node.get("runs"):
         node["runs"][0] = [{"text": HOSTILE, "face": node["runs"][0][0]["face"]}]
+    if node.get("setting"):
+        node["setting"][0]["offsets"] = [[10.0 * step for step in range(len(HOSTILE))]]
+        node["setting"][0]["width"] = 10.0 * len(HOSTILE)
 
 
 class Case:
@@ -287,6 +294,39 @@ def test_the_sweep_reaches_every_string_field_the_models_have():
     ):
         assert shape in PANEL_FIELDS, shape
     assert ("frames", "*", "inset_of") in PAGE_FIELDS
+
+
+#: Where a balloon's or a caption's lettering is: a line, or a run of one.
+LETTERING = (
+    ("balloons", "*", "lines", "*"),
+    ("captions", "*", "lines", "*"),
+    ("balloons", "*", "runs", "*", "*", "text"),
+    ("captions", "*", "runs", "*", "*", "text"),
+)
+
+
+@pytest.mark.parametrize(
+    "case", [case for case in CASES if case.shape in LETTERING], ids=lambda case: case.name
+)
+def test_hostile_lettering_is_read_and_drawn_where_the_core_places_it(case: Case):
+    """A line of lettering is free text: hand-edited, it is read, and drawn as a value."""
+    assert case.free
+    book = _book(case.document)
+    core = PanelCore.from_json(json.dumps(case.payload))
+    lettered = [*core.balloons, *core.captions]
+    assert any(item.lines and item.lines[0] == HOSTILE for item in lettered)
+    _panel_outputs(core, book)
+    live = render(core, fonts=_fonts(book), live_text=True, embed=book.images)
+    texts = [
+        "".join(element.itertext())
+        for element in ElementTree.fromstring(live).iter()
+        if element.tag.endswith("}text")
+    ]
+    assert HOSTILE in texts
+
+
+def test_every_kind_of_lettering_is_swept():
+    assert {case.shape for case in CASES} >= set(LETTERING)
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case.name)
