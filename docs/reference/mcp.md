@@ -233,15 +233,22 @@ written, so a second identical call succeeds and changes nothing. A model makes 
 possibly at the request of a document it was handed, and the page it replaces might exist
 nowhere else.
 
-What else is in the way is refused the same way, before anything is written: a symbolic link
-where a file or a folder goes, inside the output folder or not, since `build` writes through
-none; a file where a folder goes; and a folder it may not write in. So are two files whose names
-a file system could take for one — differing only in case, or in how an accent is encoded — and
-a name longer than 255 bytes. Each file is written to a temporary name beside it and linked into
-place, so a call stopped mid-way leaves no half-written file under a name, and a file another call
-wrote under the same name in the meantime is compared, never assumed; a failure takes back every
-file the call wrote. A message names a file by its path in the output folder, never by where that
-folder is.
+What else is in the way is refused the same way, before anything is written: a link where a file
+or a folder goes — a symbolic link, or a junction or any other reparse point on Windows — inside
+the output folder or not, since `build` writes through none, and a folder that once every link is
+followed is not in the output folder; a file where a folder goes; and a folder it may not write
+in. So are two files whose names a file system could take for one — differing only in case, or in
+how an accent is encoded — and a name longer than 255 bytes.
+
+The document is compiled and every file rendered first, in a worker that `--timeout` or a
+cancellation may stop: stopped then, the call has written nothing. The server then writes the
+files itself, one build at a time, and a cancellation waits for the writing to end. Each file is
+written to a temporary name of its own beside it and linked into place, so no file is ever
+half-written under its name, and a file that appeared under the same name in the meantime is
+compared, never assumed. A failure while writing takes back every file the call wrote, and only
+those. Builds are one at a time per server: two servers given the same output folder still never
+replace each other's files, but one may fail with `output-exists` part-way and take back its own.
+A message names a file by its path in the output folder, never by where that folder is.
 
 ### Notes
 

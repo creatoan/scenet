@@ -15,11 +15,15 @@ Without them the server is what it was: five read-only tools, and no file is ope
 import base64
 import errno
 import hashlib
+import importlib
 import json
 import multiprocessing
 import os
 import shutil
+import stat
 import sys
+import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -925,6 +929,254 @@ class TestOutsideTheRootAsksForNoMoreAccess:
         assert "outside" in finding["message"]
         assert "--root" not in finding["message"]
         assert "scenet.toml" not in finding["message"]
+
+
+class TestOneBuildAtATime:
+    """Builds are written one at a time, by the server, never by a worker it may stop.
+
+    So two calls cannot interleave their files, and one that fails takes back only its own;
+    and a call stopped for its time is stopped while it compiles, before anything is written.
+    """
+
+    def record_writes(self, monkeypatch: pytest.MonkeyPatch) -> list[tuple[float, float]]:
+        write = scenet.mcp._write_planned
+        spans: list[tuple[float, float]] = []
+
+        def slowly(*args: Any, **kwargs: Any) -> Any:
+            start = time.monotonic()
+            time.sleep(0.3)
+            try:
+                return write(*args, **kwargs)
+            finally:
+                spans.append((start, time.monotonic()))
+
+        monkeypatch.setattr(scenet.mcp, "_write_planned", slowly)
+        return spans
+
+    def two_at_once(self, server: Any) -> list[CallToolResult]:
+        results: list[CallToolResult] = []
+
+        async def go() -> None:
+            async with Client(server) as client, anyio.create_task_group() as group:
+                for name in ("one", "two"):
+
+                    async def build(name: str = name) -> None:
+                        arguments = {"source": SCENE, "name": name}
+                        results.append(await client.call_tool("build", arguments))
+
+                    group.start_soon(build)
+
+        try:
+            anyio.run(go)
+        finally:
+            server.close()
+        return results
+
+    @pytest.mark.parametrize("timeout", [None, 60.0], ids=["in-process", "in-workers"])
+    def test_two_builds_never_write_at_once(
+        self,
+        folders: tuple[Path, Path],
+        monkeypatch: pytest.MonkeyPatch,
+        timeout: float | None,
+    ):
+        _, output = folders
+        spans = self.record_writes(monkeypatch)
+        results = self.two_at_once(build_server(output=output, timeout=timeout))
+        assert [result.is_error for result in results] == [False, False]
+        assert len(spans) == 2
+        (first, second) = sorted(spans)
+        assert first[1] <= second[0]
+
+    def test_a_call_past_its_time_writes_nothing(self, folders: tuple[Path, Path]):
+        _, output = folders
+        long = (
+            "cast: {alice: {reference: alice}}\nscript: [{say: {by: alice, text: "
+            + " ".join(["word"] * 400)
+            + "}}]\n"
+        )
+        result = call("build", {"source": long, "name": "slow"}, output=output, timeout=1)
+        assert result.is_error
+        assert tree(output) == {}
+        assert not list(output.rglob(".*"))
+
+    def test_a_cancelled_call_writes_all_of_it_or_nothing(
+        self, folders: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
+    ):
+        """Cancelled while it writes: the writing finishes, rather than stop half-way."""
+        _, output = folders
+        place = scenet.mcp._place
+        writing = threading.Event()
+
+        def slowly(target: Path, data: bytes) -> bool:
+            writing.set()
+            time.sleep(0.05)
+            return place(target, data)
+
+        monkeypatch.setattr(scenet.mcp, "_place", slowly)
+        server = build_server(output=output)
+
+        async def go() -> None:
+            async with Client(server) as client, anyio.create_task_group() as group:
+
+                async def build() -> None:
+                    arguments = {"source": SCENE, "name": "b", "core": True, "conditioning": True}
+                    await client.call_tool("build", arguments)
+
+                group.start_soon(build)
+                while not writing.is_set():
+                    await anyio.sleep(0.01)
+                group.cancel_scope.cancel()
+
+        try:
+            anyio.run(go)
+        finally:
+            server.close()
+        expected = output.parent / "expected"
+        expected.mkdir()
+        everything = {"source": SCENE, "name": "b", "core": True, "conditioning": True}
+        monkeypatch.setattr(scenet.mcp, "_place", place)
+        report(call("build", everything, output=expected))
+        assert tree(output) in ({}, tree(expected))
+        assert not list(output.rglob(".*"))
+
+
+class TestJunctions:
+    """A Windows junction is a link to a folder that Python's `is_symlink` does not report."""
+
+    def test_a_reparse_point_is_a_link(self):
+        reparse = os.stat_result((stat.S_IFDIR | 0o755, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+        assert scenet.mcp._is_link(reparse) is False
+        flagged = type("Stat", (), {"st_mode": stat.S_IFDIR, "st_file_attributes": 0x400})()
+        assert scenet.mcp._is_link(flagged) is True
+        symbolic = os.stat_result((stat.S_IFLNK | 0o777, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+        assert scenet.mcp._is_link(symbolic) is True
+
+    def test_a_link_of_a_kind_no_check_knows_is_still_not_written_through(
+        self, folders: tuple[Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ):
+        """Every folder is also resolved, and must still be in the output folder: what a
+        junction is, on a system where nothing reports it as a link."""
+        root, output = folders
+        elsewhere = tmp_path / "elsewhere"
+        elsewhere.mkdir()
+        symlink(output / "art", elsewhere)
+
+        def never(_found: object) -> bool:
+            return False
+
+        # A junction is a folder to `lstat`, and a link to nothing that asks: so is this one.
+        monkeypatch.setattr(scenet.mcp, "_is_link", never)
+        monkeypatch.setattr(Path, "lstat", Path.stat)
+        result = call("build", {"source": PICTURE, "name": "cover"}, root=root, output=output)
+        monkeypatch.undo()
+        assert result.is_error
+        assert "outside the output folder" in text_of(result)
+        leaks_no_folder(result, output, tmp_path)
+        assert list(elsewhere.iterdir()) == []
+
+    @pytest.mark.skipif(os.name != "nt", reason="junctions are Windows's")
+    def test_a_folder_that_is_a_junction_is_not_written_through(
+        self, folders: tuple[Path, Path], tmp_path: Path
+    ):  # pragma: no cover -- run on Windows only
+        windows: Any = importlib.import_module("_winapi")  # its junctions, which `os` cannot make
+
+        root, output = folders
+        elsewhere = tmp_path / "elsewhere"
+        elsewhere.mkdir()
+        windows.CreateJunction(str(elsewhere), str(output / "art"))
+        result = call("build", {"source": PICTURE, "name": "cover"}, root=root, output=output)
+        assert result.is_error
+        assert list(elsewhere.iterdir()) == []
+        assert not (output / "cover.svg").exists()
+
+
+class TestTheTemporaryFile:
+    def test_each_file_goes_through_a_temporary_one(
+        self, folders: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
+    ):
+        """Linked into place, never written under its name: a failure there leaves nothing."""
+        _, output = folders
+
+        def full(*_args: object) -> None:
+            raise OSError(errno.ENOSPC, "No space left on device")
+
+        monkeypatch.setattr(scenet.mcp.os, "link", full)
+        result = call("build", {"source": PLAIN, "name": "cover"}, output=output)
+        assert result.is_error
+        assert "cover.svg cannot be written" in text_of(result)
+        assert tree(output) == {}
+        assert not list(output.iterdir())
+
+    def test_without_hard_links_the_file_is_created_exclusively(
+        self, folders: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ):
+        _, output = folders
+
+        def no_links(*_args: object) -> None:
+            raise OSError(errno.EXDEV, "Invalid cross-device link")
+
+        monkeypatch.setattr(scenet.mcp.os, "link", no_links)
+        found = report(call("build", {"source": PLAIN, "name": "cover"}, output=output))
+        expected = tmp_path / "expected"
+        expected.mkdir()
+        monkeypatch.undo()
+        report(call("build", {"source": PLAIN, "name": "cover"}, output=expected))
+        assert tree(output) == tree(expected)
+        assert found["files"][0]["size"] == len((output / "cover.svg").read_bytes())
+
+    def test_a_file_with_its_temporary_name_is_left_alone(
+        self, folders: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
+    ):
+        _, output = folders
+        (output / ".scenet-taken.tmp").write_bytes(b"not build's")
+        names = iter(["taken", "free"])
+
+        def token_hex(_count: int) -> str:
+            return next(names)
+
+        monkeypatch.setattr(scenet.mcp.secrets, "token_hex", token_hex)
+        report(call("build", {"source": PLAIN, "name": "cover"}, output=output))
+        assert (output / ".scenet-taken.tmp").read_bytes() == b"not build's"
+        assert sorted(tree(output)) == [".scenet-taken.tmp", "cover.svg"]
+
+
+class TestThePuppetsListedFromTheRoot:
+    def test_a_path_outside_asks_for_no_more_access(self, folders: tuple[Path, Path]):
+        root, _ = folders
+        (root.parent / "x.puppet.yaml").write_text("name: x\n", encoding="utf-8")
+        result = call("list_puppets", {"paths": ["../x.puppet.yaml"]}, root=root)
+        assert result.is_error
+        assert "outside" in text_of(result)
+        assert "--root" not in text_of(result)
+        assert "scenet.toml" not in text_of(result)
+
+    def test_a_file_sent_outside_asks_for_no_more_access(self):
+        result = call("list_puppets", {"files": {"puppets/../../x.puppet.yaml": ""}})
+        assert result.is_error
+        assert "--root" not in text_of(result)
+        assert "scenet.toml" not in text_of(result)
+
+
+class TestTheLongFolderGuard:
+    @pytest.mark.parametrize("folder", ["x" * 256, "art/" + "\u4e00" * 86])
+    def test_a_name_past_255_bytes_is_refused_before_the_disk_is_asked(
+        self, folders: tuple[Path, Path], folder: str, monkeypatch: pytest.MonkeyPatch
+    ):
+        root, _ = folders
+
+        def never(*_args: object, **_kwargs: object) -> bool:
+            raise AssertionError("the disk was asked")
+
+        monkeypatch.setattr(scenet.mcp, "within", never)
+        result = call("validate", {"source": PICTURE, "folder": folder}, root=root)
+        assert result.is_error
+        assert "more than 255 bytes" in text_of(result)
+
+    def test_255_bytes_is_a_name(self, folders: tuple[Path, Path]):
+        root, _ = folders
+        (root / ("x" * 255)).mkdir()
+        result = call("validate", {"source": PLAIN, "folder": "x" * 255}, root=root)
+        assert not result.is_error
 
 
 class TestTheCommand:

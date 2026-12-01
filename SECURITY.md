@@ -53,7 +53,8 @@ reaches the network. What it reads and what it serves:
   `--output DIR`, which only the operator's command line can give, let a stdio server read the
   files a document names from inside one folder, under the containment above, and let its
   `build` tool add new files to another, never replacing one with other contents, nor writing
-  through a symbolic link, and writing each file whole or not at all; both are
+  through a symbolic link or a junction, and writing each file whole or not at all, one build at
+  a time, once the document is compiled; both are
   refused over HTTP. On either transport each tool call runs in a worker process, stopped when it
   runs past `--timeout` (60 seconds by default) or its client cancels it, so no call occupies
   the server for longer. Over HTTP, `scenet mcp --transport streamable-http` guarantees:

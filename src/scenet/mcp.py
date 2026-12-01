@@ -106,6 +106,7 @@ import posixpath
 import re
 import secrets
 import stat
+import threading
 import unicodedata
 from collections.abc import Awaitable, Callable, Generator, Sequence
 from contextlib import contextmanager
@@ -471,7 +472,7 @@ def list_puppets(
         try:
             puppets.append(_puppet(name, load_puppet_file(name, sent)))
         except ScenetError as exc:
-            raise ToolError(f"files: {name!r} is not a puppet: {exc}") from exc
+            raise ToolError(f"files: {name!r} is not a puppet: {_said(exc)}") from exc
     if paths and reading.mode == "files":
         raise ToolError(
             "paths and files cannot both be given: `files` stands in for the server's folder, "
@@ -483,8 +484,13 @@ def list_puppets(
             with _reading_from(reading):
                 puppets.append(_puppet(name, load_puppet_file(name, reading.base)))
         except ScenetError as exc:
-            raise ToolError(f"paths: {name!r} is not a puppet: {exc}") from exc
+            raise ToolError(f"paths: {name!r} is not a puppet: {_said(exc)}") from exc
     return PuppetCatalogue(puppets=puppets)
+
+
+def _said(exc: ScenetError) -> str:
+    """What the compiler said, less how to widen a root: over MCP that is not the model's to do."""
+    return str(exc).replace(OUTSIDE_HINT, "")
 
 
 def _puppet(name: str, puppet: PuppetSpec) -> Puppet:
@@ -775,6 +781,54 @@ def build(
         ~mcp.server.mcpserver.exceptions.ToolError: The document does not compile, the name is
             not one, or a file is already there with other contents.
     """
+    return _commit(
+        _prepare(
+            source,
+            name,
+            syntax,
+            files,
+            folder,
+            pdf=pdf,
+            strip=strip,
+            core=core,
+            conditioning=conditioning,
+            live_text=live_text,
+            mono=mono,
+            aria=aria,
+            embed_images=embed_images,
+        )
+    )
+
+
+@dataclass(frozen=True)
+class _Prepared:
+    """A build compiled and rendered, every file's bytes in hand, and nothing yet written.
+
+    What a worker hands back to the server, which writes it: a worker can be stopped at any
+    moment, and a build stopped half-way through writing would leave half its files.
+    """
+
+    files: list[tuple[Path, bytes]]
+    notes: list[Finding]
+
+
+def _prepare(
+    source: str,
+    name: str,
+    syntax: Syntax = "yaml",
+    files: dict[str, str] | None = None,
+    folder: str = ".",
+    *,
+    pdf: bool = False,
+    strip: bool = False,
+    core: bool = False,
+    conditioning: bool = False,
+    live_text: bool = False,
+    mono: bool = False,
+    aria: bool = True,
+    embed_images: bool = False,
+) -> _Prepared:
+    """Compile a document and render every file `build` writes, writing none of them."""
     output = _SERVED.output
     if output is None:
         raise ToolError("build needs a server started with --output, and this one has none")
@@ -818,8 +872,27 @@ def build(
     if not embed_images:
         copied, copy_notes = _copied_pictures(book, base)
         planned += copied
-    written = _write_planned(_check_targets(planned, output), output)
     notes = [*_notes(book, printed, pdf=pdf, live_text=live_text), *_copy_notes(copy_notes)]
+    return _Prepared(planned, notes)
+
+
+#: Held while a build writes. One build writes at a time in a server, so two calls that name
+#: the same files cannot interleave them, and a call that fails takes back only its own.
+_WRITING = threading.Lock()
+
+
+def _commit(prepared: _Prepared) -> CallToolResult:
+    """Write a prepared build into the output folder, all of it or none, and say what it wrote.
+
+    Run by the server itself, never by a worker it may stop: once writing has begun it ends,
+    with every file written or every file this call wrote taken back.
+    """
+    output = _SERVED.output
+    if output is None:  # pragma: no cover -- `_prepare` refused it already
+        raise ToolError("build needs a server started with --output, and this one has none")
+    with _WRITING:
+        written = _write_planned(_check_targets(prepared.files, output), output)
+    notes = prepared.notes
     report = BuildReport(files=written, notes=notes)
     lines = [f"Built {len(written)} file{'' if len(written) == 1 else 's'} in the output folder:"]
     lines.extend(f"{item.path} ({item.size} bytes)" for item in written)
@@ -971,15 +1044,19 @@ def _obstacle(output: Path, shown: str, data: bytes) -> str | bool:
     for step in folders:
         place /= step
         try:
-            mode = place.lstat().st_mode
+            found = place.lstat()
         except FileNotFoundError:
             break
         named = place.relative_to(output).as_posix()
-        if stat.S_ISLNK(mode):
+        if _is_link(found):
             return f"{named} is a symbolic link, and build writes through none"
-        if not stat.S_ISDIR(mode):
+        if not stat.S_ISDIR(found.st_mode):
             return f"{named} is already in the output folder, and is not a folder"
     else:
+        # And once every link is followed, whatever kind of link it is, the file's folder is
+        # still the output folder or in it: a kind no check above knows is refused all the same.
+        if not within((output / shown).parent, output):
+            return f"{shown} would be written outside the output folder, through a link"
         return _file_there(output / shown, shown, data)
     _writable(place.parent, shown)
     return False
@@ -998,7 +1075,7 @@ def _file_there(path: Path, shown: str, data: bytes) -> str | bool:
     except FileNotFoundError:
         _writable(path.parent, shown)
         return False
-    if stat.S_ISLNK(found.st_mode):
+    if _is_link(found):
         return f"{shown} is already in the output folder, as a symbolic link"
     if not stat.S_ISREG(found.st_mode):
         return f"{shown} is already in the output folder, and is not a file"
@@ -1110,8 +1187,18 @@ def _make_folders(folder: Path, output: Path, made: list[Path]) -> None:
             made.append(place)
         except FileExistsError:
             pass
-        if stat.S_ISLNK(place.lstat().st_mode):
+        if _is_link(place.lstat()):
             raise _TakenError(place.relative_to(output).as_posix())
+
+
+def _is_link(found: Any) -> bool:  # noqa: ANN401 -- an `os.stat_result`, or one like it
+    """Whether `lstat` found a link: a symbolic one, or any other reparse point Windows has.
+
+    A junction is a link to a folder that `S_ISLNK` does not report, and nor does
+    `Path.is_symlink`: Windows marks it, and every link, as a reparse point.
+    """
+    attributes = getattr(found, "st_file_attributes", 0)
+    return stat.S_ISLNK(found.st_mode) or bool(attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT)
 
 
 def _place(target: Path, data: bytes) -> bool:
@@ -1121,10 +1208,9 @@ def _place(target: Path, data: bytes) -> bool:
     fails if the name is taken, and never leaves half a file under it. A file system with no
     hard links gets the file created exclusively instead.
     """
-    temporary = target.with_name(f".scenet-{secrets.token_hex(8)}.tmp")
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+    temporary, descriptor = _temporary(target)
     try:
-        with os.fdopen(os.open(temporary, flags, 0o666), "wb") as handle:
+        with os.fdopen(descriptor, "wb") as handle:
             handle.write(data)
         try:
             os.link(temporary, target)
@@ -1142,6 +1228,20 @@ def _place(target: Path, data: bytes) -> bool:
     finally:
         with contextlib.suppress(OSError):
             temporary.unlink()
+
+
+def _temporary(target: Path) -> tuple[Path, int]:
+    """A file of a new name beside `target`, made by this call and by nothing else.
+
+    Created exclusively: a name already taken is never opened, and so never deleted.
+    """
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+    while True:
+        temporary = target.with_name(f".scenet-{secrets.token_hex(8)}.tmp")
+        try:
+            return temporary, os.open(temporary, flags, 0o666)
+        except FileExistsError:
+            continue
 
 
 #: What `os.link` fails with on a file system that has no hard links: FAT, some shares.
@@ -1353,7 +1453,10 @@ def build_server(
     )
     for name, title, function in [*TOOLS, *([BUILD_TOOL] if output is not None else [])]:
         shaped = function if root is not None else _without(function, _ROOT_ONLY)
-        run = shaped if workers is None else _bounded(name, shaped, workers)
+        if name == "build":
+            run = _built(shaped, workers)
+        else:
+            run = shaped if workers is None else _bounded(name, shaped, workers)
         annotations = WRITES if name == "build" else READ_ONLY
         server.tool(
             name=name,
@@ -1496,6 +1599,27 @@ def _security(host: str, port: int, origins: Sequence[str]) -> TransportSecurity
     )
 
 
+def _built(
+    function: Callable[..., Any], workers: "_Workers | None"
+) -> Callable[..., Awaitable[CallToolResult]]:
+    """The `build` tool: prepared in a worker when there are workers, written by the server.
+
+    A worker stopped for its time or cancelled is stopped while it compiles, before a file is
+    written. The writing runs in a thread that a cancellation waits for rather than abandons,
+    so it ends with every file written or every file this call wrote taken back.
+    """
+
+    @functools.wraps(function)
+    async def call(**arguments: Any) -> CallToolResult:  # noqa: ANN401 -- the tool's arguments
+        if workers is None:
+            prepared = await to_thread.run_sync(functools.partial(_prepare, **arguments))
+        else:
+            prepared = await workers.call("build", arguments)
+        return await to_thread.run_sync(_commit, prepared, abandon_on_cancel=False)
+
+    return call
+
+
 def _bounded(
     name: str, function: Callable[..., Any], workers: "_Workers"
 ) -> Callable[..., Awaitable[Any]]:
@@ -1602,7 +1726,9 @@ def _serve_calls(
     _SERVED.limits = limits
     _SERVED.root = root
     _SERVED.output = output
-    functions = {name: function for name, _, function in [*TOOLS, BUILD_TOOL]}
+    # A worker prepares a build and never writes one: the server does, so that stopping a
+    # worker can never stop a build half-way through its files.
+    functions = {name: function for name, _, function in TOOLS} | {"build": _prepare}
     # The first compile in a process reads the shipped fonts and puppets: done here, before
     # the worker says it is ready, so that no call's time is spent on it.
     compile_book(_WARM)
