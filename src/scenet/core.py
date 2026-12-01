@@ -19,7 +19,6 @@ from pydantic import (
     AfterValidator,
     BaseModel,
     ConfigDict,
-    Discriminator,
     Field,
     JsonValue,
     SerializationInfo,
@@ -41,6 +40,7 @@ from scenet.frontends.common import summarise
 from scenet.geom import PRECISION, BBox, Circle, Point, Vector, rounded
 from scenet.images import MediaType
 from scenet.ir import (
+    HOLDABLE_PATTERN,
     IDENTIFIER_PATTERN,
     UNTAGGED,
     BalloonKind,
@@ -53,9 +53,11 @@ from scenet.ir import (
     Mark,
     MassKind,
     Palette,
+    Pattern,
     Plane,
     ShotType,
     Side,
+    SvgKey,
     SvgText,
     TimeOfDay,
     Weather,
@@ -90,7 +92,44 @@ KNOWN_EXTENSIONS: frozenset[str] = frozenset()
 EXTENSION_NAME = r"^[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)+$"
 ExtensionName = Annotated[str, StringConstraints(pattern=EXTENSION_NAME)]
 
-_VERSION = re.compile(r"^(\d+)\.(\d+)$")
+#: How a version is written: ASCII digits, without a leading zero, nine at most each side.
+#: One way to write each version, so the same document is the same bytes, and a bound, so no
+#: version is a number too long to read.
+_NUMBER = "(0|[1-9][0-9]{0,8})"
+_VERSION = re.compile(rf"{_NUMBER}\.{_NUMBER}", re.ASCII)
+
+#: A version of the format this reader reads: of this major, any minor.
+THIS_MAJOR = rf"^{CORE_FORMAT_MAJOR}\.(?:0|[1-9][0-9]{{0,8}})$"
+
+
+def _schema_address(kind: str) -> str:
+    """What a document's `$schema` may be, by the kind of document it is.
+
+    The address of that kind's schema at any version of this major. It is written back as
+    this version's.
+    """
+    return (
+        f"^{re.escape(CORE_SCHEMA_BASE)}/{CORE_FORMAT_MAJOR}\\.(?:0|[1-9][0-9]{{0,8}})/"
+        f"{kind}\\.schema\\.json$"
+    )
+
+
+def _this_version(_: str) -> str:
+    """A version of this major, as this reader writes it: its own."""
+    return CORE_FORMAT_VERSION
+
+
+#: The kinds of `drawing` this version has. A newer minor may add one, which this leaves out.
+KNOWN_DRAWINGS: frozenset[str] = frozenset({"mannequin"})
+
+#: The digest a Core knows a file by: SHA-256, as 64 lowercase hexadecimal digits. A renderer
+#: is handed files by it, and a PDF names a picture by it, so it is never anything else.
+Sha256 = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+
+#: Text a Core holds that an output writes -- a line, a name, a pose: any string an SVG can
+#: hold, which is every string without a character XML has no way to write. Escaped wherever
+#: it is written; refused here only for what no escaping can write.
+CoreText = Annotated[SvgKey, Pattern(HOLDABLE_PATTERN)]
 
 #: What every colour a Core holds is: `#rrggbb`, the one form the emitter writes into a
 #: `fill`, a `stroke` or a `stop-color`. A Core is hand-edited and read back, so a value that
@@ -124,15 +163,16 @@ class CoreModel(BaseModel):
 
     What Scenet does not interpret has a place of its own, on every object: `extras`, for
     anything, and `extensions`, for data a renderer reads under its reverse-DNS name. Both
-    are read back and written as they were. A field at its declared default is left out of
+    are read back as values and written as every value is: keys sorted, each number in its
+    shortest form, a duplicated key's last value. A field at its declared default is left out of
     the JSON, so what a document does not say is what the model says it is.
 
     Attributes:
         extras: Anything a tool wants to keep on this object. Never interpreted, never
-            checked, written back as it was read.
-        extensions: Data for a renderer, under its reverse-DNS name. Written back as it was
-            read; a renderer that does not know the name ignores it, unless the document
-            lists it in `extensions_required`.
+            checked, its values written back as they were read.
+        extensions: Data for a renderer, under its reverse-DNS name. Its values written back
+            as they were read; a renderer that does not know the name ignores it, unless the
+            document lists it in `extensions_required`.
     """
 
     model_config = ConfigDict(
@@ -165,7 +205,7 @@ class CoreModel(BaseModel):
             if isinstance(alias, str)
         }
         extra = [key for key in data if key not in known]
-        if cls.model_config.get("extra") == "allow" or not extra:
+        if not extra:
             return data
         unknown.extend(f"{cls.__name__}.{key}" for key in extra)
         return {key: value for key, value in data.items() if key in known}
@@ -407,7 +447,7 @@ class CoreMass(CoreModel):
     """
 
     id: CoreId
-    kind: Annotated[str, _known(MassKind)]
+    kind: Annotated[CoreText, _known(MassKind)]
     plane: Plane
     depth: int
     tone: Tone
@@ -479,7 +519,7 @@ class CoreAtmosphere(CoreModel):
             JSON when there is none.
     """
 
-    time: Annotated[str, _known(TimeOfDay)]
+    time: Annotated[CoreText, _known(TimeOfDay)]
     weather: Weather
     tone: Tone
     veil: CoreVeil | None = None
@@ -535,9 +575,9 @@ class CoreImage(CoreModel):
             cover, and were never forbidden to. Left out of the JSON when there are none.
     """
 
-    href: Annotated[str, AfterValidator(_relative)]
+    href: Annotated[CoreText, AfterValidator(_relative)]
     media_type: MediaType
-    sha256: str
+    sha256: Sha256
     pixels: tuple[int, int]
     fit: Fit
     preserve_aspect_ratio: Literal["xMidYMid slice", "xMidYMid meet"]
@@ -578,8 +618,8 @@ class CoreBackdrop(CoreModel):
     masses: tuple[CoreMass, ...] = ()
     atmosphere: CoreAtmosphere | None = None
     image: CoreImage | None = None
-    place: Annotated[str, _known(Place)] | None = None
-    time: Annotated[str, _known(TimeOfDay)] | None = None
+    place: Annotated[CoreText, _known(Place)] | None = None
+    time: Annotated[CoreText, _known(TimeOfDay)] | None = None
 
 
 class CoreMannequin(CoreModel):
@@ -609,38 +649,6 @@ class CoreMannequin(CoreModel):
     blobs: tuple[Blob, ...] = ()
     face_marks: tuple[FaceMark, ...] = ()
     emanata: tuple[FaceMark, ...] = ()
-
-
-class CoreOtherDrawing(CoreModel):
-    """A drawing of a kind this reader does not know: its `kind`, and what it holds, kept.
-
-    A newer Scenet may draw a puppet some other way. This reader cannot draw that, but it
-    can read the document, keep what the drawing says as it was, and draw nothing for the
-    actor: the contract it carries -- where it is, its hull, its face -- is as it always is,
-    and what lettering was placed around it is still right.
-
-    Attributes:
-        kind: What kind of drawing it is, which is not `mannequin`.
-    """
-
-    model_config = ConfigDict(extra="allow", frozen=True, allow_inf_nan=False)
-    always: ClassVar[frozenset[str]] = frozenset({"kind"})
-
-    kind: Annotated[str, Field(json_schema_extra={"not": {"const": "mannequin"}})]
-
-
-def _kind_of_drawing(value: object) -> str:
-    """Which drawing a document means: a mannequin, or whatever else it names."""
-    kind = value.get("kind") if isinstance(value, dict) else getattr(value, "kind", None)
-    return "mannequin" if kind == "mannequin" else "other"
-
-
-#: How an actor is drawn, chosen by its `kind`: a mannequin, or a kind this reader does not
-#: know, which it keeps and draws nothing for.
-CoreDrawing = Annotated[
-    Annotated[CoreMannequin, Tag("mannequin")] | Annotated[CoreOtherDrawing, Tag("other")],
-    Discriminator(_kind_of_drawing),
-]
 
 
 class CoreActor(CoreModel):
@@ -696,28 +704,51 @@ class CoreActor(CoreModel):
     """
 
     id: CoreId
-    reference: Annotated[str, AfterValidator(_puppet_reference)]
-    pose: str
+    reference: Annotated[CoreText, AfterValidator(_puppet_reference)]
+    pose: CoreText
     transform: Transform
-    anchors: dict[str, tuple[float, float]]
+    anchors: dict[CoreText, tuple[float, float]]
     face_exclusion: Disc
     gaze: tuple[float, float]
     hull: tuple[tuple[float, float], ...]
-    expression: str = "neutral"
+    expression: CoreText = "neutral"
     gaze_aim: tuple[float, float] | None = None
-    marks: tuple[Annotated[str, _known(Mark)], ...] = ()
+    marks: tuple[Annotated[CoreText, _known(Mark)], ...] = ()
     emanata_zones: tuple[tuple[tuple[float, float], ...], ...] = ()
-    drawing: CoreDrawing | None = None
+    # Of the kinds of drawing this version has: one, a mannequin. A kind is a value of the
+    # format, as a key is, so one this version does not have is refused where it is written --
+    # `"mannequinn"` is a typo, not a drawing of nothing -- and a newer minor's is left out and
+    # named, as a key it added would be.
+    drawing: CoreMannequin | None = None
     # Painter's order: lower values are drawn first, so higher values sit in front.
     depth: int = 0
-    joints: dict[str, tuple[float, float]] = Field(default_factory=dict)
-    features: dict[str, tuple[float, float]] = Field(default_factory=dict)
+    joints: dict[CoreText, tuple[float, float]] = Field(default_factory=dict)
+    features: dict[CoreText, tuple[float, float]] = Field(default_factory=dict)
     looking_at: SvgText | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _leave_out_a_drawing_a_newer_minor_drew(cls, data: object, info: ValidationInfo) -> object:
+        """Under a newer minor, take out a drawing of a kind this version has not, and say so.
+
+        Kept, it would be written back as a document of this version that this version
+        refuses. Left out, the actor is its contract alone: drawn as nothing, with everything
+        placed around it where it was.
+        """
+        unknown = (info.context or {}).get("unknown")
+        if unknown is None or not isinstance(data, dict):
+            return data
+        drawing = data.get("drawing")
+        kind = drawing.get("kind", "mannequin") if isinstance(drawing, dict) else "mannequin"
+        if isinstance(kind, str) and kind in KNOWN_DRAWINGS:
+            return data
+        unknown.append(f"a drawing of kind {json.dumps(kind)}")
+        return {key: value for key, value in data.items() if key != "drawing"}
 
     @property
     def mannequin(self) -> CoreMannequin | None:
         """The mannequin this actor is drawn as, or None when it is drawn some other way."""
-        return self.drawing if isinstance(self.drawing, CoreMannequin) else None
+        return self.drawing
 
     @property
     def bounds(self) -> BBox:
@@ -790,7 +821,7 @@ class CoreRun(CoreModel):
         face: The face they are measured and drawn in.
     """
 
-    text: str
+    text: CoreText
     face: Face
 
 
@@ -820,9 +851,9 @@ class CoreFont(CoreModel):
     wherever it was compiled.
     """
 
-    family: str
-    style: str
-    sha256: str
+    family: CoreText
+    style: CoreText
+    sha256: Sha256
 
 
 class CoreBalloon(CoreModel):
@@ -856,14 +887,14 @@ class CoreBalloon(CoreModel):
     """
 
     id: CoreId
-    speaker: str
+    speaker: CoreText
     order: int
     kind: BalloonKind
     box: Box
     # The *resolved* line breaking, not the source string. Wrapping is decided during
     # compilation using real font metrics, so the emitter never re-measures and can
     # never disagree with the solver about how wide the balloon needed to be.
-    lines: tuple[str, ...]
+    lines: tuple[CoreText, ...]
     font_size: float
     line_height: float
     tail: Tail
@@ -939,13 +970,13 @@ class CoreCaption(CoreModel):
     order: int
     kind: CaptionKind
     box: Box
-    lines: tuple[str, ...]
+    lines: tuple[CoreText, ...]
     font_size: float
     line_height: float
     italic: bool
     fill: Tone = "#ffffff"
     ink: Tone = "#111111"
-    speaker: str | None = None
+    speaker: CoreText | None = None
     runs: tuple[tuple[CoreRun, ...], ...] = ()
     label: SvgText | None = None
     colour: OptionalTone = ""
@@ -968,12 +999,13 @@ class CoreGlyph(CoreModel):
     """One letter of a sound effect, where it is drawn.
 
     Attributes:
-        char: The letter. Its outline comes from the display face the Core names.
+        char: The letter, one character. Its outline comes from the display face the Core
+            names.
         origin: Where its baseline starts, in panel units.
         angle: Its rotation about `origin`, in degrees clockwise.
     """
 
-    char: str
+    char: Annotated[CoreText, StringConstraints(min_length=1, max_length=1)]
     origin: tuple[float, float]
     angle: float
 
@@ -1003,14 +1035,14 @@ class CoreSfx(CoreModel):
 
     id: CoreId
     order: int
-    text: str
+    text: CoreText
     font_size: float
     glyphs: tuple[CoreGlyph, ...]
     zone: tuple[tuple[float, float], ...]
     fill: Paint
     stroke: Paint
     stroke_width: float
-    source: str | None = None
+    source: CoreText | None = None
     hollow: bool = False
     label: SvgText | None = None
 
@@ -1035,9 +1067,9 @@ class CoreCamera(CoreModel):
             the shot as asked, less when it was loosened.
     """
 
-    shot: Annotated[str, _known(ShotType)]
-    angle: Annotated[str, _known(CameraAngle)]
-    reference: Annotated[str, AfterValidator(_puppet_reference)]
+    shot: Annotated[CoreText, _known(ShotType)]
+    angle: Annotated[CoreText, _known(CameraAngle)]
+    reference: Annotated[CoreText, AfterValidator(_puppet_reference)]
     scale: float
     headroom: float
     footroom: float
@@ -1063,7 +1095,9 @@ class CoreDocument(CoreModel):
         {"schema_url", "format", "format_version", "units"}
     )
 
-    format_version: str = CORE_FORMAT_VERSION
+    format_version: Annotated[
+        str, StringConstraints(pattern=THIS_MAJOR), AfterValidator(_this_version)
+    ] = CORE_FORMAT_VERSION
     units: Literal["0.1mm"] = CORE_UNITS
     extensions_required: tuple[ExtensionName, ...] = ()
 
@@ -1153,7 +1187,11 @@ class PanelCore(CoreDocument):
         :func:`render <scenet.emit.svg.render>`, to draw it.
     """
 
-    schema_url: str = Field(default=PANEL_CORE_SCHEMA, alias="$schema")
+    schema_url: Annotated[
+        str,
+        StringConstraints(pattern=_schema_address("panel")),
+        AfterValidator(lambda _: PANEL_CORE_SCHEMA),
+    ] = Field(default=PANEL_CORE_SCHEMA, alias="$schema")
     format: Literal["scenet.panel"] = "scenet.panel"
     width: float
     height: float
@@ -1310,9 +1348,15 @@ def _written(document: CoreDocument) -> str:
     return json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
 
 
+def _shown(value: object) -> str:
+    """A value as a refusal quotes it: as JSON, and cut short when it is long."""
+    shown = json.dumps(value)
+    return shown if len(shown) <= 40 else f"{shown[:37]}..."
+
+
 def _refuse_version(what: str, version: object) -> CoreSyntaxError:
     """The refusal of a document whose `format_version` this reader cannot read."""
-    shown = json.dumps(version)
+    shown = _shown(version)
     return CoreSyntaxError(
         f"this {what} is of format {shown}, which this Scenet cannot read: it reads format "
         f"{CORE_FORMAT_MAJOR} (version {CORE_FORMAT_VERSION}) and upgrades format 1. "
@@ -1320,12 +1364,19 @@ def _refuse_version(what: str, version: object) -> CoreSyntaxError:
     )
 
 
-def _upgrade_from_one(payload: dict[str, Any], model: "type[CoreDocument]") -> dict[str, Any]:
+def _upgrade_from_one(
+    payload: dict[str, Any], model: "type[CoreDocument]", what: str
+) -> dict[str, Any]:
     """A Core of format 1, as the format 2 it is.
 
     Format 1 named its version as the integer 1 and had no header; every actor carried its
     drawing at the top. The upgrade is a pure rearrangement, so what is read draws exactly
     as it did, and the same document upgraded twice is the same.
+
+    Raises:
+        CoreSyntaxError: An actor already has a `drawing`, which format 1 never had: this is
+            a document of format 2 that lost its header, and read as format 1 its drawings
+            would be wiped.
     """
     upgraded = {key: value for key, value in payload.items() if key != "format_version"}
     header = model.model_fields
@@ -1335,14 +1386,22 @@ def _upgrade_from_one(payload: dict[str, Any], model: "type[CoreDocument]") -> d
     upgraded["units"] = CORE_UNITS
     actors = upgraded.get("actors")
     if isinstance(actors, list):
-        upgraded["actors"] = [_drawn_as_a_mannequin(actor) for actor in actors]
+        upgraded["actors"] = [
+            _drawn_as_a_mannequin(actor, index, what) for index, actor in enumerate(actors)
+        ]
     return upgraded
 
 
-def _drawn_as_a_mannequin(actor: object) -> object:
+def _drawn_as_a_mannequin(actor: object, index: int, what: str) -> object:
     """An actor of format 1, with its drawing primitives moved under `drawing`."""
     if not isinstance(actor, dict):
         return actor
+    if "drawing" in actor:
+        raise CoreSyntaxError(
+            f'invalid {what}:\n  at actors.{index}.drawing: format 1 has no "drawing", so this '
+            "is a document of format 2 without its header; it needs "
+            f'"format_version": "{CORE_FORMAT_VERSION}" and its "format"'
+        )
     moved = ("capsules", "blobs", "face_marks", "emanata")
     drawing = {"kind": "mannequin", **{key: actor[key] for key in moved if key in actor}}
     return {**{key: value for key, value in actor.items() if key not in moved}, "drawing": drawing}
@@ -1363,37 +1422,36 @@ def _versioned(
                 f"this {what} names its format but not its version: it needs a "
                 f'"format_version", `"{CORE_FORMAT_VERSION}"` for this one'
             )
-        return _upgrade_from_one(payload, model), None
+        return _upgrade_from_one(payload, model, what), None
     version = payload["format_version"]
     if isinstance(version, int) and not isinstance(version, bool):
         if version == 1:
-            return _upgrade_from_one(payload, model), None
+            return _upgrade_from_one(payload, model, what), None
         raise _refuse_version(what, version)
     found = _VERSION.fullmatch(version) if isinstance(version, str) else None
     if found is None:
         raise CoreSyntaxError(
-            f'invalid {what}: "format_version" is {json.dumps(version)}, and a version is '
-            f'"major.minor" in quotes, like "{CORE_FORMAT_VERSION}"'
+            f'invalid {what}: "format_version" is {_shown(version)}, and a version is '
+            f'"major.minor" in quotes, in ASCII digits with no leading zero, like '
+            f'"{CORE_FORMAT_VERSION}"'
         )
     major, minor = int(found[1]), int(found[2])
     if major != CORE_FORMAT_MAJOR:
         raise _refuse_version(what, version)
-    named = payload.get("format", model.model_fields["format"].default)
-    if named != model.model_fields["format"].default:
+    expected = model.model_fields["format"].default
+    if "format" not in payload:
         raise CoreSyntaxError(
-            f"this document is a {json.dumps(named)}, not a {what} "
-            f"({json.dumps(model.model_fields['format'].default)})"
+            f'invalid {what}: it names its "format_version" but not its "format", '
+            f"which is {json.dumps(expected)}"
         )
-    if minor <= CORE_FORMAT_MINOR:
-        return payload, None
-    # Written by a newer minor: what it adds is not a typo, and what this writes back is
-    # this version's.
-    header = model.model_fields
-    return {
-        **payload,
-        "$schema": header["schema_url"].default,
-        "format_version": CORE_FORMAT_VERSION,
-    }, found.string
+    named = payload["format"]
+    if named != expected:
+        raise CoreSyntaxError(
+            f"this document is a {_shown(named)}, not a {what} ({json.dumps(expected)})"
+        )
+    # Written by a newer minor, what it adds is not a typo. Either way the version and the
+    # schema are written back as this version's, which the model sees to.
+    return payload, (found.string if minor > CORE_FORMAT_MINOR else None)
 
 
 def _read_back[M: CoreDocument](model: type[M], text: str, what: str) -> M:
@@ -1411,6 +1469,17 @@ def _read_back[M: CoreDocument](model: type[M], text: str, what: str) -> M:
         raise CoreSyntaxError(
             f"not JSON: {exc.msg} at line {exc.lineno}, column {exc.colno}"
         ) from exc
+    except ValueError as exc:
+        # A number longer than Python converts: thousands of digits, which no Core holds.
+        raise CoreSyntaxError("not JSON a Core can hold: a number has thousands of digits") from exc
+    except RecursionError as exc:
+        raise CoreSyntaxError(
+            "not JSON a Core can hold: it nests deeper than any document does"
+        ) from exc
+    if _depth(payload) > DEEPEST:
+        raise CoreSyntaxError(
+            f"not JSON a Core can hold: it nests more than {DEEPEST} deep, which no document does"
+        )
     if not isinstance(payload, dict):
         raise CoreSyntaxError(f"invalid {what}: a document is a JSON object, not {_a(payload)}")
     payload, newer = _versioned(payload, model, what)
@@ -1419,6 +1488,8 @@ def _read_back[M: CoreDocument](model: type[M], text: str, what: str) -> M:
         core = model.model_validate(payload, context={"unknown": unknown} if newer else None)
     except ValidationError as exc:
         raise CoreSyntaxError(summarise(exc, what=what)) from exc
+    except RecursionError as exc:
+        raise CoreSyntaxError(f"invalid {what}: it nests deeper than any document does") from exc
     for name in core.extensions_required:
         if name not in KNOWN_EXTENSIONS:
             raise CoreSyntaxError(
@@ -1433,6 +1504,29 @@ def _read_back[M: CoreDocument](model: type[M], text: str, what: str) -> M:
             stacklevel=3,
         )
     return core
+
+
+#: How deep a Core's arrays and objects nest at most, `extras` included: a document nests
+#: some ten deep, and what nests further is refused before it is read, as a whole.
+DEEPEST = 128
+
+
+def _depth(value: object) -> int:
+    """How deep a JSON value's arrays and objects nest, counted without recursion."""
+    deepest = 0
+    pending: list[tuple[object, int]] = [(value, 1)]
+    while pending:
+        node, depth = pending.pop()
+        children = (
+            node.values() if isinstance(node, dict) else node if isinstance(node, list) else None
+        )
+        if children is None:
+            continue
+        deepest = max(deepest, depth)
+        if deepest > DEEPEST:
+            return deepest
+        pending.extend((child, depth + 1) for child in children)
+    return deepest
 
 
 def _a(value: object) -> str:
@@ -1468,12 +1562,12 @@ class CoreFrame(CoreModel):
             when empty.
     """
 
-    panel: str
+    panel: CoreText
     x: float
     y: float
     width: float
     height: float
-    inset_of: str | None = None
+    inset_of: CoreText | None = None
     clearance: Box | None = None
     outline: tuple[tuple[float, float], ...] | None = None
     bleed: tuple[Side, ...] = ()
@@ -1526,7 +1620,11 @@ class PageCore(CoreDocument):
         :class:`PanelCore <scenet.core.PanelCore>`, what each frame holds.
     """
 
-    schema_url: str = Field(default=PAGE_CORE_SCHEMA, alias="$schema")
+    schema_url: Annotated[
+        str,
+        StringConstraints(pattern=_schema_address("page")),
+        AfterValidator(lambda _: PAGE_CORE_SCHEMA),
+    ] = Field(default=PAGE_CORE_SCHEMA, alias="$schema")
     format: Literal["scenet.page"] = "scenet.page"
     width: float
     height: float
@@ -1587,7 +1685,6 @@ __all__ = [
     "CoreCamera",
     "CoreCaption",
     "CoreDocument",
-    "CoreDrawing",
     "CoreFigure",
     "CoreFont",
     "CoreFrame",
@@ -1596,7 +1693,6 @@ __all__ = [
     "CoreMannequin",
     "CoreMass",
     "CoreModel",
-    "CoreOtherDrawing",
     "CoreRun",
     "CoreSfx",
     "CoreStreak",

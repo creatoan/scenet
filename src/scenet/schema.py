@@ -218,12 +218,31 @@ def _core_schema(
     """
     schema = model.model_json_schema()
     _one_identifier(schema, schema.setdefault("$defs", {}))
+    _closed_keys(schema)
+    # The header is what says a document is of format 2: the reader reads one without it as
+    # format 1, so a document of this schema has it.
+    schema["required"] = ["format", "format_version", *schema.get("required", [])]
     _summaries(schema)
     _for_authors(schema)
     schema["$schema"] = DIALECT
     schema["$id"] = address
     schema["title"] = title
     return schema
+
+
+def _closed_keys(node: object) -> None:
+    """A mapping whose keys have a pattern takes no key without it, as its model refuses one.
+
+    pydantic says a constrained key as `patternProperties`, which leaves any other key free.
+    """
+    if isinstance(node, dict):
+        if "patternProperties" in node:
+            node.setdefault("additionalProperties", False)
+        for value in node.values():
+            _closed_keys(value)
+    elif isinstance(node, list):
+        for value in node:
+            _closed_keys(value)
 
 
 def artwork_schema() -> dict[str, Any]:

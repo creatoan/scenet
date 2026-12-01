@@ -146,9 +146,7 @@ def test_every_string_an_output_is_drawn_from_says_what_it_may_hold(make: Any):
     """
     schema = make()
     unruled = [
-        path
-        for path in _strings_without_a_rule(schema)
-        if not path.startswith("/$defs/JsonValue")
+        path for path in _strings_without_a_rule(schema) if not path.startswith("/$defs/JsonValue")
     ]
     assert unruled == []
 
@@ -181,7 +179,7 @@ EDITS: list[tuple[tuple[str | int, ...], object]] = [
     (("format_version",), "1.0"),
     (("format_version",), "2.3"),
     (("format_version",), "02.0"),
-    (("format_version",), "٢.٠"),
+    (("format_version",), chr(0x0662) + "." + chr(0x0660)),
     (("format_version",), "2." + "9" * 12),
     (("format_version",), DELETE),
     (("format",), DELETE),
@@ -221,7 +219,7 @@ def _reads(document: dict[str, Any]) -> bool:
     ("path", "value"), EDITS, ids=lambda part: repr(part)[:24] if part is not DELETE else "del"
 )
 def test_the_schema_and_the_reader_agree(path: tuple[str | int, ...], value: object):
-    document = _edit(_a_panel(), path, value)
+    document = _edit(_a_panel("37-left-to-right.street"), path, value)
     if path == ("format_version",) and value is DELETE:
         # Without its version a document reads as format 1, if it is one.
         document = _edit(document, ("format",), DELETE)

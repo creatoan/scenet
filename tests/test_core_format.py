@@ -111,9 +111,9 @@ class TestReadingPolicy:
     @pytest.mark.parametrize(
         "version",
         [
-            "٢.٠",
-            "2.٠",
-            "２.0",
+            chr(0x0662) + "." + chr(0x0660),
+            "2." + chr(0x0660),
+            chr(0xFF12) + ".0",
             "02.0",
             "2.00",
             " 2.0",
@@ -140,9 +140,10 @@ class TestReadingPolicy:
     def test_the_version_is_written_as_this_reader_writes_it(self):
         payload = _payload()
         payload["format_version"] = "2.123456789"
+        payload["flair"] = 1
         with pytest.warns(UserWarning, match="newer Scenet"):
-            payload["flair"] = 1
-            assert _read(payload).to_json() == _core().to_json()
+            core = _read(payload)
+        assert core.to_json() == _core().to_json()
 
     def test_a_version_needs_the_format_it_is_a_version_of(self):
         payload = _payload()
@@ -471,7 +472,7 @@ class TestTheActor:
         with pytest.raises(CoreSyntaxError) as caught:
             _read(payload)
         message = str(caught.value)
-        assert "actors -> 0 -> drawing" in message
+        assert "at actors.0.drawing" in message
         assert "mannequin" in message
 
     def test_a_newer_minor_may_draw_a_kind_this_does_not_know_and_says_so(self):
@@ -554,8 +555,9 @@ class TestEveryFailureIsLocated:
             "[" * 100_000,
             "{" * 100_000,
             '{"extras": {"a": ' + "[" * 50_000 + "]" * 50_000 + "}}",
+            '{"extras": {"a": ' + "[" * 130 + "]" * 130 + "}}",
         ],
-        ids=["a 5000-digit number", "deep arrays", "deep objects", "deep extras"],
+        ids=["a 5000-digit number", "deep arrays", "deep objects", "deep extras", "130 deep"],
     )
     @pytest.mark.parametrize("model", [PanelCore, PageCore], ids=lambda model: model.__name__)
     def test_what_json_cannot_hold_here_is_refused(
@@ -564,6 +566,11 @@ class TestEveryFailureIsLocated:
         with pytest.raises(CoreSyntaxError, match="not JSON") as caught:
             model.from_json(text)
         assert len(str(caught.value)) < 400
+
+    def test_extras_nest_a_hundred_deep(self):
+        payload = _payload()
+        payload["extras"] = {"a": json.loads("[" * 100 + "]" * 100)}
+        assert _read(payload).to_json() == _text(payload)
 
 
 class TestVersionOne:
@@ -655,7 +662,7 @@ class TestVersionOne:
         with pytest.raises(CoreSyntaxError) as caught:
             _read(payload)
         message = str(caught.value)
-        assert "actors -> 0 -> drawing" in message
+        assert "at actors.0.drawing" in message
         assert '"format_version"' in message
         assert not Draft202012Validator(core_schema()).is_valid(payload)
 

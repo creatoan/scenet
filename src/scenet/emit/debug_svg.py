@@ -349,7 +349,7 @@ def _backdrop(core: PanelCore) -> str:
         lines.append(
             f'  <text x="{fmt(left + 6)}" y="{fmt(top + 18)}" font-size="15" '
             f'font-family="monospace" fill="{MASS}">'
-            f"{escape(mass.id)} {mass.kind} {mass.plane.value} depth={mass.depth}</text>"
+            f"{escape(mass.id)} {escape(mass.kind)} {mass.plane.value} depth={mass.depth}</text>"
         )
     return "\n".join(lines)
 

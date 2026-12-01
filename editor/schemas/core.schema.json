@@ -30,6 +30,7 @@
           "type": "array"
         },
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -62,6 +63,7 @@
       "description": "A rectangle, as stored in a Core document.",
       "properties": {
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -122,6 +124,7 @@
           "type": "array"
         },
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -180,18 +183,21 @@
       "description": "One character, fully resolved: placed, posed, scaled and measured.",
       "properties": {
         "anchors": {
-          "additionalProperties": {
-            "maxItems": 2,
-            "minItems": 2,
-            "prefixItems": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "number"
-              }
-            ],
-            "type": "array"
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            }
           },
           "title": "Anchors",
           "type": "object"
@@ -204,21 +210,13 @@
         "drawing": {
           "anyOf": [
             {
-              "oneOf": [
-                {
-                  "$ref": "#/$defs/CoreMannequin"
-                },
-                {
-                  "$ref": "#/$defs/CoreOtherDrawing"
-                }
-              ]
+              "$ref": "#/$defs/CoreMannequin"
             },
             {
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Drawing"
+          "default": null
         },
         "emanata_zones": {
           "default": [],
@@ -243,10 +241,12 @@
         },
         "expression": {
           "default": "neutral",
+          "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
           "title": "Expression",
           "type": "string"
         },
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -266,18 +266,21 @@
           "$ref": "#/$defs/Disc"
         },
         "features": {
-          "additionalProperties": {
-            "maxItems": 2,
-            "minItems": 2,
-            "prefixItems": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "number"
-              }
-            ],
-            "type": "array"
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            }
           },
           "title": "Features",
           "type": "object"
@@ -340,18 +343,21 @@
           "title": "Id"
         },
         "joints": {
-          "additionalProperties": {
-            "maxItems": 2,
-            "minItems": 2,
-            "prefixItems": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "number"
-              }
-            ],
-            "type": "array"
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            }
           },
           "title": "Joints",
           "type": "object"
@@ -382,16 +388,19 @@
               "grawlixes",
               "briffits"
             ],
+            "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
             "type": "string"
           },
           "title": "Marks",
           "type": "array"
         },
         "pose": {
+          "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
           "title": "Pose",
           "type": "string"
         },
         "reference": {
+          "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
           "title": "Reference",
           "type": "string"
         },
@@ -423,6 +432,7 @@
           "type": "string"
         },
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -478,6 +488,7 @@
             "dusk",
             "night"
           ],
+          "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
           "title": "Time",
           "type": "string"
         },
@@ -525,6 +536,7 @@
           "default": null
         },
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -586,6 +598,7 @@
                 "shore",
                 "street"
               ],
+              "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
               "type": "string"
             },
             {
@@ -608,6 +621,7 @@
                 "dusk",
                 "night"
               ],
+              "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
               "type": "string"
             },
             {
@@ -632,6 +646,7 @@
           "$ref": "#/$defs/Box"
         },
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -681,6 +696,7 @@
         },
         "lines": {
           "items": {
+            "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
             "type": "string"
           },
           "title": "Lines",
@@ -713,6 +729,7 @@
           "type": "array"
         },
         "speaker": {
+          "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
           "title": "Speaker",
           "type": "string"
         },
@@ -744,10 +761,12 @@
             "eye_level",
             "high"
           ],
+          "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
           "title": "Angle",
           "type": "string"
         },
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -777,6 +796,7 @@
           "type": "number"
         },
         "reference": {
+          "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
           "title": "Reference",
           "type": "string"
         },
@@ -796,6 +816,7 @@
             "big_close_up",
             "extreme_close_up"
           ],
+          "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
           "title": "Shot",
           "type": "string"
         }
@@ -825,6 +846,7 @@
           "type": "string"
         },
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -890,6 +912,7 @@
         },
         "lines": {
           "items": {
+            "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
             "type": "string"
           },
           "title": "Lines",
@@ -913,6 +936,7 @@
         "speaker": {
           "anyOf": [
             {
+              "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
               "type": "string"
             },
             {
@@ -976,6 +1000,7 @@
           "type": "array"
         },
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -1038,6 +1063,7 @@
       "description": "A font file the lettering was measured in, named by what is in it.",
       "properties": {
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -1054,14 +1080,17 @@
           "type": "object"
         },
         "family": {
+          "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
           "title": "Family",
           "type": "string"
         },
         "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
           "title": "Sha256",
           "type": "string"
         },
         "style": {
+          "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
           "title": "Style",
           "type": "string"
         }
@@ -1083,10 +1112,14 @@
           "type": "number"
         },
         "char": {
+          "maxLength": 1,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
           "title": "Char",
           "type": "string"
         },
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -1133,6 +1166,7 @@
           "$ref": "#/$defs/Box"
         },
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -1152,6 +1186,7 @@
           "$ref": "#/$defs/Fit"
         },
         "href": {
+          "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
           "title": "Href",
           "type": "string"
         },
@@ -1207,6 +1242,7 @@
           "type": "string"
         },
         "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
           "title": "Sha256",
           "type": "string"
         }
@@ -1259,6 +1295,7 @@
           "type": "array"
         },
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -1314,6 +1351,7 @@
           "type": "integer"
         },
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -1348,6 +1386,7 @@
             "water",
             "window"
           ],
+          "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
           "title": "Kind",
           "type": "string"
         },
@@ -1388,45 +1427,12 @@
       "title": "CoreMass",
       "type": "object"
     },
-    "CoreOtherDrawing": {
-      "additionalProperties": true,
-      "description": "A drawing of a kind this reader does not know: its `kind`, and what it holds, kept.",
-      "properties": {
-        "extensions": {
-          "patternProperties": {
-            "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
-              "$ref": "#/$defs/JsonValue"
-            }
-          },
-          "title": "Extensions",
-          "type": "object"
-        },
-        "extras": {
-          "additionalProperties": {
-            "$ref": "#/$defs/JsonValue"
-          },
-          "title": "Extras",
-          "type": "object"
-        },
-        "kind": {
-          "not": {
-            "const": "mannequin"
-          },
-          "title": "Kind",
-          "type": "string"
-        }
-      },
-      "required": [
-        "kind"
-      ],
-      "title": "CoreOtherDrawing",
-      "type": "object"
-    },
     "CoreRun": {
       "additionalProperties": false,
       "description": "A stretch of one line set in one face.",
       "properties": {
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -1446,6 +1452,7 @@
           "$ref": "#/$defs/Face"
         },
         "text": {
+          "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
           "title": "Text",
           "type": "string"
         }
@@ -1462,6 +1469,7 @@
       "description": "One sound effect, placed, with every letter resolved.",
       "properties": {
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -1526,6 +1534,7 @@
         "source": {
           "anyOf": [
             {
+              "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
               "type": "string"
             },
             {
@@ -1545,6 +1554,7 @@
           "type": "number"
         },
         "text": {
+          "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
           "title": "Text",
           "type": "string"
         },
@@ -1599,6 +1609,7 @@
           "type": "array"
         },
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -1647,6 +1658,7 @@
           "type": "string"
         },
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -1716,6 +1728,7 @@
           "type": "number"
         },
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -1774,6 +1787,7 @@
           "type": "array"
         },
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -1832,6 +1846,7 @@
           "type": "boolean"
         },
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -1975,6 +1990,7 @@
           "type": "array"
         },
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -2022,6 +2038,7 @@
       "description": "Where a puppet's root joint lands, and how it is scaled and mirrored.",
       "properties": {
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -2082,6 +2099,7 @@
   "properties": {
     "$schema": {
       "default": "https://creatoan.github.io/scenet/schemas/core/2.0/panel.schema.json",
+      "pattern": "^https://creatoan\\.github\\.io/scenet/schemas/core/2\\.(?:0|[1-9][0-9]{0,8})/panel\\.schema\\.json$",
       "title": "$Schema",
       "type": "string"
     },
@@ -2161,6 +2179,7 @@
       "type": "array"
     },
     "extensions": {
+      "additionalProperties": false,
       "patternProperties": {
         "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
           "$ref": "#/$defs/JsonValue"
@@ -2211,6 +2230,7 @@
     },
     "format_version": {
       "default": "2.0",
+      "pattern": "^2\\.(?:0|[1-9][0-9]{0,8})$",
       "title": "Format Version",
       "type": "string"
     },
@@ -2286,6 +2306,8 @@
     }
   },
   "required": [
+    "format",
+    "format_version",
     "width",
     "height"
   ],

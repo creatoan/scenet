@@ -404,8 +404,24 @@ def render_pdf(
 
 
 def _picture_name(image: CoreImage) -> str:
-    """A picture's resource name: from its bytes, so one drawn twice is carried once."""
-    return f"Im{image.sha256[:16]}"
+    """A picture's resource name: from its bytes, so one drawn twice is carried once.
+
+    The reader holds a digest to hexadecimal digits; it is escaped as a PDF name all the
+    same, so a Core made in Python and never read cannot write PDF syntax either.
+    """
+    return f"Im{_name(image.sha256[:16])}"
+
+
+def _name(text: str) -> str:
+    """Text as the body of a PDF name: every byte but a regular character written `#xx`.
+
+    PDF 32000-1:2008, 7.3.5. A delimiter, `#`, white space or a byte outside `!`..`~` would
+    end the name or change what follows it.
+    """
+    return "".join(
+        chr(byte) if 0x21 <= byte <= 0x7E and chr(byte) not in "()<>[]{}/%#" else f"#{byte:02X}"
+        for byte in text.encode()
+    )
 
 
 def _embedded(image: CoreImage, images: Mapping[str, bytes] | None) -> Embedded:

@@ -276,7 +276,7 @@ class TestWhatMutationTestingFound:
         image = CoreImage(
             href="art/p.png",
             media_type="image/png",
-            sha256="00",
+            sha256="0" * 64,
             pixels=(720, 480),
             fit=Fit.COVER,
             preserve_aspect_ratio="xMidYMid slice",

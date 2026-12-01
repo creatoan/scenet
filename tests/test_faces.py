@@ -385,7 +385,6 @@ class TestDeterminism:
             "actors",
             0,
             "drawing",
-            "mannequin",
             "face_marks",
             index,
             "disc",

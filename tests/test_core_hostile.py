@@ -156,7 +156,7 @@ def test_a_character_an_svg_cannot_hold_is_refused_where_it_is(
 @pytest.mark.parametrize("char", ["", "AB", "\x01"])
 def test_a_letter_of_a_sound_effect_is_one_character(char: str):
     message = _refused(_set(SOUND, "sfx.0.glyphs.0.char", char))
-    assert "sfx -> 0 -> glyphs -> 0 -> char" in message
+    assert "sfx.0.glyphs.0.char" in message
 
 
 IMAGE = _golden("34-supplied-art.arrival")
@@ -190,9 +190,7 @@ def test_a_picture_is_named_in_a_pdf_only_by_what_a_pdf_name_holds():
     assert core.backdrop.image is not None
     hostile = "a(HI)Tj/Imb>>/X"
     image = core.backdrop.image.model_copy(update={"sha256": hostile})
-    edited = core.model_copy(
-        update={"backdrop": core.backdrop.model_copy(update={"image": image})}
-    )
+    edited = core.model_copy(update={"backdrop": core.backdrop.model_copy(update={"image": image})})
     images = {hostile: book.images[core.backdrop.image.sha256]}
     pdf = render_pdf((), {"arrival": edited}, fonts=book.fonts, images=images)
     assert b"(HI)Tj" not in pdf

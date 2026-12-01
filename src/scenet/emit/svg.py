@@ -375,7 +375,7 @@ def image_href(image: CoreImage, embed: Mapping[str, bytes] | None = None) -> st
         >>> image = CoreImage(
         ...     href="art/p 1.png",
         ...     media_type="image/png",
-        ...     sha256="00",
+        ...     sha256="0" * 64,
         ...     pixels=(1, 1),
         ...     fit="cover",
         ...     preserve_aspect_ratio="xMidYMid slice",
@@ -383,7 +383,7 @@ def image_href(image: CoreImage, embed: Mapping[str, bytes] | None = None) -> st
         ... )
         >>> image_href(image)
         'art/p%201.png'
-        >>> image_href(image, {"00": b"PNG"})
+        >>> image_href(image, {"0" * 64: b"PNG"})
         'data:image/png;base64,UE5H'
     """
     if embed is None:

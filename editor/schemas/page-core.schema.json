@@ -5,6 +5,7 @@
       "description": "A rectangle, as stored in a Core document.",
       "properties": {
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -70,6 +71,7 @@
           "default": null
         },
         "extensions": {
+          "additionalProperties": false,
           "patternProperties": {
             "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
               "$ref": "#/$defs/JsonValue"
@@ -92,6 +94,7 @@
         "inset_of": {
           "anyOf": [
             {
+              "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
               "type": "string"
             },
             {
@@ -127,6 +130,7 @@
           "title": "Outline"
         },
         "panel": {
+          "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
           "title": "Panel",
           "type": "string"
         },
@@ -188,6 +192,7 @@
   "properties": {
     "$schema": {
       "default": "https://creatoan.github.io/scenet/schemas/core/2.0/page.schema.json",
+      "pattern": "^https://creatoan\\.github\\.io/scenet/schemas/core/2\\.(?:0|[1-9][0-9]{0,8})/page\\.schema\\.json$",
       "title": "$Schema",
       "type": "string"
     },
@@ -201,6 +206,7 @@
       "default": "ltr"
     },
     "extensions": {
+      "additionalProperties": false,
       "patternProperties": {
         "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
           "$ref": "#/$defs/JsonValue"
@@ -233,6 +239,7 @@
     },
     "format_version": {
       "default": "2.0",
+      "pattern": "^2\\.(?:0|[1-9][0-9]{0,8})$",
       "title": "Format Version",
       "type": "string"
     },
@@ -264,6 +271,8 @@
     }
   },
   "required": [
+    "format",
+    "format_version",
     "width",
     "height",
     "lettering_height"

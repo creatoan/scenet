@@ -52,10 +52,14 @@ Every Core document, of every kind, starts with four keys, which a writer MUST w
 
 - **`$schema`** is the address of the JSON Schema the document was written to, one folder per
   format version, so it is the schema of the version `format_version` names and stays so. A Page
-  Core says `…/core/2.0/page.schema.json`.
+  Core says `…/core/2.0/page.schema.json`. A reader refuses any other address than its kind's
+  at a version of this major, and writes back its own: a document's `$schema` is never kept as
+  it was read.
 - **`format`** says which document this is: `scenet.panel`, `scenet.page` or `scenet.book`. This
   Scenet reads the first two; the third is named so that its name is not taken.
-- **`format_version`** is `"major.minor"`, in quotes. This page documents **2.0**.
+- **`format_version`** is `"major.minor"`, in quotes: each number in ASCII digits, nine at most,
+  with no leading zero, so each version is written one way. This page documents **2.0**. A
+  reader writes back the version it reads, whichever minor it read.
 - **`units`** is `0.1mm`: one unit of every length, position and size is a tenth of a millimetre,
   which is what a unit prints as. A reader MUST refuse any other value.
 
@@ -80,11 +84,11 @@ document at all; the minor only adds what a reader that does not know it can lea
 
 | A document that is… | A reader of 2.0 |
 |---|---|
-| format 1 (`"format_version": 1`, or no version and no `format`) | Upgrades it: the key words below are added, and each actor's `capsules`, `blobs`, `face_marks` and `emanata` move under `drawing`. What it draws does not change. |
+| format 1 (`"format_version": 1`, or no version, no `format` and no `$schema`) | Upgrades it: the key words below are added, and each actor's `capsules`, `blobs`, `face_marks` and `emanata` move under `drawing`. What it draws does not change. An actor that already has a `drawing` is refused, where it is: format 1 had none, so this is a document of format 2 that lost its header, and its drawings would be wiped. |
 | of a major it does not know (`3.0`, `99`) | Refuses it, naming the version the document says and the version this reads. |
 | of this major and this minor (`2.0`) | Reads it. An unknown key is a typo and is refused, where it is. |
 | of this major and a newer minor (`2.3`) | Reads it. A key it does not know is left out and reported once -- *written by a newer Scenet (2.3); this reads 2.0* -- not refused; every other mistake is refused as it is at 2.0. Written back, it is 2.0. |
-| not `major.minor`, or naming a `format` that is not the one asked for | Refuses it, saying which. |
+| not `major.minor`, naming no `format`, or naming one that is not the one asked for | Refuses it, saying which. |
 | requiring an extension it does not implement | Refuses it, naming the extension. |
 
 A minor release of Scenet reads every Core of its format's major, and a release that changes the
@@ -95,8 +99,8 @@ major ships the upgrade from the one before it or refuses with a message that sa
 Every object of a Core -- a document, an actor, a balloon, a box -- may carry two more keys, which
 are read and written back as they were and never drawn from:
 
-- **`extras`**: an object holding anything JSON can. For a tool that wants to keep a note on a
-  thing, as glTF's `extras` does.
+- **`extras`**: an object holding anything JSON can, nested at most 128 deep with the document
+  around it. For a tool that wants to keep a note on a thing, as glTF's `extras` does.
 - **`extensions`**: an object of objects, each under the reverse-DNS name of whoever defines it
   (`com.example.lighting`). For data a renderer reads. A reader that does not know an extension
   ignores it.
@@ -104,6 +108,11 @@ are read and written back as they were and never drawn from:
 A *document* may also carry **`extensions_required`**, the names, in `extensions`, a reader must
 implement to draw the document as it was meant. A reader that implements none of them -- which is
 what every renderer built from this package is -- refuses a document that lists one.
+
+What comes back is the values, not their spelling: a document is written as every Core is, its
+keys sorted and each number in Python's shortest form, so `1e2` is written `100.0` and `1.10` is
+written `1.1`, and a duplicated key keeps its last value. A document written by Scenet reads and
+writes back byte for byte.
 
 Both are left out when empty. Every other key of every object is still checked: an unknown one,
 at the document's own minor version, is refused, because a hand edit that did nothing should say
@@ -114,7 +123,7 @@ so.
 The language says which places, shots, angles, hours and marks there are, and it grows. A Core
 only says which one a panel was made with: `backdrop.place`, `backdrop.time`,
 `backdrop.atmosphere.time`, a mass's `kind`, `camera.shot`, `camera.angle` and an actor's `marks`
-are **any string**. The language checks them when it compiles; this reader does not, and nothing is
+are **any string** an SVG can hold. The language checks them when it compiles; this reader does not, and nothing is
 drawn from them, so a Core naming a place a newer Scenet added still renders. The published schema
 lists the names it knows as `examples`.
 
@@ -131,9 +140,12 @@ An actor's **contract** -- `transform`, `anchors`, `joints`, `features`, `hull`,
 `face_exclusion`, `gaze`, `gaze_aim` and `emanata_zones` -- is the same whatever the actor is drawn
 as, and is what lettering was placed around. How it is drawn is its **`drawing`**, an object whose
 `kind` says what the rest means. The only kind this Scenet writes is `mannequin`, whose members are
-`capsules`, `blobs`, `face_marks` and `emanata`. A reader that does not know a `kind` keeps the
-object, draws nothing for the actor, and reads the contract as it always does; a puppet drawn some
-other way adds a kind and touches nothing else. An actor with no `drawing` is a contract alone.
+`capsules`, `blobs`, `face_marks` and `emanata`. A `kind` is a value of the format, as a key is,
+not a name for information: unlike the names above it decides what is drawn, so at 2.0 any other
+`kind` -- `mannequinn` -- is refused where it is written. A puppet drawn some other way adds a kind
+in a newer minor, and touches nothing else; a reader of an older minor leaves that `drawing` out
+and reports it, as it does a key it does not know, and reads and draws the contract as it always
+does. An actor with no `drawing` is a contract alone.
 
 ## Validating a Core
 
@@ -145,17 +157,24 @@ with that address as its `$id`, from every release. They are generated from the 
 a Core back, so the two cannot disagree, and every Core the gallery compiles to is checked
 against them.
 
-Every string that reaches the SVG is checked when a Core is read, and a Core that fails is
+Every string that reaches an output is checked when a Core is read, and a Core that fails is
 refused where it is, with the key's path:
 
 - a **colour** (`tone`, `colour`, `fill`, `stroke`, `ink`, `fall_tone`, `fall_colour`) is
   `#rrggbb`; a sound effect's `fill` and `stroke` may also be `none`, and a colour the palette
   did not add is `""`;
 - an **id** (an actor's, a balloon's, a caption's, a sound effect's, a mass's, a drawn mark's)
-  is an [identifier](language/identifiers.md).
+  is an [identifier](language/identifiers.md);
+- a **digest** (a picture's or a font's `sha256`) is 64 lowercase hexadecimal digits;
+- a sound effect's glyph **`char`** is one character;
+- **every other string** -- a line, a name, a pose, a place, a key of `anchors` -- holds no
+  character an SVG cannot: a control character other than a tab or a line break, a lone
+  surrogate, U+FFFE or U+FFFF.
 
-The emitter writes every attribute it did not compute from numbers through one escaping
-helper, so a value that is not a colour could not leave its attribute even if it were let in.
+Every emitter writes every string it did not compute as text, escaped where it is written: in
+an SVG attribute and between SVG tags, in a JSON export, and in a PDF, where a picture's name
+is escaped as a PDF name and lettering is set by glyph code. So no string a Core holds could
+leave the place it is written in even if it were let in.
 
 ## Shape
 

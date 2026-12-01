@@ -409,6 +409,47 @@ it is written, and says what to write instead.
   that build's own page, and the build fails on a page or an anchor it does not have, on every
   pull request. Links whose address moved for good now name the new one, and JSON Merge Patch
   is cited as RFC 7396, which made RFC 7386 obsolete.
+- **A Panel Core of format 2 that lost its header is refused, not wiped** (follow-up to #433).
+  A document without `format_version`, `format` and `$schema` is read as format 1, and an actor's
+  drawing was replaced by an empty one: the figures vanished from the SVG with no warning, and
+  the published schema called the document valid. An actor that already has a `drawing`, which
+  format 1 never had, is now refused where it is, saying the header is missing, and the schema
+  requires `format` and `format_version`. A real format-1 document upgrades as before.
+- **A typo in a drawing's `kind` is refused** (follow-up to #433). `"kind": "mannequinn"` read
+  fine and drew the actor as nothing. At 2.0 the only kind is `mannequin`, and any other is
+  refused where it is written. A document of a newer minor that draws a kind this Scenet does not
+  have still reads: that drawing is left out and named in the warning, as a key it added is, so
+  what is written back is a 2.0 document this Scenet reads.
+- **The published Core schema and the reader agree** (follow-ups to #365 and #433). The schema
+  accepted an `extensions` key that is not a reverse-DNS name, any `format_version` and any
+  `$schema`, all of which the reader refuses. It now says what the reader checks, and a test
+  holds the two to the same answer on a corpus of hostile documents. A `$schema` is the address
+  of its kind's schema at a 2.x version, and is written back as this version's: the reader used
+  to keep any string, `javascript:` included, and write it back.
+- **One way to write a `format_version`** (follow-up to #433). Non-ASCII digits (`"٢.٠"`) read as
+  2.0, `"02.00"` was written back as `"02.00"`, so one document could come out as different bytes,
+  and a version of 5000 digits stopped the reader with an internal error. A version is now ASCII
+  digits, nine at most each side, with no leading zero, and is written back as `2.0`.
+- **Reading a Core fails with a located error, whatever the bytes.** A number thousands of digits
+  long, or arrays nested a hundred thousand deep, stopped the reader with an internal
+  `ValueError` or `RecursionError`. A Core nests at most 128 deep, `extras` included. A sound
+  effect's glyph with an empty `char` crashed the SVG emitter; a glyph is now one character.
+- **The Panel Core reference says exactly what `extras` keeps.** It said `extras` is written back
+  "as it was"; its values are, written as every Core is: keys sorted, `1e2` as `100.0`, and a
+  duplicated key keeps its last value.
+
+### Security
+
+- **A hand-edited Core can no longer put markup or PDF syntax in any output** (follow-ups to
+  #365 and #433). #365 checked only what reaches an SVG attribute. A mass's `kind`, an open string
+  since #433, was written between the debug SVG's tags as it was: `"</text><script>…"` read back with
+  `PanelCore.from_json` gave a live `<script>` in what `render_debug` drew. A picture's `sha256` was written into the PDF as a resource
+  name, so `a(HI)Tj/Imb>>/X` closed its dictionary and drew text. Now every string of a Core is
+  refused where it is if no SVG can hold it (a control character, in a balloon's line too, used
+  to make the `--live-text` SVG ill-formed), a digest is 64 lowercase hexadecimal digits, the
+  debug SVG escapes every string it writes, and the PDF escapes a picture's name as a PDF name. A
+  test puts one hostile string in every string of a set of Cores and checks every SVG, export and
+  PDF drawn from each. No golden output changes.
 
 ## [0.13.0] - 2026-11-12
 

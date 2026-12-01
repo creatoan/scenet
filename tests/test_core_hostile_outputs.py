@@ -38,7 +38,7 @@ GALLERY = ROOT / "examples" / "gallery"
 #: Closes a text node and an attribute in either quote, opens a script and an event handler,
 #: and closes a PDF string, a name and a dictionary, then shows text: whatever an output is
 #: made of, written raw it breaks out of it.
-HOSTILE = "\"'></text><script>alert(1)</script><g onload=\"alert(2)\">&amp;(x)Tj/Im>>%"
+HOSTILE = '"\'></text><script>alert(1)</script><g onload="alert(2)">&amp;(x)Tj/Im>>%'
 
 #: The documents swept: between them they hold every kind of string a Core has -- masses
 #: and their kinds, the air, a supplied picture and its figures, a declared font, captions,
@@ -153,7 +153,7 @@ CASES = _cases()
 def _xml(text: str, what: str) -> None:
     """The text is one well-formed XML document, opening nothing the hostile string wrote."""
     try:
-        root = ElementTree.fromstring(text)  # noqa: S314 -- our own output, read to check it
+        root = ElementTree.fromstring(text)
     except ElementTree.ParseError as exc:
         pytest.fail(f"{what} is not well-formed XML: {exc}")
     for element in root.iter():
