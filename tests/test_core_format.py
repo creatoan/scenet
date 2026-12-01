@@ -555,9 +555,8 @@ class TestEveryFailureIsLocated:
             "[" * 100_000,
             "{" * 100_000,
             '{"extras": {"a": ' + "[" * 50_000 + "]" * 50_000 + "}}",
-            '{"extras": {"a": ' + "[" * 130 + "]" * 130 + "}}",
         ],
-        ids=["a 5000-digit number", "deep arrays", "deep objects", "deep extras", "130 deep"],
+        ids=["a 5000-digit number", "deep arrays", "deep objects", "deep extras"],
     )
     @pytest.mark.parametrize("model", [PanelCore, PageCore], ids=lambda model: model.__name__)
     def test_what_json_cannot_hold_here_is_refused(
@@ -567,10 +566,29 @@ class TestEveryFailureIsLocated:
             model.from_json(text)
         assert len(str(caught.value)) < 400
 
-    def test_extras_nest_a_hundred_deep(self):
+    @staticmethod
+    def _nesting(depth: int) -> dict[str, Any]:
+        """A panel whose `extras` take it to `depth`: the document 1, `extras` 2, each array 1."""
         payload = _payload()
-        payload["extras"] = {"a": json.loads("[" * 100 + "]" * 100)}
+        payload["extras"] = {"a": json.loads("[" * (depth - 2) + "]" * (depth - 2))}
+        return payload
+
+    def test_a_core_nests_as_deep_as_the_reader_says_on_every_platform(self):
+        """The bound is the reader's own, checked before JSON or pydantic recurse.
+
+        It sits below pydantic-core's own guard on every platform -- about 100 deep on
+        Windows -- so the document at the bound reads everywhere, and the one past it is
+        refused by the reader, with the same words everywhere.
+        """
+        payload = self._nesting(core_module.DEEPEST)
         assert _read(payload).to_json() == _text(payload)
+        with pytest.raises(CoreSyntaxError) as caught:
+            _read(self._nesting(core_module.DEEPEST + 1))
+        assert str(caught.value) == (
+            f"not JSON a Core can hold: it nests more than {core_module.DEEPEST} deep, "
+            "which no document does"
+        )
+        assert core_module.DEEPEST == 64
 
 
 class TestVersionOne:

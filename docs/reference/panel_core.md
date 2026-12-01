@@ -99,7 +99,7 @@ major ships the upgrade from the one before it or refuses with a message that sa
 Every object of a Core -- a document, an actor, a balloon, a box -- may carry two more keys, which
 are read and written back as they were and never drawn from:
 
-- **`extras`**: an object holding anything JSON can, nested at most 128 deep with the document
+- **`extras`**: an object holding anything JSON can, nested at most 64 deep with the document
   around it. For a tool that wants to keep a note on a thing, as glTF's `extras` does.
 - **`extensions`**: an object of objects, each under the reverse-DNS name of whoever defines it
   (`com.example.lighting`). For data a renderer reads. A reader that does not know an extension

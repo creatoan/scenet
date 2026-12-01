@@ -432,7 +432,7 @@ it is written, and says what to write instead.
   digits, nine at most each side, with no leading zero, and is written back as `2.0`.
 - **Reading a Core fails with a located error, whatever the bytes.** A number thousands of digits
   long, or arrays nested a hundred thousand deep, stopped the reader with an internal
-  `ValueError` or `RecursionError`. A Core nests at most 128 deep, `extras` included. A sound
+  `ValueError` or `RecursionError`. A Core nests at most 64 deep, `extras` included, on every platform. A sound
   effect's glyph with an empty `char` crashed the SVG emitter; a glyph is now one character.
 - **The Panel Core reference says exactly what `extras` keeps.** It said `extras` is written back
   "as it was"; its values are, written as every Core is: keys sorted, `1e2` as `100.0`, and a

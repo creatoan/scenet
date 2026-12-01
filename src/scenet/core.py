@@ -1507,8 +1507,11 @@ def _read_back[M: CoreDocument](model: type[M], text: str, what: str) -> M:
 
 
 #: How deep a Core's arrays and objects nest at most, `extras` included: a document nests
-#: some ten deep, and what nests further is refused before it is read, as a whole.
-DEEPEST = 128
+#: some ten deep, and what nests further is refused before it is read, as a whole. Checked by
+#: the reader itself, and well under pydantic-core's own guard on every platform -- about 100
+#: deep on Windows, 255 elsewhere -- so the same document reads, or is refused in the same
+#: words, everywhere.
+DEEPEST = 64
 
 
 def _depth(value: object) -> int:
