@@ -425,6 +425,19 @@ into `*` in the rain or snow density asks for millions of streaks -- and, uncapp
 them can fill a 16 GB machine before mutmut's timeout fires. Capped, it ends in a
 `MemoryError` and counts as killed. A test process needs under 1 GB.
 
+The cap is on **address space**, not on memory: what a process has reserved, touched or not.
+So a `MemoryError` in the clean run, or in a pull request's *Mutation clean run* check, is not
+by itself a leak. Before raising the cap, read the traceback's last frame. The `MemoryError`s
+of [#524](https://github.com/creatoan/scenet/issues/524), [#526](https://github.com/creatoan/scenet/issues/526) and [#529](https://github.com/creatoan/scenet/issues/529) all came from one `file.read(limit + 1)`, which reserves the whole bound
+before reading a byte: 128 MiB for every picture and 64 MiB for every font, whatever their size.
+Whichever test happened to read one when the process was near 2 GiB failed, so the failure moved
+from test to test and from shard to shard. A leak grows instead: check the process's resident
+size (`ru_maxrss` from `resource.getrusage`, or `VmRSS` in `/proc/self/status`) and
+`threading.active_count()` before and after the tests around the failure. Each thread reserves
+its stack and, under glibc, up to 64 MiB of malloc arena, so threads that are never joined use
+up the cap long before they use the memory. `tracemalloc`'s peak shows what one call allocates:
+`tests/test_paths_contract.py` holds a small file's read to well under its bound with it.
+
 `[tool.mutmut]` in `pyproject.toml` limits it to `solve/`, `emit/`, `frontends/`, `core.py`,
 `ir.py`, `identifiers.py`, `namespace.py`, `diagnostics.py`, `compose.py`, `limits.py` and
 `safe_json.py`, mutates only lines the tests cover, and runs mutants without the

@@ -287,6 +287,12 @@ it is written, and says what to write instead.
 
 ### Fixed
 
+- **Reading a picture or a font no longer reserves its whole size limit.** Every bounded read
+  asked for the limit up front: 128 MiB of address space for each picture and 64 MiB for each
+  font, however small the file. A process with an address-space limit, a test run under
+  `ulimit -v`, or a server reading several documents at once, could fail with a `MemoryError`
+  on a file of a few kilobytes. A read now costs the file's size.
+
 - **The description of a panel says where each person stands** (#447). Figures sharing a third
   of the panel were all `left`, `centre` or `right`: three people read "Aiko, centre;
   Grandmother, centre; Ryo, centre". Each figure now has a word of its own wherever it stands

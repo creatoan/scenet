@@ -54,7 +54,7 @@ from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path, PurePosixPath, PureWindowsPath
-from typing import ClassVar
+from typing import BinaryIO, ClassVar
 
 import yaml
 from pydantic import BaseModel, ValidationError
@@ -472,15 +472,44 @@ def read_bounded(path: Path, limit: int | None, *, what: str = "a file") -> byte
     # Not blocking where the system has the flag, in case a pipe was put in its place
     # since: opened that way, it is opened at once, and refused below.
     with os.fdopen(os.open(path, _READ_FLAGS), "rb") as file:
-        if not stat.S_ISREG(os.fstat(file.fileno()).st_mode):
+        opened = os.fstat(file.fileno())
+        if not stat.S_ISREG(opened.st_mode):
             raise NotRegularFileError(path)
         if limit is None:
             return file.read()
-        data = file.read(limit + 1)
+        data = _read_up_to(file, limit + 1, opened.st_size)
     # At most one byte past the bound was read: that byte is what makes it too large.
     if len(data) == limit + 1:
         raise FileTooLargeError(path, limit, what)
     return data
+
+
+#: How much more is asked for at a time once a file holds more than its size said.
+_CHUNK = 64 * 1024
+
+
+def _read_up_to(file: BinaryIO, most: int, size: int) -> bytes:
+    """Read until the end of `file`, or until `most` bytes, whichever comes first.
+
+    `read(n)` allocates `n` bytes before it reads one, so asking for the bound would cost
+    a picture 128 MiB of address space whatever its size, which under the mutation run's
+    `ulimit -v` ended a test at random in a `MemoryError`. The
+    file's size is asked for first, plus the one byte that shows it has grown; only a file
+    that holds more than it said -- one under `/proc` says 0, one may grow once opened --
+    is read on, a chunk at a time, up to `most`.
+    """
+    first = file.read(min(most, size + 1))
+    if len(first) <= size:
+        return first
+    chunks = [first]
+    held = len(first)
+    while held < most:
+        chunk = file.read(min(_CHUNK, most - held))
+        if not chunk:
+            break
+        chunks.append(chunk)
+        held += len(chunk)
+    return b"".join(chunks)
 
 
 def read_file(path: Path, *, limit: int | None = None, what: str = "a file") -> bytes:

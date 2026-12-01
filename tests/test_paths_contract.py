@@ -11,6 +11,7 @@ import errno
 import os
 import stat
 import tomllib
+import tracemalloc
 from pathlib import Path
 
 import pytest
@@ -81,6 +82,57 @@ class TestReadBounded:
         with pytest.raises(FileTooLargeError):
             read_bounded(path, 10)
         assert read_bounded(path, 100) == bytes(100)
+
+    @pytest.mark.parametrize("limit", [scenet.limits.IMAGE_BYTES, scenet.limits.FONT_BYTES])
+    def test_a_small_file_costs_its_size_not_its_bound(self, tmp_path: Path, limit: int):
+        """A kilobyte read under a bound of 64 or 128 MiB allocates nothing near it.
+
+        `read(limit + 1)` allocated the whole bound before reading: every picture 128 MiB of
+        address space, every font 64 MiB, whatever its size. Under the mutation run's
+        `ulimit -v` that ended a test at random in a `MemoryError` (#524, #526, #529).
+        """
+        path = _file(tmp_path, bytes(1024))
+        tracemalloc.start()
+        try:
+            assert read_bounded(path, limit) == bytes(1024)
+            _, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+        # The reader's own buffer, 128 KiB on Python 3.14, is what remains.
+        assert peak < 1024 * 1024
+
+    def test_a_file_its_size_says_is_empty_is_still_read_to_its_bound(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ):
+        """A file under `/proc` is regular and says it holds nothing: what is in it is read,
+        and refused one byte past the bound, as any other file."""
+        path = _file(tmp_path, bytes(100_000))
+        real = os.fstat
+
+        def empty(fd: int) -> os.stat_result:
+            found = real(fd)
+            return os.stat_result((*found[:6], 0, *found[7:]))
+
+        monkeypatch.setattr(os, "fstat", empty)
+        assert read_bounded(path, 100_000) == bytes(100_000)
+        with pytest.raises(FileTooLargeError):
+            read_bounded(path, 99_999)
+
+    def test_a_file_that_grows_after_it_was_opened_is_refused_at_its_bound(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ):
+        """Opened at 5 bytes, read at 100_000: refused, having read one byte past the bound."""
+        path = _file(tmp_path, bytes(100_000))
+        real = os.fstat
+
+        def small(fd: int) -> os.stat_result:
+            found = real(fd)
+            return os.stat_result((*found[:6], 5, *found[7:]))
+
+        monkeypatch.setattr(os, "fstat", small)
+        with pytest.raises(FileTooLargeError):
+            read_bounded(path, 70_000)
+        assert read_bounded(path, 100_000) == bytes(100_000)
 
     def test_the_default_what_is_a_file(self, tmp_path: Path):
         with pytest.raises(FileTooLargeError) as raised:
