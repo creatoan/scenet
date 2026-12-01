@@ -1044,8 +1044,11 @@ class TestJunctions:
     """A Windows junction is a link to a folder that Python's `is_symlink` does not report."""
 
     def test_a_reparse_point_is_a_link(self):
-        reparse = os.stat_result((stat.S_IFDIR | 0o755, 0, 0, 0, 0, 0, 0, 0, 0, 0))
-        assert scenet.mcp._is_link(reparse) is False
+        folder = os.stat_result((stat.S_IFDIR | 0o755, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+        assert scenet.mcp._is_link(folder) is False
+        # What Windows gives a `stat_result` made from a tuple, as this test makes them.
+        unknown = type("Stat", (), {"st_mode": stat.S_IFDIR, "st_file_attributes": None})()
+        assert scenet.mcp._is_link(unknown) is False
         flagged = type("Stat", (), {"st_mode": stat.S_IFDIR, "st_file_attributes": 0x400})()
         assert scenet.mcp._is_link(flagged) is True
         symbolic = os.stat_result((stat.S_IFLNK | 0o777, 0, 0, 0, 0, 0, 0, 0, 0, 0))

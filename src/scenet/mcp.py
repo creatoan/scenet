@@ -1197,7 +1197,8 @@ def _is_link(found: Any) -> bool:  # noqa: ANN401 -- an `os.stat_result`, or one
     A junction is a link to a folder that `S_ISLNK` does not report, and nor does
     `Path.is_symlink`: Windows marks it, and every link, as a reparse point.
     """
-    attributes = getattr(found, "st_file_attributes", 0)
+    # Absent off Windows, and `None` on Windows in a `stat_result` made rather than found.
+    attributes = getattr(found, "st_file_attributes", None) or 0
     return stat.S_ISLNK(found.st_mode) or bool(attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT)
 
 
