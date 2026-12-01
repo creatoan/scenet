@@ -61,15 +61,17 @@ updates:
       # registers a handler and schema validation, completion and hover silently stop
       # working. The page still loads, which is what makes it worth pinning.
       #
-      # Narrow on purpose: each new minor is still proposed, and monaco-yaml updates are
-      # unaffected -- and monaco-yaml is where the fix has to come from. 0.57 was
-      # proposed and merged with every check green, because CI typechecked the
-      # playground but never built it, and the first thing to fail was the Pages deploy.
-      # CI builds it now, so a release that breaks the import path fails its own pull
-      # request. One that only breaks the worker contract still passes; see
+      # Every release from 0.55 on is ignored, in npm's range syntax. The ignore once
+      # named each minor, so the next one was still proposed: 0.57 was merged with every
+      # check green, because CI typechecked the playground but never built it, and the
+      # first thing to fail was the Pages deploy. CI builds it now, and 0.58 was proposed
+      # (#531) and failed that build the same way. A new minor cannot fix this: the fix
+      # has to come from monaco-yaml, which is not ignored, shipping a worker manager
+      # that no longer imports `monaco-editor/esm/vs/...` and speaks the new worker
+      # contract. When it does, raise monaco-editor by hand and drop this rule; see
       # playground/README.md.
       - dependency-name: monaco-editor
-        versions: ["0.55.x", "0.56.x", "0.57.x"]
+        versions: [">=0.55.0"]
 
   - package-ecosystem: npm
     directory: /editor

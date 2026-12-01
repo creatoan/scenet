@@ -63,8 +63,9 @@ the schema does not allow.
 
 `monaco-yaml` declares `monaco-editor: >=0.36`, a range written before any of this. The
 fix has to come from `monaco-yaml` shipping an updated worker manager, so that is the
-dependency to watch. Dependabot is told to ignore monaco-editor 0.55.x, 0.56.x and 0.57.x
-specifically — 0.58 and later will still be proposed.
+dependency to watch. Dependabot is told to ignore every monaco-editor from 0.55.0 on
+(`>=0.55.0`): naming each minor let 0.58 through, and it failed the build the same way. Once
+`monaco-yaml` ships the fix, raise monaco-editor by hand and drop that rule.
 
 **`dompurify` is overridden forward to ^3.4.16.** monaco-editor 0.54.0 pins 3.1.7 exactly,
 and even 0.57.0 pins 3.4.15; advisories affect everything up to 3.4.15. npm's own
