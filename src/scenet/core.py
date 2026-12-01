@@ -9,6 +9,7 @@ layout genuinely changes. Diffing SVG text is brittle: a reordered attribute or 
 different path-rounding convention produces a huge diff that means nothing.
 """
 
+import functools
 import json
 import re
 import warnings
@@ -42,6 +43,7 @@ from scenet.images import MediaType
 from scenet.ir import (
     HOLDABLE_PATTERN,
     IDENTIFIER_PATTERN,
+    NOT_IN_XML,
     UNTAGGED,
     BalloonKind,
     CameraAngle,
@@ -531,6 +533,24 @@ class CoreAtmosphere(CoreModel):
     fall_colour: OptionalTone = ""
 
 
+#: What a path a Core keeps may hold, as `check_relative` reads it: no control character and
+#: no backslash, and nothing an SVG cannot hold either.
+_IN_A_PATH = r"[^\x00-\x1f\x7f\\\ud800-\udfff\ufffe\uffff]"
+
+#: A path read the same way on every system, as a schema pattern: not only white space, not
+#: absolute, with no drive (any one character and a colon, as Windows reads one), and no
+#: character `check_relative` refuses. The end is `(?![\s\S])`, not `$`, which a validator in
+#: Python lets match before a final line break.
+RELATIVE_PATH = rf"^(?=[\s\S]*\S)(?!/)(?!.:){_IN_A_PATH}*(?![\s\S])"
+
+#: A cast member's `reference`, as a schema pattern: a puppet's name, which is any text, or a
+#: puppet file's path, which is a relative path as above.
+PUPPET_REFERENCE = (
+    r"^(?:(?![\s\S]*\.[pP][uU][pP][pP][eE][tT]\.(?:[yY][aA][mM][lL]|[jJ][sS][oO][nN])(?![\s\S]))"
+    rf"[^{NOT_IN_XML}]*|(?=[\s\S]*\S)(?!/)(?!.:){_IN_A_PATH}*)(?![\s\S])"
+)
+
+
 def _relative(href: str) -> str:
     """Refuse a hand-edited link no document could have written."""
     check_relative(href, what="image", rule="image-file")
@@ -575,7 +595,7 @@ class CoreImage(CoreModel):
             cover, and were never forbidden to. Left out of the JSON when there are none.
     """
 
-    href: Annotated[CoreText, AfterValidator(_relative)]
+    href: Annotated[CoreText, AfterValidator(_relative), Pattern(RELATIVE_PATH)]
     media_type: MediaType
     sha256: Sha256
     pixels: tuple[int, int]
@@ -704,7 +724,7 @@ class CoreActor(CoreModel):
     """
 
     id: CoreId
-    reference: Annotated[CoreText, AfterValidator(_puppet_reference)]
+    reference: Annotated[CoreText, AfterValidator(_puppet_reference), Pattern(PUPPET_REFERENCE)]
     pose: CoreText
     transform: Transform
     anchors: dict[CoreText, tuple[float, float]]
@@ -1069,7 +1089,7 @@ class CoreCamera(CoreModel):
 
     shot: Annotated[CoreText, _known(ShotType)]
     angle: Annotated[CoreText, _known(CameraAngle)]
-    reference: Annotated[CoreText, AfterValidator(_puppet_reference)]
+    reference: Annotated[CoreText, AfterValidator(_puppet_reference), Pattern(PUPPET_REFERENCE)]
     scale: float
     headroom: float
     footroom: float
@@ -1482,7 +1502,18 @@ def _read_back[M: CoreDocument](model: type[M], text: str, what: str) -> M:
         )
     if not isinstance(payload, dict):
         raise CoreSyntaxError(f"invalid {what}: a document is a JSON object, not {_a(payload)}")
+    halved = _lone_surrogate(payload)
+    if halved is not None:
+        where, character = halved
+        raise CoreSyntaxError(
+            f"invalid {what}:\n  at {where}: contains U+{ord(character):04X}, half of a surrogate "
+            "pair, which no file can hold; delete it"
+        )
     payload, newer = _versioned(payload, model, what)
+    mistyped = _mistyped(payload, _types_of(model), _types_of(model).get("$defs", {}), ())
+    if mistyped is not None:
+        where, said = mistyped
+        raise CoreSyntaxError(f"invalid {what}:\n  at {_at(where)}: {said}")
     unknown: list[str] = []
     try:
         core = model.model_validate(payload, context={"unknown": unknown} if newer else None)
@@ -1532,8 +1563,146 @@ def _depth(value: object) -> int:
     return deepest
 
 
+def _at(path: tuple[str | int, ...]) -> str:
+    """A place in a document, as a refusal names it: `actors.0.depth`."""
+    return ".".join(map(str, path))
+
+
+def _lone_surrogate(payload: object) -> tuple[str, str] | None:
+    r"""Where a string -- a key or a value -- holds half of a surrogate pair, and that half.
+
+    `json.loads` reads `"\ud800"` as one, and Python holds it, but UTF-8 cannot write it: a
+    Core holding one would read and could not be saved. Looked for without recursion.
+    """
+    pending: list[tuple[object, tuple[str | int, ...]]] = [(payload, ())]
+    while pending:
+        node, path = pending.pop()
+        if isinstance(node, str):
+            found = _HALF.search(node)
+            if found is not None:
+                return _at(path), found.group()
+        elif isinstance(node, list):
+            pending.extend((item, (*path, index)) for index, item in enumerate(node))
+        elif isinstance(node, dict):
+            for key, item in node.items():
+                found = _HALF.search(key)
+                if found is not None:
+                    return _at(path), found.group()
+                pending.append((item, (*path, key)))
+    return None
+
+
+_HALF = re.compile("[\ud800-\udfff]")
+
+#: What each JSON type is called, as a refusal names it.
+_JSON_TYPES = {
+    "string": "a string",
+    "number": "a number",
+    "integer": "an integer",
+    "boolean": "a boolean",
+    "array": "an array",
+    "object": "an object",
+    "null": "null",
+}
+
+
+@functools.cache
+def _types_of(model: "type[CoreDocument]") -> dict[str, Any]:
+    """The model's JSON Schema, which says the JSON type of every value: what the format is."""
+    return model.model_json_schema()
+
+
+def _is(value: object, kind: str) -> bool:
+    """Whether a JSON value is of a JSON Schema type, as a schema validator decides it."""
+    if kind in {"number", "integer"}:
+        if isinstance(value, bool) or not isinstance(value, int | float):
+            return False
+        return kind == "number" or isinstance(value, int) or value.is_integer()
+    expected = {"string": str, "boolean": bool, "array": list, "object": dict}.get(kind)
+    return value is None if kind == "null" else expected is None or isinstance(value, expected)
+
+
+def _mistyped(
+    value: object, node: dict[str, Any], definitions: dict[str, Any], path: tuple[str | int, ...]
+) -> tuple[tuple[str | int, ...], str] | None:
+    """Where a value is not of the JSON type the format gives it, and what it is instead.
+
+    pydantic would read `"100"` as a number and `"yes"` as true, and the schema refuses both:
+    a Core is JSON, and its types are JSON's. Only the types are checked here; the models
+    check the rest.
+    """
+    if "$ref" in node:
+        return _mistyped(value, definitions[node["$ref"].rsplit("/", 1)[-1]], definitions, path)
+    branches = node.get("anyOf") or node.get("oneOf")
+    if branches:
+        # The branch a value says it is -- a `disc` mark is no stroke -- or, if none, every one.
+        branches = [b for b in branches if _could_be(value, b, definitions)] or branches
+        found = [_mistyped(value, branch, definitions, path) for branch in branches]
+        if any(each is None for each in found):
+            return None
+        return max((each for each in found if each is not None), key=lambda each: len(each[0]))
+    kinds = node.get("type")
+    if kinds is not None:
+        kinds = [kinds] if isinstance(kinds, str) else kinds
+        if not any(_is(value, kind) for kind in kinds):
+            expected = (
+                json.dumps(node["const"])
+                if "const" in node
+                else " or ".join(_JSON_TYPES.get(kind, kind) for kind in kinds)
+            )
+            return path, f"{_shown(value)} is {_a(value)}, and the format has {expected} here"
+    for key, item, member in _members(value, node):
+        found = _mistyped(item, member, definitions, (*path, key))
+        if found is not None:
+            return found
+    return None
+
+
+def _could_be(value: object, node: dict[str, Any], definitions: dict[str, Any]) -> bool:
+    """Whether an object is of the shape a branch describes: its tags, and keys it has room for."""
+    while "$ref" in node:
+        node = definitions[node["$ref"].rsplit("/", 1)[-1]]
+    kinds = node.get("type")
+    if kinds is not None and not any(
+        _is(value, kind) for kind in ([kinds] if isinstance(kinds, str) else kinds)
+    ):
+        return False
+    properties = node.get("properties")
+    if not isinstance(value, dict) or properties is None:
+        return True
+    if node.get("additionalProperties") is False and not set(value) <= set(properties):
+        return False
+    return all(
+        value[key] == member["const"]
+        for key, member in properties.items()
+        if key in value and "const" in member
+    )
+
+
+def _members(
+    value: object, node: dict[str, Any]
+) -> Iterable[tuple[str | int, object, dict[str, Any]]]:
+    """Each member of an array or an object, with the schema the format gives it, if any."""
+    if isinstance(value, list):
+        prefix = node.get("prefixItems", [])
+        for index, item in enumerate(value):
+            member = prefix[index] if index < len(prefix) else node.get("items")
+            if isinstance(member, dict):
+                yield index, item, member
+    elif isinstance(value, dict):
+        properties = node.get("properties", {})
+        others = [*node.get("patternProperties", {}).values(), node.get("additionalProperties")]
+        fallback = next((other for other in others if isinstance(other, dict)), None)
+        for key, item in value.items():
+            member = properties.get(key, fallback)
+            if member is not None:
+                yield key, item, member
+
+
 def _a(value: object) -> str:
     """What a JSON value is, as a refusal names it."""
+    if isinstance(value, dict):
+        return "an object"
     if isinstance(value, list):
         return "an array"
     if isinstance(value, str):

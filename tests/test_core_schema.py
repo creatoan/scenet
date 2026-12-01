@@ -14,6 +14,7 @@ from typing import Any
 
 import pytest
 from jsonschema import Draft202012Validator
+from jsonschema.protocols import Validator
 
 from scenet.cli import main
 from scenet.core import PageCore, PanelCore
@@ -237,7 +238,7 @@ def test_every_golden_core_is_read_as_its_schema_says(path: Path):
 
 
 @cache
-def _validator(page: bool) -> Draft202012Validator:
+def _validator(page: bool) -> Validator:
     return Draft202012Validator(page_core_schema() if page else core_schema())
 
 

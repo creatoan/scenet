@@ -154,8 +154,14 @@ like the documents people write. `scenet schema --core` writes the Panel Core's 
 `scenet schema --page-core` the Page Core's. The site serves both at the address a Core names in
 its `$schema`, `schemas/core/2.0/panel.schema.json` and `schemas/core/2.0/page.schema.json`, each
 with that address as its `$id`, from every release. They are generated from the models that read
-a Core back, so the two cannot disagree, and every Core the gallery compiles to is checked
-against them.
+a Core back, and every Core the gallery compiles to is checked against them. A document of this
+version that the schema accepts, the reader reads, and one the schema refuses, the reader
+refuses, with two exceptions a schema cannot say: a balloon's or a caption's `runs` must spell
+its `lines`, and a reader refuses an extension in `extensions_required` it does not implement.
+
+A Core is JSON, and its types are JSON's: a number is a number, never `"100"`, and a boolean is
+`true` or `false`, never `"yes"` or `1`. A value of another type is refused where it is, as the
+schema refuses it.
 
 Every string that reaches an output is checked when a Core is read, and a Core that fails is
 refused where it is, with the key's path:
@@ -167,9 +173,14 @@ refused where it is, with the key's path:
   is an [identifier](language/identifiers.md);
 - a **digest** (a picture's or a font's `sha256`) is 64 lowercase hexadecimal digits;
 - a sound effect's glyph **`char`** is one character;
+- a **path** (a picture's `href`, and a `reference` that names a puppet file) is read the same
+  way on every system: not empty or only white space, not absolute, with no drive such as `C:`,
+  no backslash and no control character;
 - **every other string** -- a line, a name, a pose, a place, a key of `anchors` -- holds no
   character an SVG cannot: a control character other than a tab or a line break, a lone
-  surrogate, U+FFFE or U+FFFF.
+  surrogate, U+FFFE or U+FFFF;
+- and **any string at all**, in `extras` and `extensions` too, keys included, holds no lone
+  surrogate, which no file can hold: a Core that reads can always be saved.
 
 Every emitter writes every string it did not compute as text, escaped where it is written: in
 an SVG attribute and between SVG tags, in a JSON export, and in a PDF, where a picture's name

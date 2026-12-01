@@ -379,17 +379,15 @@ class TestDeterminism:
         marks[index]["radius"] = "wide"
         with pytest.raises(CoreSyntaxError) as caught:
             PanelCore.from_json(json.dumps(payload))
-        assert isinstance(caught.value.__cause__, ValidationError)
-        (error,) = caught.value.__cause__.errors()
-        assert error["loc"] == (
-            "actors",
-            0,
-            "drawing",
-            "face_marks",
-            index,
-            "disc",
-            "radius",
-        )
+        (located,) = [line for line in str(caught.value).splitlines() if "at " in line]
+        assert located.strip().startswith(f"at actors.0.drawing.face_marks.{index}.radius:")
+        marks[index]["radius"] = -1.0
+        marks[index]["filled"] = None
+        with pytest.raises(CoreSyntaxError) as caught:
+            PanelCore.from_json(json.dumps(payload))
+        (located,) = [line for line in str(caught.value).splitlines() if "at " in line]
+        assert f"face_marks.{index}.filled" in located
+        assert "stroke" not in str(caught.value)
 
     def test_a_core_mark_without_its_tag_still_resolves(self):
         whole = compile_source(

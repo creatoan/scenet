@@ -437,6 +437,15 @@ it is written, and says what to write instead.
 - **The Panel Core reference says exactly what `extras` keeps.** It said `extras` is written back
   "as it was"; its values are, written as every Core is: keys sorted, `1e2` as `100.0`, and a
   duplicated key keeps its last value.
+- **A Panel Core's types are JSON's, and its schema and reader give the same answer.** The
+  reader took `"100"` and `"1e2"` for a number, `true` for a number, and `"yes"`, `"true"` and
+  `1` for a boolean, where the published schema refuses them; each is now refused where it is,
+  naming the type the format has there. The schema now holds a picture's `href` and a puppet
+  file's `reference` to the reader's path rule -- not empty, not absolute, no drive, no
+  backslash, no control character -- where it took any string.
+- **A Core that reads can always be saved.** Half of a surrogate pair (`"\ud800"`) in `extras`
+  or `extensions` read fine and made `to_json()` text no file could hold; it is refused where it
+  is.
 
 ### Security
 
