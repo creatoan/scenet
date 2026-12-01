@@ -312,6 +312,37 @@ class TestExtras:
         reference = (ROOT / "docs" / "reference" / "panel_core.md").read_text(encoding="utf-8")
         assert "a duplicated key keeps its last value" in reference
 
+    @pytest.mark.parametrize(
+        ("where", "extras", "at"),
+        [
+            ((), {"note": "\ud800"}, "at extras.note"),
+            ((), {"note": ["ok", {"deep": "a\udfffb"}]}, "at extras.note.1.deep"),
+            ((), {"\ud800": 1}, "at extras"),
+            (("actors", 0), {"tag": "\udc00"}, "at actors.0.extras.tag"),
+        ],
+        ids=["a value", "a nested value", "a key", "an actor's"],
+    )
+    def test_a_lone_surrogate_is_refused_where_it_is_since_no_file_holds_one(
+        self, where: tuple[str | int, ...], extras: dict[str, Any], at: str
+    ):
+        """Read, it could not be saved: UTF-8 has no way to write half of a pair."""
+        payload = _payload()
+        node: Any = payload
+        for part in where:
+            node = node[part]
+        node["extras"] = extras
+        with pytest.raises(CoreSyntaxError) as caught:
+            PanelCore.from_json(json.dumps(payload))
+        message = str(caught.value)
+        assert at in message
+        assert "surrogate" in message
+
+    def test_a_surrogate_pair_is_a_character_and_is_kept(self):
+        payload = _payload()
+        payload["extras"] = {"note": "\U0001f600"}
+        written = PanelCore.from_json(json.dumps(payload)).to_json()
+        assert "\U0001f600" in written.encode("utf-8").decode("utf-8")
+
     def test_a_misspelt_key_is_still_refused(self):
         payload = _payload()
         payload["actors"][0]["extra"] = {}

@@ -12,7 +12,6 @@ parse, and no PDF may hold the string as written.
 import copy
 import io
 import json
-from collections.abc import Iterator
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -29,7 +28,9 @@ from scenet.emit.pdf import render_pdf
 from scenet.emit.preview import render_boxes_preview, render_pose_preview
 from scenet.emit.svg import render
 from scenet.errors import CoreSyntaxError
+from scenet.ir import HOLDABLE_PATTERN
 from scenet.pipeline import Book, compile_book_file
+from scenet.schema import core_schema, page_core_schema
 from scenet.solve.text import FontMetrics
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,11 +55,10 @@ DOCUMENTS = (
     "39-warm-caption.panel.yaml",
     "42-your-own-font.scene.yaml",
     "45-a-description.panel.yaml",
+    "23-emanata.scene.yaml",
     "24-page.scene.yaml",
+    "26-insets.scene.yaml",
 )
-
-#: The objects whose keys are names a Core writes out, as well as their values.
-NAMED = ("anchors", "joints", "features")
 
 
 @cache
@@ -66,84 +66,152 @@ def _book(name: str) -> Book:
     return compile_book_file(GALLERY / name)
 
 
-def _strings(node: object, path: tuple[str | int, ...] = ()) -> Iterator[tuple[str | int, ...]]:
-    """Every string in a JSON value, by its path; a key of a named object as `(..., key, None)`."""
-    if isinstance(node, str):
-        yield path
-    elif isinstance(node, list):
-        for index, item in enumerate(node):
-            yield from _strings(item, (*path, index))
-    elif isinstance(node, dict):
-        for key, value in node.items():
-            if path and path[-1] in NAMED:
-                yield (*path, f"key:{key}")
-            yield from _strings(value, (*path, key))
+#: Where a string is in a document, by field: a list's members are `*`, an object's keys `key`.
+Shape = tuple[str, ...]
 
 
-def _shape(path: tuple[str | int, ...]) -> str:
-    """A path with its list indices and its keys of named objects taken out, for deduplication."""
-    return ".".join(
-        "*" if isinstance(part, int) else "key" if str(part).startswith("key:") else str(part)
-        for part in path
-    )
+def _string_fields(schema: dict[str, Any]) -> dict[Shape, bool]:
+    """Every place the schema -- the models' own -- takes a string, and whether it is free text.
+
+    Free text is any string an SVG can hold, and nothing more is asked of it.
+
+    Walked from the models rather than read off documents, so a field no document in the
+    corpus happens to set is still swept. `extras` and `extensions` are left out: never drawn.
+    """
+    definitions = schema["$defs"]
+    found: dict[Shape, bool] = {}
+
+    def walk(node: dict[str, Any], shape: Shape, depth: int) -> None:
+        if depth > 30:
+            return
+        if "$ref" in node:
+            name = node["$ref"].rsplit("/", maxsplit=1)[-1]
+            if name != "JsonValue":
+                walk(definitions[name], shape, depth + 1)
+            return
+        for branch in (*node.get("anyOf", ()), *node.get("oneOf", ()), *node.get("allOf", ())):
+            walk(branch, shape, depth + 1)
+        kinds = node.get("type")
+        if kinds == "string" or (isinstance(kinds, list) and "string" in kinds):
+            free = node.get("pattern") == HOLDABLE_PATTERN and "maxLength" not in node
+            found.setdefault(shape, free)
+        for name, member in node.get("properties", {}).items():
+            if name not in {"extras", "extensions"}:
+                walk(member, (*shape, name), depth + 1)
+        if isinstance(node.get("items"), dict):
+            walk(node["items"], (*shape, "*"), depth + 1)
+        for member in node.get("prefixItems", ()):
+            walk(member, (*shape, "*"), depth + 1)
+        for pattern, member in node.get("patternProperties", {}).items():
+            found.setdefault((*shape, "key"), pattern == HOLDABLE_PATTERN)
+            walk(member, (*shape, "*"), depth + 1)
+        if isinstance(node.get("additionalProperties"), dict):
+            walk(node["additionalProperties"], (*shape, "*"), depth + 1)
+
+    walk(schema, (), 0)
+    return found
 
 
-def _with(payload: dict[str, Any], path: tuple[str | int, ...]) -> dict[str, Any]:
-    """The payload with the string at `path` -- or that key -- made hostile.
+PANEL_FIELDS = _string_fields(core_schema())
+PAGE_FIELDS = _string_fields(page_core_schema())
 
-    A line with emphasis is replaced with its runs, so the runs still spell it.
+
+def _plant(payload: dict[str, Any], shape: Shape) -> dict[str, Any] | None:
+    """The payload with a hostile string at the first place of that shape, or None if it has none.
+
+    A field left out at its default is written in, and so is a list of strings; a key is
+    renamed. A line is replaced together with its runs, so the runs still spell it.
     """
     payload = copy.deepcopy(payload)
     node: Any = payload
-    for part in path[:-1]:
-        node = node[part]
-    last = path[-1]
-    if isinstance(last, str) and last.startswith("key:"):
-        key = last.removeprefix("key:")
-        node[HOSTILE] = node.pop(key)
-        return payload
-    node[last] = HOSTILE
-    if len(path) >= 2 and path[-2] == "lines" and isinstance(last, int) and node is not None:
-        owner: Any = payload
-        for part in path[:-2]:
-            owner = owner[part]
-        runs = owner.get("runs") or []
-        if runs:
-            runs[last] = [{"text": HOSTILE, "face": runs[last][0]["face"]}]
+    for index, part in enumerate(shape[:-1]):
+        if part == "*":
+            if not node or not isinstance(node, list | dict):
+                return None
+            node = node[0] if isinstance(node, list) else next(iter(node.values()))
+        elif isinstance(node, dict) and (part in node or shape[index + 1 :] == ("*",)):
+            node = node.setdefault(part, [])
+        else:
+            return None
+    if not _set(node, shape[-1]):
+        return None
+    if "lines" in shape or "runs" in shape:
+        _spell(payload, shape[: shape.index("lines" if "lines" in shape else "runs")])
     return payload
+
+
+def _set(node: object, last: str) -> bool:
+    """Put the hostile string at `last` of `node`: a member, a list's first, or its first key."""
+    if last == "key" and isinstance(node, dict) and node:
+        node[HOSTILE] = node.pop(next(iter(node)))
+        return True
+    if last == "*" and isinstance(node, list):
+        node[:1] = [HOSTILE]
+        return True
+    if last not in {"key", "*"} and isinstance(node, dict):
+        node[last] = HOSTILE
+        return True
+    return False
+
+
+def _spell(payload: dict[str, Any], owner: Shape) -> None:
+    """Make the first line of the balloon or caption at `owner` the hostile string, runs too."""
+    node: Any = payload
+    for part in owner:
+        node = node[0] if part == "*" else node[part]
+    node["lines"][0] = HOSTILE
+    if node.get("runs"):
+        node["runs"][0] = [{"text": HOSTILE, "face": node["runs"][0][0]["face"]}]
 
 
 class Case:
     """One hostile edit of one document, with what drawing it needs."""
 
-    def __init__(self, document: str, panel: str, path: tuple[str | int, ...]) -> None:
+    def __init__(
+        self, document: str, panel: str, shape: Shape, payload: dict[str, Any], free: bool
+    ) -> None:
         self.document = document
         self.panel = panel
-        self.path = path
+        self.shape = shape
+        self.payload = payload
+        #: Whether the field takes any text an SVG can hold, so the hostile string must be read
+        #: and drawn, not refused: a sweep that only saw refusals would prove nothing.
+        self.free = free
 
     @property
     def name(self) -> str:
-        return f"{self.document.split('.')[0]}:{self.panel}:{'.'.join(map(str, self.path))}"
+        return f"{self.document.split('.')[0]}:{self.panel}:{'.'.join(self.shape)}"
 
 
 def _cases() -> list[Case]:
-    """Each kind of string once, in the first document and panel that has it."""
-    seen: set[str] = set()
+    """Each string field once, in the first document and panel it can be planted in."""
     cases: list[Case] = []
-    for document in DOCUMENTS:
-        book = _book(document)
-        for panel, result in book.panels.items():
-            for path in _strings(json.loads(result.core.to_json())):
-                shape = f"panel:{_shape(path)}"
-                if shape not in seen:
-                    seen.add(shape)
-                    cases.append(Case(document, panel, path))
-        for index, page in enumerate(book.pages):
-            for path in _strings(json.loads(page.to_json())):
-                shape = f"page:{_shape(path)}"
-                if shape not in seen:
-                    seen.add(shape)
-                    cases.append(Case(document, f"page-{index}", path))
+    for fields, kind in ((PANEL_FIELDS, "panel"), (PAGE_FIELDS, "page")):
+        for shape, free in sorted(fields.items()):
+            for document in DOCUMENTS:
+                book = _book(document)
+                documents = (
+                    [
+                        (name, json.loads(result.core.to_json()))
+                        for name, result in book.panels.items()
+                    ]
+                    if kind == "panel"
+                    else [
+                        (f"page-{i}", json.loads(page.to_json()))
+                        for i, page in enumerate(book.pages)
+                    ]
+                )
+                planted = next(
+                    (
+                        (name, edited)
+                        for name, payload in documents
+                        if (edited := _plant(payload, shape)) is not None
+                    ),
+                    None,
+                )
+                if planted is not None:
+                    cases.append(Case(document, planted[0], shape, planted[1], free))
+                    break
     return cases
 
 
@@ -202,44 +270,38 @@ def _page_outputs(page: PageCore, book: Book) -> None:
     _pdf(pdf, "page pdf")
 
 
-def test_the_sweep_reaches_every_kind_of_string():
-    shapes = {_shape(case.path) for case in CASES}
-    for expected in (
-        "backdrop.masses.*.kind",
-        "backdrop.place",
-        "backdrop.image.href",
-        "backdrop.image.sha256",
-        "actors.*.pose",
-        "actors.*.anchors.key",
-        "balloons.*.lines.*",
-        "balloons.*.runs.*.*.text",
-        "captions.*.lines.*",
-        "sfx.*.text",
-        "sfx.*.glyphs.*.char",
-        "fonts.regular.sha256",
-        "figures.*.figure",
-        "description",
-        "frames.*.panel",
-        "camera.shot",
+def test_the_sweep_reaches_every_string_field_the_models_have():
+    """Every field, not every field the corpus sets: generated from the schema, and all planted."""
+    swept = {("panel", case.shape) for case in CASES if not case.panel.startswith("page-")} | {
+        ("page", case.shape) for case in CASES if case.panel.startswith("page-")
+    }
+    expected = {("panel", shape) for shape in PANEL_FIELDS} | {
+        ("page", shape) for shape in PAGE_FIELDS
+    }
+    assert expected - swept == set()
+    for shape in (
+        ("actors", "*", "marks", "*"),
+        ("actors", "*", "drawing", "emanata", "*", "id"),
+        ("actors", "*", "anchors", "key"),
+        ("balloons", "*", "lines", "*"),
     ):
-        assert expected in shapes, expected
+        assert shape in PANEL_FIELDS, shape
+    assert ("frames", "*", "inset_of") in PAGE_FIELDS
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case.name)
 def test_a_hostile_string_is_refused_or_drawn_as_a_value(case: Case):
     book = _book(case.document)
-    if case.panel.startswith("page-"):
-        page = book.pages[int(case.panel.removeprefix("page-"))]
-        text = json.dumps(_with(json.loads(page.to_json()), case.path))
+    model = PageCore if case.panel.startswith("page-") else PanelCore
+    text = json.dumps(case.payload)
+    if not case.free:
         try:
-            read = PageCore.from_json(text)
+            model.from_json(text)
         except CoreSyntaxError:
             return
+    # A field that takes any text must read it: a sweep that saw only refusals proves nothing.
+    read = model.from_json(text)
+    if isinstance(read, PageCore):
         _page_outputs(read, book)
-        return
-    payload = _with(json.loads(book.panels[case.panel].core.to_json()), case.path)
-    try:
-        core = PanelCore.from_json(json.dumps(payload))
-    except CoreSyntaxError:
-        return
-    _panel_outputs(core, book)
+    else:
+        _panel_outputs(read, book)

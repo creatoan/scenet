@@ -8,6 +8,7 @@ disagree, and checked here against every Core the gallery compiles to.
 import copy
 import json
 import warnings
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -233,3 +234,126 @@ def test_the_schema_and_the_reader_agree(path: tuple[str | int, ...], value: obj
 def test_every_golden_core_is_read_as_its_schema_says(path: Path):
     text = path.read_text(encoding="utf-8")
     (PageCore if _is_page(path) else PanelCore).from_json(text)
+
+
+@cache
+def _validator(page: bool) -> Draft202012Validator:
+    return Draft202012Validator(page_core_schema() if page else core_schema())
+
+
+def _agree(document: dict[str, Any], *, page: bool = False) -> tuple[bool, bool]:
+    """What the schema says of a document, and what the reader does with it."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        try:
+            (PageCore if page else PanelCore).from_json(json.dumps(document))
+        except CoreSyntaxError:
+            read = False
+        else:
+            read = True
+    return _validator(page).is_valid(document), read
+
+
+def _leaves(node: object, path: tuple[str | int, ...] = ()) -> list[tuple[str | int, ...]]:
+    """Every number and boolean in a document, by its path."""
+    if isinstance(node, bool | int | float):
+        return [path]
+    if isinstance(node, list):
+        return [leaf for index, item in enumerate(node) for leaf in _leaves(item, (*path, index))]
+    if isinstance(node, dict):
+        return [leaf for key, item in node.items() for leaf in _leaves(item, (*path, key))]
+    return []
+
+
+def _retyped() -> list[tuple[str, tuple[str | int, ...], object]]:
+    """Each kind of number and boolean once, written as JSON's other types are."""
+    seen: set[tuple[str | int, ...]] = set()
+    cases: list[tuple[str, tuple[str | int, ...], object]] = []
+    for name in (
+        "37-left-to-right.street",
+        "35-figures.platform",
+        "30-sound-effects",
+        "24-page.page-1",
+    ):
+        document = _a_panel(name)
+        for path in _leaves(document):
+            shape = tuple("*" if isinstance(part, int) else part for part in path)
+            if shape in seen:
+                continue
+            seen.add(shape)
+            node: Any = document
+            for part in path:
+                node = node[part]
+            others = ("yes", "true", 1, 0) if isinstance(node, bool) else (f"{node}", True, "1e2")
+            cases += [(name, path, other) for other in others]
+    return cases
+
+
+@pytest.mark.parametrize(
+    ("name", "path", "value"),
+    _retyped(),
+    ids=lambda part: ".".join(map(str, part)) if isinstance(part, tuple) else repr(part)[:20],
+)
+def test_a_number_or_a_boolean_is_one_as_the_schema_says(
+    name: str, path: tuple[str | int, ...], value: object
+):
+    """The reader takes JSON's types as they are written: `"100"` is a string, never a number."""
+    document = _edit(_a_panel(name), path, value)
+    schema, read = _agree(document, page=name.endswith("page-1"))
+    assert schema == read
+    assert not read, f"{'.'.join(map(str, path))} took {value!r}"
+
+
+#: Paths a Core keeps -- a picture's, a puppet file's -- hostile and not. A path must be read the
+#: same way on every system: not empty, not absolute, no drive, no backslash, no control.
+PATHS = [
+    "art/x.png",
+    "x.png",
+    "a b/x.png",
+    "",
+    " ",
+    "/abs/x.png",
+    "//host/x.png",
+    "C:/x.png",
+    "C:x.png",
+    "c:",
+    "1:x.png",
+    "a\\b.png",
+    "x.png\t",
+    "x.png\n",
+    "\tx.png",
+    "x\x7f.png",
+    "ab:x.png",
+    "./x.png",
+]
+PUPPETS = [
+    "alice",
+    "/alice",
+    "a\\b",
+    "puppets/pip.puppet.yaml",
+    "pip.PUPPET.YAML",
+    "pip.puppet.json",
+    "/abs/pip.puppet.yaml",
+    "C:/pip.puppet.yaml",
+    "a\\pip.puppet.yaml",
+    "pip.puppet.yaml\t",
+    "pip.puppet.yaml\n",
+    "",
+    " ",
+]
+
+
+@pytest.mark.parametrize("value", PATHS, ids=repr)
+def test_a_picture_path_is_one_the_schema_and_the_reader_agree_on(value: str):
+    document = _edit(_a_panel("35-figures.platform"), ("backdrop", "image", "href"), value)
+    assert _agree(document)[0] == _agree(document)[1]
+
+
+@pytest.mark.parametrize("value", PUPPETS, ids=repr)
+@pytest.mark.parametrize("where", [("actors", 0, "reference"), ("camera", "reference")])
+def test_a_puppet_reference_is_one_the_schema_and_the_reader_agree_on(
+    value: str, where: tuple[str | int, ...]
+):
+    document = _edit(_a_panel("37-left-to-right.street"), where, value)
+    schema, read = _agree(document)
+    assert schema == read, f"schema {schema}, reader {read}"

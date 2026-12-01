@@ -153,6 +153,23 @@ def test_a_character_an_svg_cannot_hold_is_refused_where_it_is(
     assert path.rsplit(".", maxsplit=1)[-1] in message
 
 
+@pytest.mark.parametrize("control", ["\x01", "\x1b", "￾"])
+@pytest.mark.parametrize("named", ["anchors", "joints", "features"])
+def test_a_name_an_svg_cannot_hold_is_refused_as_a_key_too(named: str, control: str):
+    """An anchor's name is written into the debug SVG, so it is held as any text is.
+
+    Checked here, on the reader, and not only by the shipped schema being up to date: a
+    regenerated schema would follow a key typed back to `str` without a word.
+    """
+    payload = copy.deepcopy(SOUND)
+    names = payload["actors"][0][named]
+    assert names, f"the actor has no {named}"
+    names[f"a{control}b"] = names.pop(next(iter(names)))
+    message = _refused(payload)
+    assert f"U+{ord(control):04X}" in message
+    assert named in message
+
+
 @pytest.mark.parametrize("char", ["", "AB", "\x01"])
 def test_a_letter_of_a_sound_effect_is_one_character(char: str):
     message = _refused(_set(SOUND, "sfx.0.glyphs.0.char", char))
