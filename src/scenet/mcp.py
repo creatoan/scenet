@@ -1399,8 +1399,13 @@ class Server(MCPServer[Any]):
             return await super().call_tool(name, arguments, context)
         except UnexpectedToolError as exc:
             crash = exc.__cause__ if isinstance(exc.__cause__, Exception) else exc
-            _LOG.error("tool %r crashed", name, exc_info=crash)
-            raise ToolError(describe_failure(crash)) from crash
+            try:
+                _LOG.error("tool %r crashed", name, exc_info=crash)
+                raise ToolError(describe_failure(crash)) from crash
+            finally:
+                # The new error's traceback holds this frame: holding the crash too is a
+                # cycle, and the crash's own frames hold the thread it came from.
+                del crash
 
 
 def build_server(
@@ -1456,8 +1461,10 @@ def build_server(
         shaped = function if root is not None else _without(function, _ROOT_ONLY)
         if name == "build":
             run = _built(shaped, workers)
+        elif workers is None:
+            run = _threaded(shaped)
         else:
-            run = shaped if workers is None else _bounded(name, shaped, workers)
+            run = _bounded(name, shaped, workers)
         annotations = WRITES if name == "build" else READ_ONLY
         server.tool(
             name=name,
@@ -1613,12 +1620,70 @@ def _built(
     @functools.wraps(function)
     async def call(**arguments: Any) -> CallToolResult:  # noqa: ANN401 -- the tool's arguments
         if workers is None:
-            prepared = await to_thread.run_sync(functools.partial(_prepare, **arguments))
+            prepared = await _in_a_thread(functools.partial(_prepare, **arguments))
         else:
             prepared = await workers.call("build", arguments)
-        return await to_thread.run_sync(_commit, prepared, abandon_on_cancel=False)
+        return await _in_a_thread(functools.partial(_commit, prepared), abandon_on_cancel=False)
 
     return call
+
+
+def _threaded(function: Callable[..., Any]) -> Callable[..., Awaitable[Any]]:
+    """A tool that runs `function` in a worker thread, with its signature.
+
+    Handed a plain function, the SDK runs it in a worker thread itself, and an exception it
+    raises comes out as anyio raises it, holding the thread: see :func:`_in_a_thread`.
+    """
+
+    @functools.wraps(function)
+    async def call(**arguments: Any) -> Any:  # noqa: ANN401 -- whatever the tool returns
+        return await _in_a_thread(functools.partial(function, **arguments))
+
+    return call
+
+
+async def _in_a_thread[T](work: Callable[[], T], *, abandon_on_cancel: bool = False) -> T:
+    """Run `work` in a worker thread, and raise here what it raised, holding nothing of it.
+
+    anyio raises a worker thread's exception again in a frame that holds the future it came
+    in and the thread itself. That is a cycle -- the exception, its traceback, the frame, the
+    future -- and only the garbage collector breaks one. Since Python 3.13 a thread can be
+    joined, and an ended thread's stack, `ulimit -s` of address space, is unmapped only once
+    its handle is let go. A run of refused calls each held one, 16 MiB on CI's runners, and a
+    test shard under a 2 GiB cap could start no more threads. Caught in the thread and raised
+    from here, an exception is freed as soon as it has been answered.
+
+    Args:
+        work: What to run.
+        abandon_on_cancel: Return at once when cancelled, and let the thread finish alone,
+            rather than wait for it.
+
+    Returns:
+        What `work` returned.
+    """
+    outcome = await to_thread.run_sync(_caught, work, abandon_on_cancel=abandon_on_cancel)
+    if isinstance(outcome, _Raised):
+        try:
+            raise outcome.error
+        finally:
+            # The traceback holds this frame: holding the exception too would be the cycle.
+            del outcome
+    return outcome
+
+
+@dataclass(frozen=True, slots=True)
+class _Raised:
+    """What a call in a worker thread raised, carried out of it as a value."""
+
+    error: Exception
+
+
+def _caught[T](work: Callable[[], T]) -> "T | _Raised":
+    """What `work` returned, or what it raised, without letting an exception leave the thread."""
+    try:
+        return work()
+    except Exception as error:
+        return _Raised(error)
 
 
 def _bounded(
@@ -1655,13 +1720,13 @@ class _Worker:
         Not part of any call's time: a call is timed from when a worker can take it.
         """
         if self._starting:
-            await to_thread.run_sync(self._connection.recv, abandon_on_cancel=True)
+            await _in_a_thread(self._connection.recv, abandon_on_cancel=True)
             self._starting = False
 
     async def run(self, name: str, arguments: dict[str, Any]) -> tuple[str, Any]:
         """Send one call, and wait, without holding the event loop, for what came of it."""
         self._connection.send((name, arguments))
-        return await to_thread.run_sync(self._connection.recv, abandon_on_cancel=True)
+        return await _in_a_thread(self._connection.recv, abandon_on_cancel=True)
 
     def stop(self) -> None:
         """Kill the process, whatever it is doing."""
