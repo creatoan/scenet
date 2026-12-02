@@ -7,9 +7,9 @@ them, and a host may hold a document to tighter ones.
 """
 
 import re
-import time
 from dataclasses import fields
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
@@ -67,17 +67,39 @@ ACCEPTANCE = {
 
 class TestTheAcceptance:
     @pytest.mark.parametrize(("source", "path"), list(ACCEPTANCE.values()), ids=list(ACCEPTANCE))
-    def test_check_finds_it_at_the_value_in_under_a_second(
-        self, source: str, path: tuple[str | int, ...]
+    @pytest.mark.parametrize("deep", [False, True], ids=["check", "check --deep"])
+    def test_check_finds_it_at_the_value_before_the_work_it_bounds(
+        self, source: str, path: tuple[str | int, ...], deep: bool, monkeypatch: pytest.MonkeyPatch
     ):
-        start = time.perf_counter()
-        found = diagnose_source(source)
-        took = time.perf_counter() - start
+        """What a limit stops is the work in proportion to the value past it: validating each
+        of ten thousand panels, laying out a megabyte of text, compiling. So the finding is
+        held to come before any of it, counted, not timed.
+
+        It was timed, under a second, and a busy runner took 1.09 s on Python 3.12 to read
+        the ten thousand panels' YAML -- reading, which no limit can come before. A stopwatch
+        measured the runner; this measures the order of the work."""
+        validated: list[object] = []
+        validate = diagnostics._diagnose_panel
+
+        def counting(*args: Any, **kwargs: Any) -> Any:
+            validated.append(args)
+            return validate(*args, **kwargs)
+
+        def never(*_: object, **__: object) -> object:
+            raise AssertionError("compiled a document past a limit")
+
+        monkeypatch.setattr(diagnostics, "_diagnose_panel", counting)
+        monkeypatch.setattr(diagnostics, "compile_ir", never)
+        monkeypatch.setattr(diagnostics, "compile_book", never)
+        monkeypatch.setattr(diagnostics, "compile_script", never)
+        found = diagnose_source(source, deep=deep)
         first = found[0]
         assert (first.rule, first.path) == (LIMIT_RULE, path)
         assert first.region is not None
         assert "at most" in first.message
-        assert took < 1.0, took
+        # A scene past its panel count is refused before any panel is read; a single panel
+        # is validated once, which is where its limit is found.
+        assert len(validated) == (0 if path == ("panels",) else 1)
 
     @pytest.mark.parametrize(("source", "path"), list(ACCEPTANCE.values()), ids=list(ACCEPTANCE))
     def test_build_refuses_it_under_the_rule(self, source: str, path: tuple[str | int, ...]):
