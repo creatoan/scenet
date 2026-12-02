@@ -94,35 +94,38 @@ Its job is *Windows on demand*, never the required check's name. GitHub dispatch
 workflow only once its file is on `main`, and then on any branch that also holds it: a
 branch cut before it reached `main` is rebased first.
 
-Measured on a laptop with 12 cores and 32 GB, each step alone; peak is the most memory one
-process of the step used. Under `--full` the steps share the machine and the wall time is
-that of the slowest, a mutation shard.
+Measured on a laptop with 12 cores and 32 GB, with warm caches: the steps down to
+`mutation-changed` alone, by `--fast --jobs 1`, the rest in one `--full` run where they
+share the machine, so each is slower than alone. Peak is the most memory one process of the
+step used. `--fast` takes about 40 seconds and `--full` 7 minutes, the time of its slowest
+shard; the first run takes longer, to build the 3.12 and 3.13 environments and download VS
+Code.
 
 | Step | Modes | Seconds | Peak MiB | Replays |
 |---|---|---:|---:|---|
-| `lock` | fast, default, full | SEC_lock | MEM_lock | every job: `uv sync --frozen` |
-| `format` | fast, default, full | SEC_format | MEM_format | Lint, types and tests (Python 3.14) |
-| `lint` | fast, default, full | SEC_lint | MEM_lint | Lint, types and tests (Python 3.14) |
-| `ty` | fast, default, full | SEC_ty | MEM_ty | Lint, types and tests (Python 3.14) |
-| `basedpyright` | fast, default, full | SEC_basedpyright | MEM_basedpyright | Strict type check |
-| `pitfalls` | fast, default, full | SEC_pitfalls | MEM_pitfalls | Mutation clean run (1 of 4), Mutation clean run (2 of 4), Mutation clean run (3 of 4), Mutation clean run (4 of 4) |
-| `docs` | fast, default, full | SEC_docs | MEM_docs | Documentation |
-| `gallery` | fast, default, full | SEC_gallery | MEM_gallery | Gallery diagnostics |
-| `imports-3.12` | fast | SEC_imports-3.12 | MEM_imports-3.12 | Lint, types and tests (Python 3.12) |
-| `changed-tests` | fast | SEC_changed-tests | MEM_changed-tests | Lint, types and tests (Python 3.14) |
-| `mutation-changed` | fast, default | SEC_mutation-changed | MEM_mutation-changed | Mutation clean run (1 of 4), Mutation clean run (2 of 4), Mutation clean run (3 of 4), Mutation clean run (4 of 4) |
-| `tests-3.14` | default, full | SEC_tests-3.14 | MEM_tests-3.14 | Lint, types and tests (Python 3.14) |
-| `tests-3.12` | default, full | SEC_tests-3.12 | MEM_tests-3.12 | Lint, types and tests (Python 3.12) |
-| `tests-3.13` | full | SEC_tests-3.13 | MEM_tests-3.13 | Lint, types and tests (Python 3.13) |
-| `fuzz` | default, full | SEC_fuzz | MEM_fuzz | Fuzz (short) |
-| `licenses` | default, full; fast on a change | SEC_licenses | MEM_licenses | Dependency licenses |
-| `package` | default, full; fast on a change | SEC_package | MEM_package | Package |
-| `playground` | full; fast, default on a change | SEC_playground | MEM_playground | TypeScript |
-| `editor` | full; fast, default on a change | SEC_editor | MEM_editor | TypeScript, Editor end to end |
-| `mutation-1` | full | SEC_mutation-1 | MEM_mutation-1 | Mutation clean run (1 of 4) |
-| `mutation-2` | full | SEC_mutation-2 | MEM_mutation-2 | Mutation clean run (2 of 4) |
-| `mutation-3` | full | SEC_mutation-3 | MEM_mutation-3 | Mutation clean run (3 of 4) |
-| `mutation-4` | full | SEC_mutation-4 | MEM_mutation-4 | Mutation clean run (4 of 4) |
+| `lock` | fast, default, full | <1 | 26 | every job: `uv sync --frozen` |
+| `format` | fast, default, full | <1 | 24 | Lint, types and tests (Python 3.14) |
+| `lint` | fast, default, full | <1 | 24 | Lint, types and tests (Python 3.14) |
+| `ty` | fast, default, full | <1 | 319 | Lint, types and tests (Python 3.14) |
+| `basedpyright` | fast, default, full | 5 | 1,324 | Strict type check |
+| `pitfalls` | fast, default, full | 1 | 36 | Mutation clean run (1 of 4), Mutation clean run (2 of 4), Mutation clean run (3 of 4), Mutation clean run (4 of 4) |
+| `docs` | fast, default, full | 13 | 455 | Documentation |
+| `gallery` | fast, default, full | <1 | 82 | Gallery diagnostics |
+| `imports-3.12` | fast | 10 | 334 | Lint, types and tests (Python 3.12) |
+| `changed-tests` | fast | 8 | 120 | Lint, types and tests (Python 3.14) |
+| `mutation-changed` | fast, default | 20 | 655 | Mutation clean run (1 of 4), Mutation clean run (2 of 4), Mutation clean run (3 of 4), Mutation clean run (4 of 4) |
+| `tests-3.14` | default, full | 265 | 997 | Lint, types and tests (Python 3.14) |
+| `tests-3.12` | default, full | 257 | 867 | Lint, types and tests (Python 3.12) |
+| `tests-3.13` | full | 255 | 903 | Lint, types and tests (Python 3.13) |
+| `fuzz` | default, full | 22 | 147 | Fuzz (short) |
+| `licenses` | default, full; fast on a change | 2 | 57 | Dependency licenses |
+| `package` | default, full; fast on a change | 2 | 87 | Package |
+| `playground` | full; fast, default on a change | 9 | 587 | TypeScript |
+| `editor` | full; fast, default on a change | 41 | 376 | TypeScript, Editor end to end |
+| `mutation-1` | full | 145 | 926 | Mutation clean run (1 of 4) |
+| `mutation-2` | full | 409 | 1,235 | Mutation clean run (2 of 4) |
+| `mutation-3` | full | 356 | 1,528 | Mutation clean run (3 of 4) |
+| `mutation-4` | full | 213 | 1,323 | Mutation clean run (4 of 4) |
 
 `ulimit -v` does not exist on macOS, so the shards run without CI's 2 GiB cap there; the
 leak check stands in for it.

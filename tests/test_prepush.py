@@ -610,3 +610,13 @@ def test_a_workflow_github_does_not_know_yet_is_explained(prepush: ModuleType):
     assert code == 1
     assert any("not on main yet" in line for line in said)
     assert gh.called("run watch") == []
+
+
+def test_twine_checks_the_distributions_alone(prepush: ModuleType, tmp_path: Path):
+    """`uv build` writes a `.gitignore` beside them, which CI's `dist/*` never matches."""
+    for name in (".gitignore", "scenet-1.0.tar.gz", "scenet-1.0-py3-none-any.whl"):
+        (tmp_path / name).write_text("", encoding="utf-8")
+    assert [path.name for path in prepush.distributions(tmp_path)] == [
+        "scenet-1.0-py3-none-any.whl",
+        "scenet-1.0.tar.gz",
+    ]

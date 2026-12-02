@@ -1055,6 +1055,11 @@ def _wheel_names(wheel: Path) -> list[str]:
         return sorted(archive.namelist())
 
 
+def distributions(folder: Path) -> list[Path]:
+    """The sdist and the wheel a build wrote, as CI's `dist/*` finds them: no dotfile."""
+    return sorted(path for path in folder.iterdir() if not path.name.startswith("."))
+
+
 def package() -> int:
     """`Package`: build, `twine check`, the smoke test, and the wheel again from the sdist."""
     with tempfile.TemporaryDirectory(prefix="prepush-package-") as temporary:
@@ -1075,7 +1080,7 @@ def package() -> int:
                     "twine",
                     "check",
                     "--strict",
-                    *map(str, sorted(dist.iterdir())),
+                    *map(str, distributions(dist)),
                 ]
             ),
             lambda: _run(
