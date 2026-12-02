@@ -1399,8 +1399,13 @@ class Server(MCPServer[Any]):
             return await super().call_tool(name, arguments, context)
         except UnexpectedToolError as exc:
             crash = exc.__cause__ if isinstance(exc.__cause__, Exception) else exc
-            _LOG.error("tool %r crashed", name, exc_info=crash)
-            raise ToolError(describe_failure(crash)) from crash
+            try:
+                _LOG.error("tool %r crashed", name, exc_info=crash)
+                raise ToolError(describe_failure(crash)) from crash
+            finally:
+                # The new error's traceback holds this frame: holding the crash too is a
+                # cycle, and the crash's own frames hold the thread it came from.
+                del crash
 
 
 def build_server(

@@ -1195,15 +1195,22 @@ class TestAFailedCallLetsItsThreadGo:
     refusal in a row held 16 MiB more, until no thread could start.
     """
 
+    @staticmethod
+    def join_the_new(running: set[threading.Thread]) -> None:
+        """Wait for the threads started since: anyio tells its own to stop, and does not wait."""
+        for thread in set(threading.enumerate()) - running:
+            thread.join(timeout=10)
+
     def ended_threads_held_after(
         self, call_once: Callable[[], CallToolResult]
     ) -> list[threading.Thread]:
         gc.collect()
-        running = threading.active_count()
+        running = set(threading.enumerate())
         gc.disable()
         try:
             for _ in range(5):
                 assert call_once().is_error
+            self.join_the_new(running)
             held = [
                 thread
                 for thread in gc.get_objects()
@@ -1213,7 +1220,7 @@ class TestAFailedCallLetsItsThreadGo:
             ]
         finally:
             gc.enable()
-        assert threading.active_count() <= running
+        assert set(threading.enumerate()) <= running
         return held
 
     def test_a_refused_folder(self, folders: tuple[Path, Path]):
