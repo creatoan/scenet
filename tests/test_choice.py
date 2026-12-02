@@ -26,6 +26,7 @@ from scenet.geom import BBox
 from scenet.solve import balloons, sfx, text
 from scenet.solve.choice import COST_PLACES, QUANTUM, cheapest
 from tests.images import contract, png
+from tests.under_mutmut import reads_the_source
 
 ROOT = Path(__file__).resolve().parents[1]
 SOLVE = ROOT / "src" / "scenet" / "solve"
@@ -217,12 +218,14 @@ class TestNothingChoosesAroundTheHelper:
         source = "def _other(points, origin):\n    return min(points, key=origin.distance_to)\n"
         assert violations(source, "balloons.py") != []
 
+    @reads_the_source
     @pytest.mark.parametrize(
         "path", sorted(p for p in SOLVE.glob("*.py") if p.name != "choice.py"), ids=lambda p: p.name
     )
     def test_none_in_the_solver(self, path: Path):
         assert violations(path.read_text(encoding="utf-8"), path.name) == []
 
+    @reads_the_source
     def test_every_allowance_is_still_needed(self):
         used = set()
         for path in SOLVE.glob("*.py"):
