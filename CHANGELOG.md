@@ -312,15 +312,18 @@ it is written, and says what to write instead.
 - **Two places that cost the same are chosen between the same way on every platform** (#440).
   A balloon, a caption, a sound effect and a line break are each chosen among candidates by
   cost, and a symmetric panel makes two of them equal in theory, a few units in the last digit
-  apart in practice. Which one won depended on the platform's maths library. Costs are now
-  compared at nine decimals, and a tie goes to the candidate tried first, which read right to
-  left is the mirror of the one tried first left to right. A balloon moves to the mirror of
-  where it was in 24 gallery examples, where the two places tied; in such a tie a right-to-left
-  panel now goes where its own reading starts, as a left-to-right one does.
+  apart in practice. Which one won depended on the platform's maths library. A candidate now
+  replaces the best so far only if it is cheaper by more than 10⁻⁹, so a tie goes to the
+  candidate tried first. Of the two sides of a speaker, a balloon now tries first the one
+  reading starts from: the speaker's left, and right to left their right. Captions already
+  did. In 18 gallery examples a balloon or a sound effect moves where two places tied. What
+  is quantised is the comparison of costs: whether a sound effect fits inside the frame and
+  clear of faces is still decided by the geometry's own tests.
 - **Every runtime dependency has a ceiling as well as a floor** (#440), and both ends are
   tested: the gallery is compiled on each floor and on the newest version under each ceiling,
   and under Pyodide, and compared with the goldens byte for byte. The promise of byte-identical
-  output now says so: the same release, with dependency versions inside the ranges. fontTools
+  output now says so: the same release, with PyPI's wheels or Pyodide's builds of dependency
+  versions inside the ranges, where a difference found is a bug closed by narrowing a range. fontTools
   stops before 4.69, which subsets fonts differently and would change every PDF lettered in its
   embedded faces. The floors rise to the builds the playground's Pyodide ships, `numpy>=2.4.6`,
   `shapely>=2.1.2`, `fonttools>=4.62.1` and the rest, since the old ones could not even be

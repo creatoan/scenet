@@ -260,7 +260,25 @@ class TestTheTiebreaksAreMirrored:
         straight, *_ = _candidate_positions(speaker, (100.0, 40.0), PANEL)
         ltr = _candidate_positions(speaker, (100.0, 40.0), PANEL)[3]
         rtl = _candidate_positions(speaker, (100.0, 40.0), PANEL, RTL)[3]
-        assert rtl.centre.x < straight.centre.x < ltr.centre.x
+        assert ltr.centre.x < straight.centre.x < rtl.centre.x
+
+    @pytest.mark.parametrize("direction", list(Direction))
+    def test_a_tie_between_the_two_sides_of_a_speaker_goes_where_reading_starts(
+        self, direction: Direction
+    ):
+        """A lone speaker facing the reader: the two sides of the head tie, and the ring
+        tries the reading-start side first -- left, read left to right; right, read right
+        to left -- as the corners and the caption zones are."""
+        source = SOLO.replace("at: center", "at: left_third") + "  - say: {by: bob, text: Hi.}\n"
+        prefix = "direction: rtl\n" if direction is Direction.RTL else ""
+        core = compile_source(prefix + source).core
+        (balloon,) = core.balloons
+        (bob,) = core.actors
+        mouth, _ = bob.anchors["mouth"]
+        if direction is Direction.LTR:
+            assert balloon.box.right < mouth
+        else:
+            assert balloon.box.x > mouth
 
     def test_the_corners_start_at_the_top_right(self):
         rtl = _candidate_positions(_speaker(500.0), (100.0, 40.0), PANEL, RTL)

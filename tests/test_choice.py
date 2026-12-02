@@ -5,25 +5,31 @@ libraries -- glibc, the Windows runtime, macOS, emscripten -- and between GEOS b
 candidates that a symmetric panel makes equal in theory then come out a few ulps apart, and
 `cost < best_cost` picks whichever the platform's rounding favoured. Final rounding cannot
 repair that: the choice is made before it. So every selection in `solve/` goes through one
-helper, which rounds each cost to `COST_PLACES` decimals and lets the earlier candidate win
-an exact tie, explicitly.
+helper, which lets a later candidate replace the best only if it is cheaper by more than a
+quantum, so that the earlier candidate wins a tie explicitly.
 """
 
+import ast
 import math
 import re
+import textwrap
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from scenet import PanelCore, compile_source
+from scenet import PanelCore, compile_book_file, compile_file, compile_source
 from scenet.core import Box
+from scenet.errors import ScenetError
 from scenet.geom import BBox
-from scenet.solve import balloons
-from scenet.solve.choice import COST_PLACES, cheapest
+from scenet.solve import balloons, sfx, text
+from scenet.solve.choice import COST_PLACES, QUANTUM, cheapest
 from tests.images import contract, png
 
-SOLVE = Path(__file__).resolve().parents[1] / "src" / "scenet" / "solve"
+ROOT = Path(__file__).resolve().parents[1]
+SOLVE = ROOT / "src" / "scenet" / "solve"
+GALLERY = ROOT / "examples" / "gallery"
 
 
 class TestCheapest:
@@ -46,17 +52,24 @@ class TestCheapest:
             # What a symmetric panel produced on macOS: the mirror of a corner, a last digit off.
             (0.7736832279887038, 0.773683227988704),
             (0.773683227988704, 0.7736832279887038),
+            # Two doubles either side of a nine-place half boundary: rounding each cost to
+            # nine places would set them a whole quantum apart, and let the noise decide.
+            (math.nextafter(0.3009217305, math.inf), math.nextafter(0.3009217305, -math.inf)),
+            (math.nextafter(0.3009217305, -math.inf), math.nextafter(0.3009217305, math.inf)),
         ],
     )
     def test_a_difference_in_the_last_digits_is_a_tie(self, first: float, second: float):
         assert cheapest([("first", first), ("second", second)]) == "first"
 
-    def test_a_difference_above_the_quantum_still_decides(self):
-        step = 10.0**-COST_PLACES * 10
-        assert cheapest([("a", 1.0), ("b", 1.0 - step)]) == "b"
+    def test_a_difference_under_the_quantum_never_decides(self):
+        assert cheapest([("a", 1.0), ("b", 1.0 - QUANTUM / 2)]) == "a"
 
-    def test_the_quantum_is_far_above_the_noise_and_far_below_any_real_margin(self):
+    def test_a_difference_over_the_quantum_decides(self):
+        assert cheapest([("a", 1.0), ("b", 1.0 - 2 * QUANTUM)]) == "b"
+
+    def test_the_quantum_is_nine_places(self):
         assert COST_PLACES == 9
+        assert QUANTUM == 10.0**-9
 
     @pytest.mark.parametrize("cost", [math.inf, math.nan])
     def test_a_cost_that_is_not_finite_is_never_chosen(self, cost: float):
@@ -67,40 +80,195 @@ class TestCheapest:
         assert cheapest((name, float(len(name))) for name in ("ccc", "a", "bb")) == "a"
 
 
-class TestNoRawComparison:
-    """The helper is the only place in `solve/` that compares one cost with another."""
+# ---------------------------------------------------------------- nothing chooses around it
 
-    #: `cost < best_cost`, `score < best_score`, `cost < best[0]`, and the same mirrored.
-    RAW = re.compile(r"\b\w*(cost|score)\w*(\[\w+\])?\s*[<>]=?[^>]|[<>]=?\s*\w*(cost|score)\b")
+#: A scorer is a function with `score` or `cost` as a word of its name: `_score`,
+#: `_score_caption`, `sfx._cost`, `_shape_score`. A new one named so is held to the rule.
+SCORER = re.compile(r"(^|_)(score|cost)s?(_|$)")
 
-    def test_the_pattern_finds_what_it_is_for(self):
-        for line in (
-            "if cost < best_cost:",
-            "if score < best_score:",
-            "if best is None or cost < best[0]:",
-            "if best_cost > cost:",
-            "if cost <= best_cost:",
+#: Every `min`, `max`, `sorted` and `.sort` with a `key=` in `solve/`, by file, function and
+#: callee, and why it chooses nothing by cost.
+ALLOWED: dict[tuple[str, str, str], str] = {
+    ("balloons.py", "_within_frame", "min"): (
+        "the nearer of at most two crossings of a convex frame; points that coincide are equal"
+    ),
+    ("balloons.py", "_edge_point", "min"): (
+        "the nearer of at most two crossings of a convex frame; points that coincide are equal"
+    ),
+    ("describe.py", "describe", "sorted"): "by a face's snapped x, then by name",
+    ("staging.py", "horizontal_order", "sorted"): "by a constant anchor fraction, then by name",
+    ("staging.py", "horizontal_order", "sort"): "by a constant anchor fraction, then by name",
+    ("staging.py", "solve_staging", "sorted"): "by integer depth, then by an order already made",
+}
+
+ORDERINGS = {"min", "max", "sorted", "sort"}
+ARGS = {"argmin", "argmax", "nanargmin", "nanargmax", "argsort"}
+INEQUALITIES = (ast.Lt, ast.LtE, ast.Gt, ast.GtE)
+
+
+def _name(node: ast.AST) -> str:
+    """The identifier an expression is rooted at: `best` in `best[0]`, `_score` in `_score(c)`."""
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        return node.attr
+    if isinstance(node, (ast.Subscript, ast.Starred)):
+        return _name(node.value)
+    if isinstance(node, ast.Call):
+        return _name(node.func)
+    return ""
+
+
+def _costly(node: ast.AST) -> bool:
+    name = _name(node)
+    return name.startswith("best") or bool(SCORER.search(name))
+
+
+def _walk(node: ast.AST, function: str, inside: bool) -> Iterator[tuple[ast.AST, str, bool]]:
+    """Every node, with its enclosing function and whether a `cheapest(...)` call holds it."""
+    yield node, function, inside
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        function = node.name
+    if isinstance(node, ast.Call) and _name(node.func) == "cheapest":
+        inside = True
+    for child in ast.iter_child_nodes(node):
+        yield from _walk(child, function, inside)
+
+
+def violations(source: str, filename: str) -> list[str]:
+    """What in one module of `solve/` chooses by cost around `cheapest`.
+
+    - A call to a scorer, outside a `cheapest(...)` call and outside another scorer, whose
+      cost it is part of.
+    - `min`, `max`, `sorted` or `.sort` with a `key=`, unless `ALLOWED` says why; or, outside
+      a scorer, with a cost among its arguments.
+    - `argmin`, `argmax` and their kin, which choose by value whatever the values are.
+    - `<`, `<=`, `>` or `>=` on a cost, a score, or anything named `best...`.
+    """
+    found: list[str] = []
+    for node, function, inside in _walk(ast.parse(source), "", inside=False):
+        where = f"{filename}:{getattr(node, 'lineno', 0)} in {function or 'the module'}"
+        if isinstance(node, ast.Call):
+            callee = _name(node.func)
+            if SCORER.search(callee) and not inside and not SCORER.search(function):
+                found.append(f"{where}: {callee}() outside cheapest()")
+            if callee in ORDERINGS:
+                keyed = any(keyword.arg == "key" for keyword in node.keywords)
+                if keyed and (filename, function, callee) not in ALLOWED:
+                    found.append(f"{where}: {callee}(key=...)")
+                costed = any(_costly(argument) for argument in node.args)
+                if costed and not SCORER.search(function):
+                    found.append(f"{where}: {callee}() of a cost")
+            if callee in ARGS:
+                found.append(f"{where}: {callee}()")
+        if (
+            isinstance(node, ast.Compare)
+            and any(isinstance(op, INEQUALITIES) for op in node.ops)
+            and any(_costly(operand) for operand in (node.left, *node.comparators))
         ):
-            assert self.RAW.search(line), line
+            found.append(f"{where}: a comparison of costs")
+    return found
 
-    def test_the_pattern_leaves_the_rest_alone(self):
-        for line in (
-            "def _mass_cost(candidate: BBox) -> float:",
-            "cost += W_EDGE * max(0.0, 1.0 - slack)",
-            "if limits.direction is Direction.RTL:",
-        ):
-            assert not self.RAW.search(line), line
+
+def _placing(statement: str) -> str:
+    """A statement as it would sit in the solver, in a function placing a balloon."""
+    return "def _place(candidates, scored, costs, best, best_penalty, penalty, c, np):\n" + (
+        textwrap.indent(statement, "    ")
+    )
+
+
+class TestNothingChoosesAroundTheHelper:
+    @pytest.mark.parametrize(
+        "statement",
+        [
+            "min(candidates, key=lambda c: _score(c))",
+            "min(candidates, key=cost)",
+            "sorted(scored, key=itemgetter(1))",
+            "if _score(c, x=1) < best:\n    pass",
+            "if cost(c) < best:\n    pass",
+            "if penalty < best_penalty:\n    pass",
+            "np.argmin(costs)",
+            "if cost < best_cost:\n    pass",
+            "if best is None or cost < best[0]:\n    pass",
+            "max(costs)",
+            "candidates.sort(key=lambda c: c.x)",
+        ],
+    )
+    def test_each_way_round_it_is_found(self, statement: str):
+        assert violations(_placing(statement), "balloons.py") != []
+
+    @pytest.mark.parametrize(
+        "statement",
+        [
+            "best = cheapest((c, _score(c)) for c in candidates)",
+            "slack = max(0.0, 1.0 - penalty)",
+            "ordered = sorted(names)",
+            "if c.x < 0:\n    pass",
+        ],
+    )
+    def test_the_rest_is_left_alone(self, statement: str):
+        assert violations(_placing(statement), "balloons.py") == []
+
+    def test_a_scorer_may_add_up_other_costs(self):
+        source = "def _score(c):\n    return _mass_cost(c) + max(0.0, _edge_cost(c))\n"
+        assert violations(source, "balloons.py") == []
+
+    def test_an_allowance_names_its_function(self):
+        source = "def _other(points, origin):\n    return min(points, key=origin.distance_to)\n"
+        assert violations(source, "balloons.py") != []
 
     @pytest.mark.parametrize(
         "path", sorted(p for p in SOLVE.glob("*.py") if p.name != "choice.py"), ids=lambda p: p.name
     )
-    def test_none_outside_the_helper(self, path: Path):
-        found = [
-            f"{path.name}:{number}: {line.strip()}"
-            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
-            if self.RAW.search(line.split("#", 1)[0])
-        ]
-        assert found == []
+    def test_none_in_the_solver(self, path: Path):
+        assert violations(path.read_text(encoding="utf-8"), path.name) == []
+
+    def test_every_allowance_is_still_needed(self):
+        used = set()
+        for path in SOLVE.glob("*.py"):
+            for node, function, _ in _walk(ast.parse(path.read_text(encoding="utf-8")), "", False):
+                if isinstance(node, ast.Call) and _name(node.func) in ORDERINGS:
+                    used.add((path.name, function, _name(node.func)))
+        assert set(ALLOWED) <= used
+
+
+# ---------------------------------------------------------------- the quantum, measured
+
+
+def _gallery_costs(monkeypatch: pytest.MonkeyPatch) -> list[list[float]]:
+    """The finite costs of every choice the gallery makes, one list per choice."""
+    seen: list[list[float]] = []
+
+    def spy(scored: Iterable[tuple[Any, float]]) -> Any:
+        listed = list(scored)
+        seen.append([cost for _, cost in listed if math.isfinite(cost)])
+        return cheapest(listed)
+
+    for module in (balloons, sfx, text):
+        monkeypatch.setattr(module, "cheapest", spy)
+    for path in sorted(GALLERY.iterdir()):
+        if path.suffix not in {".yaml", ".script"} or path.name == "manifest.yaml":
+            continue
+        try:
+            compile_file(path)
+        except ScenetError:
+            compile_book_file(path)
+    return [costs for costs in seen if costs]
+
+
+def test_the_quantum_sits_between_the_noise_and_every_real_margin(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """In every choice the gallery makes, a cost is either within noise of the winner's --
+    the last digits of a tie, about 1e-16 -- or further from it than ten quanta. A margin
+    within a few quanta of the threshold would be decided by the noise again."""
+    costs = _gallery_costs(monkeypatch)
+    assert len(costs) > 100
+    for choice in costs:
+        winner = min(choice)
+        for cost in choice:
+            gap = cost - winner
+            assert gap < 1e-12 or gap > 10 * QUANTUM, (gap, choice)
 
 
 # ---------------------------------------------------------------- a symmetric panel
@@ -138,7 +306,12 @@ def _box(core: PanelCore) -> Box:
 
 
 class TestASymmetricPanel:
-    """A tie in theory resolves the same way on every platform: to where reading starts."""
+    """A tie in theory resolves the same way on every platform: to where reading starts.
+
+    On macOS the two corners are a last digit apart, and before the helper right to left
+    went top left. Where a platform computes them exactly equal, the old strict `<` kept
+    the first too, and these would pass without the helper: `TestCheapest` holds the
+    mechanism on every platform, with the pairs measured here."""
 
     def test_the_two_corners_tie_in_theory_but_not_in_the_last_digit(
         self, monkeypatch: pytest.MonkeyPatch

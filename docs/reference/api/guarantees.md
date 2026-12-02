@@ -29,8 +29,9 @@ Every name in `scenet.__all__` is public. Each one's entry gives the release it 
 ## Determinism
 
 **The same input gives byte-identical output.** The same document, puppets and fonts, compiled
-with the same release of Scenet and dependency versions inside the ranges it declares, give the
-same Panel Core, SVG and PDF on every platform and every run:
+with the same release of Scenet and dependency versions inside the ranges it declares, as
+PyPI's wheels or Pyodide's builds of them, give the same Panel Core, SVG and PDF on every
+platform and every run:
 
 ```python
 from scenet import compile_source, render
@@ -45,9 +46,13 @@ Several things are never read: the clock, unseeded randomness, the order of a se
 working directory, or a font installed on the machine. No absolute path reaches any output. Nor does a file name: a font is named by its own `name` table, or, with none, by the first twelve characters of the digest of its bytes, so the same font has the same family whichever document or earlier compile it came through.
 
 Every choice among candidate places -- for a balloon, a caption, a sound effect, a line break --
-compares costs rounded to nine decimals, and a tie goes to the candidate tried first. A
-symmetric panel ties two places in theory, and maths libraries differ in the last digit, so the
-choice is never left to the platform's rounding.
+compares costs with a margin: a candidate replaces the best so far only if it is cheaper by
+more than 10⁻⁹. A symmetric panel ties two places in theory, and maths libraries differ in the
+last digit, so a tie goes to the candidate tried first, whatever the digit: for a balloon, the
+side of its speaker that reading starts from. What is quantised is the comparison of costs.
+Which candidates are legal at all -- a sound effect inside the frame, clear of every face and
+of every other sound effect -- is decided first, by the geometry's own tests, and those are
+not.
 
 What is compared with the golden files, byte for byte, on every pull request:
 
@@ -63,7 +68,9 @@ What is compared with the golden files, byte for byte, on every pull request:
 A version past either may write other bytes: fontTools 4.69 subsets fonts differently from
 4.68, so a PDF lettered in its embedded faces changes. The ceiling is the next minor after the
 version the goldens were generated with, and is raised on purpose, with the goldens. The floor
-is the build the playground's Pyodide ships.
+is the build the playground's Pyodide ships. CI compiles three points of each range, not every
+version inside it: **a difference found inside a range is a bug**, closed by narrowing the
+range to exclude it.
 
 Determinism does not cover:
 
@@ -71,6 +78,10 @@ Determinism does not cover:
   and the golden files in the repository show by how much.
 - **A dependency outside its range.** An environment that forces one past a ceiling, or below a
   floor, is outside the promise, whatever the output looks like.
+- **Another build of a dependency.** A version number does not fix the native code it runs on:
+  shapely 2.1.2 from conda-forge or a Linux distribution links that distribution's GEOS, which
+  is one of the libraries whose last digits differ. The promise is made of PyPI's wheels and of
+  Pyodide's builds.
 - **Pixels.** Two SVG renderers may rasterise the same file differently. What is promised is
   the file. Lettering is drawn as glyph outlines by default so that no renderer chooses a font.
 - **Another puppet or font.** These are inputs like the document. A puppet file or a font with

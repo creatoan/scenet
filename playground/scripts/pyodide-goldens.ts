@@ -10,8 +10,9 @@
  *
  * So this runs `scripts/update_golden.py --check` itself inside Pyodide, under Node, on the
  * assets `npm run assets` assembled: the same runtime, the same wheels and the same Scenet
- * wheel the page loads. The repository is mounted read-only for the duration, and every
- * golden -- Core, SVG and PDF digests, findings, what the front ends read -- is checked.
+ * wheel the page loads. The repository is mounted for the duration, read and write as NODEFS
+ * always is; `--check` writes only to its temporary folder, which is in Pyodide's own memory.
+ * Every golden -- Core, SVG and PDF digests, findings, what the front ends read -- is checked.
  *
  *     uv build --wheel && npm run assets && npm run goldens
  */
