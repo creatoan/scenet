@@ -565,3 +565,61 @@ def test_a_leg_runs_from_nothing():
         and "mutants" in str(step.get("with", {}).get("path", ""))
     ]
     assert cached == []
+
+
+@pytest.fixture(scope="module")
+def on_demand() -> dict[Any, Any]:
+    return yaml.safe_load((WORKFLOWS / "windows.yml").read_text(encoding="utf-8"))
+
+
+@pytest.fixture(scope="module")
+def required() -> dict[Any, Any]:
+    return yaml.safe_load((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"))["jobs"]["windows"]
+
+
+class TestWindowsOnDemand:
+    """`windows.yml` asks the Windows question of a branch that has no pull request yet."""
+
+    def test_it_is_run_by_hand_only(self, on_demand: dict[Any, Any]):
+        assert set(_triggers(on_demand)) == {"workflow_dispatch"}
+
+    def test_it_takes_the_tests_and_more_arguments(self, on_demand: dict[Any, Any]):
+        inputs = _triggers(on_demand)["workflow_dispatch"]["inputs"]
+        assert set(inputs) == {"tests", "extra_args"}
+        assert all(
+            not field.get("required") and field["default"] == "" for field in inputs.values()
+        )
+
+    def test_it_never_satisfies_the_required_check(self, on_demand: dict[Any, Any]):
+        """A job of the same name would report the context the ruleset waits for."""
+        (job,) = on_demand["jobs"].values()
+        assert job["name"] == "Windows on demand"
+        assert on_demand["name"] != "CI"
+
+    def test_it_reads_and_writes_nothing_else(self, on_demand: dict[Any, Any]):
+        assert on_demand["permissions"] == {"contents": "read"}
+
+    def test_it_sets_up_as_the_required_job_does(
+        self, on_demand: dict[Any, Any], required: dict[Any, Any]
+    ):
+        (job,) = on_demand["jobs"].values()
+        assert job["runs-on"] == required["runs-on"]
+        assert [step.get("uses") for step in job["steps"][:2]] == [
+            step.get("uses") for step in required["steps"][:2]
+        ]
+        assert [step.get("with") for step in job["steps"][:2]] == [
+            step.get("with") for step in required["steps"][:2]
+        ]
+        assert job["steps"][2]["run"] == required["steps"][2]["run"]
+
+    def test_it_runs_the_required_job_s_tests(
+        self, on_demand: dict[Any, Any], required: dict[Any, Any]
+    ):
+        (job,) = on_demand["jobs"].values()
+        assert required["steps"][-1]["run"] in job["steps"][-1]["run"]
+
+    def test_the_inputs_never_reach_a_shell_as_code(self, on_demand: dict[Any, Any]):
+        (job,) = on_demand["jobs"].values()
+        for step in job["steps"]:
+            assert "inputs." not in step.get("run", "")
+        assert {"TESTS", "EXTRA_ARGS"} <= set(job["steps"][-1]["env"])

@@ -4,10 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
-  # `main` has no merge queue: one was tried and removed on purpose. The event stays so
-  # that turning one back on needs no change here -- a queue waits for the required
-  # checks on the commit it builds, and only this event produces them there. Without it
-  # every entry would wait forever.
+  # `main` merges through a merge queue, which waits for the required checks on the
+  # commit it builds, and only this event produces them there. Without it every entry
+  # would wait forever.
   merge_group:
   workflow_dispatch:
 

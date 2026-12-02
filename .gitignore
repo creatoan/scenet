@@ -37,3 +37,6 @@ mutants/
 
 # The print PDF's plates, written by tests/test_print_separations.py when asked.
 print-plates/
+
+# scripts/prepush.py: its logs and the environments of its older Pythons and licence check.
+.prepush/

@@ -16,6 +16,14 @@ it is written, and says what to write instead.
 
 ### Added
 
+- **One command replays CI before a push**: `uv run python scripts/prepush.py`, with `--fast`
+  for the quick gates and the changed tests, and `--full` for the four mutation shards too. It
+  runs the workflows' own commands in parallel and ends with a table of each step's result,
+  time and memory. It adds what CI only showed after a push: tests that break in mutmut's
+  tree, tests that leave a thread or a process running, and code that breaks only on Windows.
+  `--windows` asks the required *Tests on Windows* of a branch with no pull request, through
+  a new workflow run by hand, `windows.yml`. `CONTRIBUTING.md` says how, under "Before you push".
+
 - **`extras` and `extensions` on every Core object** (#433): `extras` holds anything a tool
   wants to keep, `extensions` holds data under a renderer's reverse-DNS name, and both are read
   back and written as they were. A document may list `extensions_required`; a reader that does

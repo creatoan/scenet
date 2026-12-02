@@ -76,6 +76,7 @@ class TestReadBounded:
 
         def small(self: Path, **kwargs: object) -> os.stat_result:
             found = real(self)
+            # pitfall-ok: stat-result -- paths.py reads st_mode and st_size alone
             return os.stat_result((found.st_mode, *found[1:6], 5, *found[7:]))
 
         monkeypatch.setattr(Path, "stat", small)
@@ -111,6 +112,7 @@ class TestReadBounded:
 
         def empty(fd: int) -> os.stat_result:
             found = real(fd)
+            # pitfall-ok: stat-result -- paths.py reads st_mode and st_size alone
             return os.stat_result((*found[:6], 0, *found[7:]))
 
         monkeypatch.setattr(os, "fstat", empty)
@@ -127,6 +129,7 @@ class TestReadBounded:
 
         def small(fd: int) -> os.stat_result:
             found = real(fd)
+            # pitfall-ok: stat-result -- paths.py reads st_mode and st_size alone
             return os.stat_result((*found[:6], 5, *found[7:]))
 
         monkeypatch.setattr(os, "fstat", small)
@@ -177,6 +180,7 @@ class TestReadBounded:
         def not_regular(descriptor: int) -> os.stat_result:
             found = real(descriptor)
             mode = (found.st_mode & ~stat.S_IFMT(found.st_mode)) | stat.S_IFIFO
+            # pitfall-ok: stat-result -- paths.py reads st_mode and st_size alone
             return os.stat_result((mode, *found[1:]))
 
         monkeypatch.setattr(os, "fstat", not_regular)
@@ -591,6 +595,7 @@ class TestTheRestOfEachReader:
         def not_regular(descriptor: int) -> os.stat_result:
             found = real(descriptor)
             mode = (found.st_mode & ~stat.S_IFMT(found.st_mode)) | stat.S_IFIFO
+            # pitfall-ok: stat-result -- paths.py reads st_mode and st_size alone
             return os.stat_result((mode, *found[1:]))
 
         monkeypatch.setattr(os, "fstat", not_regular)
@@ -606,6 +611,7 @@ class TestTheRestOfEachReader:
 
         def small(self: Path, **kwargs: object) -> os.stat_result:
             found = real(self)
+            # pitfall-ok: stat-result -- paths.py reads st_mode and st_size alone
             return os.stat_result((found.st_mode, *found[1:6], 5, *found[7:]))
 
         monkeypatch.setattr(Path, "stat", small)

@@ -59,6 +59,95 @@ table of contents fails rather than quietly producing a worse site. `site_versio
 then checks that every page says which version it documents, where the version
 switcher's data is, and its canonical address at the root.
 
+## Before you push
+
+`scripts/prepush.py` replays the required checks before a push, so that a red check is seen
+on the laptop rather than after it. [The contributor's guide](https://github.com/creatoan/scenet/blob/main/CONTRIBUTING.md#before-you-push)
+says how to run it:
+
+```bash
+uv run python scripts/prepush.py --fast
+uv run python scripts/prepush.py
+uv run python scripts/prepush.py --full
+uv run python scripts/prepush.py --windows
+```
+
+Each step runs the commands of the job it replays, as the workflows write them, and a test
+holds the two together: a new command in `ci.yml` fails it until a step replays it. The first
+failing step stops the rest unless `--keep-going` is passed. **A failing step blocks the
+push. A step you did not run is named in the pull request's description.**
+
+What it adds to CI:
+
+- `pitfalls`, `scripts/pitfalls.py`: tests that break in the mutants tree, and code that
+  breaks on Windows, found without running anything. Each rule is narrow, so the tree has
+  no finding; a line it is wrong about says so: `# pitfall-ok: <rule> -- <reason>`.
+- A leak check: with `SCENET_LEAK_CHECK` set, `tests/leaks.py` fails the session and names
+  each test that left a thread or a child process running. Leaked threads are what made
+  later tests of a mutation shard fail to start one, under its 2 GiB cap.
+- `mutation-changed`: mutmut's clean run on the changed test files alone, in a copy of the
+  tree, about 15 seconds where a shard takes ten minutes.
+
+What it cannot replay: *Dependency review* and CodeQL, which need GitHub, and *Tests on
+Windows*, which `--windows` asks GitHub for through `windows.yml`, a workflow run by hand.
+Its job is *Windows on demand*, never the required check's name. GitHub dispatches a
+workflow on a branch only when the file is on that branch, and lists it in the Actions tab
+once it is on `main`.
+
+Measured on a laptop with 12 cores and 32 GB, each step alone; peak is the most memory one
+process of the step used. Under `--full` the steps share the machine and the wall time is
+that of the slowest, a mutation shard.
+
+| Step | Modes | Seconds | Peak MiB | Replays |
+|---|---|---:|---:|---|
+| `lock` | fast, default, full | SEC_lock | MEM_lock | every job: `uv sync --frozen` |
+| `format` | fast, default, full | SEC_format | MEM_format | Lint, types and tests (Python 3.14) |
+| `lint` | fast, default, full | SEC_lint | MEM_lint | Lint, types and tests (Python 3.14) |
+| `ty` | fast, default, full | SEC_ty | MEM_ty | Lint, types and tests (Python 3.14) |
+| `basedpyright` | fast, default, full | SEC_basedpyright | MEM_basedpyright | Strict type check |
+| `pitfalls` | fast, default, full | SEC_pitfalls | MEM_pitfalls | Mutation clean run (1 of 4), Mutation clean run (2 of 4), Mutation clean run (3 of 4), Mutation clean run (4 of 4) |
+| `docs` | fast, default, full | SEC_docs | MEM_docs | Documentation |
+| `gallery` | fast, default, full | SEC_gallery | MEM_gallery | Gallery diagnostics |
+| `imports-3.12` | fast | SEC_imports-3.12 | MEM_imports-3.12 | Lint, types and tests (Python 3.12) |
+| `changed-tests` | fast | SEC_changed-tests | MEM_changed-tests | Lint, types and tests (Python 3.14) |
+| `mutation-changed` | fast, default | SEC_mutation-changed | MEM_mutation-changed | Mutation clean run (1 of 4), Mutation clean run (2 of 4), Mutation clean run (3 of 4), Mutation clean run (4 of 4) |
+| `tests-3.14` | default, full | SEC_tests-3.14 | MEM_tests-3.14 | Lint, types and tests (Python 3.14) |
+| `tests-3.12` | default, full | SEC_tests-3.12 | MEM_tests-3.12 | Lint, types and tests (Python 3.12) |
+| `tests-3.13` | full | SEC_tests-3.13 | MEM_tests-3.13 | Lint, types and tests (Python 3.13) |
+| `fuzz` | default, full | SEC_fuzz | MEM_fuzz | Fuzz (short) |
+| `licenses` | default, full; fast on a change | SEC_licenses | MEM_licenses | Dependency licenses |
+| `package` | default, full; fast on a change | SEC_package | MEM_package | Package |
+| `playground` | full; fast, default on a change | SEC_playground | MEM_playground | TypeScript |
+| `editor` | full; fast, default on a change | SEC_editor | MEM_editor | TypeScript, Editor end to end |
+| `mutation-1` | full | SEC_mutation-1 | MEM_mutation-1 | Mutation clean run (1 of 4) |
+| `mutation-2` | full | SEC_mutation-2 | MEM_mutation-2 | Mutation clean run (2 of 4) |
+| `mutation-3` | full | SEC_mutation-3 | MEM_mutation-3 | Mutation clean run (3 of 4) |
+| `mutation-4` | full | SEC_mutation-4 | MEM_mutation-4 | Mutation clean run (4 of 4) |
+
+`ulimit -v` does not exist on macOS, so the shards run without CI's 2 GiB cap there; the
+leak check stands in for it.
+
+### Windows pitfalls
+
+What has passed every other check and failed only on Windows:
+
+- **A symbolic link needs a privilege.** Make one in a `try` that skips the test on
+  `OSError`.
+- **A junction is not a symbolic link.** `is_symlink()` and `S_ISLNK` miss an NTFS
+  junction: a check that refuses links also checks `is_junction()` or `st_file_attributes`.
+- **A `stat_result` made from a tuple** has `st_file_attributes` and `st_reparse_tag` set to
+  `None` there. A stand-in has the fields the code reads.
+- **POSIX only:** `os.fork`, `os.killpg`, `os.getuid`, `signal.SIGKILL`, `signal.alarm`, and
+  the modules `resource`, `fcntl`, `pwd`, `termios`. Ask `sys.platform` first, or skip.
+- **Recursion.** The main thread's stack is 1 MiB, so a depth safe on Linux can crash the
+  interpreter. Bound the depth in the code, not by `sys.getrecursionlimit()`.
+- **Paths printed with `\`.** A test that compares `str(path)` with a string holding `/`
+  fails; compare `Path` objects, or `.as_posix()`.
+- **Line endings.** Text written without `newline="\n"` comes out with CRLF.
+- **Encodings.** A file read without `encoding="utf-8"` is read in the locale's.
+
+`scripts/pitfalls.py` finds the first five; the rest are for the reader.
+
 ## The checks a pull request runs
 
 | Check | Required | What it runs |
@@ -66,7 +155,7 @@ switcher's data is, and its canonical address at the root.
 | `Lint, types and tests (Python 3.12)` | Yes | The suite on the floor, without coverage |
 | `Lint, types and tests (Python 3.13)` | No | The suite, without coverage |
 | `Lint, types and tests (Python 3.14)` | Yes | Format, lint, `ty`, and the suite with its coverage gate |
-| `Tests on Windows` | No | The suite, where writing text can change line endings |
+| `Tests on Windows` | Yes | The suite, where writing text can change line endings |
 | `Mutation clean run (1 of 4)` | Yes | mutmut up to its forced-fail test: a quarter of the test files in the mutants tree, every leg's files mutated |
 | `Mutation clean run (2 of 4)` | Yes | The second quarter |
 | `Mutation clean run (3 of 4)` | Yes | The third quarter |
@@ -82,7 +171,7 @@ switcher's data is, and its canonical address at the root.
 | `Analyze (javascript-typescript)` | No | CodeQL, on the TypeScript |
 | `Analyze (actions)` | No | CodeQL, on the workflows |
 | `Dependency review` | Yes | A new dependency with a known high or critical vulnerability |
-| `Fuzz (short)` | Yes | Hypothesis against the fuzzing oracle, every entry point, in under five minutes |
+| `Fuzz (short)` | No | Hypothesis against the fuzzing oracle, every entry point, in under five minutes |
 
 The first fifteen rows are `ci.yml`, the next three `codeql.yml`, and the last
 `dependency-review.yml`. A test holds this table to the workflows, so a new job fails it
@@ -136,7 +225,8 @@ The ruleset requires:
 | Rule | Why |
 |---|---|
 | Pull request required | Nothing reaches `main` without a diff somebody could have read |
-| Eight status checks green | The checks marked *Required* above |
+| Thirteen status checks green | The checks marked *Required* above |
+| Merge queue | Each change is checked again on top of the ones merged before it |
 | Branch up to date before merge | A green check against a stale base proves nothing |
 | Linear history | `main` stays bisectable; a regression can be found by halving |
 | No force push, no deletion | History is evidence |

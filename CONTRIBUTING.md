@@ -19,6 +19,46 @@ uv sync --all-groups
 The floor is Python 3.12: CI runs the suite on 3.12, 3.13 and 3.14, and on Windows. `uv`
 develops on the version `.python-version` names, the newest.
 
+## Before you push
+
+One command replays what CI requires of a pull request, in parallel, and ends with a table
+of each step, its result and its time:
+
+```bash
+uv run python scripts/prepush.py --fast
+uv run python scripts/prepush.py
+uv run python scripts/prepush.py --full
+```
+
+- `--fast`, in a few minutes: the lock file, format, lint, both type checkers, the
+  documentation, the gallery, every module imported on Python 3.12, the test files you
+  changed, and mutmut's clean run on those files, where a test that reads the package's
+  source breaks.
+- No flag: everything but the four mutation shards, which is both whole suites, the fuzzer,
+  the licences and the package, and TypeScript if you changed `playground/` or `editor/`.
+- `--full`: everything, the four shards of *Mutation clean run* and TypeScript included.
+
+The first failing step stops the rest unless you pass `--keep-going`; its output is printed
+whole, and every step's is in `.prepush/logs/`. `--list` says what would run, and why not
+the rest.
+
+**A failing step blocks the push. A step you did not run is named in the pull request's
+description**, with the reason the table gives, so that a reviewer knows what CI is the
+first to try.
+
+*Tests on Windows* is required and no Mac or Linux machine can replay it. To ask it of a
+branch that has no pull request yet, push the branch and run:
+
+```bash
+uv run python scripts/prepush.py --windows
+uv run python scripts/prepush.py --windows tests/test_cli.py
+```
+
+It runs `.github/workflows/windows.yml` on GitHub, on the branch as pushed, waits for the
+verdict and names the tests that failed. It needs [`gh`](https://cli.github.com), signed in.
+What usually breaks only there is listed under
+[Windows pitfalls](docs/maintainer/index.md#windows-pitfalls).
+
 ## Before opening a pull request
 
 Run what CI runs:

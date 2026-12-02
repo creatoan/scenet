@@ -20,6 +20,7 @@ fixed run covers it from then on. `docs/maintainer/testing.md` has the details.
 import os
 from pathlib import Path
 
+import pytest
 from hypothesis import HealthCheck, settings
 from hypothesis.database import DirectoryBasedExampleDatabase
 
@@ -52,6 +53,12 @@ settings.register_profile(
 settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "fixed"))
 
 
-def pytest_configure() -> None:
-    """At every session's start: mutmut runs several in one process, the stats run among them."""
+def pytest_configure(config: pytest.Config) -> None:
+    """At every session's start: mutmut runs several in one process, the stats run among them.
+
+    With `SCENET_LEAK_CHECK` set, as `scripts/prepush.py` sets it, the session also fails if a
+    test leaves a thread or a child process running (`tests/leaks.py`).
+    """
     keep_the_stats_in_this_process()
+    if os.environ.get("SCENET_LEAK_CHECK"):
+        config.pluginmanager.import_plugin("tests.leaks")

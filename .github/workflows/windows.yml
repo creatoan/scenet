@@ -1,0 +1,63 @@
+name: Windows on demand
+
+# The Windows verdict for a branch, without a pull request: what the required check
+# `Tests on Windows` runs, on whatever the run is dispatched on. A laptop cannot replay it,
+# and opening a draft pull request to see one check runs all the others too.
+#
+#   uv run python scripts/prepush.py --windows [tests...]
+#   gh workflow run windows.yml --ref <branch> -f tests=tests/test_cli.py
+#
+# GitHub dispatches a workflow on a branch only when the file is on that branch, and lists
+# it in the Actions tab only once it is on the default branch.
+#
+# The job is named apart from `Tests on Windows` on purpose: a check of that name would be
+# taken for the required one.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: "Test files or node ids, separated by spaces; empty runs the whole suite"
+        required: false
+        default: ""
+        type: string
+      extra_args:
+        description: "More arguments for pytest, such as -x or -k name"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  UV_FROZEN: "1"
+
+jobs:
+  windows:
+    name: Windows on demand
+    runs-on: windows-latest
+    # As `Tests on Windows` in ci.yml, step for step; tests/test_workflows.py holds them
+    # together.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+
+      - run: uv sync --frozen --all-groups
+
+      # The inputs reach the shell as variables, never as code. Split on spaces, as a
+      # command line is, with globbing off.
+      - name: Tests, doctests and documentation examples
+        shell: bash
+        env:
+          TESTS: ${{ inputs.tests }}
+          EXTRA_ARGS: ${{ inputs.extra_args }}
+        run: |
+          set -f
+          # shellcheck disable=SC2086 -- the words are meant to be split
+          uv run pytest --no-cov $EXTRA_ARGS $TESTS
