@@ -7,7 +7,7 @@ Windows runtime, macOS, emscripten under Pyodide) and between GEOS builds. A sym
 gives two candidates the same cost in theory, and in practice two numbers a few ulps apart:
 `cost < best_cost` then picks whichever one the platform's rounding favoured, and the same
 document lays out differently on two machines. Rounding coordinates on the way out cannot
-repair a choice made before it (#440).
+repair a choice made before it.
 
 So a cost is rounded to `COST_PLACES` decimals before it is compared, and an exact tie goes
 to the candidate tried first. The order candidates are generated in is therefore part of

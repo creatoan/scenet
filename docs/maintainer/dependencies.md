@@ -60,7 +60,8 @@ waiting for is released. The one for `@azure/msal-node` ran on 2026-10-28, a day
 
 ## Moving a runtime dependency's range
 
-Every runtime dependency in `pyproject.toml` has a floor and a ceiling (#440), because the
+Every runtime dependency in `pyproject.toml` has a floor and a ceiling
+([#440](https://github.com/creatoan/scenet/issues/440)), because the
 promise of byte-identical output holds only for versions somebody has compiled the gallery
 with. CI compiles it with the version `uv.lock` pins, with each floor
 (`Goldens on the lowest dependencies`), with the newest version under each ceiling

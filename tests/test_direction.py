@@ -481,8 +481,13 @@ class TestTheSceneIsNotMirrored:
             assert left.tail == right.tail
 
     def test_a_panel_reading_order_does_not_bind_is_identical_but_for_its_direction(self):
-        """One line, from a speaker well off centre: nothing for the order to decide."""
-        source = SOLO.replace("at: center", "at: left_third") + "  - say: {by: bob, text: Hi.}\n"
+        """One line, from a speaker well off centre, to a written place: nothing for the order
+        to decide. Unwritten, the two sides of a speaker facing the reader can tie, and a tie
+        goes where reading starts (tests/test_choice.py)."""
+        source = (
+            SOLO.replace("at: center", "at: left_third")
+            + "  - say: {by: bob, text: Hi., prefer: top_right}\n"
+        )
         ltr, rtl = _both(source)
         assert rtl.model_copy(update={"direction": Direction.LTR}).to_json() == ltr.to_json()
 
