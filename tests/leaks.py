@@ -27,8 +27,23 @@ import pytest
 #: How long a thread a test started may take to end by itself, in all.
 GRACE = 2.0
 #: Children that serve the whole interpreter and live as long as it, by design: started
-#: once, by whichever test first needs one, they are not a test's leak.
+#: once, by whichever test first needs one, they are not a test's leak. Known by the pids
+#: multiprocessing gives them, and by their command lines for a helper it does not say.
 SERVES_THE_INTERPRETER = ("multiprocessing.resource_tracker", "multiprocessing.forkserver")
+
+
+def interpreter_helpers() -> set[int]:
+    """The pids of multiprocessing's resource tracker and fork server, where they run."""
+    found: set[int] = set()
+    for module, instance, attribute in (
+        ("multiprocessing.resource_tracker", "_resource_tracker", "_pid"),
+        ("multiprocessing.forkserver", "_forkserver", "_forkserver_pid"),
+    ):
+        loaded = sys.modules.get(module)
+        pid = getattr(getattr(loaded, instance, None), attribute, None)
+        if isinstance(pid, int):
+            found.add(pid)
+    return found
 
 
 def _threads() -> set[threading.Thread]:
@@ -41,13 +56,15 @@ def _children() -> dict[int, str]:
     if ps is None or sys.platform == "win32":
         return {}
     with subprocess.Popen(  # noqa: S603 -- ps, found on PATH, with literal arguments
-        [ps, "-A", "-o", "pid=,ppid=,stat=,command="],
+        # `-ww`: Linux's `ps` cuts each line at 80 columns when it has no terminal.
+        [ps, "-ww", "-A", "-o", "pid=,ppid=,stat=,command="],
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
         text=True,
     ) as listing:
         listed, _ = listing.communicate()
     mine = str(os.getpid())
+    helpers = {str(pid) for pid in interpreter_helpers()}
     found: dict[int, str] = {}
     for line in listed.splitlines():
         fields = line.split(None, 3)
@@ -55,6 +72,7 @@ def _children() -> dict[int, str]:
             len(fields) == 4
             and fields[1] == mine
             and fields[0] != str(listing.pid)
+            and fields[0] not in helpers
             and not fields[2].startswith("Z")
             and not any(helper in fields[3] for helper in SERVES_THE_INTERPRETER)
         ):

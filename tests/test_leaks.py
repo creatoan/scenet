@@ -112,6 +112,34 @@ def test_it_is_off_unless_asked_for(tmp_path: Path):
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="child processes are listed with `ps`")
+def test_a_leaked_child_is_named_by_its_whole_command_line(tmp_path: Path):
+    """Linux's `ps` cuts a line at 80 columns without a terminal, unless told not to."""
+    marker = "x" * 150
+    source = f"""
+        import subprocess
+        import sys
+
+        def test_leaves_one():
+            subprocess.Popen([sys.executable, "-c", "import time; time.sleep(5)", "{marker}"])
+    """
+    run = _pytest(tmp_path, source)
+    assert run.returncode == 1, run.stdout + run.stderr
+    assert marker in run.stdout
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the resource tracker is POSIX's")
+def test_the_helpers_of_multiprocessing_are_known_by_their_pids():
+    from multiprocessing import resource_tracker  # noqa: PLC0415
+
+    from tests import leaks  # noqa: PLC0415
+
+    resource_tracker.ensure_running()
+    pid = getattr(resource_tracker._resource_tracker, "_pid", None)
+    assert pid is not None
+    assert pid in leaks.interpreter_helpers()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="child processes are listed with `ps`")
 def test_multiprocessing_s_own_helper_is_not_a_leak(tmp_path: Path):
     """One resource tracker serves the whole interpreter, and lives as long as it, by design."""
     source = """
