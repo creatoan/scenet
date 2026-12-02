@@ -170,6 +170,8 @@ OLD_PYTHONS = {
 }
 LEAK_CHECK = (("SCENET_LEAK_CHECK", "1"),)
 CI_PYTEST = "uv run pytest ${{ matrix.pytest-args }}"
+CI_RANGES = "uv run python scripts/dependency_ranges.py ${{ matrix.end }}"
+RANGE_CHECKS = tuple(f"Goldens on the {end} dependencies" for end in ("lowest", "latest"))
 CI_CLEAN_RUN = (
     "uv run python scripts/mutation.py clean-run --shard ${{ matrix.shard }}/4 --max-children 4"
 )
@@ -337,6 +339,18 @@ STEPS: tuple[Step, ...] = (
         ),
     ),
     Step(
+        name="ranges",
+        checks=RANGE_CHECKS,
+        commands=tuple(
+            _command(CI_RANGES, argv=f"uv run python scripts/dependency_ranges.py {end}")
+            for end in ("lowest", "latest")
+        ),
+        modes=THOROUGH,
+        what="the goldens, on each dependency's floor and on the newest under its ceiling",
+        triggers=("pyproject.toml", "uv.lock", "scripts/dependency_ranges.py"),
+        trigger_modes=_modes("fast"),
+    ),
+    Step(
         name="package",
         checks=("Package",),
         commands=(_stand_in("uv run python scripts/prepush.py package"),),
@@ -362,9 +376,10 @@ STEPS: tuple[Step, ...] = (
             _command("npx vite build", "playground"),
             _command("uv build --wheel"),
             _command("npm run assets", "playground"),
+            _command("npm run goldens", "playground"),
         ),
         modes=FULL,
-        what="the playground: typecheck, tests, the bundle, its assets",
+        what="the playground: typecheck, tests, the bundle, its assets, the goldens under Pyodide",
         triggers=("playground/",),
         trigger_modes=THOROUGH | {"fast"},
         tools=("npm", "npx"),

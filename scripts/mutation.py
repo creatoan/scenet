@@ -78,7 +78,15 @@ LEGS: tuple[Leg, ...] = (
     Leg("solve/text", _in("solve/", "text.py"), 89, 89.7, 839, 86, 44108642164),
     Leg(
         "solve/staging",
-        _in("solve/", "__init__.py", "camera.py", "figures.py", "speakers.py", "staging.py"),
+        _in(
+            "solve/",
+            "__init__.py",
+            "camera.py",
+            "choice.py",
+            "figures.py",
+            "speakers.py",
+            "staging.py",
+        ),
         97,
         97.5,
         448,

@@ -32,6 +32,7 @@ from shapely.geometry.base import BaseGeometry
 from scenet.errors import SfxPlacementError
 from scenet.geom import BBox, Point
 from scenet.ir import Face, PlacementZone, SfxEvent, SfxSize
+from scenet.solve.choice import cheapest
 from scenet.solve.speakers import NOBODY, Bystanders, Speaker
 from scenet.solve.text import FontMetrics, Typeface
 
@@ -371,22 +372,26 @@ def place_effects(
                 return False
             return all(zone.intersection(other.zone).area == 0 for other in placed)
 
-        best: tuple[float, Point, Polygon] | None = None
-        for point in _candidates(event, actors, panel):
-            zone = affinity.translate(shape.footprint, point.x, point.y)
-            if not legal(zone):
-                continue
-            cost = _cost(
-                zone,
-                event,
-                actors=actors,
-                hulls=hulls,
-                panel=panel,
-                marks=marks,
-                bystanders=bystanders,
+        zones = (
+            (point, affinity.translate(shape.footprint, point.x, point.y))
+            for point in _candidates(event, actors, panel)
+        )
+        best = cheapest(
+            (
+                (point, zone),
+                _cost(
+                    zone,
+                    event,
+                    actors=actors,
+                    hulls=hulls,
+                    panel=panel,
+                    marks=marks,
+                    bystanders=bystanders,
+                ),
             )
-            if best is None or cost < best[0]:
-                best = (cost, point, zone)
+            for point, zone in zones
+            if legal(zone)
+        )
         if best is None:
             raise SfxPlacementError(
                 f"no legal position for sound effect {order} ({event.text!r}): every "
@@ -394,7 +399,7 @@ def place_effects(
                 "overlapped another sound effect; make it smaller or shorter"
             )
 
-        _, point, zone = best
+        point, zone = best
         placed.append(
             PlacedEffect(
                 id=f"s{len(placed)}",

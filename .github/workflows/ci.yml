@@ -305,6 +305,30 @@ jobs:
           echo "::error::scenet check reported findings in examples/gallery"
           exit 1
 
+  # The promise is the same bytes with any dependency versions inside the declared ranges,
+  # and every other job runs the one point `uv.lock` pins (#440). This builds the wheel,
+  # installs it with each floor on the oldest Python or the newest version under each
+  # ceiling on the newest, and compares every golden byte for byte. Pyodide's builds, the
+  # third leg, are compared in the TypeScript job, which assembles them.
+  dependency-ranges:
+    name: Goldens on the ${{ matrix.end }} dependencies
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        end: [lowest, latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Compile the gallery and compare it with the goldens
+        run: uv run python scripts/dependency_ranges.py ${{ matrix.end }}
+
   package:
     name: Package
     runs-on: ubuntu-26.04
@@ -389,6 +413,13 @@ jobs:
         run: |
           uv build --wheel
           cd playground && npm run assets
+
+      # The playground compiles on Pyodide's own builds of numpy, shapely, kiwisolver and
+      # fontTools, under emscripten's libm: the same bytes are promised there too (#440).
+      # `update_golden.py --check` runs inside Pyodide, on the assets just assembled.
+      - name: Goldens under Pyodide
+        working-directory: playground
+        run: npm run goldens
 
       # Packaged exactly as `release.yml` packages it. Typechecking alone passed while
       # `vsce package` refused the manifest -- `@types/vscode` had been bumped past

@@ -18,15 +18,31 @@ classifiers = [
     "Topic :: Software Development :: Compilers",
     "Typing :: Typed",
 ]
+# Every range is closed, and both of its ends are tested (#440). The promise is the same
+# bytes from the same release with dependency versions inside these ranges, and a floor-only
+# range promised it of versions nobody had seen: fontTools 4.69 subsets fonts differently
+# and moved every live-text PDF golden.
+#
+# - The ceiling is the next minor after the version `uv.lock` holds, which the goldens were
+#   generated with. Raising it is a deliberate change: lock the new version, run
+#   `scripts/update_golden.py`, read what moved, and raise the ceiling with the goldens.
+#   docs/maintainer/dependencies.md says how. The font is pinned exactly: any release of it
+#   is new glyphs.
+# - The floor is the build Pyodide ships, which is what the playground runs and cannot
+#   change: it installs this wheel against those builds and fetches nothing else.
+#
+# CI compiles the gallery on the lowest and the latest versions inside the ranges
+# (`scripts/dependency_ranges.py`) and under Pyodide, and compares every byte with the
+# goldens. tests/test_dependency_ranges.py holds each range to the lock.
 dependencies = [
-    "pydantic>=2.9",
-    "pyyaml>=6.0",
-    "kiwisolver>=1.4",
-    "shapely>=2.0",
-    "fonttools>=4.55",
-    "numpy>=2.1",
-    "fonts>=0.1",
-    "font-source-sans-pro>=0.0.1",
+    "pydantic>=2.12.5,<2.15",
+    "pyyaml>=6.0.3,<6.1",
+    "kiwisolver>=1.5.0,<1.6",
+    "shapely>=2.1.2,<2.3",
+    "fonttools>=4.62.1,<4.69",
+    "numpy>=2.4.6,<2.6",
+    "fonts>=0.1,<0.2",
+    "font-source-sans-pro==0.0.1",
 ]
 
 # Optional, so the compiler itself stays the eight dependencies above. The playground
@@ -68,6 +84,8 @@ dev = [
     # Validates every example against the shipped JSON Schema. Comparing the schema to
     # itself cannot catch it describing the wrong syntax, which it once did.
     "jsonschema>=4.23",
+    # Reads the dependency ranges and the lock as pip does, for tests/test_dependency_ranges.py.
+    "packaging>=26.0",
     # The MCP server is an optional extra for users, but not for contributors: its tests,
     # its doctests and its API reference page all need it importable. `dev` is one of
     # uv's default groups, so the documentation build gets it too.

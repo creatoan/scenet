@@ -57,3 +57,42 @@ waiting for is released. The one for `@azure/msal-node` ran on 2026-10-28, a day
    files).
 4. `package.json` holds no comments, so the pull request that adds an override says why.
    Remove the override once the parent's own range admits the fix.
+
+## Moving a runtime dependency's range
+
+Every runtime dependency in `pyproject.toml` has a floor and a ceiling (#440), because the
+promise of byte-identical output holds only for versions somebody has compiled the gallery
+with. CI compiles it with the version `uv.lock` pins, with each floor
+(`Goldens on the lowest dependencies`), with the newest version under each ceiling
+(`Goldens on the latest dependencies`), and under Pyodide (in `TypeScript`), and compares every
+byte with the goldens. `tests/test_dependency_ranges.py` fails if a range loses its ceiling, if
+the ceiling admits the next minor after the locked version, or if the installed version is
+outside the range.
+
+**The ceiling** is the next minor after the locked version: fontTools 4.68 is locked, so the
+range stops before 4.69. Dependabot's weekly update cannot cross it unseen: a pull request that
+does fails the goldens, which is the point. Close it, and raise the ceiling on purpose:
+
+1. Raise the ceiling past the new minor and lock it: `fonttools>=4.62.1,<4.70`, then
+   `uv lock --upgrade-package fonttools` and `uv sync --all-groups`.
+2. Regenerate and read what moved: `uv run python scripts/update_golden.py`, then
+   `git diff --stat tests/golden docs/images`. A fontTools release usually moves PDF digests
+   alone; a moved Core means a layout changed, which wants a reason before it is accepted.
+3. Check the other end of the range: `uv run python scripts/dependency_ranges.py lowest`. If
+   the floor now writes other bytes than the new version, raise the floor too, as far as the
+   build Pyodide ships and no further (below).
+4. Check Pyodide: `uv build --wheel`, then `npm run assets` and `npm run goldens` in
+   `playground/`. Pyodide keeps its own build of the old version, so the same difference can
+   show here.
+5. Add a line to `CHANGELOG.md` under Changed, saying what output moved.
+
+**The floor** is the build Pyodide ships, which is what the playground runs: it installs the
+wheel against those builds and can fetch nothing else, so a floor above one makes the wheel
+uninstallable there. `npm run assets` prints the Pyodide release; its `pyodide-lock.json`
+names each build. When the playground moves to a new Pyodide, `npm run goldens` says whether
+its builds still write the same bytes, and the floors may rise to them.
+
+**When one end cannot be made to agree** -- a Pyodide build that writes other bytes than every
+native version, say -- the difference is filed as an issue, and
+`docs/reference/api/guarantees.md` narrows the promise to exclude it, saying so. A golden is
+never regenerated on one platform alone.

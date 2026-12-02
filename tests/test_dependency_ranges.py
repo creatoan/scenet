@@ -1,0 +1,167 @@
+"""The runtime dependencies are bounded on both sides, and both ends are tested (#440).
+
+The promise is the same bytes from the same release, with dependency versions inside the
+declared ranges. A range with a floor only made that promise about versions nobody had
+seen: fontTools 4.69 subsets fonts differently from 4.68, and moved every live-text PDF
+golden. So each runtime dependency stops before the next minor after the one the goldens
+were generated with, which `uv.lock` names; CI compiles the gallery on the lowest and the
+latest versions each range allows (`scripts/dependency_ranges.py`), and under Pyodide, whose
+builds set the floors (`playground/scripts/pyodide-goldens.ts`).
+"""
+
+import importlib.util
+import re
+import sys
+import tomllib
+from importlib.metadata import version
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+import pytest
+import yaml
+from packaging.requirements import Requirement
+from packaging.utils import canonicalize_name
+from packaging.version import Version
+
+ROOT = Path(__file__).resolve().parents[1]
+PYPROJECT: dict[str, Any] = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+LOCK: dict[str, Any] = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))
+RUNTIME = [Requirement(line) for line in PYPROJECT["project"]["dependencies"]]
+
+FLOORS = {">=", "==", "~=", "==="}
+CEILINGS = {"<", "<=", "==", "~=", "==="}
+
+
+def _locked(name: str) -> Version:
+    wanted = canonicalize_name(name)
+    (found,) = [
+        Version(package["version"])
+        for package in LOCK["package"]
+        if canonicalize_name(package["name"]) == wanted
+    ]
+    return found
+
+
+def _next_minor(of: Version) -> Version:
+    return Version(f"{of.major}.{of.minor + 1}")
+
+
+def _ids(requirement: Requirement) -> str:
+    return requirement.name
+
+
+def test_the_eight_runtime_dependencies_are_all_here():
+    names = {canonicalize_name(requirement.name) for requirement in RUNTIME}
+    assert names == {
+        "pydantic",
+        "pyyaml",
+        "kiwisolver",
+        "shapely",
+        "fonttools",
+        "numpy",
+        "fonts",
+        "font-source-sans-pro",
+    }
+
+
+@pytest.mark.parametrize("requirement", RUNTIME, ids=_ids)
+class TestEachRuntimeDependency:
+    def test_it_has_a_floor(self, requirement: Requirement):
+        assert {spec.operator for spec in requirement.specifier} & FLOORS
+
+    def test_it_has_a_ceiling(self, requirement: Requirement):
+        """Floor-only is how a new minor reached a fresh install unseen."""
+        assert {spec.operator for spec in requirement.specifier} & CEILINGS
+
+    def test_the_locked_version_is_inside(self, requirement: Requirement):
+        assert _locked(requirement.name) in requirement.specifier
+
+    def test_the_next_minor_after_the_locked_one_is_outside(self, requirement: Requirement):
+        """A ceiling further off admits a minor no golden was generated with."""
+        assert _next_minor(_locked(requirement.name)) not in requirement.specifier
+
+    def test_the_installed_version_is_inside(self, requirement: Requirement):
+        """Whatever environment the suite runs in, it compares with goldens it may hold to."""
+        assert Version(version(requirement.name)) in requirement.specifier
+
+
+def test_fonttools_is_held_below_4_69():
+    """4.69 moves 68 live-text PDF goldens: raise this on purpose, with the goldens."""
+    (fonttools,) = [r for r in RUNTIME if canonicalize_name(r.name) == "fonttools"]
+    assert Version("4.68.0") in fonttools.specifier
+    assert Version("4.69.0") not in fonttools.specifier
+
+
+def test_the_comment_says_why():
+    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    head = text[: text.index("dependencies = [")]
+    assert "#440" in head
+    assert "update_golden.py" in head
+
+
+# ---------------------------------------------------------------- both ends, compiled
+
+
+@pytest.fixture(scope="module")
+def ranges() -> ModuleType:
+    """Import `scripts/dependency_ranges.py`, which is a script rather than a package module."""
+    path = ROOT / "scripts" / "dependency_ranges.py"
+    spec = importlib.util.spec_from_file_location("dependency_ranges", path)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["dependency_ranges"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _classifier_pythons() -> list[str]:
+    return [
+        found.group(1)
+        for classifier in PYPROJECT["project"]["classifiers"]
+        if (found := re.fullmatch(r"Programming Language :: Python :: (3\.\d+)", classifier))
+    ]
+
+
+class TestBothEnds:
+    def test_the_lowest_resolves_each_floor_on_the_oldest_python(self, ranges: ModuleType):
+        lowest = ranges.ENDS["lowest"]
+        assert lowest.resolution == "lowest-direct"
+        assert PYPROJECT["project"]["requires-python"] == f">={lowest.python}"
+
+    def test_the_latest_resolves_each_ceiling_on_the_newest_python(self, ranges: ModuleType):
+        latest = ranges.ENDS["latest"]
+        assert latest.resolution == "highest"
+        assert latest.python == max(_classifier_pythons(), key=Version)
+
+    def test_the_package_is_installed_from_the_tree_not_linked(self, ranges: ModuleType):
+        commands = ranges.commands(ranges.ENDS["lowest"], Path("env"))
+        install = next(command for command in commands if "install" in command)
+        assert "--resolution" in install
+        assert "lowest-direct" in install
+        assert "-e" not in install
+        assert "--editable" not in install
+
+    def test_each_range_is_asked_for_directly(self, ranges: ModuleType):
+        """To the wheel alone the ranges are transitive, and `lowest-direct` lowers none."""
+        commands = ranges.commands(ranges.ENDS["lowest"], Path("env"))
+        install = next(command for command in commands if "install" in command)
+        for line in PYPROJECT["project"]["dependencies"]:
+            assert line in install
+
+    def test_it_ends_in_the_golden_check(self, ranges: ModuleType):
+        *_, check = ranges.commands(ranges.ENDS["latest"], Path("env"))
+        assert check[-2:] == ("scripts/update_golden.py", "--check")
+
+    def test_ci_runs_both(self):
+        workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
+        job = workflow["jobs"]["dependency-ranges"]
+        assert sorted(job["strategy"]["matrix"]["end"]) == ["latest", "lowest"]
+        runs = " ".join(step.get("run", "") for step in job["steps"])
+        assert "uv run python scripts/dependency_ranges.py ${{ matrix.end }}" in runs
+
+    def test_ci_runs_the_goldens_under_pyodide(self):
+        workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
+        runs = [step.get("run", "") for step in workflow["jobs"]["typescript"]["steps"]]
+        assert any("npm run goldens" in run for run in runs)

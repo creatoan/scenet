@@ -104,7 +104,7 @@ class TestTheLegs:
         (staging,) = [leg for leg in mutation.LEGS if leg.name == "solve/staging"]
         assert _matching(staging.paths) == {
             f"src/scenet/solve/{name}.py"
-            for name in ("__init__", "camera", "figures", "speakers", "staging")
+            for name in ("__init__", "camera", "choice", "figures", "speakers", "staging")
         }
 
     @pytest.mark.parametrize(

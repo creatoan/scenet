@@ -38,6 +38,7 @@ from scenet.emphasis import parse
 from scenet.errors import MalformedAssetError
 from scenet.ir import Face
 from scenet.paths import read_file
+from scenet.solve.choice import cheapest
 
 # Comic balloons are markedly wider than they are tall. Wrapping searches for the
 # measure whose block lands nearest this ratio.
@@ -999,15 +1000,10 @@ def layout_text(
 
     widest_word = max(family.measure(word, font_size) for word in words)
 
-    best: TextBlock | None = None
-    best_score = math.inf
-    for measure in _candidates(words, gaps, family, font_size):
-        if measure < widest_word:
-            # Narrower than the longest word, so it cannot change the wrapping.
-            continue
+    def wrapped(measure: float) -> TextBlock:
         lines = _wrap(words, gaps, family, font_size, measure)
         widths = tuple(family.measure(line, font_size) for line in lines)
-        block = TextBlock(
+        return TextBlock(
             tuple(line.text for line in lines),
             max(widths),
             len(lines) * line_height,
@@ -1016,9 +1012,14 @@ def layout_text(
             widths,
             tuple(line.runs for line in lines),
         )
-        score = _shape_score(block, target_aspect)
-        if score < best_score:
-            best, best_score = block, score
+
+    blocks = (
+        wrapped(measure)
+        for measure in _candidates(words, gaps, family, font_size)
+        # Narrower than the longest word, so it cannot change the wrapping.
+        if measure >= widest_word
+    )
+    best = cheapest((block, _shape_score(block, target_aspect)) for block in blocks)
 
     if best is None:
         # Only reachable if every candidate measure was narrower than the longest

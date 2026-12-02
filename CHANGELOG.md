@@ -309,6 +309,22 @@ it is written, and says what to write instead.
 
 ### Changed
 
+- **Two places that cost the same are chosen between the same way on every platform** (#440).
+  A balloon, a caption, a sound effect and a line break are each chosen among candidates by
+  cost, and a symmetric panel makes two of them equal in theory, a few units in the last digit
+  apart in practice. Which one won depended on the platform's maths library. Costs are now
+  compared at nine decimals, and a tie goes to the candidate tried first, which read right to
+  left is the mirror of the one tried first left to right. A balloon moves to the mirror of
+  where it was in 24 gallery examples, where the two places tied; in such a tie a right-to-left
+  panel now goes where its own reading starts, as a left-to-right one does.
+- **Every runtime dependency has a ceiling as well as a floor** (#440), and both ends are
+  tested: the gallery is compiled on each floor and on the newest version under each ceiling,
+  and under Pyodide, and compared with the goldens byte for byte. The promise of byte-identical
+  output now says so: the same release, with dependency versions inside the ranges. fontTools
+  stops before 4.69, which subsets fonts differently and would change every PDF lettered in its
+  embedded faces. The floors rise to the builds the playground's Pyodide ships, `numpy>=2.4.6`,
+  `shapely>=2.1.2`, `fonttools>=4.62.1` and the rest, since the old ones could not even be
+  installed on Python 3.12; the default font is pinned to its one release.
 - **Ordinary dialogue is never mistyped** (#352). Where the language expects text, a scalar is
   the text it was written as: `text: No`, `text: 1984`, `text: 12:30`, `text: 2024-05-01` and
   `text: 1.50` letter exactly that, where 0.13 refused the first four and would have lettered

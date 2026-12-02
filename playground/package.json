@@ -8,6 +8,7 @@
     "assets": "tsx scripts/fetch-assets.ts",
     "dev": "npm run assets && vite",
     "build": "npm run assets && tsc --noEmit && vite build",
+    "goldens": "tsx scripts/pyodide-goldens.ts",
     "preview": "vite preview",
     "test": "node --import tsx --test \"scripts/**/*.test.ts\" \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"

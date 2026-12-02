@@ -59,6 +59,7 @@ from scenet.ir import (
     TypeSize,
 )
 from scenet.solve.backdrop import ATMOSPHERE, LADDER, ResolvedBackdrop, contrast_ratio
+from scenet.solve.choice import cheapest
 from scenet.solve.sfx import PlacedEffect, place_effects
 from scenet.solve.speakers import NOBODY, Bystanders, Speaker
 from scenet.solve.text import (
@@ -1126,27 +1127,27 @@ def _place_balloon(
     block = layout_text(styled(event.text), font_size=lettering.font_size, typeface=typeface)
     balloon_box = balloon_size(block, lettering.padding_factor)
 
-    best: BBox | None = None
-    best_cost = math.inf
-    for candidate in _candidate_positions(speaker, balloon_box, panel, limits.direction):
-        if not _reading_order_allows(placed, candidate, limits.direction):
-            continue
-        cost = _score(
+    best = cheapest(
+        (
             candidate,
-            speaker=speaker,
-            speaker_id=event.by,
-            actors=actors,
-            hulls=hulls,
-            panel=panel,
-            prefer=event.prefer,
-            placed=placed,
-            masses=masses,
-            emanata=emanata,
-            limits=limits,
-            bystanders=bystanders,
+            _score(
+                candidate,
+                speaker=speaker,
+                speaker_id=event.by,
+                actors=actors,
+                hulls=hulls,
+                panel=panel,
+                prefer=event.prefer,
+                placed=placed,
+                masses=masses,
+                emanata=emanata,
+                limits=limits,
+                bystanders=bystanders,
+            ),
         )
-        if cost < best_cost:
-            best, best_cost = candidate, cost
+        for candidate in _candidate_positions(speaker, balloon_box, panel, limits.direction)
+        if _reading_order_allows(placed, candidate, limits.direction)
+    )
 
     if best is None:
         raise BalloonPlacementError(
@@ -1275,25 +1276,25 @@ def _place_off_panel(
     start = READING_STARTS[limits.direction]
     prefer = event.prefer or (_SIDE_ZONES[named] if named is not None else start)
 
-    best: BBox | None = None
-    best_cost = math.inf
-    for candidate in _caption_positions(balloon_box, panel, limits.direction):
-        if not _reading_order_allows(placed, candidate, limits.direction):
-            continue
-        cost = _score_caption(
+    best = cheapest(
+        (
             candidate,
-            actors=actors,
-            hulls=hulls,
-            panel=panel,
-            prefer=prefer,
-            placed=placed,
-            masses=masses,
-            emanata=emanata,
-            limits=limits,
-            bystanders=bystanders,
+            _score_caption(
+                candidate,
+                actors=actors,
+                hulls=hulls,
+                panel=panel,
+                prefer=prefer,
+                placed=placed,
+                masses=masses,
+                emanata=emanata,
+                limits=limits,
+                bystanders=bystanders,
+            ),
         )
-        if cost < best_cost:
-            best, best_cost = candidate, cost
+        for candidate in _caption_positions(balloon_box, panel, limits.direction)
+        if _reading_order_allows(placed, candidate, limits.direction)
+    )
 
     if best is None:
         raise BalloonPlacementError(
@@ -1405,26 +1406,26 @@ def _place_caption(
     block = layout_text(styled(text, base), font_size=font_size, typeface=typeface)
     caption_box = balloon_size(block, CAPTION_PADDING_FACTOR)
 
-    best: BBox | None = None
-    best_cost = math.inf
-    for candidate in _caption_positions(caption_box, panel, limits.direction):
-        if not _reading_order_allows(placed, candidate, limits.direction):
-            continue
-        cost = _score_caption(
+    best = cheapest(
+        (
             candidate,
-            actors=actors,
-            hulls=hulls,
-            panel=panel,
-            # Unwritten, where a locale caption conventionally sits: where reading starts.
-            prefer=event.prefer or READING_STARTS[limits.direction],
-            placed=placed,
-            masses=masses,
-            emanata=emanata,
-            limits=limits,
-            bystanders=bystanders,
+            _score_caption(
+                candidate,
+                actors=actors,
+                hulls=hulls,
+                panel=panel,
+                # Unwritten, where a locale caption conventionally sits: where reading starts.
+                prefer=event.prefer or READING_STARTS[limits.direction],
+                placed=placed,
+                masses=masses,
+                emanata=emanata,
+                limits=limits,
+                bystanders=bystanders,
+            ),
         )
-        if cost < best_cost:
-            best, best_cost = candidate, cost
+        for candidate in _caption_positions(caption_box, panel, limits.direction)
+        if _reading_order_allows(placed, candidate, limits.direction)
+    )
 
     if best is None:
         raise BalloonPlacementError(

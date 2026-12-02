@@ -29,8 +29,8 @@ Every name in `scenet.__all__` is public. Each one's entry gives the release it 
 ## Determinism
 
 **The same input gives byte-identical output.** The same document, puppets and fonts, compiled
-with the same release of Scenet, give the same Panel Core, SVG and PDF on every platform and
-every run:
+with the same release of Scenet and dependency versions inside the ranges it declares, give the
+same Panel Core, SVG and PDF on every platform and every run:
 
 ```python
 from scenet import compile_source, render
@@ -44,14 +44,38 @@ assert render(first.core) == render(second.core)
 Several things are never read: the clock, unseeded randomness, the order of a set, the
 working directory, or a font installed on the machine. No absolute path reaches any output. Nor does a file name: a font is named by its own `name` table, or, with none, by the first twelve characters of the digest of its bytes, so the same font has the same family whichever document or earlier compile it came through.
 
+Every choice among candidate places -- for a balloon, a caption, a sound effect, a line break --
+compares costs rounded to nine decimals, and a tie goes to the candidate tried first. A
+symmetric panel ties two places in theory, and maths libraries differ in the last digit, so the
+choice is never left to the platform's rounding.
+
+What is compared with the golden files, byte for byte, on every pull request:
+
+| Platform | Python | Dependencies |
+|---|---|---|
+| Linux | 3.12, 3.13, 3.14 | Those `uv.lock` pins |
+| Windows | 3.14 | Those `uv.lock` pins |
+| Linux | 3.12 | Each one's floor |
+| Linux | 3.14 | The newest each one's ceiling admits |
+| Pyodide, in Node | 3.14 | The builds Pyodide ships, as the playground runs them |
+
+**The ranges are closed.** Each runtime dependency in `pyproject.toml` has a floor and a ceiling.
+A version past either may write other bytes: fontTools 4.69 subsets fonts differently from
+4.68, so a PDF lettered in its embedded faces changes. The ceiling is the next minor after the
+version the goldens were generated with, and is raised on purpose, with the goldens. The floor
+is the build the playground's Pyodide ships.
+
 Determinism does not cover:
 
 - **Another release.** A release may move a balloon. The CHANGELOG says when layout changes,
   and the golden files in the repository show by how much.
+- **A dependency outside its range.** An environment that forces one past a ceiling, or below a
+  floor, is outside the promise, whatever the output looks like.
 - **Pixels.** Two SVG renderers may rasterise the same file differently. What is promised is
   the file. Lettering is drawn as glyph outlines by default so that no renderer chooses a font.
 - **Another puppet or font.** These are inputs like the document. A puppet file or a font with
-  different bytes is a different input.
+  different bytes is a different input. The default lettering face comes from one release of
+  `font-source-sans-pro`, pinned exactly.
 
 ## Threads and caches
 

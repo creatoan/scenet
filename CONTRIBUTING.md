@@ -109,6 +109,23 @@ it. Each script takes `--check`, which exits 1 if anything it writes is stale.
 | `uv run python scripts/mine_cli_since.py` | a command or a flag: the release each appeared in |
 | `uv run python scripts/make_palette.py` | the tinted ladder: its colours and their print twins |
 
+**A runtime dependency's version can move the output too**: fontTools 4.69 subsets fonts
+differently from 4.68, and changes every PDF lettered in its embedded faces. So each one in
+`pyproject.toml` has a ceiling, the next minor after the version `uv.lock` holds, and is never
+raised in passing. To raise one, say fontTools to 4.69:
+
+```bash
+uv lock --upgrade-package fonttools   # after raising the ceiling to <4.70 in pyproject.toml
+uv sync --all-groups
+uv run python scripts/update_golden.py
+uv run python scripts/dependency_ranges.py lowest
+uv run python scripts/dependency_ranges.py latest
+```
+
+Read the goldens' diff, and check Pyodide, whose own builds set the floors.
+[Moving a runtime dependency's range](docs/maintainer/dependencies.md#moving-a-runtime-dependencys-range)
+has every step.
+
 Then add a line to [`CHANGELOG.md`](CHANGELOG.md), under `[Unreleased]`, in the section of
 its kind — Added, Changed, Fixed, Security — and in words a reader of the release notes
 understands: the notes are the CHANGELOG, verbatim.

@@ -119,6 +119,7 @@ Code.
 | `tests-3.13` | full | 255 | 903 | Lint, types and tests (Python 3.13) |
 | `fuzz` | default, full | 22 | 147 | Fuzz (short) |
 | `licenses` | default, full; fast on a change | 2 | 57 | Dependency licenses |
+| `ranges` | default, full; fast on a change | 20 | 189 | Goldens on the lowest dependencies, Goldens on the latest dependencies |
 | `package` | default, full; fast on a change | 2 | 87 | Package |
 | `playground` | full; fast, default on a change | 9 | 587 | TypeScript |
 | `editor` | full; fast, default on a change | 41 | 376 | TypeScript, Editor end to end |
@@ -168,7 +169,9 @@ What has passed every other check and failed only on Windows:
 | `Strict type check` | Yes | `basedpyright` |
 | `Gallery diagnostics` | No | `check_gallery.py`, uploaded to code scanning |
 | `Package` | No | The sdist and wheel, `twine check --strict`, the wheel smoke test |
-| `TypeScript` | Yes | The playground and the editor extension: typecheck, tests, build, `vsce package` |
+| `Goldens on the lowest dependencies` | No | The gallery compiled on each runtime dependency's floor, on Python 3.12, compared with every golden |
+| `Goldens on the latest dependencies` | No | The same on the newest version under each ceiling, on Python 3.14 |
+| `TypeScript` | Yes | The playground and the editor extension: typecheck, tests, build, `vsce package`; the goldens under Pyodide |
 | `Editor end to end` | Yes | The extension in a real VS Code |
 | `Analyze (python)` | No | CodeQL, on the Python |
 | `Analyze (javascript-typescript)` | No | CodeQL, on the TypeScript |
@@ -176,7 +179,7 @@ What has passed every other check and failed only on Windows:
 | `Dependency review` | Yes | A new dependency with a known high or critical vulnerability |
 | `Fuzz (short)` | No | Hypothesis against the fuzzing oracle, every entry point, in under five minutes |
 
-The first fifteen rows are `ci.yml`, the next three `codeql.yml`, and the last
+The first seventeen rows are `ci.yml`, the next three `codeql.yml`, and the last
 `dependency-review.yml`. A test holds this table to the workflows, so a new job fails it
 until it has a row. Which checks are required is the ruleset's, on GitHub, which no test
 can read. A check marked *No* still runs on every pull request, and a red one is fixed

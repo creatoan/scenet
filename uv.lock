@@ -1900,6 +1900,7 @@ dev = [
     { name = "basedpyright" },
     { name = "hypothesis" },
     { name = "jsonschema" },
+    { name = "packaging" },
     { name = "pillow" },
     { name = "pip-licenses" },
     { name = "pypdf" },
@@ -1931,15 +1932,15 @@ mutation = [
 
 [package.metadata]
 requires-dist = [
-    { name = "font-source-sans-pro", specifier = ">=0.0.1" },
-    { name = "fonts", specifier = ">=0.1" },
-    { name = "fonttools", specifier = ">=4.55" },
-    { name = "kiwisolver", specifier = ">=1.4" },
+    { name = "font-source-sans-pro", specifier = "==0.0.1" },
+    { name = "fonts", specifier = ">=0.1,<0.2" },
+    { name = "fonttools", specifier = ">=4.62.1,<4.69" },
+    { name = "kiwisolver", specifier = ">=1.5.0,<1.6" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.2" },
-    { name = "numpy", specifier = ">=2.1" },
-    { name = "pydantic", specifier = ">=2.9" },
-    { name = "pyyaml", specifier = ">=6.0" },
-    { name = "shapely", specifier = ">=2.0" },
+    { name = "numpy", specifier = ">=2.4.6,<2.6" },
+    { name = "pydantic", specifier = ">=2.12.5,<2.15" },
+    { name = "pyyaml", specifier = ">=6.0.3,<6.1" },
+    { name = "shapely", specifier = ">=2.1.2,<2.3" },
     { name = "watchfiles", marker = "extra == 'watch'", specifier = ">=1.1" },
 ]
 provides-extras = ["mcp", "watch"]
@@ -1949,6 +1950,7 @@ dev = [
     { name = "basedpyright", specifier = ">=1.31" },
     { name = "hypothesis", specifier = ">=6.140" },
     { name = "jsonschema", specifier = ">=4.23" },
+    { name = "packaging", specifier = ">=26.0" },
     { name = "pillow", specifier = "==13.0.0" },
     { name = "pip-licenses", specifier = ">=5.0" },
     { name = "pypdf", specifier = ">=6.0" },
