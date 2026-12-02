@@ -7,8 +7,8 @@ name: Windows on demand
 #   uv run python scripts/prepush.py --windows [tests...]
 #   gh workflow run windows.yml --ref <branch> -f tests=tests/test_cli.py
 #
-# GitHub dispatches a workflow on a branch only when the file is on that branch, and lists
-# it in the Actions tab only once it is on the default branch.
+# GitHub dispatches it only once this file is on the default branch, and then on any
+# branch that also holds it.
 #
 # The job is named apart from `Tests on Windows` on purpose: a check of that name would be
 # taken for the required one.

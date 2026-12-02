@@ -600,3 +600,13 @@ class TestAskingWindows:
     def test_failing_tests_are_read_from_the_log(self, prepush: ModuleType):
         log = "job\tstep\t2026-12-02T10:00:00Z FAILED tests/test_x.py::test_y[a b] - E\n"
         assert prepush.failing_tests(log) == ["tests/test_x.py::test_y[a b]"]
+
+
+def test_a_workflow_github_does_not_know_yet_is_explained(prepush: ModuleType):
+    """GitHub dispatches a workflow only once its file is on the default branch."""
+    refused = (1, "HTTP 404: workflow windows.yml not found on the default branch (https://…)")
+    gh = _gh(workflow_run=[refused])
+    code, said = _ask(prepush, gh)
+    assert code == 1
+    assert any("not on main yet" in line for line in said)
+    assert gh.called("run watch") == []

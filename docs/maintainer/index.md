@@ -91,8 +91,8 @@ What it adds to CI:
 What it cannot replay: *Dependency review* and CodeQL, which need GitHub, and *Tests on
 Windows*, which `--windows` asks GitHub for through `windows.yml`, a workflow run by hand.
 Its job is *Windows on demand*, never the required check's name. GitHub dispatches a
-workflow on a branch only when the file is on that branch, and lists it in the Actions tab
-once it is on `main`.
+workflow only once its file is on `main`, and then on any branch that also holds it: a
+branch cut before it reached `main` is rebased first.
 
 Measured on a laptop with 12 cores and 32 GB, each step alone; peak is the most memory one
 process of the step used. Under `--full` the steps share the machine and the wall time is

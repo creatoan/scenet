@@ -929,6 +929,11 @@ def ask_windows(
     )
     if code != 0:
         echo(said.strip() or f"gh could not dispatch {WINDOWS_WORKFLOW} on {branch}")
+        if "not found on the default branch" in said:
+            echo(
+                f"{WINDOWS_WORKFLOW} is not on main yet: GitHub dispatches a workflow only once "
+                "its file is on the default branch"
+            )
         return 1
     run: dict[str, object] | None = None
     for _ in range(RUN_POLLS):
