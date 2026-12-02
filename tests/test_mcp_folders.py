@@ -14,9 +14,11 @@ Without them the server is what it was: five read-only tools, and no file is ope
 
 import base64
 import errno
+import gc
 import hashlib
 import importlib
 import json
+import logging
 import multiprocessing
 import os
 import shutil
@@ -24,8 +26,9 @@ import stat
 import sys
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 import anyio
 import pytest
@@ -1180,6 +1183,72 @@ class TestTheLongFolderGuard:
         (root / ("x" * 255)).mkdir()
         result = call("validate", {"source": PLAIN, "folder": "x" * 255}, root=root)
         assert not result.is_error
+
+
+class TestAFailedCallLetsItsThreadGo:
+    """A call that fails holds no thread after it, so no thread's stack stays mapped.
+
+    anyio raised a worker thread's exception again in a frame that also held the thread and
+    the future the exception came in: a cycle, which waits for the garbage collector. Since
+    Python 3.13 an ended thread's stack is unmapped only once its handle is let go. In the
+    mutation shard, under a 2 GiB cap on the address space and a `ulimit -s` of 16 MiB, each
+    refusal in a row held 16 MiB more, until no thread could start.
+    """
+
+    def ended_threads_held_after(
+        self, call_once: Callable[[], CallToolResult]
+    ) -> list[threading.Thread]:
+        gc.collect()
+        running = threading.active_count()
+        gc.disable()
+        try:
+            for _ in range(5):
+                assert call_once().is_error
+            held = [
+                thread
+                for thread in gc.get_objects()
+                if isinstance(thread, threading.Thread)
+                and thread.ident is not None
+                and not thread.is_alive()
+            ]
+        finally:
+            gc.enable()
+        assert threading.active_count() <= running
+        return held
+
+    def test_a_refused_folder(self, folders: tuple[Path, Path]):
+        root, _ = folders
+        arguments = {"source": PICTURE, "folder": "x" * 300}
+        assert self.ended_threads_held_after(lambda: call("validate", arguments, root=root)) == []
+
+    def test_a_refused_name(self, folders: tuple[Path, Path]):
+        _, output = folders
+        arguments = {"source": PLAIN, "name": "../x"}
+        assert self.ended_threads_held_after(lambda: call("build", arguments, output=output)) == []
+
+    def test_a_file_already_there(self, folders: tuple[Path, Path]):
+        _, output = folders
+        (output / "cover.svg").write_bytes(b"theirs")
+        arguments = {"source": PLAIN, "name": "cover"}
+        assert self.ended_threads_held_after(lambda: call("build", arguments, output=output)) == []
+
+    def test_a_crash(
+        self,
+        folders: tuple[Path, Path],
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+    ):
+        root, _ = folders
+
+        def crash(*_args: object) -> NoReturn:
+            raise RuntimeError("a bug")
+
+        monkeypatch.setattr(scenet.mcp, "_reading", crash)
+        # A log record keeps the exception it reports, and the exception its frames: pytest
+        # keeps every record of a test, which a server's log handler does not.
+        caplog.set_level(logging.CRITICAL, logger="scenet.mcp")
+        arguments = {"source": PLAIN}
+        assert self.ended_threads_held_after(lambda: call("validate", arguments, root=root)) == []
 
 
 class TestTheCommand:

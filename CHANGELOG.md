@@ -297,6 +297,14 @@ it is written, and says what to write instead.
 
 ### Fixed
 
+- **A failed MCP tool call no longer holds a thread's stack until the next garbage
+  collection.** A server run in process, without `timeout`, ran each tool in a worker thread,
+  and an error raised there was raised again in a way that kept the ended thread referenced.
+  Since Python 3.13 an ended thread's stack is released only once nothing references it: each
+  refused or failed call kept 8 to 16 MiB of address space, and a run of them under
+  `ulimit -v` could leave no room to start a thread. Each call now lets its thread go when it
+  ends.
+
 - **Reading a picture or a font no longer reserves its whole size limit.** Every bounded read
   asked for the limit up front: 128 MiB of address space for each picture and 64 MiB for each
   font, however small the file. A process with an address-space limit, a test run under
