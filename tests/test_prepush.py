@@ -569,7 +569,7 @@ class TestAskingWindows:
     def test_without_gh(self, prepush: ModuleType):
         code, said = _ask(prepush, None)
         assert code == 1
-        assert any("cli.github.com" in line for line in said)
+        assert any(line.startswith("gh is not installed") for line in said)
 
     def test_without_a_sign_in(self, prepush: ModuleType):
         gh = _gh(auth_status=[(1, "")])
