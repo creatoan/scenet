@@ -232,6 +232,21 @@ def seeds(entry: str) -> list[bytes]:
     return [path.read_bytes() for path in _SEEDS[entry]()]
 
 
+def seed(corpus: Path) -> None:
+    """Start an empty corpus from every entry point's real inputs, each behind its byte.
+
+    The byte is the entry point's place in the sorted `ENTRY_POINTS`, as the weekly run
+    reads it. A corpus already grown is left as it is, and so is a file: a crash being
+    minimised or replayed is named where a corpus would be, and is not one (#547).
+    """
+    if corpus.exists() and (not corpus.is_dir() or any(corpus.iterdir())):
+        return
+    corpus.mkdir(parents=True, exist_ok=True)
+    for index, entry in enumerate(sorted(ENTRY_POINTS)):
+        for number, data in enumerate(seeds(entry)):
+            (corpus / f"{entry}-{number}").write_bytes(bytes([index]) + data)
+
+
 def regressions() -> list[tuple[str, Path]]:
     """Every input kept in :data:`REGRESSIONS`, by its entry point."""
     return sorted(

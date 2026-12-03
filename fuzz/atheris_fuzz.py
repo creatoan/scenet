@@ -24,7 +24,7 @@ import atheris
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 with atheris.instrument_imports(include=["scenet"]):
-    from tests.fuzzing import ENTRY_POINTS, check, seeds
+    from tests.fuzzing import ENTRY_POINTS, check, seed
 
 #: Entry points in a fixed order, so the byte that picks one means the same in every run.
 ENTRIES = sorted(ENTRY_POINTS)
@@ -37,18 +37,11 @@ def one_input(data: bytes) -> None:
     check(ENTRIES[data[0] % len(ENTRIES)], data[1:])
 
 
-def seed(corpus: Path) -> None:
-    """Start an empty corpus from every entry point's real inputs, each behind its byte."""
-    if corpus.exists() and any(corpus.iterdir()):
-        return
-    corpus.mkdir(parents=True, exist_ok=True)
-    for index, entry in enumerate(ENTRIES):
-        for number, data in enumerate(seeds(entry)):
-            (corpus / f"{entry}-{number}").write_bytes(bytes([index]) + data)
-
-
 def main() -> None:
-    """Seed the corpus a run is pointed at, then fuzz until libFuzzer's flags say stop."""
+    """Seed the corpus a run is pointed at, then fuzz until libFuzzer's flags say stop.
+
+    Pointed at a crash file instead, to minimise or replay it, there is nothing to seed.
+    """
     folders = [Path(argument) for argument in sys.argv[1:] if not argument.startswith("-")]
     for corpus in folders[:1]:
         seed(corpus)

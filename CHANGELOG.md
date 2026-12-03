@@ -340,6 +340,8 @@ it is written, and says what to write instead.
 
 ### Fixed
 
+- **A long caption or balloon is lettered in a fraction of a second, not minutes** (#547): the line breaker wrapped the text afresh for every run of words and measured each line glyph by glyph again, so an 83-word caption took a minute under the weekly fuzzer and a 2,000-character one hours; the block chosen is the same, to the bit, and the fuzzer's minimise and replay step no longer stops at a crash file.
+
 - **A failed MCP tool call no longer holds a thread's stack until the next garbage
   collection.** A server run in process, without `timeout`, ran each tool in a worker thread,
   and an error raised there was raised again in a way that kept the ended thread referenced.
