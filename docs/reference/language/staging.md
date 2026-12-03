@@ -63,8 +63,8 @@ what reaches the solver is a linear system it can always solve. A `left_of` or `
 `staging` decides first. Where staging says nothing, figures stand in the order of their `at:`
 anchors, and two at the same anchor by actor id, in code-point order, so `Bob` stands left of
 `alice`. That is the same on every run, but seldom what was meant: when the order matters, state it
-with `left_of`. This is the reason there is no unordered `beside` predicate, and why any future
-construct must resolve its own ordering in the frontend.
+with `left_of`. Every staging construct must resolve its ordering in the frontend, which rules
+out an unordered `beside` predicate.
 
 ## The mapping form
 

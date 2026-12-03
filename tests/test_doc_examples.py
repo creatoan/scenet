@@ -380,3 +380,43 @@ def test_every_comic_script_says_it_is_one():
 def test_the_readme_has_no_caption():
     # GitHub and PyPI render no MyST directive, so every block of the README is complete.
     assert [fence.where for fence in fences(ROOT / "README.md") if fence.caption] == []
+
+
+# --- Roadmap links -------------------------------------------------------------------------
+
+
+_TRACKER = "https://github.com/creatoan/scenet"
+_ISSUE_LINK = re.compile(
+    r"\[[^\]\n]+\]\(" + re.escape(_TRACKER) + r"/issues/[1-9]\d*(?:#[\w-]+)?\)"
+)
+_DEFERRED = re.compile(r"\b(?:not yet(?! released\b)|future|own issue)\b", re.IGNORECASE)
+_NON_PROSE = re.compile(
+    r"^ {0,3}(`{3,}|~{3,}).*?^ {0,3}\1[ \t]*$|<!--.*?-->",
+    flags=re.MULTILINE | re.DOTALL,
+)
+_INLINE_CODE = re.compile(r"(`+)[^`\n]*\1")
+_IMAGE = re.compile(r"!\[[^\]\n]*\]\([^\n)]*\)")
+
+
+def test_deferred_documentation_points_to_an_issue() -> None:
+    unlinked: list[str] = []
+    for path in markdown_pages():
+        relative = path.relative_to(ROOT)
+        # Generated diagnostics repeat compiler messages verbatim.
+        if relative.as_posix() in {"README.md", "docs/reference/diagnostics.md"}:
+            continue
+        source = path.read_text(encoding="utf-8")
+        prose = _NON_PROSE.sub(lambda match: "\n" * match.group().count("\n"), source)
+        for number, line in enumerate(prose.splitlines(), start=1):
+            visible = _INLINE_CODE.sub("", _IMAGE.sub("", line))
+            if _DEFERRED.search(visible) and not _ISSUE_LINK.search(visible):
+                unlinked.append(f"{relative.as_posix()}:{number}: {line.strip()}")
+    assert not unlinked, "Roadmap statements without a linked issue:\n" + "\n".join(unlinked)
+
+
+def test_status_links_to_the_release_scope_and_later_work() -> None:
+    status = (ROOT / "docs/explanation/status.md").read_text(encoding="utf-8")
+    roadmap = status.split("## Roadmap\n", 1)[1].split("\n## ", 1)[0]
+    assert f"]({_TRACKER}/issues/343)" in roadmap
+    assert f"[1.0.0 milestone]({_TRACKER}/milestone/1)" in roadmap
+    assert f"[Later milestone]({_TRACKER}/milestone/2)" in roadmap

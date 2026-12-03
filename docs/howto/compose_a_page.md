@@ -223,9 +223,10 @@ replacing the other, `scenet build` stops and asks you to rename the panel.
 A panel that is on no page is not a mistake: it compiles as it always did, and may exist only
 to be inherited from with `over:`.
 
-## Not yet
+## Frame shapes and bleed
 
-Frames of other shapes. A page's printed size and its bleed are written in `page:`, and a panel
+Not yet supported: [round, borderless and other frame shapes](https://github.com/creatoan/scenet/issues/417).
+A page's printed size and its bleed are written in `page:`, and a panel
 that runs past the trim says `bleed:` on its placement; see
 [the language reference](../reference/language/page.md#page-and-pages) and
 [Print a comic](print_a_comic.md).

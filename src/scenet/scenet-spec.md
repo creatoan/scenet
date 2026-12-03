@@ -540,7 +540,7 @@ specified now, so that no identifier written before they arrive can be mistaken 
 | Form | Status | Names |
 |---|---|---|
 | `panel` | In the language | The panel `panel` of this document |
-| `chapter/panel` | Specified; not yet accepted | The panel `panel` of the chapter `chapter` of a book, each part an identifier. The form a book's panels are keyed by, and its Book Core's panel ids |
+| `chapter/panel` | Specified; [not yet accepted](https://github.com/creatoan/scenet/issues/412) | The panel `panel` of the chapter `chapter` of a book, each part an identifier. The form a book's panels are keyed by, and its Book Core's panel ids |
 | `file#panel` | Reserved | A panel of another document, named by that document |
 
 Until a book is part of the language, a name with a `/` or a `#` in it is refused like any other
@@ -684,8 +684,9 @@ Kept for a later version of the language, which will read one document into anot
 
 Kept for a later version of the language, which will read one document into another. Until then it
 is `not-yet`, where it is written: a key that did nothing would lose what it holds without a word.
-`include: null` is the key not written, as `null` is for any key. No document can write it yet,
-so [the page's example](#a-documents-own-keys) does not.
+`include: null` is the key not written, as `null` is for any key. The
+[page's example](#a-documents-own-keys) leaves it out.
+[Book support and document inclusion](https://github.com/creatoan/scenet/issues/412) are tracked together.
 
 ### `defaults`
 
@@ -1887,8 +1888,8 @@ what reaches the solver is a linear system it can always solve. A `left_of` or `
 `staging` decides first. Where staging says nothing, figures stand in the order of their `at:`
 anchors, and two at the same anchor by actor id, in code-point order, so `Bob` stands left of
 `alice`. That is the same on every run, but seldom what was meant: when the order matters, state it
-with `left_of`. This is the reason there is no unordered `beside` predicate, and why any future
-construct must resolve its own ordering in the frontend.
+with `left_of`. Every staging construct must resolve its ordering in the frontend, which rules
+out an unordered `beside` predicate.
 
 ### The mapping form
 
@@ -3422,7 +3423,7 @@ in is the order they are read in; that holds by construction. A panel can be on 
 panel on no page is allowed, and compiles as it always did; it may exist only to be inherited from
 with `over:`. Everything a page cannot lay out is `page-layout`, naming what and where.
 
-Not yet: frames of any other shape, such as round panels or ones without borders.
+Not yet supported: [round, borderless and other frame shapes](https://github.com/creatoan/scenet/issues/417).
 
 ### `page`
 

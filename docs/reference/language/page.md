@@ -25,7 +25,7 @@ in is the order they are read in; that holds by construction. A panel can be on 
 panel on no page is allowed, and compiles as it always did; it may exist only to be inherited from
 with `over:`. Everything a page cannot lay out is `page-layout`, naming what and where.
 
-Not yet: frames of any other shape, such as round panels or ones without borders.
+Not yet supported: [round, borderless and other frame shapes](https://github.com/creatoan/scenet/issues/417).
 
 ## `page`
 

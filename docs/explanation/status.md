@@ -86,7 +86,31 @@ or [the Python API](../reference/api/index.md) describes in full.
 
 ## Roadmap
 
-What is planned is in [the issues](https://github.com/creatoan/scenet/issues), each scoped to be
-a release of its own, with what it depends on stated there. What Scenet will not do is said in
-[Why Scenet](why.md): it draws no picture with a model, interprets no prose, and leaves style to
-whoever performs the score.
+The [road to 1.0.0](https://github.com/creatoan/scenet/issues/343) records the release plan and
+the order of work. The [1.0.0 milestone](https://github.com/creatoan/scenet/milestone/1) defines
+the release scope. The [Later milestone](https://github.com/creatoan/scenet/milestone/2) tracks
+work deferred beyond 1.0.0.
+
+### Decided against
+
+- **Bespoke document syntax.** The document model is the contract. YAML and JSON carry it, and
+  the comic script lowers to it. See [the release plan](https://github.com/creatoan/scenet/issues/343)
+  and [the JSON carrier decision](https://github.com/creatoan/scenet/issues/354).
+- **A Scenet language server.** Existing YAML language servers use Scenet's generated schema for
+  completion and hover. A dedicated server would duplicate the language description. See
+  [the editor design](https://github.com/creatoan/scenet/blob/main/editor/README.md#why-there-is-no-language-server).
+- **A compiler layer for artistic style.** Scenet resolves layout and letters the result. Linework,
+  hatching and other visual choices belong to the artwork or the renderer. See
+  [Why Scenet](why.md).
+- **A prompt compiler.** Prompt dialects are model-specific and change, while the semantics
+  export gives downstream tools structured data. See
+  [the image-model exports decision](prior_art.md#openpose-controlnet-gligen-diffsensei-the-formats-staging-leaves-in).
+- **An image detector inside the compiler.** A detector would make results depend on the model
+  version and platform, and it could not run in the playground. See
+  [the artwork-contract design](prior_art.md#magi-a-helper-that-could-propose-a-contract).
+- **Vertical Japanese lettering.** It needs a Japanese font, vertical metrics and separate
+  line-breaking rules. The reading direction already controls page progression and balloon order.
+  See [the reading-direction design](prior_art.md#right-to-left-reading-manga-epub-and-the-mirror).
+- **Arbitrary `fill:` colours in authored documents.** The palette derives colour from tonal value
+  so the composition still reads in monochrome and prints with its intended tonal contrast. See
+  [the colour policy](https://github.com/creatoan/scenet/issues/244).

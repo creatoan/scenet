@@ -4,7 +4,7 @@ orphan: true
 
 # Maintainer guide
 
-For anyone with commit rights, and for the future version of yourself who has forgotten
+For anyone with commit rights, and for anyone returning to the project who has forgotten
 how any of this works. What a pull request needs — the setup, the commands, what to
 regenerate and the house rules — is in
 [the contributor's guide](https://github.com/creatoan/scenet/blob/main/CONTRIBUTING.md);

@@ -148,6 +148,7 @@ slightly different bytes than the command line does: the same letters, in the sa
   Pro's Preflight ("Convert to PDF/X-4"), callas pdfToolbox or Enfocus PitStop, with GRACoL 2013
   as the output condition, and let that tool's report, not Scenet, say it conforms. PDF/X-1a is
   further: rain at 85% is live transparency, and pictures are RGB.
+  [PDF/X conformance and paper proofing](https://github.com/creatoan/scenet/issues/414) are tracked together.
 - **No crop marks.** The TrimBox and the BleedBox carry the trim; a printer's imposition adds the
   marks.
 - **No tagged text.** With `--live-text` the words can be selected and searched, but the PDF has

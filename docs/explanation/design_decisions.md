@@ -3,6 +3,31 @@
 Non-obvious decisions, with reasoning, so they can be revisited rather than rediscovered. They
 are grouped by theme, and each says what was chosen, why, and what it costs.
 
+## Decisions from 2026-11-12
+
+### Strict YAML and JSON carry the same document model
+
+Keep YAML for hand-authored documents, including comments and block scalars, and use a strict
+profile that keeps implicit typing predictable and refuses tags and aliases. JSON is a second
+carrier for tools that already produce it. Both carry the same document model, so a change of
+carrier preserves what a document says.
+See [the YAML decision](https://github.com/creatoan/scenet/issues/352) and
+[the JSON decision](https://github.com/creatoan/scenet/issues/354).
+
+### Presentation pages show vector output
+
+Scenet's presentation pages should show vector artwork produced by Scenet. Reserve raster artwork
+for pages that teach lettering over a raster picture. An SVG can still contain a raster image,
+and enlarged raster backdrops had softened the examples on high-density screens.
+See [the presentation decision](https://github.com/creatoan/scenet/issues/391).
+
+### Retire the score metaphor
+
+Present Scenet as a comic compiler. The score metaphor obscured that Scenet settles coordinates
+and draws complete, lettered pages. The frontend says what the panel depicts, and Scenet
+determines layout and draws it in its own style or letters supplied artwork.
+See [the front-page decision](https://github.com/creatoan/scenet/issues/395).
+
 ## The language
 
 What a document can say, and what it is never asked to say.
@@ -22,9 +47,8 @@ Non-overlap between two actors is a disjunction — A left of B, **or** B left o
 solver can express a choice. Rather than reaching for a mixed-integer solver, the DSL resolves
 ordering at parse time, so the solver always receives a linear system.
 
-This is a *language* constraint, not merely an implementation detail: it is why there is no
-unordered `beside` predicate. Any future construct that reintroduces a disjunction must resolve it
-in the frontend.
+The language rules out an unordered `beside` predicate. Any construct that reintroduces a
+disjunction must resolve it in the frontend.
 
 ### An off-panel speaker is not in the cast
 
@@ -39,7 +63,7 @@ before it is unchanged.
 
 ### A book is decided before it is built: one tree, one root, qualified names
 
-Books, which hold scenes and share a cast between files, come after 1.0.0. Five things they depend on would break documents if they were decided then, so they were decided together, before it, and the language reserves what they need: the separators `/` and `#` in identifiers, and the keys `kind`, `include` and `defaults`.
+[Books](https://github.com/creatoan/scenet/issues/412), which hold scenes and share a cast between files, come after 1.0.0. Five things they depend on would break documents if they were decided then, so they were decided together, before it, and the language reserves what they need: the separators `/` and `#` in identifiers, and the keys `kind`, `include` and `defaults`.
 
 - **Keyed collections are lowered before anything is merged.** `cast:` and `panels:` are written as a mapping, or as a list whose items each carry their `id`. Every such value is lowered to the mapping, in the order written, before `over:`, a scene's defaults, a comic script's front matter or a later `include:` is merged over it. So a cast written as a list under `over:` merges actor by actor, as the mapping does, and the two forms are one document; a list item can leave a member out, as `null` does in the mapping, so neither form says less than the other. The conveniences that stand for a value are not lowered first: one font file for a family, a place for its masses, a staging sentence. Each replaces the whole value it stands for, as it always has, and is expanded once the panel is whole; expanded first, `font: c.ttf` over an inherited italic would keep the italic, and `place: null` would remove nothing. Layers are merged from the weakest: what a book gives every part, what an `include:` brings in the order it lists, the document's own defaults, the panel's `over` chain from its first ancestor, then the panel itself. A `null` is kept through every layer and applied once, at the end. Refused: merging lists by position, which guesses at identity; lowering every shorthand, which would change what documents written today mean.
 - **A path is read from the folder of the file that writes it.** A cast file a book includes that names `puppets/pip.puppet.yaml` means the `puppets` folder beside that file, whoever includes it. The path is resolved when its file is lowered, before merging, so a value a panel inherits from another file keeps that file's folder. This is how CSS reads a `url()` in an imported stylesheet, and how OpenUSD anchors an asset path to the layer that writes it. Refused: resolving against the including document or the book, LaTeX's `\input` rule, under which what a file means depends on who reads it.
@@ -164,7 +188,8 @@ declares them, as a puppet's contract declares its skeleton. What the contract l
 - **Detection is a helper, and not built.** A contract is a handful of numbers, and the debug overlay
   checks them against the picture. A detector inside the compiler would make output depend on a
   model and a platform, and could not run in the playground; see
-  [prior art](prior_art.md#magi-a-helper-that-could-propose-a-contract).
+  [prior art](prior_art.md#magi-a-helper-that-could-propose-a-contract) and
+  [the helper proposal](https://github.com/creatoan/scenet/issues/431).
 
 ## Reading
 
@@ -349,10 +374,10 @@ which palette a panel is drawn in.
   document. A test holds the two byte-identical on every gallery example.
 - **Lettering is never coloured.** Balloon text and borders, caption text and sound effects stay
   neutral in every palette, so a print emitter can keep them on the black plate.
-- **Only the ladder and `warm`, for now.** Colour for puppets needs material slots in the asset
-  contract and a vocabulary for skin that deserves its own discussion. Colour for sound effects
-  raises which plate they print on. Local colour by kind of mass would give each of twelve kinds a
-  hue, where a kind decides a mass's shape and never its value. Each is its own issue.
+- **Only the ladder and `warm`, for now.** [Coloured puppets](https://github.com/creatoan/scenet/issues/388)
+  need material slots in the asset contract. The [colour follow-ups](https://github.com/creatoan/scenet/issues/420)
+  cover sound effects, sepia, hue by mass kind and aerial perspective. Colour for sound effects
+  raises which plate they print on. Per-kind hues would leave each mass's tonal value alone.
 
 ### Print is an emitter from Core, not a converter
 

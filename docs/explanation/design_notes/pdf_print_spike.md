@@ -112,8 +112,8 @@ Tested with Ghostscript 10.04.0:
 This was a structural/parser check, **not PDF/X preflight**. No PDF/X-capable preflight tool
 is available in the execution environment, so conformance, output intent, printer-specific ink
 limits, and colour separations still require manual prepress validation. The fixture uses a
-built-in Helvetica face and live text for simplicity; it does not yet exercise Scenet Panel
-Core glyph outlines or its full range of drawing primitives.
+built-in Helvetica face and live text for simplicity. Its scope excludes Panel Core glyph
+outlines and the full range of drawing primitives.
 
 ## How it ended
 
@@ -121,5 +121,5 @@ Every step the spike planned was taken: the comparison on a real page (above),
 tests first, the emitter beside `emit/svg.py`, `scenet build --pdf`, the print how-to and the
 determinism documentation. ReportLab was not added, so no licence notice changed, and MCP is
 unchanged. The manual check became a test: Ghostscript separates every print example in CI, and
-qpdf reads every gallery PDF. **No PDF/X conformance is claimed**: that needs a preflight tool,
-and an output intent, which are their own issue.
+qpdf reads every gallery PDF. Scenet claims no PDF/X conformance.
+[PDF/X validation and a paper proof](https://github.com/creatoan/scenet/issues/414) track the remaining work.

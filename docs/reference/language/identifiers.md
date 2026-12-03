@@ -115,7 +115,7 @@ specified now, so that no identifier written before they arrive can be mistaken 
 | Form | Status | Names |
 |---|---|---|
 | `panel` | In the language | The panel `panel` of this document |
-| `chapter/panel` | Specified; not yet accepted | The panel `panel` of the chapter `chapter` of a book, each part an identifier. The form a book's panels are keyed by, and its Book Core's panel ids |
+| `chapter/panel` | Specified; [not yet accepted](https://github.com/creatoan/scenet/issues/412) | The panel `panel` of the chapter `chapter` of a book, each part an identifier. The form a book's panels are keyed by, and its Book Core's panel ids |
 | `file#panel` | Reserved | A panel of another document, named by that document |
 
 Until a book is part of the language, a name with a `/` or a `#` in it is refused like any other

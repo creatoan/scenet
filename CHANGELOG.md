@@ -341,6 +341,8 @@ it is written, and says what to write instead.
   editor validating with them agrees.
 - **A key written twice is located at the key** (#352), its whole span, as every refusal of the
   profile is; it was the key's first character.
+- **The documentation roadmap links to the release milestones and to each deferred feature's
+  issue** (#397). The status page also records settled exclusions with their reasons.
 
 ### Fixed
 

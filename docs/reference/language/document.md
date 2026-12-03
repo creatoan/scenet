@@ -125,8 +125,9 @@ Kept for a later version of the language, which will read one document into anot
 
 Kept for a later version of the language, which will read one document into another. Until then it
 is `not-yet`, where it is written: a key that did nothing would lose what it holds without a word.
-`include: null` is the key not written, as `null` is for any key. No document can write it yet,
-so [the page's example](#a-documents-own-keys) does not.
+`include: null` is the key not written, as `null` is for any key. The
+[page's example](#a-documents-own-keys) leaves it out.
+[Book support and document inclusion](https://github.com/creatoan/scenet/issues/412) are tracked together.
 
 ## `defaults`
 

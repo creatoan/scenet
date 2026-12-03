@@ -4,8 +4,8 @@ What already exists, what was taken from it, and — equally important — what 
 deliberately not used. Recorded so later contributors need not repeat the search, and so design
 decisions can be argued with rather than guessed at.
 
-Three verdicts: **load-bearing** (it changed the code), **future** (real, but not yet),
-**not reusable** (examined and rejected, with the reason).
+The entries distinguish work that changed the code, ideas under consideration, and work
+examined and set aside.
 
 ## Load-bearing
 
@@ -219,9 +219,8 @@ is the thesis of the whole compiler.
 Buildings*](https://dl.acm.org/doi/10.1145/1141911.1141931) (SIGGRAPH 2006) ·
 Stiny & Gips, shape grammars
 
-This entry was under **Future** and called shape grammars "genuinely right for procedural
-backgrounds and props". That held, and the setting layer is where it came due. What changed is the
-finding that made it cheap:
+An earlier draft called shape grammars "genuinely right for procedural backgrounds and props".
+The setting layer uses the formalism. The choice followed from a practical constraint:
 
 > **There is no open-source Python implementation of CGA shape grammar.** The reference
 > implementation is commercial, inside Esri CityEngine, whose Python integration shells out to a
@@ -462,10 +461,12 @@ Scenet reads a stack beside a tall panel down first in a manga too, with the tal
 left. The two later studies point the same way, toward downward orders in manga, but neither
 measures that layout mirrored.
 
-Future: **export.** A page export would write `page-progression-direction="rtl"` into an EPUB's
-spine, and `Manga: YesAndRightToLeft` into a CBZ's `ComicInfo.xml` (ComicInfo v2.0: `Unknown`,
-`No`, `Yes`, `YesAndRightToLeft`). Both come from the `direction` Panel Core and Page Core
-already record.
+The proposed [fixed-layout EPUB export](https://github.com/creatoan/scenet/issues/410) would write
+`page-progression-direction="rtl"` into the EPUB spine. The proposed
+[CBZ export](https://github.com/creatoan/scenet/issues/409) would write `Manga: YesAndRightToLeft`
+into `ComicInfo.xml`. Both can use the `direction` Panel Core and Page Core already record.
+[Multilingual lettering and ACBF export](https://github.com/creatoan/scenet/issues/411) have a
+separate tracker for text layers over shared art.
 
 ### Accessible SVG — SVG-AAM, Graphics ARIA, and what screen readers do
 
@@ -730,7 +731,7 @@ panel into positive and negative prompt strings. Dialects differ per model and c
 months, and turning structure into prose is the step WordsEye, above, leaves to the language
 side, not the compiler; the semantics export hands over the structure instead.
 
-## Future
+## Ideas under consideration
 
 ### L-systems
 
@@ -738,7 +739,8 @@ The other half of the rule-rewriting family, and still unused. Where CGA subdivi
 L-system grows a string, which suits branching structure — a tree drawn as a tree rather than as a
 canopy silhouette, foliage with individual limbs. Nothing in the current backdrop needs it: masses
 are read as values, and a mass has no branches. It becomes interesting if props ever want to be
-drawn rather than massed.
+drawn rather than massed. [Triage for generated props](https://github.com/creatoan/scenet/issues/431)
+covers the idea.
 
 ### Magi, a helper that could propose a contract
 
@@ -756,7 +758,8 @@ playground, and would put a large dependency through the licence gate. The contr
 the source of truth, reviewed like any other file, and the compile stays deterministic. Not built:
 a contract is a handful of numbers, the debug overlay is its check, and a detector trained on
 manga pages, or MediaPipe's trained on photographs, would still need every one of them checked by
-eye.
+eye. The [artwork-contract helper proposal](https://github.com/creatoan/scenet/issues/431) is up
+for triage.
 
 ## Examined and not reusable
 
