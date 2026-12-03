@@ -203,9 +203,9 @@ EDITS: list[tuple[tuple[str | int, ...], object]] = [
     (("sfx", 0, "glyphs", 0, "char"), "AB"),
     (("sfx", 0, "text"), "￾"),
     (("backdrop", "masses", 0, "kind"), "</text><script>alert(1)</script>"),
-    (("fonts",), {"regular": {"family": "F", "style": "R", "sha256": "a(HI)Tj/Imb>>/X"}}),
-    (("fonts",), {"regular": {"family": "F", "style": "R", "sha256": "0" * 64}}),
-    (("fonts",), {"regular": {"family": "F\x01", "style": "R", "sha256": "0" * 64}}),
+    (("fonts", "regular"), {"family": "F", "style": "R", "sha256": "a(HI)Tj/Imb>>/X"}),
+    (("fonts", "regular"), {"family": "F", "style": "R", "sha256": "0" * 64}),
+    (("fonts", "regular"), {"family": "F\x01", "style": "R", "sha256": "0" * 64}),
 ]
 
 

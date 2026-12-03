@@ -142,8 +142,10 @@ class TestTheFaceIsUsed:
         path = _write(folder, f"lettering: {{font: fonts/Lettering-Regular.ttf}}\n{CAST}{plain}")
         assert compile_file(path).notes == ()
 
-    def test_a_panel_without_a_font_records_none(self):
-        assert '"fonts"' not in compile_source(CAST + SAY).core.to_json()
+    def test_a_panel_without_a_font_records_the_shipped_faces(self):
+        fonts = compile_source(CAST + SAY).core.fonts
+        assert {font.family for font in fonts.values()} == {"Source Sans Pro"}
+        assert not compile_source(CAST + SAY).fonts
 
     def test_the_scene_default_letters_every_panel(self, folder: Path):
         body = (
@@ -434,9 +436,10 @@ class TestRenderingNeedsTheFont:
         assert result.core.fonts[Face.REGULAR].sha256 == other.sha256
         assert render(result.core, metrics=other) == render(result.core, fonts=result.fonts)
 
-    def test_the_shipped_regular_passed_by_hand_records_nothing(self):
+    def test_the_shipped_regular_passed_by_hand_records_the_shipped_regular(self):
         result = compile_source(CAST + SAY, metrics=load_metrics())
-        assert result.core.fonts == {}
+        assert result.core == compile_source(CAST + SAY).core
+        assert result.core.fonts[Face.REGULAR].family == "Source Sans Pro"
 
     def test_compile_ir_takes_the_folder_too(self, folder: Path):
         panel = parse_panel(f"lettering: {{font: fonts/Lettering-Regular.ttf}}\n{CAST}{SAY}")

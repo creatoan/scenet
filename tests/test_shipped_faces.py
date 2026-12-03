@@ -225,6 +225,8 @@ class TestACoreMustNameItsFaces:
     )
     def test_every_golden_core_names_every_face_with_its_digest(self, path: Path):
         payload = json.loads(path.read_text(encoding="utf-8"))
+        if payload["format"] != "scenet.panel":
+            pytest.skip("a Page Core holds no lettering")
         core = PanelCore.from_json(json.dumps(payload))
         lettered = bool(core.balloons or core.captions or core.sfx)
         assert bool(core.fonts) == lettered

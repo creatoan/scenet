@@ -61,7 +61,7 @@ RAGGEDNESS_WEIGHT = 0.3
 #: Where the shipped faces are: files of this package, one folder for each family with its
 #: licence beside it, as the SIL Open Font License asks. Vendored rather than taken from a
 #: font package on PyPI, which could publish other bytes under the same range: the faces
-#: are part of what one release of Scenet is, so they ship in its wheel (#435).
+#: are part of what one release of Scenet is, so they ship in its wheel.
 SHIPPED_FONTS = Path(str(files("scenet").joinpath("fonts")))
 
 #: The regular face: Source Sans Pro, by Paul D. Hunt for Adobe, version 2.020.
