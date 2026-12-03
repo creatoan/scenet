@@ -51,7 +51,8 @@ def _ids(requirement: Requirement) -> str:
     return requirement.name
 
 
-def test_the_eight_runtime_dependencies_are_all_here():
+def test_the_six_runtime_dependencies_are_all_here():
+    """None of them supplies font bytes: the shipped faces are Scenet's own files (#435)."""
     names = {canonicalize_name(requirement.name) for requirement in RUNTIME}
     assert names == {
         "pydantic",
@@ -60,8 +61,6 @@ def test_the_eight_runtime_dependencies_are_all_here():
         "shapely",
         "fonttools",
         "numpy",
-        "fonts",
-        "font-source-sans-pro",
     }
 
 

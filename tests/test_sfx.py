@@ -21,7 +21,6 @@ import math
 from pathlib import Path
 from typing import Any
 
-import fonts.ttf
 import pytest
 import yaml
 from jsonschema import Draft202012Validator
@@ -57,9 +56,8 @@ from scenet.solve.sfx import (
 )
 from scenet.solve.speakers import NOBODY, Bystanders, Speaker
 from scenet.solve.text import DISPLAY_FONT_PATH, Typeface
+from tests.borrowed_faces import OTHER_REGULAR
 from tests.invariants import assert_effects_are_placed, assert_svg_is_sound
-
-SEMIBOLD = Path(fonts.ttf.SourceSansProSemibold)  # ty: ignore[missing-attribute]  # pyright: ignore[reportAttributeAccessIssue]
 
 PANEL = (
     "panel: {size: [1200, 800], margin: 20}\n"
@@ -323,10 +321,10 @@ class TestCoreAndDrawing:
         assert 'class="sfx-zone"' in render_debug(_core(self.SCRIPT))
 
     def test_an_authors_display_face_is_used(self, tmp_path: Path):
-        """Source Sans Semibold stands in for an author's own display face."""
+        """Comic Neue stands in for an author's own display face."""
         folder = tmp_path / "fonts"
         folder.mkdir()
-        (folder / "Shout.ttf").write_bytes(SEMIBOLD.read_bytes())
+        (folder / "Shout.ttf").write_bytes(OTHER_REGULAR.read_bytes())
         document = tmp_path / "loud.panel.yaml"
         document.write_text(
             f"lettering: {{font: {{regular: fonts/Shout.ttf, display: fonts/Shout.ttf}}}}\n"
@@ -334,7 +332,7 @@ class TestCoreAndDrawing:
             encoding="utf-8",
         )
         result = compile_file(document)
-        assert result.core.fonts[Face.DISPLAY].family == "Source Sans Pro Semibold"
+        assert result.core.fonts[Face.DISPLAY].family == "Comic Neue"
         assert render(result.core, fonts=result.fonts)
 
 

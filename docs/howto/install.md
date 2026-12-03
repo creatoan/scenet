@@ -88,7 +88,7 @@ assert result.core.actors[0].id == "a"
 
 ## What gets installed with it
 
-Scenet has eight runtime dependencies, all under permissive licenses, all checked by a
+Scenet has six runtime dependencies, all under permissive licenses, all checked by a
 CI gate that fails if any dependency ever changes to a license outside the allowed set:
 
 | Dependency | What for |
@@ -99,12 +99,12 @@ CI gate that fails if any dependency ever changes to a license outside the allow
 | `shapely` | Polygon intersection for the balloon occlusion cost |
 | `fonttools` | Reading real font metrics, and extracting glyph outlines |
 | `numpy` | A transitive requirement of shapely |
-| `fonts`, `font-source-sans-pro` | The lettering font, as a dependency rather than a system lookup |
 
-That last row is the unusual one. Determinism requires that text measures identically
-everywhere, and a system font lookup cannot promise that — so the font arrives as an
-ordinary package. It is under the SIL Open Font License, which is the one dependency
-whose notice must travel with redistribution; see `THIRD_PARTY_NOTICES.md`.
+None of them supplies the lettering faces. Determinism requires that text measures identically
+everywhere, and a system font lookup cannot promise that, nor can a font package that may publish
+other glyphs: so the faces are files of Scenet's own package, Source Sans Pro for the text and
+Bangers for sound effects, each with its licence beside it. They are under the SIL Open Font
+License, whose notice must travel with redistribution; see `THIRD_PARTY_NOTICES.md`.
 
 ## Without installing anything
 

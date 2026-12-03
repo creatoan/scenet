@@ -1,9 +1,10 @@
 """An author's lettering face, read from the font files a document declares.
 
 The shipped face is Source Sans Pro, which `THIRD_PARTY_NOTICES.md` already calls a
-placeholder. The faces letterers actually use -- Blambot's, Comicraft's -- are commercial
-or free only on their own terms, so the project can never ship one; an author can declare
-one. `lettering: {font: ...}` names the files, and this module reads them.
+placeholder; its files, and the display face's, are part of this package. The faces
+letterers actually use -- Blambot's, Comicraft's -- are commercial or free only on their own
+terms, so the project can never ship one; an author can declare one.
+`lettering: {font: ...}` names the files, and this module reads them.
 
 Two choices are made here and nowhere else:
 
@@ -34,7 +35,7 @@ from scenet.ir import Face, LetteringSpec
 from scenet.paths import Folder, read_relative
 from scenet.solve.text import FontMetrics, Typeface
 
-__all__ = ["FONT_RULE", "Lettering", "load_font", "typeface_for"]
+__all__ = ["FONT_RULE", "Lettering", "load_font", "shipped_by_digest", "typeface_for"]
 
 #: The rule every font fault is reported under.
 FONT_RULE = "font-file"
@@ -166,13 +167,25 @@ def typeface_for(spec: LetteringSpec, base: Folder | None) -> Lettering:
     )
 
 
+def shipped_by_digest() -> dict[str, FontMetrics]:
+    """The faces this Scenet ships, by the digest of their files: what a Core names them by.
+
+    Example:
+        >>> from scenet.lettering import shipped_by_digest
+        >>> sorted(font.family for font in shipped_by_digest().values())
+        ['Bangers', 'Source Sans Pro', 'Source Sans Pro', 'Source Sans Pro']
+    """
+    shipped = Typeface()
+    return {metrics.sha256: metrics for metrics in map(shipped.face, Face)}
+
+
 def typeface_of(
     core: PanelCore,
     *,
     metrics: FontMetrics | None = None,
     fonts: Mapping[str, FontMetrics] | None = None,
 ) -> Typeface:
-    """The family a Core's lettering was measured in, from the fonts handed over.
+    """The family a Core's lettering was measured in, found by the digest each face is named by.
 
     Args:
         core: The compiled panel.
@@ -180,22 +193,30 @@ def typeface_of(
         fonts: Declared fonts by digest.
 
     Returns:
-        The shipped family, with each face the Core names in its declared font.
+        The family, with each face the Core names in the font of its digest -- one handed
+        over, or one this Scenet ships.
 
     Raises:
-        RenderError: A face the Core names is in none of the fonts given.
+        RenderError: A face the Core names is in none of the fonts given, and is not a face
+            this Scenet ships -- an author's font not handed over, or a shipped face of
+            another release.
     """
     family = Typeface(regular=metrics)
     available = dict(fonts or {})
     if metrics is not None:
         available.setdefault(metrics.sha256, metrics)
+    shipped: dict[str, FontMetrics] | None = None
     for face, font in core.fonts.items():
         found = available.get(font.sha256)
         if found is None:
+            shipped = shipped if shipped is not None else shipped_by_digest()
+            found = shipped.get(font.sha256)
+        if found is None:
             raise RenderError(
-                f"this panel was lettered in {font.family} {font.style} (sha256 "
-                f"{font.sha256[:12]}), and that font was not given to the renderer; pass "
-                "the fonts its compile returned as `fonts=`"
+                f"this panel's {face.value.replace('_', ' ')} face was lettered in "
+                f"{font.family} {font.style} (sha256 {font.sha256[:12]}), and that font was "
+                "not given to the renderer, nor is it one this Scenet ships; pass the fonts "
+                "its compile returned as `fonts=`, or compile the source again with this Scenet"
             )
         family = replace(family, **{face.value: found})
     return family

@@ -37,6 +37,7 @@ from mcp.types import CallToolResult, EmbeddedResource, ImageContent, ResourceLi
 
 import scenet.mcp
 from scenet.cli import main
+from scenet.limits import LIMITS
 from scenet.mcp import build_server
 from tests.images import tiny_png
 from tests.under_mutmut import needs_a_clean_child_process
@@ -241,7 +242,9 @@ class TestReadingUnderTheRoot:
     def test_compile_and_list_puppets_read_the_root(self, folders: tuple[Path, Path]):
         root, _ = folders
         document = PICTURE
-        core = json.loads(text_of(call("compile", {"source": document}, root=root)))
+        core = json.loads(
+            text_of(call("compile", {"source": document, "detail": "full"}, root=root))
+        )
         assert core["panels"][0]["core"]["backdrop"]["image"]["href"] == "art/p01.png"
 
     def test_folder_is_where_the_document_is_saved(self, folders: tuple[Path, Path]):
@@ -452,9 +455,10 @@ class TestBuild:
     def test_the_text_names_each_file_with_its_size(self, folders: tuple[Path, Path]):
         _, output = folders
         result = call("build", {"source": PLAIN, "name": "cover", "pdf": True}, output=output)
-        text = text_of(result)
-        for path in ("cover.svg", "cover.pdf"):
-            assert f"{path} ({(output / path).stat().st_size} bytes)" in text
+        said = json.loads(text_of(result))
+        assert [(item["path"], item["size"]) for item in said["files"]] == [
+            (path, (output / path).stat().st_size) for path in ("cover.svg", "cover.pdf")
+        ]
 
     def test_a_linked_picture_is_copied_beside_the_svg_and_listed(self, folders: tuple[Path, Path]):
         root, output = folders
@@ -992,13 +996,14 @@ class TestOneBuildAtATime:
 
     def test_a_call_past_its_time_writes_nothing(self, folders: tuple[Path, Path]):
         _, output = folders
-        long = (
-            "cast: {alice: {reference: alice}}\nscript: [{say: {by: alice, text: "
-            + " ".join(["word"] * 400)
-            + "}}]\n"
+        # As many panels as a document may hold: valid, and seconds of work to build.
+        heavy = "cast: {alice: {reference: alice}}\npanels:\n" + "".join(
+            f"  p{number}: {{script: [{{say: {{by: alice, text: Hello.}}}}]}}\n"
+            for number in range(LIMITS.panels_per_document)
         )
-        result = call("build", {"source": long, "name": "slow"}, output=output, timeout=1)
+        result = call("build", {"source": heavy, "name": "slow"}, output=output, timeout=1)
         assert result.is_error
+        assert "took longer than" in text_of(result)
         assert tree(output) == {}
         assert not list(output.rglob(".*"))
 

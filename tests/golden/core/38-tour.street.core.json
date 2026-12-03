@@ -2972,6 +2972,23 @@
       "y": 718.22
     }
   ],
+  "fonts": {
+    "display": {
+      "family": "Bangers",
+      "sha256": "4160a7311de9342674cce9160cde9fcbb30f48190397d86ff1b70b455af65824",
+      "style": "Regular"
+    },
+    "italic": {
+      "family": "Source Sans Pro",
+      "sha256": "36133e9f508b0b4c639e84b2a09855350be0b13700ad729ab519aa78e5c48d20",
+      "style": "Italic"
+    },
+    "regular": {
+      "family": "Source Sans Pro",
+      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "style": "Regular"
+    }
+  },
   "format": "scenet.panel",
   "format_version": "2.0",
   "height": 1161.52,

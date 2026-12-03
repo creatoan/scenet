@@ -736,6 +736,13 @@
     }
   ],
   "description": "Long shot. A street at night, in the rain. Ken, centre, sad.",
+  "fonts": {
+    "italic": {
+      "family": "Source Sans Pro",
+      "sha256": "36133e9f508b0b4c639e84b2a09855350be0b13700ad729ab519aa78e5c48d20",
+      "style": "Italic"
+    }
+  },
   "format": "scenet.panel",
   "format_version": "2.0",
   "height": 331.06,

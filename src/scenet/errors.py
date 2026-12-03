@@ -364,9 +364,10 @@ class RenderError(ScenetError, ValueError):
 
     The Core is fine; the call is not. Raised when:
 
-    - the Core was lettered in a font of the document's own, and that font was not
-      handed back as `fonts=` -- drawing its lettering in another face would draw text
-      that does not fit the balloons measured for it;
+    - the Core names a face by a digest the renderer holds no font for: a font of the
+      document's own not handed back as `fonts=`, or a shipped face of another release --
+      drawing its lettering in another face would draw text that does not fit the balloons
+      measured for it;
     - a supplied picture is to be embedded or printed, and its bytes were not handed
       over as `embed=` or `images=`;
     - a page places a panel that was not given;

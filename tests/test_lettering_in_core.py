@@ -21,6 +21,7 @@ from scenet.emit.debug_svg import render_debug
 from scenet.emit.pdf import render_pdf
 from scenet.emit.svg import render
 from scenet.errors import CoreSyntaxError
+from scenet.lettering import shipped_by_digest
 from scenet.pipeline import compile_source
 from scenet.solve.text import FontMetrics, load_metrics
 from tests.under_mutmut import reads_the_source
@@ -129,8 +130,9 @@ class TestAnEmitterNeedsNoKerningReader:
         assert len(panels) > 100
         cores = [PanelCore.from_json(path.read_text(encoding="utf-8")) for path in panels]
         # A Core lettered in a font of its own is drawn from the font handed back with it,
-        # which a golden file does not carry.
-        cores = [core for core in cores if not core.fonts]
+        # which a golden file does not carry. One in the shipped faces needs none.
+        shipped = set(shipped_by_digest())
+        cores = [core for core in cores if {font.sha256 for font in core.fonts.values()} <= shipped]
         assert len(cores) > 100
         before = [_rendered(core) for core in cores]
         for name in ("step", "kerning", "measure", "glyph_outlines", "_pair"):

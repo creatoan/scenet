@@ -40,14 +40,22 @@ from mcp.server.mcpserver.exceptions import ToolError
 import scenet.mcp
 import scenet.paths
 from scenet.cli import build_parser, main
+from scenet.limits import LIMITS
 from scenet.mcp import DEFAULT_TIMEOUT, MAX_REQUEST_BYTES, build_server, serve
 
 PANEL = "cast: {alice: {reference: alice}}\nscript: [{say: {by: alice, text: Hello.}}]\n"
-#: A balloon of four hundred words: the deep check takes minutes on it (#371).
+#: A balloon of four hundred words, which no panel has room for: its compile fails.
 LONG = (
     "cast: {alice: {reference: alice}}\nscript: [{say: {by: alice, text: "
     + " ".join(["word"] * 400)
     + "}}]\n"
+)
+#: As many panels as a document may hold, each with a line: valid, and seconds of work to
+#: check deeply or to build, past every budget a call is given here. LONG was this once,
+#: until its line was no longer wrapped in cubic time (#547).
+HEAVY = "cast: {alice: {reference: alice}}\npanels:\n" + "".join(
+    f"  p{number}: {{script: [{{say: {{by: alice, text: Hello.}}}}]}}\n"
+    for number in range(LIMITS.panels_per_document)
 )
 
 
@@ -278,7 +286,7 @@ class TestOverARealPort:
         async def go() -> tuple[Any, float, Any]:
             async with Client(f"{server}/mcp") as client:
                 started = time.monotonic()
-                slow = await client.call_tool("validate", {"source": LONG, "deep": True})
+                slow = await client.call_tool("validate", {"source": HEAVY, "deep": True})
                 seconds = time.monotonic() - started
                 after = await client.call_tool("validate", {"source": PANEL})
                 return slow, seconds, after
@@ -313,7 +321,7 @@ class TestTheBudget:
         async def go() -> tuple[Any, Any, float]:
             async with _bounded_client(2) as client:
                 started = time.monotonic()
-                slow = await client.call_tool("validate", {"source": LONG, "deep": True})
+                slow = await client.call_tool("validate", {"source": HEAVY, "deep": True})
                 seconds = time.monotonic() - started
                 after = await client.call_tool("get_spec", {})
                 return slow, after, seconds
@@ -356,10 +364,8 @@ class TestTheBudget:
 
 
 def _allowed() -> tuple[Path, ...]:
-    """Where a call may open a file: the package, and the interpreter's own libraries."""
-    import fonts  # noqa: PLC0415 -- the shipped faces' package, located only here
-
-    places = {Path(scenet.__file__).parent, Path(fonts.__file__).parent}
+    """Where a call may open a file: the package, its faces among it, and the interpreter's own."""
+    places = {Path(scenet.__file__).parent}
     places |= {Path(place) for place in (sys.prefix, sys.base_prefix, sys.exec_prefix)}
     places |= {Path(place) for place in site.getsitepackages()}
     return tuple(place.resolve() for place in places)
@@ -639,18 +645,16 @@ class TestAFailedCompileExplained:
 
         monkeypatch.setattr(scenet.mcp, "_diagnose", recorded)
         with pytest.raises(ToolError):
-            scenet.mcp._compile("cast: {a: {reference: nobody}}\n", "yaml")
+            compiled("cast: {a: {reference: nobody}}\n", "yaml")
         assert asked == [False]
         asked.clear()
         with pytest.raises(ToolError):
-            scenet.mcp._compile(UNPLACEABLE, "yaml")
+            compiled(UNPLACEABLE, "yaml")
         assert asked == [False, True]
 
     def test_a_script_is_explained_as_a_script(self):
         with pytest.raises(ToolError) as raised:
-            scenet.mcp._compile(
-                "PANEL 1" + chr(10) + "NOBODY" + chr(10) + "Hi." + chr(10), "script"
-            )
+            compiled("PANEL 1" + chr(10) + "NOBODY" + chr(10) + "Hi." + chr(10), "script")
         assert "scenet/unknown-actor" in str(raised.value)
         assert "scenet/not-a-mapping" not in str(raised.value)
 
@@ -661,9 +665,14 @@ class TestAFailedCompileExplained:
         source = "setting: {image: art/a.png}\n" + UNPLACEABLE
         sent = {"art/a.png": tiny_png()}
         with pytest.raises(ToolError) as raised:
-            scenet.mcp._compile(source, "yaml", scenet.mcp._Reading("files", sent, base=sent))
+            compiled(source, "yaml", scenet.mcp._Reading("files", sent, base=sent))
         assert "scenet/balloon-placement" in str(raised.value)
         assert "image-file" not in str(raised.value)
+
+
+def compiled(source: str, syntax: "scenet.mcp.Syntax", reading: Any = None) -> Any:
+    """What `render` and `compile` compile a document with: its book, or every finding."""
+    return scenet.mcp._compiled(scenet.mcp._outcome(source, syntax, reading))
 
 
 def test_a_script_that_fails_only_once_laid_out_is_explained_as_a_script():
@@ -683,7 +692,7 @@ def test_a_script_that_fails_only_once_laid_out_is_explained_as_a_script():
         ]
     )
     with pytest.raises(ToolError) as raised:
-        scenet.mcp._compile(script, "script")
+        compiled(script, "script")
     assert "scenet/balloon-placement" in str(raised.value)
     assert "not-a-mapping" not in str(raised.value)
 

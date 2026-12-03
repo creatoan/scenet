@@ -548,7 +548,6 @@ class TestDefaultsAreLeftOut:
         assert all(key != "extras" for key in actor)
         assert "direction" not in payload
         assert "palette" not in payload
-        assert "fonts" not in payload
 
     def test_a_field_set_away_from_its_default_is_written(self):
         payload = _payload()

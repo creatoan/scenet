@@ -1043,16 +1043,6 @@
   },
   "description": "Full shot. Alice, left, looking at Bob; Bob, right.",
   "fonts": {
-    "bold_italic": {
-      "family": "Comic Neue",
-      "sha256": "a0ee5a37c8b27c4db0700137d928598b1e23b0089e1546a8961909176b779360",
-      "style": "Regular"
-    },
-    "italic": {
-      "family": "Comic Neue",
-      "sha256": "a0ee5a37c8b27c4db0700137d928598b1e23b0089e1546a8961909176b779360",
-      "style": "Regular"
-    },
     "regular": {
       "family": "Comic Neue",
       "sha256": "a0ee5a37c8b27c4db0700137d928598b1e23b0089e1546a8961909176b779360",

@@ -29,7 +29,6 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-import fonts.ttf
 import pytest
 
 import scenet.lettering
@@ -54,11 +53,12 @@ from scenet.pipeline import (
     compile_script,
     compile_source,
 )
+from tests.borrowed_faces import OTHER_REGULAR
 from tests.images import PNG_SIGNATURE, chunk, tiny_png
 from tests.puppets import KID, kid
 
 CAST = "cast: {alice: {reference: alice}}\nscript: [{say: {by: alice, text: Hello.}}]\n"
-FONT = Path(fonts.ttf.SourceSansProSemibold)  # ty: ignore[missing-attribute]  # pyright: ignore[reportAttributeAccessIssue]
+FONT = OTHER_REGULAR
 
 #: However a bound is reached, it is reached at once.
 SECONDS = 10

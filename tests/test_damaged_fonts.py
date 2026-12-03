@@ -10,7 +10,6 @@ import io
 from pathlib import Path
 from typing import Any
 
-import fonts.ttf
 import pytest
 from fontTools.ttLib import TTFont
 
@@ -19,13 +18,13 @@ from scenet.diagnostics import diagnose_source
 from scenet.emit.pdf_fonts import pdf_font
 from scenet.errors import MalformedAssetError, RenderError
 from scenet.solve.text import _PROBED, FontMetrics
+from tests.borrowed_faces import OTHER_REGULAR
 
 REGRESSIONS = Path(__file__).resolve().parent / "fuzz_regressions" / "font"
 #: Opens, and fails when its kerning is first read.
 KERNING = REGRESSIONS / "kerned-or-drawn-after-opening-font-3.ttf"
 #: Opens, and fails when an outline is first drawn.
 OUTLINES = REGRESSIONS / "kerned-or-drawn-after-opening-font-1.ttf"
-SOUND = Path(fonts.ttf.SourceSansProSemibold)  # ty: ignore[missing-attribute]  # pyright: ignore[reportAttributeAccessIssue]
 
 
 def _opened(path: Path) -> FontMetrics:
@@ -43,7 +42,7 @@ def test_the_probe_names_the_part_it_could_not_read(path: Path, part: str):
 
 
 def test_a_sound_face_passes_the_probe():
-    FontMetrics(SOUND).probe()
+    FontMetrics(OTHER_REGULAR).probe()
 
 
 @pytest.mark.parametrize("path", [KERNING, OUTLINES])
@@ -84,7 +83,7 @@ def test_print_refuses_a_face_it_cannot_embed_in_one_line(monkeypatch: pytest.Mo
         raise ValueError("fontTools failed somewhere")
 
     monkeypatch.setattr(scenet.emit.pdf_fonts, "_embedded", damaged)
-    metrics = FontMetrics(Path("fonts/a.ttf"), data=SOUND.read_bytes())
+    metrics = FontMetrics(Path("fonts/a.ttf"), data=OTHER_REGULAR.read_bytes())
     with pytest.raises(RenderError) as raised:
         pdf_font(metrics, "Hi")
     assert str(raised.value) == (
@@ -94,7 +93,7 @@ def test_print_refuses_a_face_it_cannot_embed_in_one_line(monkeypatch: pytest.Mo
 
 
 def _with_fs_type(bits: int) -> FontMetrics:
-    font = TTFont(io.BytesIO(SOUND.read_bytes()))
+    font = TTFont(io.BytesIO(OTHER_REGULAR.read_bytes()))
     table: Any = font["OS/2"]  # fontTools builds its tables at run time
     table.fsType = bits
     out = io.BytesIO()

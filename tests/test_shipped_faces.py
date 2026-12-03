@@ -1,0 +1,287 @@
+"""The shipped faces: vendored in Scenet, and named in Panel Core by digest (#435).
+
+Two promises meet here. The output of one release is the same bytes on every platform, which
+it was not while the lettering face came from a font package on PyPI that could republish:
+so the faces ship inside the `scenet` package, with their licences beside them, and no
+dependency supplies font bytes. And a Core is drawn only in the faces it was measured in,
+which it could not promise while it left the shipped faces out: so it names every face its
+lettering is set in, the shipped ones included, each by the digest of its file, and a
+renderer that holds no face with that digest refuses the Core rather than drawing it in
+another one.
+"""
+
+import hashlib
+import json
+from importlib.metadata import distribution
+from importlib.resources import files
+from pathlib import Path
+
+import pytest
+from fontTools.ttLib import TTFont
+from packaging.requirements import Requirement
+from packaging.utils import canonicalize_name
+
+from scenet.core import CoreFont, PanelCore
+from scenet.emit.pdf import render_pdf
+from scenet.emit.strip import render_strip
+from scenet.emit.svg import render
+from scenet.errors import CoreSyntaxError, RenderError
+from scenet.ir import Face
+from scenet.pipeline import compile_book, compile_source
+from scenet.solve.text import SHIPPED_FACES, FontMetrics
+from tests.borrowed_faces import OTHER_REGULAR
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGE_FONTS = Path(str(files("scenet").joinpath("fonts")))
+
+#: The files the shipped text faces are, by name: Source Sans Pro 2.020 (regular) and
+#: 1.075 (italic, bold italic), byte for byte the files the `font-source-sans-pro` 0.0.1
+#: package carried, which every golden was measured in. A different file is a different
+#: font: it moves the goldens, and needs its licence read again.
+SOURCE_SANS = {
+    "SourceSansPro-Regular.ttf": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+    "SourceSansPro-It.ttf": "36133e9f508b0b4c639e84b2a09855350be0b13700ad729ab519aa78e5c48d20",
+    "SourceSansPro-BoldIt.ttf": "eab3e6c76c677dda287b2e56f41f718cc975a14150f72ef82e0a87f1b56eac4c",
+}
+
+#: Bangers 2.100, as `tests/test_display_face.py` pins it.
+BANGERS = "4160a7311de9342674cce9160cde9fcbb30f48190397d86ff1b70b455af65824"
+
+FONT_SUFFIXES = {".ttf", ".otf", ".ttc", ".woff", ".woff2"}
+
+CAST = "cast: {alice: {reference: alice}}\n"
+PLAIN = "script:\n  - say: {by: alice, text: Hello.}\n"
+STRESSED = "script:\n  - say: {by: alice, text: I _told_ you so.}\n"
+CAPTIONED = "script:\n  - caption: {text: The next day., kind: locale}\n"
+SOUNDED = "script:\n  - sfx: {text: KRAK}\n"
+
+
+def _shipped(face: Face) -> CoreFont:
+    metrics = FontMetrics(SHIPPED_FACES[face])
+    return CoreFont(family=metrics.family, style=metrics.style, sha256=metrics.sha256)
+
+
+def _font_files() -> list[Path]:
+    return sorted(path for path in PACKAGE_FONTS.rglob("*") if path.suffix in FONT_SUFFIXES)
+
+
+class TestTheyShipInThePackage:
+    @pytest.mark.parametrize("face", list(Face), ids=str)
+    def test_every_shipped_face_is_a_file_of_the_package(self, face: Face):
+        path = SHIPPED_FACES[face]
+        assert path.is_file()
+        assert path.resolve().is_relative_to(PACKAGE_FONTS.resolve())
+
+    def test_the_text_faces_are_the_files_the_goldens_were_measured_in(self):
+        found = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in _font_files()}
+        assert {name: found.get(name) for name in SOURCE_SANS} == SOURCE_SANS
+
+    def test_the_shipped_faces_are_every_font_the_package_carries(self):
+        assert sorted(path.resolve() for path in SHIPPED_FACES.values()) == [
+            path.resolve() for path in _font_files()
+        ]
+
+    @pytest.mark.parametrize("font", _font_files(), ids=lambda path: path.name)
+    def test_each_font_has_its_licence_beside_it(self, font: Path):
+        licence = (font.parent / "OFL.txt").read_text(encoding="utf-8")
+        copyright_line = TTFont(str(font))["name"].getDebugName(0)
+        assert copyright_line
+        assert licence.splitlines()[0] == copyright_line
+        assert "SIL OPEN FONT LICENSE Version 1.1" in licence
+
+    @pytest.mark.parametrize("font", _font_files(), ids=lambda path: path.name)
+    def test_each_font_says_the_same_licence(self, font: Path):
+        name = TTFont(str(font))["name"]
+        assert "SIL Open Font License, Version 1.1" in (name.getDebugName(13) or "")
+
+    def test_one_folder_holds_one_family(self):
+        for folder in {font.parent for font in _font_files()}:
+            families = {TTFont(str(font))["name"].getDebugName(1) for font in folder.glob("*.ttf")}
+            assert len(families) == 1, folder.name
+
+    def test_the_notices_record_each_family(self):
+        notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
+        for font in _font_files():
+            family = TTFont(str(font))["name"].getDebugName(1)
+            assert f"### {family}" in notices
+            assert f"src/scenet/fonts/{font.parent.name}/" in notices
+
+
+def _requirements() -> list[Requirement]:
+    """Every runtime dependency, and theirs, as installed: no extra, no dev group."""
+    import tomllib  # noqa: PLC0415 -- only this test reads the project file
+
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    pending = [Requirement(line) for line in project["dependencies"]]
+    seen: dict[str, Requirement] = {}
+    while pending:
+        requirement = pending.pop()
+        name = canonicalize_name(requirement.name)
+        if name in seen or (requirement.marker and not requirement.marker.evaluate({"extra": ""})):
+            continue
+        seen[name] = requirement
+        pending.extend(Requirement(line) for line in distribution(name).requires or [])
+    return sorted(seen.values(), key=lambda requirement: canonicalize_name(requirement.name))
+
+
+class TestNoDependencySuppliesFontBytes:
+    @pytest.mark.parametrize("requirement", _requirements(), ids=lambda req: req.name)
+    def test_no_runtime_dependency_carries_a_font_file(self, requirement: Requirement):
+        carried = distribution(requirement.name).files or []
+        assert not [str(path) for path in carried if path.suffix.lower() in FONT_SUFFIXES]
+
+    def test_the_font_packages_are_gone(self):
+        names = {canonicalize_name(requirement.name) for requirement in _requirements()}
+        assert not names & {"fonts", "font-source-sans-pro"}
+
+
+class TestCoreNamesEveryFaceItLettersIn:
+    def test_dialogue_names_the_regular_face(self):
+        assert compile_source(CAST + PLAIN).core.fonts == {Face.REGULAR: _shipped(Face.REGULAR)}
+
+    def test_the_regular_face_is_named_by_the_digest_of_its_file(self):
+        font = compile_source(CAST + PLAIN).core.fonts[Face.REGULAR]
+        assert font == CoreFont(
+            family="Source Sans Pro",
+            style="Regular",
+            sha256=SOURCE_SANS["SourceSansPro-Regular.ttf"],
+        )
+
+    def test_emphasis_names_the_bold_italic(self):
+        fonts = compile_source(CAST + STRESSED).core.fonts
+        assert set(fonts) == {Face.REGULAR, Face.BOLD_ITALIC}
+        assert fonts[Face.BOLD_ITALIC].sha256 == SOURCE_SANS["SourceSansPro-BoldIt.ttf"]
+
+    def test_an_italic_caption_names_the_italic(self):
+        fonts = compile_source(CAST + CAPTIONED).core.fonts
+        assert fonts == {Face.ITALIC: _shipped(Face.ITALIC)}
+        assert fonts[Face.ITALIC].sha256 == SOURCE_SANS["SourceSansPro-It.ttf"]
+
+    def test_a_sound_effect_names_the_display_face(self):
+        fonts = compile_source(CAST + SOUNDED).core.fonts
+        assert fonts == {Face.DISPLAY: _shipped(Face.DISPLAY)}
+        assert fonts[Face.DISPLAY].sha256 == BANGERS
+
+    def test_a_panel_with_no_lettering_names_no_face(self):
+        core = compile_source(CAST).core
+        assert core.fonts == {}
+        assert '"fonts"' not in core.to_json()
+
+    def test_a_declared_face_is_named_only_where_it_is_used(self):
+        base = {"fonts/Own.ttf": OTHER_REGULAR.read_bytes()}
+        core = compile_source("lettering: {font: fonts/Own.ttf}\n" + CAST + PLAIN, base=base).core
+        assert set(core.fonts) == {Face.REGULAR}
+        assert core.fonts[Face.REGULAR].family == "Comic Neue"
+
+    def test_it_is_written_and_read_back(self):
+        core = compile_source(CAST + STRESSED + "  - sfx: {text: KRAK}\n").core
+        payload = json.loads(core.to_json())
+        assert payload["fonts"]["regular"]["sha256"] == SOURCE_SANS["SourceSansPro-Regular.ttf"]
+        assert PanelCore.from_json(core.to_json()) == core
+
+    def test_every_panel_of_a_book_names_its_faces(self):
+        book = compile_book(
+            CAST + "panels:\n"
+            "  one: {script: [{say: {by: alice, text: Hi.}}]}\n"
+            "  two: {script: [{sfx: {text: BAM}}]}\n"
+        )
+        assert set(book.panels["one"].core.fonts) == {Face.REGULAR}
+        assert set(book.panels["two"].core.fonts) == {Face.DISPLAY}
+
+
+class TestACoreMustNameItsFaces:
+    @pytest.mark.parametrize(
+        ("source", "face"),
+        [
+            (PLAIN, "regular"),
+            (STRESSED, "bold_italic"),
+            (CAPTIONED, "italic"),
+            (SOUNDED, "display"),
+        ],
+    )
+    def test_a_face_it_letters_in_and_does_not_name_is_refused(self, source: str, face: str):
+        payload = json.loads(compile_source(CAST + source).core.to_json())
+        del payload["fonts"][face]
+        if not payload["fonts"]:
+            del payload["fonts"]
+        with pytest.raises(CoreSyntaxError, match=rf"\b{face}\b"):
+            PanelCore.from_json(json.dumps(payload))
+
+    def test_a_face_named_and_not_used_is_kept(self):
+        payload = json.loads(compile_source(CAST + PLAIN).core.to_json())
+        payload["fonts"]["italic"] = payload["fonts"]["regular"]
+        assert Face.ITALIC in PanelCore.from_json(json.dumps(payload)).fonts
+
+    def test_a_format_one_core_is_named_in_the_shipped_faces(self):
+        old = ROOT / "tests" / "data" / "core-0.11.1" / "07-gaze.core.json"
+        core = PanelCore.from_json(old.read_text(encoding="utf-8"))
+        assert core.balloons
+        assert core.fonts[Face.REGULAR] == _shipped(Face.REGULAR)
+
+    @pytest.mark.parametrize(
+        "path",
+        sorted((ROOT / "tests" / "golden" / "core").glob("*.core.json")),
+        ids=lambda path: path.name,
+    )
+    def test_every_golden_core_names_every_face_with_its_digest(self, path: Path):
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if payload["format"] != "scenet.panel":
+            pytest.skip("a Page Core holds no lettering")
+        core = PanelCore.from_json(json.dumps(payload))
+        lettered = bool(core.balloons or core.captions or core.sfx)
+        assert bool(core.fonts) == lettered
+        for font in payload.get("fonts", {}).values():
+            assert len(font["sha256"]) == 64
+            assert font["family"]
+            assert font["style"]
+
+
+class TestADifferentFaceIsRefused:
+    def _with_regular(self, sha256: str) -> PanelCore:
+        payload = json.loads(compile_source(CAST + PLAIN).core.to_json())
+        payload["fonts"]["regular"]["sha256"] = sha256
+        return PanelCore.from_json(json.dumps(payload))
+
+    def test_the_shipped_faces_need_not_be_handed_over(self):
+        every_face = (
+            "script:\n"
+            "  - say: {by: alice, text: I _told_ you so.}\n"
+            "  - caption: {text: The next day., kind: locale}\n"
+            "  - sfx: {text: KRAK}\n"
+        )
+        result = compile_source(CAST + every_face)
+        assert set(result.core.fonts) == set(Face)
+        assert render(result.core) == render(result.core, fonts=result.fonts)
+
+    def test_a_shipped_face_handed_over_draws_the_same(self):
+        core = compile_source(CAST + PLAIN).core
+        regular = FontMetrics(SHIPPED_FACES[Face.REGULAR])
+        assert render(core, fonts={regular.sha256: regular}) == render(core)
+
+    def test_a_default_face_of_another_digest_is_refused_naming_the_face(self):
+        core = self._with_regular("0" * 64)
+        with pytest.raises(RenderError, match=r"regular face .*Source Sans Pro Regular"):
+            render(core)
+
+    def test_the_refusal_names_the_digest_it_wanted(self):
+        core = self._with_regular("ab" * 32)
+        with pytest.raises(RenderError, match=r"sha256 abababababab"):
+            render(core)
+
+    def test_every_renderer_refuses_it(self):
+        core = self._with_regular("0" * 64)
+        with pytest.raises(RenderError, match="Source Sans Pro Regular"):
+            render_strip([("one", core)])
+        with pytest.raises(RenderError, match="Source Sans Pro Regular"):
+            render_pdf([], {"one": core})
+
+    def test_live_text_refuses_it_too(self):
+        with pytest.raises(RenderError, match="Source Sans Pro Regular"):
+            render(self._with_regular("0" * 64), live_text=True)
+
+    def test_handing_over_the_font_with_that_digest_draws_it(self):
+        other = FontMetrics(OTHER_REGULAR)
+        core = self._with_regular(other.sha256)
+        assert render(core, fonts={other.sha256: other}) != render(
+            compile_source(CAST + PLAIN).core
+        )

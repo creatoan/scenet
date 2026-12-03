@@ -140,6 +140,8 @@ it is written, and says what to write instead.
 
 ### Changed (breaking)
 
+- **MCP results are sized for a model, and every failure comes back as findings** (#443, #445): `render` returns the pages of a document with pages unless `panels` asks for some, takes `panels` and `pages` as `compile` does, and declares an output schema (each panel's URI, size and what a screen reader reads, each page's, each export's, and the notes with their rules); `compile` returns a summary (sizes, actors' and balloons' boxes, notes) unless `detail: full` asks for the Core; `get_spec` reads one `heading` or a `search`, and returns its text once; a structured result's text is its compact JSON; a result over 262,144 characters is a `result-too-large` finding that says how to narrow the call; a failed `render`, `compile` or `build` returns `{"findings": [...]}` as `validate` does, with `panel`, `argument`, `allowed` and `suggestion` on every finding; a misspelt or ill-typed argument is a finding that names it; `validate` with `deep` compiles the document and reports the compiler's notes, the same findings `render` gives; and no `fix` sent over MCP names a command or gives a cast member a pronoun.
+
 - **Panel Core is format 2** (#433), the one deliberate shape 1.0 freezes. Every Core document
   now starts with `$schema` (the versioned address of its JSON Schema), `format`
   (`scenet.panel` or `scenet.page`), `format_version` (`"2.0"`, `major.minor`, a string where it
@@ -164,6 +166,8 @@ it is written, and says what to write instead.
   Core. A format 1 Core reads as before: its
   `setting` is worked out when it is read, unless it was lettered in a font of its own, which it
   cannot be and is refused with the reason.
+- **Every face is named by digest in Panel Core, and the shipped faces are in the wheel** (#435). `fonts` now lists every face a panel's balloons, captions and sound effects are set in, Source Sans Pro and Bangers included, by family, style and SHA-256; a Core that letters in a face it does not name is refused when read, and a renderer refuses a face whose digest it does not hold, an author's font not handed over or a shipped face of another release, naming the face. The faces are files of the `scenet` package under `scenet/fonts/<family>/`, each family with its `OFL.txt`, so the `fonts` and `font-source-sans-pro` dependencies are gone: no dependency supplies font bytes, and *Dependency licenses* lists the vendored fonts with `scripts/vendored_fonts.py`. The files are the same bytes, so no SVG or PDF moved; every lettered Core gained its `fonts`, and a family declared from one file lists only the faces it letters in. A Core of format 1 is read as lettered in this release's shipped faces.
+
 - **An actor's drawing moved under `drawing`.** `capsules`, `blobs`, `face_marks` and `emanata`
   are no longer keys of an actor but of `actor.drawing`, `{"kind": "mannequin", ...}`; the contract
   (`transform`, `anchors`, `joints`, `features`, `hull`, `face_exclusion`, `gaze`) stays at the top,
@@ -341,6 +345,8 @@ it is written, and says what to write instead.
 ### Fixed
 
 - **The weekly mutation run kills mutants again, rather than calling a third of them suspicious** (#535): pytest escapes a hand-given test id that is not plain ASCII a second time in a second session in the same process, which mutmut runs, so mutmut asked for tests by ids that no longer existed; those ids are now plain ASCII, and a test holds every id of the suite to it.
+
+- **A long caption or balloon is lettered in a fraction of a second, not minutes** (#547): the line breaker wrapped the text afresh for every run of words and measured each line glyph by glyph again, so an 83-word caption took a minute under the weekly fuzzer and a 2,000-character one hours; the block chosen is the same, to the bit, and the fuzzer's minimise and replay step no longer stops at a crash file.
 
 - **A failed MCP tool call no longer holds a thread's stack until the next garbage
   collection.** A server run in process, without `timeout`, ran each tool in a worker thread,

@@ -85,8 +85,10 @@ Determinism does not cover:
 - **Pixels.** Two SVG renderers may rasterise the same file differently. What is promised is
   the file. Lettering is drawn as glyph outlines by default so that no renderer chooses a font.
 - **Another puppet or font.** These are inputs like the document. A puppet file or a font with
-  different bytes is a different input. The default lettering face comes from one release of
-  `font-source-sans-pro`, pinned exactly.
+  different bytes is a different input. The shipped faces are files of the `scenet` package
+  itself, so one release letters in the same faces everywhere, and Panel Core names every face
+  it was measured in by the digest of its file: a renderer refuses a Core in a face it does not
+  hold, including a shipped face of another release.
 
 ## Threads and caches
 

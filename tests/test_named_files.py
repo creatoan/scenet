@@ -6,7 +6,6 @@ breaks are each compared whole: the readers' contracts beside `tests/test_paths_
 
 from pathlib import Path
 
-import fonts.ttf
 import pytest
 from pydantic import ValidationError
 
@@ -20,9 +19,10 @@ from scenet.ir import Face, LetteringSpec, PanelIR
 from scenet.lettering import FONT_CACHE_ENTRIES, load_font, typeface_for
 from scenet.limits import describe
 from scenet.solve.text import FontMetrics
+from tests.borrowed_faces import OTHER_REGULAR
 from tests.images import tiny_png
 
-FONT = Path(fonts.ttf.SourceSansProSemibold)  # ty: ignore[missing-attribute]  # pyright: ignore[reportAttributeAccessIssue]
+FONT = OTHER_REGULAR
 LOC = ("lettering", "font")
 
 

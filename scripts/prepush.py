@@ -330,12 +330,19 @@ STEPS: tuple[Step, ...] = (
         checks=("Dependency licenses",),
         commands=(_stand_in("uv run python scripts/prepush.py licenses"),),
         modes=THOROUGH,
-        what="the runtime dependencies' licences, in an environment of their own",
-        triggers=("pyproject.toml", "uv.lock", ".github/allowed-licenses.txt"),
+        what="the runtime dependencies' and the vendored fonts' licences, in an environment apart",
+        triggers=(
+            "pyproject.toml",
+            "uv.lock",
+            ".github/allowed-licenses.txt",
+            "src/scenet/fonts/",
+            "scripts/vendored_fonts.py",
+        ),
         trigger_modes=_modes("fast"),
         also_replays=(
             "uv run --no-sync pip-licenses --format=markdown --with-urls",
             'uv run --no-sync pip-licenses --allow-only="$ALLOWED"',
+            "uv run --no-sync python scripts/vendored_fonts.py",
         ),
     ),
     Step(
@@ -356,7 +363,7 @@ STEPS: tuple[Step, ...] = (
         commands=(_stand_in("uv run python scripts/prepush.py package"),),
         modes=THOROUGH,
         what="the sdist and the wheel: twine, the smoke test, the wheel again from the sdist",
-        triggers=("pyproject.toml", "README.md", "scripts/smoke_wheel.py"),
+        triggers=("pyproject.toml", "README.md", "scripts/smoke_wheel.py", "src/scenet/fonts/"),
         trigger_modes=_modes("fast"),
         also_replays=(
             "uv build",
@@ -1040,7 +1047,7 @@ def _first_failure(*codes: Callable[[], int]) -> int:
 
 
 def licenses() -> int:
-    """`Dependency licenses`: the runtime dependencies only, in an environment of their own."""
+    """`Dependency licenses`: the runtime dependencies only, and the fonts the package vendors."""
     environment = ROOT / STATE / "licenses"
     env = {
         **os.environ,
@@ -1061,6 +1068,10 @@ def licenses() -> int:
         ),
         lambda: _run(
             ["uv", "run", "--no-sync", "pip-licenses", f"--allow-only={allowed}"], env=env
+        ),
+        lambda: _run(
+            ["uv", "run", "--no-sync", "python", str(ROOT / "scripts" / "vendored_fonts.py")],
+            env=env,
         ),
     )
 

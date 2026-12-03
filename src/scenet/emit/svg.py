@@ -102,7 +102,8 @@ def render(
             shipped one, for a Core compiled with the same `metrics`.
         fonts: The declared fonts the lettering was measured in, by digest -- what
             :attr:`CompileResult.fonts <scenet.pipeline.CompileResult.fonts>` holds. Each
-            face :attr:`PanelCore.fonts <scenet.core.PanelCore.fonts>` names must be here.
+            face :attr:`PanelCore.fonts <scenet.core.PanelCore.fonts>` names must be here,
+            or be one this Scenet ships.
         live_text: Emit lettering as `<text>` rather than glyph outlines.
         id_prefix: Put in front of every `id` the panel writes, and every reference to
             one. Nothing a single panel needs; it is what lets a strip hold several

@@ -26,8 +26,7 @@ classifiers = [
 # - The ceiling is the next minor after the version `uv.lock` holds, which the goldens were
 #   generated with. Raising it is a deliberate change: lock the new version, run
 #   `scripts/update_golden.py`, read what moved, and raise the ceiling with the goldens.
-#   docs/maintainer/dependencies.md says how. The font is pinned exactly: any release of it
-#   is new glyphs.
+#   docs/maintainer/dependencies.md says how.
 # - The floor is the build Pyodide ships, which is what the playground runs and cannot
 #   change: it installs this wheel against those builds and fetches nothing else.
 #
@@ -41,11 +40,12 @@ dependencies = [
     "shapely>=2.1.2,<2.3",
     "fonttools>=4.62.1,<4.69",
     "numpy>=2.4.6,<2.6",
-    "fonts>=0.1,<0.2",
-    "font-source-sans-pro==0.0.1",
 ]
+# No dependency supplies font bytes (#435). The faces Scenet letters in are files of its own
+# package, under `src/scenet/fonts/`, each family with its licence beside it: a font package
+# could publish other glyphs under the same range, and a face is part of what one release is.
 
-# Optional, so the compiler itself stays the eight dependencies above. The playground
+# Optional, so the compiler itself stays the six dependencies above. The playground
 # installs the base wheel into Pyodide, where an HTTP server stack has nothing to do --
 # and anyone who only wants `scenet build` should not have to put one through their
 # own licence review. `pip install 'scenet[mcp]'` adds the MCP server; see

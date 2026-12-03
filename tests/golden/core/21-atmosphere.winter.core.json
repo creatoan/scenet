@@ -1628,6 +1628,13 @@
     }
   ],
   "description": "Long shot. The docks at dusk, in the snow. Alice, centre left, arms crossed, looking at Bob; Bob, centre right.",
+  "fonts": {
+    "italic": {
+      "family": "Source Sans Pro",
+      "sha256": "36133e9f508b0b4c639e84b2a09855350be0b13700ad729ab519aa78e5c48d20",
+      "style": "Italic"
+    }
+  },
   "format": "scenet.panel",
   "format_version": "2.0",
   "height": 620.0,

@@ -12,17 +12,28 @@ import pytest
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
+from hypothesis import given
+from hypothesis import strategies as st
 
 from scenet.ir import Face
+from scenet.limits import LIMITS
+from scenet.solve.choice import cheapest
 from scenet.solve.text import (
     DEFAULT_FONT_PATH,
     ITALIC_FONT_PATH,
     LINE_PENALTY,
     TARGET_ASPECT,
     FontMetrics,
+    Styled,
     TextBlock,
     Typeface,
+    _added,
+    _candidates,
+    _greedy,
+    _Runs,
     _shape_score,
+    _summed,
+    _words,
     balloon_size,
     candidate_measures,
     layout_text,
@@ -236,6 +247,136 @@ class TestDeterminism:
         first = layout_text(text, font_size=37.5, metrics=metrics)
         second = layout_text(text, font_size=37.5, metrics=metrics)
         assert first == second
+
+
+def _every_measure_tried(content: Styled, typeface: Typeface, font_size: float) -> TextBlock:
+    """The search as it was: every run's width tried as the measure, each wrapped afresh."""
+    words, gaps = _words(content)
+    base = content.faces[0] if content.faces else Face.REGULAR
+    line_height = typeface.face(base).line_height(font_size)
+
+    def line(start: int, end: int) -> Styled:
+        joined = words[start]
+        for index in range(start + 1, end):
+            joined = joined + Styled.of(" ", gaps[index - 1]) + words[index]
+        return joined
+
+    def wrapped(measure: float) -> TextBlock:
+        lines, start = [], 0
+        for index in range(1, len(words)):
+            if typeface.measure(line(start, index + 1), font_size) > measure:
+                lines.append(line(start, index))
+                start = index
+        lines.append(line(start, len(words)))
+        widths = tuple(typeface.measure(each, font_size) for each in lines)
+        return TextBlock(
+            tuple(each.text for each in lines),
+            max(widths),
+            len(lines) * line_height,
+            font_size,
+            line_height,
+            widths,
+            tuple(each.runs for each in lines),
+        )
+
+    widest = max(typeface.measure(word, font_size) for word in words)
+    measures = sorted(
+        {
+            typeface.measure(line(start, end), font_size)
+            for start in range(len(words))
+            for end in range(start + 1, len(words) + 1)
+        }
+    )
+    best = cheapest(
+        (block, _shape_score(block, TARGET_ASPECT))
+        for block in (wrapped(measure) for measure in measures if measure >= widest)
+    )
+    assert best is not None
+    return best
+
+
+#: Words of every width, a stressed one, and marks that keep to their word.
+_SOME_WORDS = ["I", "a", "ill", "told", "you", "umbrella!", "WAIT", "mm", "_told_", "--", "..."]
+
+
+# The search for the best block (#547), held to the search it replaced. Property tests are
+# module functions: as methods, mutmut's clean run fails Hypothesis' `differing_executors`.
+
+
+@given(words=st.lists(st.sampled_from(_SOME_WORDS), min_size=1, max_size=24))
+def test_the_search_chooses_the_block_trying_every_measure_chooses(words: list[str]):
+    content = styled(" ".join(words))
+    assert layout_text(content, font_size=37.5) == _every_measure_tried(content, Typeface(), 37.5)
+
+
+@given(words=st.lists(st.sampled_from(_SOME_WORDS), min_size=1, max_size=24))
+def test_each_run_is_as_wide_as_measuring_it_whole(words: list[str]):
+    """Carried on a word at a time, a run's width is still `measure`'s, to the bit."""
+    content = styled(" ".join(words))
+    split, gaps = _words(content)
+    typeface = Typeface()
+    # Widest first too: a run narrower than one already carried is summed again.
+    widening, narrowing = (_Runs(split, gaps, typeface, 37.5) for _ in range(2))
+    for start in range(len(split)):
+        ends = range(start + 1, len(split) + 1)
+        for runs, order in ((widening, ends), (narrowing, reversed(ends))):
+            for end in order:
+                line = runs.line(start, end)
+                assert line.text == " ".join(word.text for word in split[start:end])
+                assert runs.width(start, end) == typeface.measure(line, 37.5)
+
+
+@given(words=st.lists(st.sampled_from(_SOME_WORDS), min_size=1, max_size=24))
+def test_each_wrapping_breaks_where_greedy_wrapping_breaks(words: list[str]):
+    """Carried on from the last measure, the breaks are still the greedy ones, and each
+    line as wide as `measure` makes it: widening, as the search asks, and narrowing too."""
+    split, gaps = _words(styled(" ".join(words)))
+    typeface = Typeface()
+    runs, fresh = _Runs(split, gaps, typeface, 37.5), _Runs(split, gaps, typeface, 37.5)
+    measures = _candidates(split, gaps, typeface, 37.5)
+    for measure in [*measures, *reversed(measures)]:
+        spans, widths, overflow = runs.breaks(measure)
+        assert (spans, overflow) == _greedy(len(split), fresh.width, measure)
+        assert widths == [typeface.measure(runs.line(start, end), 37.5) for start, end in spans]
+
+
+@given(items=st.lists(st.floats(allow_nan=False, width=64), max_size=40))
+def test_the_running_sum_is_the_builtin_sum_to_the_bit(items: list[float]):
+    total, compensation = 0.0, 0.0
+    for item in items:
+        total, compensation = _added(total, compensation, item)
+    expected = sum(items)
+    assert math.copysign(1.0, _summed(total, compensation)) == math.copysign(1.0, expected)
+    assert _summed(total, compensation) == expected or math.isnan(expected)
+
+
+class TestTheSearchForTheBestBlock:
+    """An 83-word caption took a minute to lay out under the weekly fuzzer (#547).
+
+    Every run of words was tried as the measure, and each try wrapped the text afresh,
+    measuring each line glyph by glyph again: cubic in the words before a glyph was read.
+    Between two runs' widths the wrapping cannot change, so only the measures at which it
+    does are tried now, and a run's width is carried on from the narrower one before it.
+    """
+
+    @pytest.mark.parametrize("word", ["a", "mm", "Masses"])
+    def test_a_caption_at_the_length_limit_steps_each_character_at_most_twice(
+        self, monkeypatch: pytest.MonkeyPatch, word: str
+    ):
+        """The fuzzer's caption had 83 words; a text may hold 2,000 characters, and one
+        of 1,000 one-letter words wrapped all of them anew for each width it tried."""
+        stepped = 0
+        step = FontMetrics.step
+
+        def counted(self: FontMetrics, character: str, following: str | None = None) -> float:
+            nonlocal stepped
+            stepped += 1
+            return step(self, character, following)
+
+        monkeypatch.setattr(FontMetrics, "step", counted)
+        text = " ".join([word] * (LIMITS.characters_per_text // (len(word) + 1)))
+        layout_text(text, font_size=30)
+        assert 0 < stepped <= 2 * len(text)
 
 
 def _font_without_a_character_map(path: Path) -> Path:

@@ -330,22 +330,31 @@ two back gives the same hundredth the solver measured, and the offsets do not dr
 A Core whose `setting` has not one entry for each line, or not one offset for each character of
 each run, is refused, and so is a `font_size` that is not more than zero.
 
-A panel lettered in an [author's face](language/lettering.md#letteringfont) carries `fonts`: each face set in a
-font other than the shipped one, by its family and style as the font names them, and the SHA-256 of
-the file. Never a path — where the file was is a fact about one machine. A font whose `name`
+Every panel with lettering carries `fonts`: each face its balloons, captions and sound effects are
+set in, by its family and style as the font names them, and the SHA-256 of the file — the shipped
+faces included, and an [author's face](language/lettering.md#letteringfont) in place of the shipped
+one it stands for. Never a path: where the file was is a fact about one machine. A font whose `name`
 table gives no family is called by the first twelve characters of that digest, so the same bytes
 have the same family in every document and every process.
 
 ```json
 "fonts": {
-  "regular": { "family": "Comic Neue", "style": "Regular", "sha256": "4c1f…" },
-  "italic": { "family": "Comic Neue", "style": "Regular", "sha256": "4c1f…" }
+  "regular": { "family": "Source Sans Pro", "style": "Regular", "sha256": "b77f…" },
+  "bold_italic": { "family": "Source Sans Pro", "style": "Bold Italic", "sha256": "eab3…" },
+  "display": { "family": "Bangers", "style": "Regular", "sha256": "4160…" }
 }
 ```
 
-The renderer is handed fonts by digest and refuses a Core naming one it was not given, so a Core is
-never drawn in a face it was not measured in. A face not listed is the shipped one; a panel in the
-shipped family has no `fonts` key at all.
+A balloon is set in `regular`, a caption in `regular` or, when it is `italic`, in `italic`, a sound
+effect in `display`, and a run in the face it names. A Core that sets lettering in a face `fonts`
+does not name is refused when it is read; a face named and not used is kept. A panel with no
+lettering has no `fonts` key.
+
+The renderer finds each face by its digest, among the fonts it was handed and the faces this Scenet
+ships, and refuses a Core naming one it holds in neither, so a Core is never drawn in a face it was
+not measured in: not an author's font it was not given, and not a shipped face of another release.
+A Core of format 1, which named only an author's faces, is read with each face it letters in and
+does not name taken to be the shipped one of the release reading it.
 
 `italic` is recorded rather than re-derived from `kind`, so the emitter cannot draw a box in a face
 the solver did not measure it in. `fill` and `ink` are there for the same reason: a caption's tone
@@ -599,7 +608,7 @@ Panel Core types](api/public/core-types.md) page.
 | `backdrop` | `CoreBackdrop \| None` | Where the panel is, or None when it says nothing about that -- which is every panel written before the setting layer existed. |
 | `exclusions` | `tuple[Box, ...]` | Areas the lettering kept clear of because something is drawn over them: on a page, the insets set into this panel, ringed by a gutter. The art under them is drawn as if they were not there. Left out of the JSON when empty, so a panel with no inset reads and writes exactly as it always did. |
 | `outline` | `tuple[tuple[float, float], ...] \| None` | For a panel in a slanted tier, the shape of its border: four corners, clockwise from the top left, in panel units. The panel is drawn clipped to it, and its lettering stays inside it. Left out of the JSON for a rectangle. |
-| `fonts` | `dict[Face, CoreFont]` | The faces lettered in a font other than the shipped one, by face. A face not listed is the shipped family's. Left out of the JSON when every face is the shipped one. |
+| `fonts` | `dict[Face, CoreFont]` | Every face the lettering is set in, by face, the shipped ones included: each by its family, style and the digest of its file. A renderer draws a face only in the font with that digest, and refuses the panel when it holds none. A face the balloons, captions or sound effects are set in and this does not name is refused when the document is read. Left out of the JSON when nothing is lettered. |
 | `sfx` | `tuple[CoreSfx, ...]` | Sound effects, in script order. Left out of the JSON when there are none. |
 | `description` | `str \| None` | What the panel shows, in words, for a reader who cannot see it: the author's, or generated from what it holds. With the labels in `order`, it is what accessible output reads. Left out of the JSON when unset. |
 | `figures` | `tuple[CoreFigure, ...]` | The figures a supplied picture draws, as its artwork contract declares them, whether cast or not. Left out of the JSON when there are none, so every panel without them reads and writes as it always did. |

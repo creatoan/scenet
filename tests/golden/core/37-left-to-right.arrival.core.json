@@ -1909,6 +1909,18 @@
     }
   ],
   "description": "Long shot. A street at night, in the rain. Ken, left; Hana, right, pointing, looking at Ken.",
+  "fonts": {
+    "italic": {
+      "family": "Source Sans Pro",
+      "sha256": "36133e9f508b0b4c639e84b2a09855350be0b13700ad729ab519aa78e5c48d20",
+      "style": "Italic"
+    },
+    "regular": {
+      "family": "Source Sans Pro",
+      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "style": "Regular"
+    }
+  },
   "format": "scenet.panel",
   "format_version": "2.0",
   "height": 591.18,

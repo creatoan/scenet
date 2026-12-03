@@ -192,6 +192,12 @@ jobs:
           ALLOWED=$(grep -v '^#' .github/allowed-licenses.txt | grep -v '^$' | paste -sd ';' -)
           uv run --no-sync pip-licenses --allow-only="$ALLOWED"
 
+      # pip-licenses reads what each installed distribution declares, and cannot see a file
+      # inside one: the faces Scenet vendors in its own package would pass it unread (#435).
+      # This lists every font file the package ships, and fails on one without its licence.
+      - name: Check the vendored fonts carry their licences
+        run: uv run --no-sync python scripts/vendored_fonts.py
+
   mutmut-clean:
     name: Mutation clean run (${{ matrix.shard }} of 4)
     # The weekly mutation run broke four times in the same place (#139, #152, #193, #345):

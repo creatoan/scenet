@@ -4100,6 +4100,18 @@
     "shot": "full_shot"
   },
   "description": "Alice waits on the corner, soaked. Bob comes round it, dry, and empty-handed.",
+  "fonts": {
+    "bold_italic": {
+      "family": "Source Sans Pro",
+      "sha256": "eab3e6c76c677dda287b2e56f41f718cc975a14150f72ef82e0a87f1b56eac4c",
+      "style": "Bold Italic"
+    },
+    "regular": {
+      "family": "Source Sans Pro",
+      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "style": "Regular"
+    }
+  },
   "format": "scenet.panel",
   "format_version": "2.0",
   "height": 1370.0,

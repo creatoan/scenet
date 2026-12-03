@@ -20,6 +20,7 @@ from scenet.errors import PanelSyntaxError
 from scenet.images import IMAGE_RULE, load_image, measure
 from scenet.paths import read_relative
 from scenet.pipeline import compile_book, compile_file, compile_script, compile_source
+from tests.borrowed_faces import OTHER_REGULAR
 from tests.images import PROGRESSIVE, jpeg, png, segment, tiny_png
 
 CAST = "cast: {alice: {reference: alice}}\n"
@@ -218,9 +219,7 @@ class TestTheFilesThemselvesMayStandInForTheFolder:
     def test_a_font_too_letters_the_same_from_memory_as_from_a_file(
         self, folder: Path, tmp_path: Path
     ):
-        import fonts.ttf  # noqa: PLC0415 -- only this test needs the shipped family's files
-
-        face = Path(fonts.ttf.SourceSansProSemibold).read_bytes()  # ty: ignore[missing-attribute]  # pyright: ignore[reportAttributeAccessIssue]
+        face = OTHER_REGULAR.read_bytes()
         (folder / "fonts").mkdir()
         (folder / "fonts" / "Comic.ttf").write_bytes(face)
         source = (

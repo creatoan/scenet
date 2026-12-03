@@ -47,6 +47,7 @@ from scenet.core import (
     PanelCore,
     Tail,
     Transform,
+    lettered_faces,
     point_pair,
     round_pairs,
     vector_pair,
@@ -168,8 +169,9 @@ class CompileResult:
     #: Each actor's puppet, posed, scaled and placed, by actor id. Its type is internal,
     #: outside semantic versioning.
     posed: dict[str, ResolvedPuppet]
-    #: The fonts the lettering was measured in, other than the shipped family's, by the
-    #: digest `PanelCore.fonts` names them by. Hand them to the renderer.
+    #: The fonts the lettering was measured in, other than the faces Scenet ships, by the
+    #: digest `PanelCore.fonts` names them by. Hand them to the renderer; it finds the
+    #: shipped faces itself.
     fonts: dict[str, FontMetrics] = field(default_factory=dict)
     #: The supplied pictures it was drawn over, by the digest `PanelCore` names them by:
     #: their bytes, for a renderer asked to embed them rather than link them.
@@ -454,7 +456,7 @@ def _core_runs(block: TextBlock, base: Face) -> tuple[tuple[CoreRun, ...], ...]:
 
 
 def _declared_faces(family: Typeface) -> dict[Face, FontMetrics]:
-    """The faces of a family that are not the shipped ones, which is what Core records."""
+    """The faces of a family that are not the shipped ones: what a renderer must be handed."""
     declared: dict[Face, FontMetrics] = {}
     for face in Face:
         chosen = getattr(family, face.value)
@@ -833,6 +835,70 @@ def _compile_ir(
     )
     said = labels(script, drawn=where)
     looked_at = panel.gaze_targets()
+    balloons = tuple(
+        CoreBalloon(
+            id=balloon.id,
+            speaker=balloon.speaker,
+            order=balloon.order,
+            kind=balloon.kind,
+            box=Box.of(balloon.box),
+            lines=balloon.block.lines,
+            font_size=rounded(balloon.block.font_size),
+            line_height=rounded(balloon.block.line_height),
+            setting=set_lines(
+                Box.of(balloon.box),
+                balloon.block.lines,
+                _core_runs(balloon.block, Face.REGULAR),
+                font_size=rounded(balloon.block.font_size),
+                line_height=rounded(balloon.block.line_height),
+                base=Face.REGULAR,
+                centred=True,
+                family=family,
+            ),
+            tail=Tail(
+                start=point_pair(balloon.tail.start),
+                end=point_pair(balloon.tail.end),
+                control=(point_pair(balloon.tail.control) if balloon.tail.control else None),
+            ),
+            runs=_core_runs(balloon.block, Face.REGULAR),
+            off_panel=balloon.off_panel,
+            label=said[balloon.order],
+        )
+        for balloon in layout.balloons
+    )
+    captions = tuple(
+        CoreCaption(
+            id=caption.id,
+            order=caption.order,
+            kind=caption.kind,
+            box=Box.of(caption.box),
+            lines=caption.block.lines,
+            font_size=rounded(caption.block.font_size),
+            line_height=rounded(caption.block.line_height),
+            italic=caption.kind.is_italic,
+            setting=set_lines(
+                Box.of(caption.box),
+                caption.block.lines,
+                _core_runs(caption.block, Face.ITALIC if caption.kind.is_italic else Face.REGULAR),
+                font_size=rounded(caption.block.font_size),
+                line_height=rounded(caption.block.line_height),
+                base=Face.ITALIC if caption.kind.is_italic else Face.REGULAR,
+                centred=False,
+                family=family,
+            ),
+            fill=caption.fill,
+            ink=caption.ink,
+            speaker=caption.speaker,
+            colour=caption.colour,
+            runs=_core_runs(caption.block, Face.ITALIC if caption.kind.is_italic else Face.REGULAR),
+            label=said[caption.order],
+        )
+        for caption in layout.captions
+    )
+    sfx = tuple(
+        _core_sfx(effect).model_copy(update={"label": said[effect.order]})
+        for effect in layout.effects
+    )
     core = PanelCore(
         width=width,
         height=rounded(panel.panel.height),
@@ -891,70 +957,8 @@ def _compile_ir(
             )
             for placement in placements
         ),
-        balloons=tuple(
-            CoreBalloon(
-                id=balloon.id,
-                speaker=balloon.speaker,
-                order=balloon.order,
-                kind=balloon.kind,
-                box=Box.of(balloon.box),
-                lines=balloon.block.lines,
-                font_size=rounded(balloon.block.font_size),
-                line_height=rounded(balloon.block.line_height),
-                setting=set_lines(
-                    Box.of(balloon.box),
-                    balloon.block.lines,
-                    _core_runs(balloon.block, Face.REGULAR),
-                    font_size=rounded(balloon.block.font_size),
-                    line_height=rounded(balloon.block.line_height),
-                    base=Face.REGULAR,
-                    centred=True,
-                    family=family,
-                ),
-                tail=Tail(
-                    start=point_pair(balloon.tail.start),
-                    end=point_pair(balloon.tail.end),
-                    control=(point_pair(balloon.tail.control) if balloon.tail.control else None),
-                ),
-                runs=_core_runs(balloon.block, Face.REGULAR),
-                off_panel=balloon.off_panel,
-                label=said[balloon.order],
-            )
-            for balloon in layout.balloons
-        ),
-        captions=tuple(
-            CoreCaption(
-                id=caption.id,
-                order=caption.order,
-                kind=caption.kind,
-                box=Box.of(caption.box),
-                lines=caption.block.lines,
-                font_size=rounded(caption.block.font_size),
-                line_height=rounded(caption.block.line_height),
-                italic=caption.kind.is_italic,
-                setting=set_lines(
-                    Box.of(caption.box),
-                    caption.block.lines,
-                    _core_runs(
-                        caption.block, Face.ITALIC if caption.kind.is_italic else Face.REGULAR
-                    ),
-                    font_size=rounded(caption.block.font_size),
-                    line_height=rounded(caption.block.line_height),
-                    base=Face.ITALIC if caption.kind.is_italic else Face.REGULAR,
-                    centred=False,
-                    family=family,
-                ),
-                fill=caption.fill,
-                ink=caption.ink,
-                speaker=caption.speaker,
-                colour=caption.colour,
-                runs=_core_runs(
-                    caption.block, Face.ITALIC if caption.kind.is_italic else Face.REGULAR
-                ),
-                label=said[caption.order],
-            )
-            for caption in layout.captions
-        ),
+        balloons=balloons,
+        captions=captions,
         backdrop=_core_backdrop(backdrop, image, panel.setting, picture.keep_out),
         figures=tuple(
             CoreFigure(
@@ -968,13 +972,11 @@ def _compile_ir(
         ),
         exclusions=tuple(Box.of(area) for area in exclusions),
         outline=tuple(outline) if outline is not None else None,
-        sfx=tuple(
-            _core_sfx(effect).model_copy(update={"label": said[effect.order]})
-            for effect in layout.effects
-        ),
+        sfx=sfx,
         fonts={
             face: CoreFont(family=font.family, style=font.style, sha256=font.sha256)
-            for face, font in declared.items()
+            for face in lettered_faces(balloons, captions, sfx)
+            for font in (family.face(face),)
         },
         description=describe(panel, where, width),
         direction=panel.direction,
@@ -998,7 +1000,7 @@ def _compile_ir(
         camera=camera,
         placements=placements,
         posed=posed,
-        fonts={font.sha256: font for font in declared.values()},
+        fonts={font.sha256: font for face, font in declared.items() if face in core.fonts},
         images={image.sha256: image.data} if image is not None else {},
         lettering_notes=_stand_in_notes(core, lettering, family),
     )
