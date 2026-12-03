@@ -45,6 +45,7 @@ from scenet.pipeline import DOCUMENT_LOADERS, Book
 from scenet.safe_yaml import load
 from scenet.schema import panel_schema, scene_schema
 from tests import myst, script_forms
+from tests.plain_ids import plain
 from tests.under_mutmut import reads_the_source
 from tests.written import Written, read, read_file, union, vocabulary
 
@@ -502,7 +503,9 @@ class TestTheGalleryCoversTheScriptFormat:
         assert public == script_forms.READ.keys() | script_forms.NOT_READ.keys()
         assert script_forms.READ.keys().isdisjoint(script_forms.NOT_READ)
 
-    @pytest.mark.parametrize(("name", "word"), KEYWORDS, ids=[f"{n}-{w}" for n, w in KEYWORDS])
+    @pytest.mark.parametrize(
+        ("name", "word"), KEYWORDS, ids=[f"{n}-{plain(w)}" for n, w in KEYWORDS]
+    )
     def test_a_keyword_read_from_a_pattern_opens_its_line(self, name: str, word: str):
         pattern: re.Pattern[str] = getattr(script_front, name)
         assert pattern.match(OPENINGS[name].format(word))

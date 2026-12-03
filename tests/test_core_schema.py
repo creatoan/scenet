@@ -20,6 +20,7 @@ from scenet.cli import main
 from scenet.core import PageCore, PanelCore
 from scenet.errors import CoreSyntaxError
 from scenet.schema import core_schema, page_core_schema
+from tests.plain_ids import plain
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLDEN = sorted((ROOT / "tests" / "golden" / "core").glob("*.core.json"))
@@ -218,7 +219,9 @@ def _reads(document: dict[str, Any]) -> bool:
 
 
 @pytest.mark.parametrize(
-    ("path", "value"), EDITS, ids=lambda part: repr(part)[:24] if part is not DELETE else "del"
+    ("path", "value"),
+    EDITS,
+    ids=lambda part: plain(part)[:24] if part is not DELETE else "del",
 )
 def test_the_schema_and_the_reader_agree(path: tuple[str | int, ...], value: object):
     document = _edit(_a_panel("37-left-to-right.street"), path, value)
@@ -344,13 +347,13 @@ PUPPETS = [
 ]
 
 
-@pytest.mark.parametrize("value", PATHS, ids=repr)
+@pytest.mark.parametrize("value", PATHS, ids=plain)
 def test_a_picture_path_is_one_the_schema_and_the_reader_agree_on(value: str):
     document = _edit(_a_panel("35-figures.platform"), ("backdrop", "image", "href"), value)
     assert _agree(document)[0] == _agree(document)[1]
 
 
-@pytest.mark.parametrize("value", PUPPETS, ids=repr)
+@pytest.mark.parametrize("value", PUPPETS, ids=plain)
 @pytest.mark.parametrize("where", [("actors", 0, "reference"), ("camera", "reference")])
 def test_a_puppet_reference_is_one_the_schema_and_the_reader_agree_on(
     value: str, where: tuple[str | int, ...]

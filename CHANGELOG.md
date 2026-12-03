@@ -340,6 +340,8 @@ it is written, and says what to write instead.
 
 ### Fixed
 
+- **The weekly mutation run kills mutants again, rather than calling a third of them suspicious** (#535): pytest escapes a hand-given test id that is not plain ASCII a second time in a second session in the same process, which mutmut runs, so mutmut asked for tests by ids that no longer existed; those ids are now plain ASCII, and a test holds every id of the suite to it.
+
 - **A failed MCP tool call no longer holds a thread's stack until the next garbage
   collection.** A server run in process, without `timeout`, ran each tool in a worker thread,
   and an error raised there was raised again in a way that kept the ended thread referenced.

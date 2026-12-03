@@ -162,6 +162,61 @@ def test_the_mutants_tree_holds_everything_at_the_top_of_the_repository():
     assert tracked - NOT_COPIED == copied
 
 
+#: Two sessions of pytest in one process, as mutmut runs them: it writes each test's id
+#: down in one and runs the test by that id in a later one.
+_TWO_SESSIONS = """
+import json
+import sys
+
+import pytest
+
+
+class Ids:
+    def __init__(self):
+        self.ids = []
+
+    def pytest_collection_modifyitems(self, items):
+        self.ids = [item.nodeid for item in items]
+
+
+sessions = []
+for _ in range(2):
+    ids = Ids()
+    pytest.main(
+        ["--collect-only", "-qq", "-o", "addopts=", "-p", "no:randomly", "-p", "no:cacheprovider",
+         "tests"],
+        plugins=[ids],
+    )
+    sessions.append(ids.ids)
+with open(sys.argv[1], "w", encoding="utf-8") as out:
+    json.dump(sessions, out)
+"""
+
+
+@pytest.mark.skipif(
+    under_mutmut.UNDER_MUTMUT, reason="it collects the suite, which the normal run checks"
+)
+def test_every_test_keeps_its_id_in_a_second_session_in_the_same_process(tmp_path: Path):
+    r"""mutmut finds a test by the id an earlier session of pytest gave it (#535).
+
+    pytest keeps the ids a `parametrize` with `ids=` resolves on the mark, already escaped,
+    and a second session in the same process escapes them again: `'2.0\\n'` became
+    `'2.0\\\\n'`. The id mutmut held then matched no test, pytest exited 4, and every
+    mutant that test reached was suspicious rather than killed: 227 of 582 in `compose`.
+    An id given by hand is plain ASCII with no backslash, so there is nothing to escape.
+    """
+    found = tmp_path / "ids.json"
+    subprocess.run(  # noqa: S603 -- this interpreter, running a literal script
+        [sys.executable, "-c", _TWO_SESSIONS, str(found)],
+        cwd=ROOT,
+        capture_output=True,
+        check=True,
+    )
+    first, second = json.loads(found.read_text(encoding="utf-8"))
+    assert first
+    assert [nodeid for nodeid in first if nodeid not in set(second)] == []
+
+
 class TestTheMatrix:
     def test_a_scheduled_run_has_every_leg(self, mutation: ModuleType):
         matrix = json.loads(mutation.matrix())

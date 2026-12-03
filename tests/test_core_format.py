@@ -21,6 +21,7 @@ from scenet.emit.svg import render
 from scenet.errors import CoreSyntaxError
 from scenet.pipeline import compile_book, compile_source
 from scenet.schema import core_schema, page_core_schema
+from tests.plain_ids import plain
 
 ROOT = Path(__file__).resolve().parents[1]
 OLD = sorted((ROOT / "tests" / "data" / "core-0.11.1").glob("*.core.json"))
@@ -123,7 +124,7 @@ class TestReadingPolicy:
             "9" * 5000 + ".0",
             "2.1234567890",
         ],
-        ids=lambda version: repr(version)[:16],
+        ids=lambda version: plain(version)[:16],
     )
     def test_a_version_written_any_other_way_is_refused_where_it_is(self, version: str):
         """Only ASCII digits, without a leading zero, nine at most: one way to write each version.
