@@ -880,7 +880,7 @@
   "backdrop": {
     "atmosphere": {
       "fall_tone": "#4d4d4d",
-      "streak_width": 1.76,
+      "streak_width": 1.12,
       "streaks": [
         {
           "end": [

@@ -963,7 +963,7 @@
   "backdrop": {
     "atmosphere": {
       "fall_tone": "#060606",
-      "streak_width": 2.56,
+      "streak_width": 1.63,
       "streaks": [
         {
           "end": [

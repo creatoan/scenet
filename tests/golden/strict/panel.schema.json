@@ -762,7 +762,7 @@
               "type": "null"
             }
           ],
-          "description": "What the air is doing: `fog` veils the backdrop; `rain` and `snow` veil it as cloud, and fall over everything, the cast included."
+          "description": "What the air is doing. Fog veils the backdrop. Rain and snow veil it as cloud and fall in front of the cast, beneath the lettering."
         }
       },
       "required": [

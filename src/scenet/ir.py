@@ -1168,8 +1168,8 @@ class Weather(StrEnum):
 
     `clouds` and `fog` are first-class *stuff* in COCO-Stuff, so this vocabulary did not
     have to be invented either. `fog` renders as a turbulence veil over the backdrop;
-    `rain` and `snow` add that veil as cloud and put falling marks over everything,
-    because weather is between the reader and the figures rather than behind them.
+    `rain` and `snow` add that veil as cloud, with falling marks above the figures
+    and below lettering.
 
     Example:
         >>> from scenet import SettingSpec, Weather
@@ -1447,8 +1447,8 @@ class SettingSpec(Strict):
     value and the atmosphere's.
     """
     weather: Weather = Weather.CLEAR
-    """What the air is doing: `fog` veils the backdrop; `rain` and `snow` veil it as cloud, and
-    fall over everything, the cast included.
+    """What the air is doing. Fog veils the backdrop. Rain and snow veil it as cloud
+    and fall in front of the cast, beneath the lettering.
     """
     image: SvgText | None = None
     """A picture drawn elsewhere, behind the cast: a PNG or JPEG file, relative to the document.

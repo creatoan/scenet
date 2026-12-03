@@ -581,6 +581,22 @@ is reproducible by specification. What browsers paint from it agrees only approx
 boundary is stated in full; golden-file tests target this tier, the SVG text and the print PDF's
 bytes, never a raster.
 
+### Paint order
+
+The Core's fields define these layers from back to front.
+
+1. Panel paper and a supplied picture, if present.
+2. Actors and masses at negative `depth`, in painter's order.
+3. The atmosphere's `veil`, if present.
+4. Actors and masses at nonnegative `depth`, in painter's order.
+5. The atmosphere's falling marks (`streaks` and `flecks`), at 50% opacity for rain and
+   85% for snow. The Core records the streak width and the falling marks' tone or palette colour.
+6. Sound effects in script order, then balloons and captions (with their tails) in shared `order`.
+7. The panel frame.
+
+SVG and PDF follow this same order. The conditioning exports keep the actors' and masses'
+geometry and depth. Weather is atmospheric information in the semantics export.
+
 ## Every field
 
 Each key of a Panel Core and of a Page Core, its type, and what it holds: made from the

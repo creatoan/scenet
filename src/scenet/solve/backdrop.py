@@ -1011,7 +1011,7 @@ def _atmosphere(
             tone=tone,
             veil=veil,
             streaks=_rain(panel, rng),
-            streak_width=max(1.0, panel.height * 0.0022),
+            streak_width=max(0.5, panel.height * 0.0014),
             fall_tone=fall,
             colour=colour,
             fall_colour=colour_for(fall, time, palette),

@@ -44,11 +44,6 @@ FRAME_STROKE_WIDTH = 6.0
 #: A whisper's dashes, along its outline.
 WHISPER_DASH = (12.0, 9.0)
 
-#: Falling weather is drawn at less than full opacity so it reads as passing through the
-#: panel rather than as marks on top of it. *Which* tone it uses was chosen by the solver
-#: and travels in `CoreAtmosphere.fall_tone`.
-WEATHER_OPACITY = 0.85
-
 #: Where a thought balloon's three bubbles sit along its tail, from balloon to mouth.
 THOUGHT_BUBBLES = (0.35, 0.62, 0.85)
 

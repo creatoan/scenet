@@ -1556,9 +1556,8 @@ One place at different times of day and in different weather.
 # `weather` adds a layer over that. Fog is a turbulence veil tinted with the atmosphere
 # itself, because fog *is* the atmosphere arriving in the foreground. Rain and snow carry
 # the same veil as cloud -- nearer, and so darker than the sky it covers -- and put
-# falling marks over everything, because weather is between the reader and the figures
-# rather than behind them. Rain flips to ink over a bright sky and to paper over a dark
-# one; snow never flips, because snow is white.
+# falling marks over the figures and below the lettering. Rain flips to ink over a
+# bright sky and to paper over a dark one. Snow is white in every setting.
 #
 # The determinism contract is on the **emitted SVG text**, which stays byte-identical.
 # It has never been on pixels: `feTurbulence` is reproducible by specification -- the

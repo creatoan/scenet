@@ -30,6 +30,7 @@ from scenet.core import (
     FaceDisc,
     FaceMark,
     PanelCore,
+    paint_layers,
 )
 from scenet.emit import geometry
 from scenet.emit.faces import Faces, PlacedRun, place_line, sfx_scale
@@ -40,10 +41,8 @@ from scenet.emit.geometry import (
     FILL_FIGURE,
     FRAME_STROKE_WIDTH,
     STROKE,
-    WEATHER_OPACITY,
     WHISPER_DASH,
 )
-from scenet.emit.svg import in_painters_order
 from scenet.ir import BalloonKind, Face
 from scenet.solve.text import FontMetrics
 
@@ -292,31 +291,25 @@ def marks(core: PanelCore, family: Faces, *, live_text: bool = False) -> list[Ma
     if backdrop is not None and backdrop.image is not None:
         drawn.append(Mark("image", Picture(backdrop.image)))
 
-    ordered = in_painters_order(core)
-    for item in ordered:
-        if item.depth < 0:
-            drawn.extend(_item(item))
+    behind_veil, foreground = paint_layers(core)
+    for item in behind_veil:
+        drawn.extend(_item(item))
     if air is not None and air.veil is not None:
         # Painted in its grey's ink, as every paint prints its grey (#244).
         tone = Paint(air.veil.colour or air.veil.tone, Role.TONE, air.veil.tone)
         drawn.append(Mark("veil", Veil(core.width, core.height, air.veil), fill=tone))
-    for item in ordered:
-        if item.depth >= 0:
+
+    for item in foreground:
+        if isinstance(item, (CoreActor, CoreMass)):
             drawn.extend(_item(item))
-
-    if core.sfx:
-        display = family.face(Face.DISPLAY)
-        for effect in core.sfx:
-            drawn.extend(_sfx(effect, display))
-
-    for lettered in sorted([*core.balloons, *core.captions], key=lambda item: item.order):
-        if isinstance(lettered, CoreCaption):
-            drawn.extend(_caption(lettered, family, live_text=live_text))
+        elif isinstance(item, CoreAtmosphere):
+            drawn.extend(_weather(item))
+        elif isinstance(item, CoreSfx):
+            drawn.extend(_sfx(item, family.face(Face.DISPLAY)))
+        elif isinstance(item, CoreCaption):
+            drawn.extend(_caption(item, family, live_text=live_text))
         else:
-            drawn.extend(_balloon(lettered, family, live_text=live_text))
-
-    if air is not None:
-        drawn.extend(_weather(air))
+            drawn.extend(_balloon(item, family, live_text=live_text))
 
     drawn.extend(_border(core))
     return drawn
@@ -540,7 +533,7 @@ def _weather(atmosphere: CoreAtmosphere) -> list[Mark]:
         return []
     grey = atmosphere.fall_tone
     role = Role.PAPER if grey == PAPER else Role.TONE
-    fall = Paint(atmosphere.fall_colour or grey, role, grey, WEATHER_OPACITY)
+    fall = Paint(atmosphere.fall_colour or grey, role, grey, atmosphere.fall_opacity)
     drawn = [
         Mark(
             "weather",

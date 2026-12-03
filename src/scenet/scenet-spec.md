@@ -1271,7 +1271,7 @@ cast: {alice: {reference: alice}}
 ### `setting.weather`
 
 <!-- facts: setting.weather -->
-What the air is doing: `fog` veils the backdrop; `rain` and `snow` veil it as cloud, and fall over everything, the cast included.
+What the air is doing. Fog veils the backdrop. Rain and snow veil it as cloud and fall in front of the cast, beneath the lettering.
 
 | | |
 |---|---|
@@ -1293,9 +1293,9 @@ so this vocabulary did not have to be invented either:
 | `rain` | The same veil as cloud -- nearer, so darker than the sky -- plus slanted streaks |
 | `snow` | The same veil, plus flecks |
 
-The veil sits over the backdrop and *under* the cast: fog between the reader and the figures would
-be the more literal reading and would bury them. Falling weather goes over everything, because it
-**is** between the reader and the panel -- which is why it crosses the figures.
+The veil sits over the backdrop and under the cast, so fog leaves figures readable. Falling
+weather passes in front of the figures and behind balloons, captions and sound effects. Thin,
+translucent rain keeps expressions readable.
 
 Rain flips to ink over a bright sky and to paper over a dark one, as inkers do, because a white
 streak over noon is invisible and a black one over midnight is too. Snow never flips: snow is
@@ -9904,7 +9904,7 @@ The panel schema follows, its `Identifier` pattern shortened. Conforming to a sc
             }
           ],
           "default": "clear",
-          "description": "What the air is doing: `fog` veils the backdrop; `rain` and `snow` veil it as cloud, and fall over everything, the cast included."
+          "description": "What the air is doing. Fog veils the backdrop. Rain and snow veil it as cloud and fall in front of the cast, beneath the lettering."
         }
       },
       "title": "SettingSpec",
@@ -11258,9 +11258,8 @@ One place at different times of day and in different weather.
 # `weather` adds a layer over that. Fog is a turbulence veil tinted with the atmosphere
 # itself, because fog *is* the atmosphere arriving in the foreground. Rain and snow carry
 # the same veil as cloud -- nearer, and so darker than the sky it covers -- and put
-# falling marks over everything, because weather is between the reader and the figures
-# rather than behind them. Rain flips to ink over a bright sky and to paper over a dark
-# one; snow never flips, because snow is white.
+# falling marks over the figures and below the lettering. Rain flips to ink over a
+# bright sky and to paper over a dark one. Snow is white in every setting.
 #
 # The determinism contract is on the **emitted SVG text**, which stays byte-identical.
 # It has never been on pixels: `feTurbulence` is reproducible by specification -- the

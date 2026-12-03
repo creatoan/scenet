@@ -26,6 +26,8 @@ from scenet.core import (
     FaceDisc,
     FaceMark,
     PanelCore,
+    art_in_paint_order,
+    paint_layers,
 )
 from scenet.emit import geometry
 from scenet.emit.faces import Faces, PlacedRun, place_line, sfx_scale
@@ -37,7 +39,6 @@ from scenet.emit.geometry import (
     FILL_FIGURE,
     FILL_PANEL,
     STROKE,
-    WEATHER_OPACITY,
 )
 from scenet.errors import RenderError
 from scenet.ir import BalloonKind, Face
@@ -246,47 +247,31 @@ def panel_body(
     if backdrop is not None and backdrop.image is not None:
         parts.append(_render_image(backdrop.image, id_prefix, embed))
 
-    drawn = [
-        (
-            item.depth,
-            _render_mass(item, id_prefix)
-            if isinstance(item, CoreMass)
-            else _render_actor(item, id_prefix),
-        )
-        for item in in_painters_order(core)
-    ]
-
-    parts.extend(body for depth, body in drawn if depth < 0 and body)
-
-    # The veil sits over the backdrop and under the cast. Fog between the reader and the
-    # figures would be the more literal reading and would bury them; comics put it behind.
+    behind_veil, foreground = paint_layers(core)
+    parts.extend(
+        _render_mass(item, id_prefix)
+        if isinstance(item, CoreMass)
+        else _render_actor(item, id_prefix)
+        for item in behind_veil
+    )
     if air is not None:
         parts.append(_render_veil(core, air, id_prefix))
 
     parts.append(f'  <g stroke="{STROKE}" stroke-linecap="round" stroke-linejoin="round">')
-    parts.extend(body for depth, body in drawn if depth >= 0 and body)
-
-    # Balloons and captions sit above the figures and share one reading order, so they
-    # are emitted as one sequence rather than one layer stacked on the other.
-    # Sound effects are part of the picture: over the figures, under every balloon and
-    # caption, which were placed knowing where they are and paid to cover them.
-    if core.sfx:
-        display = family.face(Face.DISPLAY)
-        parts.extend(_render_sfx(effect, display, id_prefix) for effect in core.sfx)
-
-    lettering = sorted([*core.balloons, *core.captions], key=lambda item: item.order)
-    for item in lettering:
-        if isinstance(item, CoreCaption):
+    for item in foreground:
+        if isinstance(item, CoreMass):
+            parts.append(_render_mass(item, id_prefix))
+        elif isinstance(item, CoreActor):
+            parts.append(_render_actor(item, id_prefix))
+        elif isinstance(item, CoreAtmosphere):
+            parts.append(_render_falling(item, id_prefix))
+        elif isinstance(item, CoreSfx):
+            parts.append(_render_sfx(item, family.face(Face.DISPLAY), id_prefix))
+        elif isinstance(item, CoreCaption):
             parts.append(_render_caption(item, family, live_text=live_text, id_prefix=id_prefix))
         else:
             parts.append(_render_balloon(item, family, live_text=live_text, id_prefix=id_prefix))
-
     parts.append("  </g>")
-
-    # Falling weather goes over everything but the frame. It is between the reader and
-    # the panel rather than inside it, which is why it crosses the figures.
-    if air is not None:
-        parts.append(_render_falling(air, id_prefix))
 
     if outline is not None:
         parts.append("  </g>")
@@ -312,25 +297,8 @@ def _border(core: PanelCore, outline: str | None) -> list[str]:
 
 
 def in_painters_order(core: PanelCore) -> list[CoreActor | CoreMass]:
-    """The actors and masses of a panel, in the order they are drawn: back to front.
-
-    Masses and actors share one painter's order, which is the whole point of `plane`
-    mapping onto `depth`: a far mass, the cast, and a foreground mass fall into place in a
-    single sort with no layering code of their own. Within one depth, masses keep the
-    order Panel Core lists them in, which is back to front -- their ids are numbered that
-    way, but `m10` sorted as text would come before `m2` -- and actors break ties on id.
-    No mass shares a depth with an actor: the backdrop is behind every actor, and the
-    foreground in front of all of them.
-
-    Args:
-        core: The compiled panel.
-
-    Returns:
-        Every actor and mass, farthest first.
-    """
-    masses = core.backdrop.masses if core.backdrop is not None else ()
-    actors = sorted(core.actors, key=lambda actor: actor.id)
-    return sorted([*masses, *actors], key=lambda item: item.depth)
+    """The actors and masses of a panel from far to near, in Core's paint order."""
+    return art_in_paint_order(core)
 
 
 def _render_image(image: CoreImage, id_prefix: str, embed: Mapping[str, bytes] | None) -> str:
@@ -483,10 +451,11 @@ def _render_falling(atmosphere: CoreAtmosphere, id_prefix: str) -> str:
     if not atmosphere.streaks and not atmosphere.flecks:
         return ""
     fall = atmosphere.fall_colour or atmosphere.fall_tone
+    opacity = fmt(atmosphere.fall_opacity)
     marks = [
         f"  <g id={attr(id_prefix + 'weather')} "
         f"fill={attr(fall)} stroke={attr(fall)} "
-        f'fill-opacity="{fmt(WEATHER_OPACITY)}" stroke-opacity="{fmt(WEATHER_OPACITY)}">'
+        f"fill-opacity={attr(opacity)} stroke-opacity={attr(opacity)}>"
     ]
     for streak in atmosphere.streaks:
         (x1, y1), (x2, y2) = streak.start, streak.end

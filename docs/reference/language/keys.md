@@ -125,7 +125,7 @@ in. A name in angle brackets is the author's: `cast.<id>.pose` is `pose` under a
 | [`setting.masses[].spans`](setting.md#settingmassesspans) | panel, scene | How much of the panel's width the mass covers: all of it, or its `left`, `center` or `right` part. | 0.6 |
 | [`setting.place`](setting.md#settingplace) | panel, scene | A named place, which stands for the list of masses it expands into. Write this, `masses` or `image`, never two of them. | 0.6 |
 | [`setting.time`](setting.md#settingtime) | panel, scene | When the panel happens, which sets the two ends of the value ladder: the foreground's value and the atmosphere's. | 0.6 |
-| [`setting.weather`](setting.md#settingweather) | panel, scene | What the air is doing: `fog` veils the backdrop; `rain` and `snow` veil it as cloud, and fall over everything, the cast included. | 0.6 |
+| [`setting.weather`](setting.md#settingweather) | panel, scene | What the air is doing. Fog veils the backdrop. Rain and snow veil it as cloud and fall in front of the cast, beneath the lettering. | 0.6 |
 | [`sfx`](script.md#sfx) | panel, scene | A sound effect: letters lettered into the picture, with no balloon. | 0.11 |
 | [`sfx.arc`](script.md#sfxarc) | panel, scene | How far the line of letters bends, in degrees, from -120 to 120: positive bows its middle up, negative down. | 0.11 |
 | [`sfx.from`](script.md#sfxfrom) | panel, scene | Written `from`: the actor id the sound comes from, which it is placed near. | 0.11 |

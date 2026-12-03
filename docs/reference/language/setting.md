@@ -340,7 +340,7 @@ cast: {alice: {reference: alice}}
 ## `setting.weather`
 
 <!-- facts: setting.weather -->
-What the air is doing: `fog` veils the backdrop; `rain` and `snow` veil it as cloud, and fall over everything, the cast included.
+What the air is doing. Fog veils the backdrop. Rain and snow veil it as cloud and fall in front of the cast, beneath the lettering.
 
 | | |
 |---|---|
@@ -362,9 +362,9 @@ so this vocabulary did not have to be invented either:
 | `rain` | The same veil as cloud -- nearer, so darker than the sky -- plus slanted streaks |
 | `snow` | The same veil, plus flecks |
 
-The veil sits over the backdrop and *under* the cast: fog between the reader and the figures would
-be the more literal reading and would bury them. Falling weather goes over everything, because it
-**is** between the reader and the panel -- which is why it crosses the figures.
+The veil sits over the backdrop and under the cast, so fog leaves figures readable. Falling
+weather passes in front of the figures and behind balloons, captions and sound effects. Thin,
+translucent rain keeps expressions readable.
 
 Rain flips to ink over a bright sky and to paper over a dark one, as inkers do, because a white
 streak over noon is invisible and a black one over midnight is too. Snow never flips: snow is

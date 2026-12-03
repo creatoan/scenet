@@ -222,8 +222,10 @@ def test_rain_is_faint_and_the_pdf_paints_it_before_lettering() -> None:
         if operator == b"gs":
             state = states[args[0]]
             assert isinstance(state, DictionaryObject)
-            if 0 < float(state.get("/CA", 1)) < 1:
-                weather.append((index, float(state["/CA"])))
+            opacity = state.get("/CA", 1)
+            assert isinstance(opacity, (float, int))
+            if 0 < opacity < 1:
+                weather.append((index, opacity))
     assert weather
     assert max(index for index, _ in weather) < next(
         index for index, (_, operator) in enumerate(operations) if operator == b"BT"

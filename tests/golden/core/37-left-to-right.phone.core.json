@@ -436,7 +436,7 @@
   "backdrop": {
     "atmosphere": {
       "fall_tone": "#4d4d4d",
-      "streak_width": 1.3,
+      "streak_width": 0.83,
       "streaks": [
         {
           "end": [

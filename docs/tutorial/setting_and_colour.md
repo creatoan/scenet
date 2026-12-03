@@ -128,9 +128,8 @@ and [`weather`](../reference/language/setting.md#settingweather) is `clear`, `ra
 # `weather` adds a layer over that. Fog is a turbulence veil tinted with the atmosphere
 # itself, because fog *is* the atmosphere arriving in the foreground. Rain and snow carry
 # the same veil as cloud -- nearer, and so darker than the sky it covers -- and put
-# falling marks over everything, because weather is between the reader and the figures
-# rather than behind them. Rain flips to ink over a bright sky and to paper over a dark
-# one; snow never flips, because snow is white.
+# falling marks over the figures and below the lettering. Rain flips to ink over a
+# bright sky and to paper over a dark one. Snow is white in every setting.
 #
 # The determinism contract is on the **emitted SVG text**, which stays byte-identical.
 # It has never been on pixels: `feTurbulence` is reproducible by specification -- the
@@ -440,9 +439,8 @@ how a cartoonist plans a panel's darks and lights.
 value of the foreground and of the air, and the planes are spaced between them, so night is
 a darker, narrower ladder.
 
-**Weather is in front of the cast.** Fog is the air arriving in the foreground; rain and
-snow add cloud, and fall over everything, figures included, because weather is between the
-reader and them.
+**Lettering stays above weather.** Fog veils the backdrop behind the cast. Rain and snow
+add cloud and pass between the figures and the lettering.
 
 **Colour never changes a value.** Every decision, including the lettering's contrast
 against its box, is made on the grey. A tinted panel is the grey one with each rung in its

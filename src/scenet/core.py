@@ -533,6 +533,11 @@ class CoreAtmosphere(CoreModel):
     colour: OptionalTone = ""
     fall_colour: OptionalTone = ""
 
+    @property
+    def fall_opacity(self) -> float:
+        """The layer's translucency, fixed by the Core's kind of falling weather."""
+        return 0.50 if self.weather is Weather.RAIN else 0.85
+
 
 #: What a path a Core keeps may hold, as `check_relative` reads it: no control character and
 #: no backslash, and nothing an SVG cannot hold either.
@@ -1941,6 +1946,39 @@ def _a(value: object) -> str:
     if isinstance(value, bool):
         return "a boolean"
     return "null" if value is None else "a number"
+
+
+CoreArt = CoreActor | CoreMass
+CoreForeground = CoreArt | CoreAtmosphere | CoreSfx | CoreBalloon | CoreCaption
+
+
+def art_in_paint_order(core: PanelCore) -> list[CoreArt]:
+    """The actors and masses from far to near, as their Core depth records.
+
+    At equal depth, masses retain their list order, and actors sort by id. Authored
+    backdrops and foreground masses occupy depths apart from every actor.
+    """
+    masses = core.backdrop.masses if core.backdrop is not None else ()
+    actors = sorted(core.actors, key=lambda actor: actor.id)
+    return sorted([*masses, *actors], key=lambda item: item.depth)
+
+
+def paint_layers(core: PanelCore) -> tuple[list[CoreArt], list[CoreForeground]]:
+    """The Core art behind the veil and the ordered items in front of it.
+
+    A supplied picture is behind both layers. Falling weather is in front of the
+    figures and foreground masses, with the whole lettering layer above it.
+    """
+    art = art_in_paint_order(core)
+    behind_veil = [item for item in art if item.depth < 0]
+    foreground: list[CoreForeground] = [item for item in art if item.depth >= 0]
+    air = core.backdrop.atmosphere if core.backdrop is not None else None
+    if air is not None and (air.streaks or air.flecks):
+        foreground.append(air)
+    foreground.extend(core.sfx)
+    lettering = sorted([*core.balloons, *core.captions], key=lambda item: item.order)
+    foreground.extend(lettering)
+    return behind_veil, foreground
 
 
 class CoreFrame(CoreModel):
