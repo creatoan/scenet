@@ -1,0 +1,358 @@
+"""Every error carries its rule, its place, its file, its panel and its findings (#441).
+
+Only some errors knew which rule they broke and where; for the rest, `scenet check` guessed
+afterwards from the error's class, and `compile_book` wrote the panel's name onto an
+exception already in flight. Here every error is built knowing all of it, so the one that
+reaches a caller is the whole account:
+
+- `rule`, an id from :data:`RULES <scenet.diagnostics.RULES>`;
+- `loc`, the path to the value at fault, from the top of the document;
+- `source`, the file, when the document was read from one;
+- `panel`, the panel being compiled, when it was raised compiling one;
+- `findings`, every fault it stands for, as the :class:`Diagnostic
+  <scenet.diagnostics.Diagnostic>` `scenet check` reports.
+
+The corpus of rules and the table of single mistakes are walked to hold every document
+fault to it, and the source is read to hold the code to building errors rather than
+amending them.
+"""
+
+import ast
+import inspect
+from pathlib import Path
+
+import pytest
+from hypothesis import HealthCheck, given, settings
+from hypothesis import strategies as st
+
+import scenet.errors
+from scenet import (
+    CoreSyntaxError,
+    FileReadError,
+    LayoutError,
+    MalformedAssetError,
+    PanelCore,
+    PanelSyntaxError,
+    RenderError,
+    ScenetError,
+    UnknownActorError,
+    UnknownPoseError,
+    compile_book,
+    compile_book_file,
+    compile_file,
+    compile_script,
+    compile_source,
+    render_strip,
+)
+from scenet.diagnostics import RULES, Diagnostic, diagnose_source
+from scenet.errors import RuleViolationError
+from scenet.findings import Diagnostic as Finding
+from scenet.limits import Limits
+from tests.strategies import LIBRARY, MISTAKES, mistakes
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "src" / "scenet"
+CORPUS = ROOT / "tests" / "rule_corpus"
+GALLERY = ROOT / "examples" / "gallery"
+
+#: Every error class `scenet.errors` exports.
+CLASSES = [
+    item
+    for name in scenet.errors.__all__
+    if isinstance(item := getattr(scenet.errors, name), type) and issubclass(item, ScenetError)
+]
+
+#: The corpus documents whose rule is an error: compiling one must raise it.
+REFUSED = sorted(
+    path
+    for path in CORPUS.iterdir()
+    if path.is_file()
+    and path.name.split(".")[0] in RULES
+    and RULES[path.name.split(".")[0]].level == "error"
+)
+
+
+def _rule_of(path: Path) -> str:
+    return path.name.split(".")[0]
+
+
+def _refusal(path: Path) -> ScenetError:
+    """What compiling a corpus document raises, read as `scenet build` reads it, beside the
+    gallery whose pictures, fonts and puppet it names."""
+    text = path.read_text(encoding="utf-8")
+    compile_document = compile_script if path.suffix == ".script" else compile_book
+    with pytest.raises(ScenetError) as caught:
+        compile_document(text, source=path, base=GALLERY)
+    return caught.value
+
+
+# ---------------------------------------------------------------- the shape
+
+
+class TestEveryClassHasARule:
+    @pytest.mark.parametrize("error", CLASSES, ids=lambda error: error.__name__)
+    def test_its_rule_is_in_the_catalogue(self, error: type[ScenetError]):
+        assert error.RULE in RULES, f"{error.__name__}.RULE is {error.RULE!r}"
+
+    @pytest.mark.parametrize(
+        "error",
+        [error for error in CLASSES if error is not ScenetError],
+        ids=lambda error: error.__name__,
+    )
+    def test_no_class_but_the_root_is_a_bug_by_default(self, error: type[ScenetError]):
+        """`internal` is what a bug is reported as: no error a caller can provoke is one."""
+        assert error.RULE != "internal"
+
+    def test_the_rule_violation_is_one_too(self):
+        """It escapes as itself where no pydantic validator wraps it: from the page solver."""
+        assert issubclass(RuleViolationError, ScenetError)
+        assert issubclass(RuleViolationError, ValueError)
+
+
+class TestTheShapeIsUniform:
+    def test_an_error_built_with_nothing_but_a_message(self):
+        exc = LayoutError("no room")
+        assert (exc.rule, exc.loc, exc.source, exc.panel) == ("layout", (), None, None)
+        assert exc.findings == (Diagnostic(rule="layout", message="no room"),)
+
+    def test_an_error_built_with_everything(self):
+        exc = UnknownPoseError(
+            "unknown pose 'x'", loc=("cast", "a", "pose"), source=Path("a.panel.yaml"), panel="one"
+        )
+        assert exc.rule == "unknown-pose"
+        assert exc.loc == ("cast", "a", "pose")
+        assert exc.source == Path("a.panel.yaml")
+        assert exc.panel == "one"
+        (finding,) = exc.findings
+        assert finding == Diagnostic(
+            rule="unknown-pose",
+            message="unknown pose 'x'",
+            path=("cast", "a", "pose"),
+            source=Path("a.panel.yaml"),
+        )
+
+    def test_a_rule_given_wins_over_the_class(self):
+        assert PanelSyntaxError("x", rule="unknown-place").rule == "unknown-place"
+
+    def test_several_findings_give_the_first_as_the_rule_and_place(self):
+        found = (
+            Diagnostic(rule="unknown-key", message="a", path=("cmaera",)),
+            Diagnostic(rule="invalid-field", message="b", path=("panel", "size")),
+        )
+        exc = PanelSyntaxError("two faults", findings=found)
+        assert (exc.rule, exc.loc, exc.findings) == ("unknown-key", ("cmaera",), found)
+
+    def test_a_finding_is_the_public_type_wherever_it_is_imported_from(self):
+        assert Finding is Diagnostic
+
+    def test_the_message_of_a_key_error_is_not_quoted_in_its_finding(self):
+        (finding,) = UnknownActorError("no actor 'b' in panel").findings
+        assert finding.message == "no actor 'b' in panel"
+
+    def test_the_finding_names_no_file_in_its_message(self):
+        """The file is the finding's `source`: in the message too, it would be there twice,
+        and the path as typed could be absolute."""
+        exc = PanelSyntaxError("bad", source=Path("a.panel.yaml"))
+        assert str(exc) == "a.panel.yaml: bad"
+        assert exc.findings[0].message == "bad"
+
+    def test_a_file_that_cannot_be_read_keeps_what_the_system_said(self):
+        with pytest.raises(FileReadError) as caught:
+            compile_file(Path("no-such.panel.yaml"))
+        exc = caught.value
+        assert exc.rule == "file-read"
+        assert exc.filename == "no-such.panel.yaml"
+        assert exc.source == Path("no-such.panel.yaml")
+
+
+class TestCallsHaveRulesToo:
+    """An error about the call rather than the document is in the catalogue as well."""
+
+    def test_a_core_that_does_not_read_back(self):
+        with pytest.raises(CoreSyntaxError) as caught:
+            PanelCore.from_json('{"width": 100}')
+        assert caught.value.rule == "core-document"
+
+    def test_a_renderer_with_nothing_to_draw(self):
+        with pytest.raises(RenderError) as caught:
+            render_strip([])
+        assert caught.value.rule == "render-input"
+
+    def test_an_actor_a_core_does_not_hold(self):
+        core = compile_source("cast: {a: {reference: alice}}").core
+        with pytest.raises(UnknownActorError) as caught:
+            core.actor("b")
+        assert caught.value.rule == "unknown-actor"
+
+    def test_limits_that_are_none(self):
+        with pytest.raises(ScenetError) as caught:
+            Limits(actors_per_panel=500)
+        assert caught.value.rule == "host-limits"
+
+    def test_a_font_that_cannot_be_measured(self, tmp_path: Path):
+        from scenet.solve.text import FontMetrics
+
+        path = tmp_path / "x.ttf"
+        path.write_bytes(b"not a font")
+        with pytest.raises(MalformedAssetError) as caught:
+            FontMetrics(path)
+        assert caught.value.rule == "font-file"
+
+
+# ---------------------------------------------------------------- the corpus and the mistakes
+
+
+class TestEveryRefusalSaysItsRule:
+    @pytest.mark.parametrize("path", REFUSED, ids=lambda path: path.name)
+    def test_a_corpus_document_raises_its_rule(self, path: Path):
+        exc = _refusal(path)
+        assert exc.rule == _rule_of(path), f"{type(exc).__name__}: {exc}"
+        assert exc.findings[0].rule == exc.rule
+
+    @pytest.mark.parametrize("kind", sorted(MISTAKES))
+    @settings(max_examples=5, suppress_health_check=[HealthCheck.too_slow])
+    @given(data=st.data())
+    def test_a_mistake_raises_its_rule_at_its_place(
+        self, kind: str, data: st.DataObject, tmp_path_factory: pytest.TempPathFactory
+    ):
+        mistake = data.draw(mistakes(kind))
+        with pytest.raises(ScenetError) as caught:
+            compile_book(mistake.text, library=LIBRARY, base=mistake.files or None)
+        exc = caught.value
+        assert exc.rule == mistake.rule, f"{type(exc).__name__}: {exc}"
+        assert exc.loc[: len(mistake.path)] == mistake.path
+
+
+class TestEveryRefusalSaysWhere:
+    """The pose refusal and the no-cast refusal were the two messages the artist trial saw
+    with no file and no line (#351): every refusal names the file, and a place in it."""
+
+    @pytest.mark.parametrize("path", REFUSED, ids=lambda path: path.name)
+    def test_a_corpus_document_names_its_file_and_a_place(self, path: Path):
+        exc = _refusal(path)
+        assert exc.source == path
+        assert all(finding.source == path for finding in exc.findings)
+        (first, *_) = exc.findings
+        assert exc.loc or first.region is not None, f"{exc.rule} has no place: {exc}"
+
+    def test_the_pose_refusal(self, tmp_path: Path):
+        path = tmp_path / "a.panel.yaml"
+        path.write_text("cast: {a: {reference: alice, pose: cartwheel}}\n", encoding="utf-8")
+        with pytest.raises(UnknownPoseError) as caught:
+            compile_file(path)
+        assert (caught.value.source, caught.value.loc) == (path, ("cast", "a", "pose"))
+
+    def test_the_no_cast_refusal(self, tmp_path: Path):
+        path = tmp_path / "a.scene.yaml"
+        path.write_text(
+            "panels: {one: {cast: {a: {reference: alice}}}, two: {}}\n"
+            "pages: [{tiers: [{panels: [one, two]}]}]\n",
+            encoding="utf-8",
+        )
+        with pytest.raises(LayoutError) as caught:
+            compile_book_file(path)
+        exc = caught.value
+        assert (exc.source, exc.panel, exc.loc) == (path, "two", ("panels", "two", "cast"))
+
+
+class TestAPanelIsNamedByTheError:
+    SCENE = (
+        "panels:\n"
+        "  one: {cast: {a: {reference: alice}}}\n"
+        "  two: {cast: {a: {reference: alice, pose: cartwheel}}}\n"
+        "pages: [{tiers: [{panels: [one, two]}]}]\n"
+    )
+
+    def test_compiling_a_scene(self):
+        with pytest.raises(UnknownPoseError) as caught:
+            compile_book(self.SCENE)
+        exc = caught.value
+        assert exc.panel == "two"
+        assert exc.loc == ("panels", "two", "cast", "a", "pose")
+
+    def test_compiling_a_script(self):
+        """A script's panels are named by their headings, and a path in it starts there."""
+        script = (
+            "---\ncast: {ALICE: {reference: alice}}\n---\n"
+            "PANEL 1\nALICE\nHi.\n\nPANEL 2\n@cast: {ALICE: {pose: flying}}\nALICE\nHello.\n"
+        )
+        with pytest.raises(UnknownPoseError) as caught:
+            compile_script(script)
+        exc = caught.value
+        assert exc.panel == "2"
+        assert exc.loc == ("2", "cast", "ALICE", "pose")
+
+    def test_check_points_at_the_panel_it_names(self):
+        """The deep check of a scene read which panel from the error, not from a message."""
+        (finding,) = [
+            item for item in diagnose_source(self.SCENE, deep=True) if item.level == "error"
+        ]
+        assert finding.path[:2] == ("panels", "two")
+
+    def test_a_panel_compiled_alone_names_none(self):
+        with pytest.raises(UnknownPoseError) as caught:
+            compile_source("cast: {a: {reference: alice, pose: cartwheel}}")
+        assert caught.value.panel is None
+
+
+# ---------------------------------------------------------------- the source
+
+
+def _assigned_attributes(tree: ast.AST) -> list[tuple[int, str]]:
+    """Every `name.attribute = ...` where `name` is an exception caught by `except ... as`,
+    or the parameter of a function that takes an error."""
+    found: list[tuple[int, str]] = []
+    for node in ast.walk(tree):
+        names: set[str] = set()
+        body: list[ast.stmt] = []
+        if isinstance(node, ast.ExceptHandler) and node.name:
+            names, body = {node.name}, node.body
+        elif isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+            names = {
+                argument.arg
+                for argument in node.args.args + node.args.kwonlyargs
+                if argument.annotation is not None
+                and "Error" in ast.unparse(argument.annotation)
+            }
+            body = node.body
+        for statement in body:
+            for inner in ast.walk(statement):
+                targets = (
+                    inner.targets
+                    if isinstance(inner, ast.Assign)
+                    else [inner.target]
+                    if isinstance(inner, ast.AugAssign | ast.AnnAssign)
+                    else []
+                )
+                found += [
+                    (inner.lineno, f"{target.value.id}.{target.attr}")
+                    for target in targets
+                    if isinstance(target, ast.Attribute)
+                    and isinstance(target.value, ast.Name)
+                    and target.value.id in names
+                ]
+    return found
+
+
+class TestNoErrorIsAmended:
+    def test_the_check_finds_what_it_is_for(self):
+        tree = ast.parse(
+            "try:\n    pass\nexcept ScenetError as exc:\n    exc.panel = name\n    raise\n"
+            "def f(found: Lowered, exc: PanelSyntaxError) -> None:\n    exc.loc = ()\n"
+        )
+        assert _assigned_attributes(tree) == [(4, "exc.panel"), (7, "exc.loc")]
+
+    @pytest.mark.parametrize(
+        "path", sorted(SRC.rglob("*.py")), ids=lambda path: path.relative_to(SRC).as_posix()
+    )
+    def test_no_code_assigns_to_an_error(self, path: Path):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        assert _assigned_attributes(tree) == []
+
+    def test_no_rule_is_inferred_from_a_class(self):
+        """`scenet check` reads the rule an error carries; it no longer keeps a table."""
+        import scenet.diagnostics
+
+        source = inspect.getsource(scenet.diagnostics)
+        assert "_rule_for_scenet_error" not in source
+        assert "_RULE_FOR_ERROR_TYPE" not in source
