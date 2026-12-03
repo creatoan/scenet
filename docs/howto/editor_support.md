@@ -20,6 +20,16 @@ cast:
   alice: {reference: alice}
 ```
 
+The schema URLs under `https://azias.github.io/scenet/schemas/` are retired. If a panel
+document starts with this old directive, replace it with the first line of the example above.
+
+```text
+# yaml-language-server: $schema=https://azias.github.io/scenet/schemas/panel.schema.json
+```
+
+For other schema directives on the old host, replace `azias.github.io` with
+`creatoan.github.io` and keep the path.
+
 For a multi-panel document use `scene.schema.json` instead, for an
 [artwork contract](../reference/asset_contract.md#artwork-contracts) — the `*.art.yaml` beside a
 picture, declaring the figures it draws — `artwork.schema.json`, and for a

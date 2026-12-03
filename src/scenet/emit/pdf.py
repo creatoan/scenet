@@ -95,13 +95,16 @@ PRODUCER = "Scenet"
 #: an untagged picture as, said to a print workflow rather than left to its guess.
 SRGB_PROFILE = files("scenet").joinpath("profiles", "sRGB2014.icc").read_bytes()
 
-#: The printing condition the CMYK twins were made for, named by its ICC registry identifier.
+#: The ICC Reference Name and Data Description for the CMYK twins, verified 2026-12-03.
+#: https://registry.color.org/cmyk-registry/cgats21-2-crpc6
+#: The ICC PDF/X guidance gives the registry name as http://www.color.org.
+#: https://www.color.org/IPA_2003-11_PDFX.pdf#page=6
 #: A registered condition needs no profile in a plain PDF, and none is embedded: the
 #: file claims no PDF/X, which would.
 OUTPUT_INTENT = (
     f"<< /Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier ({CONDITION}) "
     "/RegistryName (http://www.color.org) "
-    "/Info (GRACoL 2013, coated #1 sheetfed, CGATS 21-2 CRPC6) >>"
+    r"/Info (Universal PremCoated, Large gamut \(typically commercial\) printing) >>"
 )
 
 #: Every page blends its transparency in CMYK, the space it prints in, rather than in one a

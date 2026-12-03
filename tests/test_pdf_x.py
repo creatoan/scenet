@@ -18,7 +18,6 @@ import pytest
 from pypdf import PdfReader
 from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject, StreamObject
 
-from scenet.emit.cmyk import CONDITION
 from scenet.emit.pdf import SRGB_PROFILE, render_pdf
 from scenet.pipeline import Book, compile_book_file
 from tests.images import PNG_SIGNATURE, chunk
@@ -106,7 +105,7 @@ class TestTheDocument:
 
     def test_its_output_intent_names_the_condition(self):
         catalog = (
-            PdfReader(io.BytesIO(_gallery("70-a-page-for-print.scene.yaml")))
+            PdfReader(io.BytesIO(_gallery("70-a-page-for-print.scene.yaml")), strict=True)
             .trailer["/Root"]
             .get_object()
         )
@@ -118,9 +117,11 @@ class TestTheDocument:
         assert isinstance(intent, DictionaryObject)
         assert intent["/Type"] == "/OutputIntent"
         assert intent["/S"] == "/GTS_PDFX"
-        assert intent["/OutputConditionIdentifier"] == CONDITION == "CGATS21-2-CRPC6"
+        assert intent["/OutputConditionIdentifier"] == "CGATS21-2-CRPC6"
         assert intent["/RegistryName"] == "http://www.color.org"
-        assert "GRACoL" in str(intent["/Info"])
+        assert intent["/Info"] == (
+            "Universal PremCoated, Large gamut (typically commercial) printing"
+        )
         # Identifier only: the registered condition needs no profile in plain PDF.
         assert "/DestOutputProfile" not in intent
 

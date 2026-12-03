@@ -394,7 +394,8 @@ the condition's ICC profile with littleCMS -- relative colorimetric, black point
 from sRGB -- and measures what K alone prints. Do not edit: run the script.
 """
 
-#: The printing condition, by its ICC registry name: GRACoL 2013, coated #1.
+#: The printing condition, by its ICC Reference Name (verified 2026-12-03).
+#: https://registry.color.org/cmyk-registry/cgats21-2-crpc6
 CONDITION = "{CONDITION}"
 
 #: How dark the condition's black prints, in CIELAB L*. Black point compensation maps sRGB's

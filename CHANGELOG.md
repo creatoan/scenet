@@ -342,6 +342,16 @@ it is written, and says what to write instead.
 - **A key written twice is located at the key** (#352), its whole span, as every refusal of the
   profile is; it was the key's first character.
 
+### Removed
+
+- **The old editor schema URLs under `https://azias.github.io/scenet/schemas/` are retired** (#404).
+  In existing `# yaml-language-server: $schema=` directives, replace `azias.github.io`
+  with `creatoan.github.io`. The first line of a panel document becomes
+
+  ```text
+  # yaml-language-server: $schema=https://creatoan.github.io/scenet/schemas/panel.schema.json
+  ```
+
 ### Fixed
 
 - **A long caption or balloon is lettered in a fraction of a second, not minutes** (#547): the line breaker wrapped the text afresh for every run of words and measured each line glyph by glyph again, so an 83-word caption took a minute under the weekly fuzzer and a 2,000-character one hours; the block chosen is the same, to the bit, and the fuzzer's minimise and replay step no longer stops at a crash file.
@@ -394,6 +404,7 @@ it is written, and says what to write instead.
   finding of that file's rule. Each file is read up to a bound, 8 MiB for a document, a puppet
   file or an artwork contract, 128 MiB for a picture and 64 MiB for a font, in the new
   `scenet.limits`, and one larger is refused by its size before it is read.
+- **Print PDFs use the ICC registry's exact description of their printing condition** (#404).
 - **A PNG is inflated for print no further than its header says** (#379): a few kilobytes that
   inflated to gigabytes were decompressed whole. Data that inflates past or short of the header's
   pixels is refused, and so is a colour type or bit depth PNG does not define, which was an
