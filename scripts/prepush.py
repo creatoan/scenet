@@ -169,6 +169,7 @@ OLD_PYTHONS = {
     for version in ("3.12", "3.13")
 }
 LEAK_CHECK = (("SCENET_LEAK_CHECK", "1"),)
+CI_PYTHON = "uv run python scripts/check_python.py ${{ matrix.python }}"
 CI_PYTEST = "uv run pytest ${{ matrix.pytest-args }}"
 CI_RANGES = "uv run python scripts/dependency_ranges.py ${{ matrix.end }}"
 RANGE_CHECKS = tuple(f"Goldens on the {end} dependencies" for end in ("lowest", "latest"))
@@ -181,7 +182,12 @@ def _suite(version: str, *, modes: frozenset[str]) -> Step:
     return Step(
         name=f"tests-{version}",
         checks=(f"Lint, types and tests (Python {version})",),
-        commands=(_command(CI_PYTEST, argv="uv run --all-groups pytest --no-cov"),),
+        commands=(
+            _command(
+                CI_PYTHON, argv=f"uv run --all-groups python scripts/check_python.py {version}"
+            ),
+            _command(CI_PYTEST, argv="uv run --all-groups pytest --no-cov"),
+        ),
         modes=modes,
         what=f"the suite on Python {version}, without coverage",
         env=OLD_PYTHONS[version],
@@ -281,7 +287,10 @@ STEPS: tuple[Step, ...] = (
     Step(
         name="imports-3.12",
         checks=LINT_312,
-        commands=(_stand_in("uv run --all-groups pytest --collect-only -q --no-cov"),),
+        commands=(
+            _stand_in("uv run --all-groups python scripts/check_python.py 3.12"),
+            _stand_in("uv run --all-groups pytest --collect-only -q --no-cov"),
+        ),
         modes=_modes("fast"),
         what="every module and test imported on the 3.12 floor, where a forward reference raises",
         env=OLD_PYTHONS["3.12"],
@@ -310,7 +319,10 @@ STEPS: tuple[Step, ...] = (
     Step(
         name="tests-3.14",
         checks=LINT_314,
-        commands=(_command(CI_PYTEST, argv="uv run pytest"),),
+        commands=(
+            _command(CI_PYTHON, argv="uv run python scripts/check_python.py 3.14"),
+            _command(CI_PYTEST, argv="uv run pytest"),
+        ),
         modes=THOROUGH,
         what="the suite, with the coverage gate and the leak check",
         env=LEAK_CHECK,

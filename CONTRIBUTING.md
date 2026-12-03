@@ -64,6 +64,7 @@ What usually breaks only there is listed under
 Run what CI runs:
 
 ```bash
+uv run python scripts/check_python.py
 uv run ruff format .
 uv run ruff check --fix .
 uv run ty check

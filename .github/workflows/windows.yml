@@ -37,6 +37,7 @@ jobs:
   windows:
     name: Windows on demand
     runs-on: windows-latest
+    timeout-minutes: 30
     # As `Tests on Windows` in ci.yml, step for step; tests/test_workflows.py holds them
     # together.
     steps:
@@ -49,6 +50,9 @@ jobs:
           enable-cache: true
 
       - run: uv sync --frozen --all-groups
+
+      - name: Check the pinned Python version
+        run: uv run python scripts/check_python.py
 
       # The inputs reach the shell as variables, never as code. Split on spaces, as a
       # command line is, with globbing off.

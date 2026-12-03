@@ -1,9 +1,9 @@
 # Guarantees
 
 What the Python API promises beyond each function's own entry: what stays stable, what is
-deterministic, what is safe to share between threads, which files a compile reads, and how
-long it takes. What is safe with input from someone you do not trust is the
-[security model](../../explanation/security_model.md).
+deterministic, what is safe to share between threads, and which files a compile reads.
+The performance section gives indicative timings. For input from someone you do not trust,
+see the [security model](../../explanation/security_model.md).
 
 ## Stability
 
@@ -138,7 +138,8 @@ Every read file is recorded, and `compile_book_file(..., dependencies=set())` ha
 
 ## Performance
 
-Measured on one core of a 2020s laptop:
+These timings are indicative measurements on one core of a 2020s laptop. Hardware,
+the document and the state of the caches affect how long each operation takes.
 
 | Work | Time |
 |---|---|

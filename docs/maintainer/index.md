@@ -23,6 +23,7 @@ Everything below runs in CI on every push and pull request. Run them locally fir
 
 ```bash
 uv sync --all-groups
+uv run python scripts/check_python.py
 uv run ruff format --check .
 uv run ruff check .
 uv run ty check

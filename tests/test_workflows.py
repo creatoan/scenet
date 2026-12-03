@@ -8,6 +8,8 @@ pinned to a commit rather than to a tag somebody can move.
 """
 
 import re
+import runpy
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -171,7 +173,44 @@ def test_the_python_floor_is_really_tested():
     job = _load("ci.yml")["jobs"]["check"]
     assert job["env"]["UV_PYTHON"] == "${{ matrix.python }}"
     script = "\n".join(str(step.get("run", "")) for step in job["steps"])
-    assert "uv run pytest" in script
+    version_check = "uv run python scripts/check_python.py ${{ matrix.python }}"
+    assert script.index("uv sync") < script.index(version_check) < script.index("uv run pytest")
+
+
+@pytest.mark.parametrize("workflow", ["ci.yml", "windows.yml"])
+def test_ci_jobs_have_explicit_time_limits(workflow: str):
+    for name, job in _load(workflow)["jobs"].items():
+        timeout = job.get("timeout-minutes")
+        assert isinstance(timeout, int), (workflow, name, timeout)
+        assert timeout > 0, (workflow, name, timeout)
+
+
+@pytest.mark.parametrize("workflow", ["ci.yml", "windows.yml"])
+def test_windows_checks_its_pinned_python_before_running_pytest(workflow: str):
+    script = _script(_load(workflow)["jobs"]["windows"])
+    check = "uv run python scripts/check_python.py"
+    assert script.index("uv sync") < script.index(check) < script.index("uv run pytest")
+
+
+def test_the_python_check_refuses_an_interpreter_that_disagrees(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    script = WORKFLOWS.parents[1] / "scripts" / "check_python.py"
+    monkeypatch.setattr(sys, "argv", [str(script), "2.7"])
+    with pytest.raises(SystemExit, match=r"Expected Python 2\.7, running Python 3\."):
+        runpy.run_path(str(script), run_name="__main__")
+
+
+def test_the_python_check_uses_the_project_pin_by_default(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
+    script = WORKFLOWS.parents[1] / "scripts" / "check_python.py"
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", [str(script)])
+    version = f"{sys.version_info.major}.{sys.version_info.minor}"
+    (tmp_path / ".python-version").write_text(f"{version}\n", encoding="utf-8")
+    runpy.run_path(str(script), run_name="__main__")
+    assert version in capsys.readouterr().out
 
 
 def test_the_mutation_run_installs_what_the_tests_import():
@@ -604,13 +643,14 @@ class TestWindowsOnDemand:
     ):
         (job,) = on_demand["jobs"].values()
         assert job["runs-on"] == required["runs-on"]
+        assert job["timeout-minutes"] == required["timeout-minutes"]
         assert [step.get("uses") for step in job["steps"][:2]] == [
             step.get("uses") for step in required["steps"][:2]
         ]
         assert [step.get("with") for step in job["steps"][:2]] == [
             step.get("with") for step in required["steps"][:2]
         ]
-        assert job["steps"][2]["run"] == required["steps"][2]["run"]
+        assert job["steps"][2:-1] == required["steps"][2:-1]
 
     def test_it_runs_the_required_job_s_tests(
         self, on_demand: dict[Any, Any], required: dict[Any, Any]

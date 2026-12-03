@@ -334,6 +334,8 @@ it is written, and says what to write instead.
   embedded faces. The floors rise to the builds the playground's Pyodide ships, `numpy>=2.4.6`,
   `shapely>=2.1.2`, `fonttools>=4.62.1` and the rest, since the old ones could not even be
   installed on Python 3.12; the default font is pinned to its one release.
+- **CI verifies the Python version it tests and caps how long each job may run** (#386).
+  The API reference describes its timings as indicative measurements.
 - **Ordinary dialogue is never mistyped** (#352). Where the language expects text, a scalar is
   the text it was written as: `text: No`, `text: 1984`, `text: 12:30`, `text: 2024-05-01` and
   `text: 1.50` letter exactly that, where 0.13 refused the first four and would have lettered
