@@ -37,6 +37,7 @@ from mcp.types import CallToolResult, EmbeddedResource, ImageContent, ResourceLi
 
 import scenet.mcp
 from scenet.cli import main
+from scenet.limits import LIMITS
 from scenet.mcp import build_server
 from tests.images import tiny_png
 from tests.under_mutmut import needs_a_clean_child_process
@@ -992,13 +993,14 @@ class TestOneBuildAtATime:
 
     def test_a_call_past_its_time_writes_nothing(self, folders: tuple[Path, Path]):
         _, output = folders
-        long = (
-            "cast: {alice: {reference: alice}}\nscript: [{say: {by: alice, text: "
-            + " ".join(["word"] * 400)
-            + "}}]\n"
+        # As many panels as a document may hold: valid, and seconds of work to build.
+        heavy = "cast: {alice: {reference: alice}}\npanels:\n" + "".join(
+            f"  p{number}: {{script: [{{say: {{by: alice, text: Hello.}}}}]}}\n"
+            for number in range(LIMITS.panels_per_document)
         )
-        result = call("build", {"source": long, "name": "slow"}, output=output, timeout=1)
+        result = call("build", {"source": heavy, "name": "slow"}, output=output, timeout=1)
         assert result.is_error
+        assert "took longer than" in text_of(result)
         assert tree(output) == {}
         assert not list(output.rglob(".*"))
 

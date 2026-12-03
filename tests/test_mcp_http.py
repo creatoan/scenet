@@ -40,14 +40,22 @@ from mcp.server.mcpserver.exceptions import ToolError
 import scenet.mcp
 import scenet.paths
 from scenet.cli import build_parser, main
+from scenet.limits import LIMITS
 from scenet.mcp import DEFAULT_TIMEOUT, MAX_REQUEST_BYTES, build_server, serve
 
 PANEL = "cast: {alice: {reference: alice}}\nscript: [{say: {by: alice, text: Hello.}}]\n"
-#: A balloon of four hundred words: the deep check takes minutes on it (#371).
+#: A balloon of four hundred words, which no panel has room for: its compile fails.
 LONG = (
     "cast: {alice: {reference: alice}}\nscript: [{say: {by: alice, text: "
     + " ".join(["word"] * 400)
     + "}}]\n"
+)
+#: As many panels as a document may hold, each with a line: valid, and seconds of work to
+#: check deeply or to build, past every budget a call is given here. LONG was this once,
+#: until its line was no longer wrapped in cubic time (#547).
+HEAVY = "cast: {alice: {reference: alice}}\npanels:\n" + "".join(
+    f"  p{number}: {{script: [{{say: {{by: alice, text: Hello.}}}}]}}\n"
+    for number in range(LIMITS.panels_per_document)
 )
 
 
@@ -278,7 +286,7 @@ class TestOverARealPort:
         async def go() -> tuple[Any, float, Any]:
             async with Client(f"{server}/mcp") as client:
                 started = time.monotonic()
-                slow = await client.call_tool("validate", {"source": LONG, "deep": True})
+                slow = await client.call_tool("validate", {"source": HEAVY, "deep": True})
                 seconds = time.monotonic() - started
                 after = await client.call_tool("validate", {"source": PANEL})
                 return slow, seconds, after
@@ -313,7 +321,7 @@ class TestTheBudget:
         async def go() -> tuple[Any, Any, float]:
             async with _bounded_client(2) as client:
                 started = time.monotonic()
-                slow = await client.call_tool("validate", {"source": LONG, "deep": True})
+                slow = await client.call_tool("validate", {"source": HEAVY, "deep": True})
                 seconds = time.monotonic() - started
                 after = await client.call_tool("get_spec", {})
                 return slow, after, seconds
