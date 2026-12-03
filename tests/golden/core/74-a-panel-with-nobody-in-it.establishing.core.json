@@ -3109,6 +3109,18 @@
     }
   ],
   "description": "Long shot. A street at night, in the rain.",
+  "fonts": {
+    "display": {
+      "family": "Bangers",
+      "sha256": "4160a7311de9342674cce9160cde9fcbb30f48190397d86ff1b70b455af65824",
+      "style": "Regular"
+    },
+    "italic": {
+      "family": "Source Sans Pro",
+      "sha256": "36133e9f508b0b4c639e84b2a09855350be0b13700ad729ab519aa78e5c48d20",
+      "style": "Italic"
+    }
+  },
   "format": "scenet.panel",
   "format_version": "2.0",
   "height": 1370.0,

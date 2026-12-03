@@ -356,10 +356,8 @@ class TestTheBudget:
 
 
 def _allowed() -> tuple[Path, ...]:
-    """Where a call may open a file: the package, and the interpreter's own libraries."""
-    import fonts  # noqa: PLC0415 -- the shipped faces' package, located only here
-
-    places = {Path(scenet.__file__).parent, Path(fonts.__file__).parent}
+    """Where a call may open a file: the package, its faces among it, and the interpreter's own."""
+    places = {Path(scenet.__file__).parent}
     places |= {Path(place) for place in (sys.prefix, sys.base_prefix, sys.exec_prefix)}
     places |= {Path(place) for place in site.getsitepackages()}
     return tuple(place.resolve() for place in places)

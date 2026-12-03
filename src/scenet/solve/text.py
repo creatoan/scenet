@@ -6,9 +6,10 @@ reading order all depend on that size. So wrapping is decided here, during
 compilation, and the result is carried through Panel Core as explicit lines. The
 emitter never re-measures and therefore can never disagree with the solver.
 
-Determinism demands the font be fixed. It arrives as a declared dependency rather
-than a system lookup precisely because "whatever font this machine happens to have"
-is the opposite of reproducible.
+Determinism demands the font be fixed. It is a file of this package rather than a
+system lookup precisely because "whatever font this machine happens to have" is the
+opposite of reproducible, and Panel Core names each face it was measured in by the digest
+of that file, so a drawing in any other is refused.
 """
 
 import functools
@@ -22,13 +23,6 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any, Protocol
 
-# The `fonts` packages publish each face through entry_points at install time, so
-# the attribute exists at runtime but cannot be seen statically.
-from fonts.ttf import (
-    SourceSansPro,  # ty: ignore[missing-module-member]  # pyright: ignore[reportAttributeAccessIssue]
-    SourceSansProBoldIt,  # ty: ignore[missing-module-member]  # pyright: ignore[reportAttributeAccessIssue]
-    SourceSansProIt,  # ty: ignore[missing-module-member]  # pyright: ignore[reportAttributeAccessIssue]
-)
 from fontTools.pens.basePen import BasePen
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.ttLib import TTFont
@@ -64,26 +58,30 @@ LINE_PENALTY = 0.08
 # well proportioned.
 RAGGEDNESS_WEIGHT = 0.3
 
-DEFAULT_FONT_PATH = Path(SourceSansPro)
+#: Where the shipped faces are: files of this package, one folder for each family with its
+#: licence beside it, as the SIL Open Font License asks. Vendored rather than taken from a
+#: font package on PyPI, which could publish other bytes under the same range: the faces
+#: are part of what one release of Scenet is, so they ship in its wheel (#435).
+SHIPPED_FONTS = Path(str(files("scenet").joinpath("fonts")))
+
+#: The regular face: Source Sans Pro, by Paul D. Hunt for Adobe, version 2.020.
+DEFAULT_FONT_PATH = SHIPPED_FONTS / "source-sans-pro" / "SourceSansPro-Regular.ttf"
 
 #: The italic face of the same family, for the caption kinds letterers set in italic.
 #: A real font file rather than a skew transform: a synthetic oblique measures as the
 #: roman face and draws as neither, which is exactly the disagreement between
-#: measurement and rendering this module exists to prevent. It costs nothing to use --
-#: it ships in the same declared dependency.
-ITALIC_FONT_PATH = Path(SourceSansProIt)
+#: measurement and rendering this module exists to prevent.
+ITALIC_FONT_PATH = SHIPPED_FONTS / "source-sans-pro" / "SourceSansPro-It.ttf"
 
 #: The bold italic face of the same family, for emphasis. Blambot: "There's almost no
 #: plain bold in comics dialogue. Typically, bold italic is used when emphasis is placed
 #: on a word." A real file for the same reason the italic is one.
-BOLD_ITALIC_FONT_PATH = Path(SourceSansProBoldIt)
+BOLD_ITALIC_FONT_PATH = SHIPPED_FONTS / "source-sans-pro" / "SourceSansPro-BoldIt.ttf"
 
 #: The display face sound effects are lettered in: Bangers, by Vernon Adams, drawn in the
 #: manner of mid-century comic cover lettering. Not of the same family, and not meant to
-#: be -- a sound effect is letters treated as picture, not as text. No package carries it,
-#: so it is vendored under `scenet/fonts/` with its licence, the SIL OFL 1.1, beside it.
-#: A file of the package rather than a system font, for the same reason as every face.
-DISPLAY_FONT_PATH = Path(str(files("scenet").joinpath("fonts", "Bangers-Regular.ttf")))
+#: be -- a sound effect is letters treated as picture, not as text.
+DISPLAY_FONT_PATH = SHIPPED_FONTS / "bangers" / "Bangers-Regular.ttf"
 
 #: The shipped family, face by face.
 SHIPPED_FACES: dict[Face, Path] = {
@@ -423,9 +421,9 @@ class FontMetrics:
         """Open a font and read the tables needed for measurement.
 
         Args:
-            path: A TrueType or OpenType file. Defaults to the font that ships as an
-                ordinary dependency of this package -- never a system font lookup,
-                because determinism requires the same metrics everywhere.
+            path: A TrueType or OpenType file. Defaults to the regular face that ships
+                inside this package -- never a system font lookup, because determinism
+                requires the same metrics everywhere.
             data: The file's bytes, already read -- from beside a document, or sent with
                 one. `path` is then only the name it goes by, for a finding about the file: it
                 never names the font.

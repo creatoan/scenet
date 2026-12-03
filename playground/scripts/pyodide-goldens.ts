@@ -39,7 +39,6 @@ async function main(): Promise<number> {
   const manifest = JSON.parse(
     await readFile(join(assets, "wheel.json"), "utf8"),
   ) as WheelManifest;
-  const fonts = JSON.parse(await readFile(join(assets, "font-wheels.json"), "utf8")) as string[];
 
   const pyodide = await loadPyodide({ indexURL: `${join(assets, "pyodide")}/` });
   // The same list, and so the same builds, as `bootCompiler` in src/compiler.ts.
@@ -51,17 +50,10 @@ async function main(): Promise<number> {
   pyodide.FS.mkdirTree(MOUNT);
   pyodide.FS.mount(pyodide.FS.filesystems.NODEFS, { root: repository }, MOUNT);
 
-  pyodide.globals.set(
-    "_wheels",
-    [
-      ...fonts.map((name) => `emfs:${MOUNT}/playground/public/pyodide/${name}`),
-      `emfs:${MOUNT}/playground/public/${manifest.path}`,
-    ],
-  );
+  pyodide.globals.set("_wheel", `emfs:${MOUNT}/playground/public/${manifest.path}`);
   await pyodide.runPythonAsync(`
 import micropip
-for wheel in _wheels:
-    await micropip.install(wheel)
+await micropip.install(_wheel)
 `);
 
   // What this compared with: printed, so that a red run says which builds disagreed.

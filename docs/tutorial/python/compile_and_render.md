@@ -423,7 +423,7 @@ print('href="art/street.png"' in linked, "data:image/png;base64," in embedded)
 ```text
 1 font
 1 picture
-RenderError: this panel was lettered in Comic Neue Regular (sha256 a0ee5a37c8b2), and that font was not given to the renderer; pass the fonts its compile returned as `fonts=`
+RenderError: this panel's regular face was lettered in Comic Neue Regular (sha256 a0ee5a37c8b2), and that font was not given to the renderer, nor is it one this Scenet ships; pass the fonts its compile returned as `fonts=`, or compile the source again with this Scenet
 True True
 ```
 

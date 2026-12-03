@@ -41,4 +41,9 @@ def test_the_wheel_lists_every_shipped_face_and_its_licence(tmp_path: Path):
     (wheel,) = tmp_path.glob("*.whl")
     with zipfile.ZipFile(wheel) as archive:
         names = archive.namelist()
-    assert sorted(name for name in names if name.startswith("scenet/fonts/")) == FONT_FILES
+    assert (
+        sorted(
+            name for name in names if name.startswith("scenet/fonts/") and not name.endswith("/")
+        )
+        == FONT_FILES
+    )

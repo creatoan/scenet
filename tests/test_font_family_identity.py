@@ -11,7 +11,6 @@ import io
 import json
 from pathlib import Path
 
-import fonts.ttf
 import pytest
 from fontTools.ttLib import TTFont
 
@@ -20,8 +19,7 @@ from scenet.core import PanelCore
 from scenet.lettering import FONT_CACHE_ENTRIES, load_font
 from scenet.pipeline import compile_source
 from scenet.solve.text import FontMetrics
-
-SHIPPED = Path(fonts.ttf.SourceSansProSemibold)  # ty: ignore[missing-attribute]  # pyright: ignore[reportAttributeAccessIssue]
+from tests.borrowed_faces import OTHER_REGULAR
 
 DOCUMENT = (
     "lettering: {{font: {path}}}\n"
@@ -31,8 +29,8 @@ DOCUMENT = (
 
 
 def _nameless() -> bytes:
-    """The shipped face with its `name` table taken out: a font that cannot name itself."""
-    font = TTFont(SHIPPED)
+    """A font with its `name` table taken out: one that cannot name itself."""
+    font = TTFont(OTHER_REGULAR)
     del font["name"]
     out = io.BytesIO()
     font.save(out)
@@ -95,9 +93,9 @@ def test_no_output_holds_a_path_stem_of_another_document():
 
 
 def test_a_font_with_a_name_keeps_it_whatever_the_path():
-    data = SHIPPED.read_bytes()
+    data = OTHER_REGULAR.read_bytes()
     core = _core("whatever.ttf", data)
-    assert _family(core) == FontMetrics(SHIPPED).family
+    assert _family(core) == FontMetrics(OTHER_REGULAR).family
 
 
 def test_a_font_read_directly_is_named_by_its_digest_too(tmp_path: Path):
@@ -107,7 +105,7 @@ def test_a_font_read_directly_is_named_by_its_digest_too(tmp_path: Path):
 
 
 def test_the_cache_never_holds_more_than_its_bound():
-    data = SHIPPED.read_bytes()
+    data = OTHER_REGULAR.read_bytes()
     for index in range(FONT_CACHE_ENTRIES * 2 + 3):
         # Bytes after the last table change the digest and nothing a reader reads.
         load_font("a.ttf", {"a.ttf": data + bytes(4 * (index + 1))}, loc=())

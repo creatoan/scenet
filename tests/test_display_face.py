@@ -1,9 +1,9 @@
 """The display face sound effects are lettered in: Bangers, shipped with Scenet.
 
-Source Sans is a text face, and a sound effect wants a heavy display face. No PyPI
-package carries one, so Bangers (Vernon Adams, SIL Open Font License 1.1) is vendored
-into the package under `scenet/fonts/` -- which the OFL permits, provided the licence
-travels with it. The licence gate checks installed distributions and cannot see a file
+Source Sans is a text face, and a sound effect wants a heavy display face. Bangers
+(Vernon Adams, SIL Open Font License 1.1) is vendored into the package under
+`scenet/fonts/bangers/`, like every shipped face -- which the OFL permits, provided the
+licence travels with it. The licence gate checks installed distributions and cannot see a file
 inside one, so what it would have checked is checked here instead: the file is the one
 fetched from google/fonts, and its licence is the OFL, in the font and beside it.
 """
@@ -27,7 +27,7 @@ UPSTREAM_SHA256 = "4160a7311de9342674cce9160cde9fcbb30f48190397d86ff1b70b455af65
 
 class TestItShips:
     def test_the_font_is_package_data(self):
-        packaged = files("scenet").joinpath("fonts", "Bangers-Regular.ttf")
+        packaged = files("scenet").joinpath("fonts", "bangers", "Bangers-Regular.ttf")
         assert packaged.is_file()
         assert Path(str(packaged)) == DISPLAY_FONT_PATH
 
@@ -35,7 +35,9 @@ class TestItShips:
         assert hashlib.sha256(DISPLAY_FONT_PATH.read_bytes()).hexdigest() == UPSTREAM_SHA256
 
     def test_its_licence_travels_with_it(self):
-        licence = files("scenet").joinpath("fonts", "OFL.txt").read_text(encoding="utf-8")
+        licence = (
+            files("scenet").joinpath("fonts", "bangers", "OFL.txt").read_text(encoding="utf-8")
+        )
         assert "SIL Open Font License, Version 1.1" in licence
         assert "The Bangers Project Authors" in licence
 

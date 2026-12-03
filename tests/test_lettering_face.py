@@ -23,7 +23,6 @@ import json
 import shutil
 from pathlib import Path
 
-import fonts.ttf
 import pytest
 
 from scenet.core import CoreFont, PanelCore
@@ -44,12 +43,8 @@ from scenet.pipeline import (
     compile_source,
 )
 from scenet.solve.text import FontMetrics, load_metrics
+from tests.borrowed_faces import OTHER_ITALIC, OTHER_REGULAR
 from tests.invariants import assert_svg_is_sound
-
-#: Faces of the shipped family that are not the ones it letters in, standing in for an
-#: author's own: real files, measurably different, and nothing new to commit.
-SEMIBOLD = Path(fonts.ttf.SourceSansProSemibold)  # ty: ignore[missing-attribute]  # pyright: ignore[reportAttributeAccessIssue]
-SEMIBOLD_ITALIC = Path(fonts.ttf.SourceSansProSemiboldIt)  # ty: ignore[missing-attribute]  # pyright: ignore[reportAttributeAccessIssue]
 
 CAST = "cast: {alice: {reference: alice}}\n"
 SAY = "script:\n  - say: {by: alice, text: I _told_ you so.}\n"
@@ -61,8 +56,8 @@ def folder(tmp_path: Path) -> Path:
     """A document folder with a `fonts/` beside it, as an author would keep one."""
     fonts_dir = tmp_path / "comic" / "fonts"
     fonts_dir.mkdir(parents=True)
-    shutil.copy(SEMIBOLD, fonts_dir / "Lettering-Regular.ttf")
-    shutil.copy(SEMIBOLD_ITALIC, fonts_dir / "Lettering-Italic.ttf")
+    shutil.copy(OTHER_REGULAR, fonts_dir / "Lettering-Regular.ttf")
+    shutil.copy(OTHER_ITALIC, fonts_dir / "Lettering-Italic.ttf")
     return tmp_path / "comic"
 
 
@@ -102,14 +97,14 @@ class TestTheFaceIsUsed:
         shipped = compile_source(CAST + SAY)
         assert declared.core.balloons[0].box.width != shipped.core.balloons[0].box.width
         svg = render(declared.core, fonts=declared.fonts)
-        semibold = FontMetrics(SEMIBOLD)
-        assert semibold.glyph_outlines("y")[0][0] in svg
+        other = FontMetrics(OTHER_REGULAR)
+        assert other.glyph_outlines("y")[0][0] in svg
 
     def test_core_names_the_face_by_family_style_and_digest(self, folder: Path):
         path = _write(folder, f"lettering: {{font: fonts/Lettering-Regular.ttf}}\n{CAST}{SAY}")
         core = compile_file(path).core
         assert core.fonts[Face.REGULAR] == CoreFont(
-            family="Source Sans Pro Semibold",
+            family="Comic Neue",
             style="Regular",
             sha256=_digest(folder / "fonts" / "Lettering-Regular.ttf"),
         )
@@ -118,7 +113,7 @@ class TestTheFaceIsUsed:
         fonts_key = "{regular: fonts/Lettering-Regular.ttf, italic: fonts/Lettering-Italic.ttf}"
         path = _write(folder, f"lettering: {{font: {fonts_key}}}\n{CAST}{SAY}{CAPTION}")
         result = compile_file(path)
-        assert result.core.fonts[Face.ITALIC].sha256 == _digest(SEMIBOLD_ITALIC)
+        assert result.core.fonts[Face.ITALIC].sha256 == _digest(OTHER_ITALIC)
         assert not any("no italic face" in note for note in result.notes)
 
     def test_an_undeclared_face_falls_back_to_the_regular_and_says_so(self, folder: Path):
@@ -126,7 +121,7 @@ class TestTheFaceIsUsed:
             folder, f"lettering: {{font: fonts/Lettering-Regular.ttf}}\n{CAST}{SAY}{CAPTION}"
         )
         result = compile_file(path)
-        regular = _digest(SEMIBOLD)
+        regular = _digest(OTHER_REGULAR)
         assert result.core.fonts[Face.ITALIC].sha256 == regular
         assert result.core.fonts[Face.BOLD_ITALIC].sha256 == regular
         assert any("no italic face" in note for note in result.notes)
@@ -139,7 +134,7 @@ class TestTheFaceIsUsed:
         )
         path = _write(folder, f"lettering: {{font: {faces}}}\n{CAST}{SAY}{CAPTION}")
         result = compile_file(path)
-        assert result.core.fonts[Face.BOLD_ITALIC].sha256 == _digest(SEMIBOLD_ITALIC)
+        assert result.core.fonts[Face.BOLD_ITALIC].sha256 == _digest(OTHER_ITALIC)
         assert result.notes == ()
 
     def test_no_note_for_a_face_nothing_uses(self, folder: Path):
@@ -160,7 +155,7 @@ class TestTheFaceIsUsed:
         )
         book = compile_book_file(_write(folder, body, "story.scene.yaml"))
         digests = {result.core.fonts[Face.REGULAR].sha256 for result in book.panels.values()}
-        assert digests == {_digest(SEMIBOLD)}
+        assert digests == {_digest(OTHER_REGULAR)}
         assert set(book.fonts) == digests
 
     def test_a_comic_script_declares_it_in_the_front_matter(self, folder: Path):
@@ -171,13 +166,13 @@ class TestTheFaceIsUsed:
         )
         path = _write(folder, script, "story.script")
         book = compile_book_file(path)
-        assert book.panels["1"].core.fonts[Face.REGULAR].sha256 == _digest(SEMIBOLD)
+        assert book.panels["1"].core.fonts[Face.REGULAR].sha256 == _digest(OTHER_REGULAR)
 
     def test_live_text_names_the_declared_family(self, folder: Path):
         path = _write(folder, f"lettering: {{font: fonts/Lettering-Regular.ttf}}\n{CAST}{SAY}")
         result = compile_file(path)
         svg = render(result.core, fonts=result.fonts, live_text=True)
-        assert 'font-family="Source Sans Pro Semibold, sans-serif"' in svg
+        assert 'font-family="Comic Neue, sans-serif"' in svg
 
     def test_live_text_without_a_font_names_the_shipped_family(self):
         svg = render(compile_source(CAST + SAY).core, live_text=True)
@@ -202,12 +197,13 @@ class TestWhereTheFileIs:
         elsewhere = tmp_path / "elsewhere"
         elsewhere.mkdir()
         monkeypatch.chdir(elsewhere)
-        assert compile_file(path).core.fonts[Face.REGULAR].sha256 == _digest(SEMIBOLD)
+        regular = compile_file(path).core.fonts[Face.REGULAR]
+        assert regular.sha256 == _digest(OTHER_REGULAR)
 
     def test_text_can_be_given_the_folder_it_belongs_to(self, folder: Path):
         source = f"lettering: {{font: fonts/Lettering-Regular.ttf}}\n{CAST}{SAY}"
         assert compile_source(source, base=folder).core.fonts[Face.REGULAR].sha256 == _digest(
-            SEMIBOLD
+            OTHER_REGULAR
         )
 
     def test_text_with_no_folder_cannot_declare_a_font(self):
@@ -256,9 +252,12 @@ class TestWhereTheFileIs:
         with pytest.raises(PanelSyntaxError, match="outside the root folder") as raised:
             compile_file(path)
         assert raised.value.rule == "font-file"
-        assert compile_file(path, root=folder).core.fonts[Face.REGULAR].sha256 == _digest(SEMIBOLD)
+        assert compile_file(path, root=folder).core.fonts[Face.REGULAR].sha256 == _digest(
+            OTHER_REGULAR
+        )
         (folder / MARKER).write_text("", encoding="utf-8")
-        assert compile_file(path).core.fonts[Face.REGULAR].sha256 == _digest(SEMIBOLD)
+        regular = compile_file(path).core.fonts[Face.REGULAR]
+        assert regular.sha256 == _digest(OTHER_REGULAR)
 
     def test_no_path_reaches_the_output(self, folder: Path):
         path = _write(folder, f"lettering: {{font: fonts/Lettering-Regular.ttf}}\n{CAST}{SAY}")
@@ -285,7 +284,7 @@ class TestWhereTheFileIs:
         font = folder / "fonts" / "Lettering-Regular.ttf"
         path = _write(folder, f"lettering: {{font: fonts/Lettering-Regular.ttf}}\n{CAST}{SAY}")
         before = compile_file(path).core.fonts[Face.REGULAR].sha256
-        shutil.copy(SEMIBOLD_ITALIC, font)
+        shutil.copy(OTHER_ITALIC, font)
         assert compile_file(path).core.fonts[Face.REGULAR].sha256 != before
 
 
@@ -395,7 +394,7 @@ class TestRenderingNeedsTheFont:
     def test_a_core_is_never_drawn_in_a_font_it_was_not_measured_in(self, folder: Path):
         path = _write(folder, f"lettering: {{font: fonts/Lettering-Regular.ttf}}\n{CAST}{SAY}")
         core = compile_file(path).core
-        with pytest.raises(ValueError, match="Source Sans Pro Semibold"):
+        with pytest.raises(ValueError, match="Comic Neue"):
             render(core)
 
     def test_a_hand_edited_core_can_be_drawn_given_its_font(self, folder: Path):
@@ -420,7 +419,7 @@ class TestRenderingNeedsTheFont:
         assert render_page(book.pages[0], cores, fonts=book.fonts)
         assert render_pages(book.pages, cores, fonts=book.fonts)
         assert render_strip(list(cores.items()), fonts=book.fonts)
-        with pytest.raises(ValueError, match="Semibold"):
+        with pytest.raises(ValueError, match="Comic Neue"):
             render_page(book.pages[0], cores)
 
     def test_the_refusal_names_the_font_by_the_start_of_its_digest(self, folder: Path):
@@ -430,10 +429,10 @@ class TestRenderingNeedsTheFont:
             render(compile_file(path).core)
 
     def test_a_library_caller_can_still_replace_the_regular_face(self):
-        semibold = FontMetrics(SEMIBOLD)
-        result = compile_source(CAST + SAY, metrics=semibold)
-        assert result.core.fonts[Face.REGULAR].sha256 == semibold.sha256
-        assert render(result.core, metrics=semibold) == render(result.core, fonts=result.fonts)
+        other = FontMetrics(OTHER_REGULAR)
+        result = compile_source(CAST + SAY, metrics=other)
+        assert result.core.fonts[Face.REGULAR].sha256 == other.sha256
+        assert render(result.core, metrics=other) == render(result.core, fonts=result.fonts)
 
     def test_the_shipped_regular_passed_by_hand_records_nothing(self):
         result = compile_source(CAST + SAY, metrics=load_metrics())
@@ -441,7 +440,9 @@ class TestRenderingNeedsTheFont:
 
     def test_compile_ir_takes_the_folder_too(self, folder: Path):
         panel = parse_panel(f"lettering: {{font: fonts/Lettering-Regular.ttf}}\n{CAST}{SAY}")
-        assert compile_ir(panel, base=folder).core.fonts[Face.REGULAR].sha256 == _digest(SEMIBOLD)
+        assert compile_ir(panel, base=folder).core.fonts[Face.REGULAR].sha256 == _digest(
+            OTHER_REGULAR
+        )
 
     def test_the_book_of_a_scene_given_as_text_uses_its_folder(self, folder: Path):
         body = "lettering: {font: fonts/Lettering-Regular.ttf}\n" + CAST + SAY
@@ -457,4 +458,6 @@ class TestRenderingNeedsTheFont:
             "lettering: {font: fonts/Lettering-Regular.ttf}\n---\nPANEL 1\n\nALICE\nHello.\n"
         )
         (panel,) = parse_script(script).values()
-        assert compile_ir(panel, base=folder).core.fonts[Face.REGULAR].sha256 == _digest(SEMIBOLD)
+        assert compile_ir(panel, base=folder).core.fonts[Face.REGULAR].sha256 == _digest(
+            OTHER_REGULAR
+        )

@@ -1084,6 +1084,13 @@
     "shot": "medium_close_up"
   },
   "description": "Medium close-up. A street at night, in the rain. Ken, centre.",
+  "fonts": {
+    "regular": {
+      "family": "Source Sans Pro",
+      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "style": "Regular"
+    }
+  },
   "format": "scenet.panel",
   "format_version": "2.0",
   "height": 591.18,

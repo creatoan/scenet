@@ -17,7 +17,6 @@ from pathlib import Path
 from typing import Any, get_args
 
 import anyio
-import fonts.ttf
 import pytest
 from mcp import Client, StdioServerParameters
 from mcp.types import (
@@ -44,6 +43,7 @@ from scenet.mcp import (
     validate,
 )
 from scenet.spec_pack import SPEC_PARTS, part
+from tests.borrowed_faces import OTHER_REGULAR
 from tests.images import contract, tiny_png
 from tests.puppets import KID, KID_PATH, encoded, kid
 
@@ -680,7 +680,7 @@ class TestFilesBesideTheDocument:
         assert "data:image/png;base64," in svg.text
 
     def test_a_font_comes_the_same_way(self):
-        face = Path(fonts.ttf.SourceSansProSemibold).read_bytes()  # ty: ignore[missing-attribute]  # pyright: ignore[reportAttributeAccessIssue]
+        face = OTHER_REGULAR.read_bytes()
         source = (
             "cast: {alice: {reference: alice}}\nlettering: {font: fonts/Comic.ttf}\n"
             "script: [{say: {by: alice, text: Hi}}]\n"

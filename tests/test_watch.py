@@ -7,15 +7,13 @@ import types
 from collections.abc import Callable, Generator
 from pathlib import Path
 
-import fonts.ttf
 import pytest
 
 from scenet import cli
 from scenet.pipeline import compile_book_file
 from scenet.watch import WatchSession, _nearest_existing_directory, snapshot, watch_loop
+from tests.borrowed_faces import OTHER_REGULAR
 from tests.images import contract, png
-
-SEMIBOLD = Path(fonts.ttf.SourceSansProSemibold)  # ty: ignore[missing-attribute]  # pyright: ignore[reportAttributeAccessIssue]
 
 PANEL = """cast:
   alice: {reference: alice}
@@ -255,7 +253,7 @@ def test_watch_triggers_on_right_files(tmp_path: Path) -> None:
     fonts_dir = tmp_path / "fonts"
     fonts_dir.mkdir(parents=True, exist_ok=True)
     font_file = fonts_dir / "Lettering-Regular.ttf"
-    shutil.copy(SEMIBOLD, font_file)
+    shutil.copy(OTHER_REGULAR, font_file)
 
     art_dir = tmp_path / "art"
     art_dir.mkdir(parents=True, exist_ok=True)

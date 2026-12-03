@@ -164,6 +164,8 @@ it is written, and says what to write instead.
   Core. A format 1 Core reads as before: its
   `setting` is worked out when it is read, unless it was lettered in a font of its own, which it
   cannot be and is refused with the reason.
+- **Every face is named by digest in Panel Core, and the shipped faces are in the wheel** (#435). `fonts` now lists every face a panel's balloons, captions and sound effects are set in, Source Sans Pro and Bangers included, by family, style and SHA-256; a Core that letters in a face it does not name is refused when read, and a renderer refuses a face whose digest it does not hold, an author's font not handed over or a shipped face of another release, naming the face. The faces are files of the `scenet` package under `scenet/fonts/<family>/`, each family with its `OFL.txt`, so the `fonts` and `font-source-sans-pro` dependencies are gone: no dependency supplies font bytes, and *Dependency licenses* lists the vendored fonts with `scripts/vendored_fonts.py`. The files are the same bytes, so no SVG or PDF moved; every lettered Core gained its `fonts`, and a family declared from one file lists only the faces it letters in. A Core of format 1 is read as lettered in this release's shipped faces.
+
 - **An actor's drawing moved under `drawing`.** `capsules`, `blobs`, `face_marks` and `emanata`
   are no longer keys of an actor but of `actor.drawing`, `{"kind": "mannequin", ...}`; the contract
   (`transform`, `anchors`, `joints`, `features`, `hull`, `face_exclusion`, `gaze`) stays at the top,

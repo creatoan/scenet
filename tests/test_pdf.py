@@ -13,7 +13,6 @@ import sys
 from functools import cache
 from pathlib import Path
 
-import fonts.ttf
 import pytest
 import yaml
 from pypdf import PdfReader
@@ -37,9 +36,9 @@ from scenet.emit.pdf import (
 from scenet.emit.svg import typeface_of
 from scenet.ir import Fit
 from scenet.pipeline import Book, compile_book, compile_book_file
+from tests.borrowed_faces import OTHER_REGULAR
 
 ROOT = Path(__file__).parent.parent
-SEMIBOLD = Path(fonts.ttf.SourceSansProSemibold)  # ty: ignore[missing-attribute]  # pyright: ignore[reportAttributeAccessIssue]
 GALLERY = ROOT / "examples" / "gallery"
 ENTRIES = yaml.safe_load((GALLERY / "manifest.yaml").read_text(encoding="utf-8"))["examples"]
 IDS = [entry["file"] for entry in ENTRIES]
@@ -307,7 +306,7 @@ class TestWhatMutationTestingFound:
     def test_a_page_lettered_in_a_declared_font_prints_in_it(self, tmp_path: Path):
         folder = tmp_path / "comic"
         (folder / "fonts").mkdir(parents=True)
-        shutil.copy(SEMIBOLD, folder / "fonts" / "Lettering-Regular.ttf")
+        shutil.copy(OTHER_REGULAR, folder / "fonts" / "Lettering-Regular.ttf")
         source = folder / "page.scene.yaml"
         source.write_text(
             "lettering: {font: fonts/Lettering-Regular.ttf}\n"

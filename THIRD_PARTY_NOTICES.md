@@ -7,17 +7,21 @@ third-party components listed below.
 
 ### Source Sans Pro
 
-Licensed under the [SIL Open Font License 1.1][ofl]. Copyright Adobe Systems Incorporated.
+Licensed under the [SIL Open Font License 1.1][ofl]. Copyright 2010, 2012, 2014 Adobe Systems
+Incorporated (<http://www.adobe.com/>), with Reserved Font Name 'Source'. Designed by Paul D. Hunt.
 
-The OFL explicitly permits bundling and redistributing a font alongside software, provided the
-copyright notice and license accompany it. Here the font is not vendored into this repository at
-all: it arrives through the `font-source-sans-pro` package as an ordinary declared dependency, so
-`uv.lock` pins it and the license travels with the package.
+The text face balloons and captions are lettered in: the regular (version 2.020), the italic and
+the bold italic (1.075). It is vendored: `src/scenet/fonts/source-sans-pro/` ships inside the
+`scenet` wheel, with the licence beside the fonts as `OFL.txt`, as the OFL requires. The three
+files are byte for byte those the `font-source-sans-pro` 0.0.1 package carried, which Scenet
+depended on until #435; `tests/test_shipped_faces.py` pins each file's SHA-256 and checks the
+licence, in each font's own `name` table and beside it.
 
-That indirection is deliberate. The compiler measures glyph advance widths to size speech balloons,
-and measurement must agree exactly with rendering or the output stops being deterministic. Looking
-up a system font would make the result depend on whichever machine compiled it, which is precisely
-what a reproducible compiler cannot allow.
+No dependency supplies font bytes. A font package could publish other glyphs under the same
+version range, and the compiler measures glyph advance widths to size speech balloons: Panel Core
+names each face by the digest of its file, and a renderer refuses a face it does not hold. Looking
+up a system font would make the result depend on whichever machine compiled it, which is
+precisely what a reproducible compiler cannot allow.
 
 Source Sans Pro is a legible humanist sans rather than a comic lettering face. That is a placeholder
 choice: style belongs to the deferred interpretation layer, and the font is configurable.
@@ -27,13 +31,15 @@ choice: style belongs to the deferred interpretation layer, and the font is conf
 Licensed under the [SIL Open Font License 1.1][ofl]. Copyright 2010 The Bangers Project Authors
 (<https://github.com/googlefonts/bangers>). Drawn by Vernon Adams.
 
-The display face sound effects are lettered in. Unlike Source Sans Pro it **is** vendored: no Python
-package carries it, so `src/scenet/fonts/Bangers-Regular.ttf` ships inside the `scenet` wheel, with
-the licence beside it as `src/scenet/fonts/OFL.txt`, as the OFL requires. It is the file from
+The display face sound effects are lettered in. It is vendored: `src/scenet/fonts/bangers/`
+ships inside the `scenet` wheel, `Bangers-Regular.ttf` with the licence beside it as `OFL.txt`, as
+the OFL requires. It is the file from
 [google/fonts](https://github.com/google/fonts/tree/cf67eacb4b4c70430d1c02e55ba0d02232e85fa1/ofl/bangers)
 at commit `cf67eac` (version 2.100); `tests/test_display_face.py` pins its SHA-256 and checks the
 licence, in the font's own `name` table and beside it. The dependency licence gate checks installed
-distributions and cannot see a file inside one, which is why that test exists.
+distributions and cannot see a file inside one, which is why the *Dependency licenses* job also
+runs `scripts/vendored_fonts.py`: it lists every font the package ships, and fails on one without
+its licence beside it.
 
 ### Comic Neue (gallery example only)
 

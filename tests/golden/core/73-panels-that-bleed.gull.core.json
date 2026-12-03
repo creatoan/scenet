@@ -626,6 +626,13 @@
     "shot": "medium_shot"
   },
   "description": "Medium shot. A shore at dawn. Bob, centre, happy.",
+  "fonts": {
+    "display": {
+      "family": "Bangers",
+      "sha256": "4160a7311de9342674cce9160cde9fcbb30f48190397d86ff1b70b455af65824",
+      "style": "Regular"
+    }
+  },
   "format": "scenet.panel",
   "format_version": "2.0",
   "height": 762.88,

@@ -1198,6 +1198,36 @@ class CoreDocument(CoreModel):
     extensions_required: tuple[ExtensionName, ...] = ()
 
 
+def lettered_faces(
+    balloons: Iterable[CoreBalloon], captions: Iterable[CoreCaption], sfx: Iterable[CoreSfx]
+) -> tuple[Face, ...]:
+    """The faces lettering is set in, in the order :class:`Face <scenet.ir.Face>` lists them.
+
+    A balloon is set in the regular face, a caption in the regular or the italic, a sound
+    effect in the display face, and a run of emphasis in the face it names. These are the
+    faces :attr:`PanelCore.fonts <scenet.core.PanelCore.fonts>` must name.
+
+    Example:
+        >>> from scenet import compile_source
+        >>> from scenet.core import lettered_faces
+        >>> core = compile_source(
+        ...     "{cast: {a: {reference: alice}}, script: [{say: {by: a, text: Hi _you_.}}]}"
+        ... ).core
+        >>> [face.value for face in lettered_faces(core.balloons, core.captions, core.sfx)]
+        ['regular', 'bold_italic']
+    """
+    used: set[Face] = set()
+    for balloon in balloons:
+        used.add(Face.REGULAR)
+        used.update(run.face for line in balloon.runs for run in line)
+    for caption in captions:
+        used.add(Face.ITALIC if caption.italic else Face.REGULAR)
+        used.update(run.face for line in caption.runs for run in line)
+    if any(True for _ in sfx):
+        used.add(Face.DISPLAY)
+    return tuple(face for face in Face if face in used)
+
+
 class PanelCore(CoreDocument):
     """A fully resolved panel: numeric, named, and ready to emit.
 
@@ -1239,9 +1269,12 @@ class PanelCore(CoreDocument):
             clockwise from the top left, in panel units. The panel is drawn clipped to it,
             and its lettering stays inside it. Left out of the JSON for a rectangle.
         sfx: Sound effects, in script order. Left out of the JSON when there are none.
-        fonts: The faces lettered in a font other than the shipped one, by face. A face
-            not listed is the shipped family's. Left out of the JSON when every face is
-            the shipped one.
+        fonts: Every face the lettering is set in, by face, the shipped ones included:
+            each by its family, style and the digest of its file. A renderer draws a face
+            only in the font with that digest, and refuses the panel when it holds none.
+            A face the balloons, captions or sound effects are set in and this does not
+            name is refused when the document is read. Left out of the JSON when nothing
+            is lettered.
         description: What the panel shows, in words, for a reader who cannot see it: the
             author's, or generated from what it holds. With the labels in `order`, it is
             what accessible output reads. Left out of the JSON when unset.
@@ -1306,6 +1339,29 @@ class PanelCore(CoreDocument):
     palette: Palette = Palette.MONO
     open: tuple[Side, ...] = ()
     lettering: Box | None = None
+
+    @model_validator(mode="after")
+    def check_fonts(self) -> "PanelCore":
+        """Every face the lettering is set in must be named, or it could be drawn in another.
+
+        Returns:
+            The validated panel.
+
+        Raises:
+            ValueError: A face a balloon, caption or sound effect is set in is not in `fonts`.
+        """
+        missing = [
+            face.value
+            for face in lettered_faces(self.balloons, self.captions, self.sfx)
+            if face not in self.fonts
+        ]
+        if missing:
+            raise ValueError(
+                f"fonts names no {' or '.join(missing)} face, which the lettering is set in: "
+                "every face is named by the font it was measured in, so that it is drawn in "
+                "no other"
+            )
+        return self
 
     @property
     def bounds(self) -> BBox:
@@ -1489,7 +1545,58 @@ def _upgrade_from_one(
         lettered = upgraded.get(key)
         if isinstance(lettered, list):
             upgraded[key] = [_set_as_it_was(item, upgraded.get("fonts")) for item in lettered]
+    if model is PanelCore:
+        named = _shipped_where_unnamed(upgraded)
+        if named:
+            upgraded["fonts"] = named
     return upgraded
+
+
+#: Every face's name, as a document writes it.
+FACES = frozenset(face.value for face in Face)
+
+
+def _shipped_where_unnamed(payload: dict[str, Any]) -> dict[str, Any] | None:
+    """A format 1 panel's `fonts`, with each face it letters in and does not name: the shipped one.
+
+    Format 1 named only an author's faces, and any other was the shipped family's, which is
+    what its emitters drew it in. Format 2 names every face, so the upgrade names those for
+    it, by the digest of the files this Scenet ships. A damaged document is left as it is,
+    for validation to say where.
+    """
+    fonts = payload.get("fonts", {})
+    if not isinstance(fonts, dict):
+        return None
+    used: set[Face] = set()
+    for key, base in (("balloons", Face.REGULAR), ("captions", None)):
+        for item in payload.get(key) or ():
+            if not isinstance(item, dict):
+                continue
+            used.add(base or (Face.ITALIC if item.get("italic") else Face.REGULAR))
+            for line in item.get("runs") or ():
+                for run in line if isinstance(line, list) else ():
+                    face = run.get("face") if isinstance(run, dict) else None
+                    if isinstance(face, str) and face in FACES:
+                        used.add(Face(face))
+    if payload.get("sfx"):
+        used.add(Face.DISPLAY)
+    unnamed = [face for face in Face if face in used and face.value not in fonts]
+    if not unnamed:
+        return None
+    # Imported here: which files the shipped faces are is the solver's, and only an old
+    # document, which does not name them, is told.
+    from scenet.solve.text import Typeface  # noqa: PLC0415
+
+    shipped = Typeface()
+    named = dict(fonts)
+    for face in unnamed:
+        metrics = shipped.face(face)
+        named[face.value] = {
+            "family": metrics.family,
+            "style": metrics.style,
+            "sha256": metrics.sha256,
+        }
+    return named
 
 
 def _set_as_it_was(item: object, fonts: object) -> object:
@@ -2003,6 +2110,7 @@ __all__ = [
     "Speaking",
     "Tail",
     "Transform",
+    "lettered_faces",
     "point_pair",
     "round_pairs",
     "vector_pair",

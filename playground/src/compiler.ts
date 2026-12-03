@@ -421,20 +421,13 @@ export async function bootCompiler(report: ProgressReporter): Promise<Compiler> 
   }
   const manifest = (await response.json()) as WheelManifest;
 
-  const fontWheels = (await (await fetch(assetUrl("font-wheels.json"))).json()) as string[];
-
   pyodide.globals.set("_scenet_wheel", assetUrl(manifest.path));
-  pyodide.globals.set(
-    "_scenet_fonts",
-    fontWheels.map((name) => assetUrl(`pyodide/${name}`)),
-  );
   await pyodide.runPythonAsync(`
 import micropip
-# The lettering font arrives as an ordinary Python dependency rather than a system
-# lookup, because measuring text identically everywhere is what makes the output
-# deterministic. Both wheels are vendored at build time and served from this origin, so
-# the page reaches no other host -- which is what lets the CSP say 'self' and mean it.
-await micropip.install(list(_scenet_fonts))
+# The lettering faces are files of the Scenet wheel, not a system lookup and not another
+# package, because measuring text identically everywhere is what makes the output
+# deterministic. The wheel is served from this origin, so the page reaches no other host
+# -- which is what lets the CSP say 'self' and mean it.
 await micropip.install(_scenet_wheel)
 `);
 

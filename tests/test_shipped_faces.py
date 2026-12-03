@@ -192,7 +192,12 @@ class TestCoreNamesEveryFaceItLettersIn:
 class TestACoreMustNameItsFaces:
     @pytest.mark.parametrize(
         ("source", "face"),
-        [(PLAIN, "regular"), (STRESSED, "bold_italic"), (CAPTIONED, "italic"), (SOUNDED, "display")],
+        [
+            (PLAIN, "regular"),
+            (STRESSED, "bold_italic"),
+            (CAPTIONED, "italic"),
+            (SOUNDED, "display"),
+        ],
     )
     def test_a_face_it_letters_in_and_does_not_name_is_refused(self, source: str, face: str):
         payload = json.loads(compile_source(CAST + source).core.to_json())
