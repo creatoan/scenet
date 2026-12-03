@@ -206,6 +206,31 @@ class TestTheBlackPlate:
         assert states["/GS01100"]["/OP"] is True
 
 
+def test_rain_is_faint_and_the_pdf_paints_it_before_lettering() -> None:
+    book = _book("38-tour.scene.yaml")
+    street = book.panels["street"].core
+    data = render_pdf([], {"street": street}, fonts=book.fonts, images=book.images, live_text=True)
+    reader = PdfReader(io.BytesIO(data))
+    page = reader.pages[0]
+    resources = page["/Resources"]
+    assert isinstance(resources, DictionaryObject)
+    states = resources["/ExtGState"]
+    assert isinstance(states, DictionaryObject)
+    operations = ContentStream(page.get_contents(), reader).operations
+    weather = []
+    for index, (args, operator) in enumerate(operations):
+        if operator == b"gs":
+            state = states[args[0]]
+            assert isinstance(state, DictionaryObject)
+            if 0 < float(state.get("/CA", 1)) < 1:
+                weather.append((index, float(state["/CA"])))
+    assert weather
+    assert max(index for index, _ in weather) < next(
+        index for index, (_, operator) in enumerate(operations) if operator == b"BT"
+    )
+    assert all(opacity <= 0.55 for _, opacity in weather)
+
+
 @pytest.mark.parametrize("name", IDS)
 def test_every_mark_is_one_block_painted_as_it_should_be(name: str):
     book = _book(name)

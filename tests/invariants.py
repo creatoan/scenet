@@ -225,6 +225,22 @@ def _ids(root: ElementTree.Element) -> list[str]:
     return [element.attrib["id"] for element in root.iter() if "id" in element.attrib]
 
 
+def assert_weather_is_under_lettering(svg: str) -> None:
+    """Falling weather passes over artwork and underneath the entire lettering layer."""
+    identifiers = [node.get("id", "") for node in ElementTree.fromstring(svg).iter()]
+    if "weather" not in identifiers:
+        return
+    weather = identifiers.index("weather")
+    assert all(
+        index < weather for index, name in enumerate(identifiers) if name.startswith("actor-")
+    ), "falling weather is behind a figure"
+    assert all(
+        weather < index
+        for index, name in enumerate(identifiers)
+        if name.startswith(("sfx-", "balloon-", "caption-"))
+    ), "falling weather is above lettering"
+
+
 def assert_svg_is_sound(
     svg: str, *, size: tuple[float, float] | None = None, font_sizes: Iterable[float] = ()
 ) -> None:

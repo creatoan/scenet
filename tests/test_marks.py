@@ -39,6 +39,7 @@ from scenet.ir import BalloonKind, Face
 from scenet.pipeline import Book, compile_book_file
 from scenet.solve.lines import set_lines
 from scenet.solve.text import Typeface, load_metrics
+from tests.invariants import assert_weather_is_under_lettering
 
 ROOT = Path(__file__).parent.parent
 GALLERY = ROOT / "examples" / "gallery"
@@ -305,6 +306,7 @@ def test_the_marks_are_what_the_svg_paints_in_order(name: str):
     for result in book.panels.values():
         family = typeface_of(result.core, fonts=book.fonts)
         svg = render(result.core, fonts=book.fonts, aria=False, embed=book.images)
+        assert_weather_is_under_lettering(svg)
         assert _drawn(result.core, family) == _painted(svg)
 
 
@@ -328,6 +330,18 @@ def test_a_tinted_mark_keeps_its_grey_as_the_core_does(name: str):
         tinted = [mark.fill.grey for mark in marks(result.core, family) if mark.fill is not None]
         greys = [mark.fill.colour for mark in marks(mono, family) if mark.fill is not None]
         assert tinted == greys
+
+
+def test_rain_strokes_are_thin_and_translucent() -> None:
+    book = _book("38-tour.scene.yaml")
+    street = book.panels["street"].core
+    svg = ET.fromstring(render(street, fonts=book.fonts, embed=book.images))
+    weather = svg.find(f".//{SVG}g[@id='weather']")
+    assert weather is not None
+    assert 0 < float(weather.attrib["stroke-opacity"]) <= 0.55
+    streaks = weather.findall(f"{SVG}line")
+    assert streaks
+    assert all(0 < float(line.attrib["stroke-width"]) <= street.height * 0.0015 for line in streaks)
 
 
 def test_snow_is_the_paper_falling():
