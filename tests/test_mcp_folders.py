@@ -241,7 +241,9 @@ class TestReadingUnderTheRoot:
     def test_compile_and_list_puppets_read_the_root(self, folders: tuple[Path, Path]):
         root, _ = folders
         document = PICTURE
-        core = json.loads(text_of(call("compile", {"source": document}, root=root)))
+        core = json.loads(
+            text_of(call("compile", {"source": document, "detail": "full"}, root=root))
+        )
         assert core["panels"][0]["core"]["backdrop"]["image"]["href"] == "art/p01.png"
 
     def test_folder_is_where_the_document_is_saved(self, folders: tuple[Path, Path]):
@@ -452,9 +454,10 @@ class TestBuild:
     def test_the_text_names_each_file_with_its_size(self, folders: tuple[Path, Path]):
         _, output = folders
         result = call("build", {"source": PLAIN, "name": "cover", "pdf": True}, output=output)
-        text = text_of(result)
-        for path in ("cover.svg", "cover.pdf"):
-            assert f"{path} ({(output / path).stat().st_size} bytes)" in text
+        said = json.loads(text_of(result))
+        assert [(item["path"], item["size"]) for item in said["files"]] == [
+            (path, (output / path).stat().st_size) for path in ("cover.svg", "cover.pdf")
+        ]
 
     def test_a_linked_picture_is_copied_beside_the_svg_and_listed(self, folders: tuple[Path, Path]):
         root, output = folders

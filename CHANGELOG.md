@@ -140,6 +140,8 @@ it is written, and says what to write instead.
 
 ### Changed (breaking)
 
+- **MCP results are sized for a model, and every failure comes back as findings** (#443, #445): `render` returns the pages of a document with pages unless `panels` asks for some, takes `panels` and `pages` as `compile` does, and declares an output schema (each panel's URI, size and what a screen reader reads, each page's, each export's, and the notes with their rules); `compile` returns a summary (sizes, actors' and balloons' boxes, notes) unless `detail: full` asks for the Core; `get_spec` reads one `heading` or a `search`, and returns its text once; a structured result's text is its compact JSON; a result over 262,144 characters is a `result-too-large` finding that says how to narrow the call; a failed `render`, `compile` or `build` returns `{"findings": [...]}` as `validate` does, with `panel`, `argument`, `allowed` and `suggestion` on every finding; a misspelt or ill-typed argument is a finding that names it; `validate` with `deep` compiles the document and reports the compiler's notes, the same findings `render` gives; and no `fix` sent over MCP names a command or gives a cast member a pronoun.
+
 - **Panel Core is format 2** (#433), the one deliberate shape 1.0 freezes. Every Core document
   now starts with `$schema` (the versioned address of its JSON Schema), `format`
   (`scenet.panel` or `scenet.page`), `format_version` (`"2.0"`, `major.minor`, a string where it

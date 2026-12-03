@@ -232,7 +232,7 @@ from scenet.mcp import compile_panel, list_puppets, validate
 report = validate("cast: {a: {reference: alice}}\nscript: [{say: {by: b, text: Hi.}}]")
 print(report.valid, [(finding.rule, finding.line, finding.column) for finding in report.findings])
 
-compiled = compile_panel("cast: {a: {reference: alice}}")
+compiled = compile_panel("cast: {a: {reference: alice}}", detail="full")
 print([panel.name for panel in compiled.panels], sorted(compiled.panels[0].core)[:4])
 
 print([puppet.name for puppet in list_puppets().puppets])

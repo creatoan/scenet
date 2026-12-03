@@ -20,7 +20,7 @@ import anyio
 import pytest
 from mcp import Client
 from mcp.server import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
+from mcp.server.mcpserver.exceptions import UnexpectedToolError
 
 import scenet.cli
 import scenet.mcp
@@ -507,9 +507,13 @@ class TestTheServerLogsACrash:
         async def go() -> Any:
             return await build_server().call_tool("get_spec", {})
 
-        with pytest.raises(ToolError) as raised:
-            anyio.run(go)
-        assert "internal error (UnexpectedToolError: Error executing tool x)" in str(raised.value)
+        result = anyio.run(go)
+        assert result.is_error
+        (finding,) = result.structured_content["findings"]
+        assert finding["rule"] == "scenet/internal-error"
+        assert finding["message"].startswith(
+            "internal error (UnexpectedToolError: Error executing tool x)"
+        )
 
 
 def test_the_flag_says_what_it_does_in_the_help(capsys: pytest.CaptureFixture[str]):

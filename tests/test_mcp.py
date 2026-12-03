@@ -309,7 +309,7 @@ class TestValidate:
 
 class TestCompile:
     def test_the_core_is_what_build_writes_with_core(self):
-        result = call("compile", {"source": VALID})
+        result = call("compile", {"source": VALID, "detail": "full"})
         assert not result.is_error
         assert result.structured_content is not None
         (panel,) = result.structured_content["panels"]
@@ -324,7 +324,7 @@ class TestCompile:
         result = call("compile", {"source": crowded})
         assert result.structured_content is not None
         (panel,) = result.structured_content["panels"]
-        assert any("camera retreated" in note for note in panel["notes"])
+        assert any("camera retreated" in note["message"] for note in panel["notes"])
 
     def test_a_scene_compiles_every_panel_in_order(self):
         result = call("compile", {"source": SCENE})
@@ -339,7 +339,7 @@ class TestCompile:
         assert result.structured_content is not None
         (page,) = result.structured_content["pages"]
         assert page["number"] == 1
-        assert [frame["panel"] for frame in page["core"]["frames"]] == ["first", "second"]
+        assert [frame["panel"] for frame in page["frames"]] == ["first", "second"]
 
     def test_a_document_without_pages_has_none(self):
         result = call("compile", {"source": SCENE})
@@ -354,9 +354,12 @@ class TestCompile:
     def test_a_broken_document_is_an_error_carrying_the_findings(self):
         result = call("compile", {"source": UNKNOWN_ACTOR})
         assert result.is_error
-        assert "scenet/unknown-actor" in text_of(result)
-        assert "5:15" in text_of(result)
-        assert RULES["unknown-actor"].help in text_of(result)
+        assert result.structured_content is not None
+        (finding,) = result.structured_content["findings"]
+        assert finding["rule"] == "scenet/unknown-actor"
+        assert (finding["line"], finding["column"]) == (5, 15)
+        assert finding["fix"] == RULES["unknown-actor"].help
+        assert json.loads(text_of(result)) == result.structured_content
 
     def test_a_solver_failure_is_located_too(self):
         result = call("compile", {"source": UNPLACEABLE})
@@ -426,19 +429,21 @@ class TestRender:
 
     def test_each_page_follows_the_panels(self):
         """A page is one more SVG resource, not one more tool: the budget is five."""
-        result = call("render", {"source": PAGED})
+        result = call("render", {"source": PAGED, "panels": ["first", "second"], "pages": [1]})
         assert [svg.uri for svg in self.resources(result)] == [
             "scenet://panels/first.svg",
             "scenet://panels/second.svg",
             "scenet://pages/1.svg",
         ]
-        assert isinstance(result.content[0], TextContent)
-        assert "1 page" in result.content[0].text
+        assert result.structured_content is not None
+        assert [page["uri"] for page in result.structured_content["pages"]] == [
+            "scenet://pages/1.svg"
+        ]
 
     def test_a_summary_comes_first_as_text(self):
         result = call("render", {"source": SCENE})
         assert isinstance(result.content[0], TextContent)
-        assert "2 panels" in result.content[0].text
+        assert len(json.loads(result.content[0].text)["panels"]) == 2
 
     def test_a_comic_script(self):
         result = call("render", {"source": SCRIPT, "syntax": "script"})
@@ -665,7 +670,7 @@ class TestFilesBesideTheDocument:
 
     def test_compile_records_the_picture(self):
         files = {"art/street.png": base64.b64encode(tiny_png()).decode("ascii")}
-        result = call("compile", {"source": self.PAINTED, "files": files})
+        result = call("compile", {"source": self.PAINTED, "files": files, "detail": "full"})
         assert not result.is_error
         core = json.loads(text_of(result))["panels"][0]["core"]
         assert core["backdrop"]["image"]["href"] == "art/street.png"
@@ -793,7 +798,7 @@ class TestAScriptWithItsFiles:
 
     def test_compile_reads_them(self):
         given = {"source": self.FRONT + self.PAINTED, "syntax": "script", "files": self.files()}
-        result = call("compile", given)
+        result = call("compile", {**given, "detail": "full"})
         assert not result.is_error
         core = json.loads(text_of(result))["panels"][0]["core"]
         assert core["backdrop"]["image"]["href"] == "art/street.png"
@@ -830,7 +835,7 @@ class TestFiguresAPictureDraws:
         files = self._files()
         report = json.loads(text_of(call("validate", {"source": self.SOURCE, "files": files})))
         assert report["valid"] is True
-        result = call("compile", {"source": self.SOURCE, "files": files})
+        result = call("compile", {"source": self.SOURCE, "files": files, "detail": "full"})
         core = json.loads(text_of(result))["panels"][0]["core"]
         assert core["figures"][0]["actor"] == "ana"
 
@@ -870,7 +875,7 @@ class TestAPuppetOfYourOwn:
         assert report["valid"] is True
         result = call("compile", {"source": self.SOURCE, "files": files})
         assert not result.is_error
-        (actor,) = json.loads(text_of(result))["panels"][0]["core"]["actors"]
+        (actor,) = json.loads(text_of(result))["panels"][0]["actors"]
         assert (actor["reference"], actor["pose"]) == (KID_PATH, "cartwheel")
         assert not call("render", {"source": self.SOURCE, "files": files}).is_error
 
@@ -933,7 +938,10 @@ class TestRenderForImageModels:
         assert not any(uri.endswith((".json", ".depth.svg", ".mask.svg")) for uri in uris)
 
     def test_five_per_panel_after_the_pages(self):
-        result = call("render", {"source": PAGED, "conditioning": True})
+        result = call(
+            "render",
+            {"source": PAGED, "conditioning": True, "panels": ["first", "second"], "pages": [1]},
+        )
         found = TestRender.resources(result)
         assert [item.uri for item in found] == [
             "scenet://panels/first.svg",
@@ -964,7 +972,7 @@ class TestRenderForImageModels:
     def test_the_summary_says_so(self):
         result = call("render", {"source": SCENE, "conditioning": True})
         assert isinstance(result.content[0], TextContent)
-        assert "image models" in result.content[0].text
+        assert len(json.loads(result.content[0].text)["exports"]) == 10
 
 
 class TestUnknownArguments:

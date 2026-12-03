@@ -17,11 +17,11 @@ extra tool is more for a model to read before it can choose one.
 
 | Tool | Takes | Returns |
 |---|---|---|
-| `get_spec` | `section` (optional) | The spec pack, one part at a time, as Markdown |
+| `get_spec` | `section`, `heading`, `search` (all optional) | The spec pack, one part, one heading or one search at a time, as Markdown |
 | `list_puppets` | `files`, and with `--root` `paths` and `folder` (all optional) | Every shipped character, then every puppet file sent, with each pose and expression it declares |
 | `validate` | `source`, `syntax`, `deep`, `files`, and with `--root` `folder` | `{valid, findings}`, every finding at once; `valid` when none is an error |
-| `compile` | `source`, `syntax`, `files`, and with `--root` `folder` | Each panel's notes and [Panel Core](panel_core.md), then each page's [Page Core](panel_core.md#page-core) |
-| `render` | `source`, `syntax`, `live_text`, `aria`, `files`, `mono`, `conditioning`, and with `--root` `folder` | A summary, then one SVG per panel, then one per page, then each panel's exports for image models when asked |
+| `compile` | `source`, `syntax`, `files`, `detail`, `panels`, `pages`, and with `--root` `folder` | Each panel's size, actors' and balloons' boxes and notes, then each page's frames; with `detail: full`, each [Panel Core](panel_core.md) and [Page Core](panel_core.md#page-core) too |
+| `render` | `source`, `syntax`, `live_text`, `aria`, `files`, `mono`, `conditioning`, `panels`, `pages`, and with `--root` `folder` | What was rendered, as data, then one SVG per panel asked for, then one per page, then each panel's exports for image models when asked |
 | `build` | `source`, `name`, `syntax`, `files`, `pdf`, `strip`, `core`, `conditioning`, `live_text`, `mono`, `aria`, `embed_images`, and with `--root` `folder` | Each file written into the output folder: its path, `file://` URI, media type, size and SHA-256, never its contents; then the notes. Listed only with `--output` |
 
 The five are annotated **read-only, idempotent and closed-world**: none writes a file, reaches
@@ -70,9 +70,43 @@ identical call changes nothing. `render` never writes, with or without `--output
   `schema`, `gallery`. Omitted, `get_spec` returns the preamble — what Scenet is, the
   check-and-fix loop, the mistakes generators make most — and a list of the other parts.
 
+`heading`
+: Only on `get_spec`: the text under one heading, from its line down to the next heading of its
+  level or above, such as `` `camera` `` in `language`. It is matched without its backticks, its
+  spacing or its case; a `#` line inside a code block is no heading. Without `section`, every part
+  is looked in, in order. A heading that is not there is a `bad-argument` finding whose `allowed`
+  lists the part's headings down to the third level, with the nearest as `suggestion`.
+
+`search`
+: Only on `get_spec`: every line that holds the text, ignoring case, each under its part and its
+  heading, in the pack's order: at most 50, and the first line says how many there were and
+  that the rest were left out. With `section`, only that part. `heading` and `search` are not
+  given together. `language` is about 240,000 characters and `gallery` 130,000: a model reads a
+  heading of them, or searches them, rather than the whole part.
+
 `deep`
-: Also run the solver, as `scenet check --deep` does, to catch `layout` and
-  `balloon-placement` failures the cheap pass cannot see.
+: Also compile the document, as `render` does, so that `validate` reports what `render` would:
+  the `layout` and `balloon-placement` failures the cheap pass cannot see, and the compiler's
+  notes — a camera that stepped back, a tail that bent. The findings of `validate` with `deep`,
+  of a failed `render` and of a failed `compile` are the same; so are the notes of `render` once
+  it succeeds. It stays off by default until the deep check is bounded in time; the
+  server's instructions tell a model to pass it before rendering.
+
+`panels`, `pages`
+: On `render` and `compile`: only these panels, by name — `panel` for a single panel, the name a
+  scene gives, a comic script's panel number — and only these pages, by number from 1. Left out,
+  `render` returns every panel of a document without pages, and only the pages of a document with
+  them, each of which holds its panels already: a page of six panels sent beside its six panels
+  was every picture twice. `compile` returns every panel and every page. Given one of the two,
+  the other defaults to none. A name or number the document does not have is a `bad-argument`
+  finding listing those it has.
+
+`detail`
+: Only on `compile`. `summary`, the default, gives each panel's size and description, every
+  actor's id, puppet, pose and box, every balloon's and caption's id, kind, speaker, reading order
+  and box, and its notes; and each page's size and frames. `full` adds each panel's whole Panel
+  Core and each page's Page Core, as `scenet build --core` writes them: every joint and every
+  tail, several times the size.
 
 `live_text`
 : Emit selectable `<text>` instead of glyph outlines, as `scenet build --live-text` does. About
@@ -91,7 +125,8 @@ identical call changes nothing. `render` never writes, with or without `--output
 
 ### Findings
 
-`validate` returns every finding, in source order:
+`validate` returns every finding, in source order, and every refusal returns findings of the same
+shape:
 
 | Field | |
 |---|---|
@@ -101,30 +136,81 @@ identical call changes nothing. `render` never writes, with or without `--output
 | `fix` | What to do about it |
 | `help_uri` | Where the rule is explained: its [entry](diagnostics.md), with a document that gives it and the same document fixed |
 | `where` | Path to the offending value, such as `script.0.say.by`; empty for the whole document |
-| `line`, `column`, `end_line`, `end_column` | 1-based |
+| `panel` | The panel it is in, by the name `compile` and `render` give it; `null` for the whole document, or the call |
+| `argument` | The tool's argument at fault, for a finding about the call rather than the document |
+| `allowed` | Every value that would have been taken, when there is a set of them |
+| `suggestion` | The allowed value nearest to what was sent, when one is near |
+| `line`, `column`, `end_line`, `end_column` | 1-based; `1` for a finding about the call |
 
 A document whose only findings are notes is `valid`: it compiles as it is. Weigh each note,
 and fix it if the panel should read better.
 
-`compile` and `render` refuse a document that does not compile with a **tool error**, whose
-text lists the same findings with the same fixes, errors only. A solver failure is located as well as a
-syntax one: only a failure pays for the deep check that locates it, so a document that compiles
-is compiled once.
+A `fix` is written for a model over MCP. None names a `scenet` command or a flag, since the model
+has none to run, and none gives a cast member a pronoun the document never gave it. A fix about
+a picture, a font, a puppet file or an artwork contract says where this call reads files from:
+see [Folders](#folders).
 
-The findings travel in two forms: as structured content for clients that read it, and as text
-for the many hosts that show a model only a result's text.
+### Refusals
+
+Every call that fails — a document that does not compile, an argument the tool does not take, a
+result over the cap, a build in the way — is a result with `isError` whose structured content is
+`{"findings": [...]}`, every finding as `validate` gives it, and whose text is the same, as
+compact JSON. `compile` and `render` refuse a document with exactly the findings `validate` with
+`deep` gives it, notes included. A solver failure is located as well as a syntax one: the cheap
+check runs first, and only a compile that fails pays for the deep check that locates it.
+
+A finding about the call rather than the document has one of these rules, each explained below:
+
+### unknown-argument
+
+An argument the tool does not take: `sytnax` for `syntax`. Every input schema says
+`additionalProperties: false`, and a call that sends one anyway is refused rather than run without
+it, naming it in `argument`, every argument the tool takes in `allowed`, and the nearest as
+`suggestion`. `folder` or `paths` sent to a server started without `--root` is refused under this
+rule too, with a fix that says to send the files in `files`.
+
+### bad-argument
+
+An argument the tool cannot take as it was sent: a value of the wrong type, a value out of its
+set (`allowed` lists the set), a required one left out, a file in `files` that is not base64, a
+`folder` outside the server's, a panel or a page the document does not have, a `heading` the part
+does not have.
+
+### result-too-large
+
+A result over the cap: see [Result size](#result-size).
+
+### cannot-write
+
+A build that cannot be written as asked: two files whose names a file system could take for
+one, a name longer than 255 bytes, or the system refusing a write. Nothing was written. A file
+already there is [`output-exists`](#output-exists).
+
+### timeout
+
+A call that ran past `--timeout`, and was stopped.
+
+### internal-error
+
+A crash: a bug in Scenet, said as the command line says one, with where to report it.
 
 ### Rendering
 
-`render` returns a short text summary — how many panels, and the compiler's notes — then one
-embedded resource per panel, `scenet://panels/NAME.svg`, of type `image/svg+xml`. A document
-with `pages:` gets one more per page after them, `scenet://pages/N.svg`. The SVG is
+`render` returns what it rendered as structured content, declared by its output schema: each
+panel's `name`, `uri`, `size` in bytes and `description` — what a screen reader reads of it, the
+panel's description and then every word said in it, in reading order; each page's `number`,
+`uri`, `size` and `panels`; each export's `panel`, `uri`, `mime_type` and `size`; and the `notes`,
+findings of level `note` each naming its rule and its panel. Then one embedded resource per
+panel, `scenet://panels/NAME.svg`, of type `image/svg+xml`, and one per page,
+`scenet://pages/N.svg` — by default the pages of a document with pages, and the panels of one
+without: see [`panels`, `pages`](#arguments). The SVG is
 **byte-identical** to what `scenet build --embed-images` writes for the same document: a picture
 it is drawn over is written into it as a `data:` URI, since whoever reads the SVG has no folder to
 find a linked one in. A document with no picture is byte-identical to plain `scenet build`.
 
-With `conditioning: true`, each panel's [exports for image
-models](../howto/export_for_image_models.md) follow the pages, five per panel and exactly as
+With `conditioning: true`, the [exports for image
+models](../howto/export_for_image_models.md) of each panel `panels` names, or of every panel
+when it is left out, follow the pages, five per panel and exactly as
 `scenet build --conditioning` writes them: `scenet://panels/NAME.pose.json`, `.boxes.json` and
 `.semantics.json` as `application/json`, `.depth.svg` and `.mask.svg` as `image/svg+xml`. A
 parameter rather than a sixth tool, which keeps the server at five.
@@ -134,11 +220,33 @@ APIs that accept images do not accept SVG, so an image block would fail the whol
 of showing a picture. There is no PNG either: rasterising would put a renderer in the runtime
 dependencies for one tool.
 
+## Result size
+
+A model pays for every character a tool returns. Each tool's result is shaped for that:
+
+- A structured result's text is its structured content as **compact JSON**, once. It is not
+  indented, and a client that shows a model only a result's text — Cursor does — still has all of
+  it. `build`'s text leaves out each file's `file://` URI, which its links carry, so that the
+  text never names where the output folder is.
+- `get_spec` returns Markdown and no structured content: there is no `{"result": ...}` copy of it.
+- `render`'s structured content describes the SVG and never holds it: each resource comes once.
+- `compile` summarises unless `detail: full` asks for every coordinate.
+
+No result is over **262,144 characters** — about 65,000 tokens — counting its text and every
+resource it embeds. Every page of the gallery renders well under it. A result past it is refused
+with a `result-too-large` finding that states its size and the cap, and names each resource or
+panel and its size, so that a model knows what to leave out. Its fix says how to narrow the call:
+`panels` and `pages`, or `live_text`, about a third the size, for `render`; the summary for
+`compile`; a `heading` or a `search` for `get_spec`. On a server started with `--output` it also
+says to call `build`, which writes the files and returns their paths and sizes: `render` never
+writes. `build_server(max_result=…)` sets another cap.
+
 ## Instructions
 
 On connecting, the server sends instructions that many hosts hand straight to the model. They
 say what to do rather than what the server is: read `get_spec` first, cast only what
-`list_puppets` lists, validate until clean, and pass text rather than paths — with the bytes
+`list_puppets` lists, validate until clean — with `deep: true` before rendering, so that clean
+there is clean in `render` — and pass text rather than paths — with the bytes
 of any picture, font or puppet file the document names in `files`, and of the artwork contract
 beside a picture whose figures the cast names. A puppet file of the document's own needs no tool
 either: `list_puppets` given the same `files` describes it. Figures have no tool of their own,
@@ -219,10 +327,10 @@ same flags, under the same names — `<name>.svg`, `<name>.<panel>.svg`, `<name>
 `<name>.pdf` with `pdf` — and byte for byte the same files. A picture the SVG links is copied
 beside it, unless `embed_images` writes it into the SVG.
 
-It returns no file's bytes. A short text block names each file by its path in the output folder
-with its size; `structuredContent` carries each file's `path`, `uri` (a `file://` URI),
-`mime_type`, `size` and `sha256`, then the `notes`; and every file is also a `resource_link`. The
-server answers no `resources/read`: the host shares the disk.
+It returns no file's bytes. `structuredContent` carries each file's `path`, `uri` (a `file://`
+URI), `mime_type`, `size` and `sha256`, then the `notes`; its text is the same as compact JSON,
+less each `uri`, so that it names each file by its path in the output folder alone; and every file
+is also a `resource_link`. The server answers no `resources/read`: the host shares the disk.
 
 ### output-exists
 
@@ -252,10 +360,11 @@ A message names a file by its path in the output folder, never by where that fol
 
 ### Notes
 
-What the compiler decided that the document did not ask for, and what print leaves out, come
-back as `notes`: findings of level `note`, each naming its panel in `where`. A decision the
-compiler names, such as `camera-retreated`, has that name as its rule; any other note's rule is
-`scenet/build-note`.
+What the compiler decided that the document did not ask for, what `validate` notes, and what
+print leaves out, come back as `notes`: findings of level `note`, each naming its panel in `where`
+and `panel`. A decision the compiler names, such as `camera-retreated`, has that name as its rule;
+any other note's rule is `scenet/build-note`. `render`'s notes and `compile`'s are the same
+findings.
 
 ## Keeping stdout clean
 

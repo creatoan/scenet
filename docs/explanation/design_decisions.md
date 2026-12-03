@@ -598,6 +598,18 @@ it can make no layout decision and no model ever runs inside Scenet.
 
 Refused: roots; absolute paths and `file://` URIs in arguments; URLs the server would fetch; serving rendered files back through `resources/read`, which sends the bytes through the client again and makes the server remember them; `render` writing when a folder is given, since an annotation is per tool, not per call; replacing a file of the same name, as the command line does; a `path` argument for the document itself, which would give the two transports two calling conventions; a temporary folder of the server's choosing, since a server writes only where it was told to. The `io.modelcontextprotocol/files` extension is the later path for the HTTP transport.
 
+### Results sized for a model, and every failure as findings
+
+A model pays for every character a tool returns, and acts on what it can parse. A trial of models driving the MCP server measured a three-page `render` at about 100,000 tokens, every `compile` sent twice, indented, and a 3.4 MB result with no cap; and found `render` failing in prose, a misspelt argument dropped without a word, and fixes that sent a model to run `scenet build --debug`.
+
+- **Pages, not pages and their panels.** A document with pages returns them, each holding its panels; `panels` and `pages` select the rest.
+- **A summary by default, the Core on request.** What a model checks after compiling is where each figure and balloon went, not every joint.
+- **Compact JSON in the text, once.** Cursor shows a model a result's `content` and drops one that is `structuredContent` alone, and the specification recommends serialized JSON beside structured content; so the text stays, unindented. Only `get_spec`, which has no structure, has no structured content.
+- **A cap that leaves a way out.** A result over 262,144 characters is a finding naming what made it that size and how to narrow it, or, with `--output`, to `build`.
+- **One shape for every refusal.** A failed call returns the `findings` `validate` returns, and `validate` with `deep` compiles the document, so "clean" means the same in both.
+
+Refused: truncating a result silently; streaming a large result in pieces, which no client reassembles for a model; a separate error vocabulary for the server, since a model already reads findings; making `deep` the default before the deep check is bounded in time.
+
 ## Toolchain and documentation
 
 How the project is checked, and how its site is built.

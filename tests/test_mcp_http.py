@@ -639,18 +639,16 @@ class TestAFailedCompileExplained:
 
         monkeypatch.setattr(scenet.mcp, "_diagnose", recorded)
         with pytest.raises(ToolError):
-            scenet.mcp._compile("cast: {a: {reference: nobody}}\n", "yaml")
+            compiled("cast: {a: {reference: nobody}}\n", "yaml")
         assert asked == [False]
         asked.clear()
         with pytest.raises(ToolError):
-            scenet.mcp._compile(UNPLACEABLE, "yaml")
+            compiled(UNPLACEABLE, "yaml")
         assert asked == [False, True]
 
     def test_a_script_is_explained_as_a_script(self):
         with pytest.raises(ToolError) as raised:
-            scenet.mcp._compile(
-                "PANEL 1" + chr(10) + "NOBODY" + chr(10) + "Hi." + chr(10), "script"
-            )
+            compiled("PANEL 1" + chr(10) + "NOBODY" + chr(10) + "Hi." + chr(10), "script")
         assert "scenet/unknown-actor" in str(raised.value)
         assert "scenet/not-a-mapping" not in str(raised.value)
 
@@ -661,9 +659,14 @@ class TestAFailedCompileExplained:
         source = "setting: {image: art/a.png}\n" + UNPLACEABLE
         sent = {"art/a.png": tiny_png()}
         with pytest.raises(ToolError) as raised:
-            scenet.mcp._compile(source, "yaml", scenet.mcp._Reading("files", sent, base=sent))
+            compiled(source, "yaml", scenet.mcp._Reading("files", sent, base=sent))
         assert "scenet/balloon-placement" in str(raised.value)
         assert "image-file" not in str(raised.value)
+
+
+def compiled(source: str, syntax: "scenet.mcp.Syntax", reading: Any = None) -> Any:
+    """What `render` and `compile` compile a document with: its book, or every finding."""
+    return scenet.mcp._compiled(scenet.mcp._outcome(source, syntax, reading))
 
 
 def test_a_script_that_fails_only_once_laid_out_is_explained_as_a_script():
@@ -683,7 +686,7 @@ def test_a_script_that_fails_only_once_laid_out_is_explained_as_a_script():
         ]
     )
     with pytest.raises(ToolError) as raised:
-        scenet.mcp._compile(script, "script")
+        compiled(script, "script")
     assert "scenet/balloon-placement" in str(raised.value)
     assert "not-a-mapping" not in str(raised.value)
 
