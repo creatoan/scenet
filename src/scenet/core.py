@@ -1260,7 +1260,7 @@ class PanelCore(CoreDocument):
         height: Panel height in panel units.
         actors: Resolved characters, back to front by `depth`, and at one depth left to
             right as staged. The SVG draws them back to front too, but breaks a tie at one
-            depth by id (:func:`in_painters_order <scenet.emit.svg.in_painters_order>`).
+            depth by id (`scenet.core.art_in_paint_order`).
         balloons: Resolved balloons, in reading order.
         captions: Resolved caption boxes, in reading order. Balloons and captions
             share one `order` sequence, since the reader takes them in one sequence.
@@ -1955,8 +1955,9 @@ CoreForeground = CoreArt | CoreAtmosphere | CoreSfx | CoreBalloon | CoreCaption
 def art_in_paint_order(core: PanelCore) -> list[CoreArt]:
     """The actors and masses from far to near, as their Core depth records.
 
-    At equal depth, masses retain their list order, and actors sort by id. Authored
-    backdrops and foreground masses occupy depths apart from every actor.
+    At equal depth, masses retain their list order, and actors sort by id. Masses are not
+    sorted by id because their ids are `m1`, `m2`, … `m10`, and as text `m10` would come
+    before `m2`. Authored backdrops and foreground masses occupy depths apart from every actor.
     """
     masses = core.backdrop.masses if core.backdrop is not None else ()
     actors = sorted(core.actors, key=lambda actor: actor.id)

@@ -297,7 +297,11 @@ def _border(core: PanelCore, outline: str | None) -> list[str]:
 
 
 def in_painters_order(core: PanelCore) -> list[CoreActor | CoreMass]:
-    """The actors and masses of a panel from far to near, in Core's paint order."""
+    """The actors and masses of a panel from far to near, in Core's paint order.
+
+    The rule, and why masses keep their list order, is
+    `scenet.core.art_in_paint_order`'s.
+    """
     return art_in_paint_order(core)
 
 

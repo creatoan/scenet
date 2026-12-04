@@ -618,7 +618,7 @@ Panel Core types](api/public/core-types.md) page.
 | `format` | `Literal['panel']` | Always `scenet.panel`. |
 | `width` | `float` | Panel width in panel units. |
 | `height` | `float` | Panel height in panel units. |
-| `actors` | `tuple[CoreActor, ...]` | Resolved characters, back to front by `depth`, and at one depth left to right as staged. The SVG draws them back to front too, but breaks a tie at one depth by id (:func:`in_painters_order <scenet.emit.svg.in_painters_order>`). |
+| `actors` | `tuple[CoreActor, ...]` | Resolved characters, back to front by `depth`, and at one depth left to right as staged. The SVG draws them back to front too, but breaks a tie at one depth by id (`scenet.core.art_in_paint_order`). |
 | `balloons` | `tuple[CoreBalloon, ...]` | Resolved balloons, in reading order. |
 | `captions` | `tuple[CoreCaption, ...]` | Resolved caption boxes, in reading order. Balloons and captions share one `order` sequence, since the reader takes them in one sequence. |
 | `backdrop` | `CoreBackdrop \| None` | Where the panel is, or None when it says nothing about that -- which is every panel written before the setting layer existed. |
