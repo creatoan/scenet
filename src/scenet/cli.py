@@ -26,8 +26,9 @@ from scenet.core import PanelCore
 from scenet.diagnostics import Diagnostic, diagnose_file, to_sarif
 from scenet.emit.pdf import print_notes, printed_panels, render_pdf
 from scenet.errors import ScenetError
+from scenet.frontends.registry import extensions
 from scenet.paths import read_document, within
-from scenet.pipeline import FRONTENDS, Book, compile_book_file
+from scenet.pipeline import Book, compile_book_file
 from scenet.safe_json import dump as dump_json
 from scenet.safe_yaml import carrier, describe, is_json_file, load
 from scenet.safe_yaml import dump as dump_yaml
@@ -408,8 +409,9 @@ def _refuse_unsupported(paths: Sequence[Path]) -> bool:
     the invocation rather than in a panel -- the same class as a missing file, and
     reported the same way rather than escaping as a traceback.
     """
-    expected = ", ".join(sorted(FRONTENDS))
-    refused = [path for path in paths if path.suffix.lower() not in FRONTENDS]
+    known = extensions()
+    expected = ", ".join(known)
+    refused = [path for path in paths if path.suffix.lower() not in known]
     for path in refused:
         print(
             f"scenet: {path}: unsupported extension '{path.suffix}'; expected one of {expected}",
@@ -507,14 +509,11 @@ def _run_build_once(args: argparse.Namespace, dependencies: set[Path] | None = N
         return 1
 
     # `foo.panel.yaml` becomes `foo.svg`, not `foo.panel.svg`.
-    stem = (
-        source.name.removesuffix(".yaml")
-        .removesuffix(".yml")
-        .removesuffix(".json")
-        .removesuffix(".script")
-        .removesuffix(".panel")
-        .removesuffix(".scene")
+    written = next(
+        (source.name.removesuffix(known) for known in extensions() if source.name.endswith(known)),
+        source.name,
     )
+    stem = written.removesuffix(".panel").removesuffix(".scene")
     base = _output_base(args.output, source, f"{stem}.svg")
 
     single = len(book.panels) == 1 and "panel" in book.panels
@@ -543,7 +542,7 @@ def _run_build_once(args: argparse.Namespace, dependencies: set[Path] | None = N
             print(f"wrote {path}")
         # What reading the document noticed, each naming its line, then what the compiler
         # decided in each panel, then what print leaves out.
-        notes = [*book.notes, *copies.notes]
+        notes = [*(note.message for note in book.notes), *copies.notes]
         for name, result in book.panels.items():
             notes += [note if single else f"{name}: {note}" for note in result.notes]
         if args.pdf:

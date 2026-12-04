@@ -40,7 +40,7 @@ per-panel settings as `@` directives. ::
 import copy
 import re
 import unicodedata
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -66,6 +66,7 @@ from scenet.compose import (
     settle,
 )
 from scenet.errors import CompositionError, PanelSyntaxError, ScriptSyntaxError
+from scenet.findings import Diagnostic
 from scenet.frontends.common import (
     errors_of,
     normalise,
@@ -73,7 +74,7 @@ from scenet.frontends.common import (
     rule_for_pydantic,
     summarise,
 )
-from scenet.frontends.positions import DOCUMENT_START, KEY, Region, locate
+from scenet.frontends.positions import DOCUMENT_START, KEY, Region, locate, whole_line
 from scenet.identifiers import LABEL_WORDS
 from scenet.ir import (
     IDENTIFIERS,
@@ -82,6 +83,7 @@ from scenet.ir import (
     CaptionKind,
     CastMember,
     Direction,
+    DocumentIR,
     PageLayout,
     PanelIR,
     SfxSize,
@@ -94,6 +96,7 @@ from scenet.limits import LIMIT_RULE, LIMITS, past
 from scenet.namespace import (
     DOCUMENT_KEYS,
     EXTENSION_PREFIX,
+    META_KEY,
     DocumentHead,
     Kind,
     is_extension,
@@ -1855,6 +1858,7 @@ class ScriptDocument:
             writer's name and address.
         page_notes: Page to the prose between its heading and its first panel.
         layout: The pages its PAGE headings lay its panels out on; none without them.
+        meta: Its front matter's `meta:`, which Scenet reads nothing of.
     """
 
     panels: dict[str, PanelIR]
@@ -1864,6 +1868,7 @@ class ScriptDocument:
     title_page: tuple[str, ...] = ()
     page_notes: dict[str, tuple[str, ...]] = field(default_factory=dict)
     layout: PageLayout = field(default_factory=PageLayout)
+    meta: dict[Any, Any] = field(default_factory=dict[Any, Any])
 
     @property
     def direction(self) -> Direction:
@@ -1977,8 +1982,8 @@ A_SCRIPT_IS_A_SCENE = (
 
 def _check_head(
     front_matter: dict[str, Any], text: str, offset: int, source: Path | None
-) -> dict[str, Any]:
-    """The front matter without the document's own keys, each checked at its line.
+) -> tuple[dict[str, Any], dict[Any, Any]]:
+    """The front matter without the document's own keys, each checked at its line, and `meta:`.
 
     Raises:
         ScriptSyntaxError: A later language, alone; a key of the wrong shape; one kept for
@@ -2009,7 +2014,7 @@ def _check_head(
         raise _front_matter_fault(
             NO_FRONT_MATTER_SCRIPT, text, offset, (SCRIPT_KEY,), rule="unknown-key", source=source
         )
-    return rest
+    return rest, head.get(META_KEY) or {}
 
 
 def parse_script_document(text: str, *, source: Path | None = None) -> ScriptDocument:
@@ -2035,7 +2040,7 @@ def parse_script_document(text: str, *, source: Path | None = None) -> ScriptDoc
         )
     text = normalise_text(text)
     front_matter, body, offset = _split_front_matter(text, source)
-    front_matter = _check_head(front_matter, text, offset, source)
+    front_matter, meta = _check_head(front_matter, text, offset, source)
     if "pages" in front_matter:
         raise _front_matter_fault(
             "a comic script's pages come from its PAGE headings, so its front matter has no "
@@ -2102,6 +2107,62 @@ def parse_script_document(text: str, *, source: Path | None = None) -> ScriptDoc
         title_page=tuple(reading.title_page),
         page_notes={page: tuple(lines) for page, lines in reading.page_notes.items()},
         layout=layout,
+        meta=meta,
+    )
+
+
+def note_findings(
+    notes: Sequence[ScriptNote], text: str, source: Path | None
+) -> tuple[Diagnostic, ...]:
+    """A script's notes as findings: each its rule, its path, and the whole of its line.
+
+    The one place a script's notes become findings, which `scenet check` reports and a
+    compiled :class:`Book <scenet.pipeline.Book>` carries, so the two cannot disagree.
+    """
+    lines = normalise_text(text).split("\n")
+    return tuple(
+        Diagnostic(
+            rule=note.rule,
+            message=note.message,
+            path=note.path,
+            source=source,
+            region=whole_line(lines, note.line),
+        )
+        for note in notes
+    )
+
+
+def parse_script_ir(text: str, *, source: Path | None = None) -> DocumentIR:
+    r"""Parse a comic script into the IR every frontend returns.
+
+    :func:`parse_script_document` less what only a checker needs -- the lines each panel
+    was written on, its prose -- and with its notes as findings.
+
+    Args:
+        text: The script.
+        source: Path it came from, prefixed to every error message and named by every
+            finding.
+
+    Returns:
+        Its panels, the pages its PAGE headings lay them out on, its front matter's
+        `meta:`, and what reading it noticed.
+
+    Raises:
+        ScriptSyntaxError: The script cannot be parsed, or a panel does not validate.
+
+    Example:
+        >>> from scenet.frontends.script_front import parse_script_ir
+        >>> document = parse_script_ir("---\ncast: {A: {reference: alice}}\n---\nPANEL 1\nA\n")
+        >>> list(document.panels), [note.rule for note in document.findings]
+        (['1'], ['looks-like-dialogue'])
+    """
+    document = parse_script_document(text, source=source)
+    return DocumentIR(
+        panels=document.panels,
+        layout=document.layout,
+        meta=document.meta,
+        findings=note_findings(document.notes, text, source),
+        form="script",
     )
 
 

@@ -11,9 +11,9 @@ wrong picture.
 
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Annotated, Literal, Self
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import (
     AfterValidator,
@@ -38,6 +38,7 @@ from pydantic_core import CoreSchema, InitErrorDetails
 
 from scenet.emphasis import EmphasisError, parse
 from scenet.errors import RuleViolationError
+from scenet.findings import Diagnostic
 from scenet.identifiers import LABEL_WORDS, Grammar
 from scenet.limits import LIMIT_RULE, LIMITS, past
 from scenet.safe_yaml import as_written, mistyped
@@ -54,6 +55,8 @@ __all__ = [
     "Column",
     "Corner",
     "Direction",
+    "DocumentForm",
+    "DocumentIR",
     "Face",
     "Facing",
     "Fit",
@@ -2835,3 +2838,73 @@ def check_placements(layout: PageLayout, panels: Sequence[str]) -> None:
                         loc=loc,
                     )
                 placed[use] = loc
+
+
+#: How a document was written, which says where a panel's own paths start in it: a lone
+#: `panel` at the top, a `scene` under `panels:`, a comic `script` at its panel's heading.
+DocumentForm = Literal["panel", "scene", "script"]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DocumentIR:
+    r"""A whole document, read: what every frontend returns, whatever syntax it reads.
+
+    The tier between a syntax and the compiler. A YAML or JSON scene, a lone panel and a
+    comic script all come to this, and nothing past it knows which they were: adding a
+    syntax is writing a frontend that returns one.
+
+    Attributes:
+        panels: Panel name to validated IR, in reading order. The name is the panel's
+            identifier in the document: a lone panel's is `panel`, a script's its
+            heading's number.
+        layout: The page format and the pages. `layout.pages` is empty for a document
+            that lays nothing out.
+        meta: The document's `meta:`, a mapping of whatever a tool keeps about it, which
+            Scenet reads nothing of.
+        findings: What reading it noticed that is worth saying but is no fault, each a
+            finding of level `note` with its rule and its place: a comic script's cue with
+            nothing said under it, say.
+        form: How it was written, which says where a panel's own paths start; see
+            :meth:`path_to`.
+
+    Example:
+        >>> from scenet import parse_scene_document
+        >>> from scenet.ir import DocumentIR
+        >>> document = parse_scene_document("meta: {by: me}\ncast: {a: {reference: alice}}")
+        >>> isinstance(document, DocumentIR), list(document.panels), document.meta
+        (True, ['panel'], {'by': 'me'})
+    """
+
+    panels: dict[str, PanelIR]
+    layout: PageLayout = field(default_factory=PageLayout)
+    meta: dict[Any, Any] = field(default_factory=dict[Any, Any])
+    findings: tuple[Diagnostic, ...] = ()
+    form: DocumentForm = "scene"
+
+    def path_to(self, name: str) -> tuple[str | int, ...]:
+        """Where a panel is in the document, as the start of a path to any value in it.
+
+        Args:
+            name: The panel's name.
+
+        Returns:
+            `()` for a lone panel, `("panels", name)` in a scene, `(name,)` in a comic
+            script, whose paths start at its panel's heading.
+
+        Example:
+            >>> from scenet import parse_scene_document
+            >>> parse_scene_document("panels: {a: {}}").path_to("a")
+            ('panels', 'a')
+        """
+        if self.form == "panel":
+            return ()
+        return ("panels", name) if self.form == "scene" else (name,)
+
+    @property
+    def direction(self) -> Direction:
+        """Which way the document is read: the one direction every panel in it shares.
+
+        Every panel takes it from the document and none may write its own, so the first
+        panel's is everyone's; a document with no panels reads the default way.
+        """
+        return next((panel.direction for panel in self.panels.values()), Direction.LTR)

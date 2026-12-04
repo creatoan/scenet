@@ -22,7 +22,7 @@ import yaml
 from scenet.safe_json import compose as compose_json
 from scenet.safe_yaml import is_json
 
-__all__ = ["KEY", "Position", "Region", "locate"]
+__all__ = ["KEY", "Position", "Region", "locate", "whole_line"]
 
 #: The last step of a path to a mapping's key rather than to its value, as pydantic writes
 #: one: `("cast", "old man", "[key]")` is the key `old man`.
@@ -122,6 +122,25 @@ def _named_item(node: yaml.SequenceNode, step: str | int) -> tuple[yaml.Node, ya
             ):
                 return item, value
     return None
+
+
+def whole_line(lines: list[str], line: int) -> Region:
+    """A whole line of a document, as the region of a finding that names only its line.
+
+    The whole line: GitHub requires every bound, so "line N" cannot be said with
+    `startLine` alone, and ending at column 2 would claim the first character.
+
+    Args:
+        lines: The document, split at each line break.
+        line: One-based line number. One past the end is the empty line there.
+
+    Example:
+        >>> from scenet.frontends.positions import whole_line
+        >>> whole_line(["PANEL 1", "ALICE"], 2)
+        Region(start=Position(line=2, column=1), end=Position(line=2, column=6))
+    """
+    length = len(lines[line - 1]) if line <= len(lines) else 0
+    return Region(start=Position(line=line, column=1), end=Position(line=line, column=length + 1))
 
 
 def locate(text: str, path: tuple[str | int, ...]) -> Region | None:

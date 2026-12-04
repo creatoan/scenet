@@ -21,7 +21,7 @@ does, what it raises, its limits, an example and where to look next.
 | | Names |
 |---|---|
 | **Compiling** | [`Book`](public/Book.md) · [`CompileNote`](public/CompileNote.md) · [`CompileResult`](public/CompileResult.md) · [`compile_book`](public/compile_book.md) · [`compile_book_file`](public/compile_book_file.md) · [`compile_document`](public/compile_document.md) · [`compile_file`](public/compile_file.md) · [`compile_ir`](public/compile_ir.md) · [`compile_scene`](public/compile_scene.md) · [`compile_scene_file`](public/compile_scene_file.md) · [`compile_script`](public/compile_script.md) · [`compile_source`](public/compile_source.md) |
-| **Parsing, without compiling** | [`load_panel`](public/load_panel.md) · [`SceneDocument`](public/SceneDocument.md) · [`load_scene`](public/load_scene.md) · [`load_scene_document`](public/load_scene_document.md) · [`load_script`](public/load_script.md) · [`parse_panel`](public/parse_panel.md) · [`parse_scene`](public/parse_scene.md) · [`parse_scene_document`](public/parse_scene_document.md) · [`parse_script`](public/parse_script.md) |
+| **Parsing, without compiling** | [`load_panel`](public/load_panel.md) · [`load_scene`](public/load_scene.md) · [`load_scene_document`](public/load_scene_document.md) · [`load_script`](public/load_script.md) · [`parse_panel`](public/parse_panel.md) · [`parse_scene`](public/parse_scene.md) · [`parse_scene_document`](public/parse_scene_document.md) · [`parse_script`](public/parse_script.md) |
 | **Rendering** | [`render`](public/render.md) · [`render_conditioning`](public/render_conditioning.md) · [`Conditioning`](public/Conditioning.md) · [`render_debug`](public/render_debug.md) · [`render_page`](public/render_page.md) · [`render_pages`](public/render_pages.md) · [`render_pdf`](public/render_pdf.md) · [`render_strip`](public/render_strip.md) |
 | **Measuring lettering** | [`FontMetrics`](public/FontMetrics.md) |
 | **The intermediate tiers** | [`PageCore`](public/PageCore.md) · [`PanelCore`](public/PanelCore.md) · [`PanelIR`](public/PanelIR.md) |
@@ -49,7 +49,6 @@ public/compile_scene_file
 public/compile_script
 public/compile_source
 public/load_panel
-public/SceneDocument
 public/load_scene
 public/load_scene_document
 public/load_script

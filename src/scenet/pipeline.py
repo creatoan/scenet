@@ -55,26 +55,18 @@ from scenet.core import (
 from scenet.errors import (
     PanelSyntaxError,
     RuleViolationError,
-    ScriptSyntaxError,
-    SourceError,
     UnknownExpressionError,
     UnknownPoseError,
     UnknownPuppetError,
     compiling,
 )
-from scenet.frontends.script_front import load_script, parse_script_document
-from scenet.frontends.yaml_front import (
-    SceneDocument,
-    load_panel,
-    load_scene,
-    load_scene_document,
-    parse_panel,
-    parse_scene_document,
-)
+from scenet.findings import Diagnostic
+from scenet.frontends.registry import frontend_for, frontend_named
+from scenet.frontends.yaml_front import load_panel, load_scene_document, parse_panel
 from scenet.geom import BBox, Vector, rounded
 from scenet.geom import Point as GeomPoint
 from scenet.images import SuppliedImage, load_image
-from scenet.ir import Face, Fit, Mark, PanelIR, PanelSpec, SayEvent, SettingSpec, Side
+from scenet.ir import DocumentIR, Face, Fit, Mark, PanelIR, PanelSpec, SayEvent, SettingSpec, Side
 from scenet.lettering import Lettering, typeface_for
 from scenet.paths import (
     Folder,
@@ -1213,8 +1205,9 @@ class Book:
         pages: One Page Core per page, in order. Empty for a scene with no `pages:`.
         notes: What reading the document noticed that is worth saying but is no fault --
             in a comic script, a cue with nothing said under it, or a page whose stated
-            count its panels do not match. Each names its line. A panel's own notes, on
-            what the compiler decided, are on its `CompileResult`.
+            count its panels do not match. Each is a finding of level `note`: its rule, its
+            message, which names its line, and its place. A panel's own notes, on what the
+            compiler decided, are on its `CompileResult`.
 
     Example:
         >>> from scenet import Book, compile_book
@@ -1233,7 +1226,7 @@ class Book:
 
     panels: dict[str, CompileResult]
     pages: tuple[PageCore, ...]
-    notes: tuple[str, ...] = ()
+    notes: tuple[Diagnostic, ...] = ()
 
     @property
     def fonts(self) -> dict[str, FontMetrics]:
@@ -1323,14 +1316,61 @@ def compile_book(
         :func:`compile_book_file <scenet.pipeline.compile_book_file>`, to read a file of any kind.
         :func:`compile_script <scenet.pipeline.compile_script>`, for a comic script.
     """
+    return compile_text(
+        text,
+        syntax="yaml",
+        source=source,
+        base=base,
+        library=library,
+        metrics=metrics,
+        root=root,
+    )
+
+
+def compile_text(
+    text: str,
+    *,
+    syntax: str,
+    source: Path | None = None,
+    base: Folder | None = None,
+    library: PuppetLibrary | None = None,
+    metrics: FontMetrics | None = None,
+    root: Path | None = None,
+) -> Book:
+    """Compile a document written in the syntax named, every panel and page of it.
+
+    What :func:`compile_book` and :func:`compile_script` are, for the syntax each reads, and
+    what the MCP server and the playground call with the syntax they were given. Internal:
+    the syntaxes are those :data:`SYNTAXES <scenet.frontends.registry.SYNTAXES>` names.
+
+    Args:
+        text: The document.
+        syntax: The name of the syntax it is written in: `yaml`, `json` or `script`.
+        source: Path it came from, used to prefix error messages and to find the files it
+            names beside it.
+        base: The folder files the document names are read from, in place of the one
+            `source` is in.
+        library: Characters to draw from. Defaults to the two shipped puppets.
+        metrics: Font to measure lettering against.
+        root: The folder every file the document names must be inside, as
+            :func:`compile_book` takes it.
+
+    Returns:
+        Every panel, and the pages they are laid out on.
+
+    Raises:
+        SourceError: No syntax is called `syntax`, or the document does not compile, as
+            :func:`compile_book` and :func:`compile_script` say.
+    """
+    frontend = frontend_named(syntax)
     with reading_within(root=root, base=base, source=source):
         return _compile_document(
-            parse_scene_document(text, source=source), library, metrics, _folder(source, base)
+            frontend.parse(text, source=source), library, metrics, _folder(source, base)
         )
 
 
 def _compile_document(
-    document: SceneDocument,
+    document: DocumentIR,
     library: PuppetLibrary | None,
     metrics: FontMetrics | None,
     base: Folder | None,
@@ -1382,7 +1422,7 @@ def _compile_document(
                 lettering_box=_local(frame.live, frame),
                 open_sides=frame.bleed,
             )
-    return Book(panels=panels, pages=tuple(pages), notes=document.notes)
+    return Book(panels=panels, pages=tuple(pages), notes=document.findings)
 
 
 def _core_frame(frame: Frame) -> CoreFrame:
@@ -1600,33 +1640,6 @@ def compile_scene_file(
         return _compile_document(load_scene_document(path), library, metrics, path.parent).panels
 
 
-# Which frontend handles which extension. Adding a syntax means adding a line here and
-# nothing else, because every frontend produces the same IR.
-FRONTENDS = {
-    ".script": load_script,
-    ".yaml": load_scene,
-    ".yml": load_scene,
-    # The same documents in JSON, the language's second carrier (#354).
-    ".json": load_scene,
-}
-
-
-def _script_document(text: str, *, source: Path | None) -> SceneDocument:
-    """A comic script, as a scene: its PAGE headings lay its panels out on pages."""
-    document = parse_script_document(text, source=source)
-    return SceneDocument(
-        panels=document.panels,
-        layout=document.layout,
-        notes=tuple(note.message for note in document.notes),
-        form="script",
-    )
-
-
-def _load_script_document(path: Path) -> SceneDocument:
-    """A comic script read from disk, as `compile_script` reads one handed over as text."""
-    return _script_document(read_document(path, error=ScriptSyntaxError), source=path)
-
-
 def compile_script(
     text: str,
     *,
@@ -1689,19 +1702,15 @@ def compile_script(
         :func:`parse_script <scenet.frontends.script_front.parse_script>`, to stop at the IR.
         :func:`compile_book <scenet.pipeline.compile_book>`, for a YAML scene.
     """
-    with reading_within(root=root, base=base, source=source):
-        return _compile_document(
-            _script_document(text, source=source), library, metrics, _folder(source, base)
-        )
-
-
-#: The same extensions, read as whole documents -- panels and the pages they go on.
-DOCUMENT_LOADERS = {
-    ".script": _load_script_document,
-    ".yaml": load_scene_document,
-    ".yml": load_scene_document,
-    ".json": load_scene_document,
-}
+    return compile_text(
+        text,
+        syntax="script",
+        source=source,
+        base=base,
+        library=library,
+        metrics=metrics,
+        root=root,
+    )
 
 
 def compile_book_file(
@@ -1774,15 +1783,11 @@ def compile_book_file(
         :func:`compile_book <scenet.pipeline.compile_book>`, for text.
         :func:`compile_document <scenet.pipeline.compile_document>`, for its panels alone.
     """
-    loader = DOCUMENT_LOADERS.get(path.suffix.lower())
-    if loader is None:
-        supported = ", ".join(sorted(FRONTENDS))
-        raise SourceError(
-            f"unsupported extension '{path.suffix}'; expected one of {supported}", source=path
-        )
+    frontend = frontend_for(path)
     with track_dependencies(dependencies), reading_within(root=root, base=None, source=path):
         record_dependency(path)
-        return _compile_document(loader(path), library, metrics, path.parent)
+        text = read_document(path, error=frontend.error)
+        return _compile_document(frontend.parse(text, source=path), library, metrics, path.parent)
 
 
 def compile_document(

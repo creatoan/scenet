@@ -348,6 +348,8 @@ it is written, and says what to write instead.
 
 ### Removed
 
+- **`SceneDocument` is no longer public; every frontend returns `scenet.ir.DocumentIR`** (#438): its panels by identifier in reading order, its layout, its `meta:`, and what reading it noticed as `Diagnostic`s, so a comic script's notes reach `Book.notes` with their rule ids (`note.message` is the sentence `Book.notes` held). One internal registry of syntaxes, `scenet.frontends.registry.SYNTAXES`, replaces `pipeline.FRONTENDS` and `pipeline.DOCUMENT_LOADERS`, and the pipeline, the CLI, `scenet check`, the MCP server and the playground all read it.
+
 - **The old editor schema URLs under `https://azias.github.io/scenet/schemas/` are retired** (#404).
   In existing `# yaml-language-server: $schema=` directives, replace `azias.github.io`
   with `creatoan.github.io`. The first line of a panel document becomes

@@ -1,8 +1,15 @@
 # Frontends
 
-Text in, validated IR out. Two syntaxes, one IR -- which is what lets a comic script
-and a YAML document compile identically without anything downstream knowing there is
-more than one.
+Text in, validated IR out. Several syntaxes, one IR -- a
+{py:class}`DocumentIR <scenet.ir.DocumentIR>` -- which is what lets a comic script and a
+YAML document compile identically without anything downstream knowing there is more than
+one. Every syntax is one entry in the registry, and nothing else names it.
+
+## `scenet.frontends.registry`
+
+```{eval-rst}
+.. automodule:: scenet.frontends.registry
+```
 
 ## `scenet.frontends.yaml_front`
 

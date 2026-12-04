@@ -489,7 +489,6 @@ code, the docstring left out:
 | `emit/turbulence.py::_alpha` | `@functools.lru_cache` | 20 |
 | `frontends/script_front.py::ScriptDocument.direction` | `@property` | 1 |
 | `frontends/positions.py::_composed` | `@functools.lru_cache` | 4 |
-| `frontends/yaml_front.py::SceneDocument.direction` | `@property` | 1 |
 | `identifiers.py::_compiled` | `@functools.cache` | 3 |
 | `identifiers.py::Grammar.pattern` | `@property` | 1 |
 | `ir.py::PlacementZone.fractions` | `@property` | 4 |
@@ -505,6 +504,7 @@ code, the docstring left out:
 | `ir.py::PageFormat.width` | `@property` | 1 |
 | `ir.py::PageFormat.height` | `@property` | 1 |
 | `ir.py::Tier.placed` | `@property` | 12 |
+| `ir.py::DocumentIR.direction` | `@property` | 1 |
 | `solve/backdrop.py::_Plot.width` | `@property` | 1 |
 | `solve/balloons.py::TailRoute.is_curved` | `@property` | 1 |
 | `solve/camera.py::CameraSolution.was_pulled_back` | `@property` | 1 |
@@ -544,7 +544,7 @@ gallery are what guard them.
 | `emit/drawing` | `emit/debug_svg.py`, `emit/geometry.py`, `emit/page.py`, `emit/strip.py` | 1,093 | 12 | 98.9% | 98% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
 | `emit/other` | `emit/__init__.py`, `emit/boxes.py`, `emit/cmyk.py`, `emit/conditioning.py`, `emit/depth.py`, `emit/export.py`, `emit/mask.py`, `emit/pose.py`, `emit/preview.py`, `emit/semantics.py`, `emit/turbulence.py` | 1,006 | 43 | 95.7% | 95% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
 | `frontends/script` | `frontends/script_front.py` | 2,551 | 62 | 97.6% | 97% | [`45531607316`](https://github.com/creatoan/scenet/actions/runs/45531607316) |
-| `frontends/common` | `frontends/__init__.py`, `frontends/common.py` | 760 | 7 | 99.1% | 99% | [`45503879757`](https://github.com/creatoan/scenet/actions/runs/45503879757) |
+| `frontends/common` | `frontends/__init__.py`, `frontends/common.py`, `frontends/registry.py` | 760 | 7 | 99.1% | 99% | [`45503879757`](https://github.com/creatoan/scenet/actions/runs/45503879757) |
 | `frontends/yaml` | `frontends/positions.py`, `frontends/yaml_front.py` | 539 | 5 | 99.1% | 99% | [`45503879757`](https://github.com/creatoan/scenet/actions/runs/45503879757) |
 | `core` | `core.py` | 351 | 5 | 98.6% | 98% | [`43478921809`](https://github.com/creatoan/scenet/actions/runs/43478921809) |
 | `ir` | `ir.py` | 812 | 16 | 98.0% | 98% | [`45425131503`](https://github.com/creatoan/scenet/actions/runs/45425131503) |

@@ -141,7 +141,8 @@ from mcp.types import (
     TextResourceContents,
     ToolAnnotations,
 )
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import AfterValidator, BaseModel, Field, ValidationError, WithJsonSchema
+from pydantic_core import PydanticCustomError
 
 from scenet import __version__
 from scenet.assets.contract import PuppetSpec, default_library, is_puppet_file, load_puppet_file
@@ -153,8 +154,7 @@ from scenet.diagnostics import (
     RULE_NAMESPACE,
     RULES,
     Diagnostic,
-    diagnose_script,
-    diagnose_source,
+    diagnose,
     help_uri,
 )
 from scenet.emit.export import EXPORTS
@@ -162,13 +162,12 @@ from scenet.emit.page import render_page
 from scenet.emit.pdf import print_notes, printed_panels, render_pdf
 from scenet.emit.svg import render
 from scenet.errors import ScenetError
-from scenet.frontends.positions import DOCUMENT_START, locate
-from scenet.frontends.script_front import parse_script
-from scenet.frontends.yaml_front import parse_scene_document
+from scenet.frontends.positions import DOCUMENT_START
+from scenet.frontends.registry import SYNTAXES, frontend_named
 from scenet.ir import IDENTIFIERS
 from scenet.limits import LIMIT_RULE, LIMITS, Limits, exceeded
 from scenet.paths import OUTSIDE_HINT, Folder, check_relative, contained, within
-from scenet.pipeline import Book, CompileNoteRule, compile_book, compile_script
+from scenet.pipeline import Book, CompileNoteRule, compile_book, compile_text
 from scenet.spec_pack import SPEC_PARTS, part
 
 __all__ = [
@@ -294,10 +293,33 @@ Section = Literal[
     "gallery",
 ]
 
-#: The two frontends. YAML covers both a single panel and a `panels:` sequence, which
-#: the document itself distinguishes, so a caller never has to; and JSON, the same
-#: documents' second carrier, which a document that opens a JSON object is read as.
-Syntax = Literal["yaml", "json", "script"]
+
+def _known_syntax(name: str) -> str:
+    """A syntax the registry names, or the error pydantic gives a value out of a set.
+
+    Checked against :data:`SYNTAXES <scenet.frontends.registry.SYNTAXES>` when called, so a
+    syntax there is one the server reads: YAML, for a single panel and a `panels:`
+    sequence alike, which the document itself distinguishes; JSON, the same documents'
+    second carrier; and a comic script.
+    """
+    if name not in SYNTAXES:
+        raise PydanticCustomError(
+            "literal_error",
+            "Input should be {expected}",
+            {"expected": _one_of([repr(known) for known in SYNTAXES])},
+        )
+    return name
+
+
+def _one_of(values: list[str]) -> str:
+    """`'a', 'b' or 'c'`, as pydantic lists the values of a set."""
+    return values[0] if len(values) == 1 else f"{', '.join(values[:-1])} or {values[-1]}"
+
+
+#: A syntax's name, which the registry decides.
+Syntax = Annotated[
+    str, AfterValidator(_known_syntax), WithJsonSchema({"enum": list(SYNTAXES), "type": "string"})
+]
 
 # Parameter descriptions live in the annotations rather than in an `Args:` section,
 # because the annotation is what reaches the tool's input schema -- which is the only
@@ -2544,11 +2566,7 @@ def _diagnose(
     source: str, syntax: Syntax, *, deep: bool = False, reading: _Reading | None = None
 ) -> list[Diagnostic]:
     reading = reading or _Reading("text", {})
-    found = (
-        diagnose_script(source, deep=deep, base=reading.base, root=reading.root)
-        if syntax == "script"
-        else diagnose_source(source, deep=deep, base=reading.base, root=reading.root)
-    )
+    found = diagnose(source, syntax=syntax, deep=deep, base=reading.base, root=reading.root)
     if _SERVED.limits == LIMITS or any(item.level == "error" for item in found):
         return found
     return found + _past_the_servers_limits(source, syntax)
@@ -2556,12 +2574,9 @@ def _diagnose(
 
 def _past_the_servers_limits(source: str, syntax: Syntax) -> list[Diagnostic]:
     """What a valid document asks for past the limits the server was built with."""
+    frontend = frontend_named(syntax)
     try:
-        if syntax == "script":
-            panels, scene = dict(parse_script(source)), True
-        else:
-            document = parse_scene_document(source)
-            panels, scene = document.panels, "panel" not in document.panels
+        document = frontend.parse(source)
     except ScenetError:  # pragma: no cover -- the check above found no error
         return []
     return [
@@ -2569,9 +2584,10 @@ def _past_the_servers_limits(source: str, syntax: Syntax) -> list[Diagnostic]:
             rule=LIMIT_RULE,
             message=item.message,
             path=item.loc,
-            region=(locate(source, item.loc) if syntax != "script" else None) or DOCUMENT_START,
+            region=(frontend.locate(source, item.loc) if frontend.locate else None)
+            or DOCUMENT_START,
         )
-        for item in exceeded(panels, _SERVED.limits, scene=scene)
+        for item in exceeded(document.panels, _SERVED.limits, scene=document.form != "panel")
     ]
 
 
@@ -2701,11 +2717,13 @@ def _outcome(source: str, syntax: Syntax, reading: _Reading | None = None) -> _O
     if _errors(found):
         return _Outcome(None, [_finding(item, reading.mode) for item in found])
     try:
-        library = default_library()
-        if syntax != "script":
-            book = compile_book(source, library=library, base=reading.base, root=reading.root)
-        else:
-            book = compile_script(source, library=library, base=reading.base, root=reading.root)
+        book = compile_text(
+            source,
+            syntax=syntax,
+            library=default_library(),
+            base=reading.base,
+            root=reading.root,
+        )
     except ScenetError as exc:
         deep = _diagnose(source, syntax, deep=True, reading=reading)
         if not _errors(deep):
@@ -2728,7 +2746,7 @@ def _outcome(source: str, syntax: Syntax, reading: _Reading | None = None) -> _O
 
 def _compiled_notes(book: Book) -> list[Finding]:
     """What reading and compiling noticed, each as a note naming its panel."""
-    notes = [_note(message, "", None) for message in book.notes]
+    notes = [_note(note.message, "", None) for note in book.notes]
     for panel, result in book.panels.items():
         notes.extend(_note(note.message, panel, note.rule) for note in result.compile_notes)
     return notes

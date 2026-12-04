@@ -180,10 +180,10 @@ class TestModulePages:
         assert conf["_api_members_only"](None, "module", "CoreActor", CoreActor, False, {}) is True
 
     def test_an_internal_name_is_kept(self, conf: dict[str, Any]):
-        from scenet.pipeline import DOCUMENT_LOADERS  # noqa: PLC0415
+        from scenet.pipeline import compile_text  # noqa: PLC0415
 
         keep = conf["_api_members_only"]
-        assert keep(None, "module", "DOCUMENT_LOADERS", DOCUMENT_LOADERS, False, {}) is None
+        assert keep(None, "module", "compile_text", compile_text, False, {}) is None
 
     def test_a_method_of_a_public_class_is_kept(self, conf: dict[str, Any]):
         actor = scenet.PanelCore.actor

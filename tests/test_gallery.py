@@ -39,9 +39,10 @@ from scenet import (
 )
 from scenet.diagnostics import RULES, diagnose_file, diagnose_script, diagnose_source
 from scenet.frontends import script_front
+from scenet.frontends.registry import load_document
 from scenet.images import MediaType, measure
 from scenet.ir import PanelIR, Predicate, SayEvent
-from scenet.pipeline import DOCUMENT_LOADERS, Book
+from scenet.pipeline import Book
 from scenet.safe_yaml import load
 from scenet.schema import panel_schema, scene_schema
 from tests import myst, script_forms
@@ -398,11 +399,7 @@ class TestTheGalleryCoversTheLanguage:
                 for relation in panel.staging
             )
 
-        panels = [
-            panel
-            for path in DOCUMENTS
-            for panel in DOCUMENT_LOADERS[path.suffix](path).panels.values()
-        ]
+        panels = [panel for path in DOCUMENTS for panel in load_document(path).panels.values()]
         assert any(looks(panel) for panel in panels)
 
     def test_a_sound_is_pulled_toward_a_zone_from_its_source(self):

@@ -35,10 +35,11 @@ from scenet.diagnostics import diagnose_source
 from scenet.emit.debug_svg import render_debug
 from scenet.emit.svg import render
 from scenet.errors import PanelSyntaxError
+from scenet.frontends.registry import load_document
 from scenet.frontends.script_front import parse_script
 from scenet.geom import BBox, Point
 from scenet.ir import CastMember, Mark, PanelIR
-from scenet.pipeline import FRONTENDS, compile_ir, compile_scene, compile_source
+from scenet.pipeline import compile_ir, compile_scene, compile_source
 from scenet.solve.balloons import (
     W_EMANATA_OCCLUSION,
     W_OCCLUSION,
@@ -294,7 +295,7 @@ class TestTheHullDecision:
         everything = tuple(sorted(Mark))
         # Read from beside the document, as `build` reads them: a picture it names, say.
         folder = path.parent
-        for name, panel in FRONTENDS[path.suffix](path).items():
+        for name, panel in load_document(path).panels.items():
             plain = compile_ir(panel, base=folder).core
             marked = compile_ir(_with_marks(panel, everything), base=folder).core
             for before, after in zip(plain.actors, marked.actors, strict=True):
@@ -306,7 +307,7 @@ class TestTheHullDecision:
     def test_a_panel_without_marks_carries_none(self, path: Path):
         """The other half of "every existing layout is unchanged": nothing appears in
         a Core document that did not ask for it."""
-        for panel in FRONTENDS[path.suffix](path).values():
+        for panel in load_document(path).panels.values():
             if any(member.marks for member in panel.cast.values()):
                 continue
             for actor in compile_ir(panel, base=path.parent).core.actors:

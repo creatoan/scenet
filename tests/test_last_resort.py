@@ -392,9 +392,9 @@ def _call_twice(tool: str, arguments: dict[str, Any]) -> list[Any]:
 _TOOL_INSIDES = {
     "get_spec": ("part", {}),
     "list_puppets": ("default_library", {}),
-    "validate": ("diagnose_source", {"source": PANEL}),
-    "compile": ("compile_book", {"source": PANEL}),
-    "render": ("compile_book", {"source": PANEL}),
+    "validate": ("diagnose", {"source": PANEL}),
+    "compile": ("compile_text", {"source": PANEL}),
+    "render": ("compile_text", {"source": PANEL}),
 }
 
 

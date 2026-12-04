@@ -99,11 +99,14 @@ from scenet.frontends.positions import (
     Region,
     locate,
     syntax_error_region,
+    whole_line,
 )
+from scenet.frontends.registry import Frontend, frontend_for, frontend_named
 from scenet.frontends.script_front import (
     FRONT_MATTER,
     ScriptDocument,
     normalise_text,
+    note_findings,
     parse_script_document,
 )
 from scenet.images import IMAGE_RULE, load_image
@@ -128,7 +131,13 @@ from scenet.namespace import (
     stripped,
 )
 from scenet.paths import Folder, MarkerError, NamedFileError, read_bounded, reading_within
-from scenet.pipeline import CompileNoteRule, compile_book, compile_ir, compile_script
+from scenet.pipeline import (
+    CompileNoteRule,
+    compile_book,
+    compile_ir,
+    compile_script,
+    compile_text,
+)
 from scenet.safe_yaml import ProfileError, carrier, describe, is_json_file, load
 from scenet.solve.page import resolve_frames
 
@@ -139,6 +148,7 @@ __all__ = [
     "Position",
     "Region",
     "Rule",
+    "diagnose",
     "diagnose_file",
     "diagnose_source",
     "help_uri",
@@ -2067,7 +2077,7 @@ def _diagnose_script(
                 rule=exc.rule,
                 message=exc.detail,
                 source=source,
-                region=_script_line(lines, exc.line or 1)
+                region=whole_line(lines, exc.line or 1)
                 if exc.columns is None or exc.line is None
                 else Region(
                     start=Position(line=exc.line, column=exc.columns[0]),
@@ -2098,16 +2108,7 @@ def _diagnose_script(
 
     # What reading the script noticed: a cue with nothing said under it, a page whose
     # stated count its panels do not match.
-    found += [
-        Diagnostic(
-            rule=note.rule,
-            message=note.message,
-            path=note.path,
-            source=source,
-            region=_script_line(lines, note.line),
-        )
-        for note in document.notes
-    ]
+    found += note_findings(document.notes, text, source)
     for name, panel in panels.items():
         written = document.lines[name]
         for path, message in _over_the_word_limits(panel):
@@ -2119,7 +2120,7 @@ def _diagnose_script(
                     message=message,
                     path=(name, *path),
                     source=source,
-                    region=_script_line(lines, line),
+                    region=whole_line(lines, line),
                 )
             )
 
@@ -2134,23 +2135,13 @@ def _diagnose_script(
                     message=exc.detail,
                     path=exc.loc or ((exc.panel,) if exc.panel is not None else ()),
                     source=source,
-                    region=_script_line(lines, document.lines[exc.panel].heading)
+                    region=whole_line(lines, document.lines[exc.panel].heading)
                     if exc.panel in document.lines
                     else DOCUMENT_START,
                 )
             )
 
     return _in_source_order(found)
-
-
-def _script_line(lines: list[str], line: int) -> Region:
-    """A whole line of a script, as a script finding's region.
-
-    The whole line: GitHub requires every bound, so "line N" cannot be said with
-    `startLine` alone, and ending at column 2 would claim the first character.
-    """
-    length = len(lines[line - 1]) if line <= len(lines) else 0
-    return Region(start=Position(line=line, column=1), end=Position(line=line, column=length + 1))
 
 
 def _script_front_matter(text: str) -> tuple[str, dict[str, Any]]:
@@ -2234,9 +2225,7 @@ def _diagnose_script_setting(
                     message=item.message,
                     path=(name, *item.path),
                     source=source,
-                    region=_script_line(
-                        lines, written.directives.get(("setting",), written.heading)
-                    ),
+                    region=whole_line(lines, written.directives.get(("setting",), written.heading)),
                 )
             )
     return found
@@ -2280,7 +2269,7 @@ def _diagnose_script_figures(
                     message=item.message,
                     path=(name, *item.path),
                     source=source,
-                    region=_script_line(lines, line),
+                    region=whole_line(lines, line),
                 )
             )
     return found
@@ -2315,7 +2304,7 @@ def _diagnose_script_lettering(
                         message=item.message,
                         path=(name, *item.path),
                         source=source,
-                        region=_script_line(
+                        region=whole_line(
                             lines, written.directives.get(("lettering",), written.heading)
                         ),
                     )
@@ -2362,7 +2351,7 @@ def _diagnose_script_cast(
                         message=item.message,
                         path=(name, *item.path),
                         source=source,
-                        region=_script_line(
+                        region=whole_line(
                             lines, written.directives.get(("cast",), written.heading)
                         ),
                     )
@@ -2396,6 +2385,8 @@ def diagnose_file(
 ) -> list[Diagnostic]:
     """Check a document on disk, choosing the frontend by extension.
 
+    As :func:`diagnose` checks the same text in the syntax its extension names.
+
     Args:
         path: The file to check.
         library: Puppet library to resolve cast references, poses and expressions
@@ -2416,6 +2407,7 @@ def diagnose_file(
             rather than with a panel. Bytes that are not UTF-8 are a `syntax` finding: that
             is the document's fault.
     """
+    frontend = frontend_for(path)
     data = read_bounded(path, limits.DOCUMENT_BYTES, what="a document")
     try:
         text = data.decode()
@@ -2425,9 +2417,93 @@ def diagnose_file(
             f"not UTF-8 text: byte {exc.start} is {data[exc.start]:#04x}; save the file as UTF-8"
         )
         return [Diagnostic(rule="syntax", message=message, source=path)]
-    if path.suffix.lower() == ".script":
-        return diagnose_script(text, source=path, library=library, deep=deep, root=root)
-    return diagnose_source(text, source=path, library=library, deep=deep, root=root)
+    return diagnose(text, syntax=frontend.name, source=path, library=library, deep=deep, root=root)
+
+
+def diagnose(
+    text: str,
+    *,
+    syntax: str,
+    source: Path | None = None,
+    base: Folder | None = None,
+    library: PuppetLibrary | None = None,
+    deep: bool = False,
+    root: Path | None = None,
+) -> list[Diagnostic]:
+    """Check a document written in the syntax named, as `scenet check` checks it.
+
+    :func:`diagnose_source` for `yaml` and `json`, `diagnose_script` for `script`:
+    whichever check the syntax's frontend names. A frontend that names none is checked by
+    parsing it -- the error it raises, or what reading it noticed -- and with `deep` by
+    compiling it.
+
+    Args:
+        text: The document.
+        syntax: The name of the syntax it is written in: `yaml`, `json` or `script`.
+        source: Path it came from, as :func:`diagnose_source` takes it.
+        base: The folder the files it names are read from, as :func:`diagnose_source`
+            takes it.
+        library: Puppet library to resolve cast references, poses and expressions against.
+        deep: Also compile it, as :func:`diagnose_source` says.
+        root: The folder every file the document names must be inside.
+
+    Returns:
+        Findings in source order, empty if the document is valid.
+
+    Raises:
+        SourceError: No syntax is called `syntax`.
+
+    Example:
+        >>> from scenet.diagnostics import diagnose
+        >>> [item.rule for item in diagnose("panel: {size: [0, 10]}", syntax="yaml")]
+        ['panel-geometry']
+    """
+    frontend = frontend_named(syntax)
+    if frontend.check is not None:
+        return frontend.check(text, source=source, base=base, library=library, deep=deep, root=root)
+    try:
+        with reading_within(root=root, base=base, source=source):
+            return _diagnose_by_parsing(
+                frontend, text, source=source, base=base, library=library, deep=deep
+            )
+    except MarkerError as exc:
+        return [_marker_finding(exc)]
+
+
+def _diagnose_by_parsing(
+    frontend: Frontend,
+    text: str,
+    *,
+    source: Path | None,
+    base: Folder | None,
+    library: PuppetLibrary | None,
+    deep: bool,
+) -> list[Diagnostic]:
+    """The check of a syntax with none of its own: what parsing it, then compiling it, says."""
+    found: list[Diagnostic] = []
+    try:
+        found += frontend.parse(text, source=source).findings
+        if deep:
+            compile_text(text, syntax=frontend.name, source=source, base=base, library=library)
+    except ScenetError as exc:
+        return _in_source_order([*found, *_findings_of(exc, frontend, text, source)])
+    return _in_source_order(found)
+
+
+def _findings_of(
+    exc: ScenetError, frontend: Frontend, text: str, source: Path | None
+) -> list[Diagnostic]:
+    """An error's findings, each placed where its frontend can say it is written."""
+    return [
+        dataclasses.replace(
+            item,
+            source=item.source or source,
+            region=item.region
+            or (frontend.locate(text, item.path) if frontend.locate else None)
+            or DOCUMENT_START,
+        )
+        for item in exc.findings
+    ]
 
 
 def _marker_finding(exc: MarkerError) -> Diagnostic:

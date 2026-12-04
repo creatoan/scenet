@@ -34,7 +34,7 @@ import pytest
 from scenet import __version__
 from scenet.cli import build_parser, main
 from scenet.diagnostics import RULES, Diagnostic, diagnose_script, diagnose_source, to_sarif
-from scenet.pipeline import FRONTENDS
+from scenet.frontends.registry import SYNTAXES
 
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = (ROOT / "docs" / "reference" / "cli.md").read_text(encoding="utf-8")
@@ -136,15 +136,15 @@ class TestFrontends:
             for cell, reader in rows
             for extension in re.findall(r"`([^`]+)`", cell)
         }
-        readers = {
-            ".yaml": "load_scene",
-            ".yml": "load_scene",
-            ".json": "load_scene",
-            ".script": "load_script",
+        read_as = {
+            extension: frontend.name
+            for frontend in SYNTAXES.values()
+            for extension in frontend.extensions
         }
-        assert {key: reader.__name__ for key, reader in FRONTENDS.items()} == readers
-        assert set(documented) == set(FRONTENDS)
-        assert {key for key, said in documented.items() if said == "Comic script"} == {".script"}
+        assert set(documented) == set(read_as)
+        assert {key for key, said in documented.items() if said == "Comic script"} == {
+            key for key, name in read_as.items() if name == "script"
+        }
 
 
 class TestOptions:

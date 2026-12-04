@@ -310,8 +310,9 @@ class TestNotesReachTheBuild:
     def test_compile_script_carries_the_frontends_notes(self):
         book = compile_script(FRONT + "PAGE ONE (two panels)\nPANEL 1\n")
         (note,) = book.notes
-        assert "line 4" in note
-        assert "two" in note
+        assert note.rule == "panel-count"
+        assert "line 4" in note.message
+        assert "two" in note.message
 
     def test_scenet_build_prints_them(self, tmp_path: Path, capsys: pytest.CaptureFixture[str]):
         path = tmp_path / "x.script"

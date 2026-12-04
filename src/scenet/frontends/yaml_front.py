@@ -5,9 +5,9 @@ same IR. Keeping parsing separate from the IR is what makes that possible withou
 touching anything downstream.
 """
 
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 import yaml
 from pydantic import ValidationError
@@ -43,10 +43,11 @@ from scenet.frontends.positions import (
     locate,
     syntax_error_region,
 )
-from scenet.ir import IDENTIFIERS, Direction, PageLayout, PanelIR, check_placements
+from scenet.ir import IDENTIFIERS, DocumentIR, PageLayout, PanelIR, check_placements
 from scenet.limits import LIMIT_RULE, LIMITS, past
 from scenet.namespace import (
     DOCUMENT_KEYS,
+    META_KEY,
     DocumentHead,
     Kind,
     kind_fault,
@@ -126,8 +127,10 @@ def _load_document(text: str, source: Path | None) -> dict[str, Any]:
     return stripped(data)
 
 
-def _read_document(text: str, source: Path | None) -> tuple[dict[str, Any], Kind, Lowered]:
-    """A document without its own keys, checked, and the kind its shape makes it.
+def _read_document(
+    text: str, source: Path | None
+) -> tuple[dict[str, Any], Kind, Lowered, dict[Any, Any]]:
+    """A document without its own keys, checked, the kind its shape makes it, and its `meta:`.
 
     Its keyed collections are lowered to the mapping form before anything is merged, and
     what comes back says where each member of a list form was written.
@@ -155,7 +158,7 @@ def _read_document(text: str, source: Path | None) -> tuple[dict[str, Any], Kind
     if found.faults:
         first = found.faults[0]
         raise PanelSyntaxError(first.message, source=source, rule=first.rule, loc=first.loc)
-    return found.document, shape, found
+    return found.document, shape, found, head.get(META_KEY) or {}
 
 
 def _as_written(
@@ -229,7 +232,7 @@ def parse_panel(text: str, *, source: Path | None = None) -> PanelIR:
         :func:`compile_ir <scenet.pipeline.compile_ir>`, to compile what it returns.
         :func:`load_panel <scenet.frontends.yaml_front.load_panel>`, to read a file.
     """
-    data, _, found = _read_document(text, source)
+    data, _, found, _ = _read_document(text, source)
     try:
         return _validate_panel(data, source)
     except PanelSyntaxError as exc:
@@ -276,65 +279,6 @@ def load_panel(path: Path) -> PanelIR:
     return parse_panel(read_document(path), source=path)
 
 
-@dataclass(frozen=True, slots=True)
-class SceneDocument:
-    """A scene, read: its panels, and the pages they are laid out on.
-
-    Attributes:
-        panels: Panel name to validated IR, in declaration order -- which is reading
-            order. A single-panel document has one, named `panel`.
-        layout: The page format and the pages. `layout.pages` is empty for a document
-            that lays nothing out, which is every document written before pages existed.
-        notes: What reading it noticed that is worth saying but is no fault, each naming
-            its line. Only a comic script has any yet.
-        form: What it was written as: a lone `panel`, a `scene` with `panels:`, or a comic
-            `script`. It says where a panel's own paths start in the document.
-
-    Example:
-        >>> from scenet import SceneDocument, parse_scene_document
-        >>> document = parse_scene_document("cast: {a: {reference: alice}}")
-        >>> isinstance(document, SceneDocument), list(document.panels)
-        (True, ['panel'])
-
-    See Also:
-        :func:`parse_scene_document <scenet.frontends.yaml_front.parse_scene_document>`, which
-        returns one.
-    """
-
-    panels: dict[str, PanelIR]
-    layout: PageLayout
-    notes: tuple[str, ...] = ()
-    form: Literal["panel", "scene", "script"] = "scene"
-
-    def path_to(self, name: str) -> tuple[str | int, ...]:
-        """Where a panel is in the document, as the start of a path to any value in it.
-
-        Args:
-            name: The panel's name.
-
-        Returns:
-            `()` for a lone panel, `("panels", name)` in a scene, `(name,)` in a comic
-            script, whose paths start at its panel's heading.
-
-        Example:
-            >>> from scenet import parse_scene_document
-            >>> parse_scene_document("panels: {a: {}}").path_to("a")
-            ('panels', 'a')
-        """
-        if self.form == "panel":
-            return ()
-        return ("panels", name) if self.form == "scene" else (name,)
-
-    @property
-    def direction(self) -> Direction:
-        """Which way the document is read: the one direction every panel in it shares.
-
-        Every panel takes it from the document and none may write its own, so the first
-        panel's is everyone's; a document with no panels reads the default way.
-        """
-        return next((panel.direction for panel in self.panels.values()), Direction.LTR)
-
-
 def parse_scene(text: str, *, source: Path | None = None) -> dict[str, PanelIR]:
     """Parse a multi-panel document, resolving `over` inheritance.
 
@@ -376,7 +320,7 @@ def parse_scene(text: str, *, source: Path | None = None) -> dict[str, PanelIR]:
     return parse_scene_document(text, source=source).panels
 
 
-def parse_scene_document(text: str, *, source: Path | None = None) -> SceneDocument:
+def parse_scene_document(text: str, *, source: Path | None = None) -> DocumentIR:
     r"""Parse a scene and the pages it is laid out on.
 
     `page:` and `pages:` are not panel defaults, unlike every other key beside `panels:`,
@@ -411,9 +355,9 @@ def parse_scene_document(text: str, *, source: Path | None = None) -> SceneDocum
     See Also:
         :func:`compile_book <scenet.pipeline.compile_book>`, to compile it.
     """
-    data, shape, found = _read_document(text, source)
+    data, shape, found, meta = _read_document(text, source)
     try:
-        return _scene_document(data, shape, source)
+        return _scene_document(data, shape, source, meta)
     except (PanelSyntaxError, CompositionError) as exc:
         written = _as_written(found, exc)
         if written is exc:
@@ -421,7 +365,9 @@ def parse_scene_document(text: str, *, source: Path | None = None) -> SceneDocum
         raise written from exc
 
 
-def _scene_document(data: dict[str, Any], shape: Kind, source: Path | None) -> SceneDocument:
+def _scene_document(
+    data: dict[str, Any], shape: Kind, source: Path | None, meta: dict[Any, Any]
+) -> DocumentIR:
     """`parse_scene_document`, once the document is read and its collections lowered."""
     if shape is Kind.PANEL:
         if any(key in data for key in LAYOUT_KEYS):
@@ -435,9 +381,7 @@ def _scene_document(data: dict[str, Any], shape: Kind, source: Path | None) -> S
         # A document with no `panels:` key is a single panel. Validated from the mapping
         # already in hand rather than by handing the text back to parse_panel, which
         # would run the YAML parser over it a second time.
-        return SceneDocument(
-            panels={"panel": _validate_panel(data, source)}, layout=PageLayout(), form="panel"
-        )
+        return DocumentIR(panels={"panel": _validate_panel(data, source)}, meta=meta, form="panel")
 
     layout = _validate_layout(data, source)
     panels = _validate_panels({k: v for k, v in data.items() if k not in LAYOUT_KEYS}, source)
@@ -445,7 +389,7 @@ def _scene_document(data: dict[str, Any], shape: Kind, source: Path | None) -> S
         check_placements(layout, list(panels))
     except RuleViolationError as exc:
         raise PanelSyntaxError(exc.detail, source=source, rule=exc.rule, loc=exc.loc) from exc
-    return SceneDocument(panels=panels, layout=layout)
+    return DocumentIR(panels=panels, layout=layout, meta=meta)
 
 
 def _layout_without_nulls(data: dict[str, Any]) -> dict[str, Any]:
@@ -590,7 +534,7 @@ def load_scene(path: Path) -> dict[str, PanelIR]:
     return parse_scene(read_document(path), source=path)
 
 
-def load_scene_document(path: Path) -> SceneDocument:
+def load_scene_document(path: Path) -> DocumentIR:
     r"""Read a scene and the pages it is laid out on, from disk.
 
     Args:

@@ -97,7 +97,6 @@ from scenet.errors import (
 )
 from scenet.frontends.script_front import load_script, parse_script
 from scenet.frontends.yaml_front import (
-    SceneDocument,
     load_panel,
     load_scene,
     load_scene_document,
@@ -190,7 +189,6 @@ __all__ = [
     "compile_source",
     # -- parsing, without compiling ------------------------------------------
     "load_panel",
-    "SceneDocument",
     "load_scene",
     "load_scene_document",
     "load_script",

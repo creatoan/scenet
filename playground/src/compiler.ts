@@ -133,13 +133,17 @@ _SCENET_FOLDER = Path("${DOCUMENT_FOLDER}")
 os.makedirs(_SCENET_FOLDER / "${FONT_FOLDER}", exist_ok=True)
 
 
+def _scenet_syntax(kind):
+    """The syntax an editor's kind of document is written in, as the registry names it."""
+    return "script" if kind == "script" else "yaml"
+
+
 def _scenet_check(source, kind, *, deep):
     """What \`scenet check\` finds, as the editor's findings."""
-    from scenet.diagnostics import diagnose_script, diagnose_source
+    from scenet.diagnostics import diagnose
 
-    diagnose = diagnose_script if kind == "script" else diagnose_source
     findings = []
-    for item in diagnose(source, base=_SCENET_FOLDER, deep=deep):
+    for item in diagnose(source, syntax=_scenet_syntax(kind), base=_SCENET_FOLDER, deep=deep):
         region = item.region
         findings.append({
             "rule": item.rule,
@@ -190,11 +194,10 @@ _scenet_last = None
 def _scenet_compile(source, kind):
     global _scenet_last
     try:
-        from scenet import compile_book, compile_script
+        from scenet.pipeline import compile_text
 
-        # Compiled as \`scenet build\` compiles it, whichever kind it is.
-        compile = compile_script if kind == "script" else compile_book
-        book = compile(source, base=_SCENET_FOLDER)
+        # Compiled as \`scenet build\` compiles it, by the frontend of its syntax.
+        book = compile_text(source, syntax=_scenet_syntax(kind), base=_SCENET_FOLDER)
         results = book.panels
         pages = book.pages
 

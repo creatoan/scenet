@@ -149,7 +149,7 @@ LEGS: tuple[Leg, ...] = (
     Leg("frontends/script", _in("frontends/", "script_front.py"), 97, 97.6, 2551, 62, 45531607316),
     Leg(
         "frontends/common",
-        _in("frontends/", "__init__.py", "common.py"),
+        _in("frontends/", "__init__.py", "common.py", "registry.py"),
         99,
         99.1,
         760,
