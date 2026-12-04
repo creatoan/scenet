@@ -225,20 +225,34 @@ def _ids(root: ElementTree.Element) -> list[str]:
     return [element.attrib["id"] for element in root.iter() if "id" in element.attrib]
 
 
-def assert_weather_is_under_lettering(svg: str) -> None:
-    """Falling weather passes over artwork and underneath the entire lettering layer."""
+def assert_weather_is_under_lettering(svg: str) -> int:
+    """Falling weather passes over artwork and underneath the entire lettering layer.
+
+    A page or a strip prefixes every id with its panel's (`p1-weather`, `p1-actor-…`), so
+    each weather group is checked against the figures and lettering that share its prefix:
+    the panel it falls in, and no other.
+
+    Returns:
+        How many weather groups were checked, so that a caller who expects some can say so.
+    """
     identifiers = [node.get("id", "") for node in ElementTree.fromstring(svg).iter()]
-    if "weather" not in identifiers:
-        return
-    weather = identifiers.index("weather")
-    assert all(
-        index < weather for index, name in enumerate(identifiers) if name.startswith("actor-")
-    ), "falling weather is behind a figure"
-    assert all(
-        weather < index
-        for index, name in enumerate(identifiers)
-        if name.startswith(("sfx-", "balloon-", "caption-"))
-    ), "falling weather is above lettering"
+    checked = 0
+    for position, name in enumerate(identifiers):
+        if name != "weather" and not name.endswith("-weather"):
+            continue
+        prefix = name.removesuffix("weather")
+        checked += 1
+        assert all(
+            index < position
+            for index, other in enumerate(identifiers)
+            if other.startswith(f"{prefix}actor-")
+        ), f"falling weather ({name}) is behind a figure"
+        assert all(
+            position < index
+            for index, other in enumerate(identifiers)
+            if other.startswith((f"{prefix}sfx-", f"{prefix}balloon-", f"{prefix}caption-"))
+        ), f"falling weather ({name}) is above lettering"
+    return checked
 
 
 def assert_svg_is_sound(

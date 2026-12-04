@@ -34,6 +34,8 @@ from scenet.emit.marks import (
     Veil,
     marks,
 )
+from scenet.emit.page import render_page, render_pages
+from scenet.emit.strip import render_strip
 from scenet.emit.svg import fmt, render, typeface_of
 from scenet.ir import BalloonKind, Face
 from scenet.pipeline import Book, compile_book_file
@@ -308,6 +310,44 @@ def test_the_marks_are_what_the_svg_paints_in_order(name: str):
         svg = render(result.core, fonts=book.fonts, aria=False, embed=book.images)
         assert_weather_is_under_lettering(svg)
         assert _drawn(result.core, family) == _painted(svg)
+
+
+def _falls(core: PanelCore) -> bool:
+    air = core.backdrop.atmosphere if core.backdrop is not None else None
+    return air is not None and bool(air.streaks or air.flecks)
+
+
+@pytest.mark.parametrize("live_text", [False, True])
+@pytest.mark.parametrize("name", IDS)
+def test_weather_is_under_the_lettering_on_pages_and_strips_too(name: str, live_text: bool):
+    """A page or a strip prefixes every id, and each panel's weather is still checked."""
+    book = _book(name)
+    cores = {panel: result.core for panel, result in book.panels.items()}
+    falling = {panel for panel, core in cores.items() if _falls(core)}
+    for core in cores.values():
+        svg = render(core, fonts=book.fonts, aria=False, embed=book.images, live_text=live_text)
+        assert assert_weather_is_under_lettering(svg) == int(_falls(core))
+    if len({core.direction for core in cores.values()}) == 1 and len(cores) > 1:
+        strip = render_strip(
+            list(cores.items()),
+            fonts=book.fonts,
+            aria=False,
+            embed=book.images,
+            live_text=live_text,
+        )
+        assert assert_weather_is_under_lettering(strip) == len(falling)
+    for index, page in enumerate(book.pages):
+        placed = [frame.panel for frame in page.frames if frame.panel in falling]
+        svg = render_page(
+            page, cores, fonts=book.fonts, aria=False, embed=book.images, live_text=live_text
+        )
+        assert assert_weather_is_under_lettering(svg) == len(placed), f"page {index + 1}"
+    if book.pages:
+        everywhere = render_pages(
+            book.pages, cores, fonts=book.fonts, aria=False, embed=book.images, live_text=live_text
+        )
+        total = sum(frame.panel in falling for page in book.pages for frame in page.frames)
+        assert assert_weather_is_under_lettering(everywhere) == total
 
 
 @pytest.mark.parametrize("name", IDS)
