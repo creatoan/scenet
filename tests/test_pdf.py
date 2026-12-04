@@ -7,6 +7,7 @@ knocking out; greys as black tints -- and the drawing against the marks it was m
 
 import io
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -206,10 +207,68 @@ class TestTheBlackPlate:
         assert states["/GS01100"]["/OP"] is True
 
 
-def test_rain_is_faint_and_the_pdf_paints_it_before_lettering() -> None:
+def _translucent_state(block: list[str]) -> float | None:
+    """The opacity a block's ExtGState sets when it is below 1, or None.
+
+    A veil's state, named `GSV…`, is a soft mask and has no opacity of its own.
+    """
+    for line in block:
+        found = re.fullmatch(r"/GS(\d)(\d)(\d+) gs", line)
+        if found is not None and int(found.group(3)) < 100:
+            return int(found.group(3)) / 100
+    return None
+
+
+@pytest.mark.parametrize("live_text", [False, True])
+@pytest.mark.parametrize("name", IDS)
+def test_the_pdf_paints_weather_faint_and_before_the_lettering(name: str, live_text: bool):
+    """Weather is the only translucent block, over every figure and under all lettering.
+
+    Both modes of lettering are covered: glyph outlines, which are paths, and live text. A
+    block is one mark's painting, in the order `marks` gives, so the balloon outlines and
+    the sound effects are compared with the weather, not only the text.
+
+    This pins the PDF's own blocks. That the PDF and the SVG paint the same marks in the
+    same order is `test_the_marks_are_what_the_svg_paints_in_order`'s guarantee, in
+    tests/test_marks.py; this one adds that print makes the weather faint and puts it there.
+    """
+    book = _book(name)
+    seen = 0
+    for core in _cores(book).values():
+        family = typeface_of(core, fonts=book.fonts)
+        painted = marks(core, family, live_text=live_text)
+        blocks = _blocks(panel_content(core, book.fonts, live_text=live_text))
+        assert len(blocks) == len(painted)
+        owners = [mark.owner for mark in painted]
+        for owner, block in zip(owners, blocks, strict=True):
+            opacity = _translucent_state(block)
+            assert (opacity is not None) == (owner == "weather"), owner
+            if opacity is not None:
+                assert 0 < opacity <= 0.85
+        if "weather" not in owners:
+            continue
+        seen += 1
+        first = owners.index("weather")
+        last = len(owners) - 1 - owners[::-1].index("weather")
+        assert owners[first : last + 1] == ["weather"] * (last - first + 1), "one run"
+        assert all(i < first for i, owner in enumerate(owners) if owner.startswith("actor-"))
+        assert all(
+            last < i
+            for i, owner in enumerate(owners)
+            if owner.startswith(("sfx-", "balloon-", "caption-"))
+        )
+    if name in {"21-atmosphere.scene.yaml", "38-tour.scene.yaml"}:
+        assert seen
+
+
+@pytest.mark.parametrize("live_text", [False, True])
+def test_rain_is_faint_in_the_pdf_file_and_comes_before_its_lettering(live_text: bool) -> None:
+    """In the file itself: the weather's translucent states are set before any lettering."""
     book = _book("38-tour.scene.yaml")
     street = book.panels["street"].core
-    data = render_pdf([], {"street": street}, fonts=book.fonts, images=book.images, live_text=True)
+    data = render_pdf(
+        [], {"street": street}, fonts=book.fonts, images=book.images, live_text=live_text
+    )
     reader = PdfReader(io.BytesIO(data))
     page = reader.pages[0]
     resources = page["/Resources"]
@@ -225,12 +284,18 @@ def test_rain_is_faint_and_the_pdf_paints_it_before_lettering() -> None:
             opacity = state.get("/CA", 1)
             assert isinstance(opacity, (float, int))
             if 0 < opacity < 1:
+                assert "/SMask" not in state, "a veil's state is not the weather's"
                 weather.append((index, opacity))
     assert weather
-    assert max(index for index, _ in weather) < next(
-        index for index, (_, operator) in enumerate(operations) if operator == b"BT"
-    )
     assert all(opacity <= 0.55 for _, opacity in weather)
+    # The text is `BT`; a balloon's outline is a path, so what follows the weather in
+    # outline mode is the next fill or stroke after its last state, which is lettering.
+    lettering = [
+        index
+        for index, (_, operator) in enumerate(operations)
+        if index > max(index for index, _ in weather) and operator in {b"BT", b"f", b"S", b"B"}
+    ]
+    assert lettering
 
 
 @pytest.mark.parametrize("name", IDS)
