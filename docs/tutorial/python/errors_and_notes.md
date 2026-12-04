@@ -45,6 +45,7 @@ ScenetError
     MissingFileError
   LimitsError
   RenderError
+  RuleViolationError
   SolverError
     BalloonPlacementError
     LayoutError

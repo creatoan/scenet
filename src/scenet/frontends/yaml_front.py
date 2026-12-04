@@ -5,9 +5,9 @@ same IR. Keeping parsing separate from the IR is what makes that possible withou
 touching anything downstream.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from pydantic import ValidationError
@@ -26,15 +26,23 @@ from scenet.compose import (
     without_nulls,
 )
 from scenet.errors import CompositionError, PanelSyntaxError, RuleViolationError
+from scenet.findings import Diagnostic
 from scenet.frontends.common import (
     LAYOUT_KEYS,
     check_defaults,
-    first_fault,
+    findings_of,
     normalise,
     normalise_layout,
     summarise,
 )
-from scenet.frontends.positions import KEY
+from scenet.frontends.positions import (
+    DOCUMENT_START,
+    KEY,
+    Position,
+    Region,
+    locate,
+    syntax_error_region,
+)
 from scenet.ir import IDENTIFIERS, Direction, PageLayout, PanelIR, check_placements
 from scenet.limits import LIMIT_RULE, LIMITS, past
 from scenet.namespace import (
@@ -77,18 +85,43 @@ def _load_document(text: str, source: Path | None) -> dict[str, Any]:
         # twice, which plain PyYAML would drop without a word.
         data = load(text, as_json=is_json_file(source))
     except ProfileError as exc:
+        # Located at exactly the text at fault: for a repeated key, the second, which is the
+        # one to delete or rename; the message names the line of the first.
+        span = Region(
+            start=Position(line=exc.line, column=exc.column),
+            end=Position(line=exc.end_line, column=exc.end_column),
+        )
         raise PanelSyntaxError(
-            f"line {exc.line}: {exc.summary}", source=source, rule=exc.rule
+            f"line {exc.line}: {exc.summary}",
+            source=source,
+            findings=[Diagnostic(rule=exc.rule, message=exc.summary, region=span)],
         ) from exc
     except yaml.YAMLError as exc:
         written = carrier(text, as_json=is_json_file(source))
-        raise PanelSyntaxError(f"invalid {written}: {describe(exc)}", source=source) from exc
+        message = f"invalid {written}: {describe(exc)}"
+        raise PanelSyntaxError(
+            message,
+            source=source,
+            findings=[Diagnostic(rule="syntax", message=message, region=syntax_error_region(exc))],
+        ) from exc
 
     if data is None:
-        raise PanelSyntaxError("panel source is empty", source=source)
-    if not isinstance(data, dict):
+        message = "panel source is empty"
         raise PanelSyntaxError(
-            f"expected a mapping at the top level, found {type(data).__name__}", source=source
+            message,
+            source=source,
+            findings=[Diagnostic(rule="syntax", message=message, region=DOCUMENT_START)],
+        )
+    if not isinstance(data, dict):
+        message = f"expected a mapping at the top level, found {type(data).__name__}"
+        raise PanelSyntaxError(
+            message,
+            source=source,
+            findings=[
+                Diagnostic(
+                    rule="not-a-mapping", message=message, region=locate(text, ()) or DOCUMENT_START
+                )
+            ],
         )
     return stripped(data)
 
@@ -112,9 +145,8 @@ def _read_document(text: str, source: Path | None) -> tuple[dict[str, Any], Kind
         try:
             DocumentHead.model_validate(head)
         except ValidationError as exc:
-            rule, loc = first_fault(exc)
             raise PanelSyntaxError(
-                summarise(exc, what="document"), source=source, rule=rule, loc=loc
+                summarise(exc, what="document"), source=source, findings=findings_of(exc)
             ) from exc
         fault = kind_fault(head, shape)
     if fault is not None:
@@ -126,9 +158,18 @@ def _read_document(text: str, source: Path | None) -> tuple[dict[str, Any], Kind
     return found.document, shape, found
 
 
-def _as_written(found: Lowered, exc: PanelSyntaxError | CompositionError) -> None:
-    """Point a fault at the value as the document writes it: `cast[2].at`, in a list form."""
-    exc.loc = found.where(exc.loc)
+def _as_written(
+    found: Lowered, exc: PanelSyntaxError | CompositionError
+) -> PanelSyntaxError | CompositionError:
+    """The same fault, pointed at the value as the document writes it.
+
+    That is `cast[2].at`, in a list form. A fault pointed there already is given back as it
+    is.
+    """
+    findings = [replace(item, path=found.where(item.path)) for item in exc.findings]
+    if findings == list(exc.findings) or type(exc) not in (PanelSyntaxError, CompositionError):
+        return exc
+    return type(exc)(exc.detail, source=exc.source, findings=findings)
 
 
 def _validate_panel(
@@ -153,10 +194,9 @@ def _validate_panel(
     except PanelSyntaxError as exc:
         # Kept along with the message: a fault the frontend found itself knows its rule
         # and where it is, and `build` reports both just as `check` does.
-        raise PanelSyntaxError(str(exc), source=source, rule=exc.rule, loc=exc.loc) from exc
+        raise PanelSyntaxError(exc.detail, source=source, rule=exc.rule, loc=exc.loc) from exc
     except ValidationError as exc:
-        rule, loc = first_fault(exc)
-        raise PanelSyntaxError(summarise(exc), source=source, rule=rule, loc=loc) from exc
+        raise PanelSyntaxError(summarise(exc), source=source, findings=findings_of(exc)) from exc
 
 
 def parse_panel(text: str, *, source: Path | None = None) -> PanelIR:
@@ -193,8 +233,10 @@ def parse_panel(text: str, *, source: Path | None = None) -> PanelIR:
     try:
         return _validate_panel(data, source)
     except PanelSyntaxError as exc:
-        _as_written(found, exc)
-        raise
+        written = _as_written(found, exc)
+        if written is exc:
+            raise
+        raise written from exc
 
 
 def load_panel(path: Path) -> PanelIR:
@@ -245,6 +287,8 @@ class SceneDocument:
             that lays nothing out, which is every document written before pages existed.
         notes: What reading it noticed that is worth saying but is no fault, each naming
             its line. Only a comic script has any yet.
+        form: What it was written as: a lone `panel`, a `scene` with `panels:`, or a comic
+            `script`. It says where a panel's own paths start in the document.
 
     Example:
         >>> from scenet import SceneDocument, parse_scene_document
@@ -260,6 +304,26 @@ class SceneDocument:
     panels: dict[str, PanelIR]
     layout: PageLayout
     notes: tuple[str, ...] = ()
+    form: Literal["panel", "scene", "script"] = "scene"
+
+    def path_to(self, name: str) -> tuple[str | int, ...]:
+        """Where a panel is in the document, as the start of a path to any value in it.
+
+        Args:
+            name: The panel's name.
+
+        Returns:
+            `()` for a lone panel, `("panels", name)` in a scene, `(name,)` in a comic
+            script, whose paths start at its panel's heading.
+
+        Example:
+            >>> from scenet import parse_scene_document
+            >>> parse_scene_document("panels: {a: {}}").path_to("a")
+            ('panels', 'a')
+        """
+        if self.form == "panel":
+            return ()
+        return ("panels", name) if self.form == "scene" else (name,)
 
     @property
     def direction(self) -> Direction:
@@ -351,8 +415,10 @@ def parse_scene_document(text: str, *, source: Path | None = None) -> SceneDocum
     try:
         return _scene_document(data, shape, source)
     except (PanelSyntaxError, CompositionError) as exc:
-        _as_written(found, exc)
-        raise
+        written = _as_written(found, exc)
+        if written is exc:
+            raise
+        raise written from exc
 
 
 def _scene_document(data: dict[str, Any], shape: Kind, source: Path | None) -> SceneDocument:
@@ -369,14 +435,16 @@ def _scene_document(data: dict[str, Any], shape: Kind, source: Path | None) -> S
         # A document with no `panels:` key is a single panel. Validated from the mapping
         # already in hand rather than by handing the text back to parse_panel, which
         # would run the YAML parser over it a second time.
-        return SceneDocument(panels={"panel": _validate_panel(data, source)}, layout=PageLayout())
+        return SceneDocument(
+            panels={"panel": _validate_panel(data, source)}, layout=PageLayout(), form="panel"
+        )
 
     layout = _validate_layout(data, source)
     panels = _validate_panels({k: v for k, v in data.items() if k not in LAYOUT_KEYS}, source)
     try:
         check_placements(layout, list(panels))
     except RuleViolationError as exc:
-        raise PanelSyntaxError(str(exc), source=source, rule=exc.rule, loc=exc.loc) from exc
+        raise PanelSyntaxError(exc.detail, source=source, rule=exc.rule, loc=exc.loc) from exc
     return SceneDocument(panels=panels, layout=layout)
 
 
@@ -392,8 +460,7 @@ def _validate_layout(data: dict[str, Any], source: Path | None) -> PageLayout:
     try:
         return PageLayout.model_validate(normalise_layout(_layout_without_nulls(data)))
     except ValidationError as exc:
-        rule, loc = first_fault(exc)
-        raise PanelSyntaxError(summarise(exc), source=source, rule=rule, loc=loc) from exc
+        raise PanelSyntaxError(summarise(exc), source=source, findings=findings_of(exc)) from exc
 
 
 def _refuse_too_many(panels: dict[str, Any], source: Path | None) -> None:
@@ -459,7 +526,7 @@ def _validate_panels(data: dict[str, Any], source: Path | None) -> dict[str, Pan
         # Re-raised rather than converted: a caller that wants to distinguish an
         # unresolvable `over:` chain from a syntax error can only do so if the type
         # survives. Both are SourceError, so a caller that does not care is unaffected.
-        raise CompositionError(str(exc), source=source) from exc
+        raise CompositionError(exc.detail, source=source, loc=exc.loc) from exc
     standing = resolve_beneath(panels)
 
     result: dict[str, PanelIR] = {}
@@ -471,10 +538,11 @@ def _validate_panels(data: dict[str, Any], source: Path | None) -> dict[str, Pan
         except PanelSyntaxError as exc:
             # Located from the top of the document, as every other fault in a scene is.
             raise PanelSyntaxError(
-                f"in panel '{name}': {exc}",
+                f"in panel '{name}': {exc.detail}",
                 source=source,
                 rule=exc.rule,
                 loc=("panels", name, *exc.loc),
+                panel=name,
             ) from exc
     # A default every panel overrides was read by none of them, and is written all the same.
     check_defaults(defaults, source)

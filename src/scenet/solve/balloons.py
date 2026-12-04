@@ -1157,7 +1157,8 @@ def _place_balloon(
         raise BalloonPlacementError(
             f"no legal position for balloon {order} spoken by '{event.by}': every "
             "candidate either covered a face, left the panel, overlapped another "
-            "balloon, lay under an inset, or broke reading order"
+            "balloon, lay under an inset, or broke reading order",
+            loc=("script", order),
         )
 
     # A speaker's own face does not obstruct their own tail -- the tail is
@@ -1304,7 +1305,8 @@ def _place_off_panel(
         raise BalloonPlacementError(
             f"no legal position for balloon {order} spoken from off panel by '{event.by}': "
             "every candidate either covered a face, left the panel, overlapped another "
-            "balloon, lay under an inset, or broke reading order"
+            "balloon, lay under an inset, or broke reading order",
+            loc=("script", order),
         )
 
     side = named if named is not None else _nearer_side(best, panel, limits.direction)
@@ -1435,7 +1437,8 @@ def _place_caption(
         raise BalloonPlacementError(
             f"no legal position for caption {order}: every candidate either covered a "
             "face, left the panel, overlapped another box, lay under an inset, or broke "
-            "reading order"
+            "reading order",
+            loc=("script", order),
         )
 
     fill = CAPTION_TONES[event.tone]

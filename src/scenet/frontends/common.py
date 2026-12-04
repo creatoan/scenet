@@ -21,6 +21,7 @@ from pydantic_core import ErrorDetails
 
 from scenet.compose import settle
 from scenet.errors import PanelSyntaxError, RuleViolationError
+from scenet.findings import Diagnostic
 from scenet.ir import (
     PUPPET_KEYS,
     RETIRED_KEYS,
@@ -308,7 +309,7 @@ def normalise(data: dict[str, Any]) -> dict[str, Any]:
             try:
                 relations.append(parse_relation(entry))
             except PanelSyntaxError as exc:
-                raise PanelSyntaxError(str(exc), rule=exc.rule, loc=("staging", index)) from exc
+                raise PanelSyntaxError(exc.detail, rule=exc.rule, loc=("staging", index)) from exc
         result["staging"] = relations
 
     if "script" in result:
@@ -585,6 +586,33 @@ def rule_for_pydantic(error: ErrorDetails) -> tuple[str, tuple[str | int, ...]]:
     if isinstance(original, RuleViolationError):
         return original.rule, original.loc or tuple(error["loc"])
     return PYDANTIC_RULES.get(str(error["type"]), "invalid-field"), tuple(error["loc"])
+
+
+def findings_of(exc: ValidationError) -> tuple[Diagnostic, ...]:
+    """Every fault pydantic found, as the findings `scenet check` reports.
+
+    What a :exc:`PanelSyntaxError <scenet.errors.PanelSyntaxError>` built from a failed
+    validation carries as its `findings`, so a caller has each fault as data, and not only
+    the first.
+
+    Example:
+        >>> from pydantic import ValidationError
+        >>> from scenet import PanelIR
+        >>> from scenet.frontends.common import findings_of
+        >>> try:
+        ...     PanelIR.model_validate({"cmaera": {}, "panel": {"size": [0, 10]}})
+        ... except ValidationError as exc:
+        ...     print([(item.rule, item.path) for item in findings_of(exc)])
+        [('panel-geometry', ('panel',)), ('unknown-key', ('cmaera',))]
+    """
+    found: list[Diagnostic] = []
+    for error in errors_of(exc):
+        rule, loc = rule_for_pydantic(error)
+        # pydantic prefixes a message from a validator with "Value error, ", which is noise
+        # in a language's finding.
+        message = str(error["msg"]).removeprefix("Value error, ")
+        found.append(Diagnostic(rule=rule, message=message, path=loc))
+    return tuple(found)
 
 
 def first_fault(exc: ValidationError) -> tuple[str | None, tuple[str | int, ...]]:

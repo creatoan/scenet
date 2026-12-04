@@ -25,8 +25,10 @@ import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
+import scenet.diagnostics
 import scenet.errors
 from scenet import (
+    BalloonPlacementError,
     CoreSyntaxError,
     FileReadError,
     LayoutError,
@@ -48,7 +50,9 @@ from scenet.diagnostics import RULES, Diagnostic, diagnose_source
 from scenet.errors import RuleViolationError
 from scenet.findings import Diagnostic as Finding
 from scenet.limits import Limits
+from scenet.solve.text import FontMetrics
 from tests.strategies import LIBRARY, MISTAKES, mistakes
+from tests.under_mutmut import reads_the_source
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src" / "scenet"
@@ -190,8 +194,6 @@ class TestCallsHaveRulesToo:
         assert caught.value.rule == "host-limits"
 
     def test_a_font_that_cannot_be_measured(self, tmp_path: Path):
-        from scenet.solve.text import FontMetrics
-
         path = tmp_path / "x.ttf"
         path.write_bytes(b"not a font")
         with pytest.raises(MalformedAssetError) as caught:
@@ -242,17 +244,27 @@ class TestEveryRefusalSaysWhere:
             compile_file(path)
         assert (caught.value.source, caught.value.loc) == (path, ("cast", "a", "pose"))
 
-    def test_the_no_cast_refusal(self, tmp_path: Path):
+    def test_the_no_cast_refusal_is_gone(self):
+        """The other was "panel has no cast": a panel may have none now (#364)."""
+        assert compile_source("setting: {place: street}").core.actors == ()
+
+    def test_a_solver_refusal_in_a_panel_of_a_scene(self, tmp_path: Path):
+        """The solver knows the balloon, and nothing of the file or the panel around it."""
         path = tmp_path / "a.scene.yaml"
         path.write_text(
-            "panels: {one: {cast: {a: {reference: alice}}}, two: {}}\n"
+            "panels:\n"
+            "  one: {cast: {a: {reference: alice}}}\n"
+            "  two:\n"
+            "    lettering: {size: 400}\n"
+            "    cast: {a: {reference: alice}}\n"
+            "    script: [{say: {by: a, text: Hello.}}]\n"
             "pages: [{tiers: [{panels: [one, two]}]}]\n",
             encoding="utf-8",
         )
-        with pytest.raises(LayoutError) as caught:
+        with pytest.raises(BalloonPlacementError) as caught:
             compile_book_file(path)
         exc = caught.value
-        assert (exc.source, exc.panel, exc.loc) == (path, "two", ("panels", "two", "cast"))
+        assert (exc.source, exc.panel, exc.loc[:2]) == (path, "two", ("panels", "two"))
 
 
 class TestAPanelIsNamedByTheError:
@@ -311,8 +323,7 @@ def _assigned_attributes(tree: ast.AST) -> list[tuple[int, str]]:
             names = {
                 argument.arg
                 for argument in node.args.args + node.args.kwonlyargs
-                if argument.annotation is not None
-                and "Error" in ast.unparse(argument.annotation)
+                if argument.annotation is not None and "Error" in ast.unparse(argument.annotation)
             }
             body = node.body
         for statement in body:
@@ -325,7 +336,7 @@ def _assigned_attributes(tree: ast.AST) -> list[tuple[int, str]]:
                     else []
                 )
                 found += [
-                    (inner.lineno, f"{target.value.id}.{target.attr}")
+                    (statement.lineno, f"{target.value.id}.{target.attr}")
                     for target in targets
                     if isinstance(target, ast.Attribute)
                     and isinstance(target.value, ast.Name)
@@ -340,7 +351,7 @@ class TestNoErrorIsAmended:
             "try:\n    pass\nexcept ScenetError as exc:\n    exc.panel = name\n    raise\n"
             "def f(found: Lowered, exc: PanelSyntaxError) -> None:\n    exc.loc = ()\n"
         )
-        assert _assigned_attributes(tree) == [(4, "exc.panel"), (7, "exc.loc")]
+        assert sorted(_assigned_attributes(tree)) == [(4, "exc.panel"), (7, "exc.loc")]
 
     @pytest.mark.parametrize(
         "path", sorted(SRC.rglob("*.py")), ids=lambda path: path.relative_to(SRC).as_posix()
@@ -349,10 +360,9 @@ class TestNoErrorIsAmended:
         tree = ast.parse(path.read_text(encoding="utf-8"))
         assert _assigned_attributes(tree) == []
 
+    @reads_the_source
     def test_no_rule_is_inferred_from_a_class(self):
         """`scenet check` reads the rule an error carries; it no longer keeps a table."""
-        import scenet.diagnostics
-
         source = inspect.getsource(scenet.diagnostics)
         assert "_rule_for_scenet_error" not in source
         assert "_RULE_FOR_ERROR_TYPE" not in source

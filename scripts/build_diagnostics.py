@@ -61,6 +61,11 @@ UNREACHED = {
         "to reach it, the last of them a cycle in depth order, which is `ordering-cycle`: a "
         "document that finds one has found a gap in those checks, or a bug.\n"
     ),
+    **dict.fromkeys(
+        ("core-document", "file-read", "host-limits", "render-input"),
+        "No document gives it on purpose. A call gives it, not a document: it is the rule "
+        "of the error a Python function raises, so that every Scenet error has one.\n",
+    ),
 }
 FIXED = CORPUS / "fixed"
 #: The folder every document of the page is read beside, as the playground reads one.

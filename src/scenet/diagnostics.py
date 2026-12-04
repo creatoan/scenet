@@ -38,10 +38,9 @@ every unrelated edit.
 """
 
 import dataclasses
-import hashlib
 from collections.abc import Sequence
-from dataclasses import dataclass, field
-from pathlib import Path, PurePosixPath
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Literal
 
 import yaml
@@ -72,19 +71,16 @@ from scenet.compose import (
 )
 from scenet.emphasis import plain
 from scenet.errors import (
-    BalloonPlacementError,
     CompositionError,
-    LayoutError,
-    PanelSyntaxError,
     RuleViolationError,
     ScenetError,
     ScriptSyntaxError,
-    SfxPlacementError,
-    SourceError,
     UnknownExpressionError,
     UnknownPoseError,
     UnknownPuppetError,
 )
+from scenet.findings import Diagnostic
+from scenet.findings import uri_for as _uri_for
 from scenet.frontends.common import (
     LANGUAGE_REFERENCE,
     LAYOUT_KEYS,
@@ -761,6 +757,53 @@ RULES: dict[str, Rule] = {
         help="If it is dialogue, put the line under its cue, inside a panel; if not, ignore it.",
         level="note",
     ),
+    "file-read": Rule(
+        summary="A file a call names cannot be read",
+        description=(
+            "A document, a puppet or a font handed to a function by its path -- "
+            "`compile_file`, `load_puppet`, `scenet build` -- is not there, or the system "
+            "refuses to read it. The error is a `FileReadError`, an `OSError` too, and says "
+            "what the system said. A file a document names beside it is that document's "
+            "fault, and has a rule of its own: `font-file`, `image-file`, `puppet-file`."
+        ),
+        help="Check the path, and that the file can be read.",
+    ),
+    "core-document": Rule(
+        summary="A Panel Core or a Page Core does not read back",
+        description=(
+            "`PanelCore.from_json` and `PageCore.from_json` read what `to_json` wrote, and "
+            "nothing else: text that is not JSON, or JSON that is not a Core of that kind, "
+            "or one of a format version this release cannot read, is refused, naming each "
+            "field at fault. The error is a `CoreSyntaxError`."
+        ),
+        help=(
+            "Hand it a Core as `to_json` writes it. A Core written by a later release may "
+            "need that release to read it."
+        ),
+    ),
+    "render-input": Rule(
+        summary="A renderer was not handed what the drawing needs",
+        description=(
+            "The Core is fine; the call is not. A Core lettered in a font of the document's "
+            "own was rendered without that font as `fonts=`; a picture to be embedded or "
+            "printed without its bytes as `embed=` or `images=`; a page placing a panel "
+            "that was not given; nothing to draw; panels read in two directions laid side "
+            "by side; or a picture the print PDF cannot carry. The error is a `RenderError`."
+        ),
+        help=(
+            "Hand the renderer what the compile handed back: `Book.fonts` and `Book.images`, "
+            "and every panel a page places."
+        ),
+    ),
+    "host-limits": Rule(
+        summary="A host asked for limits that are none",
+        description=(
+            "A `Limits` may only tighten the language's own limits, so that a document one "
+            "host builds every other host builds too. One not above zero, or past the "
+            "language's, is refused. The error is a `LimitsError`."
+        ),
+        help="Ask for a limit above zero and at most the language's, which the message gives.",
+    ),
     "internal": Rule(
         summary="The compiler failed in a way it does not have a rule for",
         description=(
@@ -887,59 +930,6 @@ COMPILE_NOTES: dict[CompileNoteRule, Rule] = {
 _PYDANTIC_RULES = PYDANTIC_RULES
 
 
-@dataclass(frozen=True, slots=True)
-class Diagnostic:
-    """One finding: what is wrong, which rule it breaks, and where.
-
-    Attributes:
-        rule: Key into :data:`RULES <scenet.diagnostics.RULES>`.
-        message: The same text the prose diagnostic shows, so the two renderings of a
-            finding cannot drift apart.
-        path: Location within the document, in pydantic's `loc` form. Structural rather
-            than positional, which is what lets a fingerprint survive an edit above it.
-        source: File the finding is in, or `None` for a string compiled in memory.
-        region: Where in the text it is, if that could be determined.
-    """
-
-    rule: str
-    message: str
-    path: tuple[str | int, ...] = ()
-    source: Path | None = None
-    region: Region | None = field(default=None, compare=False)
-
-    @property
-    def level(self) -> Literal["error", "note"]:
-        """Its rule's level: a property, so a finding cannot disagree with its rule."""
-        return RULES[self.rule].level
-
-    def fingerprint(self, *, root: Path | None = None) -> str:
-        """A stable identity for this finding, for `partialFingerprints`.
-
-        Deliberately **not** derived from the line number. A fingerprint that moves when
-        a comment is added at the top of the file turns one long-standing alert into a
-        new alert on every edit, which is precisely what `partialFingerprints` exists to
-        prevent. The path is structural, so it survives the finding moving down the file
-        but still distinguishes the same fault in two different places.
-
-        The file enters as the uri the result reports, not as the path was typed: an
-        editor passes absolute paths and CI relative ones, and one file under one uri
-        has to be one alert.
-
-        Args:
-            root: Directory the reported uri is relative to, as given to `to_sarif`.
-
-        Returns:
-            A hex digest, stable across runs, platforms and releases.
-        """
-        parts = [
-            self.rule,
-            ".".join(str(step) for step in self.path),
-            self.message,
-            _uri_for(self.source, root=root) if self.source else "",
-        ]
-        return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()[:32]
-
-
 def help_uri(rule: str) -> str:
     """Where a rule or a compile note is explained: its entry in the diagnostics reference.
 
@@ -961,32 +951,6 @@ def help_uri(rule: str) -> str:
     return f"{DIAGNOSTICS_REFERENCE}#{rule}"
 
 
-def _uri_for(source: Path | None, *, root: Path | None) -> str:
-    """A relative, forward-slashed URI for a source file.
-
-    Absolute paths are forbidden in Scenet's output -- they break determinism and, here,
-    they also break code scanning's matching of a result to a file in the repository.
-
-    Args:
-        source: The file, or `None` for in-memory text.
-        root: Directory to make the path relative to, usually the working directory.
-
-    Returns:
-        A relative POSIX-style path.
-    """
-    if source is None:
-        return "<string>"
-    path = source
-    if root is not None:
-        try:
-            path = source.resolve().relative_to(root.resolve())
-        except ValueError:
-            # Outside the root -- fall back to the bare name rather than leaking an
-            # absolute path into the document.
-            path = Path(source.name)
-    return PurePosixPath(*path.parts).as_posix() if path.parts else source.name
-
-
 def _rule_for_pydantic(error: ErrorDetails) -> tuple[str, tuple[str | int, ...]]:
     """Decide which rule a pydantic error belongs to, and where it points.
 
@@ -994,9 +958,8 @@ def _rule_for_pydantic(error: ErrorDetails) -> tuple[str, tuple[str | int, ...]]
     rule it broke and the path it knew about -- which is the only way a model-level
     validator can report anything more precise than "the document".
 
-    A rule the catalogue does not have is reported as `internal`, as
-    `_rule_for_scenet_error` reports one: passed through, it ended `to_sarif` in a
-    `KeyError` when it looked the rule up.
+    A rule the catalogue does not have is reported as `internal`: passed through, it ended
+    `to_sarif` in a `KeyError` when it looked the rule up.
     """
     rule, loc = rule_for_pydantic(error)
     return (rule if rule in RULES else "internal"), loc
@@ -1034,63 +997,17 @@ def _from_validation_error(
     return found
 
 
-# Checked in order, first match wins. A tuple rather than an if/elif chain: the
-# chain grew a branch per error type until it tripped the "too many returns" lint,
-# and a new asset-lookup error (this module has already grown two more than the
-# original three) is now one row here rather than another branch there.
-_RULE_FOR_ERROR_TYPE: tuple[tuple[type[ScenetError], str], ...] = (
-    (CompositionError, "composition"),
-    (UnknownPuppetError, "unknown-puppet"),
-    (UnknownPoseError, "unknown-pose"),
-    (UnknownExpressionError, "unknown-expression"),
-    (BalloonPlacementError, "balloon-placement"),
-    (SfxPlacementError, "sfx-placement"),
-    (LayoutError, "layout"),
-    (PanelSyntaxError, "invalid-field"),
-)
+def _nearest(text: str, path: tuple[str | int, ...]) -> Region:
+    """Where the value at `path` is written, or else the nearest thing above it that is.
 
-
-def _rule_for_scenet_error(exc: ScenetError) -> str:
-    """Map an exception that escaped the compiler onto a rule.
-
-    An error that names its own rule wins. Most surface faults come back as
-    `invalid-field`, which is honest for a value pydantic rejected -- but a check the
-    frontend performs itself knows exactly what it found, and a catalogue is only worth
-    having if the specific rules are reachable.
+    An error's path can name a key the document leaves out -- a panel's `cast`, when the
+    panel has none -- or a panel by the name a list form never writes.
     """
-    named = getattr(exc, "rule", None)
-    if isinstance(named, str) and named in RULES:
-        return named
-    for error_type, rule in _RULE_FOR_ERROR_TYPE:
-        if isinstance(exc, error_type):
-            return rule
-    return "internal"
-
-
-def _path_for_scenet_error(
-    exc: ScenetError, prefix: tuple[str | int, ...]
-) -> tuple[str | int, ...]:
-    """Where in the document to point, for an error that knows its own location."""
-    loc = getattr(exc, "loc", ())
-    return (*prefix, *loc) if isinstance(loc, tuple) else prefix
-
-
-def _message_of(exc: BaseException) -> str:
-    """The bare message, without `KeyError`'s repr quoting.
-
-    `KeyError` stringifies as `repr(args[0])`, which wraps the message in whichever
-    quote style avoids escaping -- so a message containing an apostrophe comes out
-    double-quoted. Reading `args[0]` sidesteps that, exactly as the CLI does.
-
-    Nor with the file a :exc:`SourceError <scenet.errors.SourceError>` prefixes: a
-    finding names its file in its location, and the path as typed could be absolute,
-    which would put an absolute path in the output and in the fingerprint.
-    """
-    if isinstance(exc, SourceError):
-        return exc.detail
-    if isinstance(exc, KeyError) and exc.args:
-        return str(exc.args[0])
-    return str(exc)
+    for end in range(len(path), -1, -1):
+        found = locate(text, path[:end])
+        if found is not None:
+            return found
+    return DOCUMENT_START
 
 
 def _read_mapping(text: str, source: Path | None) -> tuple[dict[str, Any] | None, list[Diagnostic]]:
@@ -1170,7 +1087,7 @@ def _span(exc: ProfileError) -> Region:
 
 def _asset_diagnostic(
     rule: str,
-    exc: BaseException,
+    exc: ScenetError,
     text: str,
     source: Path | None,
     path: tuple[str | int, ...],
@@ -1178,7 +1095,7 @@ def _asset_diagnostic(
     """Build a `Diagnostic` from a caught asset-lookup error, at a specific path."""
     return Diagnostic(
         rule=rule,
-        message=_message_of(exc),
+        message=exc.detail,
         path=path,
         source=source,
         region=locate(text, path) or DOCUMENT_START,
@@ -1208,7 +1125,7 @@ def _diagnose_setting(
         return [
             Diagnostic(
                 rule=IMAGE_RULE,
-                message=_message_of(exc),
+                message=exc.detail,
                 path=path,
                 source=source,
                 region=locate(text, path) or DOCUMENT_START,
@@ -1270,7 +1187,7 @@ def _file_fault(
     if isinstance(exc, NamedFileError) and source is not None and isinstance(base, Path):
         return Diagnostic(
             rule=exc.RULE,
-            message=_message_of(exc),
+            message=exc.detail,
             path=exc.inner,
             source=base / exc.file,
             region=exc.region or DOCUMENT_START,
@@ -1282,10 +1199,10 @@ def _located(
     exc: ScenetError, text: str, source: Path | None, *, prefix: tuple[str | int, ...]
 ) -> Diagnostic:
     """A finding for an error that knows where in the panel it is."""
-    path = _path_for_scenet_error(exc, prefix)
+    path = (*prefix, *exc.loc)
     return Diagnostic(
-        rule=_rule_for_scenet_error(exc),
-        message=_message_of(exc),
+        rule=exc.rule,
+        message=exc.detail,
         path=path,
         source=source,
         region=locate(text, path) or DOCUMENT_START,
@@ -1398,13 +1315,13 @@ def _diagnose_lettering(
     try:
         typeface_for(panel.lettering, base)
     except ScenetError as exc:
-        loc = tuple(getattr(exc, "loc", ()) or ("lettering", "font"))
+        loc = exc.loc or ("lettering", "font")
         written = loc if _has_path(data, loc) else loc[:2]
         path = (*prefix, *written)
         return [
             Diagnostic(
                 rule=FONT_RULE,
-                message=_message_of(exc),
+                message=exc.detail,
                 path=path,
                 source=source,
                 region=locate(text, path) or DOCUMENT_START,
@@ -1522,7 +1439,7 @@ def _diagnose_panel(
     try:
         normalised = normalise(data)
     except ScenetError as exc:
-        path = _path_for_scenet_error(exc, prefix)
+        path = (*prefix, *exc.loc)
         # An actor id with a space in it breaks the staging sentence that names it, which
         # is all `normalise` can say. Validation would say what is wrong with the id, and
         # does not run, so the cast's keys are checked here: the fault is in both places.
@@ -1532,8 +1449,8 @@ def _diagnose_panel(
                 cast if isinstance(cast, dict) else {}, (*prefix, "cast"), text, source
             ),
             Diagnostic(
-                rule=_rule_for_scenet_error(exc),
-                message=_message_of(exc),
+                rule=exc.rule,
+                message=exc.detail,
                 path=path,
                 source=source,
                 region=locate(text, path) or DOCUMENT_START,
@@ -1547,8 +1464,8 @@ def _diagnose_panel(
     except ScenetError as exc:
         return [
             Diagnostic(
-                rule=_rule_for_scenet_error(exc),
-                message=_message_of(exc),
+                rule=exc.rule,
+                message=exc.detail,
                 path=prefix,
                 source=source,
                 region=locate(text, prefix) or DOCUMENT_START,
@@ -1579,13 +1496,14 @@ def _diagnose_panel(
         try:
             compile_ir(panel, library=library, base=base)
         except ScenetError as exc:
+            path = (*prefix, *exc.loc)
             found.append(
                 Diagnostic(
-                    rule=_rule_for_scenet_error(exc),
-                    message=_message_of(exc),
-                    path=prefix,
+                    rule=exc.rule,
+                    message=exc.detail,
+                    path=path,
                     source=source,
-                    region=locate(text, prefix) or DOCUMENT_START,
+                    region=_nearest(text, path),
                 )
             )
 
@@ -1759,7 +1677,7 @@ def _diagnose_scene(
         return [
             Diagnostic(
                 rule="composition",
-                message=_message_of(exc),
+                message=exc.detail,
                 path=path,
                 source=source,
                 region=locate(text, path) or DOCUMENT_START,
@@ -1817,13 +1735,16 @@ def _diagnose_scene(
         try:
             compile_book(text, source=source, base=base, library=library)
         except ScenetError as exc:
+            # The panel the error names, and the place in it: compiled as a whole document,
+            # every error raised compiling one of its panels says which.
+            path = exc.loc or ("pages",)
             found.append(
                 Diagnostic(
-                    rule=_rule_for_scenet_error(exc),
-                    message=_message_of(exc),
-                    path=("pages",),
+                    rule=exc.rule,
+                    message=exc.detail,
+                    path=path,
                     source=source,
-                    region=locate(text, ("pages",)) or DOCUMENT_START,
+                    region=_nearest(text, path),
                 )
             )
     return found
@@ -2143,8 +2064,8 @@ def _diagnose_script(
     except ScriptSyntaxError as exc:
         return [
             Diagnostic(
-                rule=_rule_for_scenet_error(exc),
-                message=_message_of(exc),
+                rule=exc.rule,
+                message=exc.detail,
                 source=source,
                 region=_script_line(lines, exc.line or 1)
                 if exc.columns is None or exc.line is None
@@ -2157,8 +2078,8 @@ def _diagnose_script(
     except ScenetError as exc:
         return [
             Diagnostic(
-                rule=_rule_for_scenet_error(exc),
-                message=_message_of(exc),
+                rule=exc.rule,
+                message=exc.detail,
                 source=source,
                 region=DOCUMENT_START,
             )
@@ -2209,9 +2130,9 @@ def _diagnose_script(
         except ScenetError as exc:
             found.append(
                 Diagnostic(
-                    rule=_rule_for_scenet_error(exc),
-                    message=_message_of(exc),
-                    path=(exc.panel,) if exc.panel is not None else (),
+                    rule=exc.rule,
+                    message=exc.detail,
+                    path=exc.loc or ((exc.panel,) if exc.panel is not None else ()),
                     source=source,
                     region=_script_line(lines, document.lines[exc.panel].heading)
                     if exc.panel in document.lines

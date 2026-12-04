@@ -5962,11 +5962,14 @@ puppet the gallery has beside it, which the playground has beside every document
 | [`composition`](#composition) | error | An `over:` chain cannot be resolved |
 | [`conflicting-cast`](#conflicting-cast) | error | A cast member is a puppet and a figure, or a cast mixes the two |
 | [`conflicting-setting`](#conflicting-setting) | error | A setting says what is behind the cast twice |
+| [`core-document`](#core-document) | error | A Panel Core or a Page Core does not read back |
 | [`document-kind`](#document-kind) | error | The document says it is a kind it is not |
 | [`duplicate-key`](#duplicate-key) | error | A key is written twice in one mapping |
 | [`duplicate-panel`](#duplicate-panel) | error | Two panels in a comic script have the same name |
 | [`figure-staging`](#figure-staging) | error | Staging or a camera for figures a picture draws |
+| [`file-read`](#file-read) | error | A file a call names cannot be read |
 | [`font-file`](#font-file) | error | A declared font file cannot be read |
+| [`host-limits`](#host-limits) | error | A host asked for limits that are none |
 | [`image-file`](#image-file) | error | A supplied picture cannot be read |
 | [`internal`](#internal) | error | The compiler failed in a way it does not have a rule for |
 | [`invalid-field`](#invalid-field) | error | A field has the wrong shape or value |
@@ -5984,6 +5987,7 @@ puppet the gallery has beside it, which the playground has beside every document
 | [`panel-geometry`](#panel-geometry) | error | The panel has no usable area |
 | [`puppet-file`](#puppet-file) | error | A puppet file a cast member names cannot be read |
 | [`reflexive-relation`](#reflexive-relation) | error | A relation relates an actor to itself |
+| [`render-input`](#render-input) | error | A renderer was not handed what the drawing needs |
 | [`sfx-placement`](#sfx-placement) | error | A sound effect has no legal position |
 | [`syntax`](#syntax) | error | The document is not valid YAML |
 | [`unbalanced-emphasis`](#unbalanced-emphasis) | error | Emphasis opened with an underscore is never closed |
@@ -6076,7 +6080,7 @@ script:
 `scenet check --deep balloon-placement.panel.yaml` says:
 
 ```text
-balloon-placement.panel.yaml:2:1: balloon-placement: no legal position for balloon 0 spoken by 'alice': every candidate either covered a face, left the panel, overlapped another balloon, lay under an inset, or broke reading order
+balloon-placement.panel.yaml:6:5: balloon-placement: no legal position for balloon 0 spoken by 'alice': every candidate either covered a face, left the panel, overlapped another balloon, lay under an inset, or broke reading order
 ```
 
 Fixed:
@@ -6239,6 +6243,21 @@ cast: {alice: {reference: alice}}
 setting:
   place: shore
 ```
+
+### `core-document`
+
+| | |
+|---|---|
+| Level | error |
+| Says | A Panel Core or a Page Core does not read back |
+| Keys | None: it is about the whole document, not about one key |
+| Since | 0.14 |
+
+**Why it happens.** `PanelCore.from_json` and `PageCore.from_json` read what `to_json` wrote, and nothing else: text that is not JSON, or JSON that is not a Core of that kind, or one of a format version this release cannot read, is refused, naming each field at fault. The error is a `CoreSyntaxError`.
+
+**How to fix it.** Hand it a Core as `to_json` writes it. A Core written by a later release may need that release to read it.
+
+No document gives it on purpose. A call gives it, not a document: it is the rule of the error a Python function raises, so that every Scenet error has one.
 
 ### `document-kind`
 
@@ -6438,6 +6457,21 @@ cast: {ana: {figure: ana}}
 setting: {image: art/figures.png}
 ```
 
+### `file-read`
+
+| | |
+|---|---|
+| Level | error |
+| Says | A file a call names cannot be read |
+| Keys | None: it is about the whole document, not about one key |
+| Since | 0.14 |
+
+**Why it happens.** A document, a puppet or a font handed to a function by its path -- `compile_file`, `load_puppet`, `scenet build` -- is not there, or the system refuses to read it. The error is a `FileReadError`, an `OSError` too, and says what the system said. A file a document names beside it is that document's fault, and has a rule of its own: `font-file`, `image-file`, `puppet-file`.
+
+**How to fix it.** Check the path, and that the file can be read.
+
+No document gives it on purpose. A call gives it, not a document: it is the rule of the error a Python function raises, so that every Scenet error has one.
+
 ### `font-file`
 
 | | |
@@ -6472,6 +6506,21 @@ Fixed:
 cast: {alice: {reference: alice}}
 lettering: {font: fonts/ComicNeue-Regular.ttf}
 ```
+
+### `host-limits`
+
+| | |
+|---|---|
+| Level | error |
+| Says | A host asked for limits that are none |
+| Keys | None: it is about the whole document, not about one key |
+| Since | 0.14 |
+
+**Why it happens.** A `Limits` may only tighten the language's own limits, so that a document one host builds every other host builds too. One not above zero, or past the language's, is refused. The error is a `LimitsError`.
+
+**How to fix it.** Ask for a limit above zero and at most the language's, which the message gives.
+
+No document gives it on purpose. A call gives it, not a document: it is the rule of the error a Python function raises, so that every Scenet error has one.
 
 ### `image-file`
 
@@ -7058,6 +7107,21 @@ staging:
   - alice left_of bob
 ```
 
+### `render-input`
+
+| | |
+|---|---|
+| Level | error |
+| Says | A renderer was not handed what the drawing needs |
+| Keys | None: it is about the whole document, not about one key |
+| Since | 0.14 |
+
+**Why it happens.** The Core is fine; the call is not. A Core lettered in a font of the document's own was rendered without that font as `fonts=`; a picture to be embedded or printed without its bytes as `embed=` or `images=`; a page placing a panel that was not given; nothing to draw; panels read in two directions laid side by side; or a picture the print PDF cannot carry. The error is a `RenderError`.
+
+**How to fix it.** Hand the renderer what the compile handed back: `Book.fonts` and `Book.images`, and every panel a page places.
+
+No document gives it on purpose. A call gives it, not a document: it is the rule of the error a Python function raises, so that every Scenet error has one.
+
 ### `sfx-placement`
 
 | | |
@@ -7084,7 +7148,7 @@ script:
 `scenet check --deep sfx-placement.panel.yaml` says:
 
 ```text
-sfx-placement.panel.yaml:2:1: sfx-placement: no legal position for sound effect 0 ('KRAKA-THOOOOOOOOOOOOOOOOOOOOOOOOOM'): every candidate either covered a face, left the panel, lay under an inset or overlapped another sound effect; make it smaller or shorter
+sfx-placement.panel.yaml:5:5: sfx-placement: no legal position for sound effect 0 ('KRAKA-THOOOOOOOOOOOOOOOOOOOOOOOOOM'): every candidate either covered a face, left the panel, lay under an inset or overlapped another sound effect; make it smaller or shorter
 ```
 
 Fixed:

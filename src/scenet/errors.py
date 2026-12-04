@@ -33,15 +33,46 @@ The hierarchy answers the question a caller actually has, which is *whose fault 
     |-- FileReadError      a file a call names cannot be read
     |   `-- MissingFileError
     |-- RenderError        a renderer was not handed what the drawing needs
-    `-- UnknownActorError  a Panel Core asked for an actor it does not hold
+    |-- UnknownActorError  a Panel Core asked for an actor it does not hold
+    |-- LimitsError        a host asked for limits that are none
+    `-- RuleViolationError a rule broken inside validation, which pydantic wraps
 
 Each also inherits the built-in exception a caller would have reached for before this
 module existed -- `SourceError` is a `ValueError`, `UnknownPuppetError` a `KeyError`,
 `MissingFileError` a `FileNotFoundError` -- so pre-existing `except ValueError` handlers
 keep working unchanged.
+
+.. rubric:: What every error says about itself
+
+Every one is built knowing the whole account, and carries it as data as well as prose:
+
+- `rule`, the id of the rule it broke, from :data:`RULES <scenet.diagnostics.RULES>`:
+  `unknown-pose`, `balloon-placement`. An error about the call rather than the document
+  has one too: `render-input`, `file-read`.
+- `loc`, the path to the value at fault, from the top of the document, in pydantic's `loc`
+  form: `("panels", "two", "cast", "a", "pose")`. Empty for the document as a whole, or for
+  an error about the call.
+- `source`, the file the document was read from; `None` for text compiled in memory.
+- `panel`, the panel of a scene or a comic script being compiled when it was raised;
+  `None` for a lone panel, and for an error raised reading the document.
+- `findings`, every fault it stands for, as the
+  :class:`Diagnostic <scenet.diagnostics.Diagnostic>` `scenet check` reports: one, built
+  from the four above, unless validation found several.
+
+No error is amended once raised: a compile names the file and the panel it is compiling
+with `scenet.errors.compiling`, and every error built inside reads them from there.
 """
 
+import dataclasses
+from collections.abc import Generator, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
 from pathlib import Path
+from typing import ClassVar
+
+from scenet.findings import Diagnostic
+from scenet.frontends.positions import Position, Region
 
 __all__ = [
     "AssetError",
@@ -68,6 +99,64 @@ __all__ = [
 ]
 
 
+@dataclass(frozen=True, slots=True)
+class _Compiling:
+    """What is being compiled, for every error raised while it is."""
+
+    source: Path | None = None
+    panel: str | None = None
+    prefix: tuple[str | int, ...] = ()
+
+    def placed(self, loc: tuple[str | int, ...]) -> tuple[str | int, ...]:
+        """A path from the top of the panel, made one from the top of the document.
+
+        A path that already starts there -- built from one an error raised inside carried --
+        is left as it is.
+        """
+        if not self.prefix or loc[: len(self.prefix)] == self.prefix:
+            return loc
+        return (*self.prefix, *loc)
+
+
+# Frozen, so the default is never changed in place, which is what B039 guards against.
+_COMPILING: ContextVar[_Compiling] = ContextVar("scenet_compiling", default=_Compiling())  # noqa: B039
+
+
+@contextmanager
+def compiling(
+    *,
+    source: Path | None = None,
+    panel: str | None = None,
+    prefix: tuple[str | int, ...] = (),
+) -> Generator[None, None, None]:
+    """Name what is being compiled, for every error built while it is.
+
+    An error built inside takes its `source` and its `panel` from here, unless it was given
+    its own, and its `loc` is put after `prefix`, the path to the panel in the document. So
+    an error raised deep in the solver, which knows its panel's actor and nothing of the
+    document around it, still says which file, which panel and where -- and nobody writes
+    any of it onto the error once raised.
+
+    Args:
+        source: The document's file, or `None` to keep the one already named.
+        panel: The panel being compiled, or `None` to keep the one already named.
+        prefix: The path to that panel from the top of the document, after the one already
+            named: `("panels", "two")` in a scene, `("two",)` in a comic script.
+    """
+    outer = _COMPILING.get()
+    token = _COMPILING.set(
+        _Compiling(
+            source=source if source is not None else outer.source,
+            panel=panel if panel is not None else outer.panel,
+            prefix=(*outer.prefix, *prefix),
+        )
+    )
+    try:
+        yield
+    finally:
+        _COMPILING.reset(token)
+
+
 class ScenetError(Exception):
     """Root of every error Scenet raises.
 
@@ -80,23 +169,95 @@ class ScenetError(Exception):
         >>> try:
         ...     compile_source("{panel: {size: [1000, 1000]}, cast: {ghost: {reference: nobody}}}")
         ... except ScenetError as exc:
-        ...     print(type(exc).__name__)
-        UnknownPuppetError
+        ...     print(type(exc).__name__, exc.rule, exc.loc)
+        UnknownPuppetError unknown-puppet ('cast', 'ghost', 'reference')
 
     See Also:
         :exc:`SourceError <scenet.errors.SourceError>`, for the "bad document" branch.
         :exc:`SolverError <scenet.errors.SolverError>`, for the "impossible layout" branch.
+        :class:`Diagnostic <scenet.diagnostics.Diagnostic>`, what each of its findings is.
 
     Attributes:
-        panel: The panel being compiled when it was raised, set as it passes out of a
-            whole document's compile, so a finding can say which panel it is about; `None`
-            when it was not raised compiling one.
+        rule: The id of the rule it broke, from :data:`RULES <scenet.diagnostics.RULES>`:
+            the one it was built with, else its class's :attr:`RULE`. Stable across
+            releases, where the message is not.
+        loc: Path to the value at fault from the top of the document, in pydantic's `loc`
+            form. Empty for the document as a whole, or an error about the call.
+        source: The file the document was read from, or `None` for text in memory.
+        panel: The panel of a scene or a comic script being compiled when it was raised;
+            `None` for a lone panel, and for an error raised reading the document.
+        findings: Every fault it stands for, the first of them its `rule` and `loc`. One,
+            built from the error's own, unless validation found several.
     """
 
-    panel: str | None = None
+    #: The rule an error of this class breaks, unless it is built with another.
+    RULE: ClassVar[str] = "internal"
+
+    rule: str
+    loc: tuple[str | int, ...]
+    source: Path | None
+    panel: str | None
+    findings: tuple[Diagnostic, ...]
+
+    def __init__(
+        self,
+        *args: object,
+        rule: str | None = None,
+        loc: tuple[str | int, ...] = (),
+        source: Path | None = None,
+        panel: str | None = None,
+        findings: Sequence[Diagnostic] = (),
+    ) -> None:
+        """Build the error, and everything it says about itself.
+
+        Args:
+            *args: What the built-in exception it also is takes: the message, for most.
+            rule: The rule it broke, when not its class's.
+            loc: Where in the document, when not the first finding's.
+            source: The document's file, when not the one being compiled.
+            panel: The panel, when not the one being compiled.
+            findings: Every fault, when validation found several. Each is placed in the
+                document and given its file as the error is.
+        """
+        super().__init__(*args)
+        where = _COMPILING.get()
+        first = findings[0] if findings else None
+        self.rule = rule or (first.rule if first is not None else self.RULE)
+        self.loc = where.placed(loc or (first.path if first is not None else ()))
+        self.source = source if source is not None else where.source
+        self.panel = panel if panel is not None else where.panel
+        self.findings = tuple(
+            dataclasses.replace(
+                finding,
+                path=where.placed(finding.path),
+                source=finding.source if finding.source is not None else self.source,
+            )
+            for finding in findings
+        ) or (
+            Diagnostic(
+                rule=self.rule,
+                message=self.detail,
+                path=self.loc,
+                source=self.source,
+                region=self._region(),
+            ),
+        )
+
+    @property
+    def detail(self) -> str:
+        """The message alone: without a file before it, or `KeyError`'s quotes around it.
+
+        What a finding says, since a finding names its file apart, and the path as typed
+        could be absolute.
+        """
+        return str(self.args[0]) if self.args else ""
+
+    def _region(self) -> Region | None:
+        """Where in the text it is, for an error that knows: a line, say. Most do not."""
+        return None
 
 
-class RuleViolationError(ValueError):
+class RuleViolationError(ScenetError, ValueError):
     """A named rule, broken at a known place in the document.
 
     Raised *inside* pydantic validators rather than out of them. pydantic wraps whatever
@@ -111,31 +272,22 @@ class RuleViolationError(ValueError):
     carrying extra attributes survives validation intact and can be recovered on the
     other side. That is the whole trick.
 
-    A plain `ValueError` so that a validator raising one behaves exactly as before for
-    anybody not looking for the extra attributes. It deliberately does *not* inherit
-    `ScenetError`: it never escapes validation as itself -- pydantic catches it and
-    re-raises its own `ValidationError` -- so putting it in that hierarchy would promise
-    a `except ScenetError` clause could catch it, which it cannot.
+    A `ValueError` so that a validator raising one behaves exactly as before for anybody
+    not looking for the extra attributes; and a :exc:`ScenetError`, carrying the same
+    account as every other, for the one place it escapes as itself: laying a page out,
+    which no validator wraps.
 
-    Attributes:
-        rule: Identifier from the catalogue in
-            :mod:`scenet.diagnostics <scenet.diagnostics>`. Stable across releases,
-            because a `ruleId` that moves breaks every alert that referenced it.
-        loc: Path to the offending value, in pydantic's `loc` form -- string keys and
-            integer indices, as in `("script", 0, "say", "by")`.
+    Example:
+        >>> from scenet import RuleViolationError
+        >>> exc = RuleViolationError("no such panel", rule="page-layout", loc=("pages", 0))
+        >>> exc.rule, exc.loc
+        ('page-layout', ('pages', 0))
+
+    See Also:
+        :data:`RULES <scenet.diagnostics.RULES>`, the catalogue its `rule` is from.
     """
 
-    def __init__(self, message: str, *, rule: str, loc: tuple[str | int, ...] = ()) -> None:
-        """Build the violation.
-
-        Args:
-            message: What is wrong, phrased for whoever wrote the document.
-            rule: Catalogue identifier for the rule that was broken.
-            loc: Path to the offending value. Empty means the document as a whole.
-        """
-        self.rule = rule
-        self.loc = loc
-        super().__init__(message)
+    RULE = "invalid-field"
 
 
 class SourceError(ScenetError, ValueError):
@@ -152,9 +304,6 @@ class SourceError(ScenetError, ValueError):
         source: Path the document was read from, or `None` for a string compiled in
             memory. Prefixed to the message when present, so a diagnostic never loses
             the file it came from.
-        detail: The message without that prefix, for a report that names the file
-            separately -- a finding's location does, and the path as typed could be
-            absolute.
 
     Example:
         >>> from scenet import SourceError, compile_source
@@ -169,16 +318,11 @@ class SourceError(ScenetError, ValueError):
         :exc:`SolverError <scenet.errors.SolverError>`, for a document that is valid and impossible.
     """
 
-    def __init__(self, message: str, *, source: Path | None = None) -> None:
-        """Build the error, prefixing the source path when there is one.
+    RULE = "invalid-field"
 
-        Args:
-            message: What went wrong, phrased for the person who wrote the document.
-            source: Path the document came from, if it was read from disk.
-        """
-        self.source = source
-        self.detail = message
-        super().__init__(f"{source}: {message}" if source else message)
+    def __str__(self) -> str:
+        """The message, after the file it is about when there is one."""
+        return f"{self.source}: {self.detail}" if self.source else self.detail
 
 
 class SolverError(ScenetError, ValueError):
@@ -208,6 +352,8 @@ class SolverError(ScenetError, ValueError):
         <scenet.errors.SfxPlacementError>`, its three kinds.
     """
 
+    RULE = "layout"
+
 
 class AssetError(ScenetError):
     """A puppet or a font that is missing, unreadable or self-inconsistent.
@@ -229,6 +375,8 @@ class AssetError(ScenetError):
         :exc:`UnknownPuppetError <scenet.errors.UnknownPuppetError>`, for a puppet not there.
         :exc:`MalformedAssetError <scenet.errors.MalformedAssetError>`, for a file that is wrong.
     """
+
+    RULE = "puppet-file"
 
 
 class MalformedAssetError(AssetError, ValueError):
@@ -255,9 +403,10 @@ class MalformedAssetError(AssetError, ValueError):
         ...         print(exc.detail.splitlines()[0])
         invalid puppet:
 
+    Its rule is `puppet-file` for a puppet and `font-file` for a font.
+
     Attributes:
         source: The file at fault, or `None` for bytes read from no file.
-        detail: The message without the path, for a report that names the file separately.
 
     See Also:
         :func:`load_puppet <scenet.assets.contract.load_puppet>`, which raises it.
@@ -265,16 +414,9 @@ class MalformedAssetError(AssetError, ValueError):
         *document* names is instead: the fault is then the document's.
     """
 
-    def __init__(self, message: str, *, source: Path | None = None) -> None:
-        """Build the error, prefixing the file's path when there is one.
-
-        Args:
-            message: What is wrong with the file.
-            source: The file, if it was read from disk.
-        """
-        self.source = source
-        self.detail = message
-        super().__init__(f"{source}: {message}" if source else message)
+    def __str__(self) -> str:
+        """The message, after the file it is about when there is one."""
+        return f"{self.source}: {self.detail}" if self.source else self.detail
 
 
 class FileReadError(ScenetError, OSError):
@@ -298,9 +440,47 @@ class FileReadError(ScenetError, OSError):
         ...     print(exc.filename, "--", exc.strerror)
         no-such.panel.yaml -- No such file or directory
 
+    Its rule is `file-read`, and its `source` the file, as `filename` names it.
+
     See Also:
         :exc:`MissingFileError <scenet.errors.MissingFileError>`, for a file that is not there.
     """
+
+    RULE = "file-read"
+
+    def __init__(
+        self,
+        *args: object,
+        rule: str | None = None,
+        loc: tuple[str | int, ...] = (),
+        source: Path | None = None,
+        panel: str | None = None,
+        findings: Sequence[Diagnostic] = (),
+    ) -> None:
+        """Build the error from what the system said, and name the file as its source.
+
+        Args:
+            *args: As `OSError` takes them: `errno`, `strerror` and `filename`.
+            rule: The rule it broke, when not `file-read`.
+            loc: Where in a document the file was named, when one named it.
+            source: The file, when not the one `filename` names.
+            panel: The panel, when not the one being compiled.
+            findings: Every fault, when there are several.
+        """
+        named = args[2] if len(args) > 2 and isinstance(args[2], str | Path) else None
+        super().__init__(
+            *args,
+            rule=rule,
+            loc=loc,
+            source=source if source is not None else Path(named) if named is not None else None,
+            panel=panel,
+            findings=findings,
+        )
+
+    @property
+    def detail(self) -> str:
+        """What the system said, without the file, which is the error's `source`."""
+        return self.strerror or super().detail
 
     @staticmethod
     def of(error: OSError) -> "FileReadError":
@@ -358,6 +538,8 @@ class LimitsError(ScenetError, ValueError):
         :class:`Limits <scenet.limits.Limits>`, what the limits are.
     """
 
+    RULE = "host-limits"
+
 
 class RenderError(ScenetError, ValueError):
     """A renderer that was not handed what the drawing needs.
@@ -391,6 +573,8 @@ class RenderError(ScenetError, ValueError):
         :attr:`Book.images <scenet.pipeline.Book.images>`, what a renderer is handed back.
     """
 
+    RULE = "render-input"
+
 
 class UnknownActorError(ScenetError, KeyError):
     """A Panel Core asked for an actor or a speaker it does not hold.
@@ -416,6 +600,8 @@ class UnknownActorError(ScenetError, KeyError):
         :attr:`PanelCore.actors <scenet.core.PanelCore.actors>`, every actor a panel holds.
     """
 
+    RULE = "unknown-actor"
+
 
 class PanelSyntaxError(SourceError):
     """A panel document that could not be parsed or validated.
@@ -424,18 +610,10 @@ class PanelSyntaxError(SourceError):
     `path/to/duel.panel.yaml: invalid panel: ...` rather than losing the file it came
     from.
 
-    Attributes:
-        rule: Identifier from the catalogue in
-            :data:`RULES <scenet.diagnostics.RULES>`, when the frontend knows which rule
-            was broken. Most surface faults reach `scenet check` as `invalid-field`,
-            which is honest for a value pydantic rejected; but a check the frontend
-            performs itself -- a place that does not exist, a setting that names one and
-            lists masses too -- knows exactly what it found, and saying so is the whole
-            point of having a rule catalogue.
-        loc: Path to the offending value, from the top of the document, in pydantic's
-            `loc` form: in a scene, it starts with `panels` and the panel's name. Empty
-            means the document as a whole. When validation found several faults, the
-            message lists each, and `rule` and `loc` are the first's.
+    Its rule is `invalid-field` unless the frontend knows a more exact one -- a place
+    that does not exist, a setting that names one and lists masses too. When validation
+    found several faults, the message lists each, `findings` holds each, and `rule` and
+    `loc` are the first's.
 
     Example:
         >>> from scenet import PanelSyntaxError, compile_source
@@ -450,26 +628,6 @@ class PanelSyntaxError(SourceError):
         :data:`RULES <scenet.diagnostics.RULES>`, the catalogue `rule` is from.
         :exc:`ScriptSyntaxError <scenet.errors.ScriptSyntaxError>`, the same for a comic script.
     """
-
-    def __init__(
-        self,
-        message: str,
-        *,
-        source: Path | None = None,
-        rule: str | None = None,
-        loc: tuple[str | int, ...] = (),
-    ) -> None:
-        """Build the error, keeping the rule and location as data as well as prose.
-
-        Args:
-            message: What went wrong, phrased for whoever wrote the document.
-            source: Path the document came from, if it was read from disk.
-            rule: Catalogue identifier, when the frontend knows which rule was broken.
-            loc: Path to the offending value within the panel.
-        """
-        self.rule = rule
-        self.loc = loc
-        super().__init__(message, source=source)
 
 
 class ScriptSyntaxError(PanelSyntaxError):
@@ -496,7 +654,7 @@ class ScriptSyntaxError(PanelSyntaxError):
         ...     compile_script("No panel heading anywhere.")
         ... except ScriptSyntaxError as exc:
         ...     print(exc.line, exc.rule)
-        None None
+        None invalid-field
 
     See Also:
         :func:`parse_script <scenet.frontends.script_front.parse_script>`, which raises it.
@@ -510,6 +668,7 @@ class ScriptSyntaxError(PanelSyntaxError):
         line: int | None = None,
         rule: str | None = None,
         columns: tuple[int, int] | None = None,
+        loc: tuple[str | int, ...] = (),
     ) -> None:
         """Build the error, keeping the line number as data as well as prose.
 
@@ -519,10 +678,24 @@ class ScriptSyntaxError(PanelSyntaxError):
             line: One-based line the fault is on, if known.
             rule: Catalogue identifier, when the parser knows which rule was broken.
             columns: Where on that line the fault is, for one in the front matter.
+            loc: Where in the script, from its panel's name, when the parser knows.
         """
         self.line = line
         self.columns = columns
-        super().__init__(message, source=source, rule=rule)
+        super().__init__(message, source=source, rule=rule, loc=loc)
+
+    def _region(self) -> Region | None:
+        """The line it is on, and the columns when it knows them."""
+        if self.line is None:
+            return None
+        if self.columns is None:
+            return Region(
+                start=Position(line=self.line, column=1), end=Position(line=self.line, column=2)
+            )
+        return Region(
+            start=Position(line=self.line, column=self.columns[0]),
+            end=Position(line=self.line, column=self.columns[1]),
+        )
 
 
 class CompositionError(SourceError):
@@ -539,26 +712,14 @@ class CompositionError(SourceError):
         ...     print(exc)
         'over' chain is cyclic: a -> b -> a
 
-    Attributes:
-        loc: Path to the `over:` at fault, such as `("panels", "b", "over")`, so a
-            finding can point at the key rather than the whole `panels:` block.
+    Its `loc` is the `over:` at fault, such as `("panels", "b", "over")`, so a finding can
+    point at the key rather than the whole `panels:` block.
 
     See Also:
         :func:`compile_scene <scenet.pipeline.compile_scene>`, which resolves `over:`.
     """
 
-    def __init__(
-        self, message: str, *, source: Path | None = None, loc: tuple[str | int, ...] = ()
-    ) -> None:
-        """Build the error, keeping where it is as data as well as prose.
-
-        Args:
-            message: What went wrong.
-            source: Path the document came from, if it was read from disk.
-            loc: Path to the `over:` at fault.
-        """
-        self.loc = loc
-        super().__init__(message, source=source)
+    RULE = "composition"
 
 
 class CoreSyntaxError(SourceError):
@@ -584,6 +745,8 @@ class CoreSyntaxError(SourceError):
         :meth:`PanelCore.to_json <scenet.core.PanelCore.to_json>`, what reads back.
     """
 
+    RULE = "core-document"
+
 
 class LayoutError(SolverError):
     r"""A panel whose required constraints cannot all be satisfied.
@@ -604,6 +767,8 @@ class LayoutError(SolverError):
     See Also:
         :class:`Relation <scenet.ir.Relation>`, the staging a layout must satisfy.
     """
+
+    RULE = "layout"
 
 
 class BalloonPlacementError(SolverError):
@@ -633,6 +798,8 @@ class BalloonPlacementError(SolverError):
         :exc:`SfxPlacementError <scenet.errors.SfxPlacementError>`, the same for a sound effect.
     """
 
+    RULE = "balloon-placement"
+
 
 class SfxPlacementError(SolverError):
     """No legal position exists for a sound effect.
@@ -649,6 +816,8 @@ class SfxPlacementError(SolverError):
     See Also:
         :class:`SfxEvent <scenet.ir.SfxEvent>`, whose `size` is usually the fix.
     """
+
+    RULE = "sfx-placement"
 
 
 class UnknownPuppetError(AssetError, KeyError):
@@ -673,6 +842,8 @@ class UnknownPuppetError(AssetError, KeyError):
         :meth:`PuppetLibrary.names <scenet.assets.contract.PuppetLibrary.names>`, the puppets
         a library holds.
     """
+
+    RULE = "unknown-puppet"
 
 
 class UnknownPoseError(AssetError, KeyError):
@@ -701,6 +872,8 @@ class UnknownPoseError(AssetError, KeyError):
         raises it.
     """
 
+    RULE = "unknown-pose"
+
 
 class UnknownExpressionError(AssetError, KeyError):
     """A cast member's `expression` naming one its puppet does not declare.
@@ -725,3 +898,5 @@ class UnknownExpressionError(AssetError, KeyError):
         :meth:`PuppetSpec.expression_states
         <scenet.assets.contract.PuppetSpec.expression_states>`, which raises it.
     """
+
+    RULE = "unknown-expression"

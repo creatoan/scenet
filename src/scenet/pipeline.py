@@ -55,9 +55,12 @@ from scenet.core import (
 from scenet.errors import (
     PanelSyntaxError,
     RuleViolationError,
-    ScenetError,
     ScriptSyntaxError,
     SourceError,
+    UnknownExpressionError,
+    UnknownPoseError,
+    UnknownPuppetError,
+    compiling,
 )
 from scenet.frontends.script_front import load_script, parse_script_document
 from scenet.frontends.yaml_front import (
@@ -679,6 +682,39 @@ def compile_ir(
         )
 
 
+def _cast_resolves(panel: PanelIR, library: PuppetLibrary) -> None:
+    """Look every member's puppet, pose and expression up, before anything is solved.
+
+    The solver looks each up where it needs it, deep in staging and posing, and knows no
+    more of the document there than the name it was handed. Looked up first, a name the
+    library or the puppet does not have is refused at the key that wrote it, as `scenet
+    check` points at it.
+
+    Raises:
+        UnknownPuppetError: A member's `reference` is no puppet the library holds.
+        UnknownPoseError: A member's `pose` is none its puppet declares.
+        UnknownExpressionError: A member's `expression` is none its puppet declares.
+    """
+    for actor, reference in panel.puppets().items():
+        member = panel.cast[actor]
+        try:
+            spec = library.get(reference)
+        except UnknownPuppetError as exc:
+            raise UnknownPuppetError(exc.detail, loc=("cast", actor, "reference")) from exc
+        try:
+            spec.pose_angles(member.pose)
+        except UnknownPoseError as exc:
+            raise UnknownPoseError(exc.detail, loc=("cast", actor, "pose")) from exc
+        # Guarded as `resolve` guards it: a puppet that declares no expressions was never
+        # asked to have `neutral`, which is what `CastMember.expression` defaults to.
+        if not spec.expressions:
+            continue
+        try:
+            spec.expression_states(member.expression)
+        except UnknownExpressionError as exc:
+            raise UnknownExpressionError(exc.detail, loc=("cast", actor, "expression")) from exc
+
+
 def _compile_ir(
     panel: PanelIR,
     *,
@@ -705,6 +741,7 @@ def _compile_ir(
     # A member whose `reference` names a file is drawn by it, filed under that reference,
     # so staging and posing look every member up by its reference as they always have.
     library = library_for(panel.puppets(), base, library or default_library())
+    _cast_resolves(panel, library)
     family = lettering.typeface
     if metrics is not None:
         family = replace(family, regular=metrics)
@@ -1309,7 +1346,7 @@ def _compile_document(
         try:
             resolved = resolve_frames(layout.page, page, index=index, direction=document.direction)
         except RuleViolationError as exc:
-            raise PanelSyntaxError(str(exc), rule=exc.rule, loc=exc.loc) from exc
+            raise PanelSyntaxError(exc.detail, rule=exc.rule, loc=exc.loc) from exc
         frames.update((frame.panel, frame) for frame in resolved)
         pages.append(
             PageCore(
@@ -1326,7 +1363,10 @@ def _compile_document(
     panels: dict[str, CompileResult] = {}
     for name, panel in document.panels.items():
         frame = frames.get(name)
-        try:
+        # Which panel, and where it is, for every error raised compiling it: the solver
+        # knows its own panel and nothing of the document around it.
+        alone = document.form == "panel"
+        with compiling(panel=None if alone else name, prefix=document.path_to(name)):
             if frame is None:
                 panels[name] = compile_ir(panel, library=library, metrics=metrics, base=base)
                 continue
@@ -1342,11 +1382,6 @@ def _compile_document(
                 lettering_box=_local(frame.live, frame),
                 open_sides=frame.bleed,
             )
-        except ScenetError as exc:
-            # Which panel, so `check --deep` can say: it compiles a document the one way
-            # `build` does, and that way names no panel in its errors.
-            exc.panel = name
-            raise
     return Book(panels=panels, pages=tuple(pages), notes=document.notes)
 
 
@@ -1583,6 +1618,7 @@ def _script_document(text: str, *, source: Path | None) -> SceneDocument:
         panels=document.panels,
         layout=document.layout,
         notes=tuple(note.message for note in document.notes),
+        form="script",
     )
 
 

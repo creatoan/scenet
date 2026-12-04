@@ -60,7 +60,13 @@ import yaml
 from pydantic import BaseModel, ValidationError
 
 from scenet import limits
-from scenet.errors import FileReadError, PanelSyntaxError, RuleViolationError, SourceError
+from scenet.errors import (
+    FileReadError,
+    PanelSyntaxError,
+    RuleViolationError,
+    SourceError,
+    compiling,
+)
 from scenet.frontends.common import errors_of
 from scenet.frontends.positions import Position, Region, locate
 from scenet.namespace import ASSET_KEYS, AssetHead, language_fault, split_head, stripped
@@ -246,6 +252,28 @@ def _chosen_root(
 
 @contextmanager
 def reading_within(
+    *, root: Path | None, base: "Folder | None", source: Path | None
+) -> Generator[None, None, None]:
+    """Choose the root a compile reads within, and read within it, naming its document.
+
+    Every error raised inside names `source` as its file: see
+    `scenet.errors.compiling`.
+
+    Args:
+        root: The root a caller named, or `None`.
+        base: Where the files the document names are, as the compile was given it.
+        source: The document's path, when it has one.
+
+    Raises:
+        MarkerError: The `scenet.toml` that would choose the root holds something.
+        OutsideRootError: `root` does not hold the document.
+    """
+    with compiling(source=source), _within_root(root=root, base=base, source=source):
+        yield
+
+
+@contextmanager
+def _within_root(
     *, root: Path | None, base: "Folder | None", source: Path | None
 ) -> Generator[None, None, None]:
     """Choose the root a compile reads within, and read within it.

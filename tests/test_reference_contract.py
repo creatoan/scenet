@@ -51,9 +51,9 @@ COMMANDS = ("build", "check", "schema", "convert", "mcp")
 
 PANEL = "cast: {alice: {reference: alice}}\nscript: [{say: {by: alice, text: Hello.}}]\n"
 BROKEN = "cast: {alice: {reference: alice}}\nscript: [{say: {by: bpb, text: Hello.}}]\n"
-#: The diagnostics no document gives on purpose: `internal`, a bug, and `layout`, which the
-#: checks before the solver leave nothing to reach.
-UNREACHED = {"internal", "layout"}
+#: The diagnostics no document gives on purpose: `internal`, a bug; `layout`, which the
+#: checks before the solver leave nothing to reach; and the rules of an error a call raises.
+UNREACHED = {"internal", "layout", "core-document", "file-read", "host-limits", "render-input"}
 
 # Valid, but no balloon has room: at an extreme close-up the face fills the frame.
 UNCOMPILABLE = (

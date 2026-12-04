@@ -212,7 +212,7 @@ class TestReadDocument:
         assert type(raised.value) is error
         assert raised.value.rule == "syntax"
         assert raised.value.source == path
-        assert str(raised.value.args[0]).endswith(
+        assert str(raised.value).endswith(
             ": not UTF-8 text: byte 3 is 0xff; save the file as UTF-8"
         )
 

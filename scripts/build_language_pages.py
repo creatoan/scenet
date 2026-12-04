@@ -576,7 +576,8 @@ DIAGNOSTICS: dict[str, tuple[str, ...]] = {
 #: prefixes a rule's id with `scenet/`; the cards name the rule alone, as its entry does.
 DIAGNOSTICS_PAGE = "../diagnostics.md"
 
-#: Rules about a whole document or a comic script's own form, which no key gives.
+#: Rules about a whole document or a comic script's own form, or about a call, which no
+#: key gives.
 DOCUMENT_RULES = frozenset(
     {
         "syntax",
@@ -588,6 +589,11 @@ DOCUMENT_RULES = frozenset(
         "yaml-tag",
         "yaml-anchor",
         "yaml-merge-key",
+        # The rules of an error a call raises, about the call and not the document.
+        "core-document",
+        "file-read",
+        "host-limits",
+        "render-input",
     }
 )
 

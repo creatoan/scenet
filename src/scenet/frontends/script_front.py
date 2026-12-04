@@ -2338,7 +2338,7 @@ def _composed(
         name = str(exc.loc[1]) if len(exc.loc) > 1 else ""
         line = panels[name].directive_lines.get((OVER_KEY,)) if name in panels else None
         raise ScriptSyntaxError(
-            f"line {line}: {exc}" if line else str(exc),
+            f"line {line}: {exc.detail}" if line else exc.detail,
             source=source,
             line=line,
             rule="composition",
@@ -2385,7 +2385,10 @@ def _validate(
         except PanelSyntaxError as exc:
             line = draft.line_of(exc.loc)
             raise ScriptSyntaxError(
-                f"line {line}: in PANEL {name}: {exc}", source=source, line=line, rule=exc.rule
+                f"line {line}: in PANEL {name}: {exc.detail}",
+                source=source,
+                line=line,
+                rule=exc.rule,
             ) from exc
         except ValidationError as exc:
             raise _first_fault(exc, name, draft, source) from exc

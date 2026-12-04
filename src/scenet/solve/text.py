@@ -452,7 +452,9 @@ class FontMetrics:
             raise
         except Exception as exc:
             raise MalformedAssetError(
-                "not a TrueType or OpenType font that can be measured", source=Path(path)
+                "not a TrueType or OpenType font that can be measured",
+                source=Path(path),
+                rule="font-file",
             ) from exc
         # Read on first use, then answered pair by pair: expanding every class pair up
         # front would be millions of entries for a font with a full Latin set.
@@ -475,7 +477,9 @@ class FontMetrics:
         # returning None, so that case is asked about first.
         cmap = self._font.getBestCmap() if "cmap" in self._font else None
         if cmap is None:
-            raise MalformedAssetError("font has no usable Unicode character map", source=self.path)
+            raise MalformedAssetError(
+                "font has no usable Unicode character map", source=self.path, rule="font-file"
+            )
         self._cmap: dict[int, str] = cmap
         self._widths: dict[str, int] = {
             name: advance for name, (advance, _lsb) in self._font["hmtx"].metrics.items()

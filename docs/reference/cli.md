@@ -481,6 +481,10 @@ note as information rather than a red squiggle.
 | [`scenet/panel-count`](diagnostics.md#panel-count) | note | A comic script's `PAGE ONE (five panels)` names a count its panels do not match |
 | [`scenet/looks-like-dialogue`](diagnostics.md#looks-like-dialogue) | note | A cue in a comic script with nothing said under it, or a name in capitals with a line under it outside any panel |
 | [`scenet/dropped-relation`](diagnostics.md#dropped-relation) | note | A shared staging relation left out of a panel its actor is left out of: `(OP)` in a script, or `cast: {name: null}` |
+| [`scenet/file-read`](diagnostics.md#file-read) | error | A file a call names cannot be read; the rule of `FileReadError`, which `check` reports as `no such file` |
+| [`scenet/core-document`](diagnostics.md#core-document) | error | A Panel or Page Core that does not read back; the rule of `CoreSyntaxError`, never a finding of `check` |
+| [`scenet/render-input`](diagnostics.md#render-input) | error | A renderer not handed what the drawing needs; the rule of `RenderError`, never a finding of `check` |
+| [`scenet/host-limits`](diagnostics.md#host-limits) | error | Limits a host asked for that are none; the rule of `LimitsError`, never a finding of `check` |
 | [`scenet/internal`](diagnostics.md#internal) | error | A failure with no more specific rule — worth reporting |
 
 ### Source positions

@@ -396,7 +396,8 @@ def place_effects(
             raise SfxPlacementError(
                 f"no legal position for sound effect {order} ({event.text!r}): every "
                 "candidate either covered a face, left the panel, lay under an inset or "
-                "overlapped another sound effect; make it smaller or shorter"
+                "overlapped another sound effect; make it smaller or shorter",
+                loc=("script", order),
             )
 
         point, zone = best

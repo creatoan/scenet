@@ -16,6 +16,8 @@ it is written, and says what to write instead.
 
 ### Added
 
+- **Every error says which rule it broke, where, in which file and which panel** (#441): every `ScenetError` carries `rule`, `loc`, `source`, `panel` and `findings` (the `Diagnostic`s `scenet check` reports), all set when it is built; an unknown pose, puppet or expression, and a balloon or sound effect with no room, now name the key or the script entry at fault; `RuleViolationError` is a `ScenetError`; errors about a call have rules too (`file-read`, `core-document`, `render-input`, `host-limits`); and `scenet check --deep` points an error in one panel of a scene at that panel rather than at `pages`.
+
 - **One command replays CI before a push**: `uv run python scripts/prepush.py`, with `--fast`
   for the quick gates and the changed tests, and `--full` for the four mutation shards too. It
   runs the workflows' own commands in parallel and ends with a table of each step's result,

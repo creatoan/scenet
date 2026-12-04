@@ -18,15 +18,12 @@ from pydantic import BaseModel, ValidationError, model_validator
 from scenet.assets.contract import CORE_POSES, PuppetLibrary, PuppetSpec
 from scenet.diagnostics import (
     _PYDANTIC_RULES,
-    _RULE_FOR_ERROR_TYPE,
     RULES,
     Diagnostic,
     Position,
     Region,
     _from_validation_error,
-    _message_of,
     _region_json,
-    _rule_for_scenet_error,
     _uri_for,
     diagnose_file,
     diagnose_script,
@@ -779,34 +776,32 @@ class TestPositionsInAwkwardShapes:
 
 
 class TestErrorsThatEscapeTheCompiler:
-    """Not every fault is a validation error. Each still needs a rule."""
+    """Not every fault is a validation error. Each still carries its rule, by its class."""
 
     def test_an_unresolvable_over_chain_is_a_composition_finding(self):
-        assert _rule_for_scenet_error(CompositionError("cyclic")) == "composition"
+        assert CompositionError("cyclic").rule == "composition"
 
     def test_a_missing_puppet_has_its_own_rule(self):
-        assert _rule_for_scenet_error(UnknownPuppetError("nobody")) == "unknown-puppet"
+        assert UnknownPuppetError("nobody").rule == "unknown-puppet"
 
     def test_a_missing_pose_has_its_own_rule(self):
-        assert _rule_for_scenet_error(UnknownPoseError("no such pose")) == "unknown-pose"
+        assert UnknownPoseError("no such pose").rule == "unknown-pose"
 
     def test_a_missing_expression_has_its_own_rule(self):
-        assert (
-            _rule_for_scenet_error(UnknownExpressionError("no such expression"))
-            == "unknown-expression"
-        )
+        assert UnknownExpressionError("no such expression").rule == "unknown-expression"
 
     def test_solver_failures_are_distinguished(self):
-        assert _rule_for_scenet_error(LayoutError("no room")) == "layout"
-        assert _rule_for_scenet_error(BalloonPlacementError("nowhere")) == "balloon-placement"
+        assert LayoutError("no room").rule == "layout"
+        assert BalloonPlacementError("nowhere").rule == "balloon-placement"
 
-    def test_anything_unaccounted_for_is_reported_rather_than_dropped(self):
-        assert _rule_for_scenet_error(AssetError("malformed puppet")) == "internal"
+    def test_a_malformed_asset_is_its_file_and_not_a_bug(self):
+        """It was `internal`, a bug, when the rule was guessed from the class (#441)."""
+        assert AssetError("malformed puppet").rule == "puppet-file"
 
     def test_a_key_error_message_is_not_repr_quoted(self):
         """`KeyError` stringifies as `repr(args[0])`, which would put quotes round the
         whole diagnostic."""
-        assert _message_of(UnknownPuppetError("no puppet 'ghost'")) == "no puppet 'ghost'"
+        assert UnknownPuppetError("no puppet 'ghost'").detail == "no puppet 'ghost'"
 
 
 class TestUriHandling:
@@ -1372,8 +1367,7 @@ class TestEveryRaisedRuleIsCatalogued:
         assert named - set(RULES) == set()
 
     def test_every_rule_the_checker_maps_to_is_in_the_catalogue(self):
-        mapped = {*_PYDANTIC_RULES.values(), *(rule for _, rule in _RULE_FOR_ERROR_TYPE)}
-        assert mapped - set(RULES) == set()
+        assert set(_PYDANTIC_RULES.values()) - set(RULES) == set()
 
     def test_an_uncatalogued_rule_is_internal_rather_than_a_crash(self):
         """If one slips through anyway, it is reported, under the rule that says a rule

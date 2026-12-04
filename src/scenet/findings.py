@@ -1,0 +1,108 @@
+"""A finding: what is wrong, which rule it breaks, and where.
+
+The one type every report of a fault is made of. `scenet check` returns a list of them, an
+error carries the ones it stands for as :attr:`ScenetError.findings
+<scenet.errors.ScenetError.findings>`, and SARIF and MCP are written from them.
+
+Here, apart from :mod:`scenet.diagnostics <scenet.diagnostics>`, which runs the checks: an
+error is built with its findings wherever it is raised, and so the type cannot depend on the
+compiler that runs the checks. It is documented, and imported, as
+:class:`scenet.diagnostics.Diagnostic`.
+"""
+
+import hashlib
+from dataclasses import dataclass, field
+from pathlib import Path, PurePosixPath
+from typing import Literal
+
+from scenet.frontends.positions import Region
+
+__all__ = ["Diagnostic"]
+
+
+@dataclass(frozen=True, slots=True)
+class Diagnostic:
+    """One finding: what is wrong, which rule it breaks, and where.
+
+    Attributes:
+        rule: Key into :data:`RULES <scenet.diagnostics.RULES>`.
+        message: The same text the prose diagnostic shows, so the two renderings of a
+            finding cannot drift apart.
+        path: Location within the document, in pydantic's `loc` form. Structural rather
+            than positional, which is what lets a fingerprint survive an edit above it.
+        source: File the finding is in, or `None` for a string compiled in memory.
+        region: Where in the text it is, if that could be determined.
+    """
+
+    rule: str
+    message: str
+    path: tuple[str | int, ...] = ()
+    source: Path | None = None
+    region: Region | None = field(default=None, compare=False)
+
+    @property
+    def level(self) -> Literal["error", "note"]:
+        """Its rule's level: a property, so a finding cannot disagree with its rule."""
+        # The catalogue is read when asked for, not when this module is imported: every
+        # error is built with its findings, and the catalogue's module runs the compiler.
+        from scenet.diagnostics import RULES  # noqa: PLC0415 -- see above
+
+        return RULES[self.rule].level
+
+    def fingerprint(self, *, root: Path | None = None) -> str:
+        """A stable identity for this finding, for `partialFingerprints`.
+
+        Deliberately **not** derived from the line number. A fingerprint that moves when
+        a comment is added at the top of the file turns one long-standing alert into a
+        new alert on every edit, which is precisely what `partialFingerprints` exists to
+        prevent. The path is structural, so it survives the finding moving down the file
+        but still distinguishes the same fault in two different places.
+
+        The file enters as the uri the result reports, not as the path was typed: an
+        editor passes absolute paths and CI relative ones, and one file under one uri
+        has to be one alert.
+
+        Args:
+            root: Directory the reported uri is relative to, as given to `to_sarif`.
+
+        Returns:
+            A hex digest, stable across runs, platforms and releases.
+        """
+        parts = [
+            self.rule,
+            ".".join(str(step) for step in self.path),
+            self.message,
+            uri_for(self.source, root=root) if self.source else "",
+        ]
+        return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()[:32]
+
+
+# Documented, and imported, from where `scenet check` is: this module is where it is defined
+# only so that an error can be built with one without importing the checks.
+Diagnostic.__module__ = "scenet.diagnostics"
+
+
+def uri_for(source: Path | None, *, root: Path | None) -> str:
+    """A relative, forward-slashed URI for a source file.
+
+    Absolute paths are forbidden in Scenet's output -- they break determinism and, here,
+    they also break code scanning's matching of a result to a file in the repository.
+
+    Args:
+        source: The file, or `None` for in-memory text.
+        root: Directory to make the path relative to, usually the working directory.
+
+    Returns:
+        A relative POSIX-style path.
+    """
+    if source is None:
+        return "<string>"
+    path = source
+    if root is not None:
+        try:
+            path = source.resolve().relative_to(root.resolve())
+        except ValueError:
+            # Outside the root -- fall back to the bare name rather than leaking an
+            # absolute path into the document.
+            path = Path(source.name)
+    return PurePosixPath(*path.parts).as_posix() if path.parts else source.name

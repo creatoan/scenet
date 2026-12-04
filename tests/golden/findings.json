@@ -2568,17 +2568,20 @@
   "tests/finding_corpus/a-page-too-small-to-letter.scene.yaml": [],
   "tests/finding_corpus/a-page-too-small-to-letter.scene.yaml --deep": [
     {
-      "fingerprint": "edba3f5dcff30c2a4d4f05dc564baa26",
+      "fingerprint": "e0061635eb83f2f1601b89509688d1d8",
       "level": "error",
       "message": "no legal position for balloon 0 spoken by 'alice': every candidate either covered a face, left the panel, overlapped another balloon, lay under an inset, or broke reading order",
       "path": [
-        "pages"
+        "panels",
+        "one",
+        "script",
+        0
       ],
       "region": [
-        7,
-        1,
-        10,
-        1
+        6,
+        18,
+        6,
+        120
       ],
       "rule": "balloon-placement",
       "source": "tests/finding_corpus/a-page-too-small-to-letter.scene.yaml"
@@ -3501,18 +3504,20 @@
   "tests/finding_corpus/a-scene-panel-with-no-room.scene.yaml": [],
   "tests/finding_corpus/a-scene-panel-with-no-room.scene.yaml --deep": [
     {
-      "fingerprint": "c5c16a55defef6f29b7238e166333ee0",
+      "fingerprint": "afdb0c004d75dfb5032dde41c1b152c3",
       "level": "error",
       "message": "no legal position for balloon 0 spoken by 'alice': every candidate either covered a face, left the panel, overlapped another balloon, lay under an inset, or broke reading order",
       "path": [
         "panels",
-        "two"
+        "two",
+        "script",
+        0
       ],
       "region": [
-        6,
-        3,
-        9,
-        1
+        8,
+        14,
+        8,
+        103
       ],
       "rule": "balloon-placement",
       "source": "tests/finding_corpus/a-scene-panel-with-no-room.scene.yaml"
@@ -3555,11 +3560,13 @@
   "tests/finding_corpus/a-script-panel-with-no-room.script": [],
   "tests/finding_corpus/a-script-panel-with-no-room.script --deep": [
     {
-      "fingerprint": "0f2ae6847480c737453fcab3c0b30263",
+      "fingerprint": "07f71268f0d7db07e018df9fc70e136a",
       "level": "error",
       "message": "no legal position for balloon 0 spoken by 'ALICE': every candidate either covered a face, left the panel, overlapped another balloon, lay under an inset, or broke reading order",
       "path": [
-        "2"
+        "2",
+        "script",
+        0
       ],
       "region": [
         10,
@@ -7116,13 +7123,16 @@
   "tests/rule_corpus/balloon-placement.panel.yaml": [],
   "tests/rule_corpus/balloon-placement.panel.yaml --deep": [
     {
-      "fingerprint": "6067a300c9239a52f56ad2c72519e2d3",
+      "fingerprint": "f6728998136a43d54e8606c33e082e6b",
       "level": "error",
       "message": "no legal position for balloon 0 spoken by 'alice': every candidate either covered a face, left the panel, overlapped another balloon, lay under an inset, or broke reading order",
-      "path": [],
+      "path": [
+        "script",
+        0
+      ],
       "region": [
-        2,
-        1,
+        6,
+        5,
         7,
         1
       ],
@@ -8795,13 +8805,16 @@
   "tests/rule_corpus/sfx-placement.panel.yaml": [],
   "tests/rule_corpus/sfx-placement.panel.yaml --deep": [
     {
-      "fingerprint": "a66f2992d00ad648ad0ec01b0ac58949",
+      "fingerprint": "586619feb2fb575d22f872cc88c204ca",
       "level": "error",
       "message": "no legal position for sound effect 0 ('KRAKA-THOOOOOOOOOOOOOOOOOOOOOOOOOM'): every candidate either covered a face, left the panel, lay under an inset or overlapped another sound effect; make it smaller or shorter",
-      "path": [],
+      "path": [
+        "script",
+        0
+      ],
       "region": [
-        2,
-        1,
+        5,
+        5,
         6,
         1
       ],
