@@ -2745,11 +2745,16 @@ def _outcome(source: str, syntax: Syntax, reading: _Reading | None = None) -> _O
 
 
 def _compiled_notes(book: Book) -> list[Finding]:
-    """What reading and compiling noticed, each as a note naming its panel."""
-    notes = [_note(note.message, "", None) for note in book.notes]
-    for panel, result in book.panels.items():
-        notes.extend(_note(note.message, panel, note.rule) for note in result.compile_notes)
-    return notes
+    """What compiling decided in each panel, each as a note naming its panel.
+
+    What reading the document noticed is not here: `Book.notes` holds the very findings the
+    check before the compile reported, rule and line included, and they are already in.
+    """
+    return [
+        _note(note.message, panel, note.rule)
+        for panel, result in book.panels.items()
+        for note in result.compile_notes
+    ]
 
 
 def _compiled(outcome: _Outcome) -> Book:

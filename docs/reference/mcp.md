@@ -362,7 +362,8 @@ A message names a file by its path in the output folder, never by where that fol
 
 What the compiler decided that the document did not ask for, what `validate` notes, and what
 print leaves out, come back as `notes`: findings of level `note`, each naming its panel in `where`
-and `panel`. A decision the compiler names, such as `camera-retreated`, has that name as its rule;
+and `panel`. A decision the compiler names, such as `camera-retreated`, has that name as its rule,
+and what reading a comic script noticed, such as `looks-like-dialogue`, its check's rule, once;
 any other note's rule is `scenet/build-note`. `render`'s notes and `compile`'s are the same
 findings.
 

@@ -449,6 +449,19 @@ class TestRender:
         result = call("render", {"source": SCRIPT, "syntax": "script"})
         assert len(self.resources(result)) == 2
 
+    @pytest.mark.parametrize("tool", ["render", "compile"])
+    def test_a_script_s_note_comes_back_once_with_its_rule(self, tool: str):
+        """What reading a script noticed is the check's finding, and is not repeated as a
+        rule-less build note: `Book.notes` holds the same findings the check reports."""
+        source = (
+            "---\ncast: {ALICE: {reference: alice}, BOB: {reference: bob}}\n---\n"
+            "PANEL 1\nALICE\n\nBOB\nHello.\n"
+        )
+        result = call(tool, {"source": source, "syntax": "script"})
+        assert result.structured_content is not None
+        notes = result.structured_content["notes"]
+        assert [note["rule"] for note in notes] == ["scenet/looks-like-dialogue"]
+
     def test_a_broken_document_is_an_error(self):
         result = call("render", {"source": UNKNOWN_ACTOR})
         assert result.is_error
