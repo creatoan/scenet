@@ -53,3 +53,13 @@ needs_a_clean_child_process = pytest.mark.skipif(
     UNDER_MUTMUT,
     reason="a child process speaking stdio does not survive mutmut's tree",
 )
+
+
+#: For a test of where a warning or an error points -- its `stacklevel`, a frame's file --
+#: which counts the calls between the function that raises it and the test. In mutmut's tree
+#: every mutated function is called through a trampoline, which is one more frame, so the
+#: warning points into `mutmut`'s code and not the caller's. The normal suite holds it.
+counts_stack_frames = pytest.mark.skipif(
+    UNDER_MUTMUT,
+    reason="mutmut calls every mutated function through a trampoline: one more frame",
+)
