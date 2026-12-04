@@ -10,9 +10,48 @@ below 1.0 means.
 
 ## [Unreleased]
 
-**Upgrading from 0.13.0.** Every document is now read as [Scenet YAML](https://creatoan.github.io/scenet/reference/language/yaml_profile.html)
-(#352), a strict profile with JSON's data model. `scenet check` names each construct below where
-it is written, and says what to write instead.
+## [0.14.0] - 2026-12-04
+
+**Upgrading from 0.13.0.** This release makes the language and the formats strict, so that 1.0 can
+freeze them; most of it breaks something. Run `scenet check` on your documents first: every
+construct that changed is named where it is written, with what to write instead. In short:
+
+- Every document is read as [Scenet YAML](https://creatoan.github.io/scenet/reference/language/yaml_profile.html)
+  (#352), a strict profile with JSON's data model: no tags, anchors or merge keys, and `yes`,
+  `~` or `0x400` are text, not a boolean, a null or a number.
+- Files a document names (fonts, puppets, pictures) must lie inside its root. A project that keeps
+  them above its documents adds an empty `scenet.toml` at its top, or passes `--root`.
+- `scenet build -o out` writes into a folder `out`, and `-o out.pdf` is a usage error.
+- `shot: wide`, `medium_full`, `cowboy` and an inset's `size` are renamed (`long_shot`,
+  `medium_full_shot`, `cowboy_shot`, `scale`).
+- Panel Core is format 2: tools that read Core JSON should read `format_version` `"2.0"`; format 1
+  still reads, and is upgraded.
+- MCP tools return different shapes (a summary from `compile`, findings for every failure), and
+  `scenet mcp --host` beyond this machine needs `--allow-remote`.
+- Python: `SceneDocument` is gone (frontends return `scenet.ir.DocumentIR`), and an actor's
+  `capsules`, `blobs`, `face_marks` and `emanata` are under `actor.drawing`.
+- In editor schema directives, replace `azias.github.io` with `creatoan.github.io`.
+
+The headings below list each change; **Changed (breaking)** and **Removed** say what to write
+instead.
+
+**Highlights.**
+
+- **For comic authors:** JSON is a second way to write any document, `panels` and `cast` may be
+  lists, a panel may have no cast, and a script panel draws only who is in it.
+- **For comic authors:** the language is stricter and says so precisely: one grammar for names,
+  limits on sizes, a language version, and extension keys with an `x-` prefix.
+- **For comic authors:** long captions and balloons are lettered in a fraction of a second, and
+  rain and snow now fall behind the lettering in SVG and PDF.
+- **For SDK users:** Panel Core is format 2: a JSON Schema, every face named by digest (the fonts
+  ship in the wheel), lettering placed in the Core, and `extras` and `extensions` on every object.
+- **For SDK users:** every error carries its rule, location, file and panel, and every frontend
+  returns one `DocumentIR`.
+- **For MCP users:** results are sized for a model, every failure is a list of findings, every
+  call is bounded in time, and a local server can read pictures from a folder and write the comic
+  to another with `--root` and `--output`.
+- **For everyone:** the same input draws the same bytes across platforms, dependency ranges are
+  tested at both ends, and `scripts/prepush.py` replays CI before you push.
 
 ### Added
 
@@ -2574,7 +2613,8 @@ or has drifted out of step with the code fails the build.
 - `long_shot` and `full_shot` crop at the same landmark, so with no environment to show
   they can differ only by headroom.
 
-[Unreleased]: https://github.com/creatoan/scenet/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/creatoan/scenet/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/creatoan/scenet/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/creatoan/scenet/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/creatoan/scenet/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/creatoan/scenet/compare/v0.11.0...v0.11.1
