@@ -25,6 +25,16 @@ subagent costs what any run of the same model costs.
 Their tests are `tests/test_agent_guard.py`, `tests/test_done_check.py` and
 `tests/test_agent_files.py`.
 
+## What has been checked
+
+- **The subagents' model.** A Sonnet session that called the Agent tool with `model: opus` got a
+  subagent whose transcript shows only `claude-opus-5-5` requests (verified 2026-12-05). The
+  `model: opus` line of the two advisors is therefore honoured.
+- **The `effort: high` line.** Not verified. A session only learns of an agent file when it
+  starts, so the session that wrote the files could not call `scenet-reviewer` to look. Until
+  someone checks a transcript that records the effort used, treat `effort:` as a request, not a
+  guarantee.
+
 ## Rules the fleet enforces
 
 - Agents never take a public action. Text for an issue or a pull request goes in the agent's
