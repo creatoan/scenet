@@ -14,7 +14,7 @@ below 1.0 means.
 
 - The maintainer notes on the agent fleet record that the guard hook is active in worktree
   sessions (checked 2026-12-05).
-- The agents' guard hook launcher is now run under Git Bash on Windows by the test suite.
+- The agents' guard hook launcher is run under Git Bash on Windows by the test suite, and `windows.yml` can also be dispatched on Windows ARM64.
 
 ## [0.14.0] - 2026-12-04
 
