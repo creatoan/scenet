@@ -9,6 +9,12 @@ name: Windows on demand
 #
 # GitHub dispatches it only once this file is on the default branch, and then on any
 # branch that also holds it.
+
+# `runner` picks the machine: `windows-latest` (x86-64) is the default and the official
+# verdict; `windows-11-arm` asks the same question of Windows on ARM64, which is free for a
+# public repository and is never a required check nor part of ci.yml.
+#
+#   gh workflow run windows.yml --ref <branch> -f runner=windows-11-arm
 #
 # The job is named apart from `Tests on Windows` on purpose: a check of that name would be
 # taken for the required one.
@@ -16,6 +22,14 @@ name: Windows on demand
 on:
   workflow_dispatch:
     inputs:
+      runner:
+        description: "Where to run: windows-latest (x86-64, the verdict) or windows-11-arm (ARM64)"
+        required: false
+        default: windows-latest
+        type: choice
+        options:
+          - windows-latest
+          - windows-11-arm
       tests:
         description: "Test files or node ids, separated by spaces; empty runs the whole suite"
         required: false
@@ -35,8 +49,8 @@ env:
 
 jobs:
   windows:
-    name: Windows on demand
-    runs-on: windows-latest
+    name: Windows on demand (${{ inputs.runner }})
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 30
     # As `Tests on Windows` in ci.yml, step for step; tests/test_workflows.py holds them
     # together.

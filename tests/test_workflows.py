@@ -624,15 +624,30 @@ class TestWindowsOnDemand:
 
     def test_it_takes_the_tests_and_more_arguments(self, on_demand: dict[Any, Any]):
         inputs = _triggers(on_demand)["workflow_dispatch"]["inputs"]
-        assert set(inputs) == {"tests", "extra_args"}
+        assert set(inputs) == {"tests", "extra_args", "runner"}
         assert all(
-            not field.get("required") and field["default"] == "" for field in inputs.values()
+            not field.get("required") and field["default"] == ""
+            for name, field in inputs.items()
+            if name != "runner"
         )
+
+    def test_the_runner_is_a_choice_that_defaults_to_the_required_one(
+        self, on_demand: dict[Any, Any], required: dict[Any, Any]
+    ):
+        """x86 stays the verdict; Windows on ARM is asked for, never required or run by CI."""
+        runner = _triggers(on_demand)["workflow_dispatch"]["inputs"]["runner"]
+        assert runner["type"] == "choice"
+        assert runner["default"] == required["runs-on"]
+        assert runner["options"] == [required["runs-on"], "windows-11-arm"]
+        (job,) = on_demand["jobs"].values()
+        assert job["runs-on"] == "${{ inputs.runner }}"
+        assert "windows-11-arm" not in (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
 
     def test_it_never_satisfies_the_required_check(self, on_demand: dict[Any, Any]):
         """A job of the same name would report the context the ruleset waits for."""
         (job,) = on_demand["jobs"].values()
-        assert job["name"] == "Windows on demand"
+        assert job["name"].startswith("Windows on demand")
+        assert job["name"] != "Tests on Windows"
         assert on_demand["name"] != "CI"
 
     def test_it_reads_and_writes_nothing_else(self, on_demand: dict[Any, Any]):
@@ -642,7 +657,6 @@ class TestWindowsOnDemand:
         self, on_demand: dict[Any, Any], required: dict[Any, Any]
     ):
         (job,) = on_demand["jobs"].values()
-        assert job["runs-on"] == required["runs-on"]
         assert job["timeout-minutes"] == required["timeout-minutes"]
         assert [step.get("uses") for step in job["steps"][:2]] == [
             step.get("uses") for step in required["steps"][:2]
