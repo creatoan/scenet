@@ -38,14 +38,15 @@ Verified, by a session that ran it (2026-12-05):
   main checkout, has them after a `git pull`; a session in a worktree does not.
 - The guard hook is live in worktree sessions, and so the project's `settings.json` is loaded there:
   in a worktree session the guard refused `gh pr comment` and `git tag` (2026-12-05).
+- The `effort:` line of an agent's front matter is observed to work, per the maintainer.
+- Hooks in a subagent's front matter (`hooks:` with `--always`) are honoured: `scenet-reviewer`
+  had `git tag -d` refused by the guard (2026-12-05).
 
 **Not verified:**
 
-- The `model:` and `effort:` lines of the agents' own front matter. The call above named the
-  model itself, which overrides the file, so it does not show that the file's `model: opus` is
-  honoured; nothing records the effort a subagent ran at. Treat both as requests.
-- Hooks in an agent's front matter (`hooks:` with `--always`): that Claude Code honours them for
-  subagents. If it does not, only the advisors' prompt keeps them from posting.
+- The `model:` line of the agents' own front matter. The call above named the model itself,
+  which overrides the file, so it does not show that the file's `model: opus` is honoured. Treat
+  it as a request.
 - **A live session on Windows.** The launcher was run on `windows-latest` (2026-12-05, `windows.yml`
   on `tests/test_agent_guard.py`, `TestTheLauncher`): under Git Bash, the registered command read
   from `settings.json`, with `CLAUDE_PROJECT_DIR` a Windows path inside `.claude/worktrees/`,
@@ -56,7 +57,6 @@ Verified, by a session that ran it (2026-12-05):
   loads this `settings.json` and honours the hook is not verified. Without a shell and a working
   Python on `PATH` the hook errors, which Claude Code does not treat as a refusal, and the guard
   is off.
-
 - **Windows on ARM64.** `windows.yml` can be dispatched with `-f runner=windows-11-arm` (on
   demand only: never required, never in `ci.yml`). On 2026-12-05 that run **failed before any
   test ran**: `uv sync --frozen --all-groups` could not build `cryptography` 50.0.2 (pulled in by
