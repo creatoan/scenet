@@ -46,11 +46,16 @@ Verified, by a session that ran it (2026-12-05):
   honoured; nothing records the effort a subagent ran at. Treat both as requests.
 - Hooks in an agent's front matter (`hooks:` with `--always`): that Claude Code honours them for
   subagents. If it does not, only the advisors' prompt keeps them from posting.
-- **Anything on Windows. Nothing here was run on Windows.** The launcher tries `python3`, then
-  `python`, and skips one that does not run (the Microsoft Store's `python3` stub exits 9009),
-  but this is a shell loop: it needs a shell and a working Python on `PATH`. Without them the hook
-  errors, which Claude Code does not treat as a refusal, and the guard is off. Backslashes in
-  paths are read as slashes, tested on a path, not on a machine.
+- **A live session on Windows.** The launcher was run on `windows-latest` (2026-12-05, `windows.yml`
+  on `tests/test_agent_guard.py`, `TestTheLauncher`): under Git Bash, the registered command read
+  from `settings.json`, with `CLAUDE_PROJECT_DIR` a Windows path inside `.claude/worktrees/`,
+  refused `git tag --annotate x` with the guard's deny decision and said nothing about
+  `git tag -l`; the same held when a `python3` that exits 9009 stood on `PATH` ahead of
+  `python`. That stand-in is a script, not the Microsoft Store's own `python3.exe`, and the hook
+  was run by the runner's Python, not by Claude Code: that Claude Code on Windows finds Git Bash,
+  loads this `settings.json` and honours the hook is not verified. Without a shell and a working
+  Python on `PATH` the hook errors, which Claude Code does not treat as a refusal, and the guard
+  is off.
 
 ## Rules the fleet enforces
 
