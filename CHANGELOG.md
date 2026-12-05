@@ -10,6 +10,11 @@ below 1.0 means.
 
 ## [Unreleased]
 
+### Changed
+
+- The maintainer notes on the agent fleet record that the guard hook is active in worktree
+  sessions (checked 2026-12-05).
+
 ## [0.14.0] - 2026-12-04
 
 **Upgrading from 0.13.0.** This release makes the language and the formats strict, so that 1.0 can
