@@ -94,12 +94,19 @@ class TestParsing:
         rollup = [{"name": "a", "status": "COMPLETED", "conclusion": conclusion}]
         assert dc.parse_checks(rollup)[0].outcome == "red"
 
+    def test_a_line_that_looks_like_a_header_is_kept_inside_a_hunk(self, dc: ModuleType):
+        diff = diff_of(src__a_py=["+++ not a header", "--- nor this", "+--x"])
+        assert dc.lines_by_file(diff)["src/a.py"] == ["+++ not a header", "--- nor this", "+--x"]
+
     def test_a_diff_is_split_by_file_with_signs_kept(self, dc: ModuleType):
         diff = diff_of(src__a_py=["+new", "-old", " same"], CHANGELOG_md=["+- entry"])
         assert dc.lines_by_file(diff) == {
             "src/a.py": ["+new", "-old"],
             "CHANGELOG.md": ["+- entry"],
         }
+
+    def test_glob_matching_is_case_sensitive_everywhere(self, dc: ModuleType):
+        assert not dc.matches("Tests/test_a.py", ["tests/*"])
 
     def test_glob_matching_crosses_folders(self, dc: ModuleType):
         assert dc.matches("src/scenet/solve/deep/x.py", ["src/scenet/solve/**"])
@@ -123,6 +130,11 @@ class TestVerdicts:
         result = rows(dc, f)
         assert result["checks"].verdict == "WAIT"
         assert dc.verdict(list(result.values())) == "WAITING"
+
+    def test_a_mergeable_state_still_being_computed_waits(self, dc: ModuleType):
+        row = rows(dc, facts(dc, mergeable="UNKNOWN"))["mergeable"]
+        assert row.verdict == "WAIT"
+        assert dc.verdict([row]) == "WAITING"
 
     def test_a_conflict_blocks(self, dc: ModuleType):
         assert rows(dc, facts(dc, mergeable="CONFLICTING"))["mergeable"].verdict == "BLOCK"
@@ -207,6 +219,11 @@ class TestVerdicts:
         assert rows(dc, facts(dc, comments=[]))["public comments"].verdict == "OK"
         assert "public comments" not in rows(dc, facts(dc, comments=None))
 
+    def test_a_comment_the_maintainer_vouches_for_does_not_block(self, dc: ModuleType):
+        url = "https://github.com/o/r/pull/1#issuecomment-1"
+        result = rows(dc, facts(dc, comments=[url]), allowed_comments=[url])
+        assert result["public comments"].verdict == "OK"
+
     def test_a_branch_that_is_not_ours_is_an_external_contribution(self, dc: ModuleType):
         row = rows(dc, facts(dc, branch="codex/some-fix"))["origin"]
         assert row.verdict == "FLAG"
@@ -225,6 +242,19 @@ class TestVerdicts:
         assert dc.verdict([ok]) == "DONE"
         assert dc.verdict([ok, flag]) == "DONE, needs review or a decision"
         assert dc.verdict([ok, flag, block]) == "NOT DONE"
+
+
+class TestGitHubFailures:
+    def test_a_failing_gh_is_not_a_block(self, dc: ModuleType, monkeypatch: pytest.MonkeyPatch):
+        def broken(*args: str) -> str:
+            raise dc.GhError(f"gh {' '.join(args)} failed: no network")
+
+        monkeypatch.setattr(dc, "gh", broken)
+        assert dc.main(["1"]) == dc.EXIT_GH_FAILED
+        assert dc.EXIT_GH_FAILED not in (0, 1)
+
+    def test_pages_of_lines_are_read_as_one_list(self, dc: ModuleType):
+        assert dc.nonempty_lines("a\n\nb\n") == ["a", "b"]
 
 
 def test_the_table_aligns_its_columns(dc: ModuleType):

@@ -17,7 +17,8 @@ python3 .claude/skills/scenet-done-check/done_check.py <PR> \
   [--no-changelog]   # only if the brief said the task records no line
 ```
 
-`--repo owner/name` overrides the repository. Without `--files` the scope is not checked, and the
+Exit codes: 0 done or only flagged, 1 a BLOCK, 2 GitHub could not be read (it says nothing about
+the pull request: run it again). `--repo owner/name` overrides the repository. Without `--files` the scope is not checked, and the
 table says so.
 
 ## Reading the verdict
@@ -31,6 +32,8 @@ table says so.
 | `origin` | FLAG | A branch our sessions did not make (for example `codex/*`): run the reviewer **and** read the diff yourself before anything else. |
 | `goldens` | FLAG | More goldens moved than the brief expected: reviewer. |
 | `gate touched` | FLAG | Read the lines. A threshold lowered, a test skipped, an ignore added, a workflow changed is **the maintainer's decision**: ask in one plain sentence with your recommendation. A gate *raised*, or a `pitfall-ok` that carries its reason, is fine. |
+| `mergeable` | WAIT | GitHub is still computing it after a push: ask again later. |
+| `public comments` | BLOCK | The signed-in account (agents and the maintainer share it) posted since `--since`. Read the links; pass the maintainer's own with `--allow-comment <url>...`. |
 | `declared files` | FLAG (no `--files`) | You forgot the scope; rerun with the brief's list. |
 | `prepush` | BLOCK | The body never says the replay ran. Ask the author to run it and say which steps it skipped. |
 

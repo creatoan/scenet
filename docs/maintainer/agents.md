@@ -13,8 +13,8 @@ subagent costs what any run of the same model costs.
 
 | Piece | Kind | What it does |
 |---|---|---|
-| `.claude/hooks/guard_public_actions.py` | hook | Refuses, inside a session's worktree, the actions an agent may not take: comments, reviews, closing, issue and label changes, releases, tags, pushes to `main` or to a branch that is not `claude/*`, plain force pushes, writing `gh api` calls, `gh pr merge`. Outside a worktree it has no opinion. |
-| `.claude/settings.json` | settings | Registers the hook, and denies the plain forms of pushing to `main`, forcing and pushing tags. |
+| `.claude/hooks/guard_public_actions.py` | hook | Refuses, inside a session's worktree, the actions an agent may not take: comments, reviews, closing, issue, label, release and repository changes, tags, pushes to anything but the branch the worktree has checked out (not `main`, not another session's, no `--all`, `--mirror`, deletes or plain force pushes), writing `gh api` calls, `gh pr merge`. It reads the command as a shell does, so quoted text and heredocs are not commands, and it sees through `env`, `sudo`, subshells, `$(...)` and `bash -c '...'`. Outside a worktree it has no opinion. |
+| `.claude/settings.json` | settings | Registers the hook. It holds no `deny` rule on purpose: a project rule cannot be overridden from a lower scope, so it would also bind the maintainer's own tags and pushes. |
 | `scenet-brief` | skill | The template for briefing an implementation session: standing rules, stop conditions, variants. |
 | `scenet-done-check` | skill and script | `done_check.py <PR>` decides from facts whether a pull request is done: checks, scope, CHANGELOG, prepush, goldens, gates touched, risky areas, outside branches, public comments. |
 | `scenet-orchestrate` | skill | The playbook of the session that coordinates several others: model and effort per task, launching, ledger, handoff, status. It reads the maintainer's own preferences from their own memory, never from the repository. |
@@ -34,6 +34,13 @@ Their tests are `tests/test_agent_guard.py`, `tests/test_done_check.py` and
   starts, so the session that wrote the files could not call `scenet-reviewer` to look. Until
   someone checks a transcript that records the effort used, treat `effort:` as a request, not a
   guarantee.
+- **The hook in a live session.** Not verified either, for the same reason: a session loads its
+  settings when it starts, so the one that wrote the hook was not guarded by it. The hook's
+  behaviour is tested on about a hundred commands (`tests/test_agent_guard.py`), and its
+  registration is not.
+- **Subagent hooks.** The advisors register the guard in their own front matter, with `--always`,
+  so that it applies when they are started from the main checkout. That front-matter `hooks:` key
+  is not verified to be honoured; if it is not, only the advisors' prompt keeps them from posting.
 
 ## Rules the fleet enforces
 
@@ -50,15 +57,27 @@ Their tests are `tests/test_agent_guard.py`, `tests/test_done_check.py` and
 
 The hook is the one piece that runs code on a contributor's machine each time an agent uses a
 shell. **A change to `.claude/hooks/`, to `.claude/settings.json` or to `done_check.py` is
-reviewed line by line, like a change to a workflow**: the done-check flags these paths as a gate
-touched, and a reviewer reads them in full.
+reviewed line by line, like a change to a workflow.** The done-check flags these paths as a gate
+touched. The reason is plain: a session's `$CLAUDE_PROJECT_DIR` is its own worktree, so an agent
+can edit the guard that guards it, and only a reviewer reading the diff stops that.
 
-To turn it off for yourself, without changing the repository, override it in
-`.claude/settings.local.json` (ignored by git) or in your user settings, as Claude Code's
-settings documentation describes. To remove it for everyone, delete
-the file or the entry in `.claude/settings.json` in a pull request. The hook is a guardrail
-against mistakes, not a sandbox: a command assembled where it cannot read it gets through, and
-it is no substitute for the branch protection on `main`.
+Hooks from every settings scope run together, so a user or local setting cannot remove the
+project's hook. The one switch is `disableAllHooks`, which also turns off your own hooks. To
+remove the guard for everyone, delete the entry in `.claude/settings.json` in a pull request.
+
+The hook has no opinion in a maintainer's own checkout, so a maintainer can still comment, tag,
+release and merge there. It is a guardrail against mistakes, not a sandbox: a command assembled
+where it cannot read it, such as `bash -c "$(...)"` or a script it runs, gets through, and it is
+no substitute for the branch protection on `main`. It fails open: input it cannot parse blocks
+nothing.
+
+**Windows.** The hook is started by a shell (`python3`, or `python` if there is no `python3`), so
+it needs one and a Python on `PATH`. Without them the hook errors, which Claude Code does not
+treat as a refusal, and **the guard is off**. Backslashes in paths are read as slashes.
+
+**The advisors.** `scenet-reviewer` and `scenet-architect` cannot edit files, but they have
+`Bash`, which they need for `gh pr view` and `git log`. What keeps them from posting is the
+guard, which they start with `--always` (see above for what is not verified), and their prompt.
 
 ## Files that must stay true
 

@@ -1206,6 +1206,18 @@ def mutation(shard: str, tests: Sequence[str], max_children: int) -> int:
         return subprocess.run(argv, cwd=copy, check=False, preexec_fn=preexec).returncode  # noqa: S603
 
 
+#: A test of a module mutmut mutates (`solve/choice.py`, in the `solve/staging` leg). mutmut stops
+#: before its forced-fail test when no selected test reaches a mutant, which a change to tests of
+#: scripts or documents alone does; this one is always in the selection, so the step still proves
+#: the changed tests pass in the mutants tree.
+ANCHOR_TEST = "tests/test_choice.py"
+
+
+def with_an_anchor(tests: Sequence[str]) -> list[str]:
+    """The test files, and `ANCHOR_TEST` if they do not include it."""
+    return [*tests] if ANCHOR_TEST in tests else [*tests, ANCHOR_TEST]
+
+
 def clean_run_tests(tests: Sequence[str], max_children: int) -> int:
     """In a copy of the tree: `mutation.py clean-run`, on these test files alone."""
     import importlib.util  # noqa: PLC0415
@@ -1218,7 +1230,7 @@ def clean_run_tests(tests: Sequence[str], max_children: int) -> int:
     pyproject = Path("pyproject.toml")
     text = pyproject.read_text(encoding="utf-8")
     pyproject.write_text(
-        mutation_script.for_a_shard(text, list(tests)), encoding="utf-8", newline="\n"
+        mutation_script.for_a_shard(text, with_an_anchor(tests)), encoding="utf-8", newline="\n"
     )
     import mutmut.__main__ as mutmut_main  # noqa: PLC0415 -- it forks
 

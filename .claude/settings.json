@@ -1,13 +1,4 @@
 {
-  "permissions": {
-    "deny": [
-      "Bash(git push --force:*)",
-      "Bash(git push -f:*)",
-      "Bash(git push --tags:*)",
-      "Bash(git push origin main:*)",
-      "Bash(git push origin HEAD:main:*)"
-    ]
-  },
   "hooks": {
     "PreToolUse": [
       {
@@ -15,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_public_actions.py\""
+            "command": "\"$(command -v python3 || command -v python)\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_public_actions.py\""
           }
         ]
       }

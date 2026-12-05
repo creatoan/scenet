@@ -88,7 +88,9 @@ What it adds to CI:
   each test that left a thread or a child process running. Leaked threads are what made
   later tests of a mutation shard fail to start one, under its 2 GiB cap.
 - `mutation-changed`: mutmut's clean run on the changed test files alone, in a copy of the
-  tree, about 15 seconds where a shard takes ten minutes.
+  tree, about 15 seconds where a shard takes ten minutes. `tests/test_choice.py` is always in
+  the selection: mutmut stops before its forced-fail test when no selected test reaches a
+  mutated line, as happens to a change to tests of scripts or documents alone.
 
 What it cannot replay: *Dependency review* and CodeQL, which need GitHub, and *Tests on
 Windows*, which `--windows` asks GitHub for through `windows.yml`, a workflow run by hand.

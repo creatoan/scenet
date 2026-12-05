@@ -10,7 +10,8 @@ table and a verdict, and exits 1 if any row is BLOCK. A FLAG row is not a failur
 pull request to a reviewer or to the maintainer (see the `scenet-done-check` skill). A WAIT row
 means checks are still running.
 
-It reads GitHub and writes nothing.
+It reads GitHub and writes nothing. Exit codes: 0 done or only flagged, 1 a BLOCK, 2 GitHub could
+not be read (which says nothing about the pull request).
 """
 
 import argparse
@@ -115,6 +116,7 @@ class Options:
     files: "Sequence[str] | None"
     expect_goldens: "int | None"
     no_changelog: bool
+    allowed_comments: "Sequence[str]" = ()
 
 
 @dataclass
@@ -147,20 +149,22 @@ def lines_by_file(diff: str) -> "dict[str, list[str]]":
     """Each file's added and removed lines, keyed by path, signs kept."""
     found: dict[str, list[str]] = {}
     current = ""
+    in_hunk = False
     for line in diff.splitlines():
         if line.startswith("diff --git "):
             current = line.split(" b/", 1)[-1]
             found[current] = []
-        elif line.startswith(("+++", "---")):
-            continue
-        elif line.startswith(("+", "-")) and current:
+            in_hunk = False
+        elif line.startswith("@@"):
+            in_hunk = True
+        elif in_hunk and line.startswith(("+", "-")) and current:
             found[current].append(line)
     return found
 
 
 def matches(path: str, globs: "Sequence[str]") -> bool:
     """Whether `path` matches a glob; `*` crosses folders, and a trailing `/**` means the same."""
-    return any(fnmatch.fnmatch(path, glob.replace("/**", "/*")) for glob in globs)
+    return any(fnmatch.fnmatchcase(path, glob.replace("/**", "/*")) for glob in globs)
 
 
 def _checks(facts: Facts) -> Row:
@@ -176,6 +180,8 @@ def _checks(facts: Facts) -> Row:
 def _mergeable(facts: Facts) -> list[Row]:
     if facts.state != "OPEN":
         first = Row("OK", "mergeable", f"already {facts.state.lower()} (dry run)")
+    elif facts.mergeable == "UNKNOWN":  # GitHub is still working it out after a push
+        first = Row("WAIT", "mergeable", "UNKNOWN: GitHub is still computing it")
     else:
         ok = facts.mergeable == "MERGEABLE"
         first = Row("OK" if ok else "BLOCK", "mergeable", facts.mergeable)
@@ -252,8 +258,9 @@ def evaluate(facts: Facts, options: Options) -> "list[Row]":
     rows += [_goldens(facts, options, diff), _changelog(facts, options, diff), _prepush(facts)]
     rows += _risk(facts, diff)
     if facts.comments is not None:
-        detail = ", ".join(facts.comments) if facts.comments else "none since the session started"
-        rows.append(Row("BLOCK" if facts.comments else "OK", "public comments", detail))
+        posted = [url for url in facts.comments if url not in options.allowed_comments]
+        detail = ", ".join(posted) if posted else "none since the session started"
+        rows.append(Row("BLOCK" if posted else "OK", "public comments", detail))
     rows += [_origin(facts), Row("FLAG" if facts.is_draft else "OK", "draft", str(facts.is_draft))]
     return rows
 
@@ -276,66 +283,107 @@ def table(rows: "list[Row]") -> str:
     return "\n".join(f"{row.verdict:<5}  {row.check:<{width}}  {row.detail}" for row in rows)
 
 
+class GhError(Exception):
+    """`gh` failed: GitHub could not be read, which says nothing about the pull request."""
+
+
 def gh(*args: str) -> str:
-    """Run `gh`, returning its output; exit with its message if it fails."""
-    done = subprocess.run(["gh", *args], capture_output=True, text=True, check=False)  # noqa: S603, S607 -- gh, found on PATH
+    """Run `gh`, returning its output; raise `GhError` with its message if it fails."""
+    done = subprocess.run(  # noqa: S603 -- gh, found on PATH
+        ["gh", *args],  # noqa: S607
+        capture_output=True,
+        text=True,
+        check=False,
+    )
     if done.returncode != 0:
-        sys.exit(f"gh {' '.join(args)} failed: {done.stderr.strip()}")
+        raise GhError(f"gh {' '.join(args)} failed: {done.stderr.strip()}")
     return done.stdout
+
+
+def nonempty_lines(text: str) -> "list[str]":
+    """The lines of `gh api --paginate --jq` output, one item each."""
+    return [line for line in text.splitlines() if line]
+
+
+def posted_by_me(repo: str, since: str) -> "list[str]":
+    """Links to the comments the signed-in account wrote since `since`, every page of them."""
+    me = gh("api", "user", "--jq", ".login").strip()
+    found: list[str] = []
+    for kind in ("issues/comments", "pulls/comments"):
+        pages = gh(
+            "api", f"repos/{repo}/{kind}?since={since}&per_page=100", "--paginate",
+            "--jq", r'.[] | "\(.user.login)\t\(.html_url)"',
+        )  # fmt: skip
+        for line in nonempty_lines(pages):
+            login, _, url = line.partition("\t")
+            if login == me:
+                found.append(url)
+    return found
 
 
 def fetch(pr: int, repo: str, since: "str | None") -> Facts:
     """Read the facts from GitHub (read-only calls)."""
     fields = (
-        "state,mergeable,headRefName,headRefOid,baseRefName,body,files,"
-        "statusCheckRollup,author,isDraft"
+        "state,mergeable,headRefName,headRefOid,baseRefName,body,statusCheckRollup,author,isDraft"
     )
     data = json.loads(gh("pr", "view", str(pr), "--repo", repo, "--json", fields))
     compare = json.loads(
         gh("api", f"repos/{repo}/compare/{data['baseRefName']}...{data['headRefOid']}")
     )
-    comments: list[str] | None = None
-    if since:
-        me = gh("api", "user", "--jq", ".login").strip()
-        comments = []
-        for kind in ("issues/comments", "pulls/comments"):
-            found = json.loads(gh("api", f"repos/{repo}/{kind}?since={since}&per_page=100"))
-            comments += [c["html_url"] for c in found if c["user"]["login"] == me]
+    # `gh pr view --json files` stops at 100 files; a golden move can be larger.
+    names = gh("api", f"repos/{repo}/pulls/{pr}/files", "--paginate", "--jq", ".[].filename")
     return Facts(
         state=data["state"],
         mergeable=data["mergeable"],
         is_draft=data["isDraft"],
         author=data["author"]["login"],
         body=data["body"] or "",
-        files=[f["path"] for f in data["files"]],
+        files=nonempty_lines(names),
         checks=parse_checks(data["statusCheckRollup"]),
         diff=gh("pr", "diff", str(pr), "--repo", repo),
         behind=int(compare.get("behind_by", 0)),
         branch=data["headRefName"],
-        comments=comments,
+        comments=posted_by_me(repo, since) if since else None,
     )
 
 
-def main() -> int:
-    """Print the table and the verdict; exit 1 on a BLOCK."""
+#: Exit codes: 0 done or only flagged, 1 a BLOCK, 2 GitHub could not be read.
+EXIT_BLOCK = 1
+EXIT_GH_FAILED = 2
+
+
+def main(argv: "Sequence[str] | None" = None) -> int:
+    """Print the table and the verdict; exit 1 on a BLOCK, 2 if GitHub could not be read."""
     summary = (__doc__ or "").splitlines()[0]
     parser = argparse.ArgumentParser(description=summary)
     parser.add_argument("pr", type=int)
     parser.add_argument("--repo", default=DEFAULT_REPO, help="owner/name (default: %(default)s)")
     parser.add_argument("--files", nargs="*", help="the brief's declared files or globs")
     parser.add_argument("--expect-goldens", type=int, help="how many golden files may move")
-    parser.add_argument("--since", help="ISO time the session was launched (for public comments)")
+    parser.add_argument(
+        "--since",
+        help="ISO time the session was launched; comments the signed-in account wrote since "
+        "then block (agents and the maintainer share an account, so vouch for yours below)",
+    )
+    parser.add_argument(
+        "--allow-comment", nargs="*", default=[], help="links of comments the maintainer wrote"
+    )
     parser.add_argument(
         "--no-changelog",
         action="store_true",
         help="the brief said this task records no CHANGELOG line (tests only, a follow-up)",
     )
-    args = parser.parse_args()
-    facts = fetch(args.pr, args.repo, args.since)
-    rows = evaluate(facts, Options(args.files, args.expect_goldens, args.no_changelog))
+    args = parser.parse_args(argv)
+    try:
+        facts = fetch(args.pr, args.repo, args.since)
+    except GhError as error:
+        print(f"could not read GitHub: {error}", file=sys.stderr)
+        return EXIT_GH_FAILED
+    options = Options(args.files, args.expect_goldens, args.no_changelog, args.allow_comment)
+    rows = evaluate(facts, options)
     print(table(rows))
     print("\nverdict:", verdict(rows))
-    return 1 if any(row.verdict == "BLOCK" for row in rows) else 0
+    return EXIT_BLOCK if any(row.verdict == "BLOCK" for row in rows) else 0
 
 
 if __name__ == "__main__":

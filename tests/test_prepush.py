@@ -175,6 +175,25 @@ class TestTheChangedTests:
         assert argv[-1] == "tests/test_cli.py"
 
 
+class TestTheMutationAnchor:
+    """mutmut stops, before its forced-fail test, when no selected test reaches a mutant."""
+
+    def test_a_selection_that_reaches_no_mutant_gets_a_test_that_does(self, prepush: ModuleType):
+        assert prepush.with_an_anchor(["tests/test_done_check.py"]) == [
+            "tests/test_done_check.py",
+            prepush.ANCHOR_TEST,
+        ]
+
+    def test_a_selection_that_has_it_is_unchanged(self, prepush: ModuleType):
+        chosen = [prepush.ANCHOR_TEST, "tests/test_cli.py"]
+        assert prepush.with_an_anchor(chosen) == chosen
+
+    def test_the_anchor_is_a_test_of_a_mutated_module(self, prepush: ModuleType):
+        assert (ROOT / prepush.ANCHOR_TEST).is_file()
+        source = (ROOT / prepush.ANCHOR_TEST).read_text(encoding="utf-8")
+        assert "from scenet.solve.choice import" in source
+
+
 class TestThePrintTools:
     def test_with_them_a_missing_one_would_fail_as_in_ci(self, prepush: ModuleType):
         step = _decisions(prepush, "default", [])["tests-3.14"]

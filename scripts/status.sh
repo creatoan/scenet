@@ -16,10 +16,16 @@ fi
 echo "## Open pull requests (live)"
 gh pr list --state open --json number,title,isDraft,autoMergeRequest,statusCheckRollup \
   --jq '.[] | [
-      (.statusCheckRollup | map(.conclusion // .state // .status)) as $s
+      # A running check run has `conclusion: ""`, which `//` would keep: test for empty.
+      (.statusCheckRollup
+        | map(if (.conclusion // "") != "" then .conclusion
+              elif (.state // "") != "" then .state
+              else .status end)) as $s
       | "#\(.number)",
-        (if ($s | any(. == "FAILURE" or . == "ERROR" or . == "TIMED_OUT")) then "RED"
-         elif ($s | any(. == "IN_PROGRESS" or . == "QUEUED" or . == "PENDING")) then "running"
+        (if ($s | any(. == "FAILURE" or . == "ERROR" or . == "TIMED_OUT" or . == "CANCELLED"
+                      or . == "STARTUP_FAILURE" or . == "ACTION_REQUIRED")) then "RED"
+         elif ($s | any(. == "IN_PROGRESS" or . == "QUEUED" or . == "PENDING"
+                        or . == "WAITING" or . == "REQUESTED")) then "running"
          else "green" end),
         (if .autoMergeRequest then "auto-merge" else "-" end),
         (if .isDraft then "draft" else "" end),

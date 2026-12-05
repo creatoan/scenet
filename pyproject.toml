@@ -315,7 +315,7 @@ mutate_only_covered_lines = true
 
 # ---------------------------------------------------------------- ty
 [tool.ty.src]
-include = ["src", "tests", "fuzz"]
+include = ["src", "tests", "fuzz", ".claude/hooks", ".claude/skills"]
 # Atheris is Linux-only and ships no types: its harness is kept to a few lines that only
 # hand bytes to the oracle, which is checked with everything else.
 exclude = ["fuzz/atheris_fuzz.py"]
@@ -325,6 +325,8 @@ possibly-unresolved-reference = "error"
 
 # ---------------------------------------------------------------- basedpyright (blocking, in CI's strict type check)
 [tool.basedpyright]
+# basedpyright skips every dot folder, whatever `include` says, so the agents' scripts under
+# `.claude/` are checked by `tests/test_agent_types.py` instead, on copies in a plain folder.
 include = ["src", "tests", "fuzz"]
 exclude = ["fuzz/atheris_fuzz.py", "**/node_modules", "**/__pycache__", "**/.*"]
 typeCheckingMode = "strict"
