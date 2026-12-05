@@ -276,12 +276,17 @@ pytest_add_cli_args = [
 ]
 pytest_add_cli_args_test_selection = ["tests/"]
 # Everything at the top of the repository but `src/` and `tests/`, which mutmut copies
-# itself, and `.claude/`, which holds agents' worktrees: the tests read the examples, the
+# itself, and `.claude/`, of which only the agents' own files are copied -- never its
+# `worktrees/`, which are whole checkouts: the tests read the examples, the
 # reference documents the contract tests hold the code to, the generators and their
 # outputs, and the documents at the root. One left out fails mutmut's clean run and no
 # mutant is tried: `CHANGELOG.md` was (#345). `tests/test_mutation_legs.py` holds this
 # list to what git tracks.
 also_copy = [
+    ".claude/agents/",
+    ".claude/hooks/",
+    ".claude/settings.json",
+    ".claude/skills/",
     ".gitattributes",
     ".github/",
     ".gitignore",

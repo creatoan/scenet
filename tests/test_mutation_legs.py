@@ -140,8 +140,15 @@ class TestTheLegs:
 
 
 #: What `also_copy` leaves out: mutmut copies `src/`, `tests/` and `uv.lock` itself, and
-#: `.claude/` holds agents' settings and worktrees, which no test reads.
-NOT_COPIED = {"src", "tests", "uv.lock", ".claude"}
+#: `.claude/launch.json` is the editor's, which no test reads. The rest of `.claude/` is the
+#: agents' own files, which the tests of the guard and of the skills read.
+NOT_COPIED = {"src", "tests", "uv.lock", ".claude/launch.json"}
+
+
+def _top(path: str) -> str:
+    """The entry `also_copy` names for a tracked path: its first folder, two inside `.claude/`."""
+    parts = path.split("/")
+    return "/".join(parts[:2] if parts[0] == ".claude" else parts[:1])
 
 
 def test_the_mutants_tree_holds_everything_at_the_top_of_the_repository():
@@ -156,7 +163,7 @@ def test_the_mutants_tree_holds_everything_at_the_top_of_the_repository():
     listed = subprocess.run(  # noqa: S603 -- git, found on PATH, with literal arguments
         [git, "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True
     ).stdout
-    tracked = {line.split("/", 1)[0] for line in listed.splitlines() if line}
+    tracked = {_top(line) for line in listed.splitlines() if line}
     config = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     copied = {entry.rstrip("/") for entry in config["tool"]["mutmut"]["also_copy"]}
     assert tracked - NOT_COPIED == copied
