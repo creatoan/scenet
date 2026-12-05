@@ -26,8 +26,10 @@ reportMissingTypeStubs = false
 
 
 def test_the_scripts_pass_the_strict_type_check():
-    tool = Path(sys.executable).parent / "basedpyright"
-    if not tool.exists():
+    tool = shutil.which("basedpyright", path=str(Path(sys.executable).parent))
+    if tool is None:
+        if sys.platform == "win32":  # `basedpyright.exe`, next to the interpreter, must be found
+            pytest.fail("basedpyright is not installed next to this interpreter")
         pytest.skip("basedpyright is not installed in this environment")
     with tempfile.TemporaryDirectory() as folder:
         plain = Path(folder)
@@ -35,7 +37,7 @@ def test_the_scripts_pass_the_strict_type_check():
         for script in SCRIPTS:
             shutil.copy2(script, plain / script.name)
         done = subprocess.run(  # noqa: S603 -- the type checker next to this interpreter
-            [str(tool)], cwd=plain, capture_output=True, text=True, check=False
+            [tool], cwd=plain, capture_output=True, text=True, check=False
         )
     assert done.returncode == 0, done.stdout + done.stderr
     assert "0 errors" in done.stdout

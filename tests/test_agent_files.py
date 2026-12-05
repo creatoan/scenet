@@ -5,7 +5,10 @@ front matter a loader needs, the read-only tools a reviewer must have, and every
 names, which must still exist in the repository.
 """
 
+import json
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -101,3 +104,61 @@ def test_the_area_skill_lists_each_card_it_has():
     text = (CLAUDE / "skills" / "scenet-areas" / "SKILL.md").read_text(encoding="utf-8")
     for card in CARDS:
         assert f"cards/{card.name}" in text
+
+
+def _status_filter() -> str:
+    """The jq program `scripts/status.sh` gives `gh pr list`."""
+    script = (ROOT / "scripts" / "status.sh").read_text(encoding="utf-8")
+    match = re.search(r"--jq '(.*?)'\n", script, re.DOTALL)
+    assert match is not None
+    return match.group(1)
+
+
+def _pr(number: int, *checks: dict[str, str]) -> dict[str, object]:
+    return {
+        "number": number,
+        "title": "t",
+        "isDraft": False,
+        "autoMergeRequest": None,
+        "statusCheckRollup": list(checks),
+    }
+
+
+@pytest.mark.skipif(shutil.which("jq") is None, reason="jq is not installed")
+class TestTheStatusScript:
+    """What it says of a pull request's checks: running is not green, cancelled is red."""
+
+    def says(self, *checks: dict[str, str]) -> str:
+        done = subprocess.run(  # noqa: S603 -- jq, found on PATH, with the script's own filter
+            [
+                str(shutil.which("jq")),
+                "-r",
+                ".[] | " + _status_filter().strip().removeprefix(".[] |"),
+            ],
+            input=json.dumps([_pr(1, *checks)]),
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return done.stdout.split("\t")[1]
+
+    def test_a_running_check_run_is_not_green(self):
+        running = {"name": "a", "status": "IN_PROGRESS", "conclusion": ""}
+        done = {"name": "b", "status": "COMPLETED", "conclusion": "SUCCESS"}
+        assert self.says(running, done) == "running"
+
+    @pytest.mark.parametrize(
+        "conclusion", ["FAILURE", "CANCELLED", "TIMED_OUT", "STARTUP_FAILURE", "ACTION_REQUIRED"]
+    )
+    def test_every_failing_conclusion_is_red(self, conclusion: str):
+        assert self.says({"name": "a", "status": "COMPLETED", "conclusion": conclusion}) == "RED"
+
+    def test_a_pending_commit_status_is_running(self):
+        assert self.says({"context": "legacy", "state": "PENDING"}) == "running"
+
+    def test_skipped_and_successful_checks_are_green(self):
+        checks = [
+            {"name": "a", "status": "COMPLETED", "conclusion": "SKIPPED"},
+            {"name": "b", "status": "COMPLETED", "conclusion": "SUCCESS"},
+        ]
+        assert self.says(*checks) == "green"

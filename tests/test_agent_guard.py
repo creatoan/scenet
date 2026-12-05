@@ -118,6 +118,48 @@ REFUSED = [
     ("gh api graphql --input m.json", "graphql"),
     ("gh api /graphql -f query='mutation { x }'", "graphql"),
     ("gh api graphql -f query='\nmutation {\n  addComment(input:{}) { id }\n}'", "graphql"),
+    # Shell reserved words come before the command.
+    ("for n in 1 2; do gh pr comment $n -b x; done", "comment"),
+    ("if true; then gh pr merge 1; fi", "merge"),
+    ("until gh pr merge 1; do sleep 1; done", "merge"),
+    ("while true; do git push origin main; done", "main"),
+    ("! git push origin main", "main"),
+    ("false || { gh pr merge 1; }", "merge"),
+    # More wrappers, and shells fed text.
+    ("timeout 60 gh pr merge 1", "merge"),
+    ("stdbuf -o0 gh pr merge 1", "merge"),
+    ("watch gh pr merge 1", "merge"),
+    ("sudo -u bob gh pr merge 1", "merge"),
+    ("env -S 'gh pr merge 1'", "merge"),
+    ("bash -c -- 'gh pr merge 1'", "merge"),
+    ("find . -exec gh pr merge 1 \\;", "merge"),
+    ("bash <<'X'\ngh pr merge 1\nX", "merge"),
+    ("bash -s <<< 'gh pr merge 1'", "merge"),
+    ("echo 'gh pr merge 1' | bash", "merge"),
+    ("printf 'git push origin main' | sh", "main"),
+    # Other ways to push everything, or to change what a push does.
+    ("git push --branches origin", "all"),
+    ("git -c remote.origin.mirror=true push origin", "push"),
+    ("git -c push.default=matching push", "push"),
+    ("git -cAlias.p=push p", "alias"),
+    ("git --config-env=alias.p=E p", "alias"),
+    ("git config --global alias.p 'push origin main'", "push"),
+    ("git config remote.origin.mirror true", "push"),
+    ("git send-pack origin main", "send-pack"),
+    ("git subtree push --prefix=x origin main", "subtree"),
+    # More of what is public, destructive or runs code.
+    ("gh gist create f.txt --public", "gist"),
+    ("gh workflow disable ci.yml", "workflow"),
+    ("gh workflow enable ci.yml", "workflow"),
+    ("gh pr reopen 1", "reopen"),
+    ("gh pr lock 1", "lock"),
+    ("gh issue pin 1", "issue"),
+    ("gh issue develop 1", "issue"),
+    ("gh repo fork", "repository"),
+    ("gh cache delete --all", "cache"),
+    ("gh extension install x/y", "extension"),
+    ("gh codespace delete", "codespace"),
+    ('gh api graphql -f query="$(cat m.graphql)"', "graphql"),
     # More of what is public or irreversible.
     ("gh repo delete o/r --yes", "repository"),
     ("gh repo edit --visibility public", "repository"),
@@ -176,13 +218,43 @@ ALLOWED = [
     "(cd /tmp && ls)",
     "{ git log -1; }",
     "echo gh pr comment is forbidden",
+    # Redirections are not refspecs.
+    "git push -u origin HEAD 2>&1 | tail -3",
+    "git push --force-with-lease origin HEAD > push.log",
+    "git push origin claude/task-1a2b3c 2>/dev/null",
+    "git push origin HEAD </dev/null",
+    "git push -u origin HEAD 2>&1 && gh pr create --title t --body b",
+    "git push origin HEAD &> out.log",
+    "git push origin HEAD >> out.log 2>&1",
+    "git push origin HEAD 2> err.txt",
+    'echo ">" && git push origin HEAD',
+    # Shell words that are not commands, wrappers that run safe ones.
+    "for f in a b; do echo $f; done",
+    "if git diff --quiet; then echo clean; fi",
+    "timeout 600 git push origin HEAD",
+    "find . -name '*.py' -exec ls {} \\;",
+    "echo 'gh pr merge 1' | cat",
+    "bash script.sh",
+    "git config user.name x",
+    "git config --get remote.origin.url",
+    "gh gist list",
+    "gh workflow list",
+    "gh workflow view ci.yml",
+    "gh pr merge --help",
+    "gh pr comment --help",
+    (
+        'gh api graphql -f query=\'query { search(query: "is:pr mutation", type: ISSUE, '
+        "first: 5) { issueCount } }'"
+    ),
+    "gh api graphql -f query='# a mutation would be refused\nquery { viewer { login } }'",
+    "gh api https://api.github.com/graphql -f query='query{viewer{login}}'",
     # Words inside quotes and heredocs are text, not commands.
     'git commit -m "git push origin main is refused here"',
     (
         "git commit -m \"$(cat <<'EOF'\nGuard\n\ngit push origin main is refused\n"
         'gh pr merge too\nEOF\n)"'
     ),
-    'gh pr create --title t --body "Summary\\ngh pr merge is not used here"',
+    'gh pr create --title t --body "Summary\ngh pr merge is not used here"',
     "gh pr create --title t --body '| a | b |\n|---|---|\n| gh pr merge | refused |'",
     "gh pr create --title t --body 'Rationale; git tag v1 | gh pr merge'",
     "cat <<EOF > notes.md\ngh pr comment 1\nEOF",
@@ -250,6 +322,22 @@ class TestInTheMaintainersCheckout:
         """The read-only advisors run the guard with `--always`, from wherever they start."""
         assert guard.decide("gh pr comment 1 -b x", CHECKOUT, own_branch, always=True) is not None
         assert guard.decide("gh pr view 1", CHECKOUT, own_branch, always=True) is None
+
+    def test_the_orchestrator_may_merge_while_naming_a_worktree(self, guard: ModuleType):
+        """The check is of the directory a command runs in, not of words in the line."""
+        for command in (
+            "git worktree remove .claude/worktrees/x && gh pr merge 563 --squash --auto",
+            'gh pr comment 5 -b "left in .claude/worktrees/x"',
+            "git -C .claude/worktrees/x log -1 && git tag v1.0.0",
+            "ls .claude/worktrees/ && gh pr merge 1",
+        ):
+            assert guard.decide(command, CHECKOUT, own_branch) is None, command
+
+    def test_a_command_that_runs_in_a_worktree_is_guarded_from_the_checkout(
+        self, guard: ModuleType
+    ):
+        assert guard.decide(f"git -C {WORKTREE} tag v1", CHECKOUT, own_branch) is not None
+        assert guard.decide("cd .claude/worktrees/x && gh pr merge 1", CHECKOUT, own_branch)
 
     def test_a_command_that_enters_a_worktree_is_a_worktree_command(self, guard: ModuleType):
         command = f"cd {WORKTREE} && gh pr merge 1 --auto"
@@ -321,6 +409,46 @@ class TestAsAHook:
         assert (done.returncode, done.stdout) == (0, "")
 
 
+class TestTheLauncher:
+    """The registered command finds a Python that works, not the first one named python3."""
+
+    def command(self) -> str:
+        settings = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
+        return settings["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+
+    def test_it_runs_the_hook(self, tmp_path: Path):
+        done = self.run(tmp_path, with_a_broken_python3=False)
+        assert json.loads(done.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+    def test_it_skips_a_python3_that_does_not_run(self, tmp_path: Path):
+        """On Windows `python3` can be the Store's stub, which exits 9009."""
+        done = self.run(tmp_path, with_a_broken_python3=True)
+        assert json.loads(done.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+    def run(
+        self, tmp_path: Path, *, with_a_broken_python3: bool
+    ) -> "subprocess.CompletedProcess[str]":
+        bin_dir = tmp_path / "bin"
+        bin_dir.mkdir()
+        (bin_dir / "python").symlink_to(sys.executable)
+        if with_a_broken_python3:
+            stub = bin_dir / "python3"
+            stub.write_text("#!/bin/sh\nexit 9009\n", encoding="utf-8")
+            stub.chmod(0o755)
+        else:
+            (bin_dir / "python3").symlink_to(sys.executable)
+        event = {"tool_name": "Bash", "cwd": WORKTREE, "tool_input": {"command": "gh pr merge 1"}}
+        env = {"PATH": f"{bin_dir}:/usr/bin:/bin", "CLAUDE_PROJECT_DIR": str(ROOT)}
+        return subprocess.run(  # noqa: S603 -- sh, running the registered command
+            ["/bin/sh", "-c", self.command()],
+            input=json.dumps(event),
+            capture_output=True,
+            text=True,
+            env=env,
+            check=False,
+        )
+
+
 class TestRegistered:
     @pytest.mark.parametrize("name", ["scenet-reviewer", "scenet-architect"])
     def test_the_advisors_run_the_guard_wherever_they_start(self, name: str):
@@ -337,4 +465,4 @@ class TestRegistered:
         # A project deny rule cannot be overridden from a lower scope, and the guard must not
         # refuse the maintainer's own tags and pushes: the hook is the only rule.
         assert "permissions" not in settings
-        assert all("python" in command for command in commands)
+        assert all("for p in python3 python;" in command for command in commands)

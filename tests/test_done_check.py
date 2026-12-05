@@ -4,6 +4,7 @@ The parsing and the verdicts are tested on fixtures; nothing here reaches GitHub
 """
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
 from types import ModuleType
@@ -242,6 +243,102 @@ class TestVerdicts:
         assert dc.verdict([ok]) == "DONE"
         assert dc.verdict([ok, flag]) == "DONE, needs review or a decision"
         assert dc.verdict([ok, flag, block]) == "NOT DONE"
+
+
+class TestAgentFilesAreGates:
+    @pytest.mark.parametrize(
+        "path", [".claude/agents/scenet-reviewer.md", ".claude/hooks/x.py", ".claude/settings.json"]
+    )
+    def test_the_files_that_carry_the_guard_are_gates(self, dc: ModuleType, path: str):
+        f = facts(dc, files=[path, "CHANGELOG.md"])
+        assert rows(dc, f, files=[".claude/*"])["gate touched"].verdict == "FLAG"
+
+
+class TestALargeDiff:
+    def test_a_diff_too_large_for_github_is_flagged_not_blocked(self, dc: ModuleType):
+        f = facts(dc, diff=None)
+        result = rows(dc, f)
+        assert result["diff"].verdict == "FLAG"
+        assert "by hand" in result["diff"].detail
+        assert result["changelog"].verdict == "FLAG"
+        assert dc.verdict(list(result.values())) == "DONE, needs review or a decision"
+
+
+class TestFetching:
+    """`fetch` with a stand-in for `gh`: what it asks for, and how it reads the answers."""
+
+    def fake(
+        self, dc: ModuleType, monkeypatch: pytest.MonkeyPatch, *, diff: Any = ""
+    ) -> list[tuple[str, ...]]:
+        calls: list[tuple[str, ...]] = []
+        view = {
+            "state": "OPEN", "mergeable": "MERGEABLE", "isDraft": False, "body": "prepush",
+            "headRefName": "claude/x", "headRefOid": "abc", "baseRefName": "main",
+            "author": {"login": "someone"}, "statusCheckRollup": [],
+        }  # fmt: skip
+
+        def gh(*args: str) -> str:
+            calls.append(args)
+            if args[:2] == ("pr", "view"):
+                return json.dumps(view)
+            if args[:2] == ("pr", "diff"):
+                if isinstance(diff, Exception):
+                    raise diff
+                return diff
+            if "compare" in args[1]:
+                return json.dumps({"behind_by": 2})
+            if args[1].endswith("/files"):
+                return "a.py\nb.py\n"
+            if args[1] == "user":
+                return "me\n"
+            return "me\thttps://x/1\nyou\thttps://x/2\n" if "comments" in args[1] else ""
+
+        monkeypatch.setattr(dc, "gh", gh)
+        return calls
+
+    def test_files_are_read_from_the_paginated_endpoint(
+        self, dc: ModuleType, monkeypatch: pytest.MonkeyPatch
+    ):
+        calls = self.fake(dc, monkeypatch)
+        got = dc.fetch(7, "o/r", None)
+        assert got.files == ["a.py", "b.py"]
+        files_call = next(c for c in calls if c[1].endswith("/pulls/7/files"))
+        assert "--paginate" in files_call
+        assert not any(
+            "files" in str(c) and c[:2] == ("pr", "view") and "files," in str(c) for c in calls
+        )
+        assert got.behind == 2
+        assert got.comments is None
+
+    def test_comments_are_read_page_after_page_and_only_mine_kept(
+        self, dc: ModuleType, monkeypatch: pytest.MonkeyPatch
+    ):
+        calls = self.fake(dc, monkeypatch)
+        got = dc.fetch(7, "o/r", "2026-12-05T10:00:00+01:00")
+        assert got.comments == ["https://x/1", "https://x/1"]  # both kinds of comment, mine only
+        paged = [c for c in calls if "comments" in c[1]]
+        assert len(paged) == 2
+        assert all("--paginate" in c for c in paged)
+        assert all("%2B01:00" in c[1] for c in paged)  # a + in a query string is a space
+
+    @pytest.mark.parametrize("message", ["HTTP 406: diff exceeded", "the diff is too_large"])
+    def test_a_diff_github_refuses_to_send_is_not_a_failure(
+        self, dc: ModuleType, monkeypatch: pytest.MonkeyPatch, message: str
+    ):
+        self.fake(dc, monkeypatch, diff=dc.GhError(message))
+        assert dc.fetch(7, "o/r", None).diff is None
+
+    def test_another_failure_is_still_one(self, dc: ModuleType, monkeypatch: pytest.MonkeyPatch):
+        self.fake(dc, monkeypatch, diff=dc.GhError("HTTP 500"))
+        with pytest.raises(dc.GhError):
+            dc.fetch(7, "o/r", None)
+
+    def test_a_missing_gh_is_a_github_failure_not_a_block(
+        self, dc: ModuleType, monkeypatch: pytest.MonkeyPatch
+    ):
+        monkeypatch.setenv("PATH", "")
+        with pytest.raises(dc.GhError):
+            dc.gh("pr", "view")
 
 
 class TestGitHubFailures:

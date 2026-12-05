@@ -20,6 +20,7 @@ import json
 import re
 import subprocess
 import sys
+import urllib.parse
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -54,6 +55,7 @@ GATE_FILES = (
     "tests/under_mutmut.py",
     "tests/leaks.py",
     ".claude/hooks/*",
+    ".claude/agents/*",
     ".claude/settings.json",
     ".claude/skills/scenet-done-check/*",
 )
@@ -103,7 +105,7 @@ class Facts:
     body: str
     files: list[str]
     checks: list[Check]
-    diff: str
+    diff: "str | None"  # None: GitHub would not send it (over 300 files or 20,000 lines)
     behind: int
     branch: str
     comments: "list[str] | None"  # None: not asked (no --since)
@@ -209,6 +211,8 @@ def _goldens(facts: Facts, options: Options, diff: dict[str, list[str]]) -> Row:
 
 
 def _changelog(facts: Facts, options: Options, diff: dict[str, list[str]]) -> Row:
+    if facts.diff is None:
+        return Row("FLAG", "changelog", "not checked: the diff is too large")
     entries = [line for line in diff.get("CHANGELOG.md", []) if line.startswith("+- ")]
     if facts.author.startswith("dependabot") or options.no_changelog:
         return Row("OK", "changelog", f"not recorded for this task ({len(entries)} added)")
@@ -253,13 +257,18 @@ def _origin(facts: Facts) -> Row:
 
 def evaluate(facts: Facts, options: Options) -> "list[Row]":
     """The table: one row per thing worth knowing before merging."""
-    diff = lines_by_file(facts.diff)
+    diff = lines_by_file(facts.diff or "")
     rows = [_checks(facts), *_mergeable(facts), _scope(facts, options)]
     rows += [_goldens(facts, options, diff), _changelog(facts, options, diff), _prepush(facts)]
     rows += _risk(facts, diff)
+    if facts.diff is None:
+        detail = "too large for GitHub to send (over 300 files or 20,000 lines): review by hand"
+        rows.append(Row("FLAG", "diff", detail))
     if facts.comments is not None:
         posted = [url for url in facts.comments if url not in options.allowed_comments]
         detail = ", ".join(posted) if posted else "none since the session started"
+        if not posted:
+            detail += " (a review approved without text is not listed)"
         rows.append(Row("BLOCK" if posted else "OK", "public comments", detail))
     rows += [_origin(facts), Row("FLAG" if facts.is_draft else "OK", "draft", str(facts.is_draft))]
     return rows
@@ -289,12 +298,15 @@ class GhError(Exception):
 
 def gh(*args: str) -> str:
     """Run `gh`, returning its output; raise `GhError` with its message if it fails."""
-    done = subprocess.run(  # noqa: S603 -- gh, found on PATH
-        ["gh", *args],  # noqa: S607
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    try:
+        done = subprocess.run(  # noqa: S603 -- gh, found on PATH
+            ["gh", *args],  # noqa: S607
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError as error:  # gh is not installed, or not on PATH
+        raise GhError(f"gh could not be run: {error}") from error
     if done.returncode != 0:
         raise GhError(f"gh {' '.join(args)} failed: {done.stderr.strip()}")
     return done.stdout
@@ -309,9 +321,10 @@ def posted_by_me(repo: str, since: str) -> "list[str]":
     """Links to the comments the signed-in account wrote since `since`, every page of them."""
     me = gh("api", "user", "--jq", ".login").strip()
     found: list[str] = []
+    when = urllib.parse.quote(since, safe=":")  # a `+` in a query string is a space
     for kind in ("issues/comments", "pulls/comments"):
         pages = gh(
-            "api", f"repos/{repo}/{kind}?since={since}&per_page=100", "--paginate",
+            "api", f"repos/{repo}/{kind}?since={when}&per_page=100", "--paginate",
             "--jq", r'.[] | "\(.user.login)\t\(.html_url)"',
         )  # fmt: skip
         for line in nonempty_lines(pages):
@@ -319,6 +332,16 @@ def posted_by_me(repo: str, since: str) -> "list[str]":
             if login == me:
                 found.append(url)
     return found
+
+
+def _diff(pr: int, repo: str) -> "str | None":
+    """The pull request's diff, or None when GitHub refuses to send one that large."""
+    try:
+        return gh("pr", "diff", str(pr), "--repo", repo)
+    except GhError as error:
+        if "406" in str(error) or "too_large" in str(error) or "exceeded" in str(error):
+            return None
+        raise
 
 
 def fetch(pr: int, repo: str, since: "str | None") -> Facts:
@@ -340,7 +363,7 @@ def fetch(pr: int, repo: str, since: "str | None") -> Facts:
         body=data["body"] or "",
         files=nonempty_lines(names),
         checks=parse_checks(data["statusCheckRollup"]),
-        diff=gh("pr", "diff", str(pr), "--repo", repo),
+        diff=_diff(pr, repo),
         behind=int(compare.get("behind_by", 0)),
         branch=data["headRefName"],
         comments=posted_by_me(repo, since) if since else None,

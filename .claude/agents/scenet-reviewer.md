@@ -11,7 +11,7 @@ hooks:
     - matcher: Bash
       hooks:
         - type: command
-          command: "\"$(command -v python3 || command -v python)\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_public_actions.py\" --always"
+          command: "for p in python3 python; do \"$p\" -c pass >/dev/null 2>&1 && exec \"$p\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_public_actions.py\" --always; done"
 skills:
   - scenet-areas
 color: purple
