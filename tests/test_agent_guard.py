@@ -6,6 +6,8 @@ session's worktree (`.claude/worktrees/`), so a maintainer's own checkout is nev
 
 import importlib.util
 import json
+import os
+import shutil
 import subprocess
 import sys
 from collections.abc import Callable
@@ -410,40 +412,76 @@ class TestAsAHook:
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="the launcher is a POSIX shell loop")
+def find_bash() -> "Path | None":
+    """The `bash` Claude Code runs hooks with: Git Bash on Windows, never WSL's `bash.exe`."""
+    if sys.platform != "win32":
+        found = shutil.which("bash")
+        return Path(found) if found else None
+    git = shutil.which("git")
+    if git is None:
+        return None
+    # <Git>\cmd\git.exe, or <Git>\mingw64\bin\git.exe: bash is in <Git>\bin.
+    for parent in Path(git).resolve().parents:
+        candidate = parent / "bin" / "bash.exe"
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+@pytest.mark.skipif(find_bash() is None, reason="no bash to run the registered command with")
 class TestTheLauncher:
-    """The registered command finds a Python that works, not the first one named python3."""
+    """The registered command, as the shell Claude Code uses runs it.
+
+    On Windows this is Git Bash, with `CLAUDE_PROJECT_DIR` a Windows path, so that is what the
+    required Windows job exercises. A `python3` that exits 9009 stands for the Microsoft
+    Store's stub, which is on `PATH` and does not run.
+    """
 
     def command(self) -> str:
         settings = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
         return settings["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
 
-    def test_it_runs_the_hook(self, tmp_path: Path):
-        done = self.run(tmp_path, with_a_broken_python3=False)
-        assert json.loads(done.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
+    @pytest.mark.parametrize("broken_python3", [False, True], ids=["python3", "store-stub"])
+    def test_it_refuses_in_a_worktree(self, tmp_path: Path, broken_python3: bool):
+        done = self.run(tmp_path, "git tag --annotate x", broken_python3=broken_python3)
+        assert done.returncode == 0, done.stderr
+        output = json.loads(done.stdout)["hookSpecificOutput"]
+        assert output["permissionDecision"] == "deny"
+        assert "tag" in output["permissionDecisionReason"]
 
-    def test_it_skips_a_python3_that_does_not_run(self, tmp_path: Path):
-        """On Windows `python3` can be the Store's stub, which exits 9009."""
-        done = self.run(tmp_path, with_a_broken_python3=True)
-        assert json.loads(done.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
+    @pytest.mark.parametrize("broken_python3", [False, True], ids=["python3", "store-stub"])
+    def test_it_lets_a_harmless_command_through(self, tmp_path: Path, broken_python3: bool):
+        done = self.run(tmp_path, "git tag -l", broken_python3=broken_python3)
+        assert (done.returncode, done.stdout, done.stderr) == (0, "", "")
 
     def run(
-        self, tmp_path: Path, *, with_a_broken_python3: bool
+        self, tmp_path: Path, command: str, *, broken_python3: bool
     ) -> "subprocess.CompletedProcess[str]":
+        bash = find_bash()
+        assert bash is not None
+        project = tmp_path / ".claude" / "worktrees" / "task-1a2b3c"
+        hooks = project / ".claude" / "hooks"
+        hooks.mkdir(parents=True)
+        shutil.copyfile(HOOK, hooks / HOOK.name)
         bin_dir = tmp_path / "bin"
         bin_dir.mkdir()
-        working = f'#!/bin/sh\nexec "{sys.executable}" "$@"\n'
+        working = f'#!/bin/sh\nexec "{Path(sys.executable).as_posix()}" "$@"\n'
         broken = "#!/bin/sh\nexit 9009\n"
         for name, text in (
             ("python", working),
-            ("python3", broken if with_a_broken_python3 else working),
+            ("python3", broken if broken_python3 else working),
         ):
             script = bin_dir / name
             script.write_text(text, encoding="utf-8", newline="\n")
             script.chmod(0o755)
-        event = {"tool_name": "Bash", "cwd": WORKTREE, "tool_input": {"command": "gh pr merge 1"}}
-        env = {"PATH": f"{bin_dir}:/usr/bin:/bin", "CLAUDE_PROJECT_DIR": str(ROOT)}
-        return subprocess.run(  # noqa: S603 -- sh, running the registered command
-            ["/bin/sh", "-c", self.command()],
+        event = {"tool_name": "Bash", "cwd": str(project), "tool_input": {"command": command}}
+        env = {
+            **os.environ,
+            "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
+            "CLAUDE_PROJECT_DIR": str(project),
+        }
+        return subprocess.run(  # noqa: S603 -- bash, running the registered command
+            [str(bash), "-c", self.command()],
             input=json.dumps(event),
             capture_output=True,
             text=True,
