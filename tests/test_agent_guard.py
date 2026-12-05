@@ -409,6 +409,7 @@ class TestAsAHook:
         assert (done.returncode, done.stdout) == (0, "")
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="the launcher is a POSIX shell loop")
 class TestTheLauncher:
     """The registered command finds a Python that works, not the first one named python3."""
 
@@ -430,13 +431,15 @@ class TestTheLauncher:
     ) -> "subprocess.CompletedProcess[str]":
         bin_dir = tmp_path / "bin"
         bin_dir.mkdir()
-        (bin_dir / "python").symlink_to(sys.executable)
-        if with_a_broken_python3:
-            stub = bin_dir / "python3"
-            stub.write_text("#!/bin/sh\nexit 9009\n", encoding="utf-8")
-            stub.chmod(0o755)
-        else:
-            (bin_dir / "python3").symlink_to(sys.executable)
+        working = f'#!/bin/sh\nexec "{sys.executable}" "$@"\n'
+        broken = "#!/bin/sh\nexit 9009\n"
+        for name, text in (
+            ("python", working),
+            ("python3", broken if with_a_broken_python3 else working),
+        ):
+            script = bin_dir / name
+            script.write_text(text, encoding="utf-8", newline="\n")
+            script.chmod(0o755)
         event = {"tool_name": "Bash", "cwd": WORKTREE, "tool_input": {"command": "gh pr merge 1"}}
         env = {"PATH": f"{bin_dir}:/usr/bin:/bin", "CLAUDE_PROJECT_DIR": str(ROOT)}
         return subprocess.run(  # noqa: S603 -- sh, running the registered command
