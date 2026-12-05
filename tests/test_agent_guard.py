@@ -5,6 +5,7 @@ session's worktree (`.claude/worktrees/`), so a maintainer's own checkout is nev
 """
 
 import importlib.util
+import itertools
 import json
 import os
 import shutil
@@ -411,7 +412,6 @@ class TestAsAHook:
         assert (done.returncode, done.stdout) == (0, "")
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="the launcher is a POSIX shell loop")
 def find_bash() -> "Path | None":
     """The `bash` Claude Code runs hooks with: Git Bash on Windows, never WSL's `bash.exe`."""
     if sys.platform != "win32":
@@ -443,20 +443,28 @@ class TestTheLauncher:
 
     @pytest.mark.parametrize("broken_python3", [False, True], ids=["python3", "store-stub"])
     def test_it_refuses_in_a_worktree(self, tmp_path: Path, broken_python3: bool):
-        done = self.run(tmp_path, "git tag --annotate x", broken_python3=broken_python3)
+        done, ran = self.run(tmp_path, "git tag --annotate x", broken_python3=broken_python3)
         assert done.returncode == 0, done.stderr
         output = json.loads(done.stdout)["hookSpecificOutput"]
         assert output["permissionDecision"] == "deny"
         assert "tag" in output["permissionDecisionReason"]
+        assert ran == (["python3", "python"] if broken_python3 else ["python3"])
 
     @pytest.mark.parametrize("broken_python3", [False, True], ids=["python3", "store-stub"])
     def test_it_lets_a_harmless_command_through(self, tmp_path: Path, broken_python3: bool):
-        done = self.run(tmp_path, "git tag -l", broken_python3=broken_python3)
+        done, ran = self.run(tmp_path, "git tag -l", broken_python3=broken_python3)
         assert (done.returncode, done.stdout, done.stderr) == (0, "", "")
+        assert ran == (["python3", "python"] if broken_python3 else ["python3"])
 
     def run(
         self, tmp_path: Path, command: str, *, broken_python3: bool
-    ) -> "subprocess.CompletedProcess[str]":
+    ) -> "tuple[subprocess.CompletedProcess[str], list[str]]":
+        """Run the registered command; also say which Pythons it tried, in order.
+
+        Each stand-in appends its name to a marker file, so a `python3` that never ran (bash
+        skipping an extensionless script and falling through to a real Python) fails the
+        assertions instead of passing vacuously.
+        """
         bash = find_bash()
         assert bash is not None
         project = tmp_path / ".claude" / "worktrees" / "task-1a2b3c"
@@ -465,22 +473,22 @@ class TestTheLauncher:
         shutil.copyfile(HOOK, hooks / HOOK.name)
         bin_dir = tmp_path / "bin"
         bin_dir.mkdir()
-        working = f'#!/bin/sh\nexec "{Path(sys.executable).as_posix()}" "$@"\n'
-        broken = "#!/bin/sh\nexit 9009\n"
-        for name, text in (
-            ("python", working),
-            ("python3", broken if broken_python3 else working),
-        ):
+        marker = tmp_path / "ran.txt"
+        python = Path(sys.executable).as_posix()
+        for name, exit_code in (("python", None), ("python3", 9009 if broken_python3 else None)):
+            note = f'echo {name} >> "{marker.as_posix()}"\n'
+            body = f"exit {exit_code}\n" if exit_code else f'exec "{python}" "$@"\n'
             script = bin_dir / name
-            script.write_text(text, encoding="utf-8", newline="\n")
+            script.write_text(f"#!/bin/sh\n{note}{body}", encoding="utf-8", newline="\n")
             script.chmod(0o755)
         event = {"tool_name": "Bash", "cwd": str(project), "tool_input": {"command": command}}
-        env = {
-            **os.environ,
-            "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
-            "CLAUDE_PROJECT_DIR": str(project),
-        }
-        return subprocess.run(  # noqa: S603 -- bash, running the registered command
+        # Only what a shell needs: nothing of the caller's, such as BASH_ENV, may speak.
+        env = {"PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"}
+        for name in ("SYSTEMROOT", "TEMP", "TMP"):
+            if name in os.environ:
+                env[name] = os.environ[name]
+        env["CLAUDE_PROJECT_DIR"] = str(project)
+        done = subprocess.run(  # noqa: S603 -- bash, running the registered command
             [str(bash), "-c", self.command()],
             input=json.dumps(event),
             capture_output=True,
@@ -488,6 +496,8 @@ class TestTheLauncher:
             env=env,
             check=False,
         )
+        lines = marker.read_text(encoding="utf-8").split() if marker.exists() else []
+        return done, [name for name, _ in itertools.groupby(lines)]
 
 
 class TestRegistered:

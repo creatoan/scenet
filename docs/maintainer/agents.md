@@ -38,9 +38,11 @@ Verified, by a session that ran it (2026-12-05):
   main checkout, has them after a `git pull`; a session in a worktree does not.
 - The guard hook is live in worktree sessions, and so the project's `settings.json` is loaded there:
   in a worktree session the guard refused `gh pr comment` and `git tag` (2026-12-05).
-- The `effort:` line of an agent's front matter is observed to work, per the maintainer.
 - Hooks in a subagent's front matter (`hooks:` with `--always`) are honoured: `scenet-reviewer`
   had `git tag -d` refused by the guard (2026-12-05).
+
+Observed by the maintainer, not from a recorded run: the `effort:` line of an agent's front matter
+works.
 
 **Not verified:**
 
