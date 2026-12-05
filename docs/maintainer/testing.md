@@ -546,7 +546,7 @@ gallery are what guard them.
 | `frontends/script` | `frontends/script_front.py` | 2,551 | 62 | 97.6% | 97% | [`45531607316`](https://github.com/creatoan/scenet/actions/runs/45531607316) |
 | `frontends/common` | `frontends/__init__.py`, `frontends/common.py`, `frontends/registry.py` | 760 | 7 | 99.1% | 99% | [`45503879757`](https://github.com/creatoan/scenet/actions/runs/45503879757) |
 | `frontends/yaml` | `frontends/positions.py`, `frontends/yaml_front.py` | 539 | 5 | 99.1% | 99% | [`45503879757`](https://github.com/creatoan/scenet/actions/runs/45503879757) |
-| `core` | `core.py` | 351 | 5 | 98.6% | 98% | [`43478921809`](https://github.com/creatoan/scenet/actions/runs/43478921809) |
+| `core` | `core.py` | 911 | 31 | 96.6% | 96% | [`47449621112`](https://github.com/creatoan/scenet/actions/runs/47449621112) |
 | `ir` | `ir.py` | 812 | 16 | 98.0% | 98% | [`45425131503`](https://github.com/creatoan/scenet/actions/runs/45425131503) |
 | `identifiers` | `identifiers.py` | 46 | 0 | 100.0% | 100% | [`44802722199`](https://github.com/creatoan/scenet/actions/runs/44802722199) |
 | `namespace` | `namespace.py` | 96 | 0 | 100.0% | 100% | [`44802728686`](https://github.com/creatoan/scenet/actions/runs/44802728686) |
@@ -1155,8 +1155,8 @@ here:
 
 #### The definitive run
 
-[`43478921809`](https://github.com/creatoan/scenet/actions/runs/43478921809) ran the six legs of these modules from nothing. It is the run `core`'s
-survivors are numbered from. Scenet YAML ([#352](https://github.com/creatoan/scenet/issues/352)) changed the other five, which were run from
+[`43478921809`](https://github.com/creatoan/scenet/actions/runs/43478921809) ran the six legs of these modules from nothing. `core`'s survivors are
+numbered from a later run, below. Scenet YAML ([#352](https://github.com/creatoan/scenet/issues/352)) changed the other five, which were run from
 nothing again: [`43597307790`](https://github.com/creatoan/scenet/actions/runs/43597307790) numbers the survivors of `frontends/common` and `diagnostics`, and
 [`43606025253`](https://github.com/creatoan/scenet/actions/runs/43606025253), on the commit that holds every test below, those of `frontends/yaml`
 and `frontends/script`. Strict validation ([#353](https://github.com/creatoan/scenet/issues/353)) changed `ir.py` again, and
@@ -1165,27 +1165,24 @@ by hand to see a test fail, on the way.
 
 #### `core.py`
 
-351 mutants and 5 survivors, 98.6% killed, numbered from run `43478921809`.
-`tests/test_core_documents.py` kills what the first run left: the path and
-the rule a hand-edited picture or puppet file is refused under when a Core is read back, the
-kind of Core a refusal names, a Page Core's text beyond ASCII, an unknown actor's message, a
-tail aimed at the face of a puppet with no mouth, and a monochrome copy of weather with no veil.
-
-| Mutants | Change | Why it cannot change an output |
-|---|---|---|
-| `_check_runs` 7, 10, 11 | `zip(..., strict=True)` relaxed | The line before refuses runs that are not one per line, so the two sequences are always as long. |
-| `PanelCore.to_json` 138 | `ensure_ascii=False` to `None` | `json.dumps` only asks whether it is true, and `None` is not. |
-| `PageCore.to_json` 25 | `ensure_ascii=False` to `None` | `json.dumps` only asks whether it is true, and `None` is not. |
+The first run, `43478921809`, left 5 survivors of 351 mutants, 98.6% killed, and
+`tests/test_core_documents.py` killed what it could: the path and the rule a hand-edited picture
+or puppet file is refused under when a Core is read back, the kind of Core a refusal names, a
+Page Core's text beyond ASCII, an unknown actor's message, a tail aimed at the face of a puppet
+with no mouth, and a monochrome copy of weather with no veil.
 
 Panel Core format 2 ([#433](https://github.com/creatoan/scenet/issues/433)), the reader's refusals
-and the upgrade from format 1 brought the leg to 899 mutants, 118 of them survivors and 5 that no
-test reached: 86.3% killed, measured locally on 2026-12-04 from nothing, as the weekly run does.
+and the upgrade from format 1 took the leg from 351 to 911 mutants, and it fell to 86.3% killed
+(118 survivors and 5 that no test reached, measured locally on 2026-12-04 from nothing).
 Nearly all were in what a refusal says and in the upgrade of format 1, which no test had held to
 more than "it is refused" and "it reads". `tests/test_core_refusal_words.py` holds each refusal's
 words, and `tests/test_core_upgrade.py` writes a compiled document as format 1 wrote it and holds
-the upgrade to the original, face by face. 95 of the 118 are killed, and the 23 that are left,
-with the 5 that no test reaches, are accepted -- 96.9% killed, measured the same way. Numbered
-from that run; the numbers shift when the function they are in changes.
+the upgrade to the original, face by face, and a damaged one to a refusal.
+[`47449621112`](https://github.com/creatoan/scenet/actions/runs/47449621112) measured the leg
+after the first: 96.6%, 26 survivors and the 5 no test reaches. Three of them, in
+`_shipped_where_unnamed`, were on lines a damaged run takes, and a test kills them since. The 28
+that are left are accepted below, numbered from that run; the numbers shift when the function
+they are in changes.
 
 | Mutants | Change | Why it cannot change an output |
 |---|---|---|
