@@ -60,12 +60,10 @@ works.
   Python on `PATH` the hook errors, which Claude Code does not treat as a refusal, and the guard
   is off.
 - **Windows on ARM64.** `windows.yml` can be dispatched with `-f runner=windows-11-arm` (on
-  demand only: never required, never in `ci.yml`). On 2026-12-05 that run **failed before any
+  demand only: never required, never in `ci.yml`). On 2026-12-05 the first run **failed before any
   test ran**: `uv sync --frozen --all-groups` could not build `cryptography` 50.0.2 (pulled in by
-  `scenet[mcp]` → `mcp` → `pyjwt[crypto]`), for which no Windows ARM64 wheel was used and whose
-  source build lacks OpenSSL. uv and Python themselves installed (`aarch64-pc-windows-msvc`). So
-  the launcher has not run on ARM64; that is a finding about the dependency set, not a verdict on
-  the guard.
+  `scenet[mcp]` → `mcp` → `pyjwt[crypto]`), which has no Windows ARM64 wheel. The lock now pins
+  `cryptography` 51.0.0, the first release that ships one, and the run passes on ARM64.
 
 ## Rules the fleet enforces
 
