@@ -36,18 +36,14 @@ Verified, by a session that ran it (2026-12-05):
 - Project agents (`.claude/agents/`) are loaded only from the **main checkout**: a session in a
   worktree did not list them, one in the main checkout did. The orchestrator, which runs in the
   main checkout, has them after a `git pull`; a session in a worktree does not.
+- The guard hook is live in worktree sessions, and so the project's `settings.json` is loaded there:
+  in a worktree session the guard refused `gh pr comment` and `git tag` (2026-12-05).
 
 **Not verified:**
 
 - The `model:` and `effort:` lines of the agents' own front matter. The call above named the
   model itself, which overrides the file, so it does not show that the file's `model: opus` is
   honoured; nothing records the effort a subagent ran at. Treat both as requests.
-- The hook in a live session, and whether the project's `settings.json` is loaded in a worktree
-  session at all. The hook's rules are tested on about two hundred commands
-  (`tests/test_agent_guard.py`), and its launcher is run, but its registration with Claude Code is
-  not. **After this merges, verify it once**: in a fresh worktree session, run
-  `gh pr merge --help` (allowed), then `git tag --annotate x` (refused, with the guard's
-  message).
 - Hooks in an agent's front matter (`hooks:` with `--always`): that Claude Code honours them for
   subagents. If it does not, only the advisors' prompt keeps them from posting.
 - **Anything on Windows. Nothing here was run on Windows.** The launcher tries `python3`, then
