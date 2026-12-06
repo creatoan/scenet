@@ -1,0 +1,79 @@
+name: macOS on demand
+
+# The macOS verdict for a branch, without a pull request: the test suite of `windows.yml`,
+# on a Mac. Scenet's promise is byte-identical output, and the maintainer develops on Apple
+# Silicon, which no other workflow covers. Never a required check, never part of ci.yml.
+#
+#   gh workflow run macos.yml --ref <branch>
+#   gh workflow run macos.yml --ref <branch> -f runner=macos-26-intel -f tests=tests/test_cli.py
+#
+# GitHub dispatches it only once this file is on the default branch, and then on any
+# branch that also holds it.
+
+# `runner` picks the machine, by the labels GitHub's runner reference lists: `macos-latest`
+# is Apple Silicon (arm64) and the default; `macos-26-intel` is Intel (x64). Both are
+# standard runners, free and unlimited for a public repository. Larger macOS runners are
+# billed and are not offered.
+#
+# The job is named apart from every check of ci.yml on purpose: a check of the same name
+# would be taken for a required one.
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "Where to run: macos-latest (Apple Silicon, arm64) or macos-26-intel (Intel, x64)"
+        required: false
+        default: macos-latest
+        type: choice
+        options:
+          - macos-latest
+          - macos-26-intel
+      tests:
+        description: "Test files or node ids, separated by spaces; empty runs the whole suite"
+        required: false
+        default: ""
+        type: string
+      extra_args:
+        description: "More arguments for pytest, such as -x or -k name"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  UV_FROZEN: "1"
+
+jobs:
+  macos:
+    name: macOS on demand (${{ inputs.runner }})
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 30
+    # As `windows.yml`, step for step; tests/test_workflows.py holds them together.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+
+      - run: uv sync --frozen --all-groups
+
+      - name: Check the pinned Python version
+        run: uv run python scripts/check_python.py
+
+      # The inputs reach the shell as variables, never as code. Split on spaces, as a
+      # command line is, with globbing off.
+      - name: Tests, doctests and documentation examples
+        shell: bash
+        env:
+          TESTS: ${{ inputs.tests }}
+          EXTRA_ARGS: ${{ inputs.extra_args }}
+        run: |
+          set -f
+          # shellcheck disable=SC2086 -- the words are meant to be split
+          uv run pytest --no-cov $EXTRA_ARGS $TESTS

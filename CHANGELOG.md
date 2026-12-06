@@ -10,6 +10,11 @@ below 1.0 means.
 
 ## [Unreleased]
 
+### Added
+
+- `macos.yml`: an on-demand macOS run of the test suite (Apple Silicon by default, Intel as a
+  choice), never a required check.
+
 ### Changed
 
 - The maintainer notes on the agent fleet record that the guard hook is active in worktree

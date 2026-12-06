@@ -677,3 +677,65 @@ class TestWindowsOnDemand:
         for step in job["steps"]:
             assert "inputs." not in step.get("run", "")
         assert {"TESTS", "EXTRA_ARGS"} <= set(job["steps"][-1]["env"])
+
+
+@pytest.fixture(scope="module")
+def macos() -> dict[Any, Any]:
+    return _load("macos.yml")
+
+
+class TestMacOSOnDemand:
+    """`macos.yml` asks the macOS question of a branch; it is never a check anybody waits for."""
+
+    def test_it_is_run_by_hand_only(self, macos: dict[Any, Any]):
+        assert set(_triggers(macos)) == {"workflow_dispatch"}
+
+    def test_it_takes_the_tests_and_more_arguments(self, macos: dict[Any, Any]):
+        inputs = _triggers(macos)["workflow_dispatch"]["inputs"]
+        assert set(inputs) == {"tests", "extra_args", "runner"}
+        for name in ("tests", "extra_args"):
+            assert not inputs[name].get("required")
+            assert inputs[name]["default"] == ""
+            assert inputs[name]["type"] == "string"
+
+    def test_the_runners_are_the_documented_labels(self, macos: dict[Any, Any]):
+        """Apple Silicon by default, Intel second; both free for a public repository.
+
+        Labels as GitHub's runner reference lists them (checked 2026-12-06): `macos-latest` is
+        arm64, `macos-26-intel` is x64. No `-large` or `-xlarge` label: those are billed.
+        """
+        runner = _triggers(macos)["workflow_dispatch"]["inputs"]["runner"]
+        assert runner["type"] == "choice"
+        assert runner["default"] == "macos-latest"
+        assert runner["options"] == ["macos-latest", "macos-26-intel"]
+        (job,) = macos["jobs"].values()
+        assert job["runs-on"] == "${{ inputs.runner }}"
+
+    def test_it_is_neither_required_nor_part_of_ci(self, macos: dict[Any, Any]):
+        ci = _load("ci.yml")
+        assert macos["name"] != ci["name"]
+        assert "macos" not in (WORKFLOWS / "ci.yml").read_text(encoding="utf-8").lower()
+        (job,) = macos["jobs"].values()
+        for key, other in ci["jobs"].items():
+            assert job["name"] != other.get("name", key)
+        assert job["name"].startswith("macOS on demand")
+
+    def test_it_reads_and_writes_nothing_else(self, macos: dict[Any, Any]):
+        assert macos["permissions"] == {"contents": "read"}
+
+    def test_it_has_a_time_limit(self, macos: dict[Any, Any]):
+        (job,) = macos["jobs"].values()
+        assert job["timeout-minutes"] == _load("windows.yml")["jobs"]["windows"]["timeout-minutes"]
+
+    def test_it_sets_up_and_runs_as_the_windows_run_does(self, macos: dict[Any, Any]):
+        """Same pins, same steps, same pytest line: only the machine differs."""
+        (job,) = macos["jobs"].values()
+        windows = _load("windows.yml")["jobs"]["windows"]
+        assert job["steps"][:-1] == windows["steps"][:-1]
+        assert windows["steps"][-1]["run"] in job["steps"][-1]["run"]
+
+    def test_the_inputs_never_reach_a_shell_as_code(self, macos: dict[Any, Any]):
+        (job,) = macos["jobs"].values()
+        for step in job["steps"]:
+            assert "inputs." not in step.get("run", "")
+        assert {"TESTS", "EXTRA_ARGS"} <= set(job["steps"][-1]["env"])
