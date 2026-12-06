@@ -1597,6 +1597,36 @@ def _diagnose_head(
     return [] if fault is None else [_broken(fault, text, source)]
 
 
+def _at_the_panels_masses(
+    item: Diagnostic,
+    prefix: tuple[str, ...],
+    document: dict[str, Any],
+    text: str,
+    source: Path | None,
+) -> Diagnostic | None:
+    """A place the scene wrote and masses this panel adds beneath it, found at the masses.
+
+    The panel made the conflict, so it is found at the masses it wrote, not at the default.
+    """
+    masses = ("setting", "masses")
+    if (
+        item.rule != "conflicting-setting"
+        or item.path[len(prefix) :] != ("setting", "place")
+        or item.source != source
+        or _has_path(document, ("setting", "place"))
+        or not _has_path(document, masses)
+    ):
+        return None
+    path = (*prefix, *masses)
+    return Diagnostic(
+        rule=item.rule,
+        message=item.message,
+        path=path,
+        source=source,
+        region=locate(text, path) or DOCUMENT_START,
+    )
+
+
 def _diagnose_scene(
     data: dict[str, Any],
     text: str,
@@ -1738,21 +1768,8 @@ def _diagnose_scene(
             # panel. It is one fault, written once: report it there, once.
             # A finding located in another file -- an artwork contract -- has a path
             # inside that file, and is one fault however many panels read it.
+            item = _at_the_panels_masses(item, prefix, document, text, source) or item  # noqa: PLW2901
             rest = item.path[len(prefix) :] if item.source == source else ()
-            if item.rule == "conflicting-setting" and rest == ("setting", "place"):
-                # A place the scene wrote, and masses this panel adds beneath it: the panel
-                # made the conflict, so it is found at the masses it wrote, not at the default.
-                masses = ("setting", "masses")
-                if not _has_path(document, rest) and _has_path(document, masses):
-                    path = (*prefix, *masses)
-                    item = Diagnostic(  # noqa: PLW2901 -- replaced, deliberately
-                        rule=item.rule,
-                        message=item.message,
-                        path=path,
-                        source=source,
-                        region=locate(text, path) or DOCUMENT_START,
-                    )
-                    rest = ()
             if rest and not _has_path(document, rest) and _has_path(defaults, rest):
                 item = Diagnostic(  # noqa: PLW2901 -- replaced, deliberately
                     rule=item.rule,

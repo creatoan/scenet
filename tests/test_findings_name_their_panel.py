@@ -80,6 +80,7 @@ def test_a_fault_in_the_third_panel_is_found_there(rule: str):
     assert found, f"the scene does not give {rule}"
     for item in found:
         assert item.path[:2] == ("panels", "three"), item
+        assert item.region is not None
         start = (item.region.start.line, item.region.start.column)
         assert (third.start.line, third.start.column) <= start, item
         assert start <= (third.end.line, third.end.column), item
@@ -106,6 +107,7 @@ class TestAPlaceInheritedBeneathMasses:
         (item,) = diagnose_source(INHERITED_PLACE, deep=deep)
         assert item.rule == "conflicting-setting"
         assert item.path == ("panels", "three", "setting", "masses")
+        assert item.region is not None
         line = INHERITED_PLACE.splitlines()[item.region.start.line - 1]
         assert line.strip().startswith("masses:")
 
