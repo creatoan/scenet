@@ -34,13 +34,11 @@ NOT_PANEL_LOCATED: dict[str, str] = {
     "not-yet": _DOCUMENT,
     "document-kind": _DOCUMENT,
     "page-layout": "about the pages, which lie outside every panel",
-    "composition": "its fixture is a whole scene with an `over:` chain, not a panel",
-    "panel-direction": "its fixture is a scene: the fault is a panel's, written in the scene",
     "duplicate-panel": "a comic script's: its fixture is a script, not a panel",
     "panel-count": "a comic script's: its fixture is a script, not a panel",
     "looks-like-dialogue": "a comic script's: its fixture is a script, not a panel",
     "dropped-relation": "a comic script's: its fixture is a script, not a panel",
-    "layout": _NO_PANEL,
+    "layout": "no valid document is known to reach it (docs/reference/diagnostics.md, `layout`)",
     "file-read": _NO_PANEL,
     "core-document": _NO_PANEL,
     "render-input": _NO_PANEL,
@@ -50,40 +48,75 @@ NOT_PANEL_LOCATED: dict[str, str] = {
 
 CLEAN = "{cast: {alice: {reference: alice}}}"
 
+#: Rules whose fault is a scene's, so their documents are a scene's panel written here
+#: instead of a corpus file: the faulty panel's body, the scene's own keys beside `panels:`.
+SCENE_FAULTS: dict[str, tuple[str, str]] = {
+    "composition": ("", "over: ghost"),
+    "panel-direction": ("direction: rtl\n", "direction: ltr"),
+}
 
-def _scene(rule: str) -> str:
-    body = (CORPUS / f"{rule}.panel.yaml").read_text(encoding="utf-8")
-    indented = "".join(f"    {line}" if line.strip() else line for line in body.splitlines(True))
-    return f"panels:\n  one: {CLEAN}\n  two: {CLEAN}\n  three:\n{indented}"
+#: Where the faulty panel stands among three, and whether the scene is laid out in pages.
+LAYOUTS = {
+    "last": (["one", "two", "faulty"], False),
+    "middle": (["one", "faulty", "three"], False),
+    "paged": (["one", "two", "faulty"], True),
+}
+
+
+def _scene(rule: str, order: list[str], paged: bool) -> str:
+    """A scene of three panels, the faulty one named `faulty`."""
+    if rule in SCENE_FAULTS:
+        head, body = SCENE_FAULTS[rule]
+        faulty = f"    {body}\n"
+    else:
+        head = ""
+        text = (CORPUS / f"{rule}.panel.yaml").read_text(encoding="utf-8")
+        faulty = "".join(f"    {line}" if line.strip() else line for line in text.splitlines(True))
+    panels = "".join(
+        f"  faulty:\n{faulty}" if name == "faulty" else f"  {name}: {CLEAN}\n" for name in order
+    )
+    pages = f"pages: [{{tiers: [{{panels: [{', '.join(order)}]}}]}}]\n" if paged else ""
+    return f"{head}panels:\n{panels}{pages}"
+
+
+_LAST = LAYOUTS["last"]
+
+
+def _documented() -> list[str]:
+    return [
+        rule for rule in RULES if rule in SCENE_FAULTS or (CORPUS / f"{rule}.panel.yaml").is_file()
+    ]
 
 
 def test_every_rule_has_a_document_or_a_reason():
     missing = [
-        rule
-        for rule in RULES
-        if rule not in NOT_PANEL_LOCATED and not (CORPUS / f"{rule}.panel.yaml").is_file()
+        rule for rule in RULES if rule not in NOT_PANEL_LOCATED and rule not in _documented()
     ]
     assert missing == [], "add tests/rule_corpus/<rule>.panel.yaml, or say why it cannot be here"
 
 
-@pytest.mark.parametrize(
-    "rule",
-    [rule for rule in RULES if (CORPUS / f"{rule}.panel.yaml").is_file()],
-)
-def test_a_fault_in_the_third_panel_is_found_there(rule: str):
+def test_no_reason_is_for_a_rule_that_is_gone():
+    assert sorted(set(NOT_PANEL_LOCATED) - set(RULES)) == []
+
+
+@pytest.mark.parametrize("layout", LAYOUTS)
+@pytest.mark.parametrize("rule", _documented())
+def test_a_fault_in_a_panel_is_found_there(rule: str, layout: str):
     if rule in NOT_PANEL_LOCATED:
         pytest.skip(NOT_PANEL_LOCATED[rule])
-    text = _scene(rule)
-    third = locate(text, ("panels", "three"))
-    assert third is not None
+    order, paged = LAYOUTS[layout]
+    text = _scene(rule, order, paged)
+    panel = locate(text, ("panels", "faulty"))
+    assert panel is not None
     found = [item for item in diagnose_source(text, deep=True, base=GALLERY) if item.rule == rule]
     assert found, f"the scene does not give {rule}"
     for item in found:
-        assert item.path[:2] == ("panels", "three"), item
+        assert item.path[:2] == ("panels", "faulty"), item
         assert item.region is not None
         start = (item.region.start.line, item.region.start.column)
-        assert (third.start.line, third.start.column) <= start, item
-        assert start <= (third.end.line, third.end.column), item
+        end = (item.region.end.line, item.region.end.column)
+        assert (panel.start.line, panel.start.column) <= start, item
+        assert end <= (panel.end.line, panel.end.column), item
 
 
 INHERITED_PLACE = """\
@@ -95,7 +128,7 @@ panels:
     cast: {a: {reference: alice}}
     setting:
       masses:
-        - {kind: ground, top: 0.6}
+        - {kind: ground}
 """
 
 
@@ -111,9 +144,39 @@ class TestAPlaceInheritedBeneathMasses:
         line = INHERITED_PLACE.splitlines()[item.region.start.line - 1]
         assert line.strip().startswith("masses:")
 
-    def test_it_says_how_to_clear_the_place(self):
+    def test_it_says_how_to_clear_what_is_inherited(self):
         (item,) = diagnose_source(INHERITED_PLACE)
-        assert "write `place: null`" in item.message
+        assert "write it as `null`" in item.message
+
+    def test_the_hint_does_not_name_a_key_the_panel_may_have_written(self):
+        """Masses in the defaults and a place in the panel: `place: null` would be wrong."""
+        scene = (
+            "setting: {masses: [{kind: ground}]}\n"
+            "panels:\n  one: {cast: {a: {reference: alice}}, setting: {place: street}}\n"
+        )
+        (item,) = diagnose_source(scene)
+        assert item.path == ("panels", "one", "setting", "place")
+        assert "`place: null`" not in item.message
+
+    def test_a_panel_over_the_one_that_wrote_masses_adds_no_finding(self):
+        """Panel two writes no setting: the masses are one's, and so is the one finding."""
+        scene = (
+            "setting: {place: street}\n"
+            "panels:\n"
+            "  one: {cast: {a: {reference: alice}}, setting: {masses: [{kind: ground}]}}\n"
+            "  two: {over: one}\n"
+        )
+        (item,) = diagnose_source(scene)
+        assert item.path == ("panels", "one", "setting", "masses")
+
+    def test_each_panel_that_writes_masses_is_found_at_its_own(self):
+        panel = "cast: {a: {reference: alice}}, setting: {masses: [{kind: ground}]}"
+        scene = f"setting: {{place: street}}\npanels:\n  one: {{{panel}}}\n  two: {{{panel}}}\n"
+        found = diagnose_source(scene)
+        assert [item.path for item in found] == [
+            ("panels", "one", "setting", "masses"),
+            ("panels", "two", "setting", "masses"),
+        ]
 
 
 class TestSarifPlacesAFindingWhereTheTextDoes:
@@ -128,15 +191,16 @@ class TestSarifPlacesAFindingWhereTheTextDoes:
         main(["check", "--deep", "--format", "sarif", str(path)])
         results = json.loads(capsys.readouterr().out)["runs"][0]["results"]
         printed = [
-            (int(match["line"]), int(match["column"]), match["rule"])
+            (Path(match["file"]).name, int(match["line"]), int(match["column"]), match["rule"])
             for match in re.finditer(
-                r"^.*?:(?P<line>\d+):(?P<column>\d+): (?:note: )?(?P<rule>[a-z-]+):",
+                r"^(?P<file>.*?):(?P<line>\d+):(?P<column>\d+): (?:note: )?(?P<rule>[a-z-]+):",
                 text,
                 re.MULTILINE,
             )
         ]
         carried = [
             (
+                Path(result["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]).name,
                 result["locations"][0]["physicalLocation"]["region"]["startLine"],
                 result["locations"][0]["physicalLocation"]["region"]["startColumn"],
                 result["ruleId"].rsplit("/", 1)[-1],
@@ -156,3 +220,13 @@ class TestSarifPlacesAFindingWhereTheTextDoes:
     )
     def test_each_rules_document(self, rule: str, capsys: pytest.CaptureFixture[str]):
         self._both(CORPUS / f"{rule}.panel.yaml", capsys)
+
+    @pytest.mark.parametrize(
+        "rule", [rule for rule in _documented() if rule not in NOT_PANEL_LOCATED]
+    )
+    def test_a_fault_inside_a_scenes_panel(
+        self, rule: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ):
+        path = tmp_path / "a.scene.yaml"
+        path.write_text(_scene(rule, *_LAST), encoding="utf-8")
+        self._both(path, capsys)
