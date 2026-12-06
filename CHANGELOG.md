@@ -24,6 +24,8 @@ below 1.0 means.
   `windows.yml` can also be dispatched on Windows ARM64.
 - The on-demand Windows ARM64 run can install its dependencies: the lockfile moves `cryptography`
   to 51.0.0, the first release with a Windows ARM64 wheel.
+- `done_check.py` judges each check by its latest run, so a force-push no longer leaves the old
+  head's cancelled runs counting as red.
 
 ## [0.14.0] - 2026-12-04
 

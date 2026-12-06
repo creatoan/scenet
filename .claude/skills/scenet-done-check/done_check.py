@@ -131,20 +131,26 @@ class Row:
 
 
 def parse_checks(rollup: "list[dict[str, str]]") -> "list[Check]":
-    """Read the rollup's check runs (`name`, `status`, `conclusion`) and status contexts."""
-    checks: list[Check] = []
-    for item in rollup:
+    """Read the rollup's check runs and status contexts, one result per name.
+
+    After a force-push the rollup keeps the old head's runs beside the new ones. A name is judged
+    by its latest entry: the one that started last (a run still going has no real `completedAt`,
+    so `startedAt` is the key), the later one in the list when times are missing or tie.
+    """
+    latest: dict[str, tuple[tuple[str, int], Check]] = {}
+    for index, item in enumerate(rollup):
         if "context" in item:  # a commit status: `state` is all it has
             state = item.get("state", "")
             done = state in ("SUCCESS", "FAILURE", "ERROR")
-            checks.append(
-                Check(item["context"], "COMPLETED" if done else "PENDING", state if done else "")
+            check = Check(
+                item["context"], "COMPLETED" if done else "PENDING", state if done else ""
             )
         else:
-            checks.append(
-                Check(item.get("name", "?"), item.get("status", ""), item.get("conclusion", ""))
-            )
-    return checks
+            check = Check(item.get("name", "?"), item.get("status", ""), item.get("conclusion", ""))
+        key = (item.get("startedAt") or item.get("completedAt") or "", index)
+        if check.name not in latest or key >= latest[check.name][0]:
+            latest[check.name] = (key, check)
+    return [check for _, check in latest.values()]
 
 
 def lines_by_file(diff: str) -> "dict[str, list[str]]":
