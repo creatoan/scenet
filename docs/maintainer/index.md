@@ -101,8 +101,9 @@ branch cut before it reached `main` is rebased first.
 `macos.yml` asks the same suite of a Mac, by hand and never required: `gh workflow run macos.yml
 --ref <branch>` runs it on Apple Silicon (`macos-latest`), `-f runner=macos-26-intel` on Intel, and
 `-f tests=...` or `-f extra_args=...` narrow it as for Windows. It shows whether bytes (fontTools,
-floats) differ on a Mac; it is not a gate, and says nothing about other macOS versions than the
-runner's. Standard runners are free for a public repository.
+floats) differ on a Mac, except the print plates: the print-separation tests need Ghostscript and
+qpdf, which the run does not install, so they are skipped. It is not a gate, and says nothing
+about other macOS versions than the runner's. Standard runners are free for a public repository.
 
 Measured on a laptop with 12 cores and 32 GB, with warm caches: the steps down to
 `mutation-changed` alone, by `--fast --jobs 1`, the rest in one `--full` run where they
