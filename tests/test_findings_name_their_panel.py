@@ -39,6 +39,7 @@ NOT_PANEL_LOCATED: dict[str, str] = {
     "looks-like-dialogue": "a comic script's: its fixture is a script, not a panel",
     "dropped-relation": "a comic script's: its fixture is a script, not a panel",
     "layout": "no valid document is known to reach it (docs/reference/diagnostics.md, `layout`)",
+    "server-options": "raised when a server starts, before any document is read",
     "file-read": _NO_PANEL,
     "core-document": _NO_PANEL,
     "render-input": _NO_PANEL,
