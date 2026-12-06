@@ -569,6 +569,11 @@ def _compile_failure(exc: ScenetError) -> str:
     # double-quoted. Reading args[0] directly sidesteps that entirely.
     if isinstance(exc, KeyError) and exc.args:
         return str(exc.args[0])
+    # A failure that knows its line says it as `check` does; one that does not keeps its
+    # message, which is all it has to say of where.
+    first = exc.findings[0] if exc.findings else None
+    if first is not None and first.source is not None and first.region is not None:
+        return _located(first)
     return str(exc)
 
 
@@ -851,15 +856,7 @@ def run_check(args: argparse.Namespace) -> int:
             _print_document(report)
         return status
 
-    lines = []
-    for item in found:
-        where = item.source if item.source else "<string>"
-        line = item.region.start.line if item.region else 1
-        column = item.region.start.column if item.region else 1
-        # A note says so where a compiler puts it, after the position; an error's line is
-        # unchanged, so nothing that reads it has to learn a new shape.
-        level = "note: " if item.level == "note" else ""
-        lines.append(f"{where}:{line}:{column}: {level}{item.rule}: {item.message}\n")
+    lines = [f"{_located(item)}\n" for item in found]
     if args.output:
         # The report and nothing else, as for SARIF: empty when every document is valid.
         _write_report(args.output, "".join(lines), quiet=args.quiet)
@@ -870,6 +867,20 @@ def run_check(args: argparse.Namespace) -> int:
         for path in sources:
             print(f"{path}: ok")
     return status
+
+
+def _located(item: Diagnostic) -> str:
+    """A finding as a compiler prints one: `file:line:column: rule: message`.
+
+    What `check` reports, and what `build` reports of a failure that has a place. A note
+    says so after the position; an error's line is unchanged, so nothing that reads it has
+    to learn a new shape.
+    """
+    where = item.source if item.source else "<string>"
+    line = item.region.start.line if item.region else 1
+    column = item.region.start.column if item.region else 1
+    level = "note: " if item.level == "note" else ""
+    return f"{where}:{line}:{column}: {level}{item.rule}: {item.message}"
 
 
 def _write_report(output: Path, report: str, *, quiet: bool) -> None:

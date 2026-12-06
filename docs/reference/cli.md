@@ -485,6 +485,7 @@ note as information rather than a red squiggle.
 | [`scenet/core-document`](diagnostics.md#core-document) | error | A Panel or Page Core that does not read back; the rule of `CoreSyntaxError`, never a finding of `check` |
 | [`scenet/render-input`](diagnostics.md#render-input) | error | A renderer not handed what the drawing needs; the rule of `RenderError`, never a finding of `check` |
 | [`scenet/host-limits`](diagnostics.md#host-limits) | error | Limits a host asked for that are none; the rule of `LimitsError`, never a finding of `check` |
+| [`scenet/server-options`](diagnostics.md#server-options) | error | A server started with options its transport cannot honour; the rule of the `ScenetError` `serve` raises, never a finding of `check` |
 | [`scenet/internal`](diagnostics.md#internal) | error | A failure with no more specific rule — worth reporting |
 
 ### Source positions

@@ -2163,7 +2163,7 @@ def serve(
             the server and which authenticates none of them.
     """
     if transport != "stdio" and (root is not None or output is not None):
-        raise ScenetError("--root and --output are for a server on stdio")
+        raise ScenetError("--root and --output are for a server on stdio", rule="server-options")
     server = build_server(timeout=timeout, root=root, output=output)
     try:
         if transport == "stdio":

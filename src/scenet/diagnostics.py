@@ -814,6 +814,16 @@ RULES: dict[str, Rule] = {
         ),
         help="Ask for a limit above zero and at most the language's, which the message gives.",
     ),
+    "server-options": Rule(
+        summary="A server was started with options its transport cannot honour",
+        description=(
+            "`--root` and `--output` give a client the server's own disk, which only a "
+            "server on stdio, launched by the one client it serves, can safely do. Over "
+            "Streamable HTTP, whose clients share no disk with the server and whom nothing "
+            "authenticates, `serve` refuses them. The error is a `ScenetError`."
+        ),
+        help="Start the server on stdio to give it a root or an output directory, or omit them.",
+    ),
     "internal": Rule(
         summary="The compiler failed in a way it does not have a rule for",
         description=(

@@ -20,6 +20,7 @@ amending them.
 import ast
 import inspect
 from pathlib import Path
+from typing import Any
 
 import pytest
 from hypothesis import HealthCheck, given, settings
@@ -192,6 +193,17 @@ class TestCallsHaveRulesToo:
         with pytest.raises(ScenetError) as caught:
             Limits(actors_per_panel=500)
         assert caught.value.rule == "host-limits"
+
+    @pytest.mark.parametrize("option", ["root", "output"])
+    def test_a_folder_for_a_server_that_is_not_on_stdio(self, option: str, tmp_path: Path):
+        pytest.importorskip("mcp")
+        from scenet.mcp import serve  # noqa: PLC0415 -- the optional extra
+
+        folders: dict[str, Any] = {option: tmp_path}
+        with pytest.raises(ScenetError) as caught:
+            serve(transport="streamable-http", **folders)
+        assert caught.value.rule == "server-options"
+        assert "for a server on stdio" in str(caught.value)
 
     def test_a_font_that_cannot_be_measured(self, tmp_path: Path):
         path = tmp_path / "x.ttf"

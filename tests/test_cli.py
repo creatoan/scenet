@@ -251,6 +251,34 @@ class TestErrors:
         main(["build", str(bad)])
         assert capsys.readouterr().err.startswith("scenet: unknown character")
 
+    def test_a_located_failure_names_the_file_as_it_was_typed(
+        self, tmp_path: Path, capsys, monkeypatch: pytest.MonkeyPatch
+    ):
+        monkeypatch.chdir(tmp_path)
+        Path("bad.panel.yaml").write_text("cast: [\n", encoding="utf-8")
+        assert main(["build", "bad.panel.yaml"]) == 1
+        assert capsys.readouterr().err.startswith("scenet: bad.panel.yaml:1:")
+
+    def test_a_failure_with_a_position_is_reported_as_check_reports_it(
+        self, tmp_path: Path, capsys
+    ):
+        """`file:line:col: rule: message`, with the file as typed, as `check` prints it."""
+        bad = tmp_path / "bad.panel.yaml"
+        bad.write_text("cast: [\n", encoding="utf-8")
+        assert main(["build", str(bad)]) == 1
+        err = capsys.readouterr().err
+        assert err.startswith(f"scenet: {bad}:1:")
+        assert ": syntax: " in err
+
+    def test_a_failure_with_no_position_keeps_the_plain_message(self, tmp_path: Path, capsys):
+        """A rule the document gives no line for still says what is wrong, as it did."""
+        bad = tmp_path / "bad.panel.yaml"
+        bad.write_text("cast:\n  a: {reference: nobody}\n", encoding="utf-8")
+        assert main(["build", str(bad)]) == 1
+        err = capsys.readouterr().err
+        assert err.startswith("scenet: ")
+        assert "nobody" in err
+
 
 def _scene(tmp_path: Path, panels: str, pages: str = "") -> Path:
     source = tmp_path / "story.scene.yaml"

@@ -48,6 +48,7 @@
 "puppet-file" = "0.13"
 "reflexive-relation" = "0.3"
 "render-input" = "0.14"
+"server-options" = "0.15"
 "sfx-placement" = "0.11"
 "slant-cuts-face" = "0.10"
 "syntax" = "0.3"

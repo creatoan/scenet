@@ -62,7 +62,7 @@ UNREACHED = {
         "document that finds one has found a gap in those checks, or a bug.\n"
     ),
     **dict.fromkeys(
-        ("core-document", "file-read", "host-limits", "render-input"),
+        ("core-document", "file-read", "host-limits", "render-input", "server-options"),
         "No document gives it on purpose. A call gives it, not a document: it is the rule "
         "of the error a Python function raises, so that every Scenet error has one.\n",
     ),

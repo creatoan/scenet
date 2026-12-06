@@ -594,6 +594,7 @@ DOCUMENT_RULES = frozenset(
         "file-read",
         "host-limits",
         "render-input",
+        "server-options",
     }
 )
 

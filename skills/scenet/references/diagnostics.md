@@ -50,6 +50,7 @@ puppet the gallery has beside it, which the playground has beside every document
 | [`puppet-file`](#puppet-file) | error | A puppet file a cast member names cannot be read |
 | [`reflexive-relation`](#reflexive-relation) | error | A relation relates an actor to itself |
 | [`render-input`](#render-input) | error | A renderer was not handed what the drawing needs |
+| [`server-options`](#server-options) | error | A server was started with options its transport cannot honour |
 | [`sfx-placement`](#sfx-placement) | error | A sound effect has no legal position |
 | [`syntax`](#syntax) | error | The document is not valid YAML |
 | [`unbalanced-emphasis`](#unbalanced-emphasis) | error | Emphasis opened with an underscore is never closed |
@@ -1181,6 +1182,21 @@ staging:
 **Why it happens.** The Core is fine; the call is not. A Core lettered in a font of the document's own was rendered without that font as `fonts=`; a picture to be embedded or printed without its bytes as `embed=` or `images=`; a page placing a panel that was not given; nothing to draw; panels read in two directions laid side by side; or a picture the print PDF cannot carry. The error is a `RenderError`.
 
 **How to fix it.** Hand the renderer what the compile handed back: `Book.fonts` and `Book.images`, and every panel a page places.
+
+No document gives it on purpose. A call gives it, not a document: it is the rule of the error a Python function raises, so that every Scenet error has one.
+
+### `server-options`
+
+| | |
+|---|---|
+| Level | error |
+| Says | A server was started with options its transport cannot honour |
+| Keys | None: it is about the whole document, not about one key |
+| Since | 0.15 |
+
+**Why it happens.** `--root` and `--output` give a client the server's own disk, which only a server on stdio, launched by the one client it serves, can safely do. Over Streamable HTTP, whose clients share no disk with the server and whom nothing authenticates, `serve` refuses them. The error is a `ScenetError`.
+
+**How to fix it.** Start the server on stdio to give it a root or an output directory, or omit them.
 
 No document gives it on purpose. A call gives it, not a document: it is the rule of the error a Python function raises, so that every Scenet error has one.
 
