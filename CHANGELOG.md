@@ -12,7 +12,7 @@ below 1.0 means.
 
 ### Changed
 
-- `scenet build` reports a failure that has a line as `file:line:column: rule: message`, the way `check` does, and a server started on HTTP with `--root` or `--output` is refused under its own rule, `server-options` (#441).
+- `scenet build` reports a fault in the document itself that has a line as `file:line:column: rule: message`, the way `check` does, and a server started on HTTP with `--root` or `--output` is refused under its own rule, `server-options` (#441).
 - The maintainer notes on the agent fleet record that the guard hook is active in worktree
   sessions (checked 2026-12-05).
 - The agents' guard hook launcher is run under Git Bash on Windows by the test suite, and

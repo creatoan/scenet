@@ -266,9 +266,12 @@ class TestErrors:
         bad = tmp_path / "bad.panel.yaml"
         bad.write_text("cast: [\n", encoding="utf-8")
         assert main(["build", str(bad)]) == 1
-        err = capsys.readouterr().err
-        assert err.startswith(f"scenet: {bad}:1:")
-        assert ": syntax: " in err
+        built = capsys.readouterr().err
+        assert main(["check", str(bad)]) == 1
+        checked = capsys.readouterr().err
+        assert built == f"scenet: {checked}"
+        assert built.startswith(f"scenet: {bad}:1:")
+        assert ": syntax: " in built
 
     def test_a_failure_with_no_position_keeps_the_plain_message(self, tmp_path: Path, capsys):
         """A rule the document gives no line for still says what is wrong, as it did."""
@@ -276,8 +279,10 @@ class TestErrors:
         bad.write_text("cast:\n  a: {reference: nobody}\n", encoding="utf-8")
         assert main(["build", str(bad)]) == 1
         err = capsys.readouterr().err
-        assert err.startswith("scenet: ")
+        assert err.startswith("scenet: unknown character")
         assert "nobody" in err
+        assert f"{bad}:" not in err
+        assert "unknown-puppet" not in err
 
 
 def _scene(tmp_path: Path, panels: str, pages: str = "") -> Path:

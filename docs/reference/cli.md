@@ -246,14 +246,18 @@ a file name and is refused the same way.
 | Code | Meaning |
 |---|---|
 | 0 | Compiled |
-| 1 | The document could not be compiled — reported as a plain message, not a traceback — or a file could not be read or written |
+| 1 | The document could not be compiled — reported as a message, not a traceback — or a file could not be read or written |
 | 2 | Usage error, or the source file does not exist or has an extension no frontend reads, or `--root` does not hold it |
 | 70 | An internal error |
 | 130 | Stopped by Ctrl-C; a `--watch` ends with 0 instead, since that is how it is meant to end |
 
 Every error the compiler raises inherits `ScenetError`, and all of them mean "your panel
-cannot be compiled" rather than "scenet broke". They print as one line. Anything else is
-an internal error, reported as [above](#exit-status).
+cannot be compiled" rather than "scenet broke". A failure the document gives a line for, such
+as a syntax error, prints as `scenet: file:line:column: rule: message`, the line
+[`check`](#check) prints for it, with the file as it was typed; one that has no line prints
+`scenet: message`. A YAML error's message is itself several lines, and stays so. A fault in a
+file the document names is still reported the second way. Anything else is an internal error,
+reported as [above](#exit-status).
 
 ### Examples
 

@@ -195,9 +195,17 @@ class TestCallsHaveRulesToo:
         assert caught.value.rule == "host-limits"
 
     @pytest.mark.parametrize("option", ["root", "output"])
-    def test_a_folder_for_a_server_that_is_not_on_stdio(self, option: str, tmp_path: Path):
+    def test_a_folder_for_a_server_that_is_not_on_stdio(
+        self, option: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ):
         pytest.importorskip("mcp")
+        import scenet.mcp  # noqa: PLC0415 -- the optional extra
         from scenet.mcp import serve  # noqa: PLC0415 -- the optional extra
+
+        def no_server(**_: object) -> None:
+            raise AssertionError("the refusal must come before any server is built")
+
+        monkeypatch.setattr(scenet.mcp, "build_server", no_server)
 
         folders: dict[str, Any] = {option: tmp_path}
         with pytest.raises(ScenetError) as caught:
