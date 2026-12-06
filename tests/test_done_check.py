@@ -151,6 +151,33 @@ class TestParsing:
             ("legacy", "green"),
         ]
 
+    def test_a_queued_run_with_the_zero_start_time_supersedes_an_old_success(self, dc: ModuleType):
+        zero = "0001-01-01T00:00:00Z"
+        rollup = [
+            self._run("Lint", "2026-12-06T20:00:00Z", "SUCCESS"),
+            {
+                "name": "Lint",
+                "status": "QUEUED",
+                "conclusion": "",
+                "startedAt": zero,
+                "completedAt": zero,
+            },
+        ]
+        assert [(c.name, c.outcome) for c in dc.parse_checks(rollup)] == [("Lint", "running")]
+
+    def test_an_untimed_unfinished_entry_makes_the_name_running(self, dc: ModuleType):
+        rollup = [
+            {"name": "Lint", "status": "QUEUED", "conclusion": ""},
+            self._run("Lint", "2026-12-06T20:00:00Z", "SUCCESS"),
+        ]
+        assert [(c.name, c.outcome) for c in dc.parse_checks(rollup)] == [("Lint", "running")]
+
+    def test_the_same_job_name_in_two_workflows_is_judged_apart(self, dc: ModuleType):
+        red = {**self._run("Report", "2026-12-06T20:00:00Z", "FAILURE"), "workflowName": "A"}
+        green = {**self._run("Report", "2026-12-06T21:00:00Z", "SUCCESS"), "workflowName": "B"}
+        checks = dc.parse_checks([red, green])
+        assert [(c.name, c.outcome) for c in checks] == [("Report", "red"), ("Report", "green")]
+
     def test_a_status_context_is_ordered_by_its_start_time(self, dc: ModuleType):
         rollup = [
             {"context": "ci", "state": "SUCCESS", "startedAt": "2026-12-06T21:00:00Z"},
