@@ -123,7 +123,7 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vscode-oniguruma": "^2.0.1",
-    "vscode-textmate": "^9.3.2"
+    "vscode-textmate": "^9.4.0"
   },
   "overrides": {
     "@vscode/vsce": {
