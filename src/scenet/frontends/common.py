@@ -160,7 +160,8 @@ def expand_place(setting: object) -> object:
     if "masses" in setting:
         raise PanelSyntaxError(
             "'setting' names a place and lists masses; a place *is* a mass list, so "
-            "this asks two questions at once. Write one or the other -- "
+            "this asks two questions at once. Write one or the other. On a panel that "
+            "inherits the place, write `place: null` beside the masses -- "
             f"{LANGUAGE_REFERENCE}setting.html#settingplace prints what each place expands into",
             rule="conflicting-setting",
             loc=("setting", "place"),

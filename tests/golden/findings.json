@@ -7306,9 +7306,9 @@
   ],
   "tests/rule_corpus/conflicting-setting.panel.yaml": [
     {
-      "fingerprint": "c6225d7230a0d5d7f8686decb3866302",
+      "fingerprint": "261de83ea3caaad0d5205d0400461e99",
       "level": "error",
-      "message": "'setting' names a place and lists masses; a place *is* a mass list, so this asks two questions at once. Write one or the other -- https://creatoan.github.io/scenet/reference/language/setting.html#settingplace prints what each place expands into",
+      "message": "'setting' names a place and lists masses; a place *is* a mass list, so this asks two questions at once. Write one or the other. On a panel that inherits the place, write `place: null` beside the masses -- https://creatoan.github.io/scenet/reference/language/setting.html#settingplace prints what each place expands into",
       "path": [
         "setting",
         "place"
@@ -7325,9 +7325,9 @@
   ],
   "tests/rule_corpus/conflicting-setting.panel.yaml --deep": [
     {
-      "fingerprint": "c6225d7230a0d5d7f8686decb3866302",
+      "fingerprint": "261de83ea3caaad0d5205d0400461e99",
       "level": "error",
-      "message": "'setting' names a place and lists masses; a place *is* a mass list, so this asks two questions at once. Write one or the other -- https://creatoan.github.io/scenet/reference/language/setting.html#settingplace prints what each place expands into",
+      "message": "'setting' names a place and lists masses; a place *is* a mass list, so this asks two questions at once. Write one or the other. On a panel that inherits the place, write `place: null` beside the masses -- https://creatoan.github.io/scenet/reference/language/setting.html#settingplace prints what each place expands into",
       "path": [
         "setting",
         "place"

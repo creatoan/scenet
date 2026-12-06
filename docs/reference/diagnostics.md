@@ -323,7 +323,7 @@ setting:
 `scenet check conflicting-setting.panel.yaml` says:
 
 ```text
-conflicting-setting.panel.yaml:4:10: conflicting-setting: 'setting' names a place and lists masses; a place *is* a mass list, so this asks two questions at once. Write one or the other -- https://creatoan.github.io/scenet/reference/language/setting.html#settingplace prints what each place expands into
+conflicting-setting.panel.yaml:4:10: conflicting-setting: 'setting' names a place and lists masses; a place *is* a mass list, so this asks two questions at once. Write one or the other. On a panel that inherits the place, write `place: null` beside the masses -- https://creatoan.github.io/scenet/reference/language/setting.html#settingplace prints what each place expands into
 ```
 
 Fixed:

@@ -259,7 +259,7 @@
   "tests/rule_corpus/caption-speaker.panel.yaml": "8a9a0017115e762d7e0441fc2e64080ba4647a4109efe950fa8f35a678f5ed24",
   "tests/rule_corpus/composition.scene.yaml": "f6132a1e59367e3fd3f1304105ac41222ddafc683de30550d727f8195ba9ae99",
   "tests/rule_corpus/conflicting-cast.panel.yaml": "1011cbb1328dbd572b051db327c85f406442172d30604dd274d291da34314f0d",
-  "tests/rule_corpus/conflicting-setting.panel.yaml": "420a9321fa36847b913a084303c10c5ac6d9cc401d82641f809b9bb0e0f3ba1f",
+  "tests/rule_corpus/conflicting-setting.panel.yaml": "1313374ea6dc0636085e8e2afde935775161f23a6f5d368241ad7744ae89ee11",
   "tests/rule_corpus/cropped-marks.panel.yaml": "7cf617c97aebcc7806f5bfd4190372762e943749494415d4123df176e2b45a47",
   "tests/rule_corpus/cropped-mouth.panel.yaml": "8243c6147c4d143146456a2aaf19b7914883e04fbd6425e1a3a7b346c3900e01",
   "tests/rule_corpus/curved-tail.panel.yaml": "fe65797de8b4debda086f3e02ca328be922dc7f731cfa4ccaa25c1c0bf422fb9",

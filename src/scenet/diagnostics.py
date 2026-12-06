@@ -1739,6 +1739,20 @@ def _diagnose_scene(
             # A finding located in another file -- an artwork contract -- has a path
             # inside that file, and is one fault however many panels read it.
             rest = item.path[len(prefix) :] if item.source == source else ()
+            if item.rule == "conflicting-setting" and rest == ("setting", "place"):
+                # A place the scene wrote, and masses this panel adds beneath it: the panel
+                # made the conflict, so it is found at the masses it wrote, not at the default.
+                masses = ("setting", "masses")
+                if not _has_path(document, rest) and _has_path(document, masses):
+                    path = (*prefix, *masses)
+                    item = Diagnostic(  # noqa: PLW2901 -- replaced, deliberately
+                        rule=item.rule,
+                        message=item.message,
+                        path=path,
+                        source=source,
+                        region=locate(text, path) or DOCUMENT_START,
+                    )
+                    rest = ()
             if rest and not _has_path(document, rest) and _has_path(defaults, rest):
                 item = Diagnostic(  # noqa: PLW2901 -- replaced, deliberately
                     rule=item.rule,
