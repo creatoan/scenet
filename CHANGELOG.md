@@ -10,25 +10,28 @@ below 1.0 means.
 
 ## [Unreleased]
 
-### Added
+## [0.15.0] - 2026-12-07
 
-- `macos.yml`: an on-demand macOS run of the test suite (Apple Silicon by default, Intel as a
-  choice), never a required check.
+A small release of clearer errors. Nothing here breaks a document that built before.
 
 ### Changed
 
-- `scenet build` reports a fault in the document itself that has a line as `file:line:column: rule: message`, the way `check` does, and a server started on HTTP with `--root` or `--output` is refused under its own rule, `server-options` (#441).
-- A scene whose scene-level `place` meets masses written in a panel now reports
-  `conflicting-setting` at that panel's own `masses`, once for each panel that writes them (it was
-  one finding at the scene's `place`), and says to write the inherited key as `null` (#370).
-- The maintainer notes on the agent fleet record that the guard hook is active in worktree
-  sessions (checked 2026-12-05).
-- The agents' guard hook launcher is run under Git Bash on Windows by the test suite, and
-  `windows.yml` can also be dispatched on Windows ARM64.
-- The on-demand Windows ARM64 run can install its dependencies: the lockfile moves `cryptography`
-  to 51.0.0, the first release with a Windows ARM64 wheel.
-- `done_check.py` judges each check by its latest run, so a force-push no longer leaves the old
-  head's cancelled runs counting as red.
+- **`scenet build` says where it failed.** A fault in the document itself that has a line is
+  reported as `file:line:column: rule: message`, the way `scenet check` does (#441).
+- **A server refused for its options has a rule.** Starting the server on HTTP with `--root` or
+  `--output` is refused under its own rule, `server-options` (new in 0.15) (#441).
+- **`conflicting-setting` points at the panel.** When a scene's `place` meets masses written in a
+  panel, the finding is now reported at that panel's own `masses`, once for each panel that writes
+  them (it was one finding at the scene's `place`), and it says to write the inherited key as
+  `null` to clear it (#370).
+
+### For contributors
+
+- An on-demand macOS run of the test suite (`macos.yml`, Apple Silicon or Intel) and an on-demand
+  Windows ARM64 run, neither a required check; the agents' guard hook is tested under Git Bash on
+  Windows, and `done_check.py` judges each check by its latest run. Dependencies are bumped
+  (`ty` 1.0.0, `pip-licenses` 6.0.0, `mutmut` 3.10.0, `cryptography` 51.0.0, GitHub Actions and
+  the editor and playground toolchains).
 
 ## [0.14.0] - 2026-12-04
 
@@ -2633,7 +2636,8 @@ or has drifted out of step with the code fails the build.
 - `long_shot` and `full_shot` crop at the same landmark, so with no environment to show
   they can differ only by headroom.
 
-[Unreleased]: https://github.com/creatoan/scenet/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/creatoan/scenet/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/creatoan/scenet/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/creatoan/scenet/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/creatoan/scenet/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/creatoan/scenet/compare/v0.11.1...v0.12.0
