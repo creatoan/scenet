@@ -24,11 +24,8 @@ A small release of clearer errors. Nothing here breaks a document that built bef
   panel, the finding is now reported at that panel's own `masses`, once for each panel that writes
   them (it was one finding at the scene's `place`), and it says to write the inherited key as
   `null` to clear it (#370).
-
-### For contributors
-
-- An on-demand macOS run of the test suite (`macos.yml`, Apple Silicon or Intel) and an on-demand
-  Windows ARM64 run, neither a required check; the agents' guard hook is tested under Git Bash on
+- **For contributors:** an on-demand macOS run of the test suite (`macos.yml`, Apple Silicon or
+  Intel) and an on-demand Windows ARM64 run, neither a required check; the agents' guard hook is tested under Git Bash on
   Windows, and `done_check.py` judges each check by its latest run. Dependencies are bumped
   (`ty` 1.0.0, `pip-licenses` 6.0.0, `mutmut` 3.10.0, `cryptography` 51.0.0, GitHub Actions and
   the editor and playground toolchains).
