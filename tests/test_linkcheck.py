@@ -51,9 +51,24 @@ def test_a_real_anchor_is_still_checked(anchor: str):
     assert not any(re.match(pattern, anchor) for pattern in _assigned("linkcheck_anchors_ignore"))
 
 
-def test_nothing_is_ignored_for_a_whole_page():
-    """The playground's page is checked; only the state after its `#` is not."""
-    assert "linkcheck_anchors_ignore_for_url" not in CONF.read_text(encoding="utf-8")
+def test_the_playground_page_is_still_checked_for_anchors():
+    """Only our own GitHub blob pages are exempt from the anchor check; the playground's page is
+    checked like any other, and only the state after its `#` is not."""
+    patterns = _assigned("linkcheck_anchors_ignore_for_url")
+    assert patterns == [r"^https://github\.com/creatoan/scenet/blob/"]
+    assert not any(re.match(p, "https://creatoan.github.io/scenet/playground/") for p in patterns)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://github.com/creatoan/scenet/blob/main/CONTRIBUTING.md#before-you-push",
+        "https://github.com/creatoan/scenet/blob/main/editor/README.md#why-there-is-no-language-server",
+    ],
+)
+def test_a_heading_on_our_github_blob_page_is_not_looked_up(url: str):
+    """GitHub renders those headings client-side, so no id is in the HTML Sphinx fetches (#580)."""
+    assert any(re.match(p, url) for p in _assigned("linkcheck_anchors_ignore_for_url"))
 
 
 def test_each_ignored_link_is_a_host_and_says_why():

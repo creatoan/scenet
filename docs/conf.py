@@ -347,6 +347,11 @@ def _playground_links_stay_in_their_version(
 # Sphinx's own default, kept.
 linkcheck_anchors_ignore = ["^!", r"^(example|src)="]
 
+# GitHub renders a blob page's headings client-side: the HTML Sphinx fetches carries no id for
+# them, so every anchor on our own blob pages was "Anchor not found" (#580) though the heading
+# exists. The page itself is still checked; only its fragment is not.
+linkcheck_anchors_ignore_for_url = [r"^https://github\.com/creatoan/scenet/blob/"]
+
 # Hosts that answer every automated client with an error page, whatever the link, so the
 # check cannot tell a live page from a dead one. Ignored by host, never by page: a link
 # there is "cannot verify", not "fine". Each was seen failing in the weekly runs.
