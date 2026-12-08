@@ -554,6 +554,10 @@ def _run_build_once(args: argparse.Namespace, dependencies: set[Path] | None = N
     return 0
 
 
+#: Rules `build` finds without a line, and `check` places at the key that is wrong.
+_PLACED_BY_CHECK = frozenset({"conflicting-setting"})
+
+
 def _compile_failure(exc: ScenetError, source: Path | None = None, root: Path | None = None) -> str:
     """What `build` says of a document it could not compile, in one line.
 
@@ -569,16 +573,17 @@ def _compile_failure(exc: ScenetError, source: Path | None = None, root: Path | 
     # double-quoted. Reading args[0] directly sidesteps that entirely.
     if isinstance(exc, KeyError) and exc.args:
         return str(exc.args[0])
-    # A failure that knows its line says it as `check` does; one that does not keeps its
-    # message, which is all it has to say of where.
-    # A fault in a file the document names is said in that file, as `check` says it.
+    # A failure that knows its line says it as `check` does, and a fault in a file the
+    # document names is said in that file; one that knows neither keeps its message.
     first = named_file_finding(exc, source=source, base=source.parent if source else None)
     first = first or (exc.findings[0] if exc.findings else None)
     if first is not None and first.source is not None and first.region is not None:
         return _located(first)
     # A failure that knows no line is placed as `check --deep` places the same rule, which
-    # reads the text and so can: at the key that is wrong, in the panel that wrote it.
-    if source is not None and not isinstance(exc, OSError):
+    # reads the text and so can: at the key that is wrong, in the panel that wrote it. Only
+    # for the rules that need it, so that a solver failure is not compiled twice; and when a
+    # document has two faults of the rule, the first is the one said.
+    if source is not None and exc.rule in _PLACED_BY_CHECK:
         try:
             checked = diagnose_file(source, deep=True, root=root)
         except OSError:
@@ -885,8 +890,8 @@ def _located(item: Diagnostic) -> str:
     """A finding as a compiler prints one: `file:line:column: rule: message`.
 
     What `check` reports, and what `build` reports of a failure that has a place. A note
-    says so after the position; an error's line is unchanged, so nothing that reads it has
-    to learn a new shape.
+    says so after the position, and a finding in a panel of a scene names the panel after the
+    rule, as `[panel three] `, before its message.
     """
     where = item.source if item.source else "<string>"
     line = item.region.start.line if item.region else 1

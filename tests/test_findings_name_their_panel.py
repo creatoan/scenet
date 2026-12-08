@@ -12,8 +12,10 @@ from pathlib import Path
 
 import pytest
 
+import scenet.cli
 from scenet.cli import main
 from scenet.diagnostics import RULES, diagnose_source
+from scenet.errors import ScenetError
 from scenet.frontends.positions import locate
 
 CORPUS = Path(__file__).resolve().parent / "rule_corpus"
@@ -192,9 +194,16 @@ class TestSarifPlacesAFindingWhereTheTextDoes:
         main(["check", "--deep", "--format", "sarif", str(path)])
         results = json.loads(capsys.readouterr().out)["runs"][0]["results"]
         printed = [
-            (Path(match["file"]).name, int(match["line"]), int(match["column"]), match["rule"])
+            (
+                Path(match["file"]).name,
+                int(match["line"]),
+                int(match["column"]),
+                match["rule"],
+                match["panel"],
+            )
             for match in re.finditer(
-                r"^(?P<file>.*?):(?P<line>\d+):(?P<column>\d+): (?:note: )?(?P<rule>[a-z-]+):",
+                r"^(?P<file>.*?):(?P<line>\d+):(?P<column>\d+): (?:note: )?(?P<rule>[a-z-]+): "
+                r"(?:\[panel (?P<panel>[^\]]+)\] )?",
                 text,
                 re.MULTILINE,
             )
@@ -205,6 +214,10 @@ class TestSarifPlacesAFindingWhereTheTextDoes:
                 result["locations"][0]["physicalLocation"]["region"]["startLine"],
                 result["locations"][0]["physicalLocation"]["region"]["startColumn"],
                 result["ruleId"].rsplit("/", 1)[-1],
+                next(
+                    (place["name"] for place in result["locations"][0].get("logicalLocations", [])),
+                    None,
+                ),
             )
             for result in results
         ]
@@ -275,3 +288,18 @@ class TestThePanelIsNamedOutsideTheMessage:
         assert main(["build", str(path), "-o", f"{tmp_path}/out/"]) == 1
         (built,) = capsys.readouterr().err.splitlines()
         assert built == f"scenet: {checked}"
+
+
+def test_a_failure_with_no_line_is_not_checked_again_unless_its_rule_needs_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """`build` re-reads the text only for a rule `check` places better, not for a solver's."""
+
+    def refuse(*args: object, **kwargs: object):
+        raise AssertionError("checked again")
+
+    monkeypatch.setattr(scenet.cli, "diagnose_file", refuse)
+    document = tmp_path / "a.panel.yaml"
+    document.write_text("panel: {size: [600, 600]}\n", encoding="utf-8")
+    exc = ScenetError("it will not fit", rule="layout")
+    assert scenet.cli._compile_failure(exc, document) == str(exc)
