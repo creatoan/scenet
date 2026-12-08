@@ -24,7 +24,7 @@ from scenet.diagnostics import diagnose_script, diagnose_source
 from scenet.errors import PanelSyntaxError, ScriptSyntaxError
 from scenet.frontends.positions import KEY, locate
 from scenet.frontends.script_front import parse_script
-from scenet.frontends.yaml_front import parse_scene_document
+from scenet.frontends.yaml_front import parse_panel, parse_scene_document
 from scenet.pipeline import compile_book
 from scenet.safe_yaml import load
 from scenet.schema import panel_schema, scene_schema
@@ -518,6 +518,16 @@ class TestWrittenPaths:
         with pytest.raises(PanelSyntaxError) as caught:
             parse_scene_document(source)
         assert caught.value.loc == ("cast", 2, "at")
+
+    def test_a_single_panel_error_names_the_item_with_its_file_and_message(self):
+        """`parse_panel` rebuilds the error at the written place, and loses nothing else."""
+        source = "cast:\n  - {id: a, reference: alice}\n  - {id: b, reference: bob, at: x}\n"
+        with pytest.raises(PanelSyntaxError) as caught:
+            parse_panel(source, source=Path("two.panel.yaml"))
+        error = caught.value
+        assert [item.path for item in error.findings] == [("cast", 1, "at")]
+        assert error.source == Path("two.panel.yaml")
+        assert str(error).startswith("two.panel.yaml: invalid panel:\n  at cast.b.at: ")
 
     def test_a_finding_in_a_listed_panel_names_both_items(self):
         source = (

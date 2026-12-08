@@ -214,6 +214,17 @@ class TestAScript:
         assert found.region is not None
         assert found.region.start.line == 5
 
+    def test_a_member_no_panel_draws_keeps_its_fault_s_rule(self):
+        script = (
+            self.WITH_CAROL.replace(
+                "CAROL: {reference: alice}", "CAROL: {reference: alice, hat: 1}"
+            )
+            + "PANEL 1\nALICE\nHi.\n"
+        )
+        with pytest.raises(ScriptSyntaxError) as caught:
+            parse_script(script)
+        assert (caught.value.rule, caught.value.line) == ("unknown-key", 5)
+
     def test_front_matter_staging_keeps_what_names_only_who_is_drawn(self):
         staging = "staging: [ALICE left_of BOB, ALICE left_of CAROL]\n"
         front = self.WITH_CAROL.removesuffix("---\n") + staging + "---\n"

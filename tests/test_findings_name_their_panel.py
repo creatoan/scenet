@@ -14,7 +14,9 @@ import pytest
 
 from scenet.cli import main
 from scenet.diagnostics import RULES, diagnose_source
+from scenet.errors import PanelSyntaxError
 from scenet.frontends.positions import locate
+from scenet.frontends.yaml_front import parse_scene
 
 CORPUS = Path(__file__).resolve().parent / "rule_corpus"
 GALLERY = Path(__file__).resolve().parents[1] / "examples" / "gallery"
@@ -118,6 +120,13 @@ def test_a_fault_in_a_panel_is_found_there(rule: str, layout: str):
         end = (item.region.end.line, item.region.end.column)
         assert (panel.start.line, panel.start.column) <= start, item
         assert end <= (panel.end.line, panel.end.column), item
+
+
+def test_a_scene_panel_error_keeps_its_rule_and_names_its_panel():
+    """What `scenet build` reports, as `check` does: the rule broken, in which panel."""
+    with pytest.raises(PanelSyntaxError) as caught:
+        parse_scene("panels:\n  one: {cast: {a: {reference: alice}}, castt: 1}\n")
+    assert (caught.value.rule, caught.value.panel) == ("unknown-key", "one")
 
 
 INHERITED_PLACE = """\

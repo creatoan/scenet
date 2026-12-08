@@ -8,6 +8,7 @@ lost one of them would be caught here rather than in a message somebody reads on
 """
 
 import errno
+import io
 import os
 import stat
 import tomllib
@@ -25,6 +26,7 @@ from scenet.paths import (
     Folder,
     MarkerError,
     NotRegularFileError,
+    _read_up_to,
     _toml_line,
     _unquoted,
     _untagged,
@@ -136,6 +138,13 @@ class TestReadBounded:
         with pytest.raises(FileTooLargeError):
             read_bounded(path, 70_000)
         assert read_bounded(path, 100_000) == bytes(100_000)
+
+    @pytest.mark.parametrize("most", [4, 150_000])
+    def test_a_file_holding_more_than_it_said_is_read_to_the_bound_and_no_further(self, most: int):
+        """What a file that grew, or one under `/proc`, costs: `most` bytes, not the file."""
+        file = io.BytesIO(bytes(200_000))
+        assert len(_read_up_to(file, most, 0)) == most
+        assert file.tell() == most
 
     def test_the_default_what_is_a_file(self, tmp_path: Path):
         with pytest.raises(FileTooLargeError) as raised:
@@ -487,7 +496,9 @@ class TestReadModel:
     def test_a_nested_place_is_joined_with_dots(self, tmp_path: Path):
         fault = _puppet_fault("", _base("sent", tmp_path, KID.replace("  eyes: 50", "  eyes: x")))
         assert fault.inner == ("landmarks", "eyes")
-        assert fault.args[0].startswith("puppet file 'p.puppet.yaml', line 7: landmarks.eyes: ")
+        assert fault.args[0] == (
+            "puppet file 'p.puppet.yaml', line 7: landmarks.eyes: Input should be a valid number"
+        )
 
     def test_a_missing_key_is_named(self, tmp_path: Path):
         text = "\n".join(line for line in KID.splitlines() if not line.startswith("units_per_head"))
@@ -548,6 +559,7 @@ class TestUntagged:
             (("joints", 0, "bone", "x"), ("joints", 0, "x")),
             ((0, "bone"), (0,)),
             (("bone", "x"), ("bone", "x")),
+            (("bone", "x", 0), ("bone", "x", 0)),
             (("joints", "bone"), ("joints", "bone")),
             (("x", 0, "y"), ("x", 0, "y")),
         ],

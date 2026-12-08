@@ -189,6 +189,12 @@ class TestDiagnostics:
         with pytest.raises(PanelSyntaxError, match="at panel: panel size must be positive"):
             parse_panel("panel: {size: [0, 100]}\ncast: {}\n")
 
+    def test_a_validator_s_finding_says_its_reason_alone(self):
+        """pydantic's "Value error, " before a validator's message is noise in a finding."""
+        with pytest.raises(PanelSyntaxError) as caught:
+            parse_panel("panel: {size: [0, 100]}\ncast: {}\n")
+        assert [item.message for item in caught.value.findings] == ["panel size must be positive"]
+
     def test_unknown_actor_is_named(self):
         with pytest.raises(PanelSyntaxError, match="carol"):
             parse_panel("""

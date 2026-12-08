@@ -19,7 +19,13 @@ from scenet import pipeline
 from scenet.cli import main
 from scenet.diagnostics import Diagnostic, diagnose, diagnose_file, diagnose_source
 from scenet.errors import PanelSyntaxError, ScriptSyntaxError, SourceError
-from scenet.frontends.registry import SYNTAXES, Frontend, frontend_for, frontend_named
+from scenet.frontends.registry import (
+    SYNTAXES,
+    Frontend,
+    frontend_for,
+    frontend_named,
+    load_document,
+)
 from scenet.ir import DocumentIR, PanelIR
 from scenet.mcp import build_server
 from scenet.pipeline import compile_book_file, compile_script, compile_text
@@ -69,6 +75,13 @@ class TestEveryFrontendReturnsDocumentIR:
         assert note.source == Path("x.script")
         assert note.region is not None
         assert note.region.start.line == 6
+
+    def test_a_script_s_error_names_its_file(self):
+        with pytest.raises(ScriptSyntaxError) as caught:
+            frontend_named("script").parse(
+                "---\ndirection: up\n---\nPANEL 1\nA room.\n", source=Path("x.script")
+            )
+        assert caught.value.source == Path("x.script")
 
     def test_what_reading_finds_is_what_check_reports(self):
         """One source for a script's notes: the frontend, which `check` reports as it is."""
@@ -122,12 +135,29 @@ class TestOneRegistry:
         assert frontend_for(Path(name)).name == syntax
 
     def test_an_unknown_extension_names_those_there_are(self):
-        with pytest.raises(SourceError, match=r"unsupported extension '\.txt'; expected one of"):
+        with pytest.raises(SourceError) as caught:
             frontend_for(Path("a.txt"))
+        assert caught.value.detail == (
+            "unsupported extension '.txt'; expected one of .json, .script, .yaml, .yml"
+        )
+        assert caught.value.source == Path("a.txt")
 
     def test_an_unknown_syntax_names_those_there_are(self):
         with pytest.raises(SourceError, match="unknown syntax 'xml'; expected one of"):
             frontend_named("xml")
+
+    def test_a_loaded_document_s_error_names_its_file(self, tmp_path: Path):
+        path = tmp_path / "bad.panel.yaml"
+        path.write_text("cast: {a: {reference: alice, at: nowhere}}\n", encoding="utf-8")
+        with pytest.raises(PanelSyntaxError) as caught:
+            load_document(path)
+        assert caught.value.source == path
+
+    def test_a_loaded_script_that_is_not_utf_8_is_a_script_error(self, tmp_path: Path):
+        path = tmp_path / "bad.script"
+        path.write_bytes(b"PANEL 1\n\xff\n")
+        with pytest.raises(ScriptSyntaxError):
+            load_document(path)
 
     def test_a_script_file_that_cannot_be_read_is_a_script_error(self, tmp_path: Path):
         path = tmp_path / "bad.script"

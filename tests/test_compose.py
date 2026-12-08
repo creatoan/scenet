@@ -244,6 +244,16 @@ panels:
 """)
         assert list(scene["one"].cast) == ["a", "b"]
 
+    def test_a_default_every_panel_overrides_keeps_its_fault_s_rule(self):
+        """A misspelt key in masses every panel replaces is still an unknown key."""
+        with pytest.raises(PanelSyntaxError) as caught:
+            parse_scene(
+                "setting: {masses: [{kind: ground, colour: x}]}\n"
+                "panels:\n  one: {setting: {masses: [{kind: ground}]}}\n"
+            )
+        assert caught.value.rule == "unknown-key"
+        assert caught.value.loc == ("setting", "masses", 0, "colour")
+
     def test_shipped_sequence_example_parses(self):
         scene = load_scene(EXAMPLES / "gallery" / "12-sequence.scene.yaml")
         assert list(scene) == ["establishing", "reaction", "closer"]
