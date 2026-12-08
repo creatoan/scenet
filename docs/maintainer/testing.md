@@ -1392,6 +1392,32 @@ Accepted, by what makes them equivalent, numbered from the run that numbers thei
 | `_dump_scalar` 5 | `allow_nan=None` | `None` is false, as `False` is. |
 | `_text` 9 | `ensure_ascii=None` | `None` is false, as `False` is. |
 
+### mutmut 3.10
+
+mutmut 3.10.0 makes more mutants of code that has not changed: a condition forced true with
+`or True`, a keyword argument set to `None` or left out. And the code of
+[#554](https://github.com/creatoan/scenet/issues/554), [#555](https://github.com/creatoan/scenet/issues/555)
+and [#575](https://github.com/creatoan/scenet/issues/575) had not been through its legs yet. Five legs fell
+below their threshold in the scheduled run [`47869114320`](https://github.com/creatoan/scenet/actions/runs/47869114320)
+([#579](https://github.com/creatoan/scenet/issues/579)). No threshold was lowered. Two equivalent mutants of `expand_place` went with the
+argument they changed: it no longer passes `rule="invalid-field"`, which is the error's default
+rule anyway. Most new survivors
+were missing assertions: an error that lost its file, its rule, its panel or its message, and a
+read that went past its bound. They are killed by tests in `tests/test_list_form.py`,
+`tests/test_locating.py`, `tests/test_findings_name_their_panel.py`,
+`tests/test_document_ir.py`, `tests/test_yaml_front.py`, `tests/test_compose.py`,
+`tests/test_no_cast.py` and `tests/test_paths_contract.py`. The rest are accepted below, numbered
+from run RUNID, which also renumbers two rows above: `_validate_panels` 92 and 99 are 93 and 100,
+and `parse_script_document` 200 and 204 are `_parse_script_document` 202 and 206.
+
+| Mutants | Change | Why it cannot change an output |
+|---|---|---|
+| `_check_prose` 9, 13; `_line_for` 13, 17, 31, 35, 49, 53; `_caption_kind` 26, 30; `_camera_word` 30, 34, 48, 52; `_check_direction` 12 | `rule="invalid-field"` set to `None` or left out | `invalid-field` is a script error's rule when none is given. |
+| `NamedFileError.__init__` 10, 13 | `rule=self.RULE` set to `None` or left out | A rule not given is the class's `RULE`. |
+| `_read_up_to` 8 | the first read one byte longer | Only a file that holds more than its size reads past it, and that one is read on to the bound either way. |
+| `_read_up_to` 9 | `len(first) <= size` to `<` | A file exactly its size then asks for one more chunk, gets none and stops with the same bytes. |
+| `_read_up_to` 12 | `held < most` to `<=` | At the bound the next read asks for nothing, gets nothing and stops. |
+
 ### Exploring with fresh seeds
 
 The same workflow's second job runs the property tests under the `explore` profile: random
