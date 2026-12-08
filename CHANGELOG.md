@@ -10,6 +10,13 @@ below 1.0 means.
 
 ## [Unreleased]
 
+### Changed
+
+- **A finding names its panel beside its message, and `build` says a broken file as `check` does.**
+  `scenet check` prints `rule: [panel three] message` and SARIF gives the panel as a logical
+  location, so fingerprints do not move; `scenet build` reports a broken puppet or contract file,
+  and a place meeting masses, at the same line `check` does (#441, #370).
+
 ## [0.15.0] - 2026-12-07
 
 A small release of clearer errors. Nothing here breaks a document that built before.

@@ -370,7 +370,9 @@ published schema — are what make a generate/validate/repair loop work.
 : One line per finding on stderr, `file:line:column: rule: message`, or
   `file:line:column: note: rule: message` for a note, where GCC and Clang put a
   severity. What a person reads. `file: ok` follows on stdout for each document when
-  none has an error, notes or not.
+  none has an error, notes or not. A finding in a panel of a scene says so after its
+  rule, `rule: [panel three] message`, and SARIF carries the same panel as a logical
+  location; the message itself is unchanged.
   *Since 0.3.*
 
 `--format sarif`

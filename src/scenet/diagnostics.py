@@ -1204,6 +1204,36 @@ def _file_fault(
     Anything else -- a path that cannot be read, a file that is not there, a document
     checked as text -- is reported where the document names the file.
     """
+    found = named_file_finding(exc, source=source, base=base)
+    if found is not None:
+        return found
+    return _located(exc, text, source, prefix=prefix)
+
+
+def _location(item: Diagnostic, root: Path | None) -> dict[str, Any]:
+    """Where a SARIF result is: its file and region, and the panel it is in when it is in one."""
+    location: dict[str, Any] = {
+        "physicalLocation": {
+            "artifactLocation": {"uri": _uri_for(item.source, root=root)},
+            "region": _region_json(item.region or DOCUMENT_START),
+        }
+    }
+    if item.panel is not None:
+        location["logicalLocations"] = [
+            {"name": item.panel, "fullyQualifiedName": f"panels.{item.panel}", "kind": "object"}
+        ]
+    return location
+
+
+def named_file_finding(
+    exc: ScenetError, *, source: Path | None, base: Folder | None
+) -> Diagnostic | None:
+    """A fault in a file the document names, as a finding in that file.
+
+    Shared by `check` and `build`, so that a broken contract or puppet file is said the
+    same way, with its line, by both. `None` when there is no such file to open: the
+    document was checked as text, or the error is of another kind.
+    """
     if isinstance(exc, NamedFileError) and source is not None and isinstance(base, Path):
         return Diagnostic(
             rule=exc.RULE,
@@ -1212,7 +1242,7 @@ def _file_fault(
             source=base / exc.file,
             region=exc.region or DOCUMENT_START,
         )
-    return _located(exc, text, source, prefix=prefix)
+    return None
 
 
 def _located(
@@ -2612,14 +2642,7 @@ def to_sarif(found: list[Diagnostic], *, root: Path | None = None) -> dict[str, 
             "ruleIndex": index_of[item.rule],
             "level": item.level,
             "message": {"text": item.message},
-            "locations": [
-                {
-                    "physicalLocation": {
-                        "artifactLocation": {"uri": _uri_for(item.source, root=root)},
-                        "region": _region_json(item.region or DOCUMENT_START),
-                    }
-                }
-            ],
+            "locations": [_location(item, root)],
             "partialFingerprints": {FINGERPRINT_KEY: item.fingerprint(root=root)},
         }
         for item in found

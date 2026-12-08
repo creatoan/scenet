@@ -23,7 +23,7 @@ from scenet.assets.contract import JSON_PUPPET_SUFFIX, PUPPET_SUFFIX
 from scenet.build_files import Output, build_outputs
 from scenet.compose import as_lists
 from scenet.core import PanelCore
-from scenet.diagnostics import Diagnostic, diagnose_file, to_sarif
+from scenet.diagnostics import Diagnostic, diagnose_file, named_file_finding, to_sarif
 from scenet.emit.pdf import print_notes, printed_panels, render_pdf
 from scenet.errors import ScenetError
 from scenet.frontends.registry import extensions
@@ -505,7 +505,7 @@ def _run_build_once(args: argparse.Namespace, dependencies: set[Path] | None = N
     try:
         book = compile_book_file(source, dependencies=dependencies, root=args.root)
     except ScenetError as exc:
-        print(f"scenet: {_compile_failure(exc)}", file=sys.stderr)
+        print(f"scenet: {_compile_failure(exc, source, args.root)}", file=sys.stderr)
         return 1
 
     # `foo.panel.yaml` becomes `foo.svg`, not `foo.panel.svg`.
@@ -554,7 +554,7 @@ def _run_build_once(args: argparse.Namespace, dependencies: set[Path] | None = N
     return 0
 
 
-def _compile_failure(exc: ScenetError) -> str:
+def _compile_failure(exc: ScenetError, source: Path | None = None, root: Path | None = None) -> str:
     """What `build` says of a document it could not compile, in one line.
 
     Every ScenetError is "your panel cannot be compiled" rather than "scenet broke", so
@@ -571,9 +571,21 @@ def _compile_failure(exc: ScenetError) -> str:
         return str(exc.args[0])
     # A failure that knows its line says it as `check` does; one that does not keeps its
     # message, which is all it has to say of where.
-    first = exc.findings[0] if exc.findings else None
+    # A fault in a file the document names is said in that file, as `check` says it.
+    first = named_file_finding(exc, source=source, base=source.parent if source else None)
+    first = first or (exc.findings[0] if exc.findings else None)
     if first is not None and first.source is not None and first.region is not None:
         return _located(first)
+    # A failure that knows no line is placed as `check --deep` places the same rule, which
+    # reads the text and so can: at the key that is wrong, in the panel that wrote it.
+    if source is not None and not isinstance(exc, OSError):
+        try:
+            checked = diagnose_file(source, deep=True, root=root)
+        except OSError:
+            checked = []
+        for item in checked:
+            if item.rule == exc.rule and item.level == "error":
+                return _located(item)
     return str(exc)
 
 
@@ -880,7 +892,8 @@ def _located(item: Diagnostic) -> str:
     line = item.region.start.line if item.region else 1
     column = item.region.start.column if item.region else 1
     level = "note: " if item.level == "note" else ""
-    return f"{where}:{line}:{column}: {level}{item.rule}: {item.message}"
+    panel = f"[panel {item.panel}] " if item.panel is not None else ""
+    return f"{where}:{line}:{column}: {level}{item.rule}: {panel}{item.message}"
 
 
 def _write_report(output: Path, report: str, *, quiet: bool) -> None:

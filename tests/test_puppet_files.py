@@ -547,6 +547,19 @@ class TestTheCommandLine:
         assert "Traceback" not in err
         assert f"puppet file '{KID_PATH}'" in err
 
+    def test_build_and_check_say_a_broken_puppet_file_alike(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ):
+        """Both name the puppet file, its line and its column; `build` adds only its `scenet: `."""
+        _write(tmp_path, MISSPELT)
+        monkeypatch.chdir(tmp_path)
+        assert main(["check", "p.panel.yaml"]) == 1
+        (checked,) = capsys.readouterr().err.splitlines()
+        assert main(["build", "p.panel.yaml", "-o", f"{tmp_path}/"]) == 1
+        (built,) = capsys.readouterr().err.splitlines()
+        assert built == f"scenet: {checked}"
+        assert checked.startswith(f"{Path('puppets') / 'kid.puppet.yaml'}:27:")
+
     def test_a_puppet_is_not_itself_a_document(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ):

@@ -49,6 +49,17 @@ class Diagnostic:
 
         return RULES[self.rule].level
 
+    @property
+    def panel(self) -> str | None:
+        """The panel of a scene it is in, by name; `None` for anything else.
+
+        Read from the path, so that it is said beside the message and never in it: a
+        fingerprint is made of the message, and must not move when a panel is named.
+        """
+        if len(self.path) > 1 and self.path[0] == "panels":
+            return str(self.path[1])
+        return None
+
     def fingerprint(self, *, root: Path | None = None) -> str:
         """A stable identity for this finding, for `partialFingerprints`.
 

@@ -2664,13 +2664,6 @@ def fix_for(rule: str, mode: Mode = "text") -> str:
     return COMPILE_NOTES[cast("CompileNoteRule", rule)].help
 
 
-def _panel_of(path: tuple[str | int, ...]) -> str | None:
-    """The panel a path into a scene is in: `panels.<name>...`; none for anything else."""
-    if len(path) > 1 and path[0] == "panels":
-        return str(path[1])
-    return None
-
-
 def _finding(item: Diagnostic, mode: Mode = "text") -> Finding:
     region = item.region or DOCUMENT_START
     return Finding(
@@ -2682,7 +2675,7 @@ def _finding(item: Diagnostic, mode: Mode = "text") -> Finding:
         fix=fix_for(item.rule, mode),
         help_uri=help_uri(item.rule),
         where=".".join(str(step) for step in item.path),
-        panel=_panel_of(item.path),
+        panel=item.panel,
         line=region.start.line,
         column=region.start.column,
         end_line=region.end.line,

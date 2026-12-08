@@ -231,3 +231,47 @@ class TestSarifPlacesAFindingWhereTheTextDoes:
         path = tmp_path / "a.scene.yaml"
         path.write_text(_scene(rule, *_LAST), encoding="utf-8")
         self._both(path, capsys)
+
+
+class TestThePanelIsNamedOutsideTheMessage:
+    """A finding in a scene says its panel apart from its message, so nothing keyed on the
+    message moves: fingerprints and goldens stay put (#370)."""
+
+    def _scene_file(self, tmp_path: Path) -> Path:
+        path = tmp_path / "a.scene.yaml"
+        path.write_text(INHERITED_PLACE, encoding="utf-8")
+        return path
+
+    def test_a_finding_knows_its_panel(self):
+        (item,) = diagnose_source(INHERITED_PLACE)
+        assert item.panel == "three"
+        assert "three" not in item.message
+        assert diagnose_source("panel: {size: [0, 10]}")[0].panel is None
+
+    def test_check_prints_it_after_the_rule(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ):
+        assert main(["check", str(self._scene_file(tmp_path))]) == 1
+        (line,) = capsys.readouterr().err.splitlines()
+        assert ": conflicting-setting: [panel three] 'setting' names a place" in line
+
+    def test_sarif_carries_it_as_a_logical_location(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ):
+        main(["check", "--format", "sarif", str(self._scene_file(tmp_path))])
+        (result,) = json.loads(capsys.readouterr().out)["runs"][0]["results"]
+        (location,) = result["locations"]
+        assert location["logicalLocations"] == [
+            {"name": "three", "fullyQualifiedName": "panels.three", "kind": "object"}
+        ]
+        assert "three" not in result["message"]["text"]
+
+    def test_build_says_a_conflicting_setting_as_check_does(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ):
+        path = self._scene_file(tmp_path)
+        main(["check", str(path)])
+        (checked,) = capsys.readouterr().err.splitlines()
+        assert main(["build", str(path), "-o", f"{tmp_path}/out/"]) == 1
+        (built,) = capsys.readouterr().err.splitlines()
+        assert built == f"scenet: {checked}"
