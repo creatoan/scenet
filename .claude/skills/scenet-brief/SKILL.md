@@ -26,7 +26,10 @@ them in advance does not trip on them.
 2. Tests first: write them, see them fail, then implement.
 3. `uv run python scripts/prepush.py --fast` while you work; `uv run python scripts/prepush.py`
    before every push (`--full` if the area card says so; `--windows <tests>` after pushing, for
-   files, paths, links, subprocesses or recursion).
+   files, paths, links, subprocesses or recursion). Read the full prepush output to the end before
+   EVERY push, not only the first. After rebasing onto a moved `origin/main`, re-run the tests
+   before pushing. Verify a fix by actually running it, never by assuming. No `sed -i` (it differs
+   on macOS): use the editor tools or portable commands.
 4. Regenerate what your change moves (CONTRIBUTING.md, "When the output moves") and read the diff.
 5. One line in `CHANGELOG.md` under `[Unreleased]`, in its section, in words a release-notes reader
    understands, unless the brief says this task records none. Rebase onto `origin/main` right
@@ -41,7 +44,7 @@ them in advance does not trip on them.
    (The guard hook refuses the rest; draft any public text in your report.)
 9. End every turn with exactly this report (five lines):
    PR: <url or none> | State: <working / waiting on CI / done / blocked>
-   Checks: <green / red: which / running>
+   Checks: <head sha; green / red: which / running, for all checks>
    Deviations from the brief: <none / list>
    Open questions: <none / list>
    Next: <what you will do when woken, or what you need>
