@@ -5,7 +5,7 @@ schema expected, or an index a list does not have. `locate` then stops at the de
 reached. Each test kills a mutant the mutation run left alive in `positions.py`.
 """
 
-from scenet.frontends.positions import Position, Region, locate
+from scenet.frontends.positions import Position, Region, locate, whole_line
 
 
 def test_an_index_into_text_stops_at_the_text():
@@ -19,3 +19,8 @@ def test_an_index_one_past_the_end_stops_at_the_list():
 
 def test_the_last_index_is_reached():
     assert locate("a: [x, y]\n", ("a", 1)) == Region(Position(1, 8), Position(1, 9))
+
+
+def test_a_line_one_past_the_end_is_the_empty_line_there():
+    """A finding on the line after the last one, which a file ending in a newline has."""
+    assert whole_line(["PANEL 1"], 2) == Region(Position(2, 1), Position(2, 1))
