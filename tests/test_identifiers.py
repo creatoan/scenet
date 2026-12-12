@@ -467,3 +467,33 @@ class TestTheReference:
         text = self.PAGE.read_text(encoding="utf-8")
         assert "`chapter/panel`" in text
         assert "`file#panel`" in text
+
+
+class TestTheTableCarriesTheUnicodeLicence:
+    """The table is read from Unicode's data, whose licence asks its notice to travel (#454).
+
+    The Unicode License v3 allows copying and modifying the data without restriction, provided
+    its copyright and permission notice appear with the copies or in the associated
+    documentation. The module says what it is under, and the notice sits in the notices file
+    the wheel ships as a licence file.
+    """
+
+    def test_the_module_declares_both_licences(self):
+        text = (REPO / "src" / "scenet" / "identifier_tables.py").read_text(encoding="utf-8")
+        assert text.startswith("# SPDX-License-Identifier: 0BSD AND Unicode-3.0\n")
+
+    def test_the_generator_writes_that_line(self):
+        text = (REPO / "scripts" / "build_identifier_tables.py").read_text(encoding="utf-8")
+        assert "# SPDX-License-Identifier: 0BSD AND Unicode-3.0" in text
+
+    def test_the_notice_travels_in_the_notices_file(self):
+        notices = (REPO / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
+        for needed in (
+            "UNICODE LICENSE V3",
+            "Copyright © 1991-",
+            "Unicode, Inc.",
+            "this copyright and permission notice appear with all copies of the Data",
+            "THE DATA FILES AND SOFTWARE ARE PROVIDED",
+        ):
+            assert needed in notices, needed
+        assert '"THIRD_PARTY_NOTICES.md"' in (REPO / "pyproject.toml").read_text(encoding="utf-8")

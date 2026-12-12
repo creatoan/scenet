@@ -87,6 +87,10 @@ about documents, Core or the command line changes, and the same calls draw the s
   and lists each licence the package carries. The wheel metadata names the licence of each bundled
   font and the colour profile, and a test checks each font and profile in the wheel has its licence
   inside too (#454).
+- **The identifier table says it is under the Unicode License as well as 0BSD, and the notice travels
+  with the wheel.** `identifier_tables.py` is read from Unicode's data, so it now carries
+  `SPDX-License-Identifier: 0BSD AND Unicode-3.0` and the Unicode copyright and permission notice
+  is in `THIRD_PARTY_NOTICES.md`, which the wheel ships as a licence file (#454).
 - **A finding names its panel beside its message, and `build` says a broken file as `check` does.**
   `scenet check` prints `rule: [panel three] message` and SARIF gives the panel as a logical
   location, so fingerprints do not move; `scenet build` reports a broken puppet or contract file,
