@@ -156,8 +156,9 @@ class TestOneRegistry:
     def test_a_loaded_script_that_is_not_utf_8_is_a_script_error(self, tmp_path: Path):
         path = tmp_path / "bad.script"
         path.write_bytes(b"PANEL 1\n\xff\n")
-        with pytest.raises(ScriptSyntaxError):
+        with pytest.raises(ScriptSyntaxError) as caught:
             load_document(path)
+        assert caught.value.source == path
 
     def test_a_script_file_that_cannot_be_read_is_a_script_error(self, tmp_path: Path):
         path = tmp_path / "bad.script"
