@@ -17,6 +17,11 @@ below 1.0 means.
   place in the gallery, so the gallery can be reordered without breaking a link or a saved draft.
   Links and drafts made before still open. The letterer's script example now writes its
   off-panel lines on one line, as the language now allows (#265, #408).
+- **The pages you build are yours, said in plain words, and the wheel names every licence it ships.**
+  A new page, "Who owns what you build", says they are yours to sell or print with no credit owed
+  and lists each licence the package carries. The wheel metadata names the licence of each bundled
+  font and the colour profile, and a test checks each font and profile in the wheel has its licence
+  inside too (#454).
 - **A finding names its panel beside its message, and `build` says a broken file as `check` does.**
   `scenet check` prints `rule: [panel three] message` and SARIF gives the panel as a logical
   location, so fingerprints do not move; `scenet build` reports a broken puppet or contract file,

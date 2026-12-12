@@ -140,7 +140,8 @@ score for comics. [Why Scenet](explanation/why.md) says what that buys, and
 [What's new](explanation/whats_new.md) what each release changed.
 
 Scenet is [0BSD](https://github.com/creatoan/scenet/blob/main/LICENSE), and its language is
-free to implement.
+free to implement. [Who owns what you build](explanation/licensing.md) says the pages
+you make are yours.
 
 ```{toctree}
 :hidden:

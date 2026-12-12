@@ -100,3 +100,5 @@ is on the site.
 [0BSD](https://github.com/creatoan/scenet/blob/main/LICENSE): use it for anything, with no
 notice to keep. The language is free to implement. Third-party components are listed in
 [THIRD_PARTY_NOTICES.md](https://github.com/creatoan/scenet/blob/main/THIRD_PARTY_NOTICES.md).
+The pages you build are yours, to sell or print with no credit owed:
+[who owns what you build](https://creatoan.github.io/scenet/explanation/licensing.html).

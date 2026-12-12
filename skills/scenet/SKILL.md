@@ -24,6 +24,11 @@ Scenet compiles a description of **what is in** a comic panel into SVG. You neve
 anything — no coordinates, no pixel sizes, no balloon positions. The compiler decides
 every one of them, deterministically: the same document always gives the same picture.
 
+The pages you build are the user's: they may sell or print them with no credit owed, and the
+bundled puppets, backdrops and fonts carry no restriction on a comic made with them. The
+licences the package ships are listed at
+https://creatoan.github.io/scenet/explanation/licensing.html.
+
 ## Choose a format
 
 - **YAML** — `name.panel.yaml`, or `name.scene.yaml` for several panels — when you need

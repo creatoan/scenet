@@ -1,7 +1,8 @@
 # Third-Party Notices
 
 Scenet is distributed under the [BSD Zero Clause License](LICENSE) (0BSD). It incorporates and depends on the
-third-party components listed below.
+third-party components listed below. [Who owns what you build](docs/explanation/licensing.md) says
+what that means for the pages you make, in plain words.
 
 ## Fonts
 

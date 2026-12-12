@@ -157,6 +157,11 @@ understands: the notes are the CHANGELOG, verbatim.
   ```` ```{code-block} yaml ```` with `:caption: Part of story.scene.yaml`. `pytest` fails on
   each; [the testing guide](docs/maintainer/testing.md#examples-a-reader-can-paste) has the
   details.
+- **A file the wheel ships under a licence is named in `license-files`.** A vendored font,
+  profile or notice gets its licence beside it *and* a line in `pyproject.toml`'s
+  `license-files`, and a row in
+  [who owns what you build](docs/explanation/licensing.md);
+  `tests/test_wheel_contents.py` builds the wheel and fails on a font or profile without one.
 - **No personal information in committed files.** Package metadata is attributed to
   "Scenet contributors"; keep real names, emails and local machine paths out of the tree.
 - **English** in the code, the documents, commits, issues and pull requests.
