@@ -317,7 +317,8 @@ def _annotations(name: str, value: object) -> Iterator[tuple[str, object]]:
         if not field_name.startswith("_") and (name, field_name) not in UNSTABLE:
             yield f"{name}.{field_name}", hint
     for member_name, member in vars(value).items():
-        if member_name.startswith("_"):
+        # mutmut's copies of a method, in the mutants tree, are named with `ǁ`: none is API.
+        if member_name.startswith("_") or "ǁ" in member_name:
             continue
         function = member.fget if isinstance(member, property) else member
         if isinstance(function, (staticmethod, classmethod)):

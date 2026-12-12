@@ -1200,10 +1200,10 @@ def compile(  # noqa: A001 -- `scenet.compile`, read qualified, as `re.compile` 
         BalloonPlacementError: A balloon or a caption has no legal position.
         SfxPlacementError: A sound effect has no legal position.
 
-        `path` given with a `Path` source is a :exc:`SourceError
-        <scenet.errors.SourceError>` too: a file is where it came from already.
-
     Note:
+        `path` with a `Path` source is refused as a `SourceError`: a file is where it came
+        from already.
+
         Every panel is compiled, whether a page places it or not. A panel a page places is
         compiled at its frame's shape, so it can differ from the same panel compiled alone.
         This is what `scenet build` calls.
