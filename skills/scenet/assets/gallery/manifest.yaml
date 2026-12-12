@@ -3,12 +3,14 @@
 # Each entry is a real file in this directory, compiled by the test suite -- so the
 # playground cannot offer an example that does not work.
 #
-# **Entries are only ever appended, never reordered or removed.** A saved draft remembers
-# the example it started from by its position in this list (playground/src/persist.ts),
-# and every version of the playground on the site shares that storage: moving an entry
-# would reopen somebody's draft under another example's name. The order the playground
-# shows is set here instead, by `groups:` and each entry's `group:`.
+# **Each entry has a stable `id`**, which the playground's saved drafts, its `#example=` links
+# and the documentation name it by. The order of this list is free: reorder, insert, rename
+# the file. An id is never changed, and never reused for another example -- an id given up
+# is listed under `retired:` instead, so a link or draft that names it stays unambiguous.
+# The order the playground shows is set by `groups:` and each entry's `group:`.
 #
+# - `id:` a lowercase word or words joined by hyphens, unique, the name links use.
+# - `file:` the document in this directory, which may be renamed freely.
 # - `groups:` the themes, in the order the menu offers them and Previous and Next walk
 #   them. Within a group, entries keep the order of this list.
 # - `start:` the example the playground opens on, listed first in its group.
@@ -37,372 +39,511 @@ groups:
   - Right to left
   - What Scenet tells you
 
-start: 38-tour.scene.yaml
+start: tour
+
+# What a draft saved before ids remembered: the example's position in this manifest as it
+# stood then, which the ids below stand in for. Frozen -- never edited, never reordered.
+legacy:
+  - two-characters
+  - shot-ladder
+  - camera-angles
+  - balloon-kinds
+  - placement-zones
+  - reading-order
+  - gaze
+  - ground-and-height
+  - depth
+  - crowd-pullback
+  - poses
+  - sequence
+  - comic-script
+  - lettering
+  - margin
+  - captions
+  - expressions
+  - a-face
+  - setting
+  - places
+  - atmosphere
+  - caption-tones
+  - emanata
+  - page
+  - columns
+  - insets
+  - slant
+  - emphasis
+  - type-size
+  - sound-effects
+  - dark-horse
+  - off-panel
+  - planche
+  - supplied-art
+  - figures
+  - right-to-left
+  - left-to-right
+  - tour
+  - warm-caption
+  - tinted-hours
+  - flashback
+  - your-own-font
+  - sound-pulled-to-a-zone
+  - the-other-zones
+  - a-description
+  - staging-spelled-out
+  - in-front-of-the-cast
+  - two-pages
+  - leaving-someone-out
+  - looking-off-panel
+  - puppets-to-figures
+  - a-jpeg
+  - too-many-words
+  - a-page-miscounted
+  - not-read-as-dialogue
+  - a-relation-left-out
+  - a-tail-that-bends
+  - a-mouth-cropped-away
+  - marks-cut-off
+  - an-inset-over-a-face
+  - a-slant-through-a-face
+  - a-face-standing-in
+  - a-markdown-script
+  - a-manga-script
+  - french-shots-abbreviated
+  - french-shots-in-full
+  - written-like-a-screenplay
+  - a-letterers-script
+  - a-puppet-of-your-own
+  - a-page-for-print
+  - a-complete-panel
+  - three-horizons
+  - panels-that-bleed
+  - a-panel-with-nobody-in-it
+
+# Ids given up, which no example may take again.
+retired: []
 
 examples:
-  - file: 01-two-characters.panel.yaml
+  - id: two-characters
+    file: 01-two-characters.panel.yaml
     title: "Two characters"
     kind: panel
     group: Your first panel
     summary: "The umbrella panel, which every page starts from: two actors, who stands where, who looks at whom, and two lines of dialogue."
     doc: tutorial/first_panel.md
     notes: [camera-retreated]
-  - file: 02-shot-ladder.scene.yaml
+  - id: shot-ladder
+    file: 02-shot-ladder.scene.yaml
     title: "The shot ladder"
     kind: scene
     group: Camera and staging
     summary: "Every shot type from long shot to extreme close-up, each defined by where it crops the body and how much headroom it leaves."
     doc: reference/shot_types.md
-  - file: 03-camera-angles.scene.yaml
+  - id: camera-angles
+    file: 03-camera-angles.scene.yaml
     title: "Camera angles"
     kind: scene
     group: Camera and staging
     summary: "The three camera heights at one shot type, told apart by the air they leave above the head."
     doc: reference/language/camera.md#cameraangle
-  - file: 04-balloon-kinds.panel.yaml
+  - id: balloon-kinds
+    file: 04-balloon-kinds.panel.yaml
     title: "Every balloon kind"
     kind: panel
     group: Balloons and captions
     summary: "Speech, whisper, shout and thought, each with the outline a letterer would give it."
     doc: reference/language/script.md#saykind
-  - file: 05-placement-zones.panel.yaml
+  - id: placement-zones
+    file: 05-placement-zones.panel.yaml
     title: "Placement zones"
     kind: panel
     group: Balloons and captions
     summary: "A balloon may prefer one of nine zones, the weakest rule there is: the compiler overrules it before it covers a face."
     doc: reference/language/script.md#sayprefer
-  - file: 06-reading-order.panel.yaml
+  - id: reading-order
+    file: 06-reading-order.panel.yaml
     title: "Reading order"
     kind: panel
     group: Balloons and captions
     summary: "Balloons are placed so the page reads in script order, as a hard rule rather than a preference."
     doc: reference/language/script.md#script
-  - file: 07-gaze.panel.yaml
+  - id: gaze
+    file: 07-gaze.panel.yaml
     title: "Gaze steers balloons"
     kind: panel
     group: Camera and staging
     summary: "Who looks at whom moves nobody, only the balloons: the space in front of the eyes is costly to cover."
     doc: reference/language/staging.md#staging
-  - file: 08-ground-and-height.panel.yaml
+  - id: ground-and-height
+    file: 08-ground-and-height.panel.yaml
     title: "Feet align, heads do not"
     kind: panel
     group: Camera and staging
     summary: "Characters of different heights share a ground line, so their feet line up and their heads do not."
     doc: reference/language/staging.md#staging
-  - file: 09-depth.panel.yaml
+  - id: depth
+    file: 09-depth.panel.yaml
     title: "Depth and overlap"
     kind: panel
     group: Camera and staging
     summary: "One character drawn in front of another, the depth that lets two figures share space on purpose."
     doc: reference/language/staging.md#staging
     notes: [camera-retreated]
-  - file: 10-crowd-pullback.panel.yaml
+  - id: crowd-pullback
+    file: 10-crowd-pullback.panel.yaml
     title: "The camera retreats"
     kind: panel
     group: What Scenet tells you
     summary: "Four characters too wide for a close-up make the camera step back, and a note says by how much."
     doc: reference/language/camera.md#camerashot
     notes: [camera-retreated]
-  - file: 11-poses.panel.yaml
+  - id: poses
+    file: 11-poses.panel.yaml
     title: "Poses and facing"
     kind: panel
     group: Camera and staging
     summary: "All four shipped poses, facing either way, and one puppet cast as two characters."
     doc: reference/language/cast.md#castidpose
-  - file: 12-sequence.scene.yaml
+  - id: sequence
+    file: 12-sequence.scene.yaml
     title: "A sequence"
     kind: scene
     group: Sequences
     summary: "Panels that follow one another, each written as what changes from the panel before."
     doc: reference/language/scene.md#over
     notes: [camera-retreated]
-  - file: 13-comic-script.script
+  - id: comic-script
+    file: 13-comic-script.script
     title: "A comic script"
     kind: script
     group: Comic scripts
     summary: "The same kind of panel written as a comic script, in the plain-text form writers already use."
     doc: howto/write_a_comic_script.md
     notes: [camera-retreated]
-  - file: 14-lettering.panel.yaml
+  - id: lettering
+    file: 14-lettering.panel.yaml
     title: "How lines break"
     kind: panel
     group: Lettering and sound
     summary: "Long lines are broken where a letterer would break them, measured against the real font."
     doc: reference/language/script.md#saytext
-  - file: 15-margin.panel.yaml
+  - id: margin
+    file: 15-margin.panel.yaml
     title: "Margins and bleed"
     kind: panel
     group: Pages and print
     summary: "A margin keeps the lettering in, while the actors may bleed off the edge."
     doc: reference/language/panel.md#panelmargin
-  - file: 16-captions.panel.yaml
+  - id: captions
+    file: 16-captions.panel.yaml
     title: "Captions"
     kind: panel
     group: Balloons and captions
     summary: "Locale, monologue, spoken and editorial captions, placed like balloons but drawn to the corners."
     doc: reference/language/script.md#captionkind
-  - file: 17-expressions.scene.yaml
+  - id: expressions
+    file: 17-expressions.scene.yaml
     title: "Ten expressions"
     kind: scene
     group: Faces and marks
     summary: "Every expression the shipped puppets have, one panel each."
     doc: reference/language/cast.md#castidexpression
     notes: [camera-retreated]
-  - file: 18-a-face.panel.yaml
+  - id: a-face
+    file: 18-a-face.panel.yaml
     title: "A face"
     kind: panel
     group: Faces and marks
     summary: "A big close-up, where the head fills the panel and the face is drawn in full."
     doc: reference/language/cast.md#castidexpression
-  - file: 19-setting.scene.yaml
+  - id: setting
+    file: 19-setting.scene.yaml
     title: "Masses and planes"
     kind: scene
     group: Setting and colour
     summary: "The masses a place is made of, written by hand, on planes whose value reads as distance."
     doc: reference/language/setting.md#settingmasses
-  - file: 20-places.scene.yaml
+  - id: places
+    file: 20-places.scene.yaml
     title: "Ten places"
     kind: scene
     group: Setting and colour
     summary: "The ten named places, one panel each, each a backdrop composed from masses."
     doc: reference/language/setting.md#settingplace
-  - file: 21-atmosphere.scene.yaml
+  - id: atmosphere
+    file: 21-atmosphere.scene.yaml
     title: "Time and weather"
     kind: scene
     group: Setting and colour
     summary: "One place at different times of day and in different weather."
     doc: reference/language/setting.md#settingtime
-  - file: 22-caption-tones.panel.yaml
+  - id: caption-tones
+    file: 22-caption-tones.panel.yaml
     title: "Caption tones"
     kind: panel
     group: Balloons and captions
     summary: "Three caption tones, over the pale noon sky that shows why a caption box needs one."
     doc: reference/language/script.md#captiontone
-  - file: 23-emanata.scene.yaml
+  - id: emanata
+    file: 23-emanata.scene.yaml
     title: "Emanata"
     kind: scene
     group: Faces and marks
     summary: "Sweat, dizziness, oaths and dust drawn round a character, and the balloons that make room for them."
     doc: reference/language/cast.md#castidmarks
-  - file: 24-page.scene.yaml
+  - id: page
+    file: 24-page.scene.yaml
     title: "A page in tiers"
     kind: scene
     group: Pages and print
     summary: "Panels laid out on a page in tiers, each panel compiled at the size of its frame."
     doc: reference/language/page.md#pagestiers
-  - file: 25-columns.scene.yaml
+  - id: columns
+    file: 25-columns.scene.yaml
     title: "Columns"
     kind: scene
     group: Pages and print
     summary: "A tall panel beside a stack of smaller ones."
     doc: reference/language/page.md#tierscolumns
-  - file: 26-insets.scene.yaml
+  - id: insets
+    file: 26-insets.scene.yaml
     title: "Insets"
     kind: scene
     group: Pages and print
     summary: "A small panel set into the corner of another, read before it or after it as it says."
     doc: reference/language/page.md#panelsinsets
     notes: [camera-retreated]
-  - file: 27-slant.scene.yaml
+  - id: slant
+    file: 27-slant.scene.yaml
     title: "Slanted tiers"
     kind: scene
     group: Pages and print
     summary: "Tiers whose gutters lean, and the panels cut to fit them."
     doc: reference/language/page.md#tiersslant
-  - file: 28-emphasis.panel.yaml
+  - id: emphasis
+    file: 28-emphasis.panel.yaml
     title: "Emphasis"
     kind: panel
     group: Lettering and sound
     summary: "A stressed word lettered in bold italic, as letterers mark it."
     doc: reference/language/script.md#saytext
-  - file: 29-type-size.scene.yaml
+  - id: type-size
+    file: 29-type-size.scene.yaml
     title: "Type size"
     kind: scene
     group: Lettering and sound
     summary: "One type size set for the whole page, so a short tier and a tall one letter alike."
     doc: reference/language/lettering.md#letteringsize
-  - file: 30-sound-effects.panel.yaml
+  - id: sound-effects
+    file: 30-sound-effects.panel.yaml
     title: "Sound effects"
     kind: panel
     group: Lettering and sound
     summary: "Sounds lettered as part of the picture, turned, bent and hollow, with the balloons settling round them."
     doc: reference/language/script.md#sfx
-  - file: 31-dark-horse.script
+  - id: dark-horse
+    file: 31-dark-horse.script
     title: "A Dark Horse script"
     kind: script
     group: Comic scripts
     summary: "A script in the format Dark Horse asks for: a title page, counts, and captions written CAP and CAP/NAME."
     doc: howto/write_a_comic_script.md#a-script-as-publishers-ask-for-it
     notes: [camera-retreated]
-  - file: 32-off-panel.scene.yaml
+  - id: off-panel
+    file: 32-off-panel.scene.yaml
     title: "Off-panel speech"
     kind: scene
     group: Balloons and captions
     summary: "Speech from somebody nobody draws, with a tail that runs to the edge of the frame."
     doc: reference/language/script.md#sayoff_panel
-  - file: 33-planche.script
+  - id: planche
+    file: 33-planche.script
     title: "A French script"
     kind: script
     group: Comic scripts
     summary: "A script written in French: planche, cases, récitatif, pensée, hors champ and the échelle des plans."
     doc: howto/write_a_comic_script.md#french-scripts
     notes: [camera-retreated]
-  - file: 34-supplied-art.scene.yaml
+  - id: supplied-art
+    file: 34-supplied-art.scene.yaml
     title: "A picture behind the cast"
     kind: scene
     group: Your own art and characters
     summary: "A picture painted elsewhere behind the puppets, fitted to cover the panel or contained in it."
     doc: howto/letter_over_your_own_art.md
     files: [art/street.png]
-  - file: 35-figures.scene.yaml
+  - id: figures
+    file: 35-figures.scene.yaml
     title: "Figures a picture draws"
     kind: scene
     group: Your own art and characters
     summary: "People the picture draws, lettered from its artwork contract: balloons keep off their faces and tails find their mouths."
     doc: howto/letter_the_figures_in_your_art.md
     files: [art/figures.png, art/figures.art.yaml]
-  - file: 36-right-to-left.scene.yaml
+  - id: right-to-left
+    file: 36-right-to-left.scene.yaml
     title: "A manga page, right to left"
     kind: scene
     group: Right to left
     summary: "A page read from the top right, as manga are, where reading order decides everything and the art is never mirrored."
     doc: reference/language/direction.md#direction
-  - file: 37-left-to-right.scene.yaml
+  - id: left-to-right
+    file: 37-left-to-right.scene.yaml
     title: "The same page, left to right"
     kind: scene
     group: Right to left
     summary: "The right-to-left page read the other way, figure for figure, to compare the two."
     doc: reference/language/direction.md#direction
-  - file: 38-tour.scene.yaml
+  - id: tour
+    file: 38-tour.scene.yaml
     title: "A tour of Scenet"
     kind: scene
     group: Your first panel
     summary: "One page lettered over pictures in colour: posed puppets, figures a picture draws, a caption, a thought, a sound and an inset."
     doc: reference/language/index.md#the-layers
     files: [art/street.png, art/figures.png, art/figures.art.yaml]
-  - file: 39-warm-caption.panel.yaml
+  - id: warm-caption
+    file: 39-warm-caption.panel.yaml
     title: "A yellow caption"
     kind: panel
     group: Balloons and captions
     summary: "The yellow locale caption in a tinted panel: a pale yellow with the value of a grey, which is what it becomes in monochrome."
     doc: reference/language/script.md#captiontone
-  - file: 40-tinted-hours.scene.yaml
+  - id: tinted-hours
+    file: 40-tinted-hours.scene.yaml
     title: "Every hour in colour"
     kind: scene
     group: Setting and colour
     summary: "palette: tinted draws each value of the ladder in a colour with the same lightness: rose at dawn, blue at noon, orange at dusk, blue at night."
     doc: reference/language/palette.md#palette
-  - file: 41-flashback.scene.yaml
+  - id: flashback
+    file: 41-flashback.scene.yaml
     title: "A flashback in grey"
     kind: scene
     group: Setting and colour
     summary: "A page in colour whose middle panel writes palette: mono for itself, the way a comic drops into grey for a memory."
     doc: reference/language/palette.md#palette
-  - file: 42-your-own-font.scene.yaml
+  - id: your-own-font
+    file: 42-your-own-font.scene.yaml
     title: "Your own font"
     kind: scene
     group: Lettering and sound
     summary: "Lettering in a font you supply, Comic Neue: one file for every face, then a file each for dialogue, captions, a stressed word and a sound."
     doc: reference/language/lettering.md#letteringfont
     files: [fonts/ComicNeue-Regular.ttf, fonts/ComicNeue-Italic.ttf, fonts/ComicNeue-BoldItalic.ttf, fonts/ComicNeue-Bold.ttf, fonts/OFL.txt]
-  - file: 43-sound-pulled-to-a-zone.panel.yaml
+  - id: sound-pulled-to-a-zone
+    file: 43-sound-pulled-to-a-zone.panel.yaml
     title: "A sound pulled to a zone"
     kind: panel
     group: Lettering and sound
     summary: "A sound placed by who makes it but pulled toward the zone it prefers, turned clockwise or the other way."
     doc: reference/language/script.md#sfxprefer
-  - file: 44-the-other-zones.panel.yaml
+  - id: the-other-zones
+    file: 44-the-other-zones.panel.yaml
     title: "The other five zones"
     kind: panel
     group: Balloons and captions
     summary: "The five zones between the corners, from the top center to the bottom center, each still only a wish."
     doc: reference/language/script.md#sayprefer
-  - file: 45-a-description.panel.yaml
+  - id: a-description
+    file: 45-a-description.panel.yaml
     title: "A description"
     kind: panel
     group: Balloons and captions
     summary: "What the panel shows, in words, for a reader who cannot see it: read first, and never drawn from."
     doc: reference/language/description.md#description
-  - file: 46-staging-spelled-out.panel.yaml
+  - id: staging-spelled-out
+    file: 46-staging-spelled-out.panel.yaml
     title: "Staging, spelled out"
     kind: panel
     group: Camera and staging
     summary: "Staging written as subject, predicate and object, the form a program writes, mixed with the sentence form it stands for."
     doc: reference/language/staging.md#stagingsubject
-  - file: 47-in-front-of-the-cast.panel.yaml
+  - id: in-front-of-the-cast
+    file: 47-in-front-of-the-cast.panel.yaml
     title: "In front of the cast"
     kind: panel
     group: Setting and colour
     summary: "A mass on the foreground plane, drawn over the cast like a doorway in silhouette, beside masses spanning the center and the full width."
     doc: reference/language/setting.md#settingmassesplane
-  - file: 48-two-pages.scene.yaml
+  - id: two-pages
+    file: 48-two-pages.scene.yaml
     title: "Two pages"
     kind: scene
     group: Pages and print
     summary: "A document of two pages, laid side by side, its panels named by page and number, with an inset read after its panel."
     doc: reference/language/page.md#pages
-  - file: 49-leaving-someone-out.scene.yaml
+  - id: leaving-someone-out
+    file: 49-leaving-someone-out.scene.yaml
     title: "Leaving someone out"
     kind: scene
     group: Sequences
     summary: "A panel that takes away somebody it would inherit, with null."
     doc: howto/compile_a_sequence.md#leaving-something-out
-  - file: 50-looking-off-panel.scene.yaml
+  - id: looking-off-panel
+    file: 50-looking-off-panel.scene.yaml
     title: "Looking off panel"
     kind: scene
     group: Balloons and captions
     summary: "Somebody heard from off panel can be looked at: Bob turns toward the side the voice comes from."
     doc: reference/language/script.md#sayoff_panel
-  - file: 51-puppets-to-figures.scene.yaml
+  - id: puppets-to-figures
+    file: 51-puppets-to-figures.scene.yaml
     title: "From puppets to figures"
     kind: scene
     group: Your own art and characters
     summary: "Two puppets in a street, then the same two people drawn by a picture, the place, camera and puppets taken away with null."
     doc: reference/language/cast.md#castidfigure
     files: [art/figures.png, art/figures.art.yaml]
-  - file: 52-a-jpeg.panel.yaml
+  - id: a-jpeg
+    file: 52-a-jpeg.panel.yaml
     title: "A JPEG behind the cast"
     kind: panel
     group: Your own art and characters
     summary: "A photograph supplied as a JPEG, read as a PNG is: by its first bytes, and for its size alone."
     doc: reference/language/setting.md#settingimage
     files: [art/harbour.jpg]
-  - file: 53-too-many-words.panel.yaml
+  - id: too-many-words
+    file: 53-too-many-words.panel.yaml
     title: "Too many words"
     kind: panel
     group: What Scenet tells you
     summary: "A balloon of 34 words still compiles, and the checker notes that Dark Horse asks for about 25 at most."
     doc: reference/diagnostics.md#word-limit
     notes: [word-limit]
-  - file: 54-a-page-miscounted.script
+  - id: a-page-miscounted
+    file: 54-a-page-miscounted.script
     title: "A page miscounted"
     kind: script
     group: What Scenet tells you
     summary: "A script whose page says three panels where two follow: it compiles, and the checker notes the count."
     doc: reference/diagnostics.md#panel-count
     notes: [panel-count]
-  - file: 55-not-read-as-dialogue.script
+  - id: not-read-as-dialogue
+    file: 55-not-read-as-dialogue.script
     title: "Not read as dialogue"
     kind: script
     group: What Scenet tells you
     summary: "A speaker's name misspelled in a script makes the line prose, not dialogue, and the checker points at it."
     doc: reference/diagnostics.md#looks-like-dialogue
     notes: [looks-like-dialogue]
-  - file: 56-a-relation-left-out.scene.yaml
+  - id: a-relation-left-out
+    file: 56-a-relation-left-out.scene.yaml
     title: "A relation left out"
     kind: scene
     group: What Scenet tells you
     summary: "A panel that leaves Bob out with null leaves out the relation naming him too, and the checker notes it."
     doc: reference/diagnostics.md#dropped-relation
     notes: [dropped-relation]
-  - file: 57-a-tail-that-bends.panel.yaml
+  - id: a-tail-that-bends
+    file: 57-a-tail-that-bends.panel.yaml
     title: "A tail that bends"
     kind: panel
     group: What Scenet tells you
     summary: "A voice from the left with its balloon on the right: the tail bends around Bob's face, and a note says so."
     doc: reference/diagnostics.md#curved-tail
     notes: [curved-tail]
-  - file: 58-a-mouth-cropped-away.panel.yaml
+  - id: a-mouth-cropped-away
+    file: 58-a-mouth-cropped-away.panel.yaml
     title: "A mouth cropped away"
     kind: panel
     group: What Scenet tells you
@@ -410,28 +551,32 @@ examples:
     doc: reference/diagnostics.md#cropped-mouth
     notes: [cropped-mouth]
     files: [art/figures.png, art/figures.art.yaml]
-  - file: 59-marks-cut-off.panel.yaml
+  - id: marks-cut-off
+    file: 59-marks-cut-off.panel.yaml
     title: "Marks cut off"
     kind: panel
     group: What Scenet tells you
     summary: "Sweat drops over the taller character run off the top, since the camera makes no room for marks, and a note says so."
     doc: reference/diagnostics.md#cropped-marks
     notes: [cropped-marks]
-  - file: 60-an-inset-over-a-face.scene.yaml
+  - id: an-inset-over-a-face
+    file: 60-an-inset-over-a-face.scene.yaml
     title: "An inset over a face"
     kind: scene
     group: What Scenet tells you
     summary: "An inset set into the corner where Bob's face is covers it, since the art does not move for an inset, and a note says so."
     doc: reference/diagnostics.md#inset-covers-face
     notes: [inset-covers-face]
-  - file: 61-a-slant-through-a-face.scene.yaml
+  - id: a-slant-through-a-face
+    file: 61-a-slant-through-a-face.scene.yaml
     title: "A slant through a face"
     kind: scene
     group: What Scenet tells you
     summary: "A slanted gutter cuts across Bob's face in a close-up, since the camera does not know the cut is there, and a note says so."
     doc: reference/diagnostics.md#slant-cuts-face
     notes: [slant-cuts-face]
-  - file: 62-a-face-standing-in.panel.yaml
+  - id: a-face-standing-in
+    file: 62-a-face-standing-in.panel.yaml
     title: "A face standing in"
     kind: panel
     group: What Scenet tells you
@@ -439,76 +584,88 @@ examples:
     doc: reference/diagnostics.md#italic-stand-in
     notes: [italic-stand-in, bold-italic-stand-in]
     files: [fonts/ComicNeue-Regular.ttf, fonts/OFL.txt]
-  - file: 63-a-markdown-script.script
+  - id: a-markdown-script
+    file: 63-a-markdown-script.script
     title: "A script in Markdown"
     kind: script
     group: Comic scripts
     summary: "A script kept in Markdown, with headings after #, labels in bold, rules between panels, lower-case cast ids and a cover on no page."
     doc: howto/write_a_comic_script.md#a-script-kept-in-markdown
-  - file: 64-a-manga-script.script
+  - id: a-manga-script
+    file: 64-a-manga-script.script
     title: "A manga, right to left"
     kind: script
     group: Comic scripts
     summary: "A manga read right to left over two pages: a splash in colour, panels numbered again on page two, thoughts, shouts and sound effects."
     doc: howto/write_a_comic_script.md#a-manga-right-to-left
-  - file: 65-french-shots-abbreviated.script
+  - id: french-shots-abbreviated
+    file: 65-french-shots-abbreviated.script
     title: "French shots, abbreviated"
     kind: script
     group: Comic scripts
     summary: "A French planche of nine cases that walks the shot ladder in abbreviations, from PE to TGP, with French angles and delivery words."
     doc: howto/write_a_comic_script.md#shots-and-angles-in-french
-  - file: 66-french-shots-in-full.script
+  - id: french-shots-in-full
+    file: 66-french-shots-in-full.script
     title: "French shots, in full"
     kind: script
     group: Comic scripts
     summary: "A French planche of eight vignettes, each shot named in full, from plan moyen to très gros plan, with a cartouche for Tom's thoughts."
     doc: howto/write_a_comic_script.md#shots-and-angles-in-french
-  - file: 67-written-like-a-screenplay.script
+  - id: written-like-a-screenplay
+    file: 67-written-like-a-screenplay.script
     title: "Written like a screenplay"
     kind: script
     group: Comic scripts
     summary: "A script written as a screenwriter writes: sluglines, voices over and off screen, and a last panel recast with directives."
     doc: howto/write_a_comic_script.md#written-like-a-screenplay
-  - file: 68-a-letterers-script.script
+  - id: a-letterers-script
+    file: 68-a-letterers-script.script
     title: "A letterer's script"
     kind: script
     group: Comic scripts
     summary: "A script as a letterer reads it: numbered items, every kind of caption, voices off panel from above and below, and sounds with their size."
     doc: howto/write_a_comic_script.md#a-letterers-script
-  - file: 69-a-puppet-of-your-own.scene.yaml
+  - id: a-puppet-of-your-own
+    file: 69-a-puppet-of-your-own.scene.yaml
     title: "A puppet of your own"
     kind: scene
     group: Your own art and characters
     summary: "Pip, a child five heads tall, is drawn from a puppet file beside the gallery, which the cast names by its path."
     doc: reference/language/cast.md#castidreference
     files: [puppets/pip.puppet.yaml]
-  - file: 70-a-page-for-print.scene.yaml
+  - id: a-page-for-print
+    file: 70-a-page-for-print.scene.yaml
     title: "A page made for print"
     kind: scene
     group: Pages and print
     summary: "A US comic page with its bleed, printed as a PDF: lettering on the black plate, rich black at night, the picture's pixels unchanged."
     doc: reference/language/page.md#pagesize
     files: [art/street.png]
-  - file: 71-a-complete-panel.panel.yaml
+  - id: a-complete-panel
+    file: 71-a-complete-panel.panel.yaml
     title: "A complete panel"
     kind: panel
     group: Your first panel
     summary: "The language reference's complete example: a frame, a camera, a setting, a cast, their staging and a script, every layer at once."
     doc: reference/language/index.md#a-complete-example
     notes: [camera-retreated]
-  - file: 72-three-horizons.scene.yaml
+  - id: three-horizons
+    file: 72-three-horizons.scene.yaml
     title: "Three horizons"
     kind: scene
     group: Setting and colour
     summary: "The same shore with its horizon high, in the middle and low: the one line every mass of the backdrop is composed against."
     doc: reference/language/setting.md#settinghorizon
-  - file: 73-panels-that-bleed.scene.yaml
+  - id: panels-that-bleed
+    file: 73-panels-that-bleed.scene.yaml
     title: "Panels that bleed"
     kind: scene
     group: Pages and print
     summary: "Frames that run past the trim to the bleed line, with no border there: every edge they reach, or the sides they list, in tiers and in columns."
     doc: reference/language/page.md#panelsbleed
-  - file: 74-a-panel-with-nobody-in-it.scene.yaml
+  - id: a-panel-with-nobody-in-it
+    file: 74-a-panel-with-nobody-in-it.scene.yaml
     title: "A panel with nobody in it"
     kind: scene
     group: Setting and colour

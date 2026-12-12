@@ -45,6 +45,7 @@ import {
   displayOrder,
   docHref,
   exampleHash,
+  draftExampleIndex,
   exampleIndex,
   exampleNameFromHash,
   grouped,
@@ -104,6 +105,8 @@ const KIND_LABEL: Record<ScenetDocumentKind, string> = {
 };
 
 interface Example {
+  /** What links and drafts name it by: stable, unlike its place in the manifest. */
+  readonly id: string;
   readonly title: string;
   readonly kind: ScenetDocumentKind;
   readonly file: string;
@@ -839,7 +842,7 @@ async function main(): Promise<void> {
     timer = window.setTimeout(() => {
       saveDraft(store, {
         source: editor.getValue(),
-        example: origin.from === "shared" ? -1 : origin.index,
+        exampleId: origin.from === "shared" ? undefined : examples[origin.index]?.id,
       });
       void compileNow();
     }, COMPILE_DELAY_MS);
@@ -927,7 +930,7 @@ async function main(): Promise<void> {
     edited = false;
     exampleSelect.value = String(index);
     if (!keepDraft) clearDraft(store);
-    history.replaceState(null, "", location.pathname + location.search + exampleHash(example.file));
+    history.replaceState(null, "", location.pathname + location.search + exampleHash(example.id));
     updateBlurb();
     void compileNow();
   };
@@ -1260,10 +1263,11 @@ async function main(): Promise<void> {
     const draft = loadDraft(store);
     if (draft !== undefined && draft.source.trim() !== "") {
       setSource(draft.source);
-      origin = { from: "draft", index: draft.example };
+      const from = draftExampleIndex(gallery, draft) ?? -1;
+      origin = { from: "draft", index: from };
       edited = true;
-      if (examples[draft.example] === undefined) exampleSelect.selectedIndex = -1;
-      else exampleSelect.value = String(draft.example);
+      if (examples[from] === undefined) exampleSelect.selectedIndex = -1;
+      else exampleSelect.value = String(from);
       updateBlurb();
     } else {
       loadExample(start);

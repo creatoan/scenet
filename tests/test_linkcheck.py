@@ -152,7 +152,7 @@ def test_a_link_to_one_of_the_sites_pages_names_it(conf: dict[str, Any], link: s
         f"{SITE}v0.11/howto/install.html",
         f"{SITE}dev/howto/install.html",
         # Not pages: the playground, the spec pack, a schema, the site itself.
-        f"{SITE}playground/#example=01-two-characters.panel.yaml",
+        f"{SITE}playground/#example=two-characters",
         f"{SITE}scenet-spec.md",
         f"{SITE}schemas/panel.schema.json",
         SITE,

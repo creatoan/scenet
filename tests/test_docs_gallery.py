@@ -133,7 +133,7 @@ def _display_order() -> list[tuple[str, list[dict[str, Any]]]]:
     order = []
     for group in MANIFEST["groups"]:
         members = [entry for entry in ENTRIES if entry["group"] == group]
-        start = [entry for entry in members if entry["file"] == MANIFEST["start"]]
+        start = [entry for entry in members if entry["id"] == MANIFEST["start"]]
         order.append((group, start + [entry for entry in members if entry not in start]))
     return order
 
@@ -200,7 +200,7 @@ class TestTheGalleryPage:
         """Written in full, as GitHub needs it; `docs/conf.py` makes the playground link
         relative in each version of the site, so it opens that version's playground."""
         section = _entries_on_the_page()[entry["title"]]
-        assert f"[Open in the playground]({PLAYGROUND}#example={entry['file']})" in section
+        assert f"[Open in the playground]({PLAYGROUND}#example={entry['id']})" in section
         assert f"[Read about it]({entry['doc']})" in section
 
     @pytest.mark.parametrize("entry", ENTRIES, ids=[entry["file"] for entry in ENTRIES])
@@ -338,7 +338,7 @@ class TestTheReadme:
     page. The umbrella panel follows, drawn (`tests/test_front_door.py`)."""
 
     def test_it_shows_the_tours_pictures(self):
-        (start,) = [entry for entry in ENTRIES if entry["file"] == MANIFEST["start"]]
+        (start,) = [entry for entry in ENTRIES if entry["id"] == MANIFEST["start"]]
         shown = [source for source, _ in _images(README.read_text(encoding="utf-8"))]
         expected = [
             f"{RAW}{picture.relative_to(ROOT).as_posix()}" for picture in _pictures_of(start)

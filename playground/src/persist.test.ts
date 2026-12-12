@@ -104,8 +104,14 @@ describe("tokenFromHash and shareUrl", () => {
 describe("drafts", () => {
   test("a saved draft loads back", () => {
     const store = new MemoryStore();
-    saveDraft(store, { source: "panel: {}\n", example: 3 });
-    assert.deepEqual(loadDraft(store), { source: "panel: {}\n", example: 3 });
+    saveDraft(store, { source: "panel: {}\n", exampleId: "tour" });
+    assert.deepEqual(loadDraft(store), { source: "panel: {}\n", exampleId: "tour", example: -1 });
+  });
+
+  test("a draft saved before ids, under its example's position, still loads", () => {
+    const store = new MemoryStore();
+    store.setItem("scenet.playground.draft", JSON.stringify({ source: "panel: {}\n", example: 3 }));
+    assert.deepEqual(loadDraft(store), { source: "panel: {}\n", exampleId: undefined, example: 3 });
   });
 
   test("nothing saved means no draft", () => {
@@ -122,7 +128,7 @@ describe("drafts", () => {
 
   test("storage that throws never breaks the page", () => {
     assert.equal(loadDraft(BROKEN), undefined);
-    assert.doesNotThrow(() => saveDraft(BROKEN, { source: "", example: 0 }));
+    assert.doesNotThrow(() => saveDraft(BROKEN, { source: "", exampleId: undefined }));
     assert.equal(loadDraft(undefined), undefined);
   });
 });

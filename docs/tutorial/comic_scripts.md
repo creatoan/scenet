@@ -207,23 +207,23 @@ Two.
 
 ## Try it
 
-- [A comic script](https://creatoan.github.io/scenet/playground/#example=13-comic-script.script):
+- [A comic script](https://creatoan.github.io/scenet/playground/#example=comic-script):
   the script you wrote. Add `@angle: low` under `PANEL 2`.
-- [Dark Horse format](https://creatoan.github.io/scenet/playground/#example=31-dark-horse.script):
+- [Dark Horse format](https://creatoan.github.io/scenet/playground/#example=dark-horse):
   change a cue's `(burst)` to `(whisper)`.
-- [Une planche](https://creatoan.github.io/scenet/playground/#example=33-planche.script):
+- [Une planche](https://creatoan.github.io/scenet/playground/#example=planche):
   the same story as a French *planche*, with `CASE` panels and French shot names.
-- [A script in Markdown](https://creatoan.github.io/scenet/playground/#example=63-a-markdown-script.script):
+- [A script in Markdown](https://creatoan.github.io/scenet/playground/#example=a-markdown-script):
   headings with `#`, labels in bold, as a notes app keeps a script.
-- [A manga script](https://creatoan.github.io/scenet/playground/#example=64-a-manga-script.script):
+- [A manga script](https://creatoan.github.io/scenet/playground/#example=a-manga-script):
   read right to left, the subject of [chapter 11](right_to_left.md).
-- [French shots, abbreviated](https://creatoan.github.io/scenet/playground/#example=65-french-shots-abbreviated.script):
+- [French shots, abbreviated](https://creatoan.github.io/scenet/playground/#example=french-shots-abbreviated):
   PE, PM, PA, and the rest of a French découpage.
-- [French shots in full](https://creatoan.github.io/scenet/playground/#example=66-french-shots-in-full.script):
+- [French shots in full](https://creatoan.github.io/scenet/playground/#example=french-shots-in-full):
   `VIGNETTE` panels, `CARTOUCHE` captions.
-- [Written like a screenplay](https://creatoan.github.io/scenet/playground/#example=67-written-like-a-screenplay.script):
+- [Written like a screenplay](https://creatoan.github.io/scenet/playground/#example=written-like-a-screenplay):
   sluglines, `(V.O.)` and `(O.S.)`.
-- [A letterer's script](https://creatoan.github.io/scenet/playground/#example=68-a-letterers-script.script):
+- [A letterer's script](https://creatoan.github.io/scenet/playground/#example=a-letterers-script):
   every item numbered in reading order, captions saying what they do.
 
 ## Check it

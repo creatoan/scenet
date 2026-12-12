@@ -212,9 +212,9 @@ panels:
 
 ## Try it
 
-- [A sequence](https://creatoan.github.io/scenet/playground/#example=12-sequence.scene.yaml):
+- [A sequence](https://creatoan.github.io/scenet/playground/#example=sequence):
   the scene you built. Add a fourth panel, `over: closer`, at an extreme close-up.
-- [Leaving someone out](https://creatoan.github.io/scenet/playground/#example=49-leaving-someone-out.scene.yaml):
+- [Leaving someone out](https://creatoan.github.io/scenet/playground/#example=leaving-someone-out):
   give the second panel `camera: {shot: close_up}` too.
 
 ## Check it

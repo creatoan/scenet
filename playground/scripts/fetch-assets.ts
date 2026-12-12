@@ -93,6 +93,8 @@ async function fetchBytes(url: string): Promise<Uint8Array> {
 }
 
 interface ManifestEntry {
+  /** Stable name that links and saved drafts use; never reused. */
+  readonly id: string;
   readonly file: string;
   readonly title: string;
   readonly kind: "panel" | "scene" | "script";
@@ -113,8 +115,10 @@ interface ManifestEntry {
 
 interface Manifest {
   readonly groups: readonly string[];
-  /** The file the playground opens on. */
+  /** The id the playground opens on. */
   readonly start: string;
+  /** The ids by the position the manifest once had them at: what an old draft remembers. */
+  readonly legacy: readonly string[];
   readonly examples: readonly ManifestEntry[];
 }
 
@@ -131,7 +135,7 @@ interface Manifest {
 async function writeExamples(): Promise<void> {
   const gallery = join(playground, "..", "examples", "gallery");
   const manifest = parseYaml(await readFile(join(gallery, "manifest.yaml"), "utf8")) as Manifest;
-  const start = manifest.examples.findIndex((entry) => entry.file === manifest.start);
+  const start = manifest.examples.findIndex((entry) => entry.id === manifest.start);
   if (start === -1) {
     throw new Error(`manifest.yaml starts on ${manifest.start}, which it does not list`);
   }
@@ -152,6 +156,7 @@ async function writeExamples(): Promise<void> {
       files[name] = (await readFile(join(gallery, name))).toString("base64");
     }
     examples.push({
+      id: entry.id,
       title: entry.title,
       kind: entry.kind,
       file: entry.file,
@@ -165,7 +170,7 @@ async function writeExamples(): Promise<void> {
 
   await writeFile(
     join(publicDir, "examples.json"),
-    `${JSON.stringify({ groups: manifest.groups, start, examples }, null, 2)}\n`,
+    `${JSON.stringify({ groups: manifest.groups, start, legacy: manifest.legacy, examples }, null, 2)}\n`,
   );
   console.log(`examples: ${examples.length} from examples/gallery/`);
 }

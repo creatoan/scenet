@@ -572,15 +572,15 @@ A `reference` that is no shipped puppet and no file is
 
 ## Try it
 
-- [Supplied art](https://creatoan.github.io/scenet/playground/#example=34-supplied-art.scene.yaml):
+- [Supplied art](https://creatoan.github.io/scenet/playground/#example=supplied-art):
   the scene you built. Swap `cover` and `contain`.
-- [Figures in a picture](https://creatoan.github.io/scenet/playground/#example=35-figures.scene.yaml):
+- [Figures in a picture](https://creatoan.github.io/scenet/playground/#example=figures):
   give Carl a line, `{figure: carl}` in the cast.
-- [Puppets to figures](https://creatoan.github.io/scenet/playground/#example=51-puppets-to-figures.scene.yaml):
+- [Puppets to figures](https://creatoan.github.io/scenet/playground/#example=puppets-to-figures):
   delete `camera: null`, and read the finding.
-- [A JPEG](https://creatoan.github.io/scenet/playground/#example=52-a-jpeg.panel.yaml):
+- [A JPEG](https://creatoan.github.io/scenet/playground/#example=a-jpeg):
   set `fit: contain`.
-- [A puppet of your own](https://creatoan.github.io/scenet/playground/#example=69-a-puppet-of-your-own.scene.yaml):
+- [A puppet of your own](https://creatoan.github.io/scenet/playground/#example=a-puppet-of-your-own):
   the Puppet… button adds a puppet file of your own, as pip was.
 
 ## Check it

@@ -127,7 +127,7 @@ document's `fonts/` folder for as long as the tab is open.
 
 ```{scenet-example}
 :beside: examples/gallery
-:playground: 42-your-own-font.scene.yaml
+:playground: your-own-font
 
 lettering: {font: fonts/ComicNeue-Regular.ttf}
 cast: {alice: {reference: alice}}
@@ -156,7 +156,7 @@ mapping must name, and writing `font:` as one path is writing this one.
 
 ```{scenet-example}
 :beside: examples/gallery
-:playground: 42-your-own-font.scene.yaml
+:playground: your-own-font
 
 lettering:
   font: {regular: fonts/ComicNeue-Regular.ttf}
@@ -187,7 +187,7 @@ synthetic slant would be measured as the roman and drawn as neither.
 
 ```{scenet-example}
 :beside: examples/gallery
-:playground: 42-your-own-font.scene.yaml
+:playground: your-own-font
 
 lettering:
   font: {regular: fonts/ComicNeue-Regular.ttf, italic: fonts/ComicNeue-Italic.ttf}
@@ -218,7 +218,7 @@ exactly as much as it is drawn wider.
 
 ```{scenet-example}
 :beside: examples/gallery
-:playground: 42-your-own-font.scene.yaml
+:playground: your-own-font
 
 lettering:
   font:
@@ -251,7 +251,7 @@ Scenet, whatever the dialogue is set in.
 
 ```{scenet-example}
 :beside: examples/gallery
-:playground: 42-your-own-font.scene.yaml
+:playground: your-own-font
 
 lettering:
   font: {regular: fonts/ComicNeue-Regular.ttf, display: fonts/ComicNeue-Bold.ttf}

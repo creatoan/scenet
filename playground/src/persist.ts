@@ -33,9 +33,20 @@ export interface KeyValueStore {
   removeItem(key: string): void;
 }
 
-/** What is autosaved: the text, and which gallery example it started from (or -1). */
+/**
+ * What is autosaved: the text, and which gallery example it started from.
+ *
+ * The example is remembered by its id. A draft saved before ids remembered its position in
+ * the manifest instead, which is `example` here (-1 for none): `gallery.draftExampleIndex`
+ * reads it through the manifest's legacy table. A new draft writes -1 there, so a page of
+ * an older version sharing this storage opens it as a document of its own, not as the wrong
+ * example.
+ */
 export interface Draft {
   readonly source: string;
+  /** The id of the example it started from, if it began from one. */
+  readonly exampleId: string | undefined;
+  /** The position a draft saved before ids remembers; -1 for none. */
   readonly example: number;
 }
 
@@ -84,7 +95,8 @@ export function loadDraft(store: KeyValueStore | undefined): Draft | undefined {
       typeof value.source === "string" &&
       typeof value.example === "number"
     ) {
-      return { source: value.source, example: value.example };
+      const id = "exampleId" in value && typeof value.exampleId === "string" ? value.exampleId : undefined;
+      return { source: value.source, exampleId: id, example: value.example };
     }
   } catch {
     // Corrupt, or written by a different version of this page: treated as absent.
@@ -92,8 +104,11 @@ export function loadDraft(store: KeyValueStore | undefined): Draft | undefined {
   return undefined;
 }
 
-export function saveDraft(store: KeyValueStore | undefined, draft: Draft): void {
-  write(store, DRAFT_KEY, JSON.stringify(draft));
+export function saveDraft(
+  store: KeyValueStore | undefined,
+  draft: Pick<Draft, "source" | "exampleId">,
+): void {
+  write(store, DRAFT_KEY, JSON.stringify({ source: draft.source, example: -1, exampleId: draft.exampleId }));
 }
 
 export function clearDraft(store: KeyValueStore | undefined): void {

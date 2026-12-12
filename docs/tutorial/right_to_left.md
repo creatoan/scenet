@@ -248,15 +248,15 @@ panels:
 ```
 
 A comic script writes `direction: rtl` in its front matter, as [the manga
-script](https://creatoan.github.io/scenet/playground/#example=64-a-manga-script.script) of
+script](https://creatoan.github.io/scenet/playground/#example=a-manga-script) of
 chapter 9 does.
 
 ## Try it
 
-- [Right to left](https://creatoan.github.io/scenet/playground/#example=36-right-to-left.scene.yaml):
+- [Right to left](https://creatoan.github.io/scenet/playground/#example=right-to-left):
   the page you built. Change `direction: rtl` to `direction: ltr`, and compare it with the
   next one.
-- [The same page, left to right](https://creatoan.github.io/scenet/playground/#example=37-left-to-right.scene.yaml):
+- [The same page, left to right](https://creatoan.github.io/scenet/playground/#example=left-to-right):
   give the street's caption `prefer: top_left`, and see it stay there whichever way the page
   is read.
 

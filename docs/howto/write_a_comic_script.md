@@ -47,7 +47,7 @@ scenet build umbrella.script --strip
 ```
 
 The gallery's `examples/gallery/13-comic-script.script` is a script like it:
-[open it in the playground](https://creatoan.github.io/scenet/playground/#example=13-comic-script.script).
+[open it in the playground](https://creatoan.github.io/scenet/playground/#example=comic-script).
 Each convention below has an example of its own there, written the way writers who use it write.
 
 ## The rules
@@ -175,7 +175,7 @@ THEO (whisper):
 - **A cue with nothing said under it** is a `looks-like-dialogue` note rather than vanishing.
 
 `examples/gallery/31-dark-horse.script` is a script in this format, title page and all:
-[open it in the playground](https://creatoan.github.io/scenet/playground/#example=31-dark-horse.script).
+[open it in the playground](https://creatoan.github.io/scenet/playground/#example=dark-horse).
 
 ## A script kept in Markdown
 
@@ -207,7 +207,7 @@ convention read. It is not a second format: the text of a line is never rewritte
 
 `examples/gallery/63-a-markdown-script.script` is a script kept this way, with a cover panel
 before its first PAGE heading:
-[open it in the playground](https://creatoan.github.io/scenet/playground/#example=63-a-markdown-script.script).
+[open it in the playground](https://creatoan.github.io/scenet/playground/#example=a-markdown-script).
 
 ## A letterer's script
 
@@ -224,7 +224,7 @@ reads it so:
   parenthetical, `SFX (small):`.
 
 `examples/gallery/68-a-letterers-script.script` is a page of one:
-[open it in the playground](https://creatoan.github.io/scenet/playground/#example=68-a-letterers-script.script).
+[open it in the playground](https://creatoan.github.io/scenet/playground/#example=a-letterers-script).
 
 ## Written like a screenplay
 
@@ -244,7 +244,7 @@ description after it on the same line: `INT. LIGHTHOUSE - NIGHT. Maya by the dea
 
 `examples/gallery/67-written-like-a-screenplay.script` is one, whose last panel recasts the
 scene with `@cast` and `@staging`:
-[open it in the playground](https://creatoan.github.io/scenet/playground/#example=67-written-like-a-screenplay.script).
+[open it in the playground](https://creatoan.github.io/scenet/playground/#example=written-like-a-screenplay).
 
 ## Pages
 
@@ -322,7 +322,7 @@ PAGE ONE (splash)
 1 again, which names them by page, `2-1` to `2-4`, and `@over: 1` on page two is panel `2-1`.
 
 `examples/gallery/64-a-manga-script.script` is two pages of one, the first in colour:
-[open it in the playground](https://creatoan.github.io/scenet/playground/#example=64-a-manga-script.script).
+[open it in the playground](https://creatoan.github.io/scenet/playground/#example=a-manga-script).
 
 ## French scripts
 
@@ -351,7 +351,7 @@ bold for one who *crie*, and smaller type for one who *parle bas*. Any other wor
 stays a note to the artist, as an English one does.
 
 `examples/gallery/33-planche.script` is a planche written in French:
-[open it in the playground](https://creatoan.github.io/scenet/playground/#example=33-planche.script).
+[open it in the playground](https://creatoan.github.io/scenet/playground/#example=planche).
 
 ### Shots and angles in French
 
@@ -381,9 +381,9 @@ angles are *plongée* (`high`), *contre-plongée* (`low`) and *angle normal* (`e
 
 Two planches in the gallery walk the ladder from the farthest shot to the nearest:
 `examples/gallery/65-french-shots-abbreviated.script` in abbreviations, from PE to TGP
-([open it in the playground](https://creatoan.github.io/scenet/playground/#example=65-french-shots-abbreviated.script)),
+([open it in the playground](https://creatoan.github.io/scenet/playground/#example=french-shots-abbreviated)),
 and `examples/gallery/66-french-shots-in-full.script` vignette by vignette, every name in full
-([open it in the playground](https://creatoan.github.io/scenet/playground/#example=66-french-shots-in-full.script)).
+([open it in the playground](https://creatoan.github.io/scenet/playground/#example=french-shots-in-full)).
 The nearest shots letter nothing: the head fills the panel, and no balloon may cover a face.
 
 ## Who a panel draws

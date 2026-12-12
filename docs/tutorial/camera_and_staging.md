@@ -286,19 +286,19 @@ does not have is [`unknown-actor`](../reference/diagnostics.md#unknown-actor).
 
 ## Try it
 
-- [The shot ladder](https://creatoan.github.io/scenet/playground/#example=02-shot-ladder.scene.yaml):
+- [The shot ladder](https://creatoan.github.io/scenet/playground/#example=shot-ladder):
   give the cast `pose: hands_on_hips`, and watch the same crop lines cut a different body.
-- [Camera angles](https://creatoan.github.io/scenet/playground/#example=03-camera-angles.scene.yaml):
+- [Camera angles](https://creatoan.github.io/scenet/playground/#example=camera-angles):
   set `shot: full_shot`, and see the air above the head change at each angle.
-- [Gaze steers balloons](https://creatoan.github.io/scenet/playground/#example=07-gaze.panel.yaml):
+- [Gaze steers balloons](https://creatoan.github.io/scenet/playground/#example=gaze):
   delete the two `looking_at` lines. Nobody moves; the balloons do.
-- [Ground and height](https://creatoan.github.io/scenet/playground/#example=08-ground-and-height.panel.yaml):
+- [Ground and height](https://creatoan.github.io/scenet/playground/#example=ground-and-height):
   delete `ground_shared_with`, and each figure is framed on its own.
-- [Depth and overlap](https://creatoan.github.io/scenet/playground/#example=09-depth.panel.yaml):
+- [Depth and overlap](https://creatoan.github.io/scenet/playground/#example=depth):
   the panel you built. Change `near in_front_of far` to `near behind far`.
-- [Poses and facing](https://creatoan.github.io/scenet/playground/#example=11-poses.panel.yaml):
+- [Poses and facing](https://creatoan.github.io/scenet/playground/#example=poses):
   turn everyone `facing: left`.
-- [Staging, spelled out](https://creatoan.github.io/scenet/playground/#example=46-staging-spelled-out.panel.yaml):
+- [Staging, spelled out](https://creatoan.github.io/scenet/playground/#example=staging-spelled-out):
   write the last sentence as a mapping too.
 
 ## Check it

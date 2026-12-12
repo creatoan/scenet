@@ -11,7 +11,7 @@
 
 *[The gallery's tour](https://github.com/creatoan/scenet/blob/main/examples/gallery/38-tour.scene.yaml),
 exactly as `scenet build` draws it from one YAML file.
-[Open it in the playground](https://creatoan.github.io/scenet/playground/#example=38-tour.scene.yaml).*
+[Open it in the playground](https://creatoan.github.io/scenet/playground/#example=tour).*
 
 Scenet compiles a written description of a comic, whether a panel, a sequence, a page or a
 whole comic script, into SVG and into a PDF for print: it frames each shot, stages
@@ -58,7 +58,7 @@ script:
 The compiler decides how large each figure is for a medium shot, where they stand and which
 way they face, how big each balloon must be for its words, where it can sit without covering a
 face, and how its tail reaches the speaker's mouth.
-[Open it in the playground](https://creatoan.github.io/scenet/playground/#example=01-two-characters.panel.yaml),
+[Open it in the playground](https://creatoan.github.io/scenet/playground/#example=two-characters),
 and change it.
 
 ## Where to start

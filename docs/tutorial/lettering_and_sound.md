@@ -363,17 +363,17 @@ script:
 
 ## Try it
 
-- [How lines break](https://creatoan.github.io/scenet/playground/#example=14-lettering.panel.yaml):
+- [How lines break](https://creatoan.github.io/scenet/playground/#example=lettering):
   make the panel narrower, `size: [700, 850]`, and watch the long line rebreak.
-- [Emphasis](https://creatoan.github.io/scenet/playground/#example=28-emphasis.panel.yaml):
+- [Emphasis](https://creatoan.github.io/scenet/playground/#example=emphasis):
   stress every word of a line.
-- [Type size](https://creatoan.github.io/scenet/playground/#example=29-type-size.scene.yaml):
+- [Type size](https://creatoan.github.io/scenet/playground/#example=type-size):
   set `lettering: {size: 40}`.
-- [Your own font](https://creatoan.github.io/scenet/playground/#example=42-your-own-font.scene.yaml):
+- [Your own font](https://creatoan.github.io/scenet/playground/#example=your-own-font):
   delete the `italic` line, and read the note.
-- [Sound effects](https://creatoan.github.io/scenet/playground/#example=30-sound-effects.panel.yaml):
+- [Sound effects](https://creatoan.github.io/scenet/playground/#example=sound-effects):
   the panel you built. Make the KRAK `hollow: true`.
-- [A sound pulled to a zone](https://creatoan.github.io/scenet/playground/#example=43-sound-pulled-to-a-zone.panel.yaml):
+- [A sound pulled to a zone](https://creatoan.github.io/scenet/playground/#example=sound-pulled-to-a-zone):
   change `prefer: top_right` to `prefer: bottom_right`.
 
 ## Check it

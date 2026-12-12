@@ -11,10 +11,11 @@ The playground opens on the gallery's tour. Its **Example** menu holds every exa
 **Previous example** and **Next example** arrows walk them in that order. Under the editor, a
 sentence says what the example shows, with a link to the page that explains it.
 
-An address ending in `#example=` and a gallery file name opens that example:
-[`#example=01-two-characters.panel.yaml`](https://creatoan.github.io/scenet/playground/#example=01-two-characters.panel.yaml)
+An address ending in `#example=` and an example's id opens that example:
+[`#example=two-characters`](https://creatoan.github.io/scenet/playground/#example=two-characters)
 opens the umbrella panel. Choosing an example puts its link in the address bar, until your first
-edit.
+edit. An id never changes, so a link to an example keeps working when the gallery is
+reordered; links made before ids, which name the file, still open too.
 
 Your edits survive a reload: the playground keeps them in your browser. **Reset to example**
 throws them away and brings the example back.

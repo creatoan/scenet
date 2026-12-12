@@ -64,7 +64,7 @@ like a description and resolves the same way every time.
 A panel needs nobody in it. Leave the cast out and it is an establishing shot: the place is drawn
 whole, a caption and a sound are lettered over it, and its description says
 `Long shot. A street at night, in the rain.` -- see
-[A panel with nobody in it](https://creatoan.github.io/scenet/playground/#example=74-a-panel-with-nobody-in-it.scene.yaml)
+[A panel with nobody in it](https://creatoan.github.io/scenet/playground/#example=a-panel-with-nobody-in-it)
 in the playground.
 
 ## The horizon
@@ -460,21 +460,21 @@ cast: {alice: {reference: alice}}
 
 ## Try it
 
-- [Masses and planes](https://creatoan.github.io/scenet/playground/#example=19-setting.scene.yaml):
+- [Masses and planes](https://creatoan.github.io/scenet/playground/#example=setting):
   move the `water` to the `near` plane.
-- [Ten places](https://creatoan.github.io/scenet/playground/#example=20-places.scene.yaml):
+- [Ten places](https://creatoan.github.io/scenet/playground/#example=places):
   give every panel `time: night`.
-- [Time and weather](https://creatoan.github.io/scenet/playground/#example=21-atmosphere.scene.yaml):
+- [Time and weather](https://creatoan.github.io/scenet/playground/#example=atmosphere):
   the scene you built. Make it snow at midnight.
-- [Tinted hours](https://creatoan.github.io/scenet/playground/#example=40-tinted-hours.scene.yaml):
+- [Tinted hours](https://creatoan.github.io/scenet/playground/#example=tinted-hours):
   write `palette: mono` and compare.
-- [A flashback](https://creatoan.github.io/scenet/playground/#example=41-flashback.scene.yaml):
+- [A flashback](https://creatoan.github.io/scenet/playground/#example=flashback):
   move `palette: mono` to the last panel.
-- [In front of the cast](https://creatoan.github.io/scenet/playground/#example=47-in-front-of-the-cast.panel.yaml):
+- [In front of the cast](https://creatoan.github.io/scenet/playground/#example=in-front-of-the-cast):
   change the doorway's `spans: left` to `spans: right`.
-- [Three horizons](https://creatoan.github.io/scenet/playground/#example=72-three-horizons.scene.yaml):
+- [Three horizons](https://creatoan.github.io/scenet/playground/#example=three-horizons):
   change the place to `desert`.
-- [A panel with nobody in it](https://creatoan.github.io/scenet/playground/#example=74-a-panel-with-nobody-in-it.scene.yaml):
+- [A panel with nobody in it](https://creatoan.github.io/scenet/playground/#example=a-panel-with-nobody-in-it):
   give the establishing shot a cast of its own.
 
 ## Check it

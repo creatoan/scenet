@@ -436,7 +436,7 @@ nor the hour over a picture -- the compiler has not seen it -- only the weather 
 
 ```{scenet-example}
 :beside: examples/gallery
-:playground: 52-a-jpeg.panel.yaml
+:playground: a-jpeg
 
 setting: {image: art/harbour.jpg, weather: rain}
 cast: {alice: {reference: alice}}
@@ -471,7 +471,7 @@ so in a note.
 
 ```{scenet-example}
 :beside: examples/gallery
-:playground: 34-supplied-art.scene.yaml
+:playground: supplied-art
 
 panel: {size: [700, 900]}
 setting: {image: art/street.png, fit: contain}

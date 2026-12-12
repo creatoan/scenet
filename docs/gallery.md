@@ -19,7 +19,7 @@ One page lettered over pictures in colour: posed puppets, figures a picture draw
 
 ![A page of 3 panels. Long shot. In the rain. Alice, left, pointing, sweating, looking at Bob; Bob, centre, arms crossed. Caption: Eight o'clock. Still raining. Sound effect: VROOM. Alice: That was our bus! Bob: Then we take the train. Medium close-up. Alice, centre, scared. Alice, thinking: We'll never make it. Ana, left; Ben, centre. Caption: Platform 4. Ten past nine. Ana: Is it always this late? Ben: Only when it rains somewhere else.](images/gallery/38-tour.page-1.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=38-tour.scene.yaml) · [Read about it](reference/language/index.md#the-layers)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=tour) · [Read about it](reference/language/index.md#the-layers)
 
 <details>
 <summary>Source</summary>
@@ -99,7 +99,7 @@ The umbrella panel, which every page starts from: two actors, who stands where, 
 
 ![Medium shot. Alice, left, pointing, looking at Bob; Bob, right, arms crossed. Alice: You forgot your umbrella! Bob: I know.](images/gallery/01-two-characters.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=01-two-characters.panel.yaml) · [Read about it](tutorial/first_panel.md)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=two-characters) · [Read about it](tutorial/first_panel.md)
 
 <details>
 <summary>Source</summary>
@@ -136,7 +136,7 @@ The language reference's complete example: a frame, a camera, a setting, a cast,
 
 ![Medium shot. The docks at night, in the rain. Alice, left, pointing, looking at Bob; Bob, right, arms crossed. Alice: You forgot your umbrella! Bob: I know.](images/gallery/71-a-complete-panel.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=71-a-complete-panel.panel.yaml) · [Read about it](reference/language/index.md#a-complete-example)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=a-complete-panel) · [Read about it](reference/language/index.md#a-complete-example)
 
 <details>
 <summary>Source</summary>
@@ -193,7 +193,7 @@ Every shot type from long shot to extreme close-up, each defined by where it cro
 
 ![A strip of 9 panels. Long shot. Alice, centre, pointing. Full shot. Alice, centre, pointing. Medium full shot. Alice, left, pointing. Cowboy shot. Alice, left, pointing. Medium shot. Alice, left, pointing. Medium close-up. Alice, left, pointing. Close-up. Alice, left, pointing. Big close-up. Alice, left, pointing. Extreme close-up. Alice, left, pointing.](images/gallery/02-shot-ladder.strip.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=02-shot-ladder.scene.yaml) · [Read about it](reference/shot_types.md)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=shot-ladder) · [Read about it](reference/shot_types.md)
 
 <details>
 <summary>Source</summary>
@@ -239,7 +239,7 @@ The three camera heights at one shot type, told apart by the air they leave abov
 
 ![A strip of 3 panels. Medium close-up, from a low angle. Bob, centre, hands on hips. Medium close-up. Bob, centre, hands on hips. Medium close-up, from a high angle. Bob, centre, hands on hips.](images/gallery/03-camera-angles.strip.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=03-camera-angles.scene.yaml) · [Read about it](reference/language/camera.md#cameraangle)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=camera-angles) · [Read about it](reference/language/camera.md#cameraangle)
 
 <details>
 <summary>Source</summary>
@@ -274,7 +274,7 @@ Who looks at whom moves nobody, only the balloons: the space in front of the eye
 
 ![Medium full shot. Alice, left, pointing, looking at Bob; Bob, centre, arms crossed, looking at Alice. Alice: Look at me when I am talking to you. Bob: I am looking.](images/gallery/07-gaze.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=07-gaze.panel.yaml) · [Read about it](reference/language/staging.md#staging)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=gaze) · [Read about it](reference/language/staging.md#staging)
 
 <details>
 <summary>Source</summary>
@@ -316,7 +316,7 @@ Characters of different heights share a ground line, so their feet line up and t
 
 ![Full shot. Alice, centre left; Bob, centre right. Alice: You have grown.](images/gallery/08-ground-and-height.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=08-ground-and-height.panel.yaml) · [Read about it](reference/language/staging.md#staging)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=ground-and-height) · [Read about it](reference/language/staging.md#staging)
 
 <details>
 <summary>Source</summary>
@@ -356,7 +356,7 @@ One character drawn in front of another, the depth that lets two figures share s
 
 ![Medium shot. Back, left, hands on hips, behind Near; Near, centre, arms crossed, in front of Far; Far, right, pointing. Far: Move.](images/gallery/09-depth.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=09-depth.panel.yaml) · [Read about it](reference/language/staging.md#staging)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=depth) · [Read about it](reference/language/staging.md#staging)
 
 <details>
 <summary>Source</summary>
@@ -402,7 +402,7 @@ All four shipped poses, facing either way, and one puppet cast as two characters
 
 ![Full shot. A, left; B, centre left, arms crossed; C, centre right, pointing; D, right, hands on hips.](images/gallery/11-poses.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=11-poses.panel.yaml) · [Read about it](reference/language/cast.md#castidpose)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=poses) · [Read about it](reference/language/cast.md#castidpose)
 
 <details>
 <summary>Source</summary>
@@ -444,7 +444,7 @@ Staging written as subject, predicate and object, the form a program writes, mix
 
 ![Full shot. Alice, centre left; Bob, centre right, looking at Alice. Bob: Subject, predicate, object. Alice: Like a scene graph.](images/gallery/46-staging-spelled-out.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=46-staging-spelled-out.panel.yaml) · [Read about it](reference/language/staging.md#stagingsubject)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=staging-spelled-out) · [Read about it](reference/language/staging.md#stagingsubject)
 
 <details>
 <summary>Source</summary>
@@ -488,7 +488,7 @@ Speech, whisper, shout and thought, each with the outline a letterer would give 
 
 ![Medium full shot. Alice, left, pointing; Bob, right, arms crossed. Alice, whispering: Did you take the last one? Bob, shouting: I did not! Alice: Then where is it? Bob, thinking: She is going to notice.](images/gallery/04-balloon-kinds.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=04-balloon-kinds.panel.yaml) · [Read about it](reference/language/script.md#saykind)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=balloon-kinds) · [Read about it](reference/language/script.md#saykind)
 
 <details>
 <summary>Source</summary>
@@ -528,7 +528,7 @@ A balloon may prefer one of nine zones, the weakest rule there is: the compiler 
 
 ![Full shot. Alice, centre. Alice: Top left. Alice: Top right. Alice: Bottom left. Alice: Bottom right.](images/gallery/05-placement-zones.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=05-placement-zones.panel.yaml) · [Read about it](reference/language/script.md#sayprefer)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=placement-zones) · [Read about it](reference/language/script.md#sayprefer)
 
 <details>
 <summary>Source</summary>
@@ -566,7 +566,7 @@ Balloons are placed so the page reads in script order, as a hard rule rather tha
 
 ![Medium full shot. Alice, centre left; Bob, centre right. Alice: First. Bob: Second. Alice: Third. Bob: Fourth.](images/gallery/06-reading-order.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=06-reading-order.panel.yaml) · [Read about it](reference/language/script.md#script)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=reading-order) · [Read about it](reference/language/script.md#script)
 
 <details>
 <summary>Source</summary>
@@ -609,7 +609,7 @@ Locale, monologue, spoken and editorial captions, placed like balloons but drawn
 
 ![Medium full shot. Alice, centre, arms crossed; Bob, right, pointing. Caption: Midnight. The docks. Alice: You said he would be here. Caption, inner voice: He had said a great many things. Harbourmaster, off panel: Put that down! Editor's note: Continued next issue.](images/gallery/16-captions.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=16-captions.panel.yaml) · [Read about it](reference/language/script.md#captionkind)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=captions) · [Read about it](reference/language/script.md#captionkind)
 
 <details>
 <summary>Source</summary>
@@ -656,7 +656,7 @@ Three caption tones, over the pale noon sky that shows why a caption box needs o
 
 ![Long shot. A field by day. Alice, centre. Caption: Noon. Nothing for miles. Caption, inner voice: She had walked since dawn. Editor's note: Continued next issue.](images/gallery/22-caption-tones.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=22-caption-tones.panel.yaml) · [Read about it](reference/language/script.md#captiontone)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=caption-tones) · [Read about it](reference/language/script.md#captiontone)
 
 <details>
 <summary>Source</summary>
@@ -705,7 +705,7 @@ Speech from somebody nobody draws, with a tail that runs to the edge of the fram
 
 ![A strip of 2 panels. Medium shot. A room at night. Bob, centre, arms crossed. Caller, off panel, shouting: Open up! Bob: Who is it? Neighbour, off panel: Keep it down in there. Close-up. A room at night. Bob, centre, arms crossed. Upstairs, off panel: Is everything all right? Bob, quietly: Fine. Go back to sleep. Caller, off panel: Then open the door. Caller, off panel: I know you're there.](images/gallery/32-off-panel.strip.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=32-off-panel.scene.yaml) · [Read about it](reference/language/script.md#sayoff_panel)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=off-panel) · [Read about it](reference/language/script.md#sayoff_panel)
 
 <details>
 <summary>Source</summary>
@@ -751,7 +751,7 @@ The yellow locale caption in a tinted panel: a pale yellow with the value of a g
 
 ![Long shot. The docks at night. Alice, left, pointing, looking at Bob; Bob, centre, arms crossed, looking at Alice. Caption: Midnight. The docks. Alice: You came. Bob: You called.](images/gallery/39-warm-caption.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=39-warm-caption.panel.yaml) · [Read about it](reference/language/script.md#captiontone)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=warm-caption) · [Read about it](reference/language/script.md#captiontone)
 
 <details>
 <summary>Source</summary>
@@ -805,7 +805,7 @@ The five zones between the corners, from the top center to the bottom center, ea
 
 ![Full shot. Alice, centre. Alice: Top center. Alice: Middle left. Alice: Middle center. Alice: Middle right. Alice: Bottom center.](images/gallery/44-the-other-zones.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=44-the-other-zones.panel.yaml) · [Read about it](reference/language/script.md#sayprefer)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=the-other-zones) · [Read about it](reference/language/script.md#sayprefer)
 
 <details>
 <summary>Source</summary>
@@ -845,7 +845,7 @@ What the panel shows, in words, for a reader who cannot see it: read first, and 
 
 ![Late at night in a living room, Bob points at something off to the side, beaming. Alice watches him, bored stiff. Bob: And that is the branch line to the harbour. Alice, quietly: Fascinating.](images/gallery/45-a-description.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=45-a-description.panel.yaml) · [Read about it](reference/language/description.md#description)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=a-description) · [Read about it](reference/language/description.md#description)
 
 <details>
 <summary>Source</summary>
@@ -896,7 +896,7 @@ Somebody heard from off panel can be looked at: Bob turns toward the side the vo
 
 ![A strip of 2 panels. Medium shot. Bob, centre, looking off panel at Carol. Carol, off panel: Over here! Bob: Carol? Medium shot. Bob, centre, looking off panel at Carol. Carol, off panel: No, over here. Bob: Make up your mind.](images/gallery/50-looking-off-panel.strip.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=50-looking-off-panel.scene.yaml) · [Read about it](reference/language/script.md#sayoff_panel)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=looking-off-panel) · [Read about it](reference/language/script.md#sayoff_panel)
 
 <details>
 <summary>Source</summary>
@@ -945,7 +945,7 @@ Long lines are broken where a letterer would break them, measured against the re
 
 ![Medium shot. Alice, centre left; Bob, centre right. Alice: You forgot your umbrella! Bob: I know. Alice: It has been raining since six this morning and you knew that.](images/gallery/14-lettering.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=14-lettering.panel.yaml) · [Read about it](reference/language/script.md#saytext)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=lettering) · [Read about it](reference/language/script.md#saytext)
 
 <details>
 <summary>Source</summary>
@@ -987,7 +987,7 @@ A stressed word lettered in bold italic, as letterers mark it.
 
 ![Cowboy shot. Alice, centre left, angry; Bob, centre right. Caption: Later. The same corner. Alice: I told you it would rain. Bob: You said it might.](images/gallery/28-emphasis.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=28-emphasis.panel.yaml) · [Read about it](reference/language/script.md#saytext)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=emphasis) · [Read about it](reference/language/script.md#saytext)
 
 <details>
 <summary>Source</summary>
@@ -1028,7 +1028,7 @@ One type size set for the whole page, so a short tier and a tall one letter alik
 
 ![A page of 2 panels. Long shot. Alice, centre left; Bob, centre right. Caption: The same evening. Alice: Can I come in? Medium shot. Alice, centre left; Bob, centre right. Bob: You're letting the rain in. Alice: Then let me in faster.](images/gallery/29-type-size.page-1.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=29-type-size.scene.yaml) · [Read about it](reference/language/lettering.md#letteringsize)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=type-size) · [Read about it](reference/language/lettering.md#letteringsize)
 
 <details>
 <summary>Source</summary>
@@ -1083,7 +1083,7 @@ Sounds lettered as part of the picture, turned, bent and hollow, with the balloo
 
 ![Full shot. Alice, centre left; Bob, centre right, arms crossed. Sound effect, from Bob: KRAK. Alice: What was that? Sound effect: tok tok tok. Sound effect, from Alice: WHOOSH. Bob: Nothing. Go back to sleep.](images/gallery/30-sound-effects.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=30-sound-effects.panel.yaml) · [Read about it](reference/language/script.md#sfx)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=sound-effects) · [Read about it](reference/language/script.md#sfx)
 
 <details>
 <summary>Source</summary>
@@ -1130,7 +1130,7 @@ Lettering in a font you supply, Comic Neue: one file for every face, then a file
 
 ![A strip of 2 panels. Full shot. Alice, left, looking at Bob; Bob, right. Alice: Is that a new font? Bob: One file, for everything I say. Full shot. Alice, left, looking at Bob; Bob, right. Caption: Later, at the type foundry. Alice: Now every face is yours. Sound effect, from Bob: CLUNK.](images/gallery/42-your-own-font.strip.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=42-your-own-font.scene.yaml) · [Read about it](reference/language/lettering.md#letteringfont)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=your-own-font) · [Read about it](reference/language/lettering.md#letteringfont)
 
 <details>
 <summary>Source</summary>
@@ -1190,7 +1190,7 @@ A sound placed by who makes it but pulled toward the zone it prefers, turned clo
 
 ![Full shot. Alice, centre left; Bob, centre right, arms crossed. Sound effect, from Bob: RING RING. Alice: Your phone. Sound effect, from Alice: tap tap. Bob: Let it ring.](images/gallery/43-sound-pulled-to-a-zone.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=43-sound-pulled-to-a-zone.panel.yaml) · [Read about it](reference/language/script.md#sfxprefer)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=sound-pulled-to-a-zone) · [Read about it](reference/language/script.md#sfxprefer)
 
 <details>
 <summary>Source</summary>
@@ -1235,7 +1235,7 @@ Every expression the shipped puppets have, one panel each.
 
 ![A strip of 5 panels. Medium shot. Alice, left, arms crossed, angry, looking at Bob; Bob, right, hands on hips, shouting, looking at Alice. Medium shot. Alice, left, arms crossed, looking at Bob; Bob, right, hands on hips, surprised, looking at Alice. Medium shot. Alice, left, arms crossed, happy, looking at Bob; Bob, right, hands on hips, laughing, looking at Alice. Medium shot. Alice, left, arms crossed, coy, looking at Bob; Bob, right, hands on hips, bored, looking at Alice. Medium shot. Alice, left, arms crossed, sad, looking at Bob; Bob, right, hands on hips, scared, looking at Alice.](images/gallery/17-expressions.strip.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=17-expressions.scene.yaml) · [Read about it](reference/language/cast.md#castidexpression)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=expressions) · [Read about it](reference/language/cast.md#castidexpression)
 
 <details>
 <summary>Source</summary>
@@ -1303,7 +1303,7 @@ A big close-up, where the head fills the panel and the face is drawn in full.
 
 ![Big close-up. Alice, centre, angry.](images/gallery/18-a-face.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=18-a-face.panel.yaml) · [Read about it](reference/language/cast.md#castidexpression)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=a-face) · [Read about it](reference/language/cast.md#castidexpression)
 
 <details>
 <summary>Source</summary>
@@ -1337,7 +1337,7 @@ Sweat, dizziness, oaths and dust drawn round a character, and the balloons that 
 
 ![A strip of 4 panels. Medium shot. Alice, left, scared, sweating, looking at Bob; Bob, right, arms crossed, angry, looking at Alice. Bob: Where is my umbrella? Medium shot. Alice, left, angry, swearing, looking at Bob; Bob, right, arms crossed, angry, looking at Alice. Alice: It was hideous! Medium shot. Alice, left, sad, dizzy, looking at Bob; Bob, right, arms crossed, bored, looking at Alice. Alice: I spun it round. Very fast. Then it was gone. Full shot. Alice, left, surprised; Bob, centre, pointing, shouting, dashing off. Alice: Bob?](images/gallery/23-emanata.strip.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=23-emanata.scene.yaml) · [Read about it](reference/language/cast.md#castidmarks)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=emanata) · [Read about it](reference/language/cast.md#castidmarks)
 
 <details>
 <summary>Source</summary>
@@ -1426,7 +1426,7 @@ The masses a place is made of, written by hand, on planes whose value reads as d
 
 ![A strip of 2 panels. Long shot. Outdoors by day. Alice, centre. Editor's note: Seven kinds of stuff, four planes deep. Long shot. A room at dusk. Bob, right. Caption: Indoors, at dusk.](images/gallery/19-setting.strip.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=19-setting.scene.yaml) · [Read about it](reference/language/setting.md#settingmasses)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=setting) · [Read about it](reference/language/setting.md#settingmasses)
 
 <details>
 <summary>Source</summary>
@@ -1492,7 +1492,7 @@ The ten named places, one panel each, each a backdrop composed from masses.
 
 ![A strip of 10 panels. Long shot. The docks at night. Alice, centre. Long shot. A street by day. Alice, centre. Long shot. An alley at dusk. Alice, centre. Long shot. A room by day. Alice, centre. Long shot. An office by day. Alice, centre. Long shot. A forest at dawn. Alice, centre. Long shot. A field by day. Alice, centre. Long shot. A shore at dusk. Alice, centre. Long shot. A desert by day. Alice, centre. Long shot. A mountainside at dawn. Alice, centre.](images/gallery/20-places.strip.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=20-places.scene.yaml) · [Read about it](reference/language/setting.md#settingplace)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=places) · [Read about it](reference/language/setting.md#settingplace)
 
 <details>
 <summary>Source</summary>
@@ -1540,7 +1540,7 @@ One place at different times of day and in different weather.
 
 ![A strip of 4 panels. Long shot. The docks at night, in the rain. Alice, centre left, arms crossed, looking at Bob; Bob, centre right. Caption: Midnight. The docks. Alice: You said you would be here at ten. Bob, whispering: I was. Long shot. The docks at dawn, in fog. Alice, centre left, arms crossed, looking at Bob; Bob, centre right. Caption: Six hours later. Long shot. The docks by day. Alice, centre left, arms crossed, looking at Bob; Bob, centre right. Editor's note: It never rains at noon. Long shot. The docks at dusk, in the snow. Alice, centre left, arms crossed, looking at Bob; Bob, centre right. Caption: December.](images/gallery/21-atmosphere.strip.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=21-atmosphere.scene.yaml) · [Read about it](reference/language/setting.md#settingtime)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=atmosphere) · [Read about it](reference/language/setting.md#settingtime)
 
 <details>
 <summary>Source</summary>
@@ -1611,7 +1611,7 @@ palette: tinted draws each value of the ladder in a colour with the same lightne
 
 ![A page of 4 panels. Long shot. The docks at dawn, in fog. Alice, left, arms crossed, looking at Bob; Bob, right. Caption: Dawn. Long shot. The docks by day. Alice, left, arms crossed, looking at Bob; Bob, right. Caption: Noon. Long shot. The docks at dusk. Alice, left, arms crossed, looking at Bob; Bob, right. Caption: Dusk. Long shot. The docks at night, in the rain. Alice, left, arms crossed, looking at Bob; Bob, right. Caption: Midnight.](images/gallery/40-tinted-hours.page-1.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=40-tinted-hours.scene.yaml) · [Read about it](reference/language/palette.md#palette)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=tinted-hours) · [Read about it](reference/language/palette.md#palette)
 
 <details>
 <summary>Source</summary>
@@ -1681,7 +1681,7 @@ A page in colour whose middle panel writes palette: mono for itself, the way a c
 
 ![A page of 3 panels. Medium shot. A street at dusk. Alice, centre left, looking at Bob; Bob, centre right, looking at Alice. Caption: The same street, years on. Alice: You haven't changed. Medium shot. A street by day. Alice, centre left, looking at Bob; Bob, centre right, looking at Alice. Caption: Ten years earlier. Bob: Promise you'll come back. Medium shot. A street at dusk. Alice, centre left, looking at Bob; Bob, centre right, looking at Alice. Bob: Neither have you.](images/gallery/41-flashback.page-1.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=41-flashback.scene.yaml) · [Read about it](reference/language/palette.md#palette)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=flashback) · [Read about it](reference/language/palette.md#palette)
 
 <details>
 <summary>Source</summary>
@@ -1748,7 +1748,7 @@ A mass on the foreground plane, drawn over the cast like a doorway in silhouette
 
 ![Full shot. Outdoors at dusk. Alice, centre left; Bob, centre right. Alice: Are you coming in? Bob: When the sun is down.](images/gallery/47-in-front-of-the-cast.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=47-in-front-of-the-cast.panel.yaml) · [Read about it](reference/language/setting.md#settingmassesplane)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=in-front-of-the-cast) · [Read about it](reference/language/setting.md#settingmassesplane)
 
 <details>
 <summary>Source</summary>
@@ -1799,7 +1799,7 @@ The same shore with its horizon high, in the middle and low: the one line every 
 
 ![A strip of 3 panels. Long shot. A shore by day. Alice, centre. Editor's note: A high horizon: more ground in view. Long shot. A shore by day. Alice, centre. Editor's note: A horizon in the middle. Long shot. A shore by day. Alice, centre. Editor's note: A low horizon: the panel is mostly sky.](images/gallery/72-three-horizons.strip.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=72-three-horizons.scene.yaml) · [Read about it](reference/language/setting.md#settinghorizon)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=three-horizons) · [Read about it](reference/language/setting.md#settinghorizon)
 
 <details>
 <summary>Source</summary>
@@ -1844,7 +1844,7 @@ An establishing shot and an insert with nobody in them, their setting drawn and 
 
 ![A page of 3 panels. Long shot. A street at night, in the rain. Caption: Rue des Martyrs, two in the morning. Sound effect: shhhhh. Close-up. A street at night, in the rain. Voice, off panel: Is anybody out there? Medium shot. A street at night, in the rain. Alice, left, pointing. Alice: Only me, and the rain.](images/gallery/74-a-panel-with-nobody-in-it.page-1.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=74-a-panel-with-nobody-in-it.scene.yaml) · [Read about it](reference/language/cast.md#cast)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=a-panel-with-nobody-in-it) · [Read about it](reference/language/cast.md#cast)
 
 <details>
 <summary>Source</summary>
@@ -1896,7 +1896,7 @@ Panels that follow one another, each written as what changes from the panel befo
 
 ![A strip of 3 panels. Full shot. Alice, left, pointing; Bob, right, arms crossed. Alice: We need to talk. Medium close-up. Alice, left, pointing; Bob, right, arms crossed. Bob, whispering: Do we. Close-up, from a low angle. Alice, left, pointing; Bob, right, hands on hips. Bob, shouting: Fine. Talk.](images/gallery/12-sequence.strip.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=12-sequence.scene.yaml) · [Read about it](reference/language/scene.md#over)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=sequence) · [Read about it](reference/language/scene.md#over)
 
 <details>
 <summary>Source</summary>
@@ -1952,7 +1952,7 @@ A panel that takes away somebody it would inherit, with null.
 
 ![A strip of 2 panels. Medium shot. An office by day. Alice, centre left; Bob, centre right. Bob: I'll leave you to it. Alice: Thanks, Bob. Medium shot. An office by day. Alice, centre. Alice, whispering: Finally.](images/gallery/49-leaving-someone-out.strip.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=49-leaving-someone-out.scene.yaml) · [Read about it](howto/compile_a_sequence.md#leaving-something-out)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=leaving-someone-out) · [Read about it](howto/compile_a_sequence.md#leaving-something-out)
 
 <details>
 <summary>Source</summary>
@@ -2002,7 +2002,7 @@ A margin keeps the lettering in, while the actors may bleed off the edge.
 
 ![Medium close-up. Alice, left; Bob, right. Alice: Room enough? Bob: Only just.](images/gallery/15-margin.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=15-margin.panel.yaml) · [Read about it](reference/language/panel.md#panelmargin)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=margin) · [Read about it](reference/language/panel.md#panelmargin)
 
 <details>
 <summary>Source</summary>
@@ -2051,7 +2051,7 @@ Panels laid out on a page in tiers, each panel compiled at the size of its frame
 
 ![A page of 5 panels. Long shot. A street at night, in the rain. Alice, left, pointing, looking at Bob; Bob, right, arms crossed. Caption: Midnight. The corner of Fifth. Alice: You forgot your umbrella! Medium close-up. A street at night, in the rain. Bob, centre, arms crossed. Bob, whispering: I know. Full shot. A street at night, in the rain. Alice, left, pointing, looking at Bob; Bob, centre, arms crossed. Alice: You know? Then why did you leave it? Bob: So you would come after me. Close-up. A street at night, in the rain. Alice, centre, surprised. Alice: Oh. Close-up. A street at night, in the rain. Bob, centre, happy. Bob, whispering: Shall we?](images/gallery/24-page.page-1.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=24-page.scene.yaml) · [Read about it](reference/language/page.md#pagestiers)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=page) · [Read about it](reference/language/page.md#pagestiers)
 
 <details>
 <summary>Source</summary>
@@ -2127,7 +2127,7 @@ A tall panel beside a stack of smaller ones.
 
 ![A page of 5 panels. Long shot. A street at dusk. Alice, left, pointing, shouting; Bob, centre. Alice: Bob! Don't move! Close-up. A street at dusk. Bob, centre, scared. Bob: Why? What is it? Medium shot. A street at dusk. Alice, left, pointing, shouting. Alice, shouting: Right behind you! Full shot. A street at dusk. Bob, centre, hands on hips, surprised. Bob: ...A puddle? Full shot. A street at dusk. Alice, centre left, laughing, looking at Bob; Bob, centre right, angry. Alice: Your new shoes, Bob! Bob: Very funny.](images/gallery/25-columns.page-1.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=25-columns.scene.yaml) · [Read about it](reference/language/page.md#tierscolumns)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=columns) · [Read about it](reference/language/page.md#tierscolumns)
 
 <details>
 <summary>Source</summary>
@@ -2212,7 +2212,7 @@ A small panel set into the corner of another, read before it or after it as it s
 
 ![A page of 5 panels. Close-up. A street by day. Bob, centre, bored. Caption: 9:14. Long shot. A street by day. Alice, centre left, hands on hips; Bob, centre right, arms crossed, looking at Alice. Caption: Outside the cinema. Bob: The film started at nine. Close-up. A street by day. Alice, centre, scared. Alice, whispering: Oops. Medium shot. A street by day. Alice, left, hands on hips; Bob, right, arms crossed, looking at Alice. Alice: I brought popcorn? Full shot. A street by day. Alice, centre left, hands on hips; Bob, centre right, arms crossed, laughing, looking at Alice. Bob: Then we watch the next one.](images/gallery/26-insets.page-1.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=26-insets.scene.yaml) · [Read about it](reference/language/page.md#panelsinsets)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=insets) · [Read about it](reference/language/page.md#panelsinsets)
 
 <details>
 <summary>Source</summary>
@@ -2298,7 +2298,7 @@ Tiers whose gutters lean, and the panels cut to fit them.
 
 ![A page of 6 panels. Long shot. A street at night. Alice, centre left, hands on hips, angry, looking at Bob; Bob, centre right, arms crossed, coy. Bob: You wouldn't dare. Medium shot. A street at night. Alice, left, pointing, shouting. Alice, shouting: Watch me! Full shot. A street at night. Bob, centre, arms crossed, surprised. Medium shot. A street at night. Alice, centre, surprised. Full shot. A street at night. Bob, centre, hands on hips, laughing. Bob: Missed. Medium shot. A street at night. Alice, centre, angry.](images/gallery/27-slant.page-1.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=27-slant.scene.yaml) · [Read about it](reference/language/page.md#tiersslant)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=slant) · [Read about it](reference/language/page.md#tiersslant)
 
 <details>
 <summary>Source</summary>
@@ -2377,7 +2377,7 @@ A document of two pages, laid side by side, its panels named by page and number,
 ![A page of 3 panels. Long shot. A street by day. Alice, centre left; Bob, centre right. Caption: Page one. Alice: Where does this street go? Medium shot. A street by day. Alice, left; Bob, centre. Bob: On to the next page. Full shot. A street by day. Alice, centre left; Bob, centre right. Alice: Then turn it.](images/gallery/48-two-pages.page-1.svg)
 ![A page of 3 panels. Long shot. A street at dusk. Bob, centre left; Alice, centre right. Caption: Page two. Much later. Bob: Still walking. Close-up. A street by day. Alice, centre. Alice, whispering: My feet. Full shot. A street at night. Alice, centre left; Bob, centre right. Alice: Is this the end? Bob: Of the document, yes.](images/gallery/48-two-pages.page-2.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=48-two-pages.scene.yaml) · [Read about it](reference/language/page.md#pages)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=two-pages) · [Read about it](reference/language/page.md#pages)
 
 <details>
 <summary>Source</summary>
@@ -2460,7 +2460,7 @@ A US comic page with its bleed, printed as a PDF: lettering on the black plate, 
 
 ![A page of 3 panels. Long shot. Alice, left, pointing, looking at Bob; Bob, centre, arms crossed. Sound effect: HONK. Alice: Is that the press? Medium close-up. A street at dusk. Bob, centre, happy. Editor's note: Printed in black, every word. Bob: The last one tonight. Full shot. An alley at night. Alice, centre left; Bob, centre right, arms crossed. Sound effect: CLANG. Bob: Then it goes to the binders. Alice: And the plates?](images/gallery/70-a-page-for-print.page-1.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=70-a-page-for-print.scene.yaml) · [Read about it](reference/language/page.md#pagesize)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=a-page-for-print) · [Read about it](reference/language/page.md#pagesize)
 
 <details>
 <summary>Source</summary>
@@ -2531,7 +2531,7 @@ Frames that run past the trim to the bleed line, with no border there: every edg
 
 ![A page of 5 panels. Long shot. The docks at dawn. Alice, centre; Bob, right. Caption: The docks, before the first ferry. Alice: Nobody here yet. Medium close-up. The docks at dawn. Bob, centre. Bob: Give it a minute. Full shot. The docks at dawn. Alice, centre, pointing. Alice: There! Medium shot. A shore at dawn. Bob, centre, happy. Sound effect: SKREE. Long shot. The docks by day. Alice, left; Bob, right. Editor's note: This one keeps its border.](images/gallery/73-panels-that-bleed.page-1.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=73-panels-that-bleed.scene.yaml) · [Read about it](reference/language/page.md#panelsbleed)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=panels-that-bleed) · [Read about it](reference/language/page.md#panelsbleed)
 
 <details>
 <summary>Source</summary>
@@ -2615,7 +2615,7 @@ The same kind of panel written as a comic script, in the plain-text form writers
 
 ![A page of 2 panels. Alice and Bob face each other on a rainy street corner. She is exasperated. ALICE: You forgot your umbrella! BOB: I know. Closer now. Bob will not meet her eye. BOB, whispering: I left it on purpose. ALICE, shouting: You what?!](images/gallery/13-comic-script.page-1.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=13-comic-script.script) · [Read about it](howto/write_a_comic_script.md)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=comic-script) · [Read about it](howto/write_a_comic_script.md)
 
 <details>
 <summary>Source</summary>
@@ -2664,7 +2664,7 @@ A script in the format Dark Horse asks for: a title page, counts, and captions w
 
 ![A page of 3 panels. Dusk on the cliff path. Maya has climbed the last of the steps; Theo waits by the door. Caption: Port Ellis. The night the lamp went out. MAYA: Theo? The lamp is out -- THEO: -- because somebody forgot the oil. KEEPER, off panel: Who's up there? Closer. Maya points back down the path, furious. MAYA, shouting: Somebody! THEO, whispering: I was going to fetch it. Inside, the lamp blazes again. Both of them squint into the light. Sound effect, from THEO: FWOOMP. MAYA, caption: -- and that was how the harbour got its light back.](images/gallery/31-dark-horse.page-1.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=31-dark-horse.script) · [Read about it](howto/write_a_comic_script.md#a-script-as-publishers-ask-for-it)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=dark-horse) · [Read about it](howto/write_a_comic_script.md#a-script-as-publishers-ask-for-it)
 
 <details>
 <summary>Source</summary>
@@ -2730,7 +2730,7 @@ A script written in French: planche, cases, récitatif, pensée, hors champ and 
 
 ![A page of 3 panels. La falaise, le soir. Léa arrive en haut des marches ; Tom l'attend près de la porte. Caption: Port-Ellis, le soir où la lampe s'est éteinte. LÉA: Tom ? La lampe est éteinte ! GARDIEN, off panel: Qui est là-haut ? Plus près. Tom hausse les épaules. TOM: Quelqu'un a oublié l'huile. Medium close-up. LÉA, left, pointing, looking at TOM; TOM, right, arms crossed. TOM, thinking: Ce n'était pas moi. Sound effect: FLOP.](images/gallery/33-planche.page-1.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=33-planche.script) · [Read about it](howto/write_a_comic_script.md#french-scripts)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=planche) · [Read about it](howto/write_a_comic_script.md#french-scripts)
 
 <details>
 <summary>Source</summary>
@@ -2792,7 +2792,7 @@ A script kept in Markdown, with headings after #, labels in bold, rules between 
 
 ![A page of 2 panels. Alice waits on the corner, soaked. Bob comes round it, dry, and empty-handed. Alice: You forgot your umbrella. Bob: I did not forget it. From above: the two of them, and the rain between them. Alice: Then where is it? Bob: Over the girl at the bus stop. She had further to go.](images/gallery/63-a-markdown-script.page-1.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=63-a-markdown-script.script) · [Read about it](howto/write_a_comic_script.md#a-script-kept-in-markdown)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=a-markdown-script) · [Read about it](howto/write_a_comic_script.md#a-script-kept-in-markdown)
 
 <details>
 <summary>Source</summary>
@@ -2866,7 +2866,7 @@ A manga read right to left over two pages: a splash in colour, panels numbered a
 ![A page of 1 panel. The field behind the school at dusk. Hana waits by the fence; Ren is running toward her. HANA, thinking: He said six o'clock. Sound effect: ZAAAA.](images/gallery/64-a-manga-script.page-1.svg)
 ![A page of 4 panels. Ren skids to a stop in front of her, out of breath. REN, shouting: Hana! Wait! Sound effect: ZZAK. Closer. Hana does not turn round. HANA, thinking: Late. Again. REN, quietly: ...sorry. Ren bows low. Hana looks at him at last. REN, shouting: I ran the whole way! HANA, shouting: You ran the wrong way! They walk off along the fence together. REN: Same time tomorrow? HANA: Six. Not seven.](images/gallery/64-a-manga-script.page-2.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=64-a-manga-script.script) · [Read about it](howto/write_a_comic_script.md#a-manga-right-to-left)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=a-manga-script) · [Read about it](howto/write_a_comic_script.md#a-manga-right-to-left)
 
 <details>
 <summary>Source</summary>
@@ -2966,7 +2966,7 @@ A French planche of nine cases that walks the shot ladder in abbreviations, from
 
 ![A page of 9 panels. La côte et le phare, vus de très haut. Une silhouette sur le chemin de la falaise. Caption: Port-Ellis, le soir où la lampe s'est éteinte. Léa en pied, au bas de l'escalier du phare. LÉA, whispering: Encore deux cents marches. Léa, coupée à mi-cuisse, la main sur la rampe. TOM, off panel: Léa ? C'est toi ? LÉA, shouting: J'arrive ! Léa, coupée à la taille. Elle reprend son souffle. TOM, off panel, shouting: La lampe ne s'allume plus ! Le même cadre. Elle lève les yeux vers le haut de l'escalier. LÉA, quietly: Évidemment. Léa, coupée à la poitrine, sort une burette d'huile de sa poche. LÉA, whispering: J'ai ce qu'il faut. Le même cadre, un temps. TOM, off panel, quietly: Tu as pensé à l'huile ? LÉA: Je pense toujours à l'huile. Le visage de Léa. Elle sourit, sans un mot. Son œil, décidé.](images/gallery/65-french-shots-abbreviated.page-1.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=65-french-shots-abbreviated.script) · [Read about it](howto/write_a_comic_script.md#shots-and-angles-in-french)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=french-shots-abbreviated) · [Read about it](howto/write_a_comic_script.md#shots-and-angles-in-french)
 
 <details>
 <summary>Source</summary>
@@ -3055,7 +3055,7 @@ A French planche of eight vignettes, each shot named in full, from plan moyen to
 
 ![A page of 8 panels. La salle de la lanterne, la nuit. Tom, en pied, devant la lampe éteinte. Caption, inner voice: Trente ans que cette lampe brille chaque nuit. Tom, coupé à la taille. Il frappe la lampe du plat de la main. TOM: Allez, ma vieille. Pas ce soir. Le même cadre. Rien ne se passe. Caption, inner voice: Et ce soir, plus rien. Tom, coupé à la poitrine. Il se gratte la tête. TOM: Qui a oublié l'huile ? Tom, coupé aux épaules. Il comprend. TOM: Ah. Moi. Le même cadre. Il soupire. Le visage de Tom, les yeux fermés. Ses yeux qui se rouvrent : on monte l'escalier.](images/gallery/66-french-shots-in-full.page-1.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=66-french-shots-in-full.script) · [Read about it](howto/write_a_comic_script.md#shots-and-angles-in-french)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=french-shots-in-full) · [Read about it](howto/write_a_comic_script.md#shots-and-angles-in-french)
 
 <details>
 <summary>Source</summary>
@@ -3131,7 +3131,7 @@ A script written as a screenwriter writes: sluglines, voices over and off screen
 
 ![A strip of 3 panels. INT. LIGHTHOUSE, THE LAMP ROOM - NIGHT. Maya and Theo by the dead lamp, in the dark. MAYA, caption: Nobody had climbed those stairs in thirty years. KEEPER, off panel: Who's up there? MAYA, whispering: Don't answer him. Theo at the window. Far below, a lantern swings on the path. THEO: He has a lantern. RADIO, off panel: ...harbour patrol, do you read... MAYA: Then he has oil. INT. THE LAMP ROOM - LATER. Theo has gone. The keeper fills the doorway, his lantern raised. Off panel: Theo had gone for help. He took the long way. KEEPER: Thirty years. Who let you in? MAYA, caption: I let myself in.](images/gallery/67-written-like-a-screenplay.strip.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=67-written-like-a-screenplay.script) · [Read about it](howto/write_a_comic_script.md#written-like-a-screenplay)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=written-like-a-screenplay) · [Read about it](howto/write_a_comic_script.md#written-like-a-screenplay)
 
 <details>
 <summary>Source</summary>
@@ -3217,7 +3217,7 @@ A script as a letterer reads it: numbered items, every kind of caption, voices o
 
 ![A page of 3 panels. The harbour wall at night, in fog. Theo walks alone under the lamps. Caption: Port Ellis harbour. Two in the morning. Off panel: I told him not to wait. MAYA, off panel: Theo! Up here! Theo stops and looks up at the lighthouse. THEO, quietly: Maya? Sound effect: KREEEK. FERRYMAN, off panel: She's been up there all night, lad. Theo at the foot of the lighthouse stairs. Caption, inner voice: Two hundred steps. I counted them once. Sound effect: tik tik tik. MAYA, off panel: Bring the oil. Editor's note: See The Lighthouse, issue 1.](images/gallery/68-a-letterers-script.page-1.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=68-a-letterers-script.script) · [Read about it](howto/write_a_comic_script.md#a-letterers-script)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=a-letterers-script) · [Read about it](howto/write_a_comic_script.md#a-letterers-script)
 
 <details>
 <summary>Source</summary>
@@ -3251,8 +3251,7 @@ The harbour wall at night, in fog. Theo walks alone under the lamps.
 
 1. CAPTION (locale): Port Ellis harbour. Two in the morning.
 2. CAPTION (VOICE OVER): I told him not to wait.
-3. MAYA (OFF, top):
-Theo! Up here!
+3. MAYA (OFF, top): Theo! Up here!
 
 PANEL 2
 Theo stops and looks up at the lighthouse.
@@ -3261,8 +3260,7 @@ Theo stops and looks up at the lighthouse.
 1) THEO (WEAK): Maya?
 2) SFX:
 KREEEK
-3) FERRYMAN (off-panel, bottom):
-She's been up there all night, lad.
+3) FERRYMAN (off-panel, bottom): She's been up there all night, lad.
 
 PANEL 3
 @cast: {THEO: {}}
@@ -3287,7 +3285,7 @@ A picture painted elsewhere behind the puppets, fitted to cover the panel or con
 
 ![A strip of 2 panels. Long shot. In the rain. Alice, left, pointing, looking at Bob; Bob, centre. Caption: Eight o'clock. Still raining. Alice: You painted every one of those windows? Bob: Every one. Twice. Full shot. Alice, left, pointing, looking at Bob; Bob, right. Alice: It looks smaller from here.](images/gallery/34-supplied-art.strip.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=34-supplied-art.scene.yaml) · [Read about it](howto/letter_over_your_own_art.md)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=supplied-art) · [Read about it](howto/letter_over_your_own_art.md)
 
 <details>
 <summary>Source</summary>
@@ -3347,7 +3345,7 @@ People the picture draws, lettered from its artwork contract: balloons keep off 
 
 ![A strip of 2 panels. Ana, left; Ben, centre. Caption: The last train. Again. Ana: Is it always this late? Ben: Only when it rains somewhere else. Ana, left; Ben, centre. Ana: Is that ours? Ben: No.](images/gallery/35-figures.strip.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=35-figures.scene.yaml) · [Read about it](howto/letter_the_figures_in_your_art.md)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=figures) · [Read about it](howto/letter_the_figures_in_your_art.md)
 
 <details>
 <summary>Source</summary>
@@ -3398,7 +3396,7 @@ Two puppets in a street, then the same two people drawn by a picture, the place,
 
 ![A strip of 2 panels. Full shot. A street at night. Ana, centre left; Ben, centre right. Ana: Is it always this late? Ben: Only when it rains somewhere else. Ana, left; Ben, centre. Ana: Is that ours? Ben: No.](images/gallery/51-puppets-to-figures.strip.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=51-puppets-to-figures.scene.yaml) · [Read about it](reference/language/cast.md#castidfigure)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=puppets-to-figures) · [Read about it](reference/language/cast.md#castidfigure)
 
 <details>
 <summary>Source</summary>
@@ -3448,7 +3446,7 @@ A photograph supplied as a JPEG, read as a PNG is: by its first bytes, and for i
 
 ![Full shot. Alice, left, pointing, looking at Bob; Bob, centre. Alice: The first boat leaves at six. Bob: Then we have time for coffee.](images/gallery/52-a-jpeg.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=52-a-jpeg.panel.yaml) · [Read about it](reference/language/setting.md#settingimage)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=a-jpeg) · [Read about it](reference/language/setting.md#settingimage)
 
 <details>
 <summary>Source</summary>
@@ -3496,7 +3494,7 @@ Pip, a child five heads tall, is drawn from a puppet file beside the gallery, wh
 
 ![A page of 5 panels. Full shot. The docks at dusk. Alice, centre left; Pip, centre right, looking at Alice. Pip: Is that our boat? Alice: Not yet. Cowboy shot. The docks at dusk. Pip, centre, waving, happy. Pip: Hello, boat! Cowboy shot. The docks at dusk. Pip, centre, arms up, surprised. Pip: It's enormous! Cowboy shot. The docks at dusk. Pip, centre, scared. Pip, whispering: And so loud. Full shot. The docks at dusk. Alice, centre left, happy; Pip, centre right, sad, looking at Alice. Pip: It's going without us. Alice: That one wasn't ours.](images/gallery/69-a-puppet-of-your-own.page-1.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=69-a-puppet-of-your-own.scene.yaml) · [Read about it](reference/language/cast.md#castidreference)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=a-puppet-of-your-own) · [Read about it](reference/language/cast.md#castidreference)
 
 <details>
 <summary>Source</summary>
@@ -3629,7 +3627,7 @@ A page read from the top right, as manga are, where reading order decides everyt
 
 ![A page of 8 panels. Long shot. A street at night, in the rain. Hana, right, pointing, looking at Ken; Ken, left. Caption: Shinjuku. Ten past midnight. Hana: You came. Ken: You called. Medium close-up. A street at night, in the rain. Ken, centre. Ken, whispering: Is anybody else coming? Close-up. A street at night, in the rain. Hana, centre. Hana: Only us. Close-up. A street at night, in the rain. Ken, centre, surprised. Ken: Then why the umbrella? Full shot. A street at night, in the rain. Hana, centre right; Ken, centre left. Sound effect: KRAK. Hana: Because it is raining. Ken: It always is, here. Long shot. A street at night, in the rain. Ken, centre, sad. Caption: 00:10. Medium shot. A street at night, in the rain. Hana, centre. Mother, off panel: Hana? Where are you? Hana: Nearly home. Medium shot. A street at night, in the rain. Ken, centre, arms crossed. Ken: Go. I will wait.](images/gallery/36-right-to-left.page-1.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=36-right-to-left.scene.yaml) · [Read about it](reference/language/direction.md#direction)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=right-to-left) · [Read about it](reference/language/direction.md#direction)
 
 <details>
 <summary>Source</summary>
@@ -3738,7 +3736,7 @@ The right-to-left page read the other way, figure for figure, to compare the two
 
 ![A page of 8 panels. Long shot. A street at night, in the rain. Ken, left; Hana, right, pointing, looking at Ken. Caption: Shinjuku. Ten past midnight. Hana: You came. Ken: You called. Medium close-up. A street at night, in the rain. Ken, centre. Ken, whispering: Is anybody else coming? Close-up. A street at night, in the rain. Hana, centre. Hana: Only us. Close-up. A street at night, in the rain. Ken, centre, surprised. Ken: Then why the umbrella? Full shot. A street at night, in the rain. Ken, centre left; Hana, centre right. Sound effect: KRAK. Hana: Because it is raining. Ken: It always is, here. Long shot. A street at night, in the rain. Ken, centre, sad. Caption: 00:10. Medium shot. A street at night, in the rain. Hana, centre. Mother, off panel: Hana? Where are you? Hana: Nearly home. Medium shot. A street at night, in the rain. Ken, centre, arms crossed. Ken: Go. I will wait.](images/gallery/37-left-to-right.page-1.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=37-left-to-right.scene.yaml) · [Read about it](reference/language/direction.md#direction)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=left-to-right) · [Read about it](reference/language/direction.md#direction)
 
 <details>
 <summary>Source</summary>
@@ -3846,7 +3844,7 @@ Four characters too wide for a close-up make the camera step back, and a note sa
 
 ![Close-up. Alice, far left; Bob, left of centre, arms crossed; Carol, centre, hands on hips; Dave, right, pointing. Alice: Is everyone here? Dave: Looks like it.](images/gallery/10-crowd-pullback.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=10-crowd-pullback.panel.yaml) · [Read about it](reference/language/camera.md#camerashot)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=crowd-pullback) · [Read about it](reference/language/camera.md#camerashot)
 
 <details>
 <summary>Source</summary>
@@ -3901,7 +3899,7 @@ A balloon of 34 words still compiles, and the checker notes that Dark Horse asks
 
 ![Full shot. Alice, left, looking at Bob; Bob, right, arms crossed. Alice: So what happened? Bob: Well, I got up late, missed the bus, walked all the way, lost my keys on the way, found them again, and then the door was locked anyway, so I just came back here.](images/gallery/53-too-many-words.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=53-too-many-words.panel.yaml) · [Read about it](reference/diagnostics.md#word-limit)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=too-many-words) · [Read about it](reference/diagnostics.md#word-limit)
 
 <details>
 <summary>Source</summary>
@@ -3948,7 +3946,7 @@ A script whose page says three panels where two follow: it compiles, and the che
 
 ![A page of 2 panels. Maya and Theo on the harbour wall, at dusk. MAYA: Is the ferry late again? THEO: It was never on time. Theo shrugs. THEO: We could swim.](images/gallery/54-a-page-miscounted.page-1.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=54-a-page-miscounted.script) · [Read about it](reference/diagnostics.md#panel-count)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=a-page-miscounted) · [Read about it](reference/diagnostics.md#panel-count)
 
 <details>
 <summary>Source</summary>
@@ -4007,7 +4005,7 @@ A speaker's name misspelled in a script makes the line prose, not dialogue, and 
 
 ![Maya waits at the door; Theo comes down the stairs at last. THOE: Asleep, mostly. MAYA: Where were you?](images/gallery/55-not-read-as-dialogue.1.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=55-not-read-as-dialogue.script) · [Read about it](reference/diagnostics.md#looks-like-dialogue)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=not-read-as-dialogue) · [Read about it](reference/diagnostics.md#looks-like-dialogue)
 
 <details>
 <summary>Source</summary>
@@ -4057,7 +4055,7 @@ A panel that leaves Bob out with null leaves out the relation naming him too, an
 
 ![A strip of 3 panels. Medium shot. An office by day. Alice, centre left; Bob, centre right. Bob: Back in a minute. Medium shot. An office by day. Alice, centre. Alice, whispering: Take your time. Medium shot. An office by day. Alice, centre left; Bob, centre right. Bob: Did I miss anything?](images/gallery/56-a-relation-left-out.strip.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=56-a-relation-left-out.scene.yaml) · [Read about it](reference/diagnostics.md#dropped-relation)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=a-relation-left-out) · [Read about it](reference/diagnostics.md#dropped-relation)
 
 <details>
 <summary>Source</summary>
@@ -4119,7 +4117,7 @@ A voice from the left with its balloon on the right: the tail bends around Bob's
 
 ![Medium close-up. Bob, centre. Carol, off panel: Behind you!](images/gallery/57-a-tail-that-bends.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=57-a-tail-that-bends.panel.yaml) · [Read about it](reference/diagnostics.md#curved-tail)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=a-tail-that-bends) · [Read about it](reference/diagnostics.md#curved-tail)
 
 <details>
 <summary>Source</summary>
@@ -4158,7 +4156,7 @@ A picture fitted to cover a tall panel crops Ana's mouth away, so her tail stops
 
 ![Ana, left; Ben, centre. Ana: Is it always this late? Ben: Only when it rains.](images/gallery/58-a-mouth-cropped-away.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=58-a-mouth-cropped-away.panel.yaml) · [Read about it](reference/diagnostics.md#cropped-mouth)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=a-mouth-cropped-away) · [Read about it](reference/diagnostics.md#cropped-mouth)
 
 <details>
 <summary>Source</summary>
@@ -4199,7 +4197,7 @@ Sweat drops over the taller character run off the top, since the camera makes no
 
 ![Medium shot. Alice, left, looking at Bob; Bob, right, arms crossed, sweating. Alice: You look warm. Bob: It's the coat.](images/gallery/59-marks-cut-off.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=59-marks-cut-off.panel.yaml) · [Read about it](reference/diagnostics.md#cropped-marks)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=marks-cut-off) · [Read about it](reference/diagnostics.md#cropped-marks)
 
 <details>
 <summary>Source</summary>
@@ -4245,7 +4243,7 @@ An inset set into the corner where Bob's face is covers it, since the art does n
 
 ![A page of 2 panels. Medium shot. A street by day. Alice, centre left, looking at Bob; Bob, centre right, arms crossed. Alice: We'll miss the start. Close-up. A street by day. Bob, centre, bored. Caption: 9:14.](images/gallery/60-an-inset-over-a-face.page-1.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=60-an-inset-over-a-face.scene.yaml) · [Read about it](reference/diagnostics.md#inset-covers-face)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=an-inset-over-a-face) · [Read about it](reference/diagnostics.md#inset-covers-face)
 
 <details>
 <summary>Source</summary>
@@ -4303,7 +4301,7 @@ A slanted gutter cuts across Bob's face in a close-up, since the camera does not
 
 ![A page of 2 panels. Full shot. A street at night. Alice, centre, pointing, shouting. Alice, shouting: Take that! Close-up. A street at night. Bob, centre, surprised. Bob: Oof.](images/gallery/61-a-slant-through-a-face.page-1.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=61-a-slant-through-a-face.scene.yaml) · [Read about it](reference/diagnostics.md#slant-cuts-face)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=a-slant-through-a-face) · [Read about it](reference/diagnostics.md#slant-cuts-face)
 
 <details>
 <summary>Source</summary>
@@ -4354,7 +4352,7 @@ Comic Neue Regular named alone stands in for the italic and the bold italic face
 
 ![Full shot. Alice, left, looking at Bob; Bob, right. Caption: Later, at the type foundry. Alice: Is this really italic?](images/gallery/62-a-face-standing-in.svg)
 
-[Open in the playground](https://creatoan.github.io/scenet/playground/#example=62-a-face-standing-in.panel.yaml) · [Read about it](reference/diagnostics.md#italic-stand-in)
+[Open in the playground](https://creatoan.github.io/scenet/playground/#example=a-face-standing-in) · [Read about it](reference/diagnostics.md#italic-stand-in)
 
 <details>
 <summary>Source</summary>

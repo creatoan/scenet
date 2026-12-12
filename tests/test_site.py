@@ -69,7 +69,7 @@ _INDEX = """\
 # Scenet
 
 At the root, as the Gallery page is, one example opens in
-[the playground](https://creatoan.github.io/scenet/playground/#example=38-tour.scene.yaml).
+[the playground](https://creatoan.github.io/scenet/playground/#example=tour).
 
 ```{toctree}
 howto/other
@@ -286,7 +286,7 @@ class TestCheckDocs:
     ):
         """The Gallery page's "Open in the playground", from a page at the root (#243)."""
         page = (build_docs("dev") / "index.html").read_text(encoding="utf-8")
-        assert 'href="playground/#example=38-tour.scene.yaml"' in page
+        assert 'href="playground/#example=tour"' in page
 
     def test_the_navbar_names_the_playground(self, build_docs: Callable[..., Path]):
         """The table of contents writes it in full; the navbar opens this version's."""

@@ -12,6 +12,11 @@ below 1.0 means.
 
 ### Changed
 
+- **Gallery examples have stable ids.** `#example=` links in the playground, and the drafts it
+  saves, name an example by an id such as `#example=two-characters` rather than by its file or its
+  place in the gallery, so the gallery can be reordered without breaking a link or a saved draft.
+  Links and drafts made before still open. The letterer's script example now writes its
+  off-panel lines on one line, as the language now allows (#265, #408).
 - **A finding names its panel beside its message, and `build` says a broken file as `check` does.**
   `scenet check` prints `rule: [panel three] message` and SARIF gives the panel as a logical
   location, so fingerprints do not move; `scenet build` reports a broken puppet or contract file,

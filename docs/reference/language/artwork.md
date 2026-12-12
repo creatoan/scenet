@@ -27,7 +27,7 @@ night with three people on it, and a panel that casts two of them.
 
 ```{scenet-example}
 :beside: examples/gallery
-:playground: 35-figures.scene.yaml
+:playground: figures
 
 panel: {size: [900, 600]}
 setting: {image: art/figures.png, time: night}

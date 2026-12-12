@@ -225,27 +225,27 @@ press Ctrl-C. Keep the SVG open in a browser beside your editor and reload it. I
 Each of these examples gives a note on purpose, and ends on a commented line that,
 uncommented, makes it an error.
 
-- [The camera retreats](https://creatoan.github.io/scenet/playground/#example=10-crowd-pullback.panel.yaml):
+- [The camera retreats](https://creatoan.github.io/scenet/playground/#example=crowd-pullback):
   the panel you built. Uncomment the last line.
-- [Too many words](https://creatoan.github.io/scenet/playground/#example=53-too-many-words.panel.yaml):
+- [Too many words](https://creatoan.github.io/scenet/playground/#example=too-many-words):
   split Bob's answer into two `say` lines.
-- [A page miscounted](https://creatoan.github.io/scenet/playground/#example=54-a-page-miscounted.script):
+- [A page miscounted](https://creatoan.github.io/scenet/playground/#example=a-page-miscounted):
   `panel-count`.
-- [Not read as dialogue](https://creatoan.github.io/scenet/playground/#example=55-not-read-as-dialogue.script):
+- [Not read as dialogue](https://creatoan.github.io/scenet/playground/#example=not-read-as-dialogue):
   `looks-like-dialogue`.
-- [A relation left out](https://creatoan.github.io/scenet/playground/#example=56-a-relation-left-out.scene.yaml):
+- [A relation left out](https://creatoan.github.io/scenet/playground/#example=a-relation-left-out):
   [`dropped-relation`](../reference/diagnostics.md#dropped-relation).
-- [A tail that bends](https://creatoan.github.io/scenet/playground/#example=57-a-tail-that-bends.panel.yaml):
+- [A tail that bends](https://creatoan.github.io/scenet/playground/#example=a-tail-that-bends):
   `curved-tail`.
-- [A mouth cropped away](https://creatoan.github.io/scenet/playground/#example=58-a-mouth-cropped-away.panel.yaml):
+- [A mouth cropped away](https://creatoan.github.io/scenet/playground/#example=a-mouth-cropped-away):
   `cropped-mouth`.
-- [Marks cut off](https://creatoan.github.io/scenet/playground/#example=59-marks-cut-off.panel.yaml):
+- [Marks cut off](https://creatoan.github.io/scenet/playground/#example=marks-cut-off):
   `cropped-marks`.
-- [An inset over a face](https://creatoan.github.io/scenet/playground/#example=60-an-inset-over-a-face.scene.yaml):
+- [An inset over a face](https://creatoan.github.io/scenet/playground/#example=an-inset-over-a-face):
   `inset-covers-face`.
-- [A slant through a face](https://creatoan.github.io/scenet/playground/#example=61-a-slant-through-a-face.scene.yaml):
+- [A slant through a face](https://creatoan.github.io/scenet/playground/#example=a-slant-through-a-face):
   `slant-cuts-face`.
-- [A face standing in](https://creatoan.github.io/scenet/playground/#example=62-a-face-standing-in.panel.yaml):
+- [A face standing in](https://creatoan.github.io/scenet/playground/#example=a-face-standing-in):
   `italic-stand-in` and
   [`bold-italic-stand-in`](../reference/diagnostics.md#bold-italic-stand-in).
 

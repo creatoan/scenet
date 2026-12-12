@@ -690,21 +690,21 @@ panels:
 
 ## Try it
 
-- [Margins and bleed](https://creatoan.github.io/scenet/playground/#example=15-margin.panel.yaml):
+- [Margins and bleed](https://creatoan.github.io/scenet/playground/#example=margin):
   set `margin: 0`.
-- [A page](https://creatoan.github.io/scenet/playground/#example=24-page.scene.yaml):
+- [A page](https://creatoan.github.io/scenet/playground/#example=page):
   the page you built. Give the last tier `height: 2`.
-- [Columns](https://creatoan.github.io/scenet/playground/#example=25-columns.scene.yaml):
+- [Columns](https://creatoan.github.io/scenet/playground/#example=columns):
   swap the two columns' widths.
-- [Insets](https://creatoan.github.io/scenet/playground/#example=26-insets.scene.yaml):
+- [Insets](https://creatoan.github.io/scenet/playground/#example=insets):
   move the clock to `at: top_right`.
-- [Slanted tiers](https://creatoan.github.io/scenet/playground/#example=27-slant.scene.yaml):
+- [Slanted tiers](https://creatoan.github.io/scenet/playground/#example=slant):
   set every `slant` to 25.
-- [Two pages](https://creatoan.github.io/scenet/playground/#example=48-two-pages.scene.yaml):
+- [Two pages](https://creatoan.github.io/scenet/playground/#example=two-pages):
   move panel `'1-3'` to the second page.
-- [A page for print](https://creatoan.github.io/scenet/playground/#example=70-a-page-for-print.scene.yaml):
+- [A page for print](https://creatoan.github.io/scenet/playground/#example=a-page-for-print):
   open the Print tab, and download the PDF.
-- [Panels that bleed](https://creatoan.github.io/scenet/playground/#example=73-panels-that-bleed.scene.yaml):
+- [Panels that bleed](https://creatoan.github.io/scenet/playground/#example=panels-that-bleed):
   give the last panel `bleed: true`.
 
 ## Check it

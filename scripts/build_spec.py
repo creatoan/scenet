@@ -594,7 +594,7 @@ def gallery_groups() -> list[tuple[str, list[dict[str, Any]]]]:
     groups: list[tuple[str, list[dict[str, Any]]]] = []
     for name in manifest["groups"]:
         members = [entry for entry in manifest["examples"] if entry["group"] == name]
-        members.sort(key=lambda entry: entry["file"] != manifest.get("start"))
+        members.sort(key=lambda entry: entry["id"] != manifest.get("start"))
         groups.append((name, members))
     return groups
 
@@ -624,7 +624,7 @@ def _gallery_entry(entry: dict[str, Any]) -> str:
         f"![{_alt(picture)}]({picture.relative_to(DOCS).as_posix()})"
         for picture in pictures_of(entry)
     )
-    link = f"{PLAYGROUND}#{urlencode({'example': entry['file']})}"
+    link = f"{PLAYGROUND}#{urlencode({'example': entry['id']})}"
     return (
         f"### {entry['title']}\n\n{entry['summary']}\n\n{images}\n\n"
         f"[Open in the playground]({link}) · [Read about it]({entry['doc']})\n\n"

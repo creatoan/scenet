@@ -57,7 +57,12 @@ MANIFEST_PATH = GALLERY / "manifest.yaml"
 MANIFEST = yaml.safe_load(MANIFEST_PATH.read_text(encoding="utf-8"))
 ENTRIES = MANIFEST["examples"]
 IDS = [entry["file"] for entry in ENTRIES]
+EXAMPLE_IDS = [entry["id"] for entry in ENTRIES]
+#: How many examples the manifest had when ids came (#408): what a draft's position can be.
+LEGACY_SIZE = 74
+LEGACY_TOUR = 37  # 38-tour was the thirty-eighth entry
 TOUR = "38-tour.scene.yaml"
+TOUR_ID = "tour"
 
 #: The longest title the gallery's menu shows whole, at a phone's width as at a desk.
 MAX_TITLE = 28
@@ -109,8 +114,64 @@ class TestManifestMatchesDisk:
         assert {entry["kind"] for entry in ENTRIES} <= {"panel", "scene", "script"}
 
     def test_no_file_is_listed_twice(self):
-        """A `#example=` link finds an entry by its file, so a file is one entry."""
         assert len(IDS) == len(set(IDS))
+
+
+def test_a_letterers_script_writes_its_off_panel_lines_inline():
+    """A line of a balloon from outside the panel sits after its colon, as any other does
+    (possible since #265); the next-line form is the one the example no longer needs (#408)."""
+    text = (GALLERY / "68-a-letterers-script.script").read_text(encoding="utf-8")
+    heads = [
+        line
+        for line in text.splitlines()
+        if not line.startswith("#") and re.search(r"\((OFF|off-panel)\b", line)
+    ]
+    assert len(heads) == 2
+    assert [line for line in heads if line.rstrip().endswith(":")] == []
+
+
+class TestExamplesHaveStableIds:
+    """An example is named by its id -- in a link, a saved draft, the docs (#408) -- never by
+    its place in the manifest, so the manifest's order is free."""
+
+    def test_every_entry_has_an_id(self):
+        assert all(
+            re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", str(entry.get("id"))) for entry in ENTRIES
+        )
+
+    def test_ids_are_unique(self):
+        assert len(EXAMPLE_IDS) == len(set(EXAMPLE_IDS))
+
+    def test_a_retired_id_is_never_reused(self):
+        retired = MANIFEST["retired"]
+        assert len(retired) == len(set(retired))
+        assert sorted(set(retired) & set(EXAMPLE_IDS)) == []
+
+    def test_the_legacy_table_names_every_position_a_draft_could_remember(self):
+        """Drafts saved before ids remember a position. The table is frozen: each id in it
+        is still an example, or has been retired -- so no old draft names nothing."""
+        legacy = MANIFEST["legacy"]
+        assert len(legacy) == len(set(legacy))
+        assert sorted(set(legacy) - set(EXAMPLE_IDS) - set(MANIFEST["retired"])) == []
+
+    def test_the_legacy_table_is_the_manifest_as_it_stood(self):
+        """It holds the first examples in the order they were appended; later ones are not
+        in it -- no draft can remember a position that did not exist."""
+        assert len(MANIFEST["legacy"]) == LEGACY_SIZE
+        assert MANIFEST["legacy"][0] == "two-characters"
+        assert MANIFEST["legacy"][LEGACY_TOUR] == TOUR_ID
+
+    def test_reordering_the_manifest_changes_no_id_and_no_link(self):
+        """Reordering two entries moves nothing a link, a draft or a doc names."""
+        swapped = list(ENTRIES)
+        swapped[0], swapped[1] = swapped[1], swapped[0]
+        assert {entry["id"]: entry["file"] for entry in swapped} == {
+            entry["id"]: entry["file"] for entry in ENTRIES
+        }
+        assert set(MANIFEST["legacy"]) <= {entry["id"] for entry in swapped}
+
+    def test_start_is_an_id(self):
+        assert MANIFEST["start"] in EXAMPLE_IDS
 
 
 class TestTheGalleryIsGuided:
@@ -133,8 +194,8 @@ class TestTheGalleryIsGuided:
 
     def test_the_gallery_starts_on_the_tour(self):
         """The playground opens on it and lists it first: first in the first group."""
-        assert MANIFEST["start"] == TOUR
-        (start,) = [entry for entry in ENTRIES if entry["file"] == MANIFEST["start"]]
+        assert MANIFEST["start"] == TOUR_ID
+        (start,) = [entry for entry in ENTRIES if entry["id"] == MANIFEST["start"]]
         assert start["group"] == MANIFEST["groups"][0]
 
     @pytest.mark.parametrize("entry", ENTRIES, ids=IDS)
@@ -164,7 +225,7 @@ class TestTheGalleryIsGuided:
     def test_the_how_to_links_every_comic_script(self):
         """Each convention the page describes opens its example in the playground (#241)."""
         linked = set(EXAMPLE_LINK.findall(HOW_TO.read_text(encoding="utf-8")))
-        scripts = [entry["file"] for entry in ENTRIES if entry["group"] == COMIC_SCRIPTS]
+        scripts = [entry["id"] for entry in ENTRIES if entry["group"] == COMIC_SCRIPTS]
         assert [name for name in scripts if name not in linked] == []
 
     def test_every_example_link_opens_a_gallery_example(self):
@@ -174,7 +235,7 @@ class TestTheGalleryIsGuided:
             for page in pages
             for name in EXAMPLE_LINK.findall(page.read_text(encoding="utf-8"))
         }
-        assert sorted(linked - set(IDS)) == []
+        assert sorted(linked - set(EXAMPLE_IDS)) == []
 
     def test_the_slug_is_mysts(self):
         assert myst.slug("`page` and `pages`") == "page-and-pages"

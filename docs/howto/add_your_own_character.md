@@ -117,7 +117,7 @@ cast:
   inside the file is what a message calls the puppet.
 
 The gallery's `69-a-puppet-of-your-own.scene.yaml` casts pip beside alice, in every pose and
-every expression it has: [open it in the playground](https://creatoan.github.io/scenet/playground/#example=69-a-puppet-of-your-own.scene.yaml).
+every expression it has: [open it in the playground](https://creatoan.github.io/scenet/playground/#example=a-puppet-of-your-own).
 
 ### On the command line
 

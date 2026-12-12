@@ -1,19 +1,22 @@
 /**
  * The order the gallery is shown and walked in, and links to an example by name.
  *
- * The manifest lists examples in the order they were added, and only ever appends: a draft
- * remembers its example by that position (`./persist`), so an entry's index never changes.
- * The order a reader meets them in is set apart from it, by the manifest's `groups:` and
- * each entry's `group:`, with the example the playground opens on (`start:`) first in its
- * group. The menu, and Previous and Next, follow that order; an index is still what the
- * menu's options carry and what a draft keeps.
+ * Every example has a stable `id`, which links, drafts (`./persist`) and the documentation
+ * name it by, so the manifest's order is free. The order a reader meets them in is set by
+ * the manifest's `groups:` and each entry's `group:`, with the example the playground opens
+ * on (`start:`) first in its group. The menu, and Previous and Next, follow that order; an
+ * index into the loaded list is what the menu's options carry, within one page load only.
+ *
+ * A draft saved before ids remembered its example by position in the manifest of the day.
+ * That list of ids, frozen, is the manifest's `legacy:` table.
  */
 
-/** The fragment key a link to a gallery example uses: `#example=<file>`. */
+/** The fragment key a link to a gallery example uses: `#example=<id>`. */
 const EXAMPLE_KEY = "example";
 
 /** What ordering needs of an entry. */
 export interface Grouped {
+  readonly id: string;
   readonly file: string;
   readonly group: string;
 }
@@ -23,6 +26,8 @@ export interface Gallery<Entry extends Grouped = Grouped> {
   readonly groups: readonly string[];
   /** The index of the example the playground opens on, or -1 for none. */
   readonly start: number;
+  /** The ids in the order of the manifest as it was before ids: a draft's old position. */
+  readonly legacy: readonly string[];
   readonly examples: readonly Entry[];
 }
 
@@ -75,24 +80,43 @@ export function neighbours(
   return { previous: order[at - 1], next: order[at + 1] };
 }
 
-/** The fragment that opens a gallery example by its file name. */
-export function exampleHash(file: string): string {
-  return `#${new URLSearchParams({ [EXAMPLE_KEY]: file }).toString()}`;
+/** The fragment that opens a gallery example by its id. */
+export function exampleHash(id: string): string {
+  return `#${new URLSearchParams({ [EXAMPLE_KEY]: id }).toString()}`;
 }
 
-/** The file a `#example=` fragment names, if it is one. */
+/** The id (or, in a link written before ids, the file) a `#example=` fragment names. */
 export function exampleNameFromHash(hash: string): string | undefined {
   const name = new URLSearchParams(hash.replace(/^#/, "")).get(EXAMPLE_KEY);
   return name === null || name === "" ? undefined : name;
 }
 
-/** The index of the example with this file name, if the gallery has it. */
+/**
+ * The index of the example with this id, if the gallery has it.
+ *
+ * A link written before ids named the file, so a file name finds its entry too.
+ */
 export function exampleIndex(
-  examples: readonly { readonly file: string }[],
-  file: string,
+  examples: readonly { readonly id: string; readonly file: string }[],
+  name: string,
 ): number | undefined {
-  const index = examples.findIndex((example) => example.file === file);
+  let index = examples.findIndex((example) => example.id === name);
+  if (index === -1) index = examples.findIndex((example) => example.file === name);
   return index === -1 ? undefined : index;
+}
+
+/**
+ * The index of the example a saved draft started from, if it started from one the gallery has.
+ *
+ * By its id, or, for a draft saved when the manifest's position was what a draft kept, by that
+ * position read through the `legacy:` table.
+ */
+export function draftExampleIndex(
+  gallery: Pick<Gallery, "legacy" | "examples">,
+  draft: { readonly exampleId: string | undefined; readonly example: number },
+): number | undefined {
+  const id = draft.exampleId ?? gallery.legacy[draft.example];
+  return id === undefined ? undefined : exampleIndex(gallery.examples, id);
 }
 
 /**

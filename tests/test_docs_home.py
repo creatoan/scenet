@@ -46,7 +46,9 @@ def test_the_example_is_the_gallerys_first():
     """The first entry in the manifest, which the gallery compiles in every test run."""
     assert _first_yaml_block() == _example()
     manifest = (ROOT / "examples" / "gallery" / "manifest.yaml").read_text(encoding="utf-8")
-    assert re.search(r"examples:\s*\n\s*- file: 01-two-characters\.panel\.yaml", manifest)
+    assert re.search(
+        r"examples:\s*\n\s*- id: two-characters\n\s*file: 01-two-characters\.panel\.yaml", manifest
+    )
 
 
 def test_the_picture_is_what_the_compiler_draws():

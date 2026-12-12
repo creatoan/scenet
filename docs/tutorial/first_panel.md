@@ -193,14 +193,14 @@ In full, from the rule that never gives way to the one that gives way first:
 
 Open each example in the playground, change it, and watch what moves.
 
-- [Two characters](https://creatoan.github.io/scenet/playground/#example=01-two-characters.panel.yaml)
+- [Two characters](https://creatoan.github.io/scenet/playground/#example=two-characters)
   is the panel you just wrote. Change `shot: medium_shot` to `shot: full_shot`: the camera
   no longer needs to step back, and the note goes away.
-- [A complete panel](https://creatoan.github.io/scenet/playground/#example=71-a-complete-panel.panel.yaml)
+- [A complete panel](https://creatoan.github.io/scenet/playground/#example=a-complete-panel)
   adds the one layer this chapter left out, a
   [`setting`](../reference/language/setting.md): the docks, at night, in the rain. Try
   `time: day`.
-- [A tour](https://creatoan.github.io/scenet/playground/#example=38-tour.scene.yaml) is a
+- [A tour](https://creatoan.github.io/scenet/playground/#example=tour) is a
   whole page, and everything the rest of this tour teaches, at once. Read it to see where
   you are going.
 

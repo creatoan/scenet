@@ -244,11 +244,11 @@ cast:
 
 ## Try it
 
-- [Ten expressions](https://creatoan.github.io/scenet/playground/#example=17-expressions.scene.yaml):
+- [Ten expressions](https://creatoan.github.io/scenet/playground/#example=expressions):
   swap Alice's and Bob's expressions in each panel.
-- [A face](https://creatoan.github.io/scenet/playground/#example=18-a-face.panel.yaml):
+- [A face](https://creatoan.github.io/scenet/playground/#example=a-face):
   try each of the ten expressions at a big close-up.
-- [Emanata](https://creatoan.github.io/scenet/playground/#example=23-emanata.scene.yaml):
+- [Emanata](https://creatoan.github.io/scenet/playground/#example=emanata):
   the scene you built. Move the `plewds` to Bob, and read the note.
 
 ## Check it

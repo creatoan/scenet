@@ -185,14 +185,14 @@ class TestEveryChapterHasItsParts:
     @pytest.mark.parametrize("chapter", CHAPTERS, ids=IDS)
     def test_try_it_opens_every_example_of_its_group(self, chapter: Path):
         linked = EXAMPLE_LINK.findall(_part(chapter, "Try it"))
-        expected = [entry["file"] for entry in _members(_group_of(chapter))]
+        expected = [entry["id"] for entry in _members(_group_of(chapter))]
         assert sorted(set(linked)) == sorted(expected)
 
     @pytest.mark.parametrize("chapter", CHAPTERS, ids=IDS)
     def test_every_playground_link_opens_an_example(self, chapter: Path):
-        files = {entry["file"] for entry in ENTRIES}
+        ids = {entry["id"] for entry in ENTRIES}
         linked = EXAMPLE_LINK.findall(chapter.read_text(encoding="utf-8"))
-        assert [file for file in linked if file not in files] == []
+        assert [name for name in linked if name not in ids] == []
 
     @pytest.mark.parametrize("chapter", CHAPTERS, ids=IDS)
     def test_it_checks_its_documents(self, chapter: Path):

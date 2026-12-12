@@ -168,7 +168,7 @@ document's `puppets/` folder for as long as the tab is open; over MCP it is sent
 
 ```{scenet-example}
 :beside: examples/gallery
-:playground: 69-a-puppet-of-your-own.scene.yaml
+:playground: a-puppet-of-your-own
 
 cast:
   alice: {reference: alice, at: left_third}
@@ -407,7 +407,7 @@ listing who the picture does draw; so is a figure in a panel with no picture.
 
 ```{scenet-example}
 :beside: examples/gallery
-:playground: 35-figures.scene.yaml
+:playground: figures
 
 panel: {size: [900, 600]}
 setting: {image: art/figures.png}

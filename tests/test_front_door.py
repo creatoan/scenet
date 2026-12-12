@@ -286,7 +286,7 @@ class TestOneUmbrellaPanel:
         assert block.group(1) == _umbrella_source()
         after = text[block.end() :]
         assert after.index(f"]({RAW}docs/images/gallery/01-two-characters.svg)") < 400
-        assert f"{PLAYGROUND}#example=01-two-characters.panel.yaml" in after
+        assert f"{PLAYGROUND}#example=two-characters" in after
 
     def test_no_page_calls_it_the_panel_from_the_readme(self):
         places = [

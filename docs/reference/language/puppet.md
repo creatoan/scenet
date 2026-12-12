@@ -24,7 +24,7 @@ casts Pip beside Alice.
 
 ```{scenet-example}
 :beside: examples/gallery
-:playground: 69-a-puppet-of-your-own.scene.yaml
+:playground: a-puppet-of-your-own
 
 camera: {shot: full_shot}
 cast:

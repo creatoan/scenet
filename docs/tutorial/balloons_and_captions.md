@@ -393,25 +393,25 @@ mouth to point at.
 
 ## Try it
 
-- [Every balloon kind](https://creatoan.github.io/scenet/playground/#example=04-balloon-kinds.panel.yaml):
+- [Every balloon kind](https://creatoan.github.io/scenet/playground/#example=balloon-kinds):
   give every line `kind: shout`. The outlines change; the places do not.
-- [Placement zones](https://creatoan.github.io/scenet/playground/#example=05-placement-zones.panel.yaml):
+- [Placement zones](https://creatoan.github.io/scenet/playground/#example=placement-zones):
   ask for `top_left` four times, and see where the other three go.
-- [The other five zones](https://creatoan.github.io/scenet/playground/#example=44-the-other-zones.panel.yaml):
+- [The other five zones](https://creatoan.github.io/scenet/playground/#example=the-other-zones):
   delete every `prefer`.
-- [Reading order](https://creatoan.github.io/scenet/playground/#example=06-reading-order.panel.yaml):
+- [Reading order](https://creatoan.github.io/scenet/playground/#example=reading-order):
   move "Fourth." to the top of the script.
-- [Captions](https://creatoan.github.io/scenet/playground/#example=16-captions.panel.yaml):
+- [Captions](https://creatoan.github.io/scenet/playground/#example=captions):
   the panel you built. Delete each `prefer` in turn.
-- [Caption tones](https://creatoan.github.io/scenet/playground/#example=22-caption-tones.panel.yaml):
+- [Caption tones](https://creatoan.github.io/scenet/playground/#example=caption-tones):
   set `time: night`, and see which tone reads now.
-- [A warm caption](https://creatoan.github.io/scenet/playground/#example=39-warm-caption.panel.yaml):
+- [A warm caption](https://creatoan.github.io/scenet/playground/#example=warm-caption):
   the yellow box; delete `palette: tinted` to see its grey.
-- [Off-panel speech](https://creatoan.github.io/scenet/playground/#example=32-off-panel.scene.yaml):
+- [Off-panel speech](https://creatoan.github.io/scenet/playground/#example=off-panel):
   change `off_panel: left` to `off_panel: right`.
-- [Looking off panel](https://creatoan.github.io/scenet/playground/#example=50-looking-off-panel.scene.yaml):
+- [Looking off panel](https://creatoan.github.io/scenet/playground/#example=looking-off-panel):
   a look aimed at a voice nobody draws, `bob looking_at carol`.
-- [A description](https://creatoan.github.io/scenet/playground/#example=45-a-description.panel.yaml):
+- [A description](https://creatoan.github.io/scenet/playground/#example=a-description):
   delete the description, and read the one Scenet writes in its place, in the picture's
   `<title>`.
 
