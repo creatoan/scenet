@@ -1,0 +1,95 @@
+name: Playground end to end
+
+# The playground in a real browser, against the built site (#386): the page loads, every
+# gallery example compiles, each output tab shows something, the Print tab's PDF is one
+# pypdf reads, script and YAML highlighting look as the theme says, a broken document
+# shows where it is broken, and a share link round-trips. `playground/e2e/` has the tests.
+#
+# Its own workflow, not a job in ci.yml: it boots Pyodide in Chromium, which no other job
+# needs, and only a change to what the page runs can move it.
+
+on:
+  pull_request:
+    paths:
+      - "playground/**"
+      - "src/**"
+      - "examples/**"
+      # The script highlighting fixtures the tests read.
+      - "tests/script_highlighting/**"
+      # What the wheel the page installs is built from, and with.
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/playground-e2e.yml"
+  push:
+    branches: [main]
+    paths:
+      - "playground/**"
+      - "src/**"
+      - "examples/**"
+      - "tests/script_highlighting/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/playground-e2e.yml"
+  # So that it can be made a required check: a merge queue waits for the required checks
+  # on the commit it builds, and only this event produces them there.
+  merge_group:
+  workflow_dispatch:
+
+# Nothing here writes anywhere: no token beyond reading the repository, and no secrets.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_FROZEN: "1"
+
+jobs:
+  e2e:
+    name: Playground end to end
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      # pypdf, which reads the Print tab's PDF back, is a dev dependency.
+      - run: uv sync --frozen
+
+      # The site exactly as pages.yml builds it: the wheel first, which `npm run assets`
+      # checks is fresh, then Pyodide, the wheels, the gallery and the bundle into dist/.
+      - name: Build the playground
+        run: |
+          uv build --wheel
+          cd playground
+          npm ci
+          npm run build
+
+      # The version the lockfile pins, Chromium alone: the compiler is the same WebAssembly
+      # in every engine, and one browser keeps the job affordable on every pull request.
+      - name: Install Chromium
+        working-directory: playground
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the tests in Chromium
+        working-directory: playground
+        run: npm run e2e
+
+      # The trace of each failed test: every step, the DOM at each, the console.
+      - name: Keep the traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playground-e2e-traces
+          path: playground/node_modules/.cache/playwright/test-results/
+          if-no-files-found: ignore
+          retention-days: 14

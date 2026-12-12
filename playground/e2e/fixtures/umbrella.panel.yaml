@@ -1,0 +1,14 @@
+# The YAML highlighting fixture: keys, values, and the three Scenet semantic tokens --
+# actors, the relation of a staging sentence, the verb that tags a script entry.
+panel:
+  size: [1000, 800]
+
+cast:
+  alice: {reference: alice, pose: pointing,     at: left_third}
+  bob:   {reference: bob,   pose: arms_crossed, at: right_third, facing: left}
+
+staging:
+  - alice left_of bob
+
+script:
+  - say: {by: alice, text: "You forgot your umbrella!"}

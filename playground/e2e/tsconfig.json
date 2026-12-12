@@ -1,0 +1,10 @@
+{
+  // The end-to-end tests and their config, held to the playground's own strict settings.
+  // A project of their own so that `src/` never sees `@playwright/test`'s types.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "types": ["node"]
+  },
+  "include": ["**/*.ts", "../playwright.config.ts"]
+}

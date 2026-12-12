@@ -44,6 +44,26 @@ micropip both need real requests.
 python -m http.server 8123 --directory dist
 ```
 
+## End-to-end tests
+
+`e2e/` runs the built site in Chromium with [Playwright](https://playwright.dev/): the page
+loads, every gallery example compiles, each output tab shows something, the Print tab's PDF
+is one `pypdf` reads, script and YAML highlighting look as the theme says, a broken document
+shows where it is broken, and a share link round-trips. They test `dist/`, so build first.
+
+```bash
+uv sync                               # pypdf, which reads the PDF back
+uv build --wheel && cd playground && npm ci && npm run build
+npx playwright install chromium       # once, at the version package-lock.json pins
+npm run e2e
+```
+
+They walk the gallery by `examples/gallery/manifest.yaml`, an entry at a time, never by
+position, and wait on what the page shows rather than on a clock. A failed test keeps its
+trace under `node_modules/.cache/playwright/test-results/`; `npx playwright show-trace` opens
+it. `.github/workflows/playground-e2e.yml` runs them on every pull request that touches
+`playground/`, `src/` or `examples/`.
+
 ## Pinned dependencies, and why
 
 **`monaco-editor` is pinned to exactly 0.54.0.** Version 0.55 replaced its wildcard
