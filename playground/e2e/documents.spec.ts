@@ -48,7 +48,10 @@ test("a share link round-trips", async ({ page, browser }) => {
   const elsewhere = await browser.newContext();
   const other = await elsewhere.newPage();
   const errors: string[] = [];
-  other.on("pageerror", (thrown) => errors.push(thrown.message));
+  other.on("pageerror", (thrown) => errors.push(`uncaught: ${thrown.message}`));
+  other.on("console", (message) => {
+    if (message.type() === "error") errors.push(`console: ${message.text()}`);
+  });
   await open(other, link.href);
   await expectCompiled(other);
   await expect(other.locator("#blurb")).toHaveText("Opened from a shared link");

@@ -134,6 +134,11 @@ const SCRIPTS = readdirSync(FIXTURES)
   .filter((name) => name.endsWith(".script"))
   .sort();
 
+// A folder emptied or moved would otherwise leave no test here, and nothing failing.
+test("the script highlighting fixtures are there", () => {
+  expect(SCRIPTS.length, FIXTURES).toBeGreaterThan(0);
+});
+
 for (const name of SCRIPTS) {
   test(`script highlighting: ${name}`, async ({ page }) => {
     const source = readFileSync(join(FIXTURES, name), "utf8");

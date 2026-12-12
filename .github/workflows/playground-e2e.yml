@@ -58,6 +58,10 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
+          # npm's download cache, as pages.yml keeps it; `npm ci` still installs exactly
+          # what the lockfile pins, checked against its integrity hashes.
+          cache: npm
+          cache-dependency-path: playground/package-lock.json
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
@@ -76,6 +80,8 @@ jobs:
 
       # The version the lockfile pins, Chromium alone: the compiler is the same WebAssembly
       # in every engine, and one browser keeps the job affordable on every pull request.
+      # Downloaded every run rather than cached: a cached browser is a binary restored
+      # without the download's checks, and a fresh one costs well under a minute.
       - name: Install Chromium
         working-directory: playground
         run: npx playwright install --with-deps chromium
