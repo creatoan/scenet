@@ -17,7 +17,7 @@ import hashlib
 import io
 import math
 import re
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
 from importlib.resources import files
 from pathlib import Path
@@ -883,52 +883,6 @@ def _keep_marks_with_their_words(
     return joined, joints
 
 
-def _line(words: Sequence[Styled], gaps: Sequence[Face], start: int, end: int) -> Styled:
-    """Words `start` up to `end` set on one line, a single space between each."""
-    line = words[start]
-    for index in range(start + 1, end):
-        line = line + Styled.of(" ", gaps[index - 1]) + words[index]
-    return line
-
-
-def _greedy(
-    count: int, width: Callable[[int, int], float], measure: float
-) -> tuple[list[tuple[int, int]], float]:
-    """Greedy breaks of `count` words at a measure, as `(start, end)` spans of words.
-
-    Returns:
-        The spans, and the narrowest measure at which they change, which is the width of
-        the narrowest line that overflowed. Infinite once nothing overflowed, and every
-        word is on one line.
-    """
-    spans: list[tuple[int, int]] = []
-    overflow = math.inf
-    start = 0
-    for index in range(1, count):
-        wider = width(start, index + 1)
-        if wider > measure:
-            spans.append((start, index))
-            overflow = min(overflow, wider)
-            start = index
-    spans.append((start, count))
-    return spans, overflow
-
-
-def _wrap(
-    words: Sequence[Styled],
-    gaps: Sequence[Face],
-    typeface: Typeface,
-    font_size: float,
-    measure: float,
-) -> list[Styled]:
-    spans, _ = _greedy(
-        len(words),
-        lambda start, end: typeface.measure(_line(words, gaps, start, end), font_size),
-        measure,
-    )
-    return [_line(words, gaps, start, end) for start, end in spans]
-
-
 def wrap_styled(text: Styled, typeface: Typeface, font_size: float, measure: float) -> list[Styled]:
     """Greedy word wrap of styled text at a given measure.
 
@@ -941,28 +895,21 @@ def wrap_styled(text: Styled, typeface: Typeface, font_size: float, measure: flo
 
     Each line is measured in the faces it is set in, so a stressed word is wider here
     exactly as it will be drawn wider -- and can push its neighbour onto the next line.
+    Each character's step is looked up once, and a line's width carried on a word at a
+    time, so a text is wrapped in time proportional to its length.
     """
     words, gaps = _words(text)
     if not words:
         return []
-    return _wrap(words, gaps, typeface, font_size, measure)
+    runs = _Runs(words, gaps, typeface, font_size)
+    spans, _, _ = runs.breaks(measure)
+    return [runs.line(start, end) for start, end in spans]
 
 
 def wrap_to_width(text: str, metrics: FontMetrics, font_size: float, measure: float) -> list[str]:
     """Greedy word wrap of plain text at a given measure; see `wrap_styled`."""
     family = Typeface(regular=metrics)
     return [line.text for line in wrap_styled(Styled.of(text), family, font_size, measure)]
-
-
-def _candidates(
-    words: Sequence[Styled], gaps: Sequence[Face], typeface: Typeface, font_size: float
-) -> list[float]:
-    widths = {
-        typeface.measure(_line(words, gaps, start, end), font_size)
-        for start in range(len(words))
-        for end in range(start + 1, len(words) + 1)
-    }
-    return sorted(widths)
 
 
 def candidate_measures(words: list[str], metrics: FontMetrics, font_size: float) -> list[float]:
@@ -975,15 +922,18 @@ def candidate_measures(words: list[str], metrics: FontMetrics, font_size: float)
     The obvious shortcut -- dividing total width by the desired line count -- looks
     equivalent and is not. For "You forgot your umbrella!" it never proposes the
     measure that fits "You forgot your", so the good two-line break is unreachable and
-    the search settles for a ragged three-line block instead. Balloons hold a few
-    dozen words at most, so enumerating runs costs nothing.
+    the search settles for a ragged three-line block instead. There are as many runs as
+    pairs of words, but each is measured from the narrower one before it, not glyph by
+    glyph again. `layout_text` itself tries only the measures at which the
+    wrapping changes.
     """
-    return _candidates(
+    runs = _Runs(
         [Styled.of(word) for word in words],
         [Face.REGULAR] * max(len(words) - 1, 0),
         Typeface(regular=metrics),
         font_size,
     )
+    return sorted(set(runs.every_width()))
 
 
 def _added(total: float, compensation: float, item: float) -> tuple[float, float]:
@@ -1030,7 +980,7 @@ class _Runs:
             text.append(word.text)
             faces.extend(word.faces)
             self._ends.append(len(faces))
-        #: Every word on one line: `_line` of them all, of which each run is a slice.
+        #: Every word on one line, of which each run is a slice.
         self.whole = Styled("".join(text), tuple(faces))
         characters = self.whole.text
         metrics = {face: typeface.face(face) for face in dict.fromkeys(faces)}
@@ -1057,8 +1007,24 @@ class _Runs:
         self._measure = -math.inf
 
     def line(self, start: int, end: int) -> Styled:
-        """Words `start` up to `end` on one line, as `_line` sets them."""
+        """Words `start` up to `end` set on one line, a single space between each."""
         return self.whole.slice(self._begins[start], self._ends[end - 1])
+
+    def every_width(self) -> Iterator[float]:
+        """The width of every run, by first word and then by last, as `width` gives each.
+
+        Each first word's sum carried on across the runs it starts, and none of them kept:
+        there are as many runs as pairs of words.
+        """
+        ahead, alone, ends, size = self._ahead, self._alone, self._ends, self._font_size
+        for start in range(len(ends)):
+            reached, total, compensation = self._begins[start], 0.0, 0.0
+            for end in range(start, len(ends)):
+                final = ends[end] - 1
+                for index in range(reached, final):
+                    total, compensation = _added(total, compensation, ahead[index])
+                reached = final
+                yield _summed(*_added(total, compensation, alone[final])) * size
 
     def width(self, start: int, end: int) -> float:
         """The width of words `start` up to `end` on one line, as `Typeface.measure` gives it."""
@@ -1078,7 +1044,10 @@ class _Runs:
         return width
 
     def breaks(self, measure: float) -> tuple[list[tuple[int, int]], list[float], float]:
-        """Greedy breaks at a measure, exactly as `_greedy` makes them with `width`.
+        """Greedy breaks at a measure, as `(start, end)` spans of words.
+
+        Each line takes words while it is no wider than the measure with the next one, and
+        always takes its first: a word wider than the measure overflows on a line of its own.
 
         Asked for in widening measures, as the search asks, a line that overflowed the last
         measure and still overflows this one costs one comparison: no word that fitted a
@@ -1086,7 +1055,8 @@ class _Runs:
 
         Returns:
             The spans of words, each line's width, and the narrowest measure at which the
-            breaks change, as `_greedy` returns it.
+            breaks change, which is the width of the narrowest line that overflowed:
+            infinite once nothing overflowed, and every word is on one line.
         """
         if measure < self._measure:
             self._fits.clear()

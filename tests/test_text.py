@@ -6,6 +6,7 @@ several tests below encode what a letterer would actually do.
 """
 
 import math
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import pytest
@@ -28,8 +29,6 @@ from scenet.solve.text import (
     TextBlock,
     Typeface,
     _added,
-    _candidates,
-    _greedy,
     _Runs,
     _shape_score,
     _summed,
@@ -333,11 +332,101 @@ def test_each_wrapping_breaks_where_greedy_wrapping_breaks(words: list[str]):
     split, gaps = _words(styled(" ".join(words)))
     typeface = Typeface()
     runs, fresh = _Runs(split, gaps, typeface, 37.5), _Runs(split, gaps, typeface, 37.5)
-    measures = _candidates(split, gaps, typeface, 37.5)
+    measures = _candidates_by_hand(split, gaps, typeface, 37.5)
     for measure in [*measures, *reversed(measures)]:
         spans, widths, overflow = runs.breaks(measure)
-        assert (spans, overflow) == _greedy(len(split), fresh.width, measure)
+        assert (spans, overflow) == _greedy_by_hand(len(split), fresh.width, measure)
         assert widths == [typeface.measure(runs.line(start, end), 37.5) for start, end in spans]
+
+
+# The public wrapping helpers as they were before #371: each line rebuilt and measured glyph
+# by glyph again for every word tried on it, and every run of words measured whole. Kept
+# here as the oracle the faster helpers are held to, to the bit.
+
+
+def _line_by_hand(words: Sequence[Styled], gaps: Sequence[Face], start: int, end: int) -> Styled:
+    line = words[start]
+    for index in range(start + 1, end):
+        line = line + Styled.of(" ", gaps[index - 1]) + words[index]
+    return line
+
+
+def _greedy_by_hand(
+    count: int, width: Callable[[int, int], float], measure: float
+) -> tuple[list[tuple[int, int]], float]:
+    spans: list[tuple[int, int]] = []
+    overflow = math.inf
+    start = 0
+    for index in range(1, count):
+        wider = width(start, index + 1)
+        if wider > measure:
+            spans.append((start, index))
+            overflow = min(overflow, wider)
+            start = index
+    spans.append((start, count))
+    return spans, overflow
+
+
+def _wrapped_by_hand(
+    text: Styled, typeface: Typeface, font_size: float, measure: float
+) -> list[Styled]:
+    words, gaps = _words(text)
+    if not words:
+        return []
+    spans, _ = _greedy_by_hand(
+        len(words),
+        lambda start, end: typeface.measure(_line_by_hand(words, gaps, start, end), font_size),
+        measure,
+    )
+    return [_line_by_hand(words, gaps, start, end) for start, end in spans]
+
+
+def _candidates_by_hand(
+    words: Sequence[Styled], gaps: Sequence[Face], typeface: Typeface, font_size: float
+) -> list[float]:
+    widths = {
+        typeface.measure(_line_by_hand(words, gaps, start, end), font_size)
+        for start in range(len(words))
+        for end in range(start + 1, len(words) + 1)
+    }
+    return sorted(widths)
+
+
+#: Measures to wrap at besides every run's width: none at all, between two runs, past them.
+_ODD_MEASURES = st.one_of(
+    st.floats(allow_nan=False, min_value=-1.0, max_value=4_000.0),
+    st.sampled_from([0.0, -math.inf, math.inf]),
+)
+
+
+@given(
+    words=st.lists(st.sampled_from(_SOME_WORDS), max_size=24),
+    others=st.lists(_ODD_MEASURES, max_size=4),
+)
+def test_wrapping_breaks_where_it_did_before_371(words: list[str], others: list[float]):
+    """Every line, its text and its faces, as the helper rebuilding each line made it: at
+    every measure the search tries, and at measures between and beyond them."""
+    content = styled(" ".join(words))
+    split, gaps = _words(content)
+    typeface = Typeface()
+    for measure in [*_candidates_by_hand(split, gaps, typeface, 37.5), *others]:
+        expected = _wrapped_by_hand(content, typeface, 37.5, measure)
+        assert wrap_styled(content, typeface, 37.5, measure) == expected
+        plain = _wrapped_by_hand(Styled.of(content.text), typeface, 37.5, measure)
+        assert wrap_to_width(content.text, typeface.face(Face.REGULAR), 37.5, measure) == [
+            line.text for line in plain
+        ]
+
+
+@given(words=st.lists(st.text(alphabet="aimW_-.—", min_size=1, max_size=6), max_size=16))
+def test_the_candidate_measures_are_the_ones_before_371(words: list[str]):
+    """Every run's width, to the bit, once each, in order."""
+    metrics = load_metrics()
+    split = [Styled.of(word) for word in words]
+    gaps = [Face.REGULAR] * max(len(words) - 1, 0)
+    assert candidate_measures(words, metrics, 37.5) == _candidates_by_hand(
+        split, gaps, Typeface(regular=metrics), 37.5
+    )
 
 
 @given(items=st.lists(st.floats(allow_nan=False, width=64), max_size=40))
@@ -377,6 +466,46 @@ class TestTheSearchForTheBestBlock:
         text = " ".join([word] * (LIMITS.characters_per_text // (len(word) + 1)))
         layout_text(text, font_size=30)
         assert 0 < stepped <= 2 * len(text)
+
+
+class TestTheWrappingHelpers:
+    """`wrap_styled` rebuilt each line a word at a time and measured it glyph by glyph again
+    for every word tried on it, and `candidate_measures` measured every run of words whole:
+    quadratic and cubic in the words (#371). Each character is stepped once now, and its
+    end of a line once more."""
+
+    @staticmethod
+    def _counting(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+        stepped = [0]
+        step = FontMetrics.step
+
+        def counted(self: FontMetrics, character: str, following: str | None = None) -> float:
+            stepped[0] += 1
+            return step(self, character, following)
+
+        monkeypatch.setattr(FontMetrics, "step", counted)
+        return stepped
+
+    @pytest.mark.parametrize("word", ["a", "mm", "Masses"])
+    def test_wrapping_text_at_the_length_limit_steps_each_character_at_most_twice(
+        self, monkeypatch: pytest.MonkeyPatch, word: str
+    ):
+        text = " ".join([word] * (LIMITS.characters_per_text // (len(word) + 1)))
+        metrics = load_metrics()
+        measure = metrics.measure(" ".join([word] * 12), 30)
+        stepped = self._counting(monkeypatch)
+        lines = wrap_to_width(text, metrics, 30, measure)
+        assert len(lines) > 1
+        assert 0 < stepped[0] <= 2 * len(text)
+
+    @pytest.mark.parametrize("word", ["a", "mm", "Masses"])
+    def test_the_measures_of_a_long_text_step_each_character_at_most_twice(
+        self, monkeypatch: pytest.MonkeyPatch, word: str
+    ):
+        stepped = self._counting(monkeypatch)
+        words = [word] * 120
+        candidate_measures(words, load_metrics(), 30)
+        assert 0 < stepped[0] <= 2 * len(" ".join(words))
 
 
 def _font_without_a_character_map(path: Path) -> Path:

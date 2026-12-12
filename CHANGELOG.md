@@ -21,6 +21,11 @@ below 1.0 means.
   `scenet check` prints `rule: [panel three] message` and SARIF gives the panel as a logical
   location, so fingerprints do not move; `scenet build` reports a broken puppet or contract file,
   and a panel that sets a place and masses (`conflicting-setting`), as `check` does (#441, #370).
+- **Long text is wrapped in time proportional to its length.** `wrap_styled`, `wrap_to_width` and
+  `candidate_measures` no longer measure each line again for every word tried on it, so a text at
+  the 2,000-character limit is wrapped at once instead of in seconds; the lines they give are the
+  same, to the bit. A benchmark test holds `scenet build` and `check --deep` on a 400-word
+  balloon and a nine-panel script to work proportional to their lettering (#371).
 
 ## [0.15.0] - 2026-12-07
 
