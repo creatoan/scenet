@@ -28,6 +28,7 @@ Run from the repository root after changing `__all__` or `since.toml`:
 
 import argparse
 import ast
+import builtins
 import enum
 import functools
 import inspect
@@ -238,7 +239,7 @@ def card(name: str) -> str:
     source += "/__init__.py" if module == "scenet" else ".py"
     extra = EXTRAS.get(name)
     rows = [
-        ("Import", f"`from {'scenet' if public else module} import {name}`"),
+        ("Import", import_line(name, module, public=public)),
         # The package itself has no module page: its public names are its pages.
         ("Defined in", f"{_module_link(module)} ([source]({source}))"),
     ]
@@ -253,6 +254,17 @@ def card(name: str) -> str:
         rows.append(("Stability", CORE_STABILITY))
     body = "\n".join(f"| {key} | {value} |" for key, value in rows)
     return f"| | |\n|---|---|\n{body}\n"
+
+
+def import_line(name: str, module: str, *, public: bool) -> str:
+    """How a card says to import a name: from `scenet` when public, from its module if not.
+
+    A public name that is also a builtin's, `compile`, is used qualified, as `re.compile` is:
+    imported bare, it would hide Python's own.
+    """
+    if public and hasattr(builtins, name):
+        return f"`import scenet`, then `scenet.{name}(...)`"
+    return f"`from {'scenet' if public else module} import {name}`"
 
 
 def _module_link(module: str) -> str:

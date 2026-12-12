@@ -205,8 +205,10 @@ def _validate_panel(
 def parse_panel(text: str, *, source: Path | None = None) -> PanelIR:
     """Parse panel source into validated IR, without compiling it.
 
-    What :func:`compile_panel <scenet.pipeline.compile_panel>` does first: everything an
-    author can get wrong is found here, and nothing is placed.
+    The YAML reading of a lone panel, alone: what :func:`compile_panel
+    <scenet.pipeline.compile_panel>` reads a panel document as, through the scene reader that
+    returns it as a document of one panel. Everything an author can get wrong in it is found
+    here, and nothing is placed.
 
     Args:
         text: A single-panel document in the YAML surface syntax.

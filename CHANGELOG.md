@@ -29,15 +29,17 @@ changes.
   path=, base=, root=, library=, metrics=, limits=, dependencies=)` compiles any document,
   written in any syntax, from text or from a file, and returns a `Book`; `compile_panel` takes the
   same arguments for a document of one panel, returns its `CompileResult`, and refuses a scene or
-  a script with a `document-kind` error that says to call `compile`. The syntax is guessed from the
+  a script with a `document-kind` error that says to call `compile`. `path=` takes a `str` or
+  any path-like, and so does the source when it is a file: only a `str` source is text. The syntax is guessed from the
   file's suffix in any case (`.yaml`, `.yml`, `.json`, `.script`); text with no path is YAML;
   any other suffix is a `SourceError`. A file name passed as a `str` is refused with a note saying
   to pass a `Path`. `limits=` holds one call to a `Limits` tighter than the language's, and a
-  value past it is a `limit` error at its place; `dependencies=` is filled for text and files
-  alike.
-- **`Diagnostic`, `Region` and `Limits` are public** (#437): `Book.notes` and
-  `ScenetError.findings` hold `Diagnostic`s, each placed by a `Region`, and `Limits` is what
-  `limits=` takes. Import them from `scenet`.
+  value past it is a `limit` error at its place (in a comic script, at its start, as
+  `scenet check` places it); `dependencies=` is filled for text and files alike.
+- **`Diagnostic`, `Region`, `Position` and `Limits` are public** (#437): `Book.notes` and
+  `ScenetError.findings` hold `Diagnostic`s, each placed by a `Region` from one `Position` (a
+  line and a column) to another, and `Limits` is what `limits=` takes. Import them from
+  `scenet`.
 
 ### Changed (breaking)
 

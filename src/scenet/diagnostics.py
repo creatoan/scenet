@@ -374,11 +374,14 @@ RULES: dict[str, Rule] = {
             "for one with `panels:`. A document is read by its shape whether it says or "
             "not, so `kind` only confirms it -- and one that says it is a scene with no "
             "`panels:`, a panel with them, or a comic script that says it is a panel, says "
-            "two things, of which one is wrong."
+            "two things, of which one is wrong. From Python, `compile_panel` compiles a "
+            "document of one panel and refuses any other kind -- a scene, even of one panel, "
+            "or a comic script -- under this rule too, before compiling anything."
         ),
         help=(
             "Write the kind the document is, or leave `kind` out: the message says which. "
-            "A comic script is always a scene."
+            "A comic script is always a scene. From Python, compile a scene or a script with "
+            "`scenet.compile`, which returns every panel."
         ),
     ),
     "panel-geometry": Rule(

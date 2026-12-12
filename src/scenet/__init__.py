@@ -99,7 +99,7 @@ from scenet.errors import (
     UnknownPuppetError,
 )
 from scenet.findings import Diagnostic
-from scenet.frontends.positions import Region
+from scenet.frontends.positions import Position, Region
 from scenet.frontends.script_front import load_script, parse_script
 from scenet.frontends.yaml_front import (
     load_panel,
@@ -180,6 +180,7 @@ __all__ = [
     "CompileResult",
     "Diagnostic",
     "Limits",
+    "Position",
     "Region",
     "compile",
     "compile_ir",

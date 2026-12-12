@@ -5,9 +5,11 @@ tiers at all. The frontend never computes a coordinate, the solver never touches
 artwork, and the emitter never makes a layout decision.
 """
 
+import os
 from collections.abc import Mapping, Sequence
 from contextlib import nullcontext
 from dataclasses import dataclass, field, replace
+from os import PathLike
 from pathlib import Path
 from typing import Literal
 
@@ -63,6 +65,7 @@ from scenet.errors import (
     compiling,
 )
 from scenet.findings import Diagnostic
+from scenet.frontends.positions import DOCUMENT_START
 from scenet.frontends.registry import Frontend, extensions, frontend_for, frontend_named
 from scenet.geom import BBox, Vector, rounded
 from scenet.geom import Point as GeomPoint
@@ -1131,11 +1134,11 @@ class Book:
 
 
 def compile(  # noqa: A001 -- `scenet.compile`, read qualified, as `re.compile` is
-    source: str | Path,
+    source: str | PathLike[str],
     /,
     *,
     syntax: str | None = None,
-    path: Path | None = None,
+    path: str | PathLike[str] | None = None,
     base: Folder | None = None,
     root: Path | None = None,
     library: PuppetLibrary | None = None,
@@ -1155,16 +1158,16 @@ def compile(  # noqa: A001 -- `scenet.compile`, read qualified, as `re.compile` 
     a panel's composition never depends on what sits beside it.
 
     Args:
-        source: The document: a `str` is its text, a :class:`~pathlib.Path` its file. A
-            file name given as a `str` is compiled as a document of that one line, and
-            refused, with a note saying to pass a `Path`.
+        source: The document: a `str` is its text, a :class:`~pathlib.Path` -- or any
+            path-like -- its file. A file name given as a `str` is compiled as a document of
+            that one line, and refused, with a note saying to pass a `Path`.
         syntax: What it is written in: `yaml`, `json` or `script`. Left out, it is guessed
             from the file's name -- the source's, or `path` -- by its last suffix, in any
             case: `.yaml` or `.yml` is YAML, `.json` JSON, `.script` a comic script. Text
             with no path is YAML.
-        path: Where a text came from: prefixed to every message, the folder it names files
-            in, and the name its syntax is guessed from. Only with a text: a file is where
-            it came from already.
+        path: Where a text came from, as a `str` or a path-like: prefixed to every message,
+            the folder it names files in, and the name its syntax is guessed from. Only with a
+            text: a file is where it came from already.
         base: The folder the files the document names are read from, in place of its own --
             or the files themselves, by the path the document writes.
         root: The folder every file the document names must be inside, and the document
@@ -1263,11 +1266,11 @@ def compile(  # noqa: A001 -- `scenet.compile`, read qualified, as `re.compile` 
 
 
 def compile_panel(
-    source: str | Path,
+    source: str | PathLike[str],
     /,
     *,
     syntax: str | None = None,
-    path: Path | None = None,
+    path: str | PathLike[str] | None = None,
     base: Folder | None = None,
     root: Path | None = None,
     library: PuppetLibrary | None = None,
@@ -1335,10 +1338,10 @@ def compile_panel(
 
 
 def _compile(
-    source: str | Path,
+    source: str | PathLike[str],
     *,
     syntax: str | None,
-    path: Path | None,
+    path: str | PathLike[str] | None,
     base: Folder | None,
     root: Path | None,
     library: PuppetLibrary | None,
@@ -1348,23 +1351,24 @@ def _compile(
     entry: str,
 ) -> Book:
     """What :func:`compile` and :func:`compile_panel` are: `entry` says which was called."""
-    if isinstance(source, Path):
-        if path is not None:
-            message = f"{entry}() takes path= with a text only: a Path is where it came from"
-            raise SourceError(message, source=source)
-        path = source
-    frontend = _frontend(syntax, path)
+    # A `str` is text and anything else a path: `os.fspath` takes every path-like there is.
+    file = None if isinstance(source, str) else Path(os.fspath(source))
+    if file is not None and path is not None:
+        message = f"{entry}() takes path= with a text only: a Path is where it came from"
+        raise SourceError(message, source=file)
+    where = file if file is not None else None if path is None else Path(os.fspath(path))
+    frontend = _frontend(syntax, where)
     # A compile asked for no set leaves one already being filled alone: `--watch` fills one
     # around the whole build.
     tracking = track_dependencies(dependencies) if dependencies is not None else nullcontext()
     try:
-        with tracking, reading_within(root=root, base=base, source=path):
-            if isinstance(source, Path):
-                record_dependency(source)
-                text = read_document(source, error=frontend.error)
+        with tracking, reading_within(root=root, base=base, source=where):
+            if file is not None:
+                record_dependency(file)
+                text = read_document(file, error=frontend.error)
             else:
-                text = source
-            document = frontend.parse(text, source=path)
+                text = str(source)
+            document = frontend.parse(text, source=where)
             if limits is not None:
                 _hold_to(limits, document, text, frontend)
             if entry == "compile_panel" and document.form != "panel":
@@ -1374,9 +1378,9 @@ def _compile(
                     "panel and page",
                     rule="document-kind",
                 )
-            return _compile_document(document, library, metrics, _folder(path, base))
+            return _compile_document(document, library, metrics, _folder(where, base))
     except SourceError as exc:
-        if isinstance(source, str) and path is None and _names_a_file(source):
+        if isinstance(source, str) and where is None and _names_a_file(source):
             exc.add_note(
                 f"{source!r} was compiled as a document's text; to compile the file it "
                 f"names, pass Path({source!r})"
@@ -1417,7 +1421,10 @@ def _hold_to(limits: Limits, document: DocumentIR, text: str, frontend: Frontend
                 rule=LIMIT_RULE,
                 message=item.message,
                 path=item.loc,
-                region=frontend.locate(text, item.loc) if frontend.locate else None,
+                # A syntax that cannot place a path -- a comic script -- places it at the
+                # start, as `scenet check` and the MCP server do: a limit is always located.
+                region=(frontend.locate(text, item.loc) if frontend.locate else None)
+                or DOCUMENT_START,
             )
             for item in found
         ],

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Import | `from scenet import compile` |
+| Import | `import scenet`, then `scenet.compile(...)` |
 | Defined in | {py:mod}`scenet.pipeline` ([source](https://github.com/creatoan/scenet/blob/main/src/scenet/pipeline.py)) |
 | Install | `pip install scenet` |
 | Since | 0.16 |

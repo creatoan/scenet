@@ -21,7 +21,7 @@ from scenet.emit.semantics import render_semantics
 
 #: Each export, by the suffix its file takes after the panel's own name, in the order
 #: `scenet build --conditioning` writes them -- which is also the order of the fields of
-#: :class:`Conditioning <scenet.emit.export.Conditioning>`, the one place it is written.
+#: :class:`Conditioning <scenet.emit.export.Conditioning>`, whose fields are written in it too.
 EXPORTS: tuple[tuple[str, Callable[[PanelCore], str]], ...] = (
     (".pose.json", render_pose),
     (".boxes.json", render_boxes),

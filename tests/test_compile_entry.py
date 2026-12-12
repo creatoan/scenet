@@ -7,12 +7,14 @@ they returned, so these hold that the replacements compile exactly what `scenet 
 does, byte for byte.
 """
 
-from pathlib import Path
+import os
+from pathlib import Path, PurePath
 
 import pytest
 
 import scenet
 from scenet import Book, CompileResult, Limits, PanelSyntaxError, SourceError
+from scenet.frontends.positions import DOCUMENT_START
 
 ROOT = Path(__file__).resolve().parent.parent
 GALLERY = ROOT / "examples" / "gallery"
@@ -125,6 +127,23 @@ class TestSyntax:
             scenet.compile("panel: {size: [0, 100]}")
         assert not getattr(caught.value, "__notes__", [])
 
+    def test_path_may_be_a_str(self, tmp_path: Path):
+        """`path=` as a `str` is the same path: the syntax and the folder are its."""
+        path = tmp_path / "a.script"
+        assert list(scenet.compile(SCRIPT, path=str(path)).panels) == ["1"]
+        with pytest.raises(SourceError) as caught:
+            scenet.compile("panel: {size: [0, 100]}", path=str(tmp_path / "a.panel.yaml"))
+        assert caught.value.source == tmp_path / "a.panel.yaml"
+
+    def test_any_path_like_is_a_path(self, tmp_path: Path):
+        """A path-like that is not a `Path` -- a `PurePath`, an `os.DirEntry` -- is one too."""
+        path = tmp_path / "a.scene.yaml"
+        path.write_text(SCENE, encoding="utf-8")
+        (entry,) = os.scandir(tmp_path)
+        assert list(scenet.compile(entry).panels) == ["one", "two"]
+        assert list(scenet.compile(SCENE, path=PurePath(path)).panels) == ["one", "two"]
+        assert scenet.compile_panel(SCENE.replace("panels: {one: {}, two: {}}\n", ""), path=entry)
+
     def test_a_path_and_a_path_is_refused(self, tmp_path: Path):
         """`path=` names where a text came from: a file is its own."""
         path = tmp_path / "a.panel.yaml"
@@ -183,6 +202,19 @@ class TestLimits:
         with pytest.raises(PanelSyntaxError) as caught:
             scenet.compile(text, limits=Limits(actors_per_panel=1))
         assert caught.value.loc == ("panels", "p", "cast")
+
+    def test_a_script_is_held_at_its_start(self):
+        """A comic script has no place for a path: the limit is placed at the start, as
+        `scenet check` and the MCP server place it, never left without one."""
+        script = (
+            "---\ncast: {A: {reference: alice}, B: {reference: bob}}\n---\n"
+            "PANEL 1\nA\nHi.\n\nB\nHello.\n"
+        )
+        with pytest.raises(PanelSyntaxError) as caught:
+            scenet.compile(script, syntax="script", limits=Limits(actors_per_panel=1))
+        assert caught.value.rule == "limit"
+        (finding,) = caught.value.findings
+        assert finding.region == DOCUMENT_START
 
     def test_compile_panel_holds_to_them_too(self):
         with pytest.raises(PanelSyntaxError, match="at most 1 people"):

@@ -94,7 +94,12 @@ class TestEveryPublicName:
         card = pages.card(name)
         for row in ("Import", "Defined in", "Install", "Since", "Stability"):
             assert f"| {row} |" in card, (name, row)
-        assert f"`from scenet import {name}`" in card
+        if name == "compile":
+            # Python's own `compile` is not hidden: the card says to call it qualified.
+            assert "`import scenet`, then `scenet.compile(...)`" in card
+            assert "from scenet import compile" not in card
+        else:
+            assert f"`from scenet import {name}`" in card
         assert f"| Since | {pages.since()[name]} |" in card
 
     def test_its_card_links_its_source(self):

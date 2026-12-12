@@ -6269,9 +6269,9 @@ No document gives it on purpose. A call gives it, not a document: it is the rule
 | Keys | [`kind`](https://creatoan.github.io/scenet/reference/language/document.html#kind) |
 | Since | 0.14 |
 
-**Why it happens.** `kind:` at the top of a document says which kind it is: `panel`, or `scene` for one with `panels:`. A document is read by its shape whether it says or not, so `kind` only confirms it -- and one that says it is a scene with no `panels:`, a panel with them, or a comic script that says it is a panel, says two things, of which one is wrong.
+**Why it happens.** `kind:` at the top of a document says which kind it is: `panel`, or `scene` for one with `panels:`. A document is read by its shape whether it says or not, so `kind` only confirms it -- and one that says it is a scene with no `panels:`, a panel with them, or a comic script that says it is a panel, says two things, of which one is wrong. From Python, `compile_panel` compiles a document of one panel and refuses any other kind -- a scene, even of one panel, or a comic script -- under this rule too, before compiling anything.
 
-**How to fix it.** Write the kind the document is, or leave `kind` out: the message says which. A comic script is always a scene.
+**How to fix it.** Write the kind the document is, or leave `kind` out: the message says which. A comic script is always a scene. From Python, compile a scene or a script with `scenet.compile`, which returns every panel.
 
 Checked as `document-kind.scene.yaml`:
 

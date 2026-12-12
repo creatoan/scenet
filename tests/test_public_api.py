@@ -157,6 +157,7 @@ PUBLIC = frozenset(
         "CompileResult",
         "Diagnostic",
         "Limits",
+        "Position",
         "Region",
         "compile",
         "compile_ir",
