@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 from yaml.nodes import MappingNode
 
+import scenet
 from scenet.assets.artwork import ContractError
 from scenet.assets.contract import load_puppet
 from scenet.cli import main
@@ -21,7 +22,6 @@ from scenet.diagnostics import diagnose_file, diagnose_source
 from scenet.errors import MalformedAssetError, PanelSyntaxError
 from scenet.frontends.positions import locate
 from scenet.frontends.yaml_front import load_panel, parse_panel, parse_scene_document
-from scenet.pipeline import compile_book, compile_source
 from scenet.safe_json import (
     MAP_TAG,
     SEQ_TAG,
@@ -61,7 +61,7 @@ class TestTheEvidence:
     def test_tab_indented_json_compiles(self):
         text = json.dumps(PANEL, indent="\t")
         assert "\t" in text
-        assert compile_source(text).core.balloons
+        assert scenet.compile_panel(text).core.balloons
 
     def test_surrogate_escaped_emoji_compiles(self):
         text = json.dumps(PANEL)
@@ -73,11 +73,11 @@ class TestTheEvidence:
         """YAML caps an implicit key at 1024 characters; JSON has no such cap. Read, the key
         is refused by the language for what it is, not by the parser."""
         document = {"cast": {"alice": {"reference": "alice"}}, "x-" + "a" * 2000: 1}
-        assert compile_source(json.dumps(document)).core.actors
+        assert scenet.compile_panel(json.dumps(document)).core.actors
 
     def test_a_schema_key_is_the_documents(self):
         document = {"$schema": "https://example.org/panel.schema.json", **PANEL}
-        assert compile_source(json.dumps(document)).core.actors
+        assert scenet.compile_panel(json.dumps(document)).core.actors
 
     def test_build_takes_a_json_file(self, tmp_path: Path):
         path = tmp_path / "hello.panel.json"
@@ -382,7 +382,7 @@ class TestTheReader:
 
 
 def _cores(text: str, source: Path) -> list[tuple[str, str]]:
-    book = compile_book(text, source=source)
+    book = scenet.compile(text, path=source)
     return [(name, result.core.model_dump_json()) for name, result in book.panels.items()] + [
         (f"page {index}", page.model_dump_json()) for index, page in enumerate(book.pages)
     ]
@@ -558,7 +558,7 @@ class TestFilesADocumentNames:
         (tmp_path / "art" / "figures.art.json").write_text(written, encoding="utf-8")
         source = GALLERY / "35-figures.scene.yaml"
         with pytest.raises(ContractError) as caught:
-            compile_book(source.read_text(encoding="utf-8"), source=tmp_path / source.name)
+            scenet.compile(source.read_text(encoding="utf-8"), path=tmp_path / source.name)
         # From the top of the document: the panel the picture is named in, then the key.
         assert caught.value.loc[0] == "panels"
         assert caught.value.loc[-2:] == ("setting", "image")

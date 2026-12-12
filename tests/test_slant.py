@@ -18,6 +18,7 @@ from xml.etree import ElementTree
 import pytest
 from shapely.geometry import Polygon, box
 
+import scenet
 from scenet.core import PageCore, PanelCore
 from scenet.diagnostics import diagnose_source
 from scenet.emit.debug_svg import render_debug
@@ -25,7 +26,6 @@ from scenet.emit.page import render_page
 from scenet.emit.svg import render
 from scenet.errors import PanelSyntaxError
 from scenet.frontends.yaml_front import parse_scene_document
-from scenet.pipeline import compile_book
 
 SVG = "{http://www.w3.org/2000/svg}"
 
@@ -66,7 +66,7 @@ def scene(tier: str, *, page: str = "{size: [1060, 660], margin: 30, gutter: 40}
 
 @pytest.fixture(scope="module")
 def page() -> PageCore:
-    (only,) = compile_book(SCENE).pages
+    (only,) = scenet.compile(SCENE).pages
     return only
 
 
@@ -127,24 +127,24 @@ class TestTheCut:
             assert frame.height == round(max(ys) - min(ys), 2)
 
     def test_a_negative_slant_mirrors_it(self):
-        (page,) = compile_book(SCENE.replace("slant: 10", "slant: -10")).pages
+        (page,) = scenet.compile(SCENE.replace("slant: 10", "slant: -10")).pages
         (_, top_right, bottom_right, _) = outline(page, "punch")
         assert top_right[0] < bottom_right[0]
 
     def test_every_gutter_in_the_tier_leans(self):
-        (page,) = compile_book(scene("{slant: 8, panels: [a, b, c]}")).pages
+        (page,) = scenet.compile(scene("{slant: 8, panels: [a, b, c]}")).pages
         assert all(frame.outline is not None for frame in page.frames)
         assert [f.panel for f in page.frames] == ["a", "b", "c"]
 
     def test_a_tier_with_no_slant_is_unchanged(self):
-        (page,) = compile_book(SCENE.replace("slant: 10, ", "")).pages
+        (page,) = scenet.compile(SCENE.replace("slant: 10, ", "")).pages
         assert all(frame.outline is None for frame in page.frames)
         assert "outline" not in page.to_json()
 
 
 @pytest.fixture(scope="module")
 def punch() -> PanelCore:
-    return compile_book(SCENE).panels["punch"].core
+    return scenet.compile(SCENE).panels["punch"].core
 
 
 class TestTheSlantedPanel:
@@ -175,7 +175,7 @@ class TestTheSlantedPanel:
             "{panels: [a]}, {height: 1.2, slant: 12, panels: [b, c]}",
             page="{size: [1500, 2250], margin: 75, gutter: 30, tier_gutter: 45}",
         )
-        book = compile_book(source)
+        book = scenet.compile(source)
         for name in ("b", "c"):
             core = book.panels[name].core
             assert core.outline is not None
@@ -185,7 +185,7 @@ class TestTheSlantedPanel:
         assert PanelCore.from_json(punch.to_json()) == punch
 
     def test_a_rectangular_panel_writes_no_outline(self):
-        core = compile_book(SCENE.replace("slant: 10, ", "")).panels["punch"].core
+        core = scenet.compile(SCENE.replace("slant: 10, ", "")).panels["punch"].core
         assert "outline" not in json.loads(core.to_json())
 
     def test_alone_it_is_drawn_and_bordered_as_its_outline(self, punch: PanelCore):
@@ -197,7 +197,7 @@ class TestTheSlantedPanel:
         assert border[0].get("points") == shape.get("points")
 
     def test_a_rectangular_panel_is_drawn_as_it_always_was(self):
-        core = compile_book(SCENE.replace("slant: 10, ", "")).panels["punch"].core
+        core = scenet.compile(SCENE.replace("slant: 10, ", "")).panels["punch"].core
         assert "clipPath" not in render(core)
 
     def test_the_debug_overlay_draws_the_outline(self, punch: PanelCore):
@@ -208,13 +208,13 @@ class TestTheSlantedPanel:
         source = SCENE.replace("slant: 10", "slant: 30").replace(
             "camera: {shot: medium_shot}", "camera: {shot: close_up}"
         )
-        notes = compile_book(source).panels["impact"].notes
+        notes = scenet.compile(source).panels["impact"].notes
         assert any("slanted edge" in note for note in notes)
 
 
 class TestThePageSvg:
     def test_each_slanted_panel_is_clipped_to_its_outline(self, page: PageCore):
-        book = compile_book(SCENE)
+        book = scenet.compile(SCENE)
         cores = {name: result.core for name, result in book.panels.items()}
         svg = ElementTree.fromstring(render_page(page, cores))
         groups = {
@@ -256,7 +256,7 @@ class TestMistakes:
             page="{size: [400, 1000], margin: 20, gutter: 20}",
         )
         with pytest.raises(PanelSyntaxError, match="steep") as caught:
-            compile_book(source)
+            scenet.compile(source)
         assert caught.value.rule == "page-layout"
 
     def test_scenet_check_points_at_the_tier(self):

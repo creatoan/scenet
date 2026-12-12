@@ -24,6 +24,7 @@ import tracemalloc
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
+import scenet
 from scenet.assets.contract import DEFAULT_LIBRARY_PATH
 from scenet.cli import main
 from scenet.core import PanelCore
@@ -31,7 +32,7 @@ from scenet.diagnostics import diagnose_source
 from scenet.emit.pdf import printed_panels, render_pdf
 from scenet.emit.svg import render
 from scenet.errors import ScenetError
-from scenet.pipeline import Book, compile_book, compile_script
+from scenet.pipeline import Book
 
 ROOT = Path(__file__).resolve().parents[1]
 GALLERY = ROOT / "examples" / "gallery"
@@ -84,7 +85,7 @@ def _document(data: bytes, suffix: str) -> None:
     if _on_the_command_line(data, suffix) != 0:
         return
     text = data.decode("utf-8")
-    book = compile_script(text) if suffix == ".script" else compile_book(text)
+    book = scenet.compile(text, syntax="script") if suffix == ".script" else scenet.compile(text)
     _built(book)
 
 
@@ -95,7 +96,7 @@ def _named(
     found = diagnose_source(document, base=files)
     if any(item.level == "error" for item in found):
         return
-    _built(compile_book(document, base=files), pdf=pdf, live_text=live_text)
+    _built(scenet.compile(document, base=files), pdf=pdf, live_text=live_text)
 
 
 def panel(data: bytes) -> None:

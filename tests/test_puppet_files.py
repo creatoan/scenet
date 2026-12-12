@@ -15,7 +15,8 @@ from typing import Any
 import pydantic
 import pytest
 
-from scenet import compile_file, compile_source, default_library
+import scenet
+from scenet import default_library
 from scenet.assets.contract import (
     DEFAULT_POSE,
     PUPPET_RULE,
@@ -33,7 +34,6 @@ from scenet.diagnostics import RULES, Diagnostic, diagnose_file, diagnose_script
 from scenet.errors import PanelSyntaxError
 from scenet.ir import CastMember
 from scenet.paths import MARKER, NamedFileError, track_dependencies
-from scenet.pipeline import compile_script
 from scenet.safe_yaml import load
 from tests.puppets import KID, KID_PATH, kid
 
@@ -78,7 +78,7 @@ def _write(folder: Path, puppet: str = KID, document: str = PANEL, name: str = "
 
 class TestNamedByItsPath:
     def test_a_member_is_drawn_by_the_file_its_reference_names(self):
-        core = compile_source(PANEL, base=_files()).core
+        core = scenet.compile_panel(PANEL, base=_files()).core
         assert core.actor("kid").reference == KID_PATH
 
         def height(actor: str) -> float:
@@ -90,12 +90,12 @@ class TestNamedByItsPath:
 
     def test_from_a_folder_as_from_the_files_sent(self, tmp_path: Path):
         document = _write(tmp_path)
-        from_folder = compile_file(document).core
-        assert from_folder.to_json() == compile_source(PANEL, base=_files()).core.to_json()
+        from_folder = scenet.compile_panel(document).core
+        assert from_folder.to_json() == scenet.compile_panel(PANEL, base=_files()).core.to_json()
 
     def test_written_with_dot_slash(self):
         source = PANEL.replace("reference: puppets/", "reference: ./puppets/")
-        assert compile_source(source, base=_files()).core.actor("kid").reference == (
+        assert scenet.compile_panel(source, base=_files()).core.actor("kid").reference == (
             "./puppets/kid.puppet.yaml"
         )
 
@@ -108,27 +108,30 @@ class TestNamedByItsPath:
         document = tmp_path / "chapter" / "p.panel.yaml"
         document.write_text(PANEL.replace("puppets/", "../puppets/"), encoding="utf-8")
         with pytest.raises(PanelSyntaxError, match="outside the root folder") as raised:
-            compile_file(document)
+            scenet.compile_panel(document)
         assert raised.value.rule == "puppet-file"
-        reference = compile_file(document, root=tmp_path).core.actor("kid").reference
+        reference = scenet.compile_panel(document, root=tmp_path).core.actor("kid").reference
         assert reference == "../puppets/kid.puppet.yaml"
         (tmp_path / MARKER).write_text("", encoding="utf-8")
-        assert compile_file(document).core.actor("kid").reference == "../puppets/kid.puppet.yaml"
+        assert (
+            scenet.compile_panel(document).core.actor("kid").reference
+            == "../puppets/kid.puppet.yaml"
+        )
 
     def test_the_camera_records_the_reference_as_the_actor_does(self):
         source = PANEL.replace("  alice: {reference: alice, at: left_third}\n", "").replace(
             "staging: [alice left_of kid]\n", ""
         )
-        core = compile_source(source, base=_files()).core
+        core = scenet.compile_panel(source, base=_files()).core
         assert core.camera is not None
         assert core.camera.reference == KID_PATH
-        alone = compile_source("cast: {a: {reference: alice}}").core
+        alone = scenet.compile_panel("cast: {a: {reference: alice}}").core
         assert alone.camera is not None
         assert alone.camera.reference == "alice"
 
     def test_its_poses_and_expressions_are_its_own(self):
         source = PANEL.replace("facing: left}", "facing: left, pose: cartwheel, expression: dizzy}")
-        actor = compile_source(source, base=_files()).core.actor("kid")
+        actor = scenet.compile_panel(source, base=_files()).core.actor("kid")
         assert (actor.pose, actor.expression) == ("cartwheel", "dizzy")
 
     def test_two_members_may_be_drawn_by_one_file(self):
@@ -136,22 +139,22 @@ class TestNamedByItsPath:
             "  alice: {reference: alice, at: left_third}",
             "  twin: {reference: puppets/kid.puppet.yaml, at: left_third}",
         ).replace("alice left_of kid", "twin left_of kid")
-        core = compile_source(source, base=_files()).core
+        core = scenet.compile_panel(source, base=_files()).core
         assert [actor.reference for actor in core.actors] == [KID_PATH, KID_PATH]
 
     def test_a_name_is_never_read_as_a_file(self):
         """A path is never a name: `alice` is the shipped puppet whatever sits beside."""
         files = {"alice": KID.encode("utf-8"), "alice.puppet.yaml": KID.encode("utf-8")}
         source = "cast: {a: {reference: alice}}\n"
-        assert compile_source(source, base=files).core == compile_source(source).core
+        assert scenet.compile_panel(source, base=files).core == scenet.compile_panel(source).core
 
     def test_a_file_nobody_casts_is_never_read(self):
         source = "cast: {a: {reference: alice}}\n"
-        assert compile_source(source, base=_files("- not a puppet\n")).core.actors
+        assert scenet.compile_panel(source, base=_files("- not a puppet\n")).core.actors
 
     def test_the_output_names_no_folder(self, tmp_path: Path):
         document = _write(tmp_path)
-        core = compile_file(document).core.to_json()
+        core = scenet.compile_panel(document).core.to_json()
         assert str(tmp_path) not in core
         assert tmp_path.as_posix() not in core
 
@@ -160,7 +163,7 @@ class TestNamedByItsPath:
         document = _write(tmp_path)
         dependencies: set[Path] = set()
         with track_dependencies(dependencies):
-            compile_file(document)
+            scenet.compile_panel(document)
         assert (tmp_path / KID_PATH).resolve() in dependencies
 
 
@@ -236,7 +239,7 @@ class TestEachFaultIsOneFinding:
     def _agree(self, source: str, files: dict[str, bytes] | None) -> Diagnostic:
         found = _one(diagnose_source(source, base=files))
         with pytest.raises(PanelSyntaxError) as caught:
-            compile_source(source, base=files)
+            scenet.compile_panel(source, base=files)
         assert caught.value.rule == PUPPET_RULE
         assert found.message in str(caught.value)
         assert found.path == LOC
@@ -364,7 +367,7 @@ Are we there yet?
 """
 
     def test_its_front_matter_casts_a_puppet_file(self):
-        book = compile_script(self.SCRIPT, base=_files())
+        book = scenet.compile(self.SCRIPT, base=_files(), syntax="script")
         assert {
             actor.reference for result in book.panels.values() for actor in result.core.actors
         } == {KID_PATH}

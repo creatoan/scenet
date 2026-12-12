@@ -19,6 +19,7 @@ import yaml
 from pypdf import PdfReader
 from pypdf.generic import BooleanObject, ContentStream, DictionaryObject
 
+import scenet
 from scenet.core import Box, CoreImage, PanelCore
 from scenet.emit.cmyk import CMYK
 from scenet.emit.marks import Mark, Paint, Picture, Rect, Role, marks
@@ -36,7 +37,7 @@ from scenet.emit.pdf import (
 )
 from scenet.emit.svg import typeface_of
 from scenet.ir import Fit
-from scenet.pipeline import Book, compile_book, compile_book_file
+from scenet.pipeline import Book
 from tests.borrowed_faces import OTHER_REGULAR
 
 ROOT = Path(__file__).parent.parent
@@ -51,7 +52,7 @@ PAINTING = {"f": ("f",), "S": ("S",), "B": ("B",), "Sf": ("S", "f")}
 
 @cache
 def _book(name: str) -> Book:
-    return compile_book_file(GALLERY / name)
+    return scenet.compile(GALLERY / name)
 
 
 def _cores(book: Book) -> dict[str, PanelCore]:
@@ -145,7 +146,7 @@ class TestFile:
     def test_one_pdf_page_per_page_or_per_panel(self):
         paged = _book("24-page.scene.yaml")
         assert len(PdfReader(io.BytesIO(_pdf(paged))).pages) == len(paged.pages)
-        loose = compile_book("cast: {a: {reference: alice}}\npanels: {one: {}, two: {}}\n")
+        loose = scenet.compile("cast: {a: {reference: alice}}\npanels: {one: {}, two: {}}\n")
         assert len(PdfReader(io.BytesIO(_pdf(loose))).pages) == 2
 
     def test_it_carries_no_date_and_no_version(self):
@@ -161,8 +162,8 @@ class TestFile:
     def test_right_to_left_is_said_of_panels_printed_one_a_page(self):
         """Without pages a PDF page is a panel, read in the panels' own direction."""
         panels = "cast: {a: {reference: alice}}\npanels: {one: {}, two: {}}\n"
-        assert b"/Direction /R2L" in _pdf(compile_book(f"direction: rtl\n{panels}"))
-        assert b"/Direction" not in _pdf(compile_book(panels))
+        assert b"/Direction /R2L" in _pdf(scenet.compile(f"direction: rtl\n{panels}"))
+        assert b"/Direction" not in _pdf(scenet.compile(panels))
 
 
 class TestTheBlackPlate:
@@ -329,9 +330,9 @@ def test_the_same_bytes_whatever_the_hash_seed():
     script = (
         "import hashlib\n"
         "from pathlib import Path\n"
-        "from scenet.pipeline import compile_book_file\n"
+        "import scenet\n"
         "from scenet.emit.pdf import render_pdf\n"
-        f"book = compile_book_file(Path({str(GALLERY / '24-page.scene.yaml')!r}))\n"
+        f"book = scenet.compile(Path({str(GALLERY / '24-page.scene.yaml')!r}))\n"
         "cores = {n: r.core for n, r in book.panels.items()}\n"
         "print(hashlib.sha256(render_pdf(book.pages, cores, fonts=book.fonts)).hexdigest())\n"
     )
@@ -379,7 +380,7 @@ class TestWhatMutationTestingFound:
         assert resolution(tall) == 121
 
     def test_a_picture_at_exactly_300_dpi_is_not_noted(self):
-        book = compile_book_file(GALLERY / "52-a-jpeg.panel.yaml")
+        book = scenet.compile(GALLERY / "52-a-jpeg.panel.yaml")
         core = next(iter(_cores(book).values()))
         assert core.backdrop is not None
         assert core.backdrop.image is not None
@@ -407,7 +408,7 @@ class TestWhatMutationTestingFound:
             "panels: {one: {script: [{say: {by: a, text: Printed.}}]}}\n",
             encoding="utf-8",
         )
-        book = compile_book_file(source)
+        book = scenet.compile(source)
         assert book.fonts
         data = render_pdf(book.pages, _cores(book), fonts=book.fonts)
         assert data.startswith(b"%PDF")

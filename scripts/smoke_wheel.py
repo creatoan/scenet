@@ -48,7 +48,7 @@ def main() -> None:
                 fonts.joinpath(family, name).is_file(),
                 f"fonts/{family}/{name} missing from the wheel: the shipped faces are its own",
             )
-    result = scenet.compile_source(
+    result = scenet.compile_panel(
         "{cast: {a: {reference: alice}}, script: [{say: {by: a, text: Hi _you_.}}, "
         "{caption: {text: Later., kind: locale}}, {sfx: {text: BAM}}]}"
     )

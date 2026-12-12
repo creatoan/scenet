@@ -12,13 +12,13 @@ from typing import Any
 
 from hypothesis import given
 
+import scenet
 from scenet.core import PanelCore
 from scenet.emit.boxes import render_boxes
 from scenet.emit.depth import render_depth
 from scenet.emit.mask import render_mask
 from scenet.emit.pose import COCO_18, render_pose
 from scenet.emit.semantics import render_semantics
-from scenet.pipeline import compile_book, compile_script, compile_source
 from tests.properties.test_panel_properties import EXPECTED_FAILURES
 from tests.strategies import (
     LIBRARY,
@@ -34,7 +34,7 @@ from tests.strategies import (
 
 def _compiled(drawn: Drawn) -> PanelCore | None:
     try:
-        return compile_source(drawn.text, library=LIBRARY, base=drawn.base).core
+        return scenet.compile_panel(drawn.text, library=LIBRARY, base=drawn.base).core
     except EXPECTED_FAILURES:
         return None
 
@@ -59,7 +59,7 @@ def test_the_exports_are_the_same_bytes_every_time(drawn: Drawn):
     core = _compiled(drawn)
     if core is None:
         return
-    again = compile_source(drawn.text, library=LIBRARY, base=drawn.base).core
+    again = scenet.compile_panel(drawn.text, library=LIBRARY, base=drawn.base).core
     assert _exports(core) == _exports(again)
     assert _exports(PanelCore.from_json(core.to_json())) == _exports(core)
 
@@ -149,7 +149,7 @@ def test_a_figure_panel_has_boxes_and_no_pose(drawn: Drawn):
 @given(scenes())
 def test_every_panel_of_a_scene_exports(drawn: DrawnScene):
     try:
-        book = compile_book(drawn.text, library=LIBRARY)
+        book = scenet.compile(drawn.text, library=LIBRARY)
     except EXPECTED_FAILURES:
         return
     for result in book.panels.values():
@@ -159,7 +159,7 @@ def test_every_panel_of_a_scene_exports(drawn: DrawnScene):
 @given(scripts())
 def test_every_panel_of_a_comic_script_exports(drawn: DrawnScript):
     try:
-        book = compile_script(drawn.text, library=LIBRARY)
+        book = scenet.compile(drawn.text, library=LIBRARY, syntax="script")
     except EXPECTED_FAILURES:
         return
     for result in book.panels.values():
@@ -298,7 +298,7 @@ def test_the_maps_are_the_same_bytes_every_time(drawn: Drawn):
     core = _compiled(drawn)
     if core is None:
         return
-    again = compile_source(drawn.text, library=LIBRARY, base=drawn.base).core
+    again = scenet.compile_panel(drawn.text, library=LIBRARY, base=drawn.base).core
     written = PanelCore.from_json(core.to_json())
     for export in (render_depth, render_mask):
         assert export(core) == export(again) == export(written)

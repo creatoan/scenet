@@ -14,7 +14,7 @@ import pytest
 import yaml
 from jsonschema import Draft202012Validator
 
-from scenet import compile_book, compile_script
+import scenet
 from scenet.compose import merge, settle
 from scenet.diagnostics import diagnose_script, diagnose_source
 from scenet.frontends.yaml_front import parse_panel, parse_scene
@@ -113,7 +113,7 @@ class TestAScript:
     )
 
     def test_cast_null_leaves_him_out_of_that_panel(self):
-        book = compile_script(self.SCRIPT)
+        book = scenet.compile(self.SCRIPT, syntax="script")
         assert {actor.id for actor in book.panels["1"].core.actors} == {"ALICE", "BOB"}
         assert {actor.id for actor in book.panels["2"].core.actors} == {"ALICE"}
 
@@ -224,7 +224,7 @@ class TestHeardFromOffPanel:
         assert line.off_panel == Side.LEFT
 
     def test_bob_looks_her_way(self):
-        (bob,) = compile_book(HEARD).panels["heard"].core.actors
+        (bob,) = scenet.compile(HEARD).panels["heard"].core.actors
         assert bob.gaze_aim is not None
         assert bob.gaze_aim[0] == pytest.approx(-1.0)  # she stood at left_third
 
@@ -264,7 +264,7 @@ class TestHeardFromOffPanel:
             "PANEL 2\n@cast: {BOB: {}, CAROL: null}\nCAROL (OP)\nOver here!\n"
         )
         assert diagnose_script(script) == []
-        panel = compile_script(script).panels["2"]
+        panel = scenet.compile(script, syntax="script").panels["2"]
         (bob,) = panel.core.actors
         assert bob.gaze_aim is not None
         assert bob.gaze_aim[0] == pytest.approx(-1.0)

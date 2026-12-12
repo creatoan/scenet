@@ -10,19 +10,20 @@ chosen against.
 from functools import cache
 from pathlib import Path
 
+import scenet
 from scenet.core import PanelCore
 from scenet.emit.cmyk import CMYK
 from scenet.emit.marks import Mark, Paint, Role, marks
 from scenet.emit.pdf import _cmyk, ink, panel_content, print_notes
 from scenet.emit.svg import typeface_of
-from scenet.pipeline import Book, compile_book, compile_book_file
+from scenet.pipeline import Book
 
 GALLERY = Path(__file__).parent.parent / "examples" / "gallery"
 
 
 @cache
 def _book(name: str) -> Book:
-    return compile_book_file(GALLERY / name)
+    return scenet.compile(GALLERY / name)
 
 
 def _blocks(lines: list[str]) -> list[list[str]]:
@@ -67,7 +68,7 @@ def test_every_tinted_paint_prints_its_twin():
 
 
 def test_the_warm_caption_prints_its_twin():
-    book = compile_book(
+    book = scenet.compile(
         "palette: tinted\ncast: {a: {reference: alice}}\n"
         "panels: {one: {script: [{caption: {text: Meanwhile., tone: warm}}]}}\n"
     )

@@ -45,7 +45,7 @@ LIMIT_RULE = "limit"
 _MIB = 1024 * 1024
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Limits:
     """Every bound the language sets, with what each bounds.
 
@@ -72,11 +72,22 @@ class Limits:
             megabyte.
 
     Example:
-        >>> from scenet.limits import LIMITS, Limits
-        >>> LIMITS.actors_per_panel
+        >>> import scenet
+        >>> from scenet import Limits, SourceError
+        >>> Limits().actors_per_panel
         50
-        >>> Limits(actors_per_panel=4).panel_side == LIMITS.panel_side
-        True
+        >>> try:
+        ...     scenet.compile(
+        ...         "cast: {a: {reference: alice}, b: {reference: bob}}",
+        ...         limits=Limits(actors_per_panel=1),
+        ...     )
+        ... except SourceError as exc:
+        ...     print(exc.rule, exc.loc)
+        limit ('cast',)
+
+    See Also:
+        :func:`compile <scenet.pipeline.compile>`, which takes one as `limits=`.
+        :data:`LIMITS <scenet.limits.LIMITS>`, the language's own.
     """
 
     panel_side: float = 10_000.0
@@ -162,7 +173,7 @@ def _number(value: float) -> str:
     return f"{int(value)}"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Exceeded:
     """One value past a limit a host asked for.
 
@@ -190,7 +201,8 @@ def exceeded(
 
     Example:
         >>> from scenet import parse_scene
-        >>> from scenet.limits import Limits, exceeded
+        >>> from scenet import Limits
+        >>> from scenet.limits import exceeded
         >>> panels = parse_scene("cast: {a: {reference: alice}, b: {reference: bob}}")
         >>> [found.loc for found in exceeded(panels, Limits(actors_per_panel=1), scene=False)]
         [('cast',)]
@@ -200,7 +212,8 @@ def exceeded(
 
     if len(panels) > limits.panels_per_document:
         yield Exceeded(
-            ("panels",), past("panels_per_document", len(panels), limits.panels_per_document)
+            loc=("panels",),
+            message=past("panels_per_document", len(panels), limits.panels_per_document),
         )
     for name, panel in panels.items():
         if not isinstance(panel, PanelIR):
@@ -208,16 +221,18 @@ def exceeded(
         at: tuple[str | int, ...] = ("panels", name) if scene else ()
         if max(panel.panel.size) > limits.panel_side:
             yield Exceeded(
-                (*at, "panel", "size"), past("panel_side", max(panel.panel.size), limits.panel_side)
+                loc=(*at, "panel", "size"),
+                message=past("panel_side", max(panel.panel.size), limits.panel_side),
             )
         if len(panel.cast) > limits.actors_per_panel:
             yield Exceeded(
-                (*at, "cast"), past("actors_per_panel", len(panel.cast), limits.actors_per_panel)
+                loc=(*at, "cast"),
+                message=past("actors_per_panel", len(panel.cast), limits.actors_per_panel),
             )
         if len(panel.script) > limits.events_per_panel:
             yield Exceeded(
-                (*at, "script"),
-                past("events_per_panel", len(panel.script), limits.events_per_panel),
+                loc=(*at, "script"),
+                message=past("events_per_panel", len(panel.script), limits.events_per_panel),
             )
         for index, event in enumerate(panel.script):
             if (
@@ -232,8 +247,10 @@ def exceeded(
                     else "sfx"
                 )
                 yield Exceeded(
-                    (*at, "script", index, verb, "text"),
-                    past("characters_per_text", len(event.text), limits.characters_per_text),
+                    loc=(*at, "script", index, verb, "text"),
+                    message=past(
+                        "characters_per_text", len(event.text), limits.characters_per_text
+                    ),
                 )
 
 

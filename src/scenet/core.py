@@ -1213,9 +1213,9 @@ def lettered_faces(
     faces :attr:`PanelCore.fonts <scenet.core.PanelCore.fonts>` must name.
 
     Example:
-        >>> from scenet import compile_source
+        >>> import scenet
         >>> from scenet.core import lettered_faces
-        >>> core = compile_source(
+        >>> core = scenet.compile_panel(
         ...     "{cast: {a: {reference: alice}}, script: [{say: {by: a, text: Hi _you_.}}]}"
         ... ).core
         >>> [face.value for face in lettered_faces(core.balloons, core.captions, core.sfx)]
@@ -1306,8 +1306,9 @@ class PanelCore(CoreDocument):
     a different path-rounding convention produces an enormous diff that means nothing.
 
     Example:
-        >>> from scenet import PanelCore, compile_source
-        >>> core = compile_source("{cast: {a: {reference: alice}}}").core
+        >>> import scenet
+        >>> from scenet import PanelCore
+        >>> core = scenet.compile_panel("{cast: {a: {reference: alice}}}").core
         >>> isinstance(core, PanelCore), core.width, core.height
         (True, 1000.0, 1000.0)
         >>> core.actor("a").reference
@@ -1377,8 +1378,8 @@ class PanelCore(CoreDocument):
         """Every face lettering kept clear of: the actors', then the figures'.
 
         Example:
-            >>> from scenet import compile_source
-            >>> len(compile_source("{cast: {a: {reference: alice}}}").core.face_exclusions())
+            >>> import scenet
+            >>> len(scenet.compile_panel("{cast: {a: {reference: alice}}}").core.face_exclusions())
             1
         """
         return (
@@ -1422,10 +1423,10 @@ class PanelCore(CoreDocument):
             empty: the masses', the air's, and a `warm` caption's.
 
         Example:
-            >>> from scenet import compile_source
+            >>> import scenet
             >>> grey = "{setting: {place: street}, cast: {a: {reference: alice}}}"
-            >>> tinted = compile_source("{palette: tinted, " + grey[1:]).core
-            >>> tinted.as_mono() == compile_source(grey).core
+            >>> tinted = scenet.compile_panel("{palette: tinted, " + grey[1:]).core
+            >>> tinted.as_mono() == scenet.compile_panel(grey).core
             True
         """
         backdrop = self.backdrop
@@ -2047,8 +2048,9 @@ class PageCore(CoreDocument):
             Left out of the JSON when 0, as `direction` is when `ltr`.
 
     Example:
-        >>> from scenet import PageCore, compile_book
-        >>> book = compile_book(
+        >>> import scenet
+        >>> from scenet import PageCore
+        >>> book = scenet.compile(
         ...     "cast: {a: {reference: alice}}\n"
         ...     "pages: [{tiers: [{panels: [one]}]}]\npanels: {one: {}}"
         ... )

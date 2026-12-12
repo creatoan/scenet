@@ -150,11 +150,11 @@ A document compiled from text names its puppet the same way, with the file hande
 path it writes — which is what the playground and the MCP server do:
 
 ```python
-from scenet import compile_source
+import scenet
 from scenet.assets.contract import DEFAULT_LIBRARY_PATH
 
 mine = (DEFAULT_LIBRARY_PATH / "bob.puppet.yaml").read_bytes()
-result = compile_source(
+result = scenet.compile_panel(
     "cast: {a: {reference: puppets/mine.puppet.yaml}}",
     base={"puppets/mine.puppet.yaml": mine},
 )
@@ -165,7 +165,8 @@ A library of your own, looked up by name, still works too — one file at a time
 directory, or a mapping built by hand:
 
 ```python
-from scenet import PuppetLibrary, compile_source, load_puppet
+import scenet
+from scenet import PuppetLibrary, load_puppet
 from scenet.assets.contract import DEFAULT_LIBRARY_PATH
 
 alice = load_puppet(DEFAULT_LIBRARY_PATH / "alice.puppet.yaml")
@@ -174,7 +175,7 @@ assert alice.name == "alice"
 library = PuppetLibrary.from_directory(DEFAULT_LIBRARY_PATH)
 assert library.names() == ("alice", "bob")
 
-result = compile_source("cast: {a: {reference: alice}}", library=library)
+result = scenet.compile_panel("cast: {a: {reference: alice}}", library=library)
 assert result.core.actors[0].reference == "alice"
 ```
 

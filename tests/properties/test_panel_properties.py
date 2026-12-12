@@ -12,13 +12,14 @@ re-run the test and the same panel comes back.
 import pytest
 from hypothesis import event, given
 
+import scenet
 from scenet.core import PanelCore
 from scenet.diagnostics import diagnose_source
 from scenet.emit.debug_svg import render_debug
 from scenet.emit.svg import render
 from scenet.errors import BalloonPlacementError, LayoutError, SfxPlacementError
 from scenet.frontends.yaml_front import parse_panel
-from scenet.pipeline import CompileResult, compile_source
+from scenet.pipeline import CompileResult
 from tests.invariants import (
     assert_accessible,
     assert_effects_are_placed,
@@ -40,7 +41,7 @@ ONE_FAILURE = (["balloon-placement"], ["layout"], ["sfx-placement"])
 def _result(drawn: Drawn) -> CompileResult | None:
     """The compiled panel, or `None` when it fails in one of the expected ways."""
     try:
-        result = compile_source(drawn.text, library=LIBRARY, base=drawn.base)
+        result = scenet.compile_panel(drawn.text, library=LIBRARY, base=drawn.base)
     except EXPECTED_FAILURES as exc:
         event(f"failed: {type(exc).__name__}")
         return None
@@ -82,7 +83,7 @@ def test_compiling_twice_gives_the_same_bytes(drawn: Drawn):
     if compiled is None:
         return
     first = compiled.core
-    again = compile_source(drawn.text, library=LIBRARY, base=drawn.base)
+    again = scenet.compile_panel(drawn.text, library=LIBRARY, base=drawn.base)
     second = again.core
     assert first.to_json() == second.to_json()
     assert render(first) == render(second)
@@ -141,12 +142,12 @@ def test_check_agrees_with_the_compiler(drawn: Drawn):
     """`scenet check --deep` is clean exactly when the panel compiles, and otherwise
     reports the one finding whose rule names how it failed.
 
-    This is also the failure property: `compile_source` is called without a safety net,
+    This is also the failure property: `compile_panel` is called without a safety net,
     so anything but the three expected failures escapes and fails the test.
     """
     findings = diagnose_source(drawn.text, library=LIBRARY, deep=True, base=drawn.base)
     try:
-        compile_source(drawn.text, library=LIBRARY, base=drawn.base)
+        scenet.compile_panel(drawn.text, library=LIBRARY, base=drawn.base)
     except BalloonPlacementError:
         assert [finding.rule for finding in findings] == ["balloon-placement"]
     except LayoutError:
@@ -173,7 +174,7 @@ def test_the_invariants_hold_for_a_pinned_example(document: dict[str, object]):
     """A fixed example beside the generated ones, so the shared checks always run on at
     least one panel with lettering even if the strategy changes."""
     drawn = Drawn(document)
-    core = compile_source(drawn.text, library=LIBRARY).core
+    core = scenet.compile_panel(drawn.text, library=LIBRARY).core
     assert_lettering_is_placed(core, margin=drawn.margin)
     assert_svg_is_sound(render(core), size=drawn.size, font_sizes=_font_sizes(core))
 
@@ -194,7 +195,7 @@ def test_read_right_to_left_every_property_still_holds(drawn: Drawn):
     assert findings == []
     assert (
         core.to_json()
-        == compile_source(drawn.text, library=LIBRARY, base=drawn.base).core.to_json()
+        == scenet.compile_panel(drawn.text, library=LIBRARY, base=drawn.base).core.to_json()
     )
     assert_lettering_is_placed(core, margin=drawn.margin)
     assert_effects_are_placed(core, margin=drawn.margin)

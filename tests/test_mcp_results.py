@@ -16,7 +16,7 @@ import pytest
 from mcp import Client
 from mcp.types import CallToolResult, EmbeddedResource, TextContent, TextResourceContents
 
-from scenet import compile_source
+import scenet
 from scenet.mcp import MAX_RESULT_CHARACTERS, SEARCH_MATCHES, build_server
 from scenet.spec_pack import SPEC_PARTS, part
 
@@ -306,7 +306,7 @@ class TestCompileSummary:
         result = call("compile", {"source": VALID})
         assert result.structured_content is not None
         (panel,) = result.structured_content["panels"]
-        core = compile_source(VALID).core
+        core = scenet.compile_panel(VALID).core
         assert [actor["id"] for actor in panel["actors"]] == [a.id for a in core.actors]
         (balloon,) = panel["lettering"]
         assert balloon["kind"] == "speech"
@@ -343,7 +343,7 @@ class TestCompileSummary:
         result = call("compile", {"source": VALID, "detail": "full"})
         assert result.structured_content is not None
         (panel,) = result.structured_content["panels"]
-        assert panel["core"] == json.loads(compile_source(VALID).core.to_json())
+        assert panel["core"] == json.loads(scenet.compile_panel(VALID).core.to_json())
 
     def test_the_summary_costs_a_fraction_of_the_core(self):
         summary = cost(call("compile", {"source": VALID}))

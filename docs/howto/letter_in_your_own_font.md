@@ -74,9 +74,10 @@ returns to the renderer:
 ```python
 from pathlib import Path
 
-from scenet import compile_book, render
+import scenet
+from scenet import render
 
-book = compile_book(Path("comic/chapter-one.scene.yaml").read_text(), base=Path("comic"))
+book = scenet.compile(Path("comic/chapter-one.scene.yaml").read_text(), base=Path("comic"))
 for name, result in book.panels.items():
     Path(f"{name}.svg").write_text(render(result.core, fonts=book.fonts))
 ```

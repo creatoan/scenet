@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 import yaml
 
-from scenet import compile_script
+import scenet
 from scenet.cli import main
 from scenet.diagnostics import (
     RULES,
@@ -24,7 +24,6 @@ from scenet.diagnostics import (
     diagnose_source,
     to_sarif,
 )
-from scenet.pipeline import compile_book_file
 
 CAST = "cast: {bob: {reference: bob}}\n"
 
@@ -202,7 +201,7 @@ def test_each_example_gives_exactly_the_notes_it_declares(entry: dict[str, Any])
     assert [item for item in found if item.level == "error"] == []
     compiled = {
         note.rule
-        for result in compile_book_file(path).panels.values()
+        for result in scenet.compile(path).panels.values()
         for note in result.compile_notes
     }
     assert {item.rule for item in found} | compiled == set(entry.get("notes", []))
@@ -217,8 +216,8 @@ class TestOneWayToCompileAScript:
     def test_from_text_as_from_a_file(self, tmp_path: Path):
         path = tmp_path / "x.script"
         path.write_text(self.SCRIPT, encoding="utf-8")
-        from_text = compile_script(self.SCRIPT, source=path)
-        from_file = compile_book_file(path)
+        from_text = scenet.compile(self.SCRIPT, path=path, syntax="script")
+        from_file = scenet.compile(path)
         assert [result.core.to_json() for result in from_text.panels.values()] == [
             result.core.to_json() for result in from_file.panels.values()
         ]

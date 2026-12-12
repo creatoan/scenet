@@ -23,13 +23,13 @@ from xml.etree import ElementTree
 
 import pytest
 
+import scenet
 from scenet.cli import main
 from scenet.core import PanelCore
 from scenet.emit.debug_svg import render_debug
 from scenet.emit.page import render_page, render_pages
 from scenet.emit.strip import render_strip
 from scenet.emit.svg import render
-from scenet.pipeline import compile_book, compile_source
 from tests.images import tiny_png
 from tests.invariants import assert_accessible, assert_svg_is_sound
 
@@ -41,7 +41,7 @@ CAST = "cast: {alice: {reference: alice}}\nscript: [{say: {by: alice, text: Hell
 
 
 def _compile(setting: str = "setting: {image: art/street.png}\n", files: dict[str, bytes] = FILES):
-    return compile_source(f"panel: {{size: [1200, 600]}}\n{CAST}{setting}", base=files)
+    return scenet.compile_panel(f"panel: {{size: [1200, 600]}}\n{CAST}{setting}", base=files)
 
 
 def _image(svg: str) -> ElementTree.Element:
@@ -113,7 +113,7 @@ class TestTheElement:
         assert _image(render(core)).get(f"{XLINK}href") == written
 
     def test_a_panel_without_a_picture_draws_none(self):
-        svg = render(compile_source(CAST).core)
+        svg = render(scenet.compile_panel(CAST).core)
         assert "<image" not in svg
         assert "xlink" not in svg
 
@@ -139,7 +139,7 @@ class TestEmbedding:
             render(result.core, embed={})
 
     def test_pages_side_by_side_embed_too(self):
-        book = compile_book(
+        book = scenet.compile(
             "cast: {alice: {reference: alice}}\nsetting: {image: art/street.png}\n"
             "page: {size: [1500, 1000], margin: 50, gutter: 30}\n"
             "pages:\n  - tiers:\n      - panels: [one]\n  - tiers:\n      - panels: [two]\n"
@@ -162,7 +162,7 @@ class TestEmbedding:
         assert render(first.core, embed=first.images) == render(second.core, embed=second.images)
 
     def test_a_strip_and_a_page_embed_and_link_alike(self):
-        book = compile_book(
+        book = scenet.compile(
             "cast: {alice: {reference: alice}}\nsetting: {image: art/street.png}\n"
             "page: {size: [1500, 1000], margin: 50, gutter: 30}\n"
             "pages:\n  - tiers:\n      - panels: [one, two]\n"

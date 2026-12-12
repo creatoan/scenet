@@ -29,9 +29,9 @@ writes the same thing as an `@over:` directive; see
 [Write a panel as a comic script](write_a_comic_script.md#one-panel-over-another).
 
 ```python
-from scenet import compile_scene
+import scenet
 
-panels = compile_scene("""
+panels = scenet.compile("""
 panels:
   establishing:
     camera: {shot: full_shot}
@@ -42,7 +42,7 @@ panels:
   reaction:
     over: establishing
     camera: {shot: close_up}
-""")
+""").panels
 
 # The cast came through untouched.
 assert len(panels["reaction"].core.actors) == 2
@@ -64,9 +64,9 @@ Two rules, and they are worth knowing precisely:
   at identity by position would be worse than a clear rule.
 
 ```python
-from scenet import compile_scene
+import scenet
 
-panels = compile_scene("""
+panels = scenet.compile("""
 panels:
   base:
     cast:
@@ -77,7 +77,7 @@ panels:
     over: base
     cast:
       alice: {pose: arms_crossed}
-""")
+""").panels
 
 alice = panels["changed"].core.actor("alice")
 
@@ -95,9 +95,9 @@ A cast member who goes takes every staging relation that names them along, since
 a panel they are not in; `scenet check` notes each one as `dropped-relation`.
 
 ```python
-from scenet import compile_scene
+import scenet
 
-panels = compile_scene("""
+panels = scenet.compile("""
 cast:
   alice: {reference: alice, at: left_third}
   bob:   {reference: bob,   at: right_third}
@@ -106,7 +106,7 @@ panels:
   both: {}
   alone:
     cast: {bob: null}
-""")
+""").panels
 
 assert [actor.id for actor in panels["alone"].core.actors] == ["alice"]
 ```
@@ -116,9 +116,9 @@ when Carol speaks `off_panel` in that panel, and Bob turns toward her side of th
 ends on the side she was written to stand on, as a comic script's `CAROL (OP)` does.
 
 ```python
-from scenet import compile_scene
+import scenet
 
-panels = compile_scene("""
+panels = scenet.compile("""
 cast:
   bob:   {reference: bob,   at: right_third}
   carol: {reference: alice, at: left_third}
@@ -129,7 +129,7 @@ panels:
   heard:
     cast: {carol: null}
     script: [{say: {by: carol, text: Over here!, off_panel: true}}]
-""")
+""").panels
 
 (bob,) = panels["heard"].core.actors
 assert bob.gaze_aim[0] < 0  # toward the left, where she stood
@@ -144,16 +144,16 @@ panel size on each one -- except a `description` and a `script`, which say what 
 and says, and the [document's own keys](../reference/language/document.md), such as `scenet: 1`:
 
 ```python
-from scenet import compile_scene
+import scenet
 
-panels = compile_scene("""
+panels = scenet.compile("""
 panel: {size: [1200, 500]}
 camera: {shot: medium_shot}
 
 panels:
   first:  {cast: {a: {reference: alice}}}
   second: {cast: {a: {reference: bob}}}
-""")
+""").panels
 
 assert all(result.core.width == 1200.0 for result in panels.values())
 ```
@@ -200,10 +200,11 @@ assert {panel.direction for panel in panels.values()} == {Direction.RTL}
 `over:` chains as deep as you like. A cycle is a compile error rather than a hang:
 
 ```python
-from scenet import CompositionError, compile_scene
+import scenet
+from scenet import CompositionError
 
 try:
-    compile_scene("panels: {a: {over: b}, b: {over: a}}")
+    scenet.compile("panels: {a: {over: b}, b: {over: a}}").panels
 except CompositionError as exc:
     assert "cyclic" in str(exc)
 ```
@@ -225,13 +226,14 @@ top of the individual SVGs — from the right, for a sequence read right to left
 {func}`render_strip <scenet.emit.strip.render_strip>`:
 
 ```python
-from scenet import compile_scene, render_strip
+import scenet
+from scenet import render_strip
 
-panels = compile_scene("""
+panels = scenet.compile("""
 panels:
   one: {cast: {a: {reference: alice}}}
   two: {over: one, camera: {shot: close_up}}
-""")
+""").panels
 
 strip = render_strip([(name, result.core) for name, result in panels.items()])
 assert strip.lstrip().startswith("<?xml")

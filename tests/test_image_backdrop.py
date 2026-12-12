@@ -16,11 +16,11 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
+import scenet
 from scenet.core import CoreBackdrop, CoreImage, PanelCore
 from scenet.frontends.yaml_front import parse_panel
 from scenet.geom import BBox
 from scenet.ir import Fit, SettingSpec, Weather
-from scenet.pipeline import compile_source
 from scenet.solve.backdrop import fit_box, seed_for, solve_backdrop
 from scenet.solve.describe import describe
 from tests.images import jpeg, png
@@ -37,7 +37,7 @@ FILES = {"art/street.png": png(960, 640), "art/tall.jpg": jpeg(640, 960)}
 
 def _compile(setting: str, *, cast: str = CAST, script: str = SCRIPT) -> PanelCore:
     text = f"panel: {{size: [1200, 600]}}\n{cast}{script}{setting}"
-    return compile_source(text, base=FILES).core
+    return scenet.compile_panel(text, base=FILES).core
 
 
 class TestTheFit:
@@ -201,7 +201,7 @@ class TestPanelCore:
         art = tmp_path / "comic" / "art"
         art.mkdir(parents=True)
         (art / "street.png").write_bytes(FILES["art/street.png"])
-        core = compile_source(
+        core = scenet.compile_panel(
             f"{CAST}setting: {{image: art/street.png}}\n", base=tmp_path / "comic"
         ).core
         assert str(tmp_path) not in core.to_json()

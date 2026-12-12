@@ -146,9 +146,9 @@ by a fixed rule or by `@tiers:`. See
 ## What the page decides, and what it does not
 
 ```python
-from scenet import compile_book
+import scenet
 
-book = compile_book("""
+book = scenet.compile("""
 cast: {alice: {reference: alice}}
 page: {size: [1200, 1800], margin: 60, gutter: 30, tier_gutter: 40}
 pages:

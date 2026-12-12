@@ -19,13 +19,13 @@ import json
 
 import pytest
 
+import scenet
 from scenet.core import PanelCore
 from scenet.emit.debug_svg import render_debug
 from scenet.emit.svg import render
 from scenet.errors import BalloonPlacementError, PanelSyntaxError
 from scenet.geom import BBox
 from scenet.ir import CaptionKind, CaptionTone
-from scenet.pipeline import compile_source
 from scenet.solve.balloons import (
     CAPTION_PADDING_FACTOR,
     CAPTION_TONES,
@@ -43,7 +43,7 @@ CAPTION = '  - caption: {text: "Midnight.", tone: %s}\n'
 
 
 def compile_panel(script: str, *, cast: str = "  alice: {reference: alice}\n") -> PanelCore:
-    return compile_source(f"cast:\n{cast}script:\n{script}").core
+    return scenet.compile_panel(f"cast:\n{cast}script:\n{script}").core
 
 
 class TestCandidatePositions:

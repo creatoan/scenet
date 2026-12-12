@@ -4,6 +4,14 @@ Scenet is a library first: the `scenet` command is a thin wrapper over the funct
 chapter calls. Here you install it, compile a document in every form it comes in, and draw
 the result with every renderer there is.
 
+Two functions compile a document.
+[`scenet.compile`](../../reference/api/public/compile.md) compiles any document -- a panel, a
+scene, a comic script -- and returns a [`Book`](../../reference/api/public/Book.md) of every
+panel and page; [`compile_panel`](../../reference/api/public/compile_panel.md) compiles a
+document of one panel and returns that panel. Each takes a `str` as the document's text and a
+`Path` as its file. Write `import scenet` and call `scenet.compile`, as you would
+`re.compile`: imported bare, it would hide Python's own `compile`.
+
 ## What you will build
 
 A script that turns documents into files: a panel compiled from a string and from a file,
@@ -27,16 +35,17 @@ system.
 
 ## A panel from a string
 
-[`compile_source`](../../reference/api/public/compile_source.md) compiles a panel written in
+[`compile_panel`](../../reference/api/public/compile_panel.md) compiles a panel written in
 the language, as text. It returns a
 [`CompileResult`](../../reference/api/public/CompileResult.md), whose `core` is the
 [Panel Core](../../reference/panel_core.md): every position the compiler decided.
 [`render`](../../reference/api/public/render.md) draws a Core as SVG text.
 
 ```python
-from scenet import compile_source, render
+import scenet
+from scenet import render
 
-result = compile_source("""
+result = scenet.compile_panel("""
 panel: {size: [800, 500]}
 cast:
   alice: {reference: alice}
@@ -77,15 +86,16 @@ script:
   - say: {by: bob, text: "Every byte of it."}
 ```
 
-[`compile_file`](../../reference/api/public/compile_file.md) reads it. A renderer returns
+Handed a `Path` rather than a `str`, `compile_panel` reads the file. A renderer returns
 text, so writing a file is yours to do, and you choose where:
 
 ```python
 from pathlib import Path
 
-from scenet import compile_file, render
+import scenet
+from scenet import render
 
-result = compile_file(Path("hello.panel.yaml"))
+result = scenet.compile_panel(Path("hello.panel.yaml"))
 
 out = Path("out")
 out.mkdir(exist_ok=True)
@@ -130,17 +140,17 @@ panels:
       - say: {by: bob, text: "Must we?"}
 ```
 
-[`compile_scene`](../../reference/api/public/compile_scene.md) compiles a scene from text, and
-[`compile_scene_file`](../../reference/api/public/compile_scene_file.md) from a file. Both
-return a dictionary of results, by panel name, in reading order.
+[`scenet.compile`](../../reference/api/public/compile.md) compiles a scene, from a file or
+from text. Its `panels` are a dictionary of results, by panel name, in reading order.
 [`render_strip`](../../reference/api/public/render_strip.md) draws them side by side:
 
 ```python
 from pathlib import Path
 
-from scenet import compile_scene, compile_scene_file, render, render_strip
+import scenet
+from scenet import render, render_strip
 
-panels = compile_scene_file(Path("story.scene.yaml"))
+panels = scenet.compile(Path("story.scene.yaml")).panels
 print(list(panels))
 
 for name, result in panels.items():
@@ -149,7 +159,7 @@ for name, result in panels.items():
 strip = render_strip([(name, result.core) for name, result in panels.items()])
 Path("story.svg").write_text(strip, encoding="utf-8")
 
-same = compile_scene(Path("story.scene.yaml").read_text(encoding="utf-8"))
+same = scenet.compile(Path("story.scene.yaml").read_text(encoding="utf-8")).panels
 print(same.keys() == panels.keys())
 ```
 
@@ -185,10 +195,8 @@ panels:
       - say: {by: bob, text: "Two panels wide."}
 ```
 
-[`compile_book`](../../reference/api/public/compile_book.md) compiles such a scene from text,
-and [`compile_book_file`](../../reference/api/public/compile_book_file.md) any document from a
-file, choosing by its name. Both return a [`Book`](../../reference/api/public/Book.md): every
-panel, compiled at the shape of its frame, and a
+`scenet.compile` lays them out too: its [`Book`](../../reference/api/public/Book.md) holds
+every panel, compiled at the shape of its frame, and a
 [Page Core](../../reference/api/public/PageCore.md) for each page.
 
 Three renderers draw pages.
@@ -200,9 +208,10 @@ bytes:
 ```python
 from pathlib import Path
 
-from scenet import compile_book, compile_book_file, render_page, render_pages, render_pdf
+import scenet
+from scenet import render_page, render_pages, render_pdf
 
-book = compile_book_file(Path("page.scene.yaml"))
+book = scenet.compile(Path("page.scene.yaml"))
 cores = {name: result.core for name, result in book.panels.items()}
 print(len(book.pages), "page,", list(book.panels), "on it")
 
@@ -213,7 +222,7 @@ pdf = render_pdf(book.pages, cores, fonts=book.fonts, images=book.images)
 Path("page.pdf").write_bytes(pdf)
 print(pdf[:5])
 
-again = compile_book(Path("page.scene.yaml").read_text(encoding="utf-8"))
+again = scenet.compile(Path("page.scene.yaml").read_text(encoding="utf-8"))
 print(list(again.panels) == list(book.panels))
 ```
 
@@ -256,22 +265,20 @@ BOB
 I know.
 ```
 
-[`compile_script`](../../reference/api/public/compile_script.md) compiles one from text, and
-returns a `Book` as `compile_book` does. The front matter between the `---` lines casts
-its characters, by the names the dialogue gives them.
-[`compile_book_file`](../../reference/api/public/compile_book_file.md) reads
-a `.script` file too:
+`scenet.compile` reads a `.script` file as a comic script, by its name; text has no name, so
+say what it is with `syntax="script"`. The front matter between the `---` lines casts its
+characters, by the names the dialogue gives them:
 
 ```python
 from pathlib import Path
 
-from scenet import compile_book_file, compile_script
+import scenet
 
-book = compile_script(Path("corner.script").read_text(encoding="utf-8"))
+book = scenet.compile(Path("corner.script").read_text(encoding="utf-8"), syntax="script")
 print(list(book.panels))
 print([balloon.speaker for result in book.panels.values() for balloon in result.core.balloons])
 
-print(list(compile_book_file(Path("corner.script")).panels) == list(book.panels))
+print(list(scenet.compile(Path("corner.script")).panels) == list(book.panels))
 ```
 
 ```text
@@ -280,20 +287,19 @@ print(list(compile_book_file(Path("corner.script")).panels) == list(book.panels)
 True
 ```
 
-## Any document, its panels alone
+## Any document, whatever it is
 
-[`compile_document`](../../reference/api/public/compile_document.md) takes the path of a
-panel, a scene or a comic script, chooses by the file's name, and returns its panels
-alone, as `compile_scene` does. It is the call to make when the reader of your program
-chooses the file:
+`scenet.compile` takes the path of a panel, a scene or a comic script alike, and chooses the
+syntax by the file's name: `.yaml` or `.yml`, `.json`, `.script`. It is the call to make when
+the reader of your program chooses the file:
 
 ```python
 from pathlib import Path
 
-from scenet import compile_document
+import scenet
 
 for name in ["hello.panel.yaml", "story.scene.yaml", "corner.script"]:
-    panels = compile_document(Path(name))
+    panels = scenet.compile(Path(name)).panels
     print(f"{name}: {list(panels)}")
 ```
 
@@ -348,9 +354,10 @@ mask and a description of what the panel holds:
 import json
 from pathlib import Path
 
-from scenet import compile_file, render_conditioning, render_debug
+import scenet
+from scenet import render_conditioning, render_debug
 
-core = compile_file(Path("hello.panel.yaml")).core
+core = scenet.compile_panel(Path("hello.panel.yaml")).core
 Path("hello.debug.svg").write_text(render_debug(core), encoding="utf-8")
 
 exports = render_conditioning(core)
@@ -404,9 +411,10 @@ script:
 ```python
 from pathlib import Path
 
-from scenet import RenderError, compile_file, render
+import scenet
+from scenet import RenderError, render
 
-result = compile_file(Path("street.panel.yaml"))
+result = scenet.compile_panel(Path("street.panel.yaml"))
 print(len(result.fonts), "font")
 print(len(result.images), "picture")
 
@@ -429,10 +437,9 @@ True True
 
 ## What you learned
 
-- **One compile per form a document comes in.** `compile_source`, `compile_file` and
-  `compile_ir` make one panel; `compile_scene` and `compile_scene_file` a dictionary of
-  them; `compile_book`, `compile_book_file` and `compile_script` a `Book`, with pages; and
-  `compile_document` the panels of any file.
+- **One compile for every document.** `scenet.compile` makes a `Book` of any document, text
+  or file, with its pages; `compile_panel` makes the one panel of a document of one; and
+  `compile_ir` a panel built in Python.
 - **Seven renderers, each reading a Core and nothing else.** `render`, `render_debug`,
   `render_strip`, `render_page`, `render_pages` and `render_conditioning` return text;
   `render_pdf` returns bytes. Writing them to files is yours to do.

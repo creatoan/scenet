@@ -745,12 +745,13 @@ class PuppetLibrary:
     Every compile takes one as `library=`.
 
     Example:
-        >>> from scenet import PuppetLibrary, compile_source, default_library
+        >>> import scenet
+        >>> from scenet import PuppetLibrary, default_library
         >>> alice = default_library().get("alice")
         >>> library = PuppetLibrary({"alice": alice})
         >>> library.names()
         ('alice',)
-        >>> compile_source("cast: {a: {reference: alice}}", library=library).core.actors[
+        >>> scenet.compile_panel("cast: {a: {reference: alice}}", library=library).core.actors[
         ...     0
         ... ].reference
         'alice'

@@ -15,11 +15,11 @@ from typing import Any
 import pytest
 from jsonschema import Draft202012Validator
 
+import scenet
 import scenet.core as core_module
 from scenet.core import CORE_FORMAT_VERSION, CoreMannequin, PageCore, PanelCore
 from scenet.emit.svg import render
 from scenet.errors import CoreSyntaxError
-from scenet.pipeline import compile_book, compile_source
 from scenet.schema import core_schema, page_core_schema
 from tests.plain_ids import plain
 
@@ -43,7 +43,7 @@ script:
 
 
 def _core() -> PanelCore:
-    return compile_source(SOURCE).core
+    return scenet.compile_panel(SOURCE).core
 
 
 def _payload() -> dict[str, Any]:
@@ -68,7 +68,7 @@ class TestTheHeader:
         assert payload["units"] == "0.1mm"
 
     def test_a_page_says_what_it_is(self):
-        book = compile_book(
+        book = scenet.compile(
             "cast: {a: {reference: alice}}\npages: [{tiers: [{panels: [one]}]}]\npanels: {one: {}}"
         )
         payload = json.loads(book.pages[0].to_json())
@@ -245,7 +245,7 @@ class TestReadingPolicy:
             _read(payload)
 
     def test_a_page_has_the_same_policy(self):
-        book = compile_book(
+        book = scenet.compile(
             "cast: {a: {reference: alice}}\npages: [{tiers: [{panels: [one]}]}]\npanels: {one: {}}"
         )
         payload = json.loads(book.pages[0].to_json())
@@ -449,7 +449,7 @@ class TestOpenStrings:
         assert core.to_json() == _text(payload)
 
     def test_the_hour_of_the_air_too(self):
-        core = compile_source(
+        core = scenet.compile_panel(
             "setting: {place: street, time: night, weather: rain}\ncast: {a: {reference: alice}}\n"
         ).core
         payload = json.loads(core.to_json())
@@ -685,7 +685,7 @@ class TestVersionOne:
             PanelCore.from_json(json.dumps(old))
 
     def test_a_page_of_format_one_upgrades_too(self):
-        book = compile_book(
+        book = scenet.compile(
             "cast: {a: {reference: alice}}\npages: [{tiers: [{panels: [one]}]}]\npanels: {one: {}}"
         )
         payload = json.loads(book.pages[0].to_json())

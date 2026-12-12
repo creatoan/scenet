@@ -165,9 +165,12 @@ class ScenetError(Exception):
     from elsewhere in your program.
 
     Example:
-        >>> from scenet import ScenetError, compile_source
+        >>> import scenet
+        >>> from scenet import ScenetError
         >>> try:
-        ...     compile_source("{panel: {size: [1000, 1000]}, cast: {ghost: {reference: nobody}}}")
+        ...     scenet.compile_panel(
+        ...         "{panel: {size: [1000, 1000]}, cast: {ghost: {reference: nobody}}}"
+        ...     )
         ... except ScenetError as exc:
         ...     print(type(exc).__name__, exc.rule, exc.loc)
         UnknownPuppetError unknown-puppet ('cast', 'ghost', 'reference')
@@ -306,9 +309,10 @@ class SourceError(ScenetError, ValueError):
             the file it came from.
 
     Example:
-        >>> from scenet import SourceError, compile_source
+        >>> import scenet
+        >>> from scenet import SourceError
         >>> try:
-        ...     compile_source("panel: {size: [0, 100]}")
+        ...     scenet.compile_panel("panel: {size: [0, 100]}")
         ... except SourceError as exc:
         ...     print(exc.detail.splitlines()[0])
         invalid panel:
@@ -336,9 +340,10 @@ class SolverError(ScenetError, ValueError):
     Also a `ValueError`.
 
     Example:
-        >>> from scenet import SolverError, compile_source
+        >>> import scenet
+        >>> from scenet import SolverError
         >>> try:
-        ...     compile_source(
+        ...     scenet.compile_panel(
         ...         "lettering: {size: 400}\ncast: {a: {reference: alice}}\n"
         ...         "script: [{say: {by: a, text: Hello.}}]"
         ...     )
@@ -364,9 +369,10 @@ class AssetError(ScenetError):
     :exc:`MalformedAssetError`, which is a `ValueError`.
 
     Example:
-        >>> from scenet import AssetError, compile_source
+        >>> import scenet
+        >>> from scenet import AssetError
         >>> try:
-        ...     compile_source("cast: {a: {reference: nobody}}")
+        ...     scenet.compile_panel("cast: {a: {reference: nobody}}")
         ... except AssetError as exc:
         ...     print(type(exc).__name__)
         UnknownPuppetError
@@ -422,7 +428,7 @@ class MalformedAssetError(AssetError, ValueError):
 class FileReadError(ScenetError, OSError):
     """A file a call names that cannot be read: a document, a puppet, a font.
 
-    Raised by the functions that take a path -- `compile_file`, `load_panel`,
+    Raised by the functions that take a path -- `compile`, `load_panel`,
     `load_puppet` and the rest -- when the system refuses to read it. A file a *document*
     names, beside it, is the document's fault instead: a
     :exc:`PanelSyntaxError <scenet.errors.PanelSyntaxError>` that says where it was named.
@@ -433,9 +439,10 @@ class FileReadError(ScenetError, OSError):
 
     Example:
         >>> from pathlib import Path
-        >>> from scenet import FileReadError, compile_file
+        >>> import scenet
+        >>> from scenet import FileReadError
         >>> try:
-        ...     compile_file(Path("no-such.panel.yaml"))
+        ...     scenet.compile_panel(Path("no-such.panel.yaml"))
         ... except FileReadError as exc:
         ...     print(exc.filename, "--", exc.strerror)
         no-such.panel.yaml -- No such file or directory
@@ -526,8 +533,7 @@ class LimitsError(ScenetError, ValueError):
     everywhere; asking for more would make a document one host builds and the next refuses.
 
     Example:
-        >>> from scenet import LimitsError
-        >>> from scenet.limits import Limits
+        >>> from scenet import Limits, LimitsError
         >>> try:
         ...     Limits(actors_per_panel=500)
         ... except LimitsError as exc:
@@ -588,8 +594,9 @@ class UnknownActorError(ScenetError, KeyError):
         Read `exc.args[0]` for the bare message.
 
     Example:
-        >>> from scenet import UnknownActorError, compile_source
-        >>> core = compile_source("cast: {a: {reference: alice}}").core
+        >>> import scenet
+        >>> from scenet import UnknownActorError
+        >>> core = scenet.compile_panel("cast: {a: {reference: alice}}").core
         >>> try:
         ...     core.actor("b")
         ... except UnknownActorError as exc:
@@ -616,9 +623,10 @@ class PanelSyntaxError(SourceError):
     `loc` are the first's.
 
     Example:
-        >>> from scenet import PanelSyntaxError, compile_source
+        >>> import scenet
+        >>> from scenet import PanelSyntaxError
         >>> try:
-        ...     compile_source("panel: {size: [0, 100]}")
+        ...     scenet.compile_panel("panel: {size: [0, 100]}")
         ... except PanelSyntaxError as exc:
         ...     print(exc)
         invalid panel:
@@ -649,9 +657,10 @@ class ScriptSyntaxError(PanelSyntaxError):
             document's: a tag or an anchor the profile refuses. `None` everywhere else.
 
     Example:
-        >>> from scenet import ScriptSyntaxError, compile_script
+        >>> import scenet
+        >>> from scenet import ScriptSyntaxError
         >>> try:
-        ...     compile_script("No panel heading anywhere.")
+        ...     scenet.compile("No panel heading anywhere.", syntax="script")
         ... except ScriptSyntaxError as exc:
         ...     print(exc.line, exc.rule)
         None invalid-field
@@ -705,9 +714,10 @@ class CompositionError(SourceError):
     `a` over `b` over `a` -- which has no fixed point to resolve to.
 
     Example:
-        >>> from scenet import CompositionError, compile_scene
+        >>> import scenet
+        >>> from scenet import CompositionError
         >>> try:
-        ...     compile_scene("panels: {a: {over: b}, b: {over: a}}")
+        ...     scenet.compile("panels: {a: {over: b}, b: {over: a}}").panels
         ... except CompositionError as exc:
         ...     print(exc)
         'over' chain is cyclic: a -> b -> a
@@ -716,7 +726,7 @@ class CompositionError(SourceError):
     point at the key rather than the whole `panels:` block.
 
     See Also:
-        :func:`compile_scene <scenet.pipeline.compile_scene>`, which resolves `over:`.
+        :func:`compile <scenet.pipeline.compile>`, which resolves `over:`.
     """
 
     RULE = "composition"
@@ -784,9 +794,10 @@ class BalloonPlacementError(SolverError):
     `balloon-placement` is stable across releases.
 
     Example:
-        >>> from scenet import BalloonPlacementError, compile_source
+        >>> import scenet
+        >>> from scenet import BalloonPlacementError
         >>> try:
-        ...     compile_source(
+        ...     scenet.compile_panel(
         ...         "lettering: {size: 400}\ncast: {a: {reference: alice}}\n"
         ...         "script: [{say: {by: a, text: Hello.}}]"
         ...     )
@@ -831,9 +842,10 @@ class UnknownPuppetError(AssetError, KeyError):
         Read `exc.args[0]` for the bare message -- which is what the CLI does.
 
     Example:
-        >>> from scenet import UnknownPuppetError, compile_source
+        >>> import scenet
+        >>> from scenet import UnknownPuppetError
         >>> try:
-        ...     compile_source("cast: {a: {reference: nobody}}")
+        ...     scenet.compile_panel("cast: {a: {reference: nobody}}")
         ... except UnknownPuppetError as exc:
         ...     print(exc.args[0])
         unknown character 'nobody'; the library has ['alice', 'bob']
@@ -860,9 +872,10 @@ class UnknownPoseError(AssetError, KeyError):
         Read `exc.args[0]` for the bare message.
 
     Example:
-        >>> from scenet import UnknownPoseError, compile_source
+        >>> import scenet
+        >>> from scenet import UnknownPoseError
         >>> try:
-        ...     compile_source("cast: {a: {reference: alice, pose: cartwheel}}")
+        ...     scenet.compile_panel("cast: {a: {reference: alice, pose: cartwheel}}")
         ... except UnknownPoseError as exc:
         ...     print(type(exc).__name__)
         UnknownPoseError
@@ -887,9 +900,10 @@ class UnknownExpressionError(AssetError, KeyError):
         Read `exc.args[0]` for the bare message.
 
     Example:
-        >>> from scenet import UnknownExpressionError, compile_source
+        >>> import scenet
+        >>> from scenet import UnknownExpressionError
         >>> try:
-        ...     compile_source("cast: {a: {reference: alice, expression: smug}}")
+        ...     scenet.compile_panel("cast: {a: {reference: alice, expression: smug}}")
         ... except UnknownExpressionError as exc:
         ...     print(type(exc).__name__)
         UnknownExpressionError

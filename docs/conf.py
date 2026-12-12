@@ -495,8 +495,8 @@ def _resolve(name: str) -> object:
 def _undocumented(documented: Collection[str]) -> list[str]:
     """Each name in `scenet.__all__` that no documented object is.
 
-    A public name is documented under the module that defines it -- `compile_source` as
-    `scenet.pipeline.compile_source` -- so a full name counts when it ends in the public
+    A public name is documented under the module that defines it -- `compile_panel` as
+    `scenet.pipeline.compile_panel` -- so a full name counts when it ends in the public
     name and stands for the same object. The same last name alone is not enough: two
     modules may each have a class called the same.
     """

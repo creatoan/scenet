@@ -124,7 +124,7 @@ message.
 Give the text the files it names — the picture and its contract — or the folder they are in:
 
 ```python
-from scenet import compile_source
+import scenet
 
 png = bytes.fromhex(  # a real PNG, three pixels by two
     "89504e470d0a1a0a0000000d4948445200000003000000020800000000b81f39c6"
@@ -132,13 +132,13 @@ png = bytes.fromhex(  # a real PNG, three pixels by two
     "0000000049454e44ae426082"
 )
 contract = b"size: [3, 2]\nfigures:\n  ana: {face: {center: [1, 1], radius: 0.5}}\n"
-result = compile_source(
+result = scenet.compile_panel(
     "cast: {ana: {figure: ana}}\nsetting: {image: art/a.png}\n"
     "script: [{say: {by: ana, text: Hello.}}]\n",
     base={"art/a.png": png, "art/a.art.yaml": contract},
 )
 (ana,) = result.core.figures
 assert ana.actor == "ana"
-assert result.camera is None  # nobody to frame: the artist did
+assert result.core.camera is None  # nobody to frame: the artist did
 assert result.core.balloons[0].speaker == "ana"
 ```

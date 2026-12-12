@@ -5,9 +5,13 @@ exist so that surface cannot change by accident -- a name silently dropped, an e
 that stops being catchable, or the PEP 561 marker going missing from the wheel.
 """
 
+import dataclasses
 import importlib
+import inspect
 import pkgutil
 import sys
+import typing
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -104,7 +108,7 @@ class TestErrorHierarchy:
 
     def test_a_bad_document_raises_a_source_error(self):
         with pytest.raises(errors.SourceError):
-            scenet.compile_source("panel: {size: [0, 100]}")
+            scenet.compile("panel: {size: [0, 100]}")
 
     def test_a_missing_file_is_one_that_cannot_be_read(self):
         assert issubclass(errors.MissingFileError, errors.FileReadError)
@@ -141,3 +145,233 @@ class TestNothingLeaksAtImport:
         package = Path(scenet.__file__).parent
         for info in pkgutil.walk_packages([str(package)], prefix="scenet."):
             importlib.import_module(info.name)
+
+
+#: The whole public surface: a name added to `scenet.__all__`, or dropped from it, has to be
+#: added here or dropped from here too, which is the point. Grouped as `__all__` is.
+PUBLIC = frozenset(
+    {
+        # compiling
+        "Book",
+        "CompileNote",
+        "CompileResult",
+        "Diagnostic",
+        "Limits",
+        "Region",
+        "compile",
+        "compile_ir",
+        "compile_panel",
+        # parsing, without compiling
+        "load_panel",
+        "load_scene",
+        "load_scene_document",
+        "load_script",
+        "parse_panel",
+        "parse_scene",
+        "parse_scene_document",
+        "parse_script",
+        # rendering
+        "Conditioning",
+        "render",
+        "render_conditioning",
+        "render_debug",
+        "render_page",
+        "render_pages",
+        "render_pdf",
+        "render_strip",
+        # measuring lettering
+        "FontMetrics",
+        # the intermediate tiers
+        "PageCore",
+        "PanelCore",
+        "PanelIR",
+        # describing a panel
+        "AnchorX",
+        "BalloonKind",
+        "CameraAngle",
+        "CameraSpec",
+        "CaptionEvent",
+        "CaptionKind",
+        "CaptionTone",
+        "CastMember",
+        "Direction",
+        "Facing",
+        "FontSpec",
+        "LetteringSpec",
+        "Mark",
+        "Palette",
+        "PanelSpec",
+        "PlacementZone",
+        "Predicate",
+        "Relation",
+        "SayEvent",
+        "SfxEvent",
+        "SfxSize",
+        "ShotType",
+        "Side",
+        # laying panels out on pages
+        "Column",
+        "Corner",
+        "Inset",
+        "InsetOrder",
+        "PageFormat",
+        "PageLayout",
+        "PageSpec",
+        "PanelPlacement",
+        "StackedPanel",
+        "Tier",
+        # describing where and when it happens
+        "PLACES",
+        "Fit",
+        "Horizon",
+        "Mass",
+        "MassKind",
+        "Place",
+        "Plane",
+        "SettingSpec",
+        "Spans",
+        "TimeOfDay",
+        "TypeSize",
+        "Weather",
+        # puppets
+        "Landmark",
+        "PuppetLibrary",
+        "PuppetSpec",
+        "default_library",
+        "load_puppet",
+        # errors
+        "AssetError",
+        "BalloonPlacementError",
+        "CompositionError",
+        "CoreSyntaxError",
+        "FileReadError",
+        "LayoutError",
+        "LimitsError",
+        "MalformedAssetError",
+        "MissingFileError",
+        "PanelSyntaxError",
+        "RenderError",
+        "RuleViolationError",
+        "ScenetError",
+        "ScriptSyntaxError",
+        "SfxPlacementError",
+        "SolverError",
+        "SourceError",
+        "UnknownActorError",
+        "UnknownExpressionError",
+        "UnknownPoseError",
+        "UnknownPuppetError",
+        # metadata
+        "__version__",
+    }
+)
+
+#: The compile functions 0.16 replaced by `compile` and `compile_panel`: none may come back.
+REMOVED = (
+    "compile_book",
+    "compile_book_file",
+    "compile_document",
+    "compile_file",
+    "compile_scene",
+    "compile_scene_file",
+    "compile_script",
+    "compile_source",
+)
+
+#: Internal classes a public signature may still name, each with the work that removes it.
+#: `FontMetrics` is the solver's measuring class, exported until an opaque `Font` replaces
+#: it in every signature (#437, its second part).
+NAMED_FOR_NOW = frozenset({"scenet.solve.text.FontMetrics"})
+
+#: Public attributes documented as unstable, whose types are internal on purpose.
+UNSTABLE = frozenset({("CompileResult", "trace")})
+
+#: The modules whose classes are internal unless `scenet.__all__` names them.
+INTERNAL = ("scenet.solve", "scenet.pipeline")
+
+
+def _classes_in(annotation: object) -> Iterator[type]:
+    """Every class an annotation names, however deeply: `dict[str, tuple[X, ...]]` names X."""
+    if isinstance(annotation, type) and not typing.get_args(annotation):
+        yield annotation
+        return
+    origin = typing.get_origin(annotation)
+    if isinstance(origin, type):
+        yield origin
+    if isinstance(annotation, typing.TypeAliasType):
+        yield from _classes_in(annotation.__value__)
+    for argument in typing.get_args(annotation):
+        yield from _classes_in(argument)
+
+
+def _annotations(name: str, value: object) -> Iterator[tuple[str, object]]:
+    """Each annotation a public name shows a caller: a signature's, or a class's fields' and
+    its own public methods' and properties'."""
+    if inspect.isfunction(value):
+        for parameter, hint in typing.get_type_hints(value).items():
+            yield f"{name}({parameter})", hint
+        return
+    if not isinstance(value, type) or issubclass(value, BaseException):
+        return
+    for field_name, hint in typing.get_type_hints(value).items():
+        if not field_name.startswith("_") and (name, field_name) not in UNSTABLE:
+            yield f"{name}.{field_name}", hint
+    for member_name, member in vars(value).items():
+        if member_name.startswith("_"):
+            continue
+        function = member.fget if isinstance(member, property) else member
+        if isinstance(function, (staticmethod, classmethod)):
+            function = function.__func__
+        if inspect.isfunction(function):
+            for parameter, hint in typing.get_type_hints(function).items():
+                yield f"{name}.{member_name}({parameter})", hint
+
+
+class TestTheSurfaceIsFrozen:
+    def test_all_is_exactly_the_public_surface(self):
+        """#437: a name cannot join or leave the surface without this test saying so."""
+        assert set(scenet.__all__) - PUBLIC == set()
+        assert PUBLIC - set(scenet.__all__) == set()
+
+    @pytest.mark.parametrize("name", REMOVED)
+    def test_a_removed_compile_function_is_gone(self, name: str):
+        assert not hasattr(scenet, name)
+
+    def test_no_public_annotation_names_an_internal_class(self):
+        """No signature or field a caller sees names a class of the solver or the pipeline
+        that `scenet.__all__` does not export, but those listed with what removes them."""
+        public = {id(getattr(scenet, name)) for name in scenet.__all__}
+        named: list[str] = []
+        for name in scenet.__all__:
+            for where, hint in _annotations(name, getattr(scenet, name)):
+                for cls in _classes_in(hint):
+                    qualified = f"{cls.__module__}.{cls.__qualname__}"
+                    if (
+                        cls.__module__.startswith(INTERNAL)
+                        and id(cls) not in public
+                        and qualified not in NAMED_FOR_NOW
+                    ):
+                        named.append(f"{where}: {qualified}")
+        assert named == []
+
+    def test_the_test_sees_an_internal_class(self):
+        """The test above inspects what it should: the trace it leaves out names some."""
+        hints = typing.get_type_hints(scenet.CompileResult)
+        assert any(
+            cls.__module__.startswith(INTERNAL)
+            for cls in _classes_in(typing.get_type_hints(hints["trace"])["camera"])
+        )
+
+    @pytest.mark.parametrize(
+        "name", ["Book", "CompileNote", "CompileResult", "Conditioning", "Diagnostic", "Limits"]
+    )
+    def test_public_dataclasses_are_keyword_only(self, name: str):
+        cls = getattr(scenet, name)
+        assert dataclasses.is_dataclass(cls)
+        assert all(item.kw_only for item in dataclasses.fields(cls))
+
+    def test_a_note_is_built_by_keyword(self):
+        with pytest.raises(TypeError):
+            # The point of the test: a positional note is refused.
+            scenet.CompileNote("a", "b")  # ty: ignore[missing-argument, too-many-positional-arguments]  # pyright: ignore[reportCallIssue]
+        assert scenet.CompileNote(rule="a", message="b").rule == "a"

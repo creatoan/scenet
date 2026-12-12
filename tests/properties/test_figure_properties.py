@@ -8,12 +8,12 @@ panel those properties drew before figures existed is still drawn as it was.
 
 from hypothesis import event, given
 
+import scenet
 from scenet.core import PanelCore
 from scenet.diagnostics import diagnose_source
 from scenet.emit.debug_svg import render_debug
 from scenet.emit.svg import render
 from scenet.errors import BalloonPlacementError, LayoutError, SfxPlacementError
-from scenet.pipeline import compile_source
 from tests.invariants import (
     assert_accessible,
     assert_effects_are_placed,
@@ -27,7 +27,7 @@ from tests.strategies import LIBRARY, Drawn, figure_panels
 
 def _core(drawn: Drawn) -> tuple[PanelCore, dict[str, bytes]] | None:
     try:
-        result = compile_source(drawn.text, library=LIBRARY, base=drawn.base)
+        result = scenet.compile_panel(drawn.text, library=LIBRARY, base=drawn.base)
     except EXPECTED_FAILURES as exc:
         event(f"failed: {type(exc).__name__}")
         return None
@@ -42,7 +42,7 @@ def test_compiling_twice_gives_the_same_bytes(drawn: Drawn):
     if compiled is None:
         return
     first, images = compiled
-    second = compile_source(drawn.text, library=LIBRARY, base=drawn.base).core
+    second = scenet.compile_panel(drawn.text, library=LIBRARY, base=drawn.base).core
     assert first.to_json() == second.to_json()
     assert render(first) == render(second)
     assert render(first, embed=images) == render(second, embed=images)
@@ -86,7 +86,7 @@ def test_panel_core_survives_a_round_trip(drawn: Drawn):
 def test_check_agrees_with_the_compiler(drawn: Drawn):
     findings = diagnose_source(drawn.text, library=LIBRARY, deep=True, base=drawn.base)
     try:
-        compile_source(drawn.text, library=LIBRARY, base=drawn.base)
+        scenet.compile_panel(drawn.text, library=LIBRARY, base=drawn.base)
     except BalloonPlacementError:
         assert [finding.rule for finding in findings] == ["balloon-placement"]
     except LayoutError:
@@ -108,7 +108,7 @@ def test_read_right_to_left_every_property_still_holds(drawn: Drawn):
         return
     assert findings == []
     core, _ = compiled
-    again = compile_source(drawn.text, library=LIBRARY, base=drawn.base).core
+    again = scenet.compile_panel(drawn.text, library=LIBRARY, base=drawn.base).core
     assert core.to_json() == again.to_json()
     assert_lettering_is_placed(core, margin=drawn.margin)
     assert_effects_are_placed(core, margin=drawn.margin)

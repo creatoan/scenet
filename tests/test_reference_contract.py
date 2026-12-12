@@ -255,7 +255,7 @@ def _build_scenarios(
         2: lambda: main(["build", str(tmp_path / "missing.panel.yaml")]),
         **_faults(
             monkeypatch,
-            "scenet.cli.compile_book_file",
+            "scenet.pipeline.compile",
             lambda: ["build", str(_source(tmp_path, PANEL))],
         ),
     }

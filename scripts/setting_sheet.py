@@ -26,7 +26,8 @@ import argparse
 import re
 from pathlib import Path
 
-from scenet import Palette, ShotType, compile_source, render
+import scenet
+from scenet import Palette, ShotType, render
 from scenet.ir import TimeOfDay, Weather
 from scenet.places import Place
 
@@ -45,7 +46,7 @@ INNER = re.compile(r"<svg[^>]*>(.*)</svg>", re.DOTALL)
 
 def cell(setting: str, palette: str = "mono") -> str:
     """One panel's drawable content, without its document wrapper."""
-    core = compile_source(
+    core = scenet.compile_panel(
         f"{{panel: {{size: [900, 600]}}, camera: {{shot: {SHOT.value}}}, "
         f"{CAST}, setting: {{{setting}}}, palette: {palette}}}"
     ).core

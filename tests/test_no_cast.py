@@ -15,13 +15,13 @@ from xml.etree import ElementTree
 
 import pytest
 
+import scenet
 from scenet.diagnostics import diagnose_script, diagnose_source
 from scenet.emit.page import render_page
 from scenet.emit.pdf import render_pdf
 from scenet.emit.svg import render
 from scenet.errors import PanelSyntaxError, ScriptSyntaxError
 from scenet.frontends.script_front import parse_script
-from scenet.pipeline import compile_book, compile_source
 
 ESTABLISHING = (
     "panel: {size: [800, 500]}\n"
@@ -58,27 +58,27 @@ SCENE = (
 
 class TestAPanelWithNobody:
     def test_it_compiles(self):
-        core = compile_source(ESTABLISHING).core
+        core = scenet.compile_panel(ESTABLISHING).core
         assert core.actors == ()
         assert core.camera is None
         assert [" ".join(caption.lines) for caption in core.captions] == ["Rue des Martyrs, 2 a.m."]
         assert core.sfx
 
     def test_its_setting_is_drawn(self):
-        result = compile_source(ESTABLISHING)
+        result = scenet.compile_panel(ESTABLISHING)
         assert result.core.backdrop is not None
         assert result.core.backdrop.masses
 
     def test_it_renders_to_svg_and_pdf(self):
-        result = compile_source(ESTABLISHING)
+        result = scenet.compile_panel(ESTABLISHING)
         assert ElementTree.fromstring(render(result.core))
-        book = compile_book(SCENE)
+        book = scenet.compile(SCENE)
         cores = {name: panel.core for name, panel in book.panels.items()}
         assert render_pdf(book.pages, cores).startswith(b"%PDF-")
         assert ElementTree.fromstring(render_page(book.pages[0], cores))
 
     def test_its_description_says_what_is_shown(self):
-        core = compile_source(ESTABLISHING).core
+        core = scenet.compile_panel(ESTABLISHING).core
         assert core.description is not None
         assert core.description.startswith("Long shot. ")
         assert "night" in core.description
@@ -89,20 +89,20 @@ class TestAPanelWithNobody:
         assert diagnose_source(ESTABLISHING, deep=True) == []
 
     def test_an_empty_cast_is_no_cast(self):
-        assert compile_source("cast: {}\nsetting: {place: docks}\n").core.actors == ()
-        assert compile_source("cast: []\nsetting: {place: docks}\n").core.actors == ()
+        assert scenet.compile_panel("cast: {}\nsetting: {place: docks}\n").core.actors == ()
+        assert scenet.compile_panel("cast: []\nsetting: {place: docks}\n").core.actors == ()
 
 
 class TestLinesInIt:
     def test_a_line_needs_off_panel(self):
         with pytest.raises(PanelSyntaxError) as caught:
-            compile_source("script: [{say: {by: carol, text: 'Hello?'}}]\n")
+            scenet.compile_panel("script: [{say: {by: carol, text: 'Hello?'}}]\n")
         assert caught.value.rule == "unknown-actor"
         (found,) = diagnose_source("script: [{say: {by: carol, text: 'Hello?'}}]\n")
         assert found.rule == "unknown-actor"
 
     def test_a_line_from_off_panel_is_lettered(self):
-        core = compile_source(
+        core = scenet.compile_panel(
             "script: [{say: {by: carol, text: 'Hello?', off_panel: left}}]\n"
         ).core
         assert [balloon.lines for balloon in core.balloons] == [("Hello?",)]
@@ -110,13 +110,13 @@ class TestLinesInIt:
 
 class TestBetweenOrdinaryPanels:
     def test_the_page_reads_in_order(self):
-        book = compile_book(SCENE)
+        book = scenet.compile(SCENE)
         assert list(book.panels) == ["street", "talk", "empty", "answer"]
         (page,) = book.pages
         assert [frame.panel for frame in page.frames] == ["street", "talk", "empty", "answer"]
 
     def test_balloons_are_placed_in_each(self):
-        book = compile_book(SCENE)
+        book = scenet.compile(SCENE)
         assert book.panels["street"].core.captions
         assert book.panels["empty"].core.balloons
         assert book.panels["talk"].core.balloons

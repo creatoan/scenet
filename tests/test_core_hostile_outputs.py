@@ -20,6 +20,7 @@ from xml.etree import ElementTree
 import pytest
 from pypdf import PdfReader
 
+import scenet
 from scenet.core import PageCore, PanelCore
 from scenet.emit.debug_svg import render_debug
 from scenet.emit.export import render_conditioning
@@ -29,7 +30,7 @@ from scenet.emit.preview import render_boxes_preview, render_pose_preview
 from scenet.emit.svg import render
 from scenet.errors import CoreSyntaxError
 from scenet.ir import HOLDABLE_PATTERN
-from scenet.pipeline import Book, compile_book_file
+from scenet.pipeline import Book
 from scenet.schema import core_schema, page_core_schema
 from scenet.solve.text import FontMetrics
 
@@ -63,7 +64,7 @@ DOCUMENTS = (
 
 @cache
 def _book(name: str) -> Book:
-    return compile_book_file(GALLERY / name)
+    return scenet.compile(GALLERY / name)
 
 
 #: Where a string is in a document, by field: a list's members are `*`, an object's keys `key`.

@@ -15,10 +15,9 @@ from pathlib import Path
 
 import pytest
 
+import scenet
 from scenet import (
     Palette,
-    compile_book,
-    compile_source,
     render,
     render_page,
     render_pages,
@@ -72,8 +71,8 @@ class TestRenderedInMono:
         written = PALETTE.search(text) is not None
         coloured = PALETTE.sub("palette: tinted", text) if written else f"palette: tinted\n{text}"
         grey = PALETTE.sub("palette: mono", text) if written else text
-        tinted = compile_book(coloured, source=path)
-        mono = compile_book(grey, source=path)
+        tinted = scenet.compile(coloured, path=path)
+        mono = scenet.compile(grey, path=path)
         for name, result in tinted.panels.items():
             drawn = render(result.core, fonts=tinted.fonts, mono=True)
             assert drawn == render(mono.panels[name].core, fonts=mono.fonts), name
@@ -90,7 +89,7 @@ class TestRenderedInMono:
         assert render(panel) != render(panel, mono=True)
 
     def test_without_it_a_page_and_a_strip_draw_the_colour_too(self):
-        book = compile_book(SCENE)
+        book = scenet.compile(SCENE)
         cores = {name: result.core for name, result in book.panels.items()}
         fonts = book.fonts
         page = book.pages[0]
@@ -108,7 +107,7 @@ class TestRenderedInMono:
         assert render(panel, mono=True) == render(panel)
 
     def test_it_never_touches_a_panel_with_nothing_to_tint(self):
-        panel = compile_source("palette: tinted\ncast: {a: {reference: alice}}").core
+        panel = scenet.compile_panel("palette: tinted\ncast: {a: {reference: alice}}").core
         assert render(panel, mono=True) == render(panel)
 
 

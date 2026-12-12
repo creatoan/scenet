@@ -26,7 +26,8 @@ import argparse
 import re
 from pathlib import Path
 
-from scenet import Mark, ShotType, compile_source, default_library, render
+import scenet
+from scenet import Mark, ShotType, default_library, render
 
 CELL = 250
 LABEL = 26
@@ -73,7 +74,7 @@ def cell(reference: str, member: str, shot: ShotType) -> str:
 
     `member` is the rest of the cast entry -- `expression: angry`, say.
     """
-    core = compile_source(
+    core = scenet.compile_panel(
         f"{{panel: {{size: [1000, 1000]}}, camera: {{shot: {shot.value}}}, "
         f"cast: {{a: {{reference: {reference}, {member}}}}}}}"
     ).core

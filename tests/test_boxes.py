@@ -9,9 +9,9 @@ said one way to a reader and another way to a model.
 import json
 from typing import Any
 
+import scenet
 from scenet.core import PanelCore
 from scenet.emit.boxes import render_boxes
-from scenet.pipeline import compile_source
 from tests.images import contract, png
 
 DUEL = """\
@@ -36,18 +36,18 @@ def _fractions(core: PanelCore, points: tuple[tuple[float, float], ...]) -> list
 
 class TestActors:
     def test_one_box_per_actor_in_panel_core_s_order(self):
-        core = compile_source(DUEL).core
+        core = scenet.compile_panel(DUEL).core
         assert [box["id"] for box in _boxes(core)] == [actor.id for actor in core.actors]
 
     def test_the_box_is_the_hull_s_bounds_as_fractions_of_the_panel(self):
-        core = compile_source(DUEL).core
+        core = scenet.compile_panel(DUEL).core
         for actor, box in zip(core.actors, _boxes(core), strict=True):
             assert box["box"] == _fractions(core, actor.hull)
 
     def test_the_phrase_says_what_the_description_says(self):
         """Name, pose, expression and marks, in the description's words; left and right are
         the box's to say."""
-        core = compile_source(DUEL).core
+        core = scenet.compile_panel(DUEL).core
         phrases = {box["id"]: box["phrase"] for box in _boxes(core)}
         assert phrases == {"alice": "Alice, pointing, angry, sweating", "bob": "Bob"}
         assert core.description is not None
@@ -55,7 +55,7 @@ class TestActors:
 
     def test_a_box_is_clipped_to_the_panel(self):
         """A close-up's body runs off the bottom; the box stops at the frame."""
-        core = compile_source(DUEL.replace("full_shot", "close_up")).core
+        core = scenet.compile_panel(DUEL.replace("full_shot", "close_up")).core
         assert max(y for _, y in core.actors[0].hull) > core.height
         for box in _boxes(core):
             xmin, ymin, xmax, ymax = box["box"]
@@ -64,7 +64,7 @@ class TestActors:
         assert _boxes(core)[0]["box"][3] == 1.0
 
     def test_an_actor_wholly_outside_the_panel_has_no_box(self):
-        core = compile_source(DUEL).core
+        core = scenet.compile_panel(DUEL).core
         alice = core.actor("alice")
         gone = alice.model_copy(update={"hull": tuple((x, y + 2000.0) for x, y in alice.hull)})
         core = core.model_copy(update={"actors": (gone, *core.actors[1:])})
@@ -72,8 +72,8 @@ class TestActors:
 
     def test_marks_and_sound_effects_are_not_in_the_box(self):
         """The hull leaves emanata out so a sweating figure never moves; the box follows it."""
-        plain = compile_source(DUEL.replace(", marks: [plewds]", "")).core
-        sweating = compile_source(DUEL).core
+        plain = scenet.compile_panel(DUEL.replace(", marks: [plewds]", "")).core
+        sweating = scenet.compile_panel(DUEL).core
         assert [box["box"] for box in _boxes(plain)] == [box["box"] for box in _boxes(sweating)]
 
 
@@ -87,7 +87,7 @@ FIGURES = {
 
 
 def _figures() -> PanelCore:
-    return compile_source(
+    return scenet.compile_panel(
         "panel: {size: [900, 600]}\nsetting: {image: art/p.png, fit: contain}\n"
         "cast: {ANA: {figure: ana}}\n",
         base={"art/p.png": png(900, 600), "art/p.art.yaml": contract((900, 600), FIGURES)},
@@ -121,19 +121,19 @@ class TestFiguresAPictureDraws:
 
 class TestTheDocument:
     def test_it_names_the_canvas_and_nothing_but_boxes(self):
-        payload = json.loads(render_boxes(compile_source(DUEL).core))
+        payload = json.loads(render_boxes(scenet.compile_panel(DUEL).core))
         assert sorted(payload) == ["boxes", "canvas_height", "canvas_width"]
         assert (payload["canvas_width"], payload["canvas_height"]) == (1000, 800)
         assert all(sorted(box) == ["box", "id", "phrase"] for box in payload["boxes"])
 
     def test_it_is_written_as_panel_core_is(self):
-        text = render_boxes(compile_source(DUEL).core)
+        text = render_boxes(scenet.compile_panel(DUEL).core)
         assert text == json.dumps(json.loads(text), indent=2, sort_keys=True) + "\n"
 
     def test_a_panel_read_right_to_left_has_the_same_boxes(self):
         source = DUEL + "script:\n  - say: {by: alice, text: Hi.}\n  - say: {by: bob, text: Yes.}\n"
-        ltr = compile_source(source).core
-        rtl = compile_source("direction: rtl\n" + source).core
+        ltr = scenet.compile_panel(source).core
+        rtl = scenet.compile_panel("direction: rtl\n" + source).core
         assert render_boxes(rtl) == render_boxes(ltr)
 
 
@@ -141,7 +141,7 @@ class TestWhatIsDrawn:
     """A box bounds what of the figure the panel draws: inside its frame, or its outline."""
 
     def test_a_slanted_edge_crops_the_box(self):
-        core = compile_source(DUEL).core
+        core = scenet.compile_panel(DUEL).core
         alice = core.actor("alice")
         xs = [x for x, _ in alice.hull]
         cut = (min(xs) + max(xs)) / 2
@@ -152,14 +152,14 @@ class TestWhatIsDrawn:
 
     def test_a_figure_round_a_corner_outside_the_panel_has_no_box(self):
         """Its bounds overlap the frame; nothing of it is inside."""
-        core = compile_source(DUEL).core
+        core = scenet.compile_panel(DUEL).core
         alice = core.actor("alice")
         corner = alice.model_copy(update={"hull": ((-10.0, 5.0), (5.0, -10.0), (-10.0, -10.0))})
         core = core.model_copy(update={"actors": (corner, *core.actors[1:])})
         assert [box["id"] for box in _boxes(core)] == ["bob"]
 
     def test_a_body_wider_below_the_frame_is_bounded_where_it_is_cut(self):
-        core = compile_source(DUEL).core
+        core = scenet.compile_panel(DUEL).core
         alice = core.actor("alice")
         flared = ((400.0, 700.0), (500.0, 700.0), (900.0, 1200.0), (0.0, 1200.0))
         core = core.model_copy(
@@ -171,7 +171,7 @@ class TestWhatIsDrawn:
 
 def test_a_negative_zero_is_written_as_zero():
     """A hand-edited Core may say `-0.0`; a fraction of the panel never does."""
-    core = compile_source(DUEL).core
+    core = scenet.compile_panel(DUEL).core
     alice = core.actor("alice")
     hull = ((-0.0, alice.hull[0][1]), *alice.hull[1:])
     core = core.model_copy(
@@ -184,7 +184,7 @@ def test_a_negative_zero_is_written_as_zero():
 
 def test_a_box_smaller_than_a_unit_is_still_a_box():
     """Area, not size, decides: half a square unit inside the panel is something there."""
-    core = compile_source(DUEL).core
+    core = scenet.compile_panel(DUEL).core
     alice = core.actor("alice")
     tiny = alice.model_copy(update={"hull": ((0.0, 0.0), (1.0, 0.0), (0.0, 1.0))})
     core = core.model_copy(update={"actors": (tiny, *core.actors[1:])})

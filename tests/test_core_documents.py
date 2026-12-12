@@ -11,9 +11,9 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
+import scenet
 from scenet.core import PageCore, PanelCore
 from scenet.errors import CoreSyntaxError, PanelSyntaxError, UnknownActorError
-from scenet.pipeline import compile_book, compile_source
 from tests.images import tiny_png
 
 PANEL = "cast: {alice: {reference: alice}}\nscript: [{say: {by: alice, text: Hello.}}]\n"
@@ -22,7 +22,7 @@ FILES = {"art/street.png": tiny_png(3, 2)}
 
 
 def _payload(source: str = PANEL, **base: Any) -> dict[str, Any]:
-    return json.loads(compile_source(source, **base).core.to_json())
+    return json.loads(scenet.compile_panel(source, **base).core.to_json())
 
 
 def _refusal(payload: dict[str, Any]) -> tuple[str, PanelSyntaxError]:
@@ -67,7 +67,7 @@ class TestWhatAReadBackSays:
             PanelCore.from_json(json.dumps({**_payload(), "width": "wide"}))
 
     def test_a_page_core_is_named_as_one(self):
-        (page,) = compile_book(_PAGE).pages
+        (page,) = scenet.compile(_PAGE).pages
         payload = json.loads(page.to_json())
         payload["width"] = "wide"
         with pytest.raises(CoreSyntaxError, match=r"^invalid Page Core:\n  at width: "):
@@ -88,7 +88,7 @@ panels:
 class TestAPageCoreIsText:
     def test_a_name_beyond_ascii_is_written_as_it_is(self):
         """`ensure_ascii=False`: a panel called `café` is `café` in the file, not an escape."""
-        (page,) = compile_book(_PAGE).pages
+        (page,) = scenet.compile(_PAGE).pages
         written = page.to_json()
         assert '"panel": "café"' in written
         assert "\\u" not in written
@@ -96,7 +96,7 @@ class TestAPageCoreIsText:
 
 class TestLookingIntoAPanel:
     def test_an_actor_nobody_plays_is_named(self):
-        core = compile_source(PANEL).core
+        core = scenet.compile_panel(PANEL).core
         with pytest.raises(UnknownActorError, match="no actor 'nobody' in panel"):
             core.actor("nobody")
 

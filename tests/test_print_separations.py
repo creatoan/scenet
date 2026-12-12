@@ -28,12 +28,13 @@ import pytest
 import yaml
 from shapely.geometry import Polygon
 
+import scenet
 from scenet.core import PanelCore
 from scenet.emit.cmyk import CMYK
 from scenet.emit.pdf import black_for, render_pdf
 from scenet.emit.pdf_fonts import pdf_font
 from scenet.ir import Face
-from scenet.pipeline import Book, compile_book, compile_book_file
+from scenet.pipeline import Book
 from scenet.solve.text import FontMetrics, Typeface
 from tests.pdf_files import face as face_file
 from tests.pdf_files import page
@@ -144,7 +145,7 @@ def _folder(tmp_path: Path, name: str) -> Path:
 
 @cache
 def _book(name: str) -> Book:
-    return compile_book_file(GALLERY / name)
+    return scenet.compile(GALLERY / name)
 
 
 def _alone(book: Book, panel: str) -> tuple[PanelCore, bytes]:
@@ -205,7 +206,7 @@ class TestThePlates:
         assert all(c == m == y == 0 for c, m, y, _ in plates.pixels())
 
     def test_the_night_foreground_is_rich_black(self, tmp_path: Path):
-        book = compile_book(
+        book = scenet.compile(
             "cast: {a: {reference: alice}}\npanels: {one: {setting: {place: alley, time: night}}}\n"
         )
         core, pdf = _alone(book, "one")
@@ -411,7 +412,7 @@ def test_the_fog_varies_the_black_plate(tmp_path: Path):
 @needs_ghostscript
 def test_a_grey_prints_on_black_alone_at_its_ramps_black(tmp_path: Path):
     """A grey mass inks the black plate at the K that prints its lightness (#280)."""
-    book = compile_book(
+    book = scenet.compile(
         "cast: {a: {reference: alice}}\npanels: {one: {setting: {place: street, time: day}}}\n"
     )
     core, pdf = _alone(book, "one")
@@ -433,7 +434,7 @@ def test_a_bleeding_panel_inks_the_bleed(tmp_path: Path):
     one leaves it paper."""
 
     def band(text: str, name: str) -> list[Pixel]:
-        book = compile_book(text)
+        book = scenet.compile(text)
         cores = {name: result.core for name, result in book.panels.items()}
         plates = _separate(render_pdf(book.pages, cores), _folder(tmp_path, f"bleed-{name}"))
         # The 30-unit band left of the trim, beside the top-left panel; a pixel a unit.
@@ -456,7 +457,7 @@ def test_the_page_group_moves_no_plate(tmp_path: Path, name: str):
     and the plates are compared pixel for pixel: rain at 85%, the veil's mask and the
     overprinting lettering separate the same with the group as without it.
     """
-    book = compile_book_file(GALLERY / name)
+    book = scenet.compile(GALLERY / name)
     cores = {key: result.core for key, result in book.panels.items()}
     pdf = render_pdf(book.pages, cores, fonts=book.fonts, images=book.images)
     assert PAGE_GROUP in pdf

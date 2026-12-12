@@ -12,7 +12,7 @@ import json
 import pytest
 from pydantic import ValidationError
 
-from scenet import compile_script, compile_source
+import scenet
 from scenet.core import PanelCore
 from scenet.frontends.yaml_front import parse_panel
 from scenet.ir import CameraAngle, Mark, MassKind, ShotType, TimeOfDay, Weather
@@ -332,7 +332,7 @@ class TestLabels:
 
     def test_a_spoken_captions_quotation_marks_are_not_read(self):
         """The marks are lettering, added to the drawn lines, not to what is said."""
-        core = compile_source(
+        core = scenet.compile_panel(
             "cast: {alice: {reference: alice}}\n"
             "script:\n  - caption: {text: Get down!, kind: spoken, by: carol}\n"
         ).core
@@ -363,7 +363,7 @@ SPOKEN = (
 
 @pytest.fixture(scope="module")
 def core() -> PanelCore:
-    return compile_source(SPOKEN).core
+    return scenet.compile_panel(SPOKEN).core
 
 
 class TestInPanelCore:
@@ -423,13 +423,14 @@ class TestInPanelCore:
             PanelCore.model_validate(written)
 
     def test_the_authors_description_reaches_core(self):
-        core = compile_source(TWO + "description: Alice tells Bob off.\n").core
+        core = scenet.compile_panel(TWO + "description: Alice tells Bob off.\n").core
         assert core.description == "Alice tells Bob off."
 
     def test_a_scripts_prose_reaches_core(self):
-        book = compile_script(
+        book = scenet.compile(
             "---\ncast: {ALICE: {reference: alice}}\n---\n"
-            "PANEL 1\nAlice waits in the rain.\n\nALICE\nHi.\n"
+            "PANEL 1\nAlice waits in the rain.\n\nALICE\nHi.\n",
+            syntax="script",
         )
         core = book.panels["1"].core
         assert core.description == "Alice waits in the rain."

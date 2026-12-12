@@ -50,8 +50,9 @@ def render_debug(core: PanelCore, *, id_prefix: str = "") -> str:
         raises nothing for any Core.
 
     Example:
-        >>> from scenet import compile_source, render_debug
-        >>> core = compile_source("cast: {a: {reference: alice}}").core
+        >>> import scenet
+        >>> from scenet import render_debug
+        >>> core = scenet.compile_panel("cast: {a: {reference: alice}}").core
         >>> render_debug(core).count("<svg")
         1
 

@@ -11,10 +11,10 @@ from typing import Any
 
 import pytest
 
+import scenet
 from scenet.core import PanelCore
 from scenet.errors import CoreSyntaxError
 from scenet.ir import Face
-from scenet.pipeline import compile_source
 
 CAST = (
     "cast:\n  alice: {reference: alice}\n  bob: {reference: bob}\nstaging:\n  - alice left_of bob\n"
@@ -36,7 +36,7 @@ AUTHOR = {"family": "Author Sans", "style": "Regular", "sha256": "ab" * 32}
 
 
 def _compiled(script: str) -> PanelCore:
-    return compile_source(CAST + "script:\n" + script).core
+    return scenet.compile_panel(CAST + "script:\n" + script).core
 
 
 def _as_format_one(core: PanelCore, *, keep_setting: bool = False) -> dict[str, Any]:
@@ -62,12 +62,12 @@ def _read(payload: dict[str, Any]) -> PanelCore:
 
 class TestWhatIsPutBack:
     def test_a_document_in_every_face_is_the_document_it_was(self):
-        core = compile_source(EVERYTHING).core
+        core = scenet.compile_panel(EVERYTHING).core
         assert _read(_as_format_one(core)).to_json() == core.to_json()
 
     def test_it_is_lettered_where_the_emitters_walked_it(self):
         """Each line of each balloon and caption has the setting compiling gave it."""
-        core = compile_source(EVERYTHING).core
+        core = scenet.compile_panel(EVERYTHING).core
         upgraded = _read(_as_format_one(core))
         for kind in ("balloons", "captions"):
             for was, now in zip(getattr(core, kind), getattr(upgraded, kind), strict=True):
@@ -75,7 +75,7 @@ class TestWhatIsPutBack:
                 assert now.setting
 
     def test_an_italic_caption_is_set_in_italic_and_a_spoken_one_in_roman(self):
-        core = compile_source(EVERYTHING).core
+        core = scenet.compile_panel(EVERYTHING).core
         upgraded = _read(_as_format_one(core))
         assert [caption.italic for caption in upgraded.captions] == [True, False]
         assert [caption.setting for caption in upgraded.captions] == [
@@ -83,13 +83,13 @@ class TestWhatIsPutBack:
         ]
 
     def test_a_balloon_with_a_tail_is_centred_and_a_caption_is_not(self):
-        core = compile_source(EVERYTHING).core
+        core = scenet.compile_panel(EVERYTHING).core
         upgraded = _read(_as_format_one(core))
         assert upgraded.balloons[1].setting == core.balloons[1].setting
         assert upgraded.captions[0].setting == core.captions[0].setting
 
     def test_emphasis_is_set_in_its_own_face(self):
-        core = compile_source(EVERYTHING).core
+        core = scenet.compile_panel(EVERYTHING).core
         upgraded = _read(_as_format_one(core))
         faces = [run.face.value for run in upgraded.balloons[0].runs[0]]
         assert faces == ["regular", "bold_italic", "regular"]

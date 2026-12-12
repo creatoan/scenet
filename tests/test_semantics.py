@@ -11,10 +11,10 @@ import json
 import re
 from typing import Any
 
+import scenet
 from scenet.core import PanelCore
 from scenet.emit.mask import character_colour, render_mask, slot_of
 from scenet.emit.semantics import render_semantics
-from scenet.pipeline import compile_source
 from tests.images import contract, png
 
 STREET = """\
@@ -40,7 +40,7 @@ def _semantics(core: PanelCore) -> dict[str, Any]:
 
 
 def _street() -> PanelCore:
-    return compile_source(STREET).core
+    return scenet.compile_panel(STREET).core
 
 
 class TestWhatTheCompilerAlreadySaid:
@@ -63,7 +63,7 @@ class TestWhatTheCompilerAlreadySaid:
 
 class TestSpokenCaption:
     def test_a_drawn_speaker_is_labelled_as_a_caption(self):
-        core = compile_source(
+        core = scenet.compile_panel(
             "cast: {maya: {reference: alice}}\n"
             "script: [{caption: {text: Hello., kind: spoken, by: maya}}]\n"
         ).core
@@ -98,12 +98,14 @@ class TestTheSetting:
 
     def test_clear_weather_is_said(self):
         """The atmosphere is None in clear weather; the backdrop still has an hour."""
-        setting = _semantics(compile_source(STREET.replace(", weather: rain", "")).core)["setting"]
+        setting = _semantics(scenet.compile_panel(STREET.replace(", weather: rain", "")).core)[
+            "setting"
+        ]
         assert setting["weather"] == "clear"
         assert setting["time"] == "night"
 
     def test_a_panel_set_nowhere_has_no_setting(self):
-        core = compile_source("{cast: {a: {reference: alice}}}").core
+        core = scenet.compile_panel("{cast: {a: {reference: alice}}}").core
         assert _semantics(core)["setting"] is None
 
     def test_over_a_picture_only_what_the_compiler_knows(self):
@@ -203,7 +205,7 @@ class TestTheDocument:
         """The direction, the description (which names the cast from the right), and where the
         lettering went. Nothing about the scene."""
         ltr = _semantics(_street())
-        rtl = _semantics(compile_source("direction: rtl\n" + STREET).core)
+        rtl = _semantics(scenet.compile_panel("direction: rtl\n" + STREET).core)
         assert rtl["direction"] == "rtl"
         assert ltr["direction"] == "ltr"
         for key in ("actors", "camera", "canvas_height", "canvas_width", "figures", "setting"):
@@ -215,7 +217,7 @@ class TestTheDocument:
 
 
 def _figures() -> PanelCore:
-    return compile_source(
+    return scenet.compile_panel(
         "setting: {image: art/p.png}\ncast: {ANA: {figure: ana}}\n"
         "script:\n  - say: {by: ANA, text: Hi.}\n",
         base={
@@ -249,13 +251,13 @@ class TestTheMaskColours:
             assert figure["mask"] == fills[f"figure-{figure['figure']}"]
 
     def test_a_figure_cast_as_an_actor_has_that_actor_s_colour(self):
-        puppet = compile_source("cast: {ANA: {reference: alice}}\n").core
+        puppet = scenet.compile_panel("cast: {ANA: {reference: alice}}\n").core
         figure = _figures()
         assert _semantics(figure)["figures"][0]["mask"] == _semantics(puppet)["actors"][0]["mask"]
 
     def test_a_character_keeps_it_from_panel_to_panel(self):
         """The street has masses; a bare panel has none."""
-        bare = compile_source(
+        bare = scenet.compile_panel(
             "cast: {alice: {reference: alice}, bob: {reference: bob}}\n"
             "staging: [alice left_of bob]\n"
         ).core

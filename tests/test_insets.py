@@ -16,6 +16,7 @@ import pytest
 import yaml
 from jsonschema import Draft202012Validator
 
+import scenet
 from scenet.core import PageCore, PanelCore
 from scenet.diagnostics import diagnose_source
 from scenet.emit.debug_svg import render_debug
@@ -24,7 +25,7 @@ from scenet.errors import PanelSyntaxError
 from scenet.frontends.yaml_front import parse_scene, parse_scene_document
 from scenet.geom import BBox
 from scenet.ir import Corner, InsetOrder, PanelSpec
-from scenet.pipeline import compile_book, compile_ir
+from scenet.pipeline import compile_ir
 from scenet.schema import scene_schema
 
 SVG = "{http://www.w3.org/2000/svg}"
@@ -78,7 +79,7 @@ def scene(insets: str, *, panels: str = "street: {}, a: {}, b: {}") -> str:
 
 class TestTheLayout:
     def test_an_inset_sits_a_gutter_in_from_its_corner(self):
-        (page,) = compile_book(SCENE).pages
+        (page,) = scenet.compile(SCENE).pages
         assert frames(page) == [
             ("clock", 90.0, 90.0, 216.0, 336.0, "street"),
             ("street", 60.0, 60.0, 1080.0, 1680.0, None),
@@ -87,15 +88,15 @@ class TestTheLayout:
 
     def test_it_is_read_after_its_parent_unless_it_says_before(self):
         """Readers split about evenly over an inset (Cohn 2013), so the order is written."""
-        (page,) = compile_book(SCENE).pages
+        (page,) = scenet.compile(SCENE).pages
         assert [f.panel for f in page.frames] == ["clock", "street", "face"]
 
     def test_after_is_the_default(self):
-        (page,) = compile_book(scene("[{use: a, at: top_right, scale: 0.25}]")).pages
+        (page,) = scenet.compile(scene("[{use: a, at: top_right, scale: 0.25}]")).pages
         assert [f.panel for f in page.frames] == ["street", "a"]
 
     def test_an_inset_is_compiled_at_its_frame(self):
-        core = compile_book(SCENE).panels["face"].core
+        core = scenet.compile(SCENE).panels["face"].core
         assert (core.width, core.height) == (324.0, 504.0)
 
     def test_a_panel_in_a_column_can_have_an_inset(self):
@@ -108,7 +109,7 @@ class TestTheLayout:
             "          - panels: [a, b]\n"
             "panels: {t: {}, i: {}, a: {}, b: {}}\n"
         )
-        (page,) = compile_book(source).pages
+        (page,) = scenet.compile(source).pages
         assert [(f.panel, f.inset_of) for f in page.frames] == [
             ("t", None),
             ("i", "t"),
@@ -119,12 +120,12 @@ class TestTheLayout:
 
 @pytest.fixture(scope="module")
 def street() -> PanelCore:
-    return compile_book(SCENE).panels["street"].core
+    return scenet.compile(SCENE).panels["street"].core
 
 
 @pytest.fixture(scope="module")
 def svg() -> ElementTree.Element:
-    book = compile_book(SCENE)
+    book = scenet.compile(SCENE)
     cores = {name: result.core for name, result in book.panels.items()}
     return ElementTree.fromstring(render_page(book.pages[0], cores))
 
@@ -164,22 +165,22 @@ class TestTheParent:
 
     def test_a_panel_with_no_inset_writes_no_exclusions(self):
         """So every Core written before insets existed reads, and writes, the same."""
-        core = compile_book(SCENE).panels["face"].core
+        core = scenet.compile(SCENE).panels["face"].core
         assert "exclusions" not in json.loads(core.to_json())
 
     def test_an_inset_over_a_face_is_noted(self):
         source = SCENE.replace("at: top_left, scale: 0.2", "at: top_left, scale: 0.5")
-        notes = compile_book(source).panels["street"].notes
+        notes = scenet.compile(source).panels["street"].notes
         assert any("inset" in note and "alice" in note for note in notes)
 
 
 class TestPageCore:
     def test_it_survives_a_json_round_trip(self):
-        (page,) = compile_book(SCENE).pages
+        (page,) = scenet.compile(SCENE).pages
         assert PageCore.from_json(page.to_json()) == page
 
     def test_a_frame_that_is_no_inset_says_nothing_about_it(self):
-        (page,) = compile_book(SCENE).pages
+        (page,) = scenet.compile(SCENE).pages
         street = json.loads(page.to_json())["frames"][1]
         assert street["panel"] == "street"
         assert "inset_of" not in street
@@ -266,7 +267,7 @@ class TestMistakes:
     )
     def test_it_is_refused_under_the_page_layout_rule(self, source: str, said: str):
         with pytest.raises(PanelSyntaxError, match=said) as caught:
-            compile_book(source)
+            scenet.compile(source)
         assert caught.value.rule == "page-layout"
 
     @pytest.mark.parametrize("size", [0, -0.1, 0.51, 1])
@@ -378,7 +379,7 @@ class TestAnInsetFitsInsideItsParent:
     @pytest.mark.parametrize("source", [NARROW, SHORT], ids=["narrow", "short"])
     def test_it_is_refused_under_the_page_layout_rule(self, source: str):
         with pytest.raises(PanelSyntaxError, match="does not fit") as caught:
-            compile_book(source)
+            scenet.compile(source)
         assert caught.value.rule == "page-layout"
 
     @pytest.mark.parametrize("source", [NARROW, SHORT], ids=["narrow", "short"])
@@ -389,7 +390,7 @@ class TestAnInsetFitsInsideItsParent:
         assert found.path[-2:] == ("insets", 0)
 
     def test_an_inset_that_fits_is_inside_its_parent(self):
-        book = compile_book(self.NARROW.replace("width: 0.5", "width: 4"))
+        book = scenet.compile(self.NARROW.replace("width: 0.5", "width: 4"))
         frames = {frame.panel: frame for frame in book.pages[0].frames}
         parent, inset = frames["thin"], frames["wee"]
         assert parent.x <= inset.x

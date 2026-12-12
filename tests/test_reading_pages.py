@@ -13,11 +13,12 @@ from xml.etree import ElementTree
 
 import pytest
 
+import scenet
 from scenet import Direction
 from scenet.core import PageCore, PanelCore
 from scenet.emit.page import render_page, render_pages
 from scenet.emit.strip import reading_direction, render_strip
-from scenet.pipeline import Book, compile_book
+from scenet.pipeline import Book
 
 SVG = "{http://www.w3.org/2000/svg}"
 
@@ -54,7 +55,7 @@ def _frames(page: PageCore) -> dict[str, tuple[float, float, float, float]]:
 
 
 def _first(text: str) -> PageCore:
-    return compile_book(text).pages[0]
+    return scenet.compile(text).pages[0]
 
 
 class TestATierOfPanels:
@@ -73,7 +74,7 @@ class TestATierOfPanels:
 
     def test_every_panel_is_compiled_at_the_size_it_had(self):
         """The page decides where a frame is; its size, and so the art in it, is the same."""
-        ltr, rtl = compile_book(PAGE), compile_book(_rtl(PAGE))
+        ltr, rtl = scenet.compile(PAGE), scenet.compile(_rtl(PAGE))
         for name, result in ltr.panels.items():
             mine = rtl.panels[name].core
             assert (mine.width, mine.height) == (result.core.width, result.core.height)
@@ -194,13 +195,13 @@ def _cores(book: Book) -> dict[str, PanelCore]:
 
 class TestTheDocuments:
     def test_a_page_writes_its_panels_in_reading_order_from_the_right(self):
-        book = compile_book(_rtl(PAGE))
+        book = scenet.compile(_rtl(PAGE))
         placed = _panels(_root(render_page(book.pages[0], _cores(book))))
         assert [name for name, _ in placed] == ["wide", "tall", "last"]
         assert placed[0][1] > placed[1][1]
 
     def test_each_panel_s_title_reads_its_words_in_order(self):
-        book = compile_book(_rtl(PAGE))
+        book = scenet.compile(_rtl(PAGE))
         root = _root(render_page(book.pages[0], _cores(book)))
         titles = [
             group.findtext(f"{SVG}title") or ""
@@ -211,14 +212,14 @@ class TestTheDocuments:
         assert titles[2].endswith("Bob: Hi.")
 
     def test_a_strip_lays_its_panels_right_to_left(self):
-        book = compile_book(_rtl(PAGE))
+        book = scenet.compile(_rtl(PAGE))
         placed = _panels(_root(render_strip(list(_cores(book).items()))))
         assert [name for name, _ in placed] == ["wide", "tall", "last"]
         xs = [x for _, x in placed]
         assert xs == sorted(xs, reverse=True)
 
     def test_a_left_to_right_strip_is_unchanged(self):
-        book = compile_book(PAGE)
+        book = scenet.compile(PAGE)
         xs = [x for _, x in _panels(_root(render_strip(list(_cores(book).items()))))]
         assert xs == sorted(xs)
 
@@ -227,7 +228,7 @@ class TestTheDocuments:
             "      - {height: 3, panels: [last]}\n",
             "  - tiers:\n      - {height: 3, panels: [last]}\n",
         )
-        book = compile_book(two)
+        book = scenet.compile(two)
         root = _root(render_pages(book.pages, _cores(book)))
         pages = [
             group for group in root.iter(f"{SVG}g") if (group.get("id") or "").startswith("page-")
@@ -240,13 +241,13 @@ class TestTheDocuments:
         assert first > second == 0.0
 
     def test_a_strip_reads_one_way(self):
-        ltr = compile_book(PAGE).panels["wide"].core
-        rtl = compile_book(_rtl(PAGE)).panels["wide"].core
+        ltr = scenet.compile(PAGE).panels["wide"].core
+        rtl = scenet.compile(_rtl(PAGE)).panels["wide"].core
         with pytest.raises(ValueError, match="one direction"):
             render_strip([("a", ltr), ("b", rtl)])
 
     def test_pages_read_one_way(self):
-        ltr, rtl = compile_book(PAGE), compile_book(_rtl(PAGE))
+        ltr, rtl = scenet.compile(PAGE), scenet.compile(_rtl(PAGE))
         with pytest.raises(ValueError, match="one direction"):
             render_pages([ltr.pages[0], rtl.pages[0]], {**_cores(ltr)})
 
@@ -261,8 +262,8 @@ class TestTwoDirectionsAreRefusedByName:
     two -- every word of it, since an author reads it to find the panel at fault."""
 
     def test_a_strip(self):
-        ltr = compile_book(PAGE).panels["wide"].core
-        rtl = compile_book(_rtl(PAGE)).panels["wide"].core
+        ltr = scenet.compile(PAGE).panels["wide"].core
+        rtl = scenet.compile(_rtl(PAGE)).panels["wide"].core
         with pytest.raises(ValueError, match="one direction") as raised:
             render_strip([("a", ltr), ("b", rtl)])
         assert str(raised.value) == (
@@ -270,7 +271,7 @@ class TestTwoDirectionsAreRefusedByName:
         )
 
     def test_pages(self):
-        ltr, rtl = compile_book(PAGE), compile_book(_rtl(PAGE))
+        ltr, rtl = scenet.compile(PAGE), scenet.compile(_rtl(PAGE))
         with pytest.raises(ValueError, match="one direction") as raised:
             render_pages([ltr.pages[0], rtl.pages[0]], _cores(ltr))
         assert (

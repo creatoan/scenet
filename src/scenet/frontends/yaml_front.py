@@ -205,7 +205,7 @@ def _validate_panel(
 def parse_panel(text: str, *, source: Path | None = None) -> PanelIR:
     """Parse panel source into validated IR, without compiling it.
 
-    What :func:`compile_source <scenet.pipeline.compile_source>` does first: everything an
+    What :func:`compile_panel <scenet.pipeline.compile_panel>` does first: everything an
     author can get wrong is found here, and nothing is placed.
 
     Args:
@@ -274,7 +274,7 @@ def load_panel(path: Path) -> PanelIR:
 
     See Also:
         :func:`parse_panel <scenet.frontends.yaml_front.parse_panel>`, for text.
-        :func:`compile_file <scenet.pipeline.compile_file>`, to compile the file.
+        :func:`compile_panel <scenet.pipeline.compile_panel>`, to compile the file.
     """
     return parse_panel(read_document(path), source=path)
 
@@ -315,7 +315,7 @@ def parse_scene(text: str, *, source: Path | None = None) -> dict[str, PanelIR]:
         (['wide', 'close'], ['a'])
 
     See Also:
-        :func:`compile_scene <scenet.pipeline.compile_scene>`, to compile it.
+        :func:`compile <scenet.pipeline.compile>`, to compile it.
     """
     return parse_scene_document(text, source=source).panels
 
@@ -353,7 +353,7 @@ def parse_scene_document(text: str, *, source: Path | None = None) -> DocumentIR
         (['one'], 1)
 
     See Also:
-        :func:`compile_book <scenet.pipeline.compile_book>`, to compile it.
+        :func:`compile <scenet.pipeline.compile>`, to compile it.
     """
     data, shape, found, meta = _read_document(text, source)
     try:

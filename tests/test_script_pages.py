@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from scenet import compile_script
+import scenet
 from scenet.cli import main
 from scenet.diagnostics import diagnose_script
 from scenet.errors import ScriptSyntaxError
@@ -27,7 +27,7 @@ def panels(count: int, *, start: int = 1) -> str:
 
 def tiers(script: str) -> list[list[list[str]]]:
     """Each page's panels, tier by tier, as the frames lay them out."""
-    book = compile_script(FRONT + script)
+    book = scenet.compile(FRONT + script, syntax="script")
     laid_out = []
     for page in book.pages:
         rows: dict[float, list[str]] = {}
@@ -74,26 +74,28 @@ class TestPages:
 
     def test_tiers_that_do_not_add_up_are_a_page_layout_fault(self):
         with pytest.raises(ScriptSyntaxError) as raised:
-            compile_script(FRONT + "PAGE ONE\n@tiers: 2 2\n" + panels(3))
+            scenet.compile(FRONT + "PAGE ONE\n@tiers: 2 2\n" + panels(3), syntax="script")
         assert (raised.value.rule, raised.value.line) == ("page-layout", 5)
 
     def test_tiers_belong_right_after_the_page_heading(self):
         with pytest.raises(ScriptSyntaxError, match="PAGE heading") as raised:
-            compile_script(FRONT + "PAGE ONE\nPANEL 1\n@tiers: 1\n")
+            scenet.compile(FRONT + "PAGE ONE\nPANEL 1\n@tiers: 1\n", syntax="script")
         assert raised.value.line == 6
 
     def test_panels_before_the_first_page_are_on_none(self):
-        book = compile_script(FRONT + panels(1) + "PAGE ONE\n" + panels(1, start=2))
+        book = scenet.compile(
+            FRONT + panels(1) + "PAGE ONE\n" + panels(1, start=2), syntax="script"
+        )
         assert list(book.panels) == ["1", "2"]
         (page,) = book.pages
         assert [frame.panel for frame in page.frames] == ["2"]
 
     def test_a_script_without_page_headings_has_no_pages(self):
-        assert compile_script(FRONT + panels(2)).pages == ()
+        assert scenet.compile(FRONT + panels(2), syntax="script").pages == ()
 
     def test_the_front_matter_sets_the_page_format(self):
         script = "---\ncast: {ALICE: {reference: alice}}\npage: {size: [1200, 1800]}\n---\n"
-        book = compile_script(script + "PAGE ONE\n" + panels(1))
+        book = scenet.compile(script + "PAGE ONE\n" + panels(1), syntax="script")
         assert (book.pages[0].width, book.pages[0].height) == (1200, 1800)
 
     def test_but_not_the_pages(self):
@@ -105,7 +107,7 @@ class TestPages:
     def test_check_and_build_agree_on_a_paged_script(self):
         script = FRONT + "PAGE ONE\n" + panels(4)
         assert diagnose_script(script, deep=True) == []
-        assert len(compile_script(script).pages) == 1
+        assert len(scenet.compile(script, syntax="script").pages) == 1
 
 
 def test_scenet_build_writes_the_pages(tmp_path: Path):

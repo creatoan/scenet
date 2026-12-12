@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
+import scenet
 from scenet.assets.contract import Landmark, PuppetLibrary, PuppetSpec, default_library
 from scenet.ir import CameraAngle, ShotType
-from scenet.pipeline import compile_source
 from scenet.solve.camera import (
     ANGLE_HEADROOM_FACTOR,
     MINIMUM_ANGLE_HEADROOM,
@@ -337,19 +337,19 @@ staging: [alice left_of bob]
 """
 
     def test_the_note_names_the_shot_type(self):
-        notes = compile_source(self.SOURCE).notes
+        notes = scenet.compile_panel(self.SOURCE).notes
         retreat = next(note for note in notes if "camera retreated" in note)
         assert "'close_up'" in retreat
 
     def test_the_note_does_not_name_a_puppet(self):
-        notes = compile_source(self.SOURCE).notes
+        notes = scenet.compile_panel(self.SOURCE).notes
         retreat = next(note for note in notes if "camera retreated" in note)
         assert "alice" not in retreat
         assert "bob" not in retreat
 
     def test_the_solution_still_records_which_actor_framed_it(self):
         """The reference is genuinely useful; it was only the wrong thing to print."""
-        camera = compile_source(self.SOURCE).camera
+        camera = scenet.compile_panel(self.SOURCE).trace.camera
         assert camera is not None
         assert camera.reference == "alice"
         assert camera.shot is ShotType.CLOSE_UP
@@ -369,7 +369,7 @@ class TestShotsThatShowFeetActuallyShowThem:
 
     @pytest.mark.parametrize("shot", FEET_SHOTS)
     def test_the_whole_figure_fits_inside_the_panel(self, shot: ShotType):
-        result = compile_source(
+        result = scenet.compile_panel(
             f"panel: {{size: [420, 560]}}\ncamera: {{shot: {shot.value}}}\n"
             "cast: {alice: {reference: alice, pose: pointing}}\n"
         )

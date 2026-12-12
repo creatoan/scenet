@@ -560,7 +560,7 @@ them as filename suffixes: `umbrella.script` compiles to `umbrella.1.svg`,
 
 {func}`parse_script <scenet.frontends.script_front.parse_script>` gives you IR;
 {func}`load_script <scenet.frontends.script_front.load_script>` reads a file; and
-{func}`compile_document <scenet.pipeline.compile_document>` dispatches on the `.script`
+{func}`scenet.compile <scenet.pipeline.compile>` dispatches on the `.script`
 extension so you do not have to care.
 
 ## The front matter is not optional in practice

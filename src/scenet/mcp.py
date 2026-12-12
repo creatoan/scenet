@@ -167,7 +167,7 @@ from scenet.frontends.registry import SYNTAXES, frontend_named
 from scenet.ir import IDENTIFIERS
 from scenet.limits import LIMIT_RULE, LIMITS, Limits, exceeded
 from scenet.paths import OUTSIDE_HINT, Folder, check_relative, contained, within
-from scenet.pipeline import Book, CompileNoteRule, compile_book, compile_text
+from scenet.pipeline import Book, CompileNoteRule, compile_text
 from scenet.spec_pack import SPEC_PARTS, part
 
 __all__ = [
@@ -1839,13 +1839,16 @@ def _copy_notes(messages: list[str]) -> list[Finding]:
 BUILD_NOTE = "build-note"
 
 
-def _note(message: str, panel: str, rule: CompileNoteRule | None) -> Finding:
-    """A note as a finding of level `note`: it names its panel, and has no place in the text."""
+def _note(message: str, panel: str, rule: str | None) -> Finding:
+    """A note as a finding of level `note`: it names its panel, and has no place in the text.
+
+    `rule` is a compile note's, which `COMPILE_NOTES` holds, or `None` for another note.
+    """
     return Finding(
         rule=f"{RULE_NAMESPACE}/{rule or BUILD_NOTE}",
         level="note",
         message=message,
-        fix=COMPILE_NOTES[rule].help if rule else "",
+        fix=COMPILE_NOTES[cast("CompileNoteRule", rule)].help if rule else "",
         help_uri=help_uri(rule) if rule else f"{WEBSITE}reference/mcp.html#notes",
         where=panel,
         panel=panel or None,
@@ -2406,7 +2409,7 @@ def _serve_calls(
     functions = {name: function for name, _, function in TOOLS} | {"build": _prepare}
     # The first compile in a process reads the shipped fonts and puppets: done here, before
     # the worker says it is ready, so that no call's time is spent on it.
-    compile_book(_WARM)
+    compile_text(_WARM, syntax="yaml")
     connection.send(("ready", None))
     while True:
         try:

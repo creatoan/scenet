@@ -8,9 +8,9 @@ to investigate it. Three tools, roughly in the order you should reach for them.
 The compiler tells you when it did something you did not ask for:
 
 ```python
-from scenet import compile_source
+import scenet
 
-result = compile_source("""
+result = scenet.compile_panel("""
 panel: {size: [600, 400]}
 camera: {shot: close_up}
 cast:
@@ -84,9 +84,10 @@ from.
 From Python it is {func}`render_debug <scenet.emit.debug_svg.render_debug>`:
 
 ```python
-from scenet import compile_source, render_debug
+import scenet
+from scenet import render_debug
 
-result = compile_source("cast: {a: {reference: alice}}")
+result = scenet.compile_panel("cast: {a: {reference: alice}}")
 overlay = render_debug(result.core)
 assert overlay.lstrip().startswith("<?xml")
 ```
@@ -103,9 +104,9 @@ documents tells you exactly what moved. Diffing two SVGs does not — a reordere
 or a different path-rounding produces an enormous diff that means nothing.
 
 ```python
-from scenet import compile_source
+import scenet
 
-result = compile_source("""
+result = scenet.compile_panel("""
 cast:
   alice: {reference: alice, at: left_third}
 script:
@@ -157,11 +158,12 @@ script order is probably not what you intended — script order *is* reading ord
 Two error types, and which one you get tells you where to look:
 
 ```python
-from scenet import SolverError, SourceError, compile_source
+import scenet
+from scenet import SolverError, SourceError
 
 # SourceError: the document is wrong. Fix the panel source.
 try:
-    compile_source("staging: [alice left_of bob]")
+    scenet.compile_panel("staging: [alice left_of bob]")
 except SourceError as exc:
     assert "unknown actor" in str(exc)
 ```

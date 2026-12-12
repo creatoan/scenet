@@ -77,7 +77,7 @@ page
   script's `PAGE` headings do. See [`pages`](language/page.md#pages).
 
 book
-  A scene compiled whole: every panel and every page of it, as `compile_book` returns them. The
+  A scene compiled whole: every panel and every page of it, as `scenet.compile` returns them. The
   word is the Python API's; a document is never called a book.
 
 retreat

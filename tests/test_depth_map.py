@@ -15,11 +15,11 @@ import re
 
 import pytest
 
+import scenet
 from scenet.core import PanelCore
 from scenet.emit.depth import render_depth
 from scenet.emit.mask import render_mask
 from scenet.emit.svg import fmt, render
-from scenet.pipeline import compile_source
 from tests.images import contract, png
 
 STREET = """\
@@ -75,12 +75,12 @@ def _ramps(svg: str) -> dict[str, tuple[float, float, int, int]]:
 
 
 def _street() -> PanelCore:
-    return compile_source(STREET).core
+    return scenet.compile_panel(STREET).core
 
 
 def _panel(setting: str) -> PanelCore:
     """A long shot of Alice, centre, in a 900 by 560 panel: the horizon is at 308."""
-    return compile_source(
+    return scenet.compile_panel(
         "panel: {size: [900, 560]}\ncamera: {shot: long_shot}\n"
         f"setting: {setting}\ncast:\n  alice: {{reference: alice, at: center}}\n"
     ).core
@@ -170,7 +170,9 @@ class TestWhatIsDrawn:
     def test_marks_are_not_depth(self):
         plain = render_depth(_street())
         marked = render_depth(
-            compile_source(STREET.replace("pose: pointing", "pose: pointing, marks: [plewds]")).core
+            scenet.compile_panel(
+                STREET.replace("pose: pointing", "pose: pointing, marks: [plewds]")
+            ).core
         )
         assert marked == plain
 
@@ -192,7 +194,7 @@ class TestWhatIsDrawn:
 
 
 def _picture(cast: str) -> PanelCore:
-    return compile_source(
+    return scenet.compile_panel(
         f"panel: {{size: [800, 600]}}\nsetting: {{image: art/p.png}}\ncast: {cast}\n",
         base={
             "art/p.png": png(800, 600),
@@ -367,8 +369,8 @@ class TestARecedingSurface:
 )
 def test_read_right_to_left_the_depth_is_the_same(source: str):
     source += "script:\n  - say: {by: alice, text: Hi.}\n" if "alice:" in source else ""
-    ltr = compile_source(source).core
-    rtl = compile_source("direction: rtl\n" + source).core
+    ltr = scenet.compile_panel(source).core
+    rtl = scenet.compile_panel("direction: rtl\n" + source).core
     assert render_depth(rtl) == render_depth(ltr)
 
 

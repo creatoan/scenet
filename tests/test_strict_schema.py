@@ -15,11 +15,11 @@ from typing import Annotated, Any, Union
 import pytest
 from jsonschema import Draft202012Validator
 
+import scenet
 from scenet.cli import main
 from scenet.compose import _Each, _Items, _reader
 from scenet.diagnostics import diagnose_source
 from scenet.ir import CastMember
-from scenet.pipeline import compile_book
 from scenet.safe_json import dump
 from scenet.safe_yaml import load
 from scenet.schema import STRICT_KEYWORDS, strict_schema
@@ -136,8 +136,8 @@ class TestTheGallery:
         # Every key of every object is written: the shape is the strict one, not a looser one.
         assert all(value is None or value != {} for value in written.values())
         built, as_written = (
-            compile_book(dump(written), source=path),
-            compile_book(text, source=path),
+            scenet.compile(dump(written), path=path),
+            scenet.compile(text, path=path),
         )
         assert [result.core for result in built.panels.values()] == [
             result.core for result in as_written.panels.values()
@@ -166,7 +166,7 @@ class TestTheShape:
         document = strict_document({"cast": {"a": {"reference": "alice"}}}, schema)
         assert document["cast"][0]["pose"] is None
         assert document["camera"] is None
-        assert compile_book(dump(document)).panels["panel"].core.actors
+        assert scenet.compile(dump(document)).panels["panel"].core.actors
 
     def test_a_strict_scene_writes_each_panel_whole(self):
         schema = _schema("scene")

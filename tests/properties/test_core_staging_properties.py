@@ -10,8 +10,8 @@ from typing import Any
 
 from hypothesis import given
 
+import scenet
 from scenet.core import PanelCore
-from scenet.pipeline import compile_source
 from tests.properties.test_panel_properties import EXPECTED_FAILURES
 from tests.strategies import LIBRARY, Drawn, figure_panels, panels
 
@@ -34,7 +34,7 @@ def _without_staging(core: PanelCore) -> str:
 
 def _compiled(drawn: Drawn) -> PanelCore | None:
     try:
-        return compile_source(drawn.text, library=LIBRARY, base=drawn.base).core
+        return scenet.compile_panel(drawn.text, library=LIBRARY, base=drawn.base).core
     except EXPECTED_FAILURES:
         return None
 

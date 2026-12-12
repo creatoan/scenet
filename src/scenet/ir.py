@@ -429,8 +429,9 @@ class CameraAngle(StrEnum):
     :func:`headroom_for <scenet.solve.camera.headroom_for>` for the exact factors.
 
     Example:
-        >>> from scenet import CameraAngle, compile_source
-        >>> core = compile_source("camera: {angle: low}\ncast: {a: {reference: alice}}").core
+        >>> import scenet
+        >>> from scenet import CameraAngle
+        >>> core = scenet.compile_panel("camera: {angle: low}\ncast: {a: {reference: alice}}").core
         >>> core.camera.angle == CameraAngle.LOW
         True
 
@@ -456,8 +457,9 @@ class AnchorX(StrEnum):
     asking for `center` will simply be pushed apart around it.
 
     Example:
-        >>> from scenet import AnchorX, compile_source
-        >>> core = compile_source("cast: {a: {reference: alice, at: left_third}}").core
+        >>> import scenet
+        >>> from scenet import AnchorX
+        >>> core = scenet.compile_panel("cast: {a: {reference: alice, at: left_third}}").core
         >>> AnchorX("left_third") is AnchorX.LEFT_THIRD
         True
         >>> core.actors[0].bounds.centre.x < core.width / 2
@@ -484,10 +486,11 @@ class TypeSize(StrEnum):
     sheepishly" -- smaller type, in the room the balloon would have had.
 
     Example:
-        >>> from scenet import TypeSize, compile_source
+        >>> import scenet
+        >>> from scenet import TypeSize
         >>> def size(text):
         ...     source = "cast: {a: {reference: alice}}\nscript: [{say: " + text + "}]"
-        ...     return compile_source(source).core.balloons[0].font_size
+        ...     return scenet.compile_panel(source).core.balloons[0].font_size
         >>> size("{by: a, text: mm., size: small}") < size("{by: a, text: mm.}")
         True
         >>> TypeSize("small") is TypeSize.SMALL
@@ -510,8 +513,9 @@ class Side(StrEnum):
     on a page bleeds past the trim on the sides its placement lists.
 
     Example:
-        >>> from scenet import Side, compile_source
-        >>> core = compile_source(
+        >>> import scenet
+        >>> from scenet import Side
+        >>> core = scenet.compile_panel(
         ...     "cast: {a: {reference: alice}}\n"
         ...     "script: [{say: {by: z, text: Over here!, off_panel: right}}]"
         ... ).core
@@ -538,8 +542,9 @@ class PlacementZone(StrEnum):
     them freely.
 
     Example:
-        >>> from scenet import PlacementZone, compile_source
-        >>> core = compile_source(
+        >>> import scenet
+        >>> from scenet import PlacementZone
+        >>> core = scenet.compile_panel(
         ...     "cast: {a: {reference: alice}}\n"
         ...     "script: [{say: {by: a, text: Up here., prefer: top_right}}]"
         ... ).core
@@ -587,8 +592,9 @@ class Direction(StrEnum):
     for `off_panel`, an inset's corner -- means the same place either way.
 
     Example:
-        >>> from scenet import Direction, compile_source
-        >>> core = compile_source("direction: rtl\ncast: {a: {reference: alice}}").core
+        >>> import scenet
+        >>> from scenet import Direction
+        >>> core = scenet.compile_panel("direction: rtl\ncast: {a: {reference: alice}}").core
         >>> core.direction is Direction.RTL
         True
 
@@ -626,8 +632,9 @@ class Palette(StrEnum):
     the ladder. See :func:`colour_for <scenet.solve.backdrop.colour_for>`.
 
     Example:
-        >>> from scenet import Palette, compile_source
-        >>> core = compile_source("palette: tinted\ncast: {a: {reference: alice}}").core
+        >>> import scenet
+        >>> from scenet import Palette
+        >>> core = scenet.compile_panel("palette: tinted\ncast: {a: {reference: alice}}").core
         >>> core.palette is Palette.TINTED, core.as_mono().palette is Palette.MONO
         (True, True)
 
@@ -647,8 +654,9 @@ class Facing(StrEnum):
     written left to right ends up looking into the panel rather than out of it.
 
     Example:
-        >>> from scenet import Facing, compile_source
-        >>> core = compile_source("cast: {a: {reference: alice, facing: left}}").core
+        >>> import scenet
+        >>> from scenet import Facing
+        >>> core = scenet.compile_panel("cast: {a: {reference: alice, facing: left}}").core
         >>> Facing("left") is Facing.LEFT, core.actors[0].transform.mirrored
         (True, True)
 
@@ -694,8 +702,9 @@ class Mark(StrEnum):
     them anyway rather than fail when a panel is too crowded to oblige.
 
     Example:
-        >>> from scenet import Mark, compile_source
-        >>> core = compile_source("cast: {a: {reference: alice, marks: [plewds]}}").core
+        >>> import scenet
+        >>> from scenet import Mark
+        >>> core = scenet.compile_panel("cast: {a: {reference: alice, marks: [plewds]}}").core
         >>> core.actors[0].marks == (Mark.PLEWDS,)
         True
 
@@ -721,8 +730,9 @@ class Predicate(StrEnum):
     B *or* B left of A".
 
     Example:
-        >>> from scenet import Predicate, compile_source
-        >>> core = compile_source(
+        >>> import scenet
+        >>> from scenet import Predicate
+        >>> core = scenet.compile_panel(
         ...     "cast: {a: {reference: alice}, b: {reference: bob}}\nstaging: [b left_of a]"
         ... ).core
         >>> Predicate("left_of") is Predicate.LEFT_OF
@@ -819,8 +829,9 @@ class BalloonKind(StrEnum):
     +-----------+--------------------------+------------------+
 
     Example:
-        >>> from scenet import BalloonKind, compile_source
-        >>> core = compile_source(
+        >>> import scenet
+        >>> from scenet import BalloonKind
+        >>> core = scenet.compile_panel(
         ...     "cast: {a: {reference: alice}}\n"
         ...     "script: [{say: {by: a, text: Psst., kind: whisper}}]"
         ... ).core

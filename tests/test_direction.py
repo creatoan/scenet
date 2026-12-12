@@ -13,12 +13,11 @@ from pathlib import Path
 
 import pytest
 
+import scenet
 from scenet import (
     Direction,
     PageCore,
     PanelCore,
-    compile_book,
-    compile_source,
     parse_panel,
     parse_scene,
 )
@@ -158,28 +157,28 @@ class TestAComicScript:
 
 class TestCore:
     def test_a_left_to_right_core_does_not_say_so(self):
-        core = compile_source(CAST).core
+        core = scenet.compile_panel(CAST).core
         assert core.direction is Direction.LTR
         assert "direction" not in json.loads(core.to_json())
 
     def test_a_right_to_left_core_records_it(self):
-        core = compile_source(f"direction: rtl\n{CAST}").core
+        core = scenet.compile_panel(f"direction: rtl\n{CAST}").core
         assert json.loads(core.to_json())["direction"] == "rtl"
         restored = PanelCore.from_json(core.to_json())
         assert restored == core
         assert restored.to_json() == core.to_json()
 
     def test_a_page_core_records_it_too(self):
-        book = compile_book(SCENE)
+        book = scenet.compile(SCENE)
         (page,) = book.pages
         assert json.loads(page.to_json())["direction"] == "rtl"
         assert PageCore.from_json(page.to_json()) == page
         assert {result.core.direction for result in book.panels.values()} == {Direction.RTL}
-        (ltr,) = compile_book(SCENE.replace("direction: rtl\n", "")).pages
+        (ltr,) = scenet.compile(SCENE.replace("direction: rtl\n", "")).pages
         assert "direction" not in json.loads(ltr.to_json())
 
     def test_a_core_written_before_it_reads_as_left_to_right(self):
-        text = compile_source(CAST).core.to_json()
+        text = scenet.compile_panel(CAST).core.to_json()
         assert PanelCore.from_json(text).direction is Direction.LTR
 
 
@@ -271,7 +270,7 @@ class TestTheTiebreaksAreMirrored:
         to left -- as the corners and the caption zones are."""
         source = SOLO.replace("at: center", "at: left_third") + "  - say: {by: bob, text: Hi.}\n"
         prefix = "direction: rtl\n" if direction is Direction.RTL else ""
-        core = compile_source(prefix + source).core
+        core = scenet.compile_panel(prefix + source).core
         (balloon,) = core.balloons
         (bob,) = core.actors
         mouth, _ = bob.anchors["mouth"]
@@ -308,7 +307,7 @@ SOLO = "panel: {size: [1000, 600]}\ncast: {bob: {reference: bob, at: center}}\ns
 
 
 def _rtl(script: str) -> PanelCore:
-    return compile_source("direction: rtl\n" + SOLO + script).core
+    return scenet.compile_panel("direction: rtl\n" + SOLO + script).core
 
 
 class TestWhereReadingStarts:
@@ -322,7 +321,7 @@ class TestWhereReadingStarts:
         assert caption.box.x + caption.box.width / 2 > 500
 
     def test_left_to_right_it_still_sits_top_left(self):
-        core = compile_source(SOLO + "  - caption: {text: Midnight. The docks.}\n").core
+        core = scenet.compile_panel(SOLO + "  - caption: {text: Midnight. The docks.}\n").core
         (caption,) = core.captions
         assert caption.box.x + caption.box.width / 2 < 500
 
@@ -397,7 +396,7 @@ script:
 
 def _figure_panel(direction: str, figures: dict[str, dict[str, object]]) -> PanelCore:
     files = {"art/p.png": png(1200, 600), "art/p.art.yaml": contract((1200, 600), figures)}
-    return compile_source(f"direction: {direction}\n{MANGA}", base=files).core
+    return scenet.compile_panel(f"direction: {direction}\n{MANGA}", base=files).core
 
 
 class TestTheMirror:
@@ -449,7 +448,7 @@ script:
 
 
 def _both(source: str = STAGED) -> tuple[PanelCore, PanelCore]:
-    return compile_source(source).core, compile_source("direction: rtl\n" + source).core
+    return scenet.compile_panel(source).core, scenet.compile_panel("direction: rtl\n" + source).core
 
 
 class TestTheSceneIsNotMirrored:

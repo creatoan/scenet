@@ -10,7 +10,8 @@ line is lettered small too.
 
 import pytest
 
-from scenet import compile_book, compile_source, parse_panel
+import scenet
+from scenet import parse_panel
 from scenet.core import CoreBalloon
 from scenet.frontends.script_front import parse_script
 from scenet.ir import SayEvent, TypeSize
@@ -20,7 +21,7 @@ CAST = "panel: {size: [900, 600]}\ncast:\n  bob: {reference: bob}\n"
 
 
 def balloons(source: str) -> tuple[CoreBalloon, ...]:
-    return compile_source(source).core.balloons
+    return scenet.compile_panel(source).core.balloons
 
 
 def padding(balloon: CoreBalloon) -> float:
@@ -73,7 +74,7 @@ class TestTheLettering:
             "      - say: {by: bob, text: Hm.}\n"
             "      - say: {by: bob, text: Hm., size: small}\n"
         )
-        normal, small = compile_book(source).panels["a"].core.balloons
+        normal, small = scenet.compile(source).panels["a"].core.balloons
         assert small.font_size == pytest.approx(normal.font_size * SMALL_TYPE_FRACTION, abs=0.01)
 
     def test_off_panel_too(self):

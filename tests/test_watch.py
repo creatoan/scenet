@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
+import scenet
 from scenet import cli
-from scenet.pipeline import compile_book_file
 from scenet.watch import WatchSession, _nearest_existing_directory, snapshot, watch_loop
 from tests.borrowed_faces import OTHER_REGULAR
 from tests.images import contract, png
@@ -27,7 +27,7 @@ def test_compiler_reports_files_it_reads(tmp_path: Path) -> None:
     source.write_text(PANEL, encoding="utf-8")
     dependencies: set[Path] = set()
 
-    compile_book_file(source, dependencies=dependencies)
+    scenet.compile(source, dependencies=dependencies)
 
     assert source.resolve() in dependencies
     assert any(path.name == "alice.puppet.yaml" for path in dependencies)
@@ -190,7 +190,7 @@ def test_watch_survives_non_scenet_exception(tmp_path: Path, monkeypatch) -> Non
             calls.append(1)
             rebuild()
 
-    original_compile = cli.compile_book_file
+    original_compile = cli.pipeline.compile
 
     call_count = 0
 
@@ -202,7 +202,7 @@ def test_watch_survives_non_scenet_exception(tmp_path: Path, monkeypatch) -> Non
         return original_compile(*args, **kwargs)
 
     monkeypatch.setattr(cli, "watch_loop", fake_watch_loop)
-    monkeypatch.setattr("scenet.cli.compile_book_file", patched_compile)
+    monkeypatch.setattr("scenet.pipeline.compile", patched_compile)
 
     # Should not raise; the watch continues
     result = cli.main(["build", str(source), "--watch", "--quiet"])
@@ -216,7 +216,7 @@ def test_watch_keeps_dependencies_after_failed_build(tmp_path: Path, monkeypatch
     source.write_text(PANEL, encoding="utf-8")
 
     captured_deps: list[set[Path]] = []
-    original_compile = cli.compile_book_file
+    original_compile = cli.pipeline.compile
     call_count = 0
 
     def patched_compile(*args, dependencies=None, **kwargs):
@@ -237,7 +237,7 @@ def test_watch_keeps_dependencies_after_failed_build(tmp_path: Path, monkeypatch
         captured_deps.append(set(dependencies))
 
     monkeypatch.setattr(cli, "watch_loop", fake_watch_loop)
-    monkeypatch.setattr("scenet.cli.compile_book_file", patched_compile)
+    monkeypatch.setattr("scenet.pipeline.compile", patched_compile)
 
     cli.main(["build", str(source), "--watch", "--quiet"])
 
@@ -278,7 +278,7 @@ def test_watch_triggers_on_right_files(tmp_path: Path) -> None:
     source.write_text(doc, encoding="utf-8")
 
     deps: set[Path] = set()
-    compile_book_file(source, dependencies=deps)
+    scenet.compile(source, dependencies=deps)
 
     assert source.resolve() in deps
     assert font_file.resolve() in deps

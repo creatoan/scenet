@@ -562,7 +562,7 @@ them as filename suffixes: `umbrella.script` compiles to `umbrella.1.svg`,
 
 `parse_script` gives you IR;
 `load_script` reads a file; and
-`compile_document` dispatches on the `.script`
+`scenet.compile` dispatches on the `.script`
 extension so you do not have to care.
 
 ## The front matter is not optional in practice

@@ -361,8 +361,9 @@ def render_pdf(
         conformance is claimed. The same pages and arguments give the same bytes.
 
     Example:
-        >>> from scenet import compile_book, render_pdf
-        >>> book = compile_book("cast: {a: {reference: alice}}\npanels: {one: {}}")
+        >>> import scenet
+        >>> from scenet import render_pdf
+        >>> book = scenet.compile("cast: {a: {reference: alice}}\npanels: {one: {}}")
         >>> cores = {name: result.core for name, result in book.panels.items()}
         >>> render_pdf(book.pages, cores)[:8]
         b'%PDF-1.6'

@@ -5885,7 +5885,7 @@ them as filename suffixes: `umbrella.script` compiles to `umbrella.1.svg`,
 
 `parse_script` gives you IR;
 `load_script` reads a file; and
-`compile_document` dispatches on the `.script`
+`scenet.compile` dispatches on the `.script`
 extension so you do not have to care.
 
 ## The front matter is not optional in practice
@@ -6467,7 +6467,7 @@ setting: {image: art/figures.png}
 | Keys | None: it is about the whole document, not about one key |
 | Since | 0.14 |
 
-**Why it happens.** A document, a puppet or a font handed to a function by its path -- `compile_file`, `load_puppet`, `scenet build` -- is not there, or the system refuses to read it. The error is a `FileReadError`, an `OSError` too, and says what the system said. A file a document names beside it is that document's fault, and has a rule of its own: `font-file`, `image-file`, `puppet-file`.
+**Why it happens.** A document, a puppet or a font handed to a function by its path -- `scenet.compile`, `load_puppet`, `scenet build` -- is not there, or the system refuses to read it. The error is a `FileReadError`, an `OSError` too, and says what the system said. A file a document names beside it is that document's fault, and has a rule of its own: `font-file`, `image-file`, `puppet-file`.
 
 **How to fix it.** Check the path, and that the file can be read.
 

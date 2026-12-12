@@ -18,7 +18,8 @@ import yaml
 from pydantic import BaseModel, ValidationError
 from pydantic_core import ErrorDetails
 
-from scenet import compile_source, parse_panel
+import scenet
+from scenet import parse_panel
 from scenet.assets.artwork import ArtworkContract
 from scenet.assets.contract import PuppetSpec, load_puppet
 from scenet.diagnostics import (
@@ -306,13 +307,15 @@ class TestTextAsWritten:
     def test_dialogue_is_lettered_as_written(self, written: str, said: str):
         source = CAST + f"script:\n  - say: {{by: alice, text: {written}}}\n"
         assert diagnose_source(source) == []
-        core = compile_source(source).core
+        core = scenet.compile_panel(source).core
         assert [balloon.lines for balloon in core.balloons] == [(said,)]
 
     def test_a_caption_is_lettered_as_written(self):
         source = CAST + "script:\n  - caption: {text: 12:30}\n"
         assert diagnose_source(source) == []
-        assert [caption.lines for caption in compile_source(source).core.captions] == [("12:30",)]
+        assert [caption.lines for caption in scenet.compile_panel(source).core.captions] == [
+            ("12:30",)
+        ]
 
     def test_a_sound_effect_is_lettered_as_written(self):
         source = CAST + "script:\n  - sfx: {text: 1984}\n"
@@ -326,7 +329,7 @@ class TestTextAsWritten:
             "script:\n  - say: {by: on, text: Yes}\n  - say: {by: no, text: No}\n"
         )
         assert diagnose_source(source) == []
-        core = compile_source(source).core
+        core = scenet.compile_panel(source).core
         assert [(balloon.speaker, balloon.lines) for balloon in core.balloons] == [
             ("on", ("Yes",)),
             ("no", ("No",)),

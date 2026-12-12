@@ -27,10 +27,12 @@ def canvas(core: PanelCore) -> tuple[int, int]:
     """The panel as an image: one pixel per panel unit, rounded up to whole pixels.
 
     Example:
-        >>> from scenet import compile_source
+        >>> import scenet
         >>> from scenet.emit.conditioning import canvas
         >>> canvas(
-        ...     compile_source("{panel: {size: [600.5, 400]}, cast: {a: {reference: alice}}}").core
+        ...     scenet.compile_panel(
+        ...         "{panel: {size: [600.5, 400]}, cast: {a: {reference: alice}}}"
+        ...     ).core
         ... )
         (601, 400)
     """

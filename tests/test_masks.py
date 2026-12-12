@@ -8,6 +8,7 @@ what is what the panel draws.
 
 import re
 
+import scenet
 from scenet.core import PanelCore
 from scenet.emit.depth import render_depth
 from scenet.emit.mask import (
@@ -18,7 +19,6 @@ from scenet.emit.mask import (
     slot_of,
 )
 from scenet.emit.svg import render
-from scenet.pipeline import compile_source
 from tests.images import contract, png
 
 STREET = """\
@@ -43,7 +43,7 @@ def _channels(colour: str) -> tuple[int, int, int]:
 
 
 def _street() -> PanelCore:
-    return compile_source(STREET).core
+    return scenet.compile_panel(STREET).core
 
 
 class TestRegions:
@@ -64,7 +64,7 @@ class TestRegions:
         assert ids[-1] == f"mass-{front.id}"
 
     def test_figures_a_picture_draws(self):
-        core = compile_source(
+        core = scenet.compile_panel(
             "panel: {size: [800, 600]}\nsetting: {image: art/p.png}\ncast: {ANA: {figure: ana}}\n",
             base={
                 "art/p.png": png(800, 600),
@@ -127,7 +127,7 @@ class TestACharacterKeepsItsColour:
     """A character is the same colour in every panel, so regional prompts follow them."""
 
     def test_from_panel_to_panel(self):
-        alone = compile_source("cast: {alice: {reference: alice}}\n").core
+        alone = scenet.compile_panel("cast: {alice: {reference: alice}}\n").core
         crowded = _street()
         assert (
             _fills(render_mask(alone))["actor-alice"] == _fills(render_mask(crowded))["actor-alice"]
@@ -135,7 +135,7 @@ class TestACharacterKeepsItsColour:
         assert _fills(render_mask(alone))["actor-alice"] == character_colour(slot_of("alice"))
 
     def test_a_figure_takes_the_colour_of_the_part_it_plays(self):
-        figures = compile_source(
+        figures = scenet.compile_panel(
             "panel: {size: [800, 600]}\nsetting: {image: art/p.png}\n"
             "cast: {alice: {figure: ana}}\n",
             base={
@@ -158,7 +158,7 @@ class TestACharacterKeepsItsColour:
         first = names[0]
         second = next(name for name in names[1:] if slot_of(name) == slot_of(first))
         a, b = sorted((first, second))
-        core = compile_source(
+        core = scenet.compile_panel(
             f"cast: {{{a}: {{reference: alice}}, {b}: {{reference: bob}}}}\n"
             f"staging: [{a} left_of {b}]\n"
         ).core
@@ -173,14 +173,18 @@ class TestACharacterKeepsItsColour:
         second = next(name for name in names[1:] if slot_of(name) == slot_of(first))
         a, b = sorted((first, second))
         source = f"cast: {{{a}: {{reference: alice}}, {b}: {{reference: bob}}}}\n"
-        front = compile_source(source + f"staging: [{a} left_of {b}, {a} in_front_of {b}]\n").core
-        back = compile_source(source + f"staging: [{a} left_of {b}, {b} in_front_of {a}]\n").core
+        front = scenet.compile_panel(
+            source + f"staging: [{a} left_of {b}, {a} in_front_of {b}]\n"
+        ).core
+        back = scenet.compile_panel(
+            source + f"staging: [{a} left_of {b}, {b} in_front_of {a}]\n"
+        ).core
         assert _fills(render_mask(front))[f"actor-{a}"] == _fills(render_mask(back))[f"actor-{a}"]
 
 
 class TestTheDocument:
     def test_marks_are_not_masked(self):
-        plain = render_mask(compile_source(STREET.replace(", marks: [plewds]", "")).core)
+        plain = render_mask(scenet.compile_panel(STREET.replace(", marks: [plewds]", "")).core)
         assert render_mask(_street()) == plain
 
     def test_a_slanted_panel_is_clipped_to_its_outline(self):
@@ -194,8 +198,8 @@ class TestTheDocument:
         source = (
             STREET + "script:\n  - say: {by: alice, text: Hi.}\n  - say: {by: bob, text: Yes.}\n"
         )
-        ltr = compile_source(source).core
-        rtl = compile_source("direction: rtl\n" + source).core
+        ltr = scenet.compile_panel(source).core
+        rtl = scenet.compile_panel("direction: rtl\n" + source).core
         assert render_mask(rtl) == render_mask(ltr)
 
     def test_the_same_bytes_every_time(self):
@@ -227,7 +231,7 @@ def test_a_character_stepping_aside_never_lands_on_a_colour_already_taken():
             break
     assert found is not None
     a, b, c = found
-    core = compile_source(
+    core = scenet.compile_panel(
         f"cast: {{{a}: {{reference: alice}}, {b}: {{reference: bob}}, {c}: {{reference: alice}}}}\n"
         f"staging: [{a} left_of {b}, {b} left_of {c}]\n"
     ).core

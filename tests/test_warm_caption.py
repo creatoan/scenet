@@ -17,7 +17,8 @@ import re
 
 import pytest
 
-from scenet import CaptionTone, Palette, PanelCore, compile_source, render
+import scenet
+from scenet import CaptionTone, Palette, PanelCore, render
 from scenet.ir import TimeOfDay
 from scenet.solve.backdrop import LADDER
 from scenet.solve.balloons import (
@@ -53,7 +54,7 @@ def tinted(text: str = PANEL) -> str:
 class TestTheTone:
     def test_it_is_written_like_any_tone(self):
         source = "cast: {a: {reference: alice}}\nscript: [{caption: {text: Then., tone: warm}}]"
-        assert compile_source(source).core.captions[0].fill == CAPTION_TONES[CaptionTone.WARM]
+        assert scenet.compile_panel(source).core.captions[0].fill == CAPTION_TONES[CaptionTone.WARM]
 
     def test_paper_is_still_the_default(self):
         """So no caption written before `warm` existed changes."""
@@ -100,41 +101,44 @@ class TestItsColour:
 
 class TestCore:
     def test_in_mono_it_is_its_grey(self):
-        text = compile_source(PANEL).core.to_json()
+        text = scenet.compile_panel(PANEL).core.to_json()
         (warm, *_) = json.loads(text)["captions"]
         assert warm["fill"] == CAPTION_TONES[CaptionTone.WARM]
         assert "colour" not in warm
 
     def test_tinted_it_carries_its_colour_beside_its_grey(self):
-        warm, pale, ink = compile_source(tinted()).core.captions
+        warm, pale, ink = scenet.compile_panel(tinted()).core.captions
         assert (warm.fill, warm.colour) == (CAPTION_TONES[CaptionTone.WARM], WARM)
         assert (pale.colour, ink.colour) == ("", "")
         assert warm.ink == CAPTION_INK
 
     def test_taking_the_colour_out_gives_the_mono_core(self):
         """Rule 2: the yellow moves no caption and changes no lettering."""
-        assert without_colour(compile_source(tinted()).core) == compile_source(PANEL).core.to_json()
+        assert (
+            without_colour(scenet.compile_panel(tinted()).core)
+            == scenet.compile_panel(PANEL).core.to_json()
+        )
 
     def test_in_mono_the_object_is_the_mono_one(self):
-        assert compile_source(tinted()).core.as_mono() == compile_source(PANEL).core
+        assert scenet.compile_panel(tinted()).core.as_mono() == scenet.compile_panel(PANEL).core
 
     def test_a_tinted_core_reads_back(self):
-        core = compile_source(tinted()).core
+        core = scenet.compile_panel(tinted()).core
         assert PanelCore.from_json(core.to_json()) == core
 
 
 class TestDrawn:
     def test_tinted_the_box_is_yellow(self):
-        svg = render(compile_source(tinted()).core)
+        svg = render(scenet.compile_panel(tinted()).core)
         assert re.search(rf'<rect [^>]*fill="{WARM}"', svg)
 
     def test_in_mono_the_box_is_its_grey(self):
         grey = CAPTION_TONES[CaptionTone.WARM]
-        svg = render(compile_source(PANEL).core)
+        svg = render(scenet.compile_panel(PANEL).core)
         assert re.search(rf'<rect [^>]*fill="{grey}"', svg)
         assert WARM not in svg
 
     def test_drawn_in_mono_a_tinted_panel_is_the_mono_one(self):
-        assert render(compile_source(tinted()).core, mono=True) == render(
-            compile_source(PANEL).core
+        assert render(scenet.compile_panel(tinted()).core, mono=True) == render(
+            scenet.compile_panel(PANEL).core
         )

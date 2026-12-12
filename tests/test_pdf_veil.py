@@ -22,19 +22,20 @@ from pypdf.generic import (
     StreamObject,
 )
 
+import scenet
 from scenet.core import PanelCore
 from scenet.emit.marks import Paint, Role, Veil, marks
 from scenet.emit.pdf import _cmyk, ink, panel_content, print_notes, render_pdf
 from scenet.emit.svg import typeface_of
 from scenet.emit.turbulence import VEIL_STEP, veil_alpha
-from scenet.pipeline import Book, compile_book, compile_book_file
+from scenet.pipeline import Book
 
 GALLERY = Path(__file__).parent.parent / "examples" / "gallery"
 
 
 @cache
 def _book(name: str) -> Book:
-    return compile_book_file(GALLERY / name)
+    return scenet.compile(GALLERY / name)
 
 
 def _morning() -> tuple[Book, PanelCore]:
@@ -119,7 +120,7 @@ def test_its_image_is_the_veils_alpha_one_sample_per_two_units():
 
 
 def test_one_veil_drawn_twice_is_carried_once():
-    book = compile_book(
+    book = scenet.compile(
         "cast: {a: {reference: alice}}\n"
         "setting: {place: street, weather: fog}\n"
         "panels: {one: {}, two: {}}\n"

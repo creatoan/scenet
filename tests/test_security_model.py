@@ -12,8 +12,8 @@ from xml.etree import ElementTree
 
 import pytest
 
+import scenet
 from scenet.emit.pdf import printed_panels, render_pdf
-from scenet.pipeline import compile_book_file
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src" / "scenet"
@@ -104,7 +104,7 @@ class TestTheOutput:
                     assert _REFERENCE.match(value), (path.name, value[:60])
 
     def test_a_print_pdf_holds_no_script_link_or_action(self):
-        book = compile_book_file(ROOT / "examples" / "gallery" / "34-supplied-art.scene.yaml")
+        book = scenet.compile(ROOT / "examples" / "gallery" / "34-supplied-art.scene.yaml")
         printed = printed_panels(book.pages, {n: r.core for n, r in book.panels.items()})
         pdf = render_pdf(book.pages, printed, fonts=book.fonts, images=book.images)
         for token in (

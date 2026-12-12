@@ -22,13 +22,12 @@ import pytest
 import yaml
 from fontTools.ttLib import TTFont
 
+import scenet
 from scenet import (
     BalloonKind,
     CaptionKind,
     PuppetSpec,
     ScriptSyntaxError,
-    compile_book_file,
-    compile_document,
     default_library,
     load_puppet,
     parse_script,
@@ -252,7 +251,7 @@ class TestTheTour:
 
     @staticmethod
     def _book():
-        return compile_book_file(GALLERY / TOUR)
+        return scenet.compile(GALLERY / TOUR)
 
     def test_it_is_one_page(self):
         assert len(self._book().pages) == 1
@@ -285,11 +284,11 @@ class TestTheTour:
 @pytest.mark.parametrize("entry", ENTRIES, ids=IDS)
 class TestEveryExampleWorks:
     def test_it_compiles(self, entry: dict[str, str]):
-        results = compile_document(GALLERY / entry["file"])
+        results = scenet.compile(GALLERY / entry["file"]).panels
         assert results, "a document that compiles to no panels is not an example of anything"
 
     def test_every_renderer_accepts_it(self, entry: dict[str, str]):
-        results = compile_document(GALLERY / entry["file"])
+        results = scenet.compile(GALLERY / entry["file"]).panels
         # A font the document names is handed over, as `scenet build` hands it over.
         fonts = {
             digest: font for result in results.values() for digest, font in result.fonts.items()
@@ -301,8 +300,8 @@ class TestEveryExampleWorks:
         assert strip.lstrip().startswith("<?xml")
 
     def test_it_is_deterministic(self, entry: dict[str, str]):
-        first = compile_document(GALLERY / entry["file"])
-        second = compile_document(GALLERY / entry["file"])
+        first = scenet.compile(GALLERY / entry["file"]).panels
+        second = scenet.compile(GALLERY / entry["file"]).panels
         assert [r.core.to_json() for r in first.values()] == [
             r.core.to_json() for r in second.values()
         ]
@@ -351,7 +350,7 @@ def _written() -> Written:
 
 @cache
 def _book(name: str) -> Book:
-    return compile_book_file(GALLERY / name)
+    return scenet.compile(GALLERY / name)
 
 
 def _gallery_puppets() -> dict[str, PuppetSpec]:
@@ -488,14 +487,14 @@ class TestTheGalleryCoversTheLanguage:
         """The examples claim to show masses. Check they resolve to some, rather than
         trusting a comment that may have outlived the behaviour it describes."""
         for name in ("19-setting.scene.yaml", "20-places.scene.yaml"):
-            for panel, result in compile_document(GALLERY / name).items():
+            for panel, result in scenet.compile(GALLERY / name).panels.items():
                 assert result.core.backdrop is not None, f"{name}:{panel}"
                 assert result.core.backdrop.masses, f"{name}:{panel}"
 
     def test_the_atmosphere_example_actually_has_weather(self):
         """One panel of it is `clear`, which must resolve to no atmosphere at all --
         that is the case most easily broken by making weather unconditional."""
-        results = compile_document(GALLERY / "21-atmosphere.scene.yaml")
+        results = scenet.compile(GALLERY / "21-atmosphere.scene.yaml").panels
         air = {
             name: result.core.backdrop.atmosphere
             for name, result in results.items()
@@ -514,7 +513,7 @@ class TestTheGalleryCoversTheLanguage:
     def test_the_camera_pullback_example_actually_pulls_back(self):
         """The example claims the camera retreats. Check it does, rather than trusting
         a comment that may have outlived the behaviour it describes."""
-        results = compile_document(GALLERY / "10-crowd-pullback.panel.yaml")
+        results = scenet.compile(GALLERY / "10-crowd-pullback.panel.yaml").panels
         notes = [note for result in results.values() for note in result.notes]
         assert any("camera retreated" in note for note in notes)
 
@@ -586,14 +585,14 @@ class TestFiguresAPictureDraws:
     """The gallery shows a cast the picture draws (#71), and it is what it claims to be."""
 
     def test_the_example_letters_figures_over_its_picture(self):
-        for panel, result in compile_document(GALLERY / "35-figures.scene.yaml").items():
+        for panel, result in scenet.compile(GALLERY / "35-figures.scene.yaml").panels.items():
             core = result.core
             assert core.actors == (), panel
             assert {figure.actor for figure in core.figures} == {"ana", "ben", None}, panel
             assert core.backdrop is not None, panel
             assert core.backdrop.image is not None, panel
             assert core.backdrop.image.keep_out, panel
-            assert result.camera is None, panel
+            assert result.trace.camera is None, panel
 
 
 #: The group that shows what the checker and the compiler say of a document (#240).

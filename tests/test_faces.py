@@ -16,6 +16,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
+import scenet
 from scenet.assets.contract import (
     CORE_POSES,
     ExpressionSpec,
@@ -31,7 +32,6 @@ from scenet.core import FaceMark as CoreFaceMark
 from scenet.errors import CoreSyntaxError
 from scenet.geom import Point, Vector
 from scenet.ir import ShotType
-from scenet.pipeline import compile_source
 from tests.cores import drawn
 
 EXPRESSIONS = (
@@ -54,7 +54,7 @@ def library() -> PuppetLibrary:
 
 
 def _compile(reference: str, expression: str, *, shot: str = "close_up") -> PanelCore:
-    return compile_source(
+    return scenet.compile_panel(
         f"{{camera: {{shot: {shot}}}, "
         f"cast: {{a: {{reference: {reference}, expression: {expression}}}}}}}"
     ).core
@@ -319,7 +319,7 @@ class TestPupils:
 
 class TestGazeAim:
     def test_looking_at_produces_an_aim(self):
-        core = compile_source(
+        core = scenet.compile_panel(
             "{cast: {a: {reference: alice}, b: {reference: bob}},"
             " staging: [a left_of b, a looking_at b]}"
         ).core
@@ -330,7 +330,7 @@ class TestGazeAim:
         """The thing the ticket's own design could not deliver: `gaze` is the head's
         forward direction and is horizontal for every actor in every panel, so it
         cannot distinguish looking up from looking down."""
-        core = compile_source(
+        core = scenet.compile_panel(
             "{cast: {a: {reference: alice}, b: {reference: bob}},"
             " staging: [a left_of b, a looking_at b]}"
         ).core
@@ -345,7 +345,7 @@ class TestGazeAim:
         """To Core precision, which is where it stops being exact: components are
         rounded on the way into the document, as every number here is, so a unit
         vector comes back a fraction short."""
-        core = compile_source(
+        core = scenet.compile_panel(
             "{cast: {a: {reference: alice}, b: {reference: bob}},"
             " staging: [a left_of b, a looking_at b]}"
         ).core
@@ -357,11 +357,14 @@ class TestGazeAim:
 class TestDeterminism:
     def test_the_same_face_compiles_to_the_same_bytes(self):
         source = "{camera: {shot: close_up}, cast: {a: {reference: alice, expression: scared}}}"
-        assert compile_source(source).core.to_json() == compile_source(source).core.to_json()
+        assert (
+            scenet.compile_panel(source).core.to_json()
+            == scenet.compile_panel(source).core.to_json()
+        )
 
     def test_a_face_survives_a_round_trip_through_json(self):
         core = face_of("alice", "surprise")
-        whole = compile_source(
+        whole = scenet.compile_panel(
             "{camera: {shot: close_up}, cast: {a: {reference: alice, expression: surprise}}}"
         ).core
         assert PanelCore.from_json(whole.to_json()) == whole
@@ -370,7 +373,7 @@ class TestDeterminism:
     def test_a_bad_mark_in_a_core_document_is_one_error(self):
         """`mark` picks the shape, so a broken disc is not also reported as every
         reason it is not a stroke."""
-        whole = compile_source(
+        whole = scenet.compile_panel(
             "{camera: {shot: close_up}, cast: {a: {reference: alice, expression: surprise}}}"
         ).core
         payload = json.loads(whole.to_json())
@@ -390,7 +393,7 @@ class TestDeterminism:
         assert "stroke" not in str(caught.value)
 
     def test_a_core_mark_without_its_tag_still_resolves(self):
-        whole = compile_source(
+        whole = scenet.compile_panel(
             "{camera: {shot: close_up}, cast: {a: {reference: alice, expression: surprise}}}"
         ).core
         payload = json.loads(whole.to_json())

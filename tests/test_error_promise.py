@@ -1,7 +1,7 @@
 """`except ScenetError` catches every error a public call raises for bad input or a bad file.
 
 `scenet.errors` makes that promise, and it was false: renderers raised a plain `ValueError`,
-`PanelCore.actor` a plain `KeyError`, `compile_file` the `OSError` it read the file with,
+`PanelCore.actor` a plain `KeyError`, `compile` the `OSError` it read the file with,
 and `load_puppet` pydantic's `ValidationError`. Each case below is one such call. What it
 raises must be a `ScenetError` -- and still the built-in it was before, so a caller's
 `except ValueError` or `except FileNotFoundError` keeps working.
@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pytest
 
+import scenet
 from scenet import (
     AssetError,
     CoreSyntaxError,
@@ -31,12 +32,6 @@ from scenet import (
     ScenetError,
     SourceError,
     UnknownActorError,
-    compile_book,
-    compile_book_file,
-    compile_document,
-    compile_file,
-    compile_scene_file,
-    compile_source,
     load_panel,
     load_puppet,
     load_scene,
@@ -83,11 +78,10 @@ def _promised(call: Callable[[], object], error: type[ScenetError], builtin: typ
 @pytest.mark.parametrize(
     ("call", "name"),
     [
-        (compile_file, "missing.panel.yaml"),
-        (compile_scene_file, "missing.scene.yaml"),
-        (compile_book_file, "missing.panel.yaml"),
-        (compile_document, "missing.scene.yaml"),
-        (compile_book_file, "missing.script"),
+        (scenet.compile_panel, "missing.panel.yaml"),
+        (scenet.compile, "missing.scene.yaml"),
+        (scenet.compile, "missing.panel.yaml"),
+        (scenet.compile, "missing.script"),
         (load_panel, "missing.panel.yaml"),
         (load_scene, "missing.scene.yaml"),
         (load_scene_document, "missing.scene.yaml"),
@@ -104,7 +98,7 @@ def test_a_missing_file_is_a_scenet_error_and_still_file_not_found(
 
 
 def test_it_keeps_what_the_system_said(tmp_path: Path):
-    raised = _raised(lambda: compile_file(tmp_path / "missing.panel.yaml"))
+    raised = _raised(lambda: scenet.compile_panel(tmp_path / "missing.panel.yaml"))
     assert isinstance(raised, OSError)
     assert raised.errno is not None
     assert raised.filename == str(tmp_path / "missing.panel.yaml")
@@ -115,17 +109,17 @@ def test_a_file_that_cannot_be_read_is_a_scenet_error_and_still_an_os_error(tmp_
     """A folder named like a document: read, it fails, though not as "not found"."""
     folder = tmp_path / "folder.panel.yaml"
     folder.mkdir()
-    _promised(lambda: compile_file(folder), FileReadError, OSError)
+    _promised(lambda: scenet.compile_panel(folder), FileReadError, OSError)
 
 
 def test_a_document_that_is_not_utf8_is_a_syntax_error(tmp_path: Path):
     path = tmp_path / "latin1.panel.yaml"
     path.write_bytes("cast: {a: {reference: alice}}\n# café\n".encode("latin-1"))
-    _promised(lambda: compile_file(path), PanelSyntaxError, ValueError)
-    assert "UTF-8" in str(_raised(lambda: compile_file(path)))
+    _promised(lambda: scenet.compile_panel(path), PanelSyntaxError, ValueError)
+    assert "UTF-8" in str(_raised(lambda: scenet.compile_panel(path)))
 
 
-@pytest.mark.parametrize("call", [compile_book_file, compile_document])
+@pytest.mark.parametrize("call", [scenet.compile, scenet.compile_panel])
 def test_an_extension_no_frontend_reads_is_a_source_error(
     tmp_path: Path, call: Callable[[Path], object]
 ):
@@ -177,7 +171,7 @@ def test_a_font_that_is_not_a_font_is_a_malformed_asset(tmp_path: Path):
 
 @pytest.fixture(scope="module")
 def core() -> PanelCore:
-    return compile_source(PANEL).core
+    return scenet.compile_panel(PANEL).core
 
 
 @pytest.mark.parametrize("lookup", ["actor", "speaker"])
@@ -207,7 +201,7 @@ def test_its_message_says_where(core: PanelCore):
 @pytest.fixture(scope="module")
 def lettered() -> PanelCore:
     """A panel lettered in a font of its own, which a renderer must be handed back."""
-    return compile_source(
+    return scenet.compile_panel(
         "lettering: {font: fonts/neue.ttf}\n" + PANEL, base={"fonts/neue.ttf": COMIC_NEUE}
     ).core
 
@@ -225,14 +219,14 @@ def test_a_drawing_with_no_lettering_needs_no_font(
 
 
 def test_so_it_is_on_a_strip_a_page_and_in_print(lettered: PanelCore):
-    page = compile_book(PAGE).pages[0]
+    page = scenet.compile(PAGE).pages[0]
     _promised(lambda: render_strip([("one", lettered)]), RenderError, ValueError)
     _promised(lambda: render_page(page, {"one": lettered}), RenderError, ValueError)
     _promised(lambda: render_pdf([page], {"one": lettered}), RenderError, ValueError)
 
 
 def test_a_picture_not_handed_over_is_a_render_error():
-    book = compile_book_file(GALLERY / "52-a-jpeg.panel.yaml")
+    book = scenet.compile(GALLERY / "52-a-jpeg.panel.yaml")
     core = next(iter(book.panels.values())).core
     _promised(lambda: render(core, fonts=book.fonts, embed={}), RenderError, ValueError)
     cores = {key: result.core for key, result in book.panels.items()}
@@ -240,7 +234,7 @@ def test_a_picture_not_handed_over_is_a_render_error():
 
 
 def test_a_picture_print_cannot_carry_is_a_render_error():
-    book = compile_book(
+    book = scenet.compile(
         "setting: {image: art/lossless.jpg}\n" + PANEL,
         base={"art/lossless.jpg": jpeg(400, 300, frame=0xC3)},
     )
@@ -253,7 +247,7 @@ def test_a_picture_print_cannot_carry_is_a_render_error():
 
 
 def test_a_page_placing_a_panel_not_given_is_a_render_error():
-    page = compile_book(PAGE).pages[0]
+    page = scenet.compile(PAGE).pages[0]
     _promised(lambda: render_page(page, {}), RenderError, ValueError)
     _promised(lambda: render_pages([page], {}), RenderError, ValueError)
     _promised(lambda: render_pdf([page], {}), RenderError, ValueError)
@@ -265,7 +259,7 @@ def test_nothing_to_draw_is_a_render_error():
 
 
 def test_panels_read_two_ways_side_by_side_are_a_render_error(core: PanelCore):
-    rtl = compile_source("direction: rtl\n" + PANEL).core
+    rtl = scenet.compile_panel("direction: rtl\n" + PANEL).core
     _promised(lambda: render_strip([("a", core), ("b", rtl)]), RenderError, ValueError)
 
 

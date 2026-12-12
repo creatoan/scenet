@@ -20,9 +20,9 @@ from scenet.frontends.positions import Region
 __all__ = ["Diagnostic"]
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Diagnostic:
-    """One finding: what is wrong, which rule it breaks, and where.
+    r"""One finding: what is wrong, which rule it breaks, and where.
 
     Attributes:
         rule: Key into :data:`RULES <scenet.diagnostics.RULES>`.
@@ -32,6 +32,22 @@ class Diagnostic:
             than positional, which is what lets a fingerprint survive an edit above it.
         source: File the finding is in, or `None` for a string compiled in memory.
         region: Where in the text it is, if that could be determined.
+
+    Example:
+        >>> import scenet
+        >>> from scenet import Diagnostic
+        >>> script = "---\ncast: {A: {reference: alice}}\n---\nPANEL 1\nA\n"
+        >>> book = scenet.compile(script, syntax="script")
+        >>> [(note.rule, note.level) for note in book.notes]
+        [('looks-like-dialogue', 'note')]
+        >>> isinstance(book.notes[0], Diagnostic)
+        True
+
+    See Also:
+        :attr:`Book.notes <scenet.pipeline.Book.notes>`, what reading a document noticed.
+        :attr:`ScenetError.findings <scenet.errors.ScenetError.findings>`, every fault an
+        error stands for.
+        :class:`Region <scenet.frontends.positions.Region>`, where in the text it is.
     """
 
     rule: str

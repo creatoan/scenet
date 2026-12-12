@@ -70,7 +70,7 @@ And from Python:
 import scenet
 
 assert scenet.__version__
-assert "compile_source" in scenet.__all__
+assert "compile" in scenet.__all__
 ```
 
 ## Types
@@ -80,9 +80,10 @@ annotations directly from the installed package. There is no separate stubs pack
 install and nothing to configure.
 
 ```python
-from scenet import CompileResult, compile_source
+import scenet
+from scenet import CompileResult
 
-result: CompileResult = compile_source("cast: {a: {reference: alice}}")
+result: CompileResult = scenet.compile_panel("cast: {a: {reference: alice}}")
 assert result.core.actors[0].id == "a"
 ```
 

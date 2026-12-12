@@ -14,6 +14,7 @@ from xml.etree import ElementTree
 import pytest
 import yaml
 
+import scenet
 from scenet.assets.contract import default_library
 from scenet.core import PanelCore
 from scenet.diagnostics import diagnose_source
@@ -21,7 +22,6 @@ from scenet.emit.debug_svg import render_debug
 from scenet.emit.strip import render_strip
 from scenet.emit.svg import fmt, render
 from scenet.geom import BBox, Circle
-from scenet.pipeline import compile_file, compile_scene, compile_source
 from scenet.solve.text import load_metrics
 from tests.invariants import assert_lettering_is_placed, assert_svg_is_sound
 
@@ -80,7 +80,7 @@ script:
 @pytest.fixture(scope="module")
 def compiled() -> list[PanelCore]:
     library = default_library()
-    return [compile_source(source, library=library).core for source in PANELS]
+    return [scenet.compile_panel(source, library=library).core for source in PANELS]
 
 
 class TestInvariants:
@@ -116,15 +116,15 @@ class TestDeterminism:
     def test_recompiling_gives_byte_identical_core(self):
         library = default_library()
         for source in PANELS:
-            first = compile_source(source, library=library).core.to_json()
-            second = compile_source(source, library=library).core.to_json()
+            first = scenet.compile_panel(source, library=library).core.to_json()
+            second = scenet.compile_panel(source, library=library).core.to_json()
             assert first == second
 
     def test_recompiling_gives_byte_identical_svg(self):
         library = default_library()
         for source in PANELS:
-            core = compile_source(source, library=library).core
-            assert render(core) == render(compile_source(source, library=library).core)
+            core = scenet.compile_panel(source, library=library).core
+            assert render(core) == render(scenet.compile_panel(source, library=library).core)
 
     def test_a_contested_layout_compiles_to_the_same_bytes_every_time(self):
         """The weekly Hypothesis exploration's find: the solver's last-bit noise reached
@@ -141,7 +141,7 @@ class TestDeterminism:
             "  - caption: {text: '0'}\n"
         )
         library = default_library()
-        compiled = {compile_source(source, library=library).core.to_json() for _ in range(12)}
+        compiled = {scenet.compile_panel(source, library=library).core.to_json() for _ in range(12)}
         assert len(compiled) == 1
 
     def test_core_survives_a_json_round_trip(self, compiled: list[PanelCore]):
@@ -198,7 +198,7 @@ class TestEmitters:
                 )
 
     def test_live_text_escapes_markup(self):
-        core = compile_source(
+        core = scenet.compile_panel(
             'cast:\n  a: {reference: alice}\nscript:\n  - say: {by: a, text: "<b>&</b>"}\n'
         ).core
         rendered = render(core, live_text=True)
@@ -206,7 +206,9 @@ class TestEmitters:
         assert "&lt;b&gt;" in rendered
 
     def test_svg_declares_the_panel_size(self):
-        core = compile_source("panel: {size: [640, 480]}\ncast:\n  a: {reference: alice}\n").core
+        core = scenet.compile_panel(
+            "panel: {size: [640, 480]}\ncast:\n  a: {reference: alice}\n"
+        ).core
         rendered = render(core)
         assert 'width="640"' in rendered
         assert 'viewBox="0 0 640 480"' in rendered
@@ -226,7 +228,7 @@ class TestDebugStrip:
 
     @pytest.fixture
     def pairs(self) -> list[tuple[str, PanelCore]]:
-        return [(name, result.core) for name, result in compile_scene(self.SOURCE).items()]
+        return [(name, result.core) for name, result in scenet.compile(self.SOURCE).panels.items()]
 
     def test_each_panel_carries_its_own_overlay(self, pairs: list[tuple[str, PanelCore]]):
         root = ElementTree.fromstring(render_strip(pairs, debug=True))
@@ -282,7 +284,7 @@ class TestStripIsOneDocument:
             if request.param == "gallery-sequence"
             else self.FOGGY
         )
-        return [(name, result.core) for name, result in compile_scene(source).items()]
+        return [(name, result.core) for name, result in scenet.compile(source).panels.items()]
 
     @pytest.mark.parametrize("debug", [False, True], ids=["plain", "overlay"])
     def test_no_id_repeats(self, pairs: list[tuple[str, PanelCore]], debug: bool):
@@ -323,7 +325,7 @@ class TestStripIsOneDocument:
             assert len(list(clipped)) > 0
 
     def test_fog_in_each_panel_comes_from_that_panel(self):
-        pairs = [(name, r.core) for name, r in compile_scene(self.FOGGY).items()]
+        pairs = [(name, r.core) for name, r in scenet.compile(self.FOGGY).panels.items()]
         root = ElementTree.fromstring(render_strip(pairs))
         groups = [g for g in root.iter(f"{self.SVG}g") if (g.get("id") or "").startswith("panel-")]
         for group in groups:
@@ -334,21 +336,21 @@ class TestStripIsOneDocument:
 
     def test_a_panel_on_its_own_keeps_its_bare_ids(self):
         """Prefixing is the strip's business. A single panel's SVG is unchanged."""
-        core = compile_source("cast: {a: {reference: alice}}").core
+        core = scenet.compile_panel("cast: {a: {reference: alice}}").core
         assert 'id="actor-a"' in render(core)
         assert 'id="debug-a"' in render_debug(core)
 
 
 class TestExample:
     def test_shipped_example_compiles(self):
-        result = compile_file(EXAMPLES / "gallery" / "01-two-characters.panel.yaml")
+        result = scenet.compile_panel(EXAMPLES / "gallery" / "01-two-characters.panel.yaml")
         assert len(result.core.actors) == 2
         assert len(result.core.balloons) == 2
 
     def test_a_retreating_camera_is_reported(self):
         """Diagnostics are part of the result, not log noise, so tooling can surface
         that the requested framing was loosened."""
-        result = compile_file(EXAMPLES / "gallery" / "10-crowd-pullback.panel.yaml")
+        result = scenet.compile_panel(EXAMPLES / "gallery" / "10-crowd-pullback.panel.yaml")
         assert any("retreated" in note for note in result.notes)
 
 
@@ -382,7 +384,7 @@ class TestIdentifiersCannotInjectMarkup:
     @staticmethod
     def _renamed(name: str) -> PanelCore:
         """A panel whose actor, and the speaker of its line, a Core calls `name`."""
-        core = compile_source(
+        core = scenet.compile_panel(
             "cast: {a: {reference: alice}}\nscript:\n  - say: {by: a, text: Hi}\n"
         ).core
         return core.model_copy(
@@ -428,7 +430,7 @@ class TestIdentifiersCannotInjectMarkup:
         assert hostile in texts
 
     def test_panel_name_stays_inside_its_attribute(self):
-        core = compile_source("cast: {a: {reference: alice}}\n").core
+        core = scenet.compile_panel("cast: {a: {reference: alice}}\n").core
         strip = render_strip([(self.HOSTILE, core)])
 
         root = ElementTree.fromstring(strip)
@@ -438,7 +440,7 @@ class TestIdentifiersCannotInjectMarkup:
     def test_panel_name_never_reaches_a_reference(self):
         """Ids inside a strip are prefixed by position, not by name. Attribute escaping
         keeps a name inside its quotes, but nothing would keep it inside `url(#...)`."""
-        core = compile_source("cast: {a: {reference: alice}}\n").core
+        core = scenet.compile_panel("cast: {a: {reference: alice}}\n").core
         strip = render_strip([(self.HOSTILE, core)])
 
         assert 'clip-path="url(#p1-frame)"' in strip
@@ -446,7 +448,7 @@ class TestIdentifiersCannotInjectMarkup:
 
     def test_dialogue_stays_inside_its_element(self):
         source = 'cast: {a: {reference: alice}}\nscript: [{say: {by: a, text: "</text><script/>"}}]'
-        svg = render(compile_source(source).core, live_text=True)
+        svg = render(scenet.compile_panel(source).core, live_text=True)
 
         root = ElementTree.fromstring(svg)
         assert not list(root.iter("{http://www.w3.org/2000/svg}script"))
@@ -478,8 +480,8 @@ script:
         The ids keep their order, so nothing that sorts by id can tell them apart; only a
         lookup that mixed the two namespaces could.
         """
-        named = compile_source(self.SOURCE % {"a": "alice", "b": "bob"}).core
-        renamed = compile_source(self.SOURCE % {"a": "ALICE", "b": "BOB"}).core
+        named = scenet.compile_panel(self.SOURCE % {"a": "alice", "b": "bob"}).core
+        renamed = scenet.compile_panel(self.SOURCE % {"a": "ALICE", "b": "BOB"}).core
         assert [(b.box, b.tail) for b in renamed.balloons] == [
             (b.box, b.tail) for b in named.balloons
         ]

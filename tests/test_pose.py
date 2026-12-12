@@ -13,9 +13,9 @@ from typing import Any
 
 import pytest
 
+import scenet
 from scenet.core import PanelCore
 from scenet.emit.pose import COCO_18, render_pose
-from scenet.pipeline import compile_source
 from tests.images import contract, png
 
 #: A full shot, so every joint is inside the panel. Alice faces right, Bob left.
@@ -42,7 +42,7 @@ def _points(keypoints: list[float]) -> dict[str, tuple[float, float, float]]:
 
 
 def _duel() -> PanelCore:
-    return compile_source(DUEL).core
+    return scenet.compile_panel(DUEL).core
 
 
 def _person(core: PanelCore, actor: str) -> dict[str, tuple[float, float, float]]:
@@ -180,7 +180,7 @@ class TestWhatIsMissing:
         assert _person(core, "alice")["right_knee"] == (0.0, 0.0, 0.0)
 
     def test_a_medium_shot_crops_the_legs(self):
-        core = compile_source(DUEL.replace("full_shot", "medium_shot")).core
+        core = scenet.compile_panel(DUEL.replace("full_shot", "medium_shot")).core
         points = _person(core, "alice")
         for name in ("right_knee", "left_knee", "right_ankle", "left_ankle"):
             assert points[name] == (0.0, 0.0, 0.0), name
@@ -238,7 +238,7 @@ class TestWhatIsMissing:
 class TestFiguresAPictureDraws:
     def test_have_no_pose(self):
         """Nobody posed them: the picture draws them, and there is no skeleton to export."""
-        core = compile_source(
+        core = scenet.compile_panel(
             "setting: {image: art/p.png}\ncast: {ana: {figure: ana}}\n",
             base={
                 "art/p.png": png(800, 600),
@@ -256,8 +256,8 @@ class TestReadingDirection:
     def test_a_panel_read_right_to_left_has_the_same_pose(self):
         """The scene is never mirrored: only what reading decides follows `direction`."""
         source = DUEL + "script:\n  - say: {by: alice, text: Hi.}\n  - say: {by: bob, text: Yes.}\n"
-        ltr = compile_source(source).core
-        rtl = compile_source("direction: rtl\n" + source).core
+        ltr = scenet.compile_panel(source).core
+        rtl = scenet.compile_panel("direction: rtl\n" + source).core
         assert render_pose(rtl) == render_pose(ltr)
 
 

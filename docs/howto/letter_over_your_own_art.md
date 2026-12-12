@@ -91,7 +91,8 @@ Give text the folder its files are in — or, with no folder at all, the files t
 path the document writes — and hand the pictures the compile returns to the renderer to embed:
 
 ```python
-from scenet import compile_source, render
+import scenet
+from scenet import render
 from scenet.images import measure
 
 # A real, if tiny, PNG: three pixels by two, all grey.
@@ -100,7 +101,7 @@ png = bytes.fromhex(
     "0000001049444154789c636868686068686800000c0803011cb51d7b"
     "0000000049454e44ae426082"
 )
-result = compile_source(
+result = scenet.compile_panel(
     "cast: {alice: {reference: alice}}\nsetting: {image: art/a.png}\n",
     base={"art/a.png": png},
 )

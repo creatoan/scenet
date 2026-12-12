@@ -16,9 +16,9 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from jsonschema import Draft202012Validator
 
+import scenet
 from scenet.assets.contract import CORE_EXPRESSIONS, CORE_POSES, PuppetSpec, default_library
 from scenet.diagnostics import diagnose_source
-from scenet.pipeline import compile_source
 from scenet.safe_yaml import load
 from scenet.schema import panel_schema, puppet_schema, scene_schema, strict_schema
 from tests.puppets import KID, KID_PATH
@@ -110,7 +110,7 @@ def test_a_document_of_core_names_is_valid_with_any_conforming_puppet(
         "script: [{say: {by: a, text: Hello.}}]\n"
     )
     assert diagnose_source(source, base=files) == []
-    assert compile_source(source, base=files).core.actors
+    assert scenet.compile_panel(source, base=files).core.actors
 
 
 class TestTheSchema:

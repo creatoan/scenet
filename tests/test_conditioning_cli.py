@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 import scenet
-from scenet import Conditioning, compile_source, render_conditioning
+from scenet import Conditioning, render_conditioning
 from scenet.cli import main
 from scenet.emit.boxes import render_boxes
 from scenet.emit.depth import render_depth
@@ -20,7 +20,6 @@ from scenet.emit.export import EXPORTS, conditioning_archive
 from scenet.emit.mask import render_mask
 from scenet.emit.pose import render_pose
 from scenet.emit.semantics import render_semantics
-from scenet.pipeline import compile_book, compile_book_file
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -78,7 +77,7 @@ class TestTheLibraryCall:
         assert "Conditioning" in scenet.__all__
 
     def test_it_is_every_export_of_one_panel(self):
-        core = compile_source(PANEL).core
+        core = scenet.compile_panel(PANEL).core
         exports = render_conditioning(core)
         assert exports == Conditioning(
             pose=render_pose(core),
@@ -89,7 +88,7 @@ class TestTheLibraryCall:
         )
 
     def test_its_files_are_named_by_suffix_in_a_fixed_order(self):
-        exports = render_conditioning(compile_source(PANEL).core)
+        exports = render_conditioning(scenet.compile_panel(PANEL).core)
         assert [suffix for suffix, _ in exports.files()] == SUFFIXES
         assert dict(exports.files())[".depth.svg"] == exports.depth
         assert [suffix for suffix, _ in EXPORTS] == SUFFIXES
@@ -106,7 +105,7 @@ class TestBuild:
     def test_each_holds_what_the_library_call_returns(self, tmp_path: Path):
         source = _write(tmp_path, "duel.panel.yaml", PANEL)
         assert main(["build", str(source), "--conditioning", "--quiet"]) == 0
-        exports = render_conditioning(compile_source(PANEL).core)
+        exports = render_conditioning(scenet.compile_panel(PANEL).core)
         for suffix, text in exports.files():
             assert (tmp_path / f"duel{suffix}").read_bytes() == text.encode("utf-8")
 
@@ -184,8 +183,8 @@ class TestDeterminism:
                 assert leak not in text, name
 
     def test_the_same_bytes_every_run(self):
-        book = compile_book(SCENE)
-        again = compile_book(SCENE)
+        book = scenet.compile(SCENE)
+        again = scenet.compile(SCENE)
         for name, result in book.panels.items():
             assert render_conditioning(result.core) == render_conditioning(again.panels[name].core)
 
@@ -220,7 +219,7 @@ class TestTheArchive:
             for path in (tmp_path / "out").iterdir()
             if path.name.endswith(tuple(SUFFIXES))
         }
-        book = compile_book_file(source)
+        book = scenet.compile(source)
         cores = {panel: result.core for panel, result in book.panels.items()}
         stem = name.split(".", maxsplit=1)[0]
         with zipfile.ZipFile(io.BytesIO(conditioning_archive(cores, stem))) as archive:
@@ -228,7 +227,7 @@ class TestTheArchive:
         assert held == written
 
     def test_in_build_s_order_panel_by_panel(self):
-        cores = {panel: result.core for panel, result in compile_book(SCENE).panels.items()}
+        cores = {panel: result.core for panel, result in scenet.compile(SCENE).panels.items()}
         with zipfile.ZipFile(io.BytesIO(conditioning_archive(cores, "story"))) as archive:
             names = archive.namelist()
         assert names == [
@@ -237,7 +236,7 @@ class TestTheArchive:
 
     def test_the_same_bytes_every_run_on_every_platform(self):
         """No clock, no file mode or system of the machine that made it."""
-        cores = {panel: result.core for panel, result in compile_book(SCENE).panels.items()}
+        cores = {panel: result.core for panel, result in scenet.compile(SCENE).panels.items()}
         data = conditioning_archive(cores, "story")
         assert data == conditioning_archive(cores, "story")
         with zipfile.ZipFile(io.BytesIO(data)) as archive:

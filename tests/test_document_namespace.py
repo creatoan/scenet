@@ -21,7 +21,8 @@ import pytest
 from jsonschema import Draft202012Validator
 from jsonschema.protocols import Validator
 
-from scenet import compile_source, parse_scene_document, render
+import scenet
+from scenet import parse_scene_document, render
 from scenet.assets.artwork import ContractError, load_contract
 from scenet.assets.contract import (
     DEFAULT_LIBRARY_PATH,
@@ -151,8 +152,8 @@ class TestTheVersionKey:
 
     def test_absent_means_language_1(self):
         assert _check(CAST) == []
-        assert render(compile_source(CAST).core) == render(
-            compile_source(f"scenet: 1\n{CAST}").core
+        assert render(scenet.compile_panel(CAST).core) == render(
+            scenet.compile_panel(f"scenet: 1\n{CAST}").core
         )
 
     def test_a_later_language_is_one_finding_that_says_so(self):
@@ -308,8 +309,8 @@ class TestTheReservedKeys:
         parse_script_document(text)
 
     def test_they_change_nothing_drawn(self):
-        plain = render(compile_source(CAST).core)
-        assert render(compile_source(ACCEPTED_HEADS["every one"] + CAST).core) == plain
+        plain = render(scenet.compile_panel(CAST).core)
+        assert render(scenet.compile_panel(ACCEPTED_HEADS["every one"] + CAST).core) == plain
 
     @pytest.mark.parametrize(
         ("head", "path"),
@@ -506,7 +507,7 @@ class TestExtensionKeys:
     def test_they_change_nothing_drawn(self, text: str):
         """The same document with every extension taken out, written as JSON, draws the same."""
         plain = json.dumps(_loaded(text))
-        assert render(compile_source(text).core) == render(compile_source(plain).core)
+        assert render(scenet.compile_panel(text).core) == render(scenet.compile_panel(plain).core)
 
     def test_in_a_capital_it_is_an_unknown_key(self):
         """`x-` is the prefix, as OpenAPI spells it: `X-note` is a typo, and said to be."""

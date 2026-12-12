@@ -28,7 +28,7 @@ from scenet.frontends.registry import (
 )
 from scenet.ir import DocumentIR, PanelIR
 from scenet.mcp import build_server
-from scenet.pipeline import compile_book_file, compile_script, compile_text
+from scenet.pipeline import compile_text
 
 SCRIPT = (
     "---\n"
@@ -94,7 +94,7 @@ class TestEveryFrontendReturnsDocumentIR:
 
 class TestBookNotes:
     def test_a_comic_script_s_notes_reach_the_book_with_their_rule(self):
-        book = compile_script(SCRIPT)
+        book = scenet.compile(SCRIPT, syntax="script")
         assert [(note.rule, note.message) for note in book.notes] == [
             ("looks-like-dialogue", book.notes[0].message)
         ]
@@ -164,7 +164,7 @@ class TestOneRegistry:
         path = tmp_path / "bad.script"
         path.write_bytes(b"\xff")
         with pytest.raises(ScriptSyntaxError):
-            compile_book_file(path)
+            scenet.compile(path)
 
 
 class TestCheckBySyntax:

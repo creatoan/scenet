@@ -15,10 +15,10 @@ from typing import Any
 
 import pytest
 
+import scenet
 from scenet.core import PanelCore
 from scenet.emit.pdf import render_pdf
 from scenet.errors import CoreSyntaxError
-from scenet.pipeline import compile_book_file
 from tests.under_mutmut import reads_the_source
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -201,7 +201,7 @@ def test_the_digest_the_compiler_wrote_is_accepted(payload: dict[str, Any], path
 
 def test_a_picture_is_named_in_a_pdf_only_by_what_a_pdf_name_holds():
     """Past the reader too: a digest set on a Core in Python is escaped as a PDF name is."""
-    book = compile_book_file(ROOT / "examples" / "gallery" / "34-supplied-art.scene.yaml")
+    book = scenet.compile(ROOT / "examples" / "gallery" / "34-supplied-art.scene.yaml")
     core = book.panels["arrival"].core
     assert core.backdrop is not None
     assert core.backdrop.image is not None

@@ -22,8 +22,10 @@ from mcp import Client
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import UnexpectedToolError
 
+import scenet
 import scenet.cli
 import scenet.mcp
+import scenet.pipeline
 from scenet.cli import (
     EXIT_INTERNAL,
     EXIT_INTERRUPTED,
@@ -61,7 +63,7 @@ def _raise(error: BaseException) -> Callable[..., Any]:
 #: For each command, the function it calls into that a fault can be injected in, and the
 #: arguments that reach it.
 _ENTRY: dict[str, tuple[str, Callable[[Path, Path], list[str]]]] = {
-    "build": ("compile_book_file", lambda source, _tmp: ["build", str(source)]),
+    "build": ("pipeline.compile", lambda source, _tmp: ["build", str(source)]),
     "check": ("diagnose_file", lambda source, _tmp: ["check", str(source)]),
     "schema": ("panel_schema", lambda _source, tmp: ["schema", "-o", str(tmp / "s.json")]),
 }
@@ -71,7 +73,7 @@ def _inject(monkeypatch: pytest.MonkeyPatch, command: str, error: BaseException)
     if command == "mcp":
         monkeypatch.setattr(scenet.mcp, "serve", _raise(error))
     else:
-        monkeypatch.setattr(scenet.cli, _ENTRY[command][0], _raise(error))
+        monkeypatch.setattr(f"scenet.cli.{_ENTRY[command][0]}", _raise(error))
 
 
 def _argv(command: str, source: Path, tmp_path: Path) -> list[str]:
@@ -288,13 +290,13 @@ class TestAFileTheSystemWillNotTouch:
     def test_a_source_that_vanishes_before_build_reads_it(
         self, panel: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ):
-        compile_book_file = scenet.cli.compile_book_file
+        compile_ = scenet.pipeline.compile
 
         def vanish_then_compile(source: Path, **options: Any) -> Any:
             source.unlink()
-            return compile_book_file(source, **options)
+            return compile_(source, **options)
 
-        monkeypatch.setattr(scenet.cli, "compile_book_file", vanish_then_compile)
+        monkeypatch.setattr(scenet.pipeline, "compile", vanish_then_compile)
         assert main(["build", str(panel)]) == 1
         err = capsys.readouterr().err
         assert "Traceback" not in err
@@ -443,7 +445,7 @@ class TestTheLinesItPrints:
         self, panel: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ):
         def once(_dependencies: object, rebuild: Callable[[], None]) -> None:
-            monkeypatch.setattr(scenet.cli, "compile_book_file", _raise(RuntimeError("boom")))
+            monkeypatch.setattr(scenet.pipeline, "compile", _raise(RuntimeError("boom")))
             rebuild()
 
         monkeypatch.setattr(scenet.cli, "watch_loop", once)
@@ -459,7 +461,7 @@ class TestTheLinesItPrints:
     ):
         """A `KeyError`'s own text is a repr; the message under it is what is said."""
         monkeypatch.setattr(
-            scenet.cli, "compile_book_file", _raise(UnknownActorError("no actor 'zed' here"))
+            scenet.pipeline, "compile", _raise(UnknownActorError("no actor 'zed' here"))
         )
         assert main(["build", str(panel)]) == 1
         assert capsys.readouterr().err == "scenet: no actor 'zed' here\n"
@@ -467,7 +469,7 @@ class TestTheLinesItPrints:
     def test_a_scenet_error_that_is_no_key_error_is_said_whole(
         self, panel: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ):
-        monkeypatch.setattr(scenet.cli, "compile_book_file", _raise(LayoutError()))
+        monkeypatch.setattr(scenet.pipeline, "compile", _raise(LayoutError()))
         assert main(["build", str(panel)]) == 1
         assert capsys.readouterr().err == f"scenet: {LayoutError()}\n"
 

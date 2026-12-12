@@ -31,7 +31,7 @@ EXPORTS: tuple[tuple[str, Callable[[PanelCore], str]], ...] = (
 )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Conditioning:
     """A panel's staging, exported for image models.
 
@@ -44,8 +44,11 @@ class Conditioning:
 
     Example:
         >>> import json
-        >>> from scenet import Conditioning, compile_source, render_conditioning
-        >>> exports = render_conditioning(compile_source("cast: {a: {reference: alice}}").core)
+        >>> import scenet
+        >>> from scenet import Conditioning, render_conditioning
+        >>> exports = render_conditioning(
+        ...     scenet.compile_panel("cast: {a: {reference: alice}}").core
+        ... )
         >>> isinstance(exports, Conditioning), sorted(json.loads(exports.semantics))[:2]
         (True, ['actors', 'camera'])
 
@@ -63,9 +66,10 @@ class Conditioning:
         """Each export by the suffix its file takes, in the order `build` writes them.
 
         Example:
-            >>> from scenet import compile_source, render_conditioning
+            >>> import scenet
+            >>> from scenet import render_conditioning
             >>> exports = render_conditioning(
-            ...     compile_source("{cast: {a: {reference: alice}}}").core
+            ...     scenet.compile_panel("{cast: {a: {reference: alice}}}").core
             ... )
             >>> [suffix for suffix, _ in exports.files()]
             ['.pose.json', '.boxes.json', '.depth.svg', '.mask.svg', '.semantics.json']
@@ -88,15 +92,24 @@ def render_conditioning(core: PanelCore) -> Conditioning:
         raises nothing for any Core.
 
     Example:
-        >>> from scenet import compile_source, render_conditioning
-        >>> exports = render_conditioning(compile_source("{cast: {a: {reference: alice}}}").core)
+        >>> import scenet
+        >>> from scenet import render_conditioning
+        >>> exports = render_conditioning(
+        ...     scenet.compile_panel("{cast: {a: {reference: alice}}}").core
+        ... )
         >>> 'id="actor-a"' in exports.mask, exports.depth.count('fill="#ffffff"')
         (True, 1)
 
     See Also:
         :class:`Conditioning <scenet.emit.export.Conditioning>`, what it returns.
     """
-    return Conditioning(*(export(core) for _, export in EXPORTS))
+    return Conditioning(
+        pose=render_pose(core),
+        boxes=render_boxes(core),
+        depth=render_depth(core),
+        mask=render_mask(core),
+        semantics=render_semantics(core),
+    )
 
 
 #: What every file in an archive is stamped with, whatever machine made it: the earliest date

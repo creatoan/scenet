@@ -27,8 +27,9 @@ from mcp.types import (
     TextResourceContents,
 )
 
-from scenet import compile_source, render, render_conditioning
+import scenet
 from scenet import mcp as scenet_mcp
+from scenet import render, render_conditioning
 from scenet.assets.contract import CORE_EXPRESSIONS, CORE_POSES
 from scenet.cli import main
 from scenet.diagnostics import RULES
@@ -314,7 +315,7 @@ class TestCompile:
         assert result.structured_content is not None
         (panel,) = result.structured_content["panels"]
         assert panel["name"] == "panel"
-        assert panel["core"] == json.loads(compile_source(VALID).core.to_json())
+        assert panel["core"] == json.loads(scenet.compile_panel(VALID).core.to_json())
 
     def test_notes_are_carried(self):
         crowded = (
@@ -388,7 +389,7 @@ class TestRender:
         assert not result.is_error
         (svg,) = self.resources(result)
         assert svg.mime_type == "image/svg+xml"
-        assert svg.text == render(compile_source(VALID).core)
+        assert svg.text == render(scenet.compile_panel(VALID).core)
 
     def test_never_as_an_image_block(self):
         """Hosts forward image blocks to models that reject SVG, breaking the turn."""
@@ -401,7 +402,7 @@ class TestRender:
 
     def test_without_aria_it_is_what_build_writes_with_no_aria(self):
         (svg,) = self.resources(call("render", {"source": VALID, "aria": False}))
-        assert svg.text == render(compile_source(VALID).core, aria=False)
+        assert svg.text == render(scenet.compile_panel(VALID).core, aria=False)
         assert "role=" not in svg.text
 
     def test_live_text_is_smaller(self):
@@ -693,7 +694,7 @@ class TestFilesBesideTheDocument:
         result = call("render", {"source": self.PAINTED, "files": files})
         assert not result.is_error
         (svg,) = TestRender.resources(result)
-        compiled = compile_source(self.PAINTED, base={"art/street.png": tiny_png()})
+        compiled = scenet.compile_panel(self.PAINTED, base={"art/street.png": tiny_png()})
         assert svg.text == render(compiled.core, embed=compiled.images)
         assert "data:image/png;base64," in svg.text
 
@@ -977,7 +978,7 @@ class TestRenderForImageModels:
 
     def test_each_is_what_build_writes(self):
         found = TestRender.resources(call("render", {"source": VALID, "conditioning": True}))
-        exports = render_conditioning(compile_source(VALID).core)
+        exports = render_conditioning(scenet.compile_panel(VALID).core)
         texts = {item.uri.rsplit("/", 1)[-1]: item.text for item in found}
         for suffix, text in exports.files():
             assert next(value for key, value in texts.items() if key.endswith(suffix)) == text

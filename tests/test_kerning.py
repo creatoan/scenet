@@ -28,9 +28,9 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont, newTable
 from fontTools.ttLib.tables._k_e_r_n import KernTable_format_0
 
+import scenet
 from scenet.emit.svg import render
 from scenet.ir import Face
-from scenet.pipeline import compile_source
 from scenet.solve.text import (
     ITALIC_FONT_PATH,
     SHIPPED_FACES,
@@ -220,8 +220,8 @@ class TestOtherFonts:
 class TestOutput:
     def test_kerned_lettering_is_byte_identical_across_runs(self):
         source = "{cast: {a: {reference: alice}}, script: [{say: {by: a, text: AVATAR WAVY.}}]}"
-        first = compile_source(source).core
-        second = compile_source(source).core
+        first = scenet.compile_panel(source).core
+        second = scenet.compile_panel(source).core
         assert first.to_json() == second.to_json()
         assert render(first) == render(second)
 

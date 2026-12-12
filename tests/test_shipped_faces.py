@@ -21,13 +21,13 @@ from fontTools.ttLib import TTFont
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 
+import scenet
 from scenet.core import CoreFont, PanelCore
 from scenet.emit.pdf import render_pdf
 from scenet.emit.strip import render_strip
 from scenet.emit.svg import render
 from scenet.errors import CoreSyntaxError, RenderError
 from scenet.ir import Face
-from scenet.pipeline import compile_book, compile_source
 from scenet.solve.text import SHIPPED_FACES, FontMetrics
 from tests.borrowed_faces import OTHER_REGULAR
 
@@ -137,10 +137,12 @@ class TestNoDependencySuppliesFontBytes:
 
 class TestCoreNamesEveryFaceItLettersIn:
     def test_dialogue_names_the_regular_face(self):
-        assert compile_source(CAST + PLAIN).core.fonts == {Face.REGULAR: _shipped(Face.REGULAR)}
+        assert scenet.compile_panel(CAST + PLAIN).core.fonts == {
+            Face.REGULAR: _shipped(Face.REGULAR)
+        }
 
     def test_the_regular_face_is_named_by_the_digest_of_its_file(self):
-        font = compile_source(CAST + PLAIN).core.fonts[Face.REGULAR]
+        font = scenet.compile_panel(CAST + PLAIN).core.fonts[Face.REGULAR]
         assert font == CoreFont(
             family="Source Sans Pro",
             style="Regular",
@@ -148,39 +150,41 @@ class TestCoreNamesEveryFaceItLettersIn:
         )
 
     def test_emphasis_names_the_bold_italic(self):
-        fonts = compile_source(CAST + STRESSED).core.fonts
+        fonts = scenet.compile_panel(CAST + STRESSED).core.fonts
         assert set(fonts) == {Face.REGULAR, Face.BOLD_ITALIC}
         assert fonts[Face.BOLD_ITALIC].sha256 == SOURCE_SANS["SourceSansPro-BoldIt.ttf"]
 
     def test_an_italic_caption_names_the_italic(self):
-        fonts = compile_source(CAST + CAPTIONED).core.fonts
+        fonts = scenet.compile_panel(CAST + CAPTIONED).core.fonts
         assert fonts == {Face.ITALIC: _shipped(Face.ITALIC)}
         assert fonts[Face.ITALIC].sha256 == SOURCE_SANS["SourceSansPro-It.ttf"]
 
     def test_a_sound_effect_names_the_display_face(self):
-        fonts = compile_source(CAST + SOUNDED).core.fonts
+        fonts = scenet.compile_panel(CAST + SOUNDED).core.fonts
         assert fonts == {Face.DISPLAY: _shipped(Face.DISPLAY)}
         assert fonts[Face.DISPLAY].sha256 == BANGERS
 
     def test_a_panel_with_no_lettering_names_no_face(self):
-        core = compile_source(CAST).core
+        core = scenet.compile_panel(CAST).core
         assert core.fonts == {}
         assert '"fonts"' not in core.to_json()
 
     def test_a_declared_face_is_named_only_where_it_is_used(self):
         base = {"fonts/Own.ttf": OTHER_REGULAR.read_bytes()}
-        core = compile_source("lettering: {font: fonts/Own.ttf}\n" + CAST + PLAIN, base=base).core
+        core = scenet.compile_panel(
+            "lettering: {font: fonts/Own.ttf}\n" + CAST + PLAIN, base=base
+        ).core
         assert set(core.fonts) == {Face.REGULAR}
         assert core.fonts[Face.REGULAR].family == "Comic Neue"
 
     def test_it_is_written_and_read_back(self):
-        core = compile_source(CAST + STRESSED + "  - sfx: {text: KRAK}\n").core
+        core = scenet.compile_panel(CAST + STRESSED + "  - sfx: {text: KRAK}\n").core
         payload = json.loads(core.to_json())
         assert payload["fonts"]["regular"]["sha256"] == SOURCE_SANS["SourceSansPro-Regular.ttf"]
         assert PanelCore.from_json(core.to_json()) == core
 
     def test_every_panel_of_a_book_names_its_faces(self):
-        book = compile_book(
+        book = scenet.compile(
             CAST + "panels:\n"
             "  one: {script: [{say: {by: alice, text: Hi.}}]}\n"
             "  two: {script: [{sfx: {text: BAM}}]}\n"
@@ -200,7 +204,7 @@ class TestACoreMustNameItsFaces:
         ],
     )
     def test_a_face_it_letters_in_and_does_not_name_is_refused(self, source: str, face: str):
-        payload = json.loads(compile_source(CAST + source).core.to_json())
+        payload = json.loads(scenet.compile_panel(CAST + source).core.to_json())
         del payload["fonts"][face]
         if not payload["fonts"]:
             del payload["fonts"]
@@ -208,7 +212,7 @@ class TestACoreMustNameItsFaces:
             PanelCore.from_json(json.dumps(payload))
 
     def test_a_face_named_and_not_used_is_kept(self):
-        payload = json.loads(compile_source(CAST + PLAIN).core.to_json())
+        payload = json.loads(scenet.compile_panel(CAST + PLAIN).core.to_json())
         payload["fonts"]["italic"] = payload["fonts"]["regular"]
         assert Face.ITALIC in PanelCore.from_json(json.dumps(payload)).fonts
 
@@ -238,7 +242,7 @@ class TestACoreMustNameItsFaces:
 
 class TestADifferentFaceIsRefused:
     def _with_regular(self, sha256: str) -> PanelCore:
-        payload = json.loads(compile_source(CAST + PLAIN).core.to_json())
+        payload = json.loads(scenet.compile_panel(CAST + PLAIN).core.to_json())
         payload["fonts"]["regular"]["sha256"] = sha256
         return PanelCore.from_json(json.dumps(payload))
 
@@ -249,12 +253,12 @@ class TestADifferentFaceIsRefused:
             "  - caption: {text: The next day., kind: locale}\n"
             "  - sfx: {text: KRAK}\n"
         )
-        result = compile_source(CAST + every_face)
+        result = scenet.compile_panel(CAST + every_face)
         assert set(result.core.fonts) == set(Face)
         assert render(result.core) == render(result.core, fonts=result.fonts)
 
     def test_a_shipped_face_handed_over_draws_the_same(self):
-        core = compile_source(CAST + PLAIN).core
+        core = scenet.compile_panel(CAST + PLAIN).core
         regular = FontMetrics(SHIPPED_FACES[Face.REGULAR])
         assert render(core, fonts={regular.sha256: regular}) == render(core)
 
@@ -283,5 +287,5 @@ class TestADifferentFaceIsRefused:
         other = FontMetrics(OTHER_REGULAR)
         core = self._with_regular(other.sha256)
         assert render(core, fonts={other.sha256: other}) != render(
-            compile_source(CAST + PLAIN).core
+            scenet.compile_panel(CAST + PLAIN).core
         )

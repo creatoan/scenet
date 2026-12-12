@@ -30,9 +30,10 @@ Five files land beside `01-two-characters.svg`:
 A scene or a comic script gets one set per panel, named after each panel's SVG. From Python:
 
 ```python
-from scenet import compile_source, render_conditioning
+import scenet
+from scenet import render_conditioning
 
-core = compile_source("""
+core = scenet.compile_panel("""
 camera: {shot: full_shot}
 cast:
   alice: {reference: alice, pose: pointing}
@@ -90,9 +91,10 @@ not in `people`.
 ```python
 import json
 
-from scenet import compile_source, render_conditioning
+import scenet
+from scenet import render_conditioning
 
-core = compile_source("""
+core = scenet.compile_panel("""
 camera: {shot: full_shot}
 cast:
   alice: {reference: alice, pose: pointing, expression: angry}
@@ -197,9 +199,10 @@ layout, as DiffSensei takes one, is the frames plus each panel's boxes:
 ```python
 import json
 
-from scenet import compile_book, render_conditioning
+import scenet
+from scenet import render_conditioning
 
-book = compile_book("""
+book = scenet.compile("""
 cast: {alice: {reference: alice}, bob: {reference: bob}}
 panels:
   one: {staging: [alice left_of bob]}

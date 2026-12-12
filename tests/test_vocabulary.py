@@ -16,6 +16,7 @@ import pytest
 from pydantic import ValidationError
 from pydantic_core import ErrorDetails
 
+import scenet
 from scenet.diagnostics import diagnose_script, diagnose_source
 from scenet.errors import PanelSyntaxError, ScriptSyntaxError
 from scenet.frontends.common import _name_what_replaced, errors_of
@@ -31,7 +32,6 @@ from scenet.ir import (
     retired_key,
     retired_value,
 )
-from scenet.pipeline import compile_source
 
 ROOT = Path(__file__).parent.parent
 KEYS = ROOT / "docs" / "reference" / "language" / "keys.md"
@@ -81,7 +81,7 @@ class TestTheShots:
     @pytest.mark.parametrize(("written", "instead"), RETIRED_SHOTS)
     def test_build_names_the_shot_to_write(self, written: str, instead: str):
         with pytest.raises(PanelSyntaxError, match=f"'{instead}'") as caught:
-            compile_source(f"camera: {{shot: {written}}}\ncast: {{a: {{reference: alice}}}}")
+            scenet.compile_panel(f"camera: {{shot: {written}}}\ncast: {{a: {{reference: alice}}}}")
         assert caught.value.rule == "invalid-field"
         assert caught.value.loc == ("camera", "shot")
 

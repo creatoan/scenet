@@ -127,8 +127,11 @@ def render_strip(
         the right when they are read right to left. A strip is not a page: it has no trim.
 
     Example:
-        >>> from scenet import compile_scene, render_strip
-        >>> panels = compile_scene("cast: {a: {reference: alice}}\npanels: {one: {}, two: {}}")
+        >>> import scenet
+        >>> from scenet import render_strip
+        >>> panels = scenet.compile(
+        ...     "cast: {a: {reference: alice}}\npanels: {one: {}, two: {}}"
+        ... ).panels
         >>> strip = render_strip([(name, result.core) for name, result in panels.items()])
         >>> strip.splitlines()[0]
         '<?xml version="1.0" encoding="UTF-8"?>'

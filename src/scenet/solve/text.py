@@ -405,12 +405,13 @@ class FontMetrics:
     Latin line of lettering needs and all that measurement can promise to reproduce.
 
     Example:
-        >>> from scenet import FontMetrics, compile_source, render
+        >>> import scenet
+        >>> from scenet import FontMetrics, render
         >>> from scenet.solve.text import DEFAULT_FONT_PATH
         >>> font = FontMetrics(DEFAULT_FONT_PATH)
         >>> font.family
         'Source Sans Pro'
-        >>> result = compile_source("cast: {a: {reference: alice}}", metrics=font)
+        >>> result = scenet.compile_panel("cast: {a: {reference: alice}}", metrics=font)
         >>> svg = render(result.core, metrics=font)
 
     See Also:

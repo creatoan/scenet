@@ -11,7 +11,8 @@ import re
 from pathlib import Path
 from typing import get_args
 
-from scenet import CompileNote, compile_source
+import scenet
+from scenet import CompileNote
 from scenet.diagnostics import RULES
 from scenet.pipeline import CompileNoteRule
 
@@ -51,14 +52,14 @@ class TestTheNames:
 
 class TestTheNotes:
     def test_the_sentences_are_the_notes_in_order(self):
-        result = compile_source(CROWDED)
+        result = scenet.compile_panel(CROWDED)
         assert result.notes
         assert result.notes == tuple(note.message for note in result.compile_notes)
 
     def test_a_note_carries_its_name(self):
-        (note,) = compile_source(CROWDED).compile_notes
+        (note,) = scenet.compile_panel(CROWDED).compile_notes
         assert note == CompileNote(rule="camera-retreated", message=note.message)
         assert note.message.startswith("camera retreated to ")
 
     def test_a_panel_with_nothing_to_say_has_no_note(self):
-        assert compile_source("cast: {a: {reference: alice}}").compile_notes == ()
+        assert scenet.compile_panel("cast: {a: {reference: alice}}").compile_notes == ()

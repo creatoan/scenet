@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+import scenet
 from scenet.core import Box, CoreBalloon, CoreLine, PanelCore, Tail
 from scenet.emit import geometry
 from scenet.emit.marks import (
@@ -38,7 +39,7 @@ from scenet.emit.page import render_page, render_pages
 from scenet.emit.strip import render_strip
 from scenet.emit.svg import fmt, render, typeface_of
 from scenet.ir import BalloonKind, Face
-from scenet.pipeline import Book, compile_book_file
+from scenet.pipeline import Book
 from scenet.solve.lines import set_lines
 from scenet.solve.text import Typeface, load_metrics
 from tests.invariants import assert_weather_is_under_lettering
@@ -57,7 +58,7 @@ OWNERS = ("mass-", "actor-", "sfx-", "balloon-", "caption-")
 
 @cache
 def _book(name: str) -> Book:
-    return compile_book_file(GALLERY / name)
+    return scenet.compile(GALLERY / name)
 
 
 def _balloon(kind: BalloonKind, *, control: tuple[float, float] | None = None) -> CoreBalloon:

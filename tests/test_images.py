@@ -15,11 +15,11 @@ from pathlib import Path
 
 import pytest
 
+import scenet
 from scenet.diagnostics import diagnose_file, diagnose_script, diagnose_source
 from scenet.errors import PanelSyntaxError
 from scenet.images import IMAGE_RULE, load_image, measure
 from scenet.paths import read_relative
-from scenet.pipeline import compile_book, compile_file, compile_script, compile_source
 from tests.borrowed_faces import OTHER_REGULAR
 from tests.images import PROGRESSIVE, jpeg, png, segment, tiny_png
 
@@ -154,7 +154,7 @@ class TestWhereTheFileIs:
         elsewhere = tmp_path / "elsewhere"
         elsewhere.mkdir()
         monkeypatch.chdir(elsewhere)
-        result = compile_file(path)
+        result = scenet.compile_panel(path)
         assert set(result.images.values()) == {(folder / "art" / "street.png").read_bytes()}
 
     @pytest.mark.parametrize(
@@ -175,7 +175,7 @@ class TestWhereTheFileIs:
 
     def test_text_with_no_folder_cannot_name_one(self):
         with pytest.raises(PanelSyntaxError, match="no folder") as raised:
-            compile_source(f"{CAST}setting: {{image: art/street.png}}\n")
+            scenet.compile_panel(f"{CAST}setting: {{image: art/street.png}}\n")
         assert raised.value.rule == IMAGE_RULE
 
     def test_the_message_names_the_path_as_written(self, folder: Path):
@@ -189,7 +189,7 @@ class TestTheFilesThemselvesMayStandInForTheFolder:
     """A server is sent the text, and the files beside it, never a path of its own."""
 
     def test_a_mapping_by_the_path_the_document_writes(self):
-        result = compile_source(
+        result = scenet.compile_panel(
             f"{CAST}setting: {{image: art/street.png}}\n", base={"art/street.png": png(9, 6)}
         )
         assert list(result.images.values()) == [png(9, 6)]
@@ -226,8 +226,8 @@ class TestTheFilesThemselvesMayStandInForTheFolder:
             f"{CAST}lettering: {{font: fonts/Comic.ttf}}\n"
             "script: [{say: {by: alice, text: Hi}}]\n"
         )
-        from_disk = compile_source(source, base=folder)
-        from_memory = compile_source(source, base={"fonts/Comic.ttf": face})
+        from_disk = scenet.compile_panel(source, base=folder)
+        from_memory = scenet.compile_panel(source, base={"fonts/Comic.ttf": face})
         assert from_memory.core.to_json() == from_disk.core.to_json()
 
 
@@ -297,11 +297,11 @@ class TestCheckAndBuildAgree:
         source = f"{CAST}setting: {{image: '{image}'}}\n"
         assert [item.rule for item in diagnose_source(source, base=folder)] == [IMAGE_RULE]
         with pytest.raises(PanelSyntaxError) as raised:
-            compile_source(source, base=folder)
+            scenet.compile_panel(source, base=folder)
         assert raised.value.rule == IMAGE_RULE
 
     def test_a_book_holds_every_panel_s_picture_once(self, folder: Path):
-        book = compile_book(
+        book = scenet.compile(
             f"{CAST}setting: {{image: art/street.png}}\n"
             "panels:\n  one: {}\n  two: {setting: {image: art/photo.jpg}}\n  three: {}\n",
             base=folder,
@@ -315,7 +315,7 @@ class TestCheckAndBuildAgree:
             "---\ncast: {ALICE: {reference: alice}}\n---\n"
             "PANEL 1\n@setting: {image: art/street.png}\nALICE\nHi.\n"
         )
-        assert len(compile_script(script, base=folder).images) == 1
+        assert len(scenet.compile(script, base=folder, syntax="script").images) == 1
 
     def test_a_panel_without_a_picture_holds_none(self):
-        assert compile_source(CAST).images == {}
+        assert scenet.compile_panel(CAST).images == {}

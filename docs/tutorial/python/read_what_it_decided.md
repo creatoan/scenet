@@ -49,9 +49,9 @@ by the id you gave it:
 ```python
 from pathlib import Path
 
-from scenet import compile_file
+import scenet
 
-core = compile_file(Path("talk.panel.yaml")).core
+core = scenet.compile_panel(Path("talk.panel.yaml")).core
 print(core.width, core.height, core.camera.shot, "scale", core.camera.scale)
 
 alice = core.actor("alice")
@@ -86,9 +86,10 @@ sorted, so that two Cores can be compared with `diff`;
 import json
 from pathlib import Path
 
-from scenet import PanelCore, compile_file
+import scenet
+from scenet import PanelCore
 
-core = compile_file(Path("talk.panel.yaml")).core
+core = scenet.compile_panel(Path("talk.panel.yaml")).core
 Path("talk.core.json").write_text(core.to_json(), encoding="utf-8")
 
 document = json.loads(Path("talk.core.json").read_text(encoding="utf-8"))
@@ -121,9 +122,10 @@ the root of its tail with it, in the JSON file:
 import json
 from pathlib import Path
 
-from scenet import PanelCore, compile_file, render
+import scenet
+from scenet import PanelCore, render
 
-core = compile_file(Path("talk.panel.yaml")).core
+core = scenet.compile_panel(Path("talk.panel.yaml")).core
 document = json.loads(core.to_json())
 
 balloon = document["balloons"][0]
@@ -148,9 +150,9 @@ The models are frozen, so an edit in Python makes a new one with `model_copy`:
 ```python
 from pathlib import Path
 
-from scenet import compile_file
+import scenet
 
-core = compile_file(Path("talk.panel.yaml")).core
+core = scenet.compile_panel(Path("talk.panel.yaml")).core
 bob = core.balloons[1]
 louder = bob.model_copy(update={"font_size": bob.font_size * 1.25})
 edited = core.model_copy(update={"balloons": (core.balloons[0], louder)})
@@ -191,9 +193,10 @@ panels:
 ```python
 from pathlib import Path
 
-from scenet import PageCore, compile_book_file
+import scenet
+from scenet import PageCore
 
-book = compile_book_file(Path("page.scene.yaml"))
+book = scenet.compile(Path("page.scene.yaml"))
 page = book.pages[0]
 print(page.width, page.height)
 for frame in page.frames:
@@ -228,10 +231,11 @@ path. A compile on your laptop and one in CI agree to the byte:
 import hashlib
 from pathlib import Path
 
-from scenet import compile_file, render
+import scenet
+from scenet import render
 
-first = render(compile_file(Path("talk.panel.yaml")).core)
-second = render(compile_file(Path("talk.panel.yaml")).core)
+first = render(scenet.compile_panel(Path("talk.panel.yaml")).core)
+second = render(scenet.compile_panel(Path("talk.panel.yaml")).core)
 print(first == second)
 
 digest = hashlib.sha256(first.encode("utf-8")).hexdigest()

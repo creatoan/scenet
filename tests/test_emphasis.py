@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
+import scenet
 from scenet.core import Box, CoreBalloon, CoreRun, PanelCore, Tail
 from scenet.diagnostics import diagnose_source
 from scenet.emit.svg import render
@@ -28,7 +29,6 @@ from scenet.errors import PanelSyntaxError
 from scenet.frontends.script_front import parse_script
 from scenet.frontends.yaml_front import parse_panel
 from scenet.ir import BalloonKind, Face
-from scenet.pipeline import compile_source
 from scenet.solve.balloons import CLOSING_QUOTE, OPENING_QUOTE
 from scenet.solve.text import (
     BOLD_ITALIC_FONT_PATH,
@@ -47,7 +47,7 @@ CAST = "cast: {alice: {reference: alice}}\n"
 
 
 def _panel(script: str) -> PanelCore:
-    return compile_source(f"{CAST}script:\n{script}").core
+    return scenet.compile_panel(f"{CAST}script:\n{script}").core
 
 
 def _say(text: str) -> str:

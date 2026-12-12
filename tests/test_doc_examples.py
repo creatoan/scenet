@@ -121,7 +121,7 @@ class TestTheSuiteRunsExamplesSo:
     def test_conftest_empties_every_doctest(self):
         item = object.__new__(pytest.DoctestItem)
         item.dtest = doctest.DocTest(
-            [], {"compile_source": scenet.compile_source}, "x", None, 0, None
+            [], {"compile_panel": scenet.compile_panel}, "x", None, 0, None
         )
         _root_conftest().pytest_collection_modifyitems([item])
         assert item.dtest.globs == {"__name__": "__main__"}
@@ -194,16 +194,18 @@ class TestImportFaults:
         assert import_faults("from scenet import render_pdf, Mass\n") == []
 
     def test_a_public_name_from_a_module_that_only_imports_it_is_a_fault(self):
-        faults = import_faults("from scenet.cli import compile_book_file")
-        assert faults == ["from scenet.cli import compile_book_file: import it from scenet"]
+        faults = import_faults("from scenet.cli import Book")
+        assert faults == ["from scenet.cli import Book: import it from scenet"]
 
     def test_an_internal_name_from_a_module_that_only_imports_it_is_a_fault(self):
-        faults = import_faults("from scenet.cli import Diagnostic")
-        assert faults == ["from scenet.cli import Diagnostic: it is defined in scenet.diagnostics"]
+        faults = import_faults("from scenet.cli import named_file_finding")
+        assert faults == [
+            "from scenet.cli import named_file_finding: it is defined in scenet.diagnostics"
+        ]
 
     def test_an_internal_name_from_its_own_module_is_not(self):
         assert import_faults("from scenet.ir import PUPPET_KEYS") == []
-        assert import_faults("from scenet.diagnostics import Diagnostic, diagnose_file") == []
+        assert import_faults("from scenet.diagnostics import Rule, diagnose_file") == []
 
 
 # --- Every example imports public names from scenet ----------------------------------------

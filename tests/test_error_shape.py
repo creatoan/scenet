@@ -26,6 +26,7 @@ import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
+import scenet
 import scenet.diagnostics
 import scenet.errors
 from scenet import (
@@ -40,11 +41,6 @@ from scenet import (
     ScenetError,
     UnknownActorError,
     UnknownPoseError,
-    compile_book,
-    compile_book_file,
-    compile_file,
-    compile_script,
-    compile_source,
     render_strip,
 )
 from scenet.diagnostics import RULES, Diagnostic, diagnose_source
@@ -85,9 +81,8 @@ def _refusal(path: Path) -> ScenetError:
     """What compiling a corpus document raises, read as `scenet build` reads it, beside the
     gallery whose pictures, fonts and puppet it names."""
     text = path.read_text(encoding="utf-8")
-    compile_document = compile_script if path.suffix == ".script" else compile_book
     with pytest.raises(ScenetError) as caught:
-        compile_document(text, source=path, base=GALLERY)
+        scenet.compile(text, path=path, base=GALLERY)
     return caught.value
 
 
@@ -163,7 +158,7 @@ class TestTheShapeIsUniform:
 
     def test_a_file_that_cannot_be_read_keeps_what_the_system_said(self):
         with pytest.raises(FileReadError) as caught:
-            compile_file(Path("no-such.panel.yaml"))
+            scenet.compile_panel(Path("no-such.panel.yaml"))
         exc = caught.value
         assert exc.rule == "file-read"
         assert exc.filename == "no-such.panel.yaml"
@@ -184,7 +179,7 @@ class TestCallsHaveRulesToo:
         assert caught.value.rule == "render-input"
 
     def test_an_actor_a_core_does_not_hold(self):
-        core = compile_source("cast: {a: {reference: alice}}").core
+        core = scenet.compile_panel("cast: {a: {reference: alice}}").core
         with pytest.raises(UnknownActorError) as caught:
             core.actor("b")
         assert caught.value.rule == "unknown-actor"
@@ -239,7 +234,7 @@ class TestEveryRefusalSaysItsRule:
     ):
         mistake = data.draw(mistakes(kind))
         with pytest.raises(ScenetError) as caught:
-            compile_book(mistake.text, library=LIBRARY, base=mistake.files or None)
+            scenet.compile(mistake.text, library=LIBRARY, base=mistake.files or None)
         exc = caught.value
         assert exc.rule == mistake.rule, f"{type(exc).__name__}: {exc}"
         assert exc.loc[: len(mistake.path)] == mistake.path
@@ -261,12 +256,12 @@ class TestEveryRefusalSaysWhere:
         path = tmp_path / "a.panel.yaml"
         path.write_text("cast: {a: {reference: alice, pose: cartwheel}}\n", encoding="utf-8")
         with pytest.raises(UnknownPoseError) as caught:
-            compile_file(path)
+            scenet.compile_panel(path)
         assert (caught.value.source, caught.value.loc) == (path, ("cast", "a", "pose"))
 
     def test_the_no_cast_refusal_is_gone(self):
         """The other was "panel has no cast": a panel may have none now (#364)."""
-        assert compile_source("setting: {place: street}").core.actors == ()
+        assert scenet.compile_panel("setting: {place: street}").core.actors == ()
 
     def test_a_solver_refusal_in_a_panel_of_a_scene(self, tmp_path: Path):
         """The solver knows the balloon, and nothing of the file or the panel around it."""
@@ -282,7 +277,7 @@ class TestEveryRefusalSaysWhere:
             encoding="utf-8",
         )
         with pytest.raises(BalloonPlacementError) as caught:
-            compile_book_file(path)
+            scenet.compile(path)
         exc = caught.value
         assert (exc.source, exc.panel, exc.loc[:2]) == (path, "two", ("panels", "two"))
 
@@ -297,7 +292,7 @@ class TestAPanelIsNamedByTheError:
 
     def test_compiling_a_scene(self):
         with pytest.raises(UnknownPoseError) as caught:
-            compile_book(self.SCENE)
+            scenet.compile(self.SCENE)
         exc = caught.value
         assert exc.panel == "two"
         assert exc.loc == ("panels", "two", "cast", "a", "pose")
@@ -309,7 +304,7 @@ class TestAPanelIsNamedByTheError:
             "PANEL 1\nALICE\nHi.\n\nPANEL 2\n@cast: {ALICE: {pose: flying}}\nALICE\nHello.\n"
         )
         with pytest.raises(UnknownPoseError) as caught:
-            compile_script(script)
+            scenet.compile(script, syntax="script")
         exc = caught.value
         assert exc.panel == "2"
         assert exc.loc == ("2", "cast", "ALICE", "pose")
@@ -323,7 +318,7 @@ class TestAPanelIsNamedByTheError:
 
     def test_a_panel_compiled_alone_names_none(self):
         with pytest.raises(UnknownPoseError) as caught:
-            compile_source("cast: {a: {reference: alice, pose: cartwheel}}")
+            scenet.compile_panel("cast: {a: {reference: alice, pose: cartwheel}}")
         assert caught.value.panel is None
 
 

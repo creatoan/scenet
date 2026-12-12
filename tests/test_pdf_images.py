@@ -17,10 +17,10 @@ import pytest
 from pypdf import PdfReader
 from pypdf.generic import DictionaryObject
 
+import scenet
 from scenet.emit.pdf import print_notes, printed_panels, render_pdf
 from scenet.emit.pdf_images import _paeth as paeth_predictor
 from scenet.emit.pdf_images import embed
-from scenet.pipeline import compile_book_file
 from tests.images import PNG_SIGNATURE, chunk, jpeg
 
 GALLERY = Path(__file__).parent.parent / "examples" / "gallery"
@@ -254,7 +254,7 @@ def test_a_png_with_no_image_data_is_refused():
     "name", ["34-supplied-art.scene.yaml", "35-figures.scene.yaml", "52-a-jpeg.panel.yaml"]
 )
 def test_a_gallery_picture_prints(name: str):
-    book = compile_book_file(GALLERY / name)
+    book = scenet.compile(GALLERY / name)
     cores = {key: result.core for key, result in book.panels.items()}
     data = render_pdf(book.pages, cores, fonts=book.fonts, images=book.images)
     reader = PdfReader(io.BytesIO(data))
@@ -292,7 +292,7 @@ def test_a_picture_on_no_page_is_not_carried(tmp_path: Path, picture: str, data:
         f"  spare: {{setting: {{image: {picture}}}}}\n",
         encoding="utf-8",
     )
-    book = compile_book_file(source)
+    book = scenet.compile(source)
     cores = {key: result.core for key, result in book.panels.items()}
     printed = printed_panels(book.pages, cores)
     assert list(printed) == ["shown"]
@@ -302,14 +302,14 @@ def test_a_picture_on_no_page_is_not_carried(tmp_path: Path, picture: str, data:
 
 
 def test_a_picture_not_handed_over_is_refused():
-    book = compile_book_file(GALLERY / "52-a-jpeg.panel.yaml")
+    book = scenet.compile(GALLERY / "52-a-jpeg.panel.yaml")
     cores = {key: result.core for key, result in book.panels.items()}
     with pytest.raises(ValueError, match="not handed over"):
         render_pdf(book.pages, cores, fonts=book.fonts)
 
 
 def test_a_picture_printing_below_300_dpi_is_said():
-    book = compile_book_file(GALLERY / "34-supplied-art.scene.yaml")
+    book = scenet.compile(GALLERY / "34-supplied-art.scene.yaml")
     cores = {key: result.core for key, result in book.panels.items()}
     notes = print_notes(cores)
     assert any("dpi" in note and "300" in note for note in notes)

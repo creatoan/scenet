@@ -115,8 +115,8 @@ def build_emanata(puppet: ResolvedPuppet, marks: tuple[Mark, ...]) -> ResolvedEm
         figure is too small for them to read.
 
     Example:
-        >>> from scenet import compile_source
-        >>> core = compile_source(
+        >>> import scenet
+        >>> core = scenet.compile_panel(
         ...     "{camera: {shot: medium_shot}, cast: {a: {reference: alice, marks: [plewds]}}}"
         ... ).core
         >>> core.actor("a").mannequin.emanata[0].id

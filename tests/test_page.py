@@ -14,6 +14,7 @@ import pytest
 import yaml
 from jsonschema import Draft202012Validator
 
+import scenet
 from scenet.cli import main
 from scenet.core import PageCore
 from scenet.diagnostics import diagnose_source
@@ -21,7 +22,7 @@ from scenet.emit.page import render_page, render_pages
 from scenet.errors import PanelSyntaxError
 from scenet.frontends.yaml_front import parse_scene, parse_scene_document
 from scenet.ir import PanelSpec
-from scenet.pipeline import compile_book, compile_ir
+from scenet.pipeline import compile_ir
 from scenet.schema import scene_schema
 from scenet.solve.balloons import FONT_SIZE_FRACTION
 
@@ -53,7 +54,7 @@ def frames(page: PageCore) -> list[tuple[str, float, float, float, float]]:
 
 class TestTheLayout:
     def test_frames_follow_the_weights_the_gutters_and_the_margin(self):
-        (page,) = compile_book(SCENE).pages
+        (page,) = scenet.compile(SCENE).pages
         assert (page.width, page.height) == (1200.0, 1800.0)
         assert frames(page) == [
             ("wide", 60.0, 60.0, 350.0, 410.0),
@@ -63,7 +64,7 @@ class TestTheLayout:
 
     def test_frames_are_listed_in_reading_order(self):
         """Tier by tier, left to right within a tier: the Z-path, by construction."""
-        (page,) = compile_book(SCENE).pages
+        (page,) = scenet.compile(SCENE).pages
         assert [f.panel for f in page.frames] == ["wide", "tall", "last"]
 
     def test_a_page_with_no_format_uses_the_defaults(self):
@@ -71,7 +72,7 @@ class TestTheLayout:
             "cast: {a: {reference: alice}}\npages: [{tiers: [{panels: [one]}]}]\n"
             "panels: {one: {}}\n"
         )
-        (page,) = compile_book(source).pages
+        (page,) = scenet.compile(source).pages
         assert (page.width, page.height) == (2000.0, 3000.0)
         assert frames(page) == [("one", 100.0, 100.0, 1800.0, 2800.0)]
 
@@ -81,19 +82,19 @@ class TestTheLayout:
             "pages:\n  - tiers: [{panels: [a]}]\n  - tiers: [{panels: [b]}]\n"
             "panels: {a: {}, b: {}}\n"
         )
-        first, second = compile_book(source).pages
+        first, second = scenet.compile(source).pages
         assert [f.panel for f in first.frames] == ["a"]
         assert [f.panel for f in second.frames] == ["b"]
 
 
 class TestPanelsOnAPage:
     def test_a_placed_panel_is_compiled_at_its_frame(self):
-        core = compile_book(SCENE).panels["tall"].core
+        core = scenet.compile(SCENE).panels["tall"].core
         assert (core.width, core.height) == (700.0, 410.0)
 
     def test_it_is_exactly_that_panel_compiled_alone_at_that_size(self):
         """The page decides the frame and the type size, and nothing else."""
-        book = compile_book(SCENE)
+        book = scenet.compile(SCENE)
         (page,) = book.pages
         panel = parse_scene(SCENE)["tall"]
         alone = compile_ir(
@@ -105,25 +106,25 @@ class TestPanelsOnAPage:
     def test_every_panel_on_a_page_letters_at_one_size(self):
         """A short panel and a tall one used to letter at different sizes, since type was
         a fraction of each panel's own height. No letterer does that."""
-        book = compile_book(SCENE)
+        book = scenet.compile(SCENE)
         (page,) = book.pages
         wide = book.panels["wide"].core.balloons[0].font_size
         last = book.panels["last"].core.balloons[0].font_size
         assert wide == last == pytest.approx(page.lettering_height * FONT_SIZE_FRACTION, abs=0.01)
 
     def test_the_type_size_is_a_third_of_the_usable_height(self):
-        (page,) = compile_book(SCENE).pages
+        (page,) = scenet.compile(SCENE).pages
         assert page.lettering_height == 560.0
 
     def test_a_panel_on_no_page_compiles_as_it_always_did(self):
         """A panel may exist only to be inherited from, through `over:`."""
-        unused = compile_book(SCENE).panels["unused"].core
+        unused = scenet.compile(SCENE).panels["unused"].core
         assert (unused.width, unused.height) == (1000.0, 1000.0)
         assert unused.to_json() == compile_ir(parse_scene(SCENE)["unused"]).core.to_json()
 
     def test_a_scene_without_pages_is_unchanged(self):
         source = "panels: {a: {cast: {x: {reference: alice}}}, b: {over: a}}\n"
-        book = compile_book(source)
+        book = scenet.compile(source)
         assert book.pages == ()
         assert {name: r.core.to_json() for name, r in book.panels.items()} == {
             name: compile_ir(panel).core.to_json() for name, panel in parse_scene(source).items()
@@ -184,17 +185,17 @@ class TestMistakesArePageLayoutFindings:
 
 class TestPageCore:
     def test_it_survives_a_json_round_trip(self):
-        (page,) = compile_book(SCENE).pages
+        (page,) = scenet.compile(SCENE).pages
         assert PageCore.from_json(page.to_json()) == page
 
     def test_it_is_deterministic(self):
-        assert compile_book(SCENE).pages[0].to_json() == compile_book(SCENE).pages[0].to_json()
+        assert scenet.compile(SCENE).pages[0].to_json() == scenet.compile(SCENE).pages[0].to_json()
 
 
 class TestThePageSvg:
     @pytest.fixture
     def svg(self) -> ElementTree.Element:
-        book = compile_book(SCENE)
+        book = scenet.compile(SCENE)
         cores = {name: result.core for name, result in book.panels.items()}
         return ElementTree.fromstring(render_page(book.pages[0], cores))
 
@@ -221,7 +222,7 @@ class TestThePageSvg:
             "pages:\n  - tiers: [{panels: [one]}]\n  - tiers: [{panels: [two]}]\n"
             "panels: {one: {}, two: {}}\n"
         )
-        book = compile_book(source)
+        book = scenet.compile(source)
         cores = {name: result.core for name, result in book.panels.items()}
         for debug in (False, True):
             text = render_pages(book.pages, cores, debug=debug)
@@ -291,7 +292,7 @@ def columns(*specs: str) -> str:
 
 class TestColumns:
     def test_frames_split_the_tier_by_column_and_each_column_by_panel(self):
-        (page,) = compile_book(COLUMNS).pages
+        (page,) = scenet.compile(COLUMNS).pages
         assert frames(page) == [
             ("top", 60.0, 60.0, 1080.0, 410.0),
             ("above", 60.0, 510.0, 700.0, 396.67),
@@ -301,24 +302,26 @@ class TestColumns:
 
     def test_a_stack_is_read_down_before_across(self):
         """The order written is column by column, top to bottom in each: blockage."""
-        (page,) = compile_book(COLUMNS).pages
+        (page,) = scenet.compile(COLUMNS).pages
         assert [f.panel for f in page.frames] == ["top", "above", "below", "falling"]
 
     def test_a_panel_in_a_column_is_compiled_at_its_frame(self):
-        core = compile_book(COLUMNS).panels["below"].core
+        core = scenet.compile(COLUMNS).panels["below"].core
         assert (core.width, core.height) == (700.0, 793.33)
 
     def test_a_tall_panel_may_come_first(self):
         """Tall, then down the stack: the order the Z-path would give anyway."""
-        (page,) = compile_book(columns("{panels: [t]}", "{panels: [a, b]}")).pages
+        (page,) = scenet.compile(columns("{panels: [t]}", "{panels: [a, b]}")).pages
         assert [f.panel for f in page.frames] == ["t", "a", "b"]
 
     def test_a_stack_between_two_tall_panels(self):
-        (page,) = compile_book(columns("{panels: [t]}", "{panels: [a, b]}", "{panels: [u]}")).pages
+        (page,) = scenet.compile(
+            columns("{panels: [t]}", "{panels: [a, b]}", "{panels: [u]}")
+        ).pages
         assert [f.panel for f in page.frames] == ["t", "a", "b", "u"]
 
     def test_it_survives_a_json_round_trip(self):
-        (page,) = compile_book(COLUMNS).pages
+        (page,) = scenet.compile(COLUMNS).pages
         assert PageCore.from_json(page.to_json()) == page
 
 

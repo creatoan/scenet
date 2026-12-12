@@ -34,10 +34,11 @@ PyPI's wheels or Pyodide's builds of them, give the same Panel Core, SVG and PDF
 platform and every run:
 
 ```python
-from scenet import compile_source, render
+import scenet
+from scenet import render
 
 source = "cast: {a: {reference: alice}}\nscript: [{say: {by: a, text: Same.}}]"
-first, second = compile_source(source), compile_source(source)
+first, second = scenet.compile_panel(source), scenet.compile_panel(source)
 assert first.core.to_json() == second.core.to_json()
 assert render(first.core) == render(second.core)
 ```
@@ -121,7 +122,7 @@ A document can name files beside it: a lettering font, a picture to letter over 
 
 | You pass | A file the document names is read from | It must stay inside |
 |---|---|---|
-| A path: `compile_file`, `compile_book_file`, or `source=` on a function that takes text | The document's folder | `root=`; else the nearest folder at or above the document's that holds a `scenet.toml`; else the document's folder |
+| A path: `scenet.compile(Path(...))`, or `path=` with a text | The document's folder | `root=`; else the nearest folder at or above the document's that holds a `scenet.toml`; else the document's folder |
 | `base=Path(...)` | That folder | `root=`, or else that folder |
 | `base={"fonts/a.ttf": b"..."}`, a mapping | That mapping, and never the disk | The mapping |
 | Text, with neither | Nowhere: a document that names a file is refused | — |
@@ -134,7 +135,7 @@ Each file is read up to a bound, and one larger is refused by its size before it
 
 **To compile documents you do not trust, pass their files as a mapping**, or pass `root=` a folder that holds nothing but theirs; do not rely on the default root, which a `scenet.toml` above their folder widens. A mapping is how `scenet mcp` and the playground are sent files. The playground never reads a folder; `scenet mcp` reads a folder only when it was started with `--root`, and that folder is then the root. A picture's bytes reach the SVG under `embed=`, and the PDF; no message quotes the contents of a file the document names.
 
-Every read file is recorded, and `compile_book_file(..., dependencies=set())` hands you the set; `scenet build --watch` rebuilds when one changes, or when a `scenet.toml` does.
+Every read file is recorded, and `scenet.compile(..., dependencies=set())` hands you the set; `scenet build --watch` rebuilds when one changes, or when a `scenet.toml` does.
 
 ## Performance
 

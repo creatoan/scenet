@@ -153,7 +153,7 @@ class TestEveryPublicNameIsDocumented:
 
     def test_a_public_name_the_reference_leaves_out_is_named(self, build: Build):
         """`scenet.places` reached autodoc, and autodoc's output was never read as such."""
-        assert {"Place", "PLACES", "compile_source", "__version__"} <= self._named(build)
+        assert {"Place", "PLACES", "compile_panel", "__version__"} <= self._named(build)
 
     def test_a_documented_one_is_not(self, build: Build):
         named = self._named(build)

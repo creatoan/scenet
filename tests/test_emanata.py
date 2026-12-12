@@ -25,6 +25,7 @@ from shapely.geometry import Polygon, box
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 
+import scenet
 from scenet.assets.artwork import CONTRACT_SUFFIX
 from scenet.assets.contract import PUPPET_SUFFIX, Landmark, PuppetLibrary, default_library
 from scenet.assets.emanata import MIN_EMANATA_DETAIL, ResolvedEmanata, build_emanata
@@ -39,7 +40,7 @@ from scenet.frontends.registry import load_document
 from scenet.frontends.script_front import parse_script
 from scenet.geom import BBox, Point
 from scenet.ir import CastMember, Mark, PanelIR
-from scenet.pipeline import compile_ir, compile_scene, compile_source
+from scenet.pipeline import compile_ir
 from scenet.solve.balloons import (
     W_EMANATA_OCCLUSION,
     W_OCCLUSION,
@@ -76,7 +77,7 @@ def _source(marks: str, *, shot: str = "medium_shot", script: str = "") -> str:
 
 
 def _actor(marks: str, *, shot: str = "medium_shot") -> CoreActor:
-    return compile_source(_source(marks, shot=shot)).core.actor("a")
+    return scenet.compile_panel(_source(marks, shot=shot)).core.actor("a")
 
 
 def _posed(
@@ -104,7 +105,7 @@ class TestTheVocabulary:
 
     def test_an_unknown_mark_is_rejected_with_the_vocabulary(self):
         with pytest.raises(PanelSyntaxError, match=r"cast\.a\.marks\.0.*plewds"):
-            compile_source(_source("[sweat]"))
+            scenet.compile_panel(_source("[sweat]"))
 
     def test_an_unknown_mark_is_located(self):
         """The checker has to point at the offending entry, not at the document."""
@@ -123,13 +124,13 @@ class TestTheVocabulary:
     def test_authoring_order_does_not_matter(self):
         """They compose rather than sequence: sweating and reeling is the same state
         as reeling and sweating, and must compile to the same bytes."""
-        one = compile_source(_source("[plewds, squeans]")).core.to_json()
-        other = compile_source(_source("[squeans, plewds]")).core.to_json()
+        one = scenet.compile_panel(_source("[plewds, squeans]")).core.to_json()
+        other = scenet.compile_panel(_source("[squeans, plewds]")).core.to_json()
         assert one == other
 
     def test_they_compose_with_an_expression(self):
         """The reason this is a list and not a second `expression:`."""
-        actor = compile_source(
+        actor = scenet.compile_panel(
             "{camera: {shot: medium_shot}, "
             "cast: {a: {reference: alice, expression: angry, marks: [plewds, grawlixes]}}}"
         ).core.actor("a")
@@ -149,12 +150,12 @@ class TestTheVocabulary:
     def test_a_scene_panel_can_clear_inherited_marks(self):
         """Lists replace wholesale under `over`, so `marks: []` is how a panel says the
         sweating has stopped."""
-        results = compile_scene(
+        results = scenet.compile(
             "cast: {a: {reference: alice, marks: [plewds]}}\n"
             "panels:\n"
             "  before: {}\n"
             "  after: {over: before, cast: {a: {marks: []}}}\n"
-        )
+        ).panels
         assert drawn(results["before"].core.actor("a")).emanata
         assert drawn(results["after"].core.actor("a")).emanata == ()
 
@@ -328,8 +329,8 @@ class TestBalloonsKeepOffThem:
                 "script: [{say: {by: a, text: 'What the--', prefer: top_right}}]}"
             )
 
-        bare = compile_source(source("[]")).core
-        marked = compile_source(source("[grawlixes]")).core
+        bare = scenet.compile_panel(source("[]")).core
+        marked = scenet.compile_panel(source("[grawlixes]")).core
         zone = _union(marked.actor("a").emanata_zones)
 
         assert _covered(bare, zone) > 0, "the case only tests something if it collides"
@@ -361,30 +362,30 @@ class TestCropping:
     is told rather than left to wonder where it went."""
 
     def test_a_cropped_mark_is_reported(self):
-        result = compile_source(_source("[grawlixes]", shot="medium_close_up"))
+        result = scenet.compile_panel(_source("[grawlixes]", shot="medium_close_up"))
         assert any("a's grawlixes" in note and "panel" in note for note in result.notes)
 
     def test_a_mark_that_fits_is_not(self):
-        result = compile_source(_source("[grawlixes]", shot="medium_shot"))
+        result = scenet.compile_panel(_source("[grawlixes]", shot="medium_shot"))
         assert not any("grawlixes" in note for note in result.notes)
 
     def test_each_cropped_mark_is_named(self):
         """Briffits at a medium shot are below the frame entirely, which is worth
         knowing when you asked for them -- and is a different fact from grawlixes."""
-        result = compile_source(_source("[briffits, grawlixes]", shot="medium_close_up"))
+        result = scenet.compile_panel(_source("[briffits, grawlixes]", shot="medium_close_up"))
         assert any("briffits" in note for note in result.notes)
         assert any("grawlixes" in note for note in result.notes)
 
 
 class TestPanelCore:
     def test_it_survives_a_round_trip_through_json(self):
-        core = compile_source(_source(EVERY_MARK)).core
+        core = scenet.compile_panel(_source(EVERY_MARK)).core
         assert PanelCore.from_json(core.to_json()) == core
         assert core.actor("a").emanata_zones
 
     def test_it_is_deterministic(self):
         source = _source(EVERY_MARK, script=SAYS)
-        first, second = compile_source(source).core, compile_source(source).core
+        first, second = scenet.compile_panel(source).core, scenet.compile_panel(source).core
         assert first.to_json() == second.to_json()
         assert render(first) == render(second)
 
@@ -394,7 +395,7 @@ class TestEmitters:
         """Two characters can sweat at once, and duplicate ids in one SVG document are
         malformed."""
         svg = render(
-            compile_source(
+            scenet.compile_panel(
                 "{camera: {shot: medium_shot}, cast: {"
                 "a: {reference: alice, marks: [plewds]}, "
                 "b: {reference: bob, marks: [plewds], facing: left}}, staging: [a left_of b]}"
@@ -405,11 +406,11 @@ class TestEmitters:
         assert 'id="emanata-b-plewd_0"' in svg
 
     def test_they_do_not_collide_with_face_ids(self):
-        assert _ids_are_unique(render(compile_source(_source(EVERY_MARK)).core))
+        assert _ids_are_unique(render(scenet.compile_panel(_source(EVERY_MARK)).core))
 
     def test_the_debug_overlay_shows_the_zone(self):
-        assert "emanata-zone" in render_debug(compile_source(_source("[plewds]")).core)
-        assert "emanata-zone" not in render_debug(compile_source(_source("[]")).core)
+        assert "emanata-zone" in render_debug(scenet.compile_panel(_source("[plewds]")).core)
+        assert "emanata-zone" not in render_debug(scenet.compile_panel(_source("[]")).core)
 
 
 def _points(marks: Sequence[FaceMark]) -> list[Point]:

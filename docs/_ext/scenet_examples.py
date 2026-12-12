@@ -52,7 +52,8 @@ from sphinx.application import Sphinx
 from sphinx.environment import BuildEnvironment
 from sphinx.util.docutils import SphinxDirective
 
-from scenet import compile_book, compile_script, compile_source, render, render_pages, render_strip
+import scenet
+from scenet import render, render_pages, render_strip
 from scenet.diagnostics import COMPILE_NOTES, RULES, Diagnostic, diagnose_script, diagnose_source
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -88,10 +89,12 @@ def kind_of(text: str) -> str:
 def picture(text: str, kind: str, beside: Path | None) -> str:
     """The SVG a document compiles to, as `scenet build` draws it, its pictures in it."""
     if kind == "panel":
-        result = compile_source(text, base=beside)
+        result = scenet.compile_panel(text, base=beside)
         return render(result.core, fonts=result.fonts, embed=result.images)
     book = (
-        compile_script(text, base=beside) if kind == "script" else compile_book(text, base=beside)
+        scenet.compile(text, base=beside, syntax="script")
+        if kind == "script"
+        else scenet.compile(text, base=beside)
     )
     cores = {name: result.core for name, result in book.panels.items()}
     if book.pages:
@@ -113,10 +116,12 @@ def compile_notes(text: str, kind: str, beside: Path | None) -> list[tuple[str |
     if kind == "panel":
         return [
             (None, note.rule, note.message)
-            for note in compile_source(text, base=beside).compile_notes
+            for note in scenet.compile_panel(text, base=beside).compile_notes
         ]
     book = (
-        compile_script(text, base=beside) if kind == "script" else compile_book(text, base=beside)
+        scenet.compile(text, base=beside, syntax="script")
+        if kind == "script"
+        else scenet.compile(text, base=beside)
     )
     single = len(book.panels) == 1
     return [

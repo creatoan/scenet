@@ -12,6 +12,7 @@ from typing import Any
 
 from hypothesis import event, given
 
+import scenet
 from scenet.core import CoreFrame, PageCore, PanelCore
 from scenet.emit.page import render_page, render_pages
 from scenet.emit.strip import render_strip
@@ -19,7 +20,7 @@ from scenet.errors import BalloonPlacementError, SfxPlacementError
 from scenet.frontends.script_front import parse_script, parse_script_document
 from scenet.frontends.yaml_front import parse_scene_document
 from scenet.ir import Direction, SayEvent
-from scenet.pipeline import Book, compile_book
+from scenet.pipeline import Book
 from scenet.solve.page import resolve_frames
 from tests.invariants import assert_frames_are_placed, assert_svg_is_sound
 from tests.strategies import LIBRARY, DrawnScene, DrawnScript, scenes, scripts
@@ -28,7 +29,7 @@ from tests.strategies import LIBRARY, DrawnScene, DrawnScript, scenes, scripts
 def _compile(drawn: DrawnScene) -> Book | None:
     """The compiled book, or `None` when a panel has no room for its lettering."""
     try:
-        book = compile_book(drawn.text, library=LIBRARY)
+        book = scenet.compile(drawn.text, library=LIBRARY)
     except (BalloonPlacementError, SfxPlacementError) as exc:
         event(f"failed: {type(exc).__name__}")
         return None
@@ -109,7 +110,7 @@ def test_pages_and_strips_render_sound_svg(drawn: DrawnScene):
     assert_svg_is_sound(render_pages(book.pages, cores, debug=True), font_sizes=sizes)
     assert_svg_is_sound(render_strip(list(cores.items())), font_sizes=sizes)
 
-    again = compile_book(drawn.text, library=LIBRARY)
+    again = scenet.compile(drawn.text, library=LIBRARY)
     assert [page.to_json() for page in again.pages] == [page.to_json() for page in book.pages]
     assert render_pages(again.pages, _cores(again)) == render_pages(book.pages, cores)
 
@@ -179,7 +180,7 @@ def test_read_right_to_left_a_tier_is_laid_out_reversed(drawn: DrawnScene):
     sizes = _font_sizes(cores)
     assert_svg_is_sound(render_pages(book.pages, cores), font_sizes=sizes)
     assert_svg_is_sound(render_strip(list(cores.items())), font_sizes=sizes)
-    again = compile_book(drawn.text, library=LIBRARY)
+    again = scenet.compile(drawn.text, library=LIBRARY)
     assert render_pages(again.pages, _cores(again)) == render_pages(book.pages, cores)
 
 

@@ -21,12 +21,12 @@ from pathlib import Path
 
 import pytest
 
+import scenet
 from scenet.diagnostics import diagnose_source
 from scenet.emit.svg import render
 from scenet.errors import BalloonPlacementError, PanelSyntaxError
 from scenet.frontends.script_front import parse_script
 from scenet.frontends.yaml_front import parse_panel
-from scenet.pipeline import compile_book, compile_source
 from scenet.solve.balloons import CAPTION_FONT_SIZE_FRACTION, FONT_SIZE_FRACTION
 from tests.invariants import assert_svg_is_sound
 
@@ -37,7 +37,7 @@ CAPTION_RATIO = CAPTION_FONT_SIZE_FRACTION / FONT_SIZE_FRACTION
 
 def _sizes(source: str) -> tuple[float, float]:
     """The dialogue and caption type sizes a one-panel document letters at."""
-    core = compile_source(source).core
+    core = scenet.compile_panel(source).core
     return core.balloons[0].font_size, core.captions[0].font_size
 
 
@@ -66,13 +66,13 @@ class TestSettingIt:
         assert short == tall
 
     def test_larger_type_makes_a_larger_balloon(self):
-        small = compile_source(f"lettering: {{size: 24}}\n{CAST}{SCRIPT}").core.balloons[0]
-        large = compile_source(f"lettering: {{size: 48}}\n{CAST}{SCRIPT}").core.balloons[0]
+        small = scenet.compile_panel(f"lettering: {{size: 24}}\n{CAST}{SCRIPT}").core.balloons[0]
+        large = scenet.compile_panel(f"lettering: {{size: 48}}\n{CAST}{SCRIPT}").core.balloons[0]
         assert large.box.width > small.box.width
         assert large.box.height > small.box.height
 
     def test_the_drawing_is_at_the_size_measured(self):
-        core = compile_source(f"lettering: {{size: 30}}\n{CAST}{SCRIPT}").core
+        core = scenet.compile_panel(f"lettering: {{size: 30}}\n{CAST}{SCRIPT}").core
         sizes = [core.balloons[0].font_size, core.captions[0].font_size]
         assert_svg_is_sound(render(core), size=(core.width, core.height), font_sizes=sizes)
         assert_svg_is_sound(
@@ -81,7 +81,7 @@ class TestSettingIt:
 
     def test_type_too_large_for_the_panel_has_nowhere_to_go(self):
         with pytest.raises(BalloonPlacementError):
-            compile_source(f"lettering: {{size: 400}}\n{CAST}{SCRIPT}")
+            scenet.compile_panel(f"lettering: {{size: 400}}\n{CAST}{SCRIPT}")
 
 
 class TestOnAPage:
@@ -93,12 +93,12 @@ class TestOnAPage:
     )
 
     def test_set_beside_the_panels_it_letters_every_panel_on_the_page(self):
-        book = compile_book(f"lettering: {{size: 40}}\n{self.PAGE}")
+        book = scenet.compile(f"lettering: {{size: 40}}\n{self.PAGE}")
         sizes = {name: result.core.balloons[0].font_size for name, result in book.panels.items()}
         assert sizes == {"wide": 40.0, "tall": 40.0}
 
     def test_it_takes_the_place_of_the_pages_own_type_size(self):
-        default = compile_book(self.PAGE)
+        default = scenet.compile(self.PAGE)
         page_size = default.pages[0].lettering_height * FONT_SIZE_FRACTION
         assert default.panels["wide"].core.balloons[0].font_size == pytest.approx(
             page_size, abs=0.01
@@ -107,7 +107,7 @@ class TestOnAPage:
 
     def test_set_on_one_panel_it_letters_that_panel_alone(self):
         source = self.PAGE.replace("wide: {cast", "wide: {lettering: {size: 40}, cast")
-        book = compile_book(source)
+        book = scenet.compile(source)
         assert book.panels["wide"].core.balloons[0].font_size == 40.0
         assert book.panels["tall"].core.balloons[0].font_size != 40.0
 
@@ -118,7 +118,7 @@ class TestOnAPage:
             " script: [{say: {by: a, text: Hi.}}]}\n"
             "  second: {over: first}\n"
         )
-        book = compile_book(source)
+        book = scenet.compile(source)
         assert book.panels["second"].core.balloons[0].font_size == 40.0
 
 

@@ -14,10 +14,10 @@ from pathlib import Path
 import pytest
 from fontTools.ttLib import TTFont
 
+import scenet
 import scenet.lettering
 from scenet.core import PanelCore
 from scenet.lettering import FONT_CACHE_ENTRIES, load_font
-from scenet.pipeline import compile_source
 from scenet.solve.text import FontMetrics
 from tests.borrowed_faces import OTHER_REGULAR
 
@@ -48,7 +48,7 @@ def empty_cache():
 
 
 def _core(path: str, data: bytes = NAMELESS) -> PanelCore:
-    return compile_source(DOCUMENT.format(path=path), base={path: data}).core
+    return scenet.compile_panel(DOCUMENT.format(path=path), base={path: data}).core
 
 
 def _family(core: PanelCore) -> str:

@@ -87,7 +87,7 @@ jobs:
                  --with "scenet==${{ needs.build.outputs.version }}" \
                  python -c "
           import scenet
-          result = scenet.compile_source('{cast: {a: {reference: alice}}}')
+          result = scenet.compile_panel('{cast: {a: {reference: alice}}}')
           print('installed', scenet.__version__, 'actors:', len(result.core.actors))
           "; then
               exit 0

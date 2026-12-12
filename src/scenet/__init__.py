@@ -12,7 +12,7 @@ meaningful and what lets you diff two versions of a page.
 
 Compiling one panel, end to end:
 
-    >>> from scenet import compile_source, render
+    >>> import scenet
     >>> source = '''
     ... panel:
     ...   size: [1000, 800]
@@ -26,10 +26,10 @@ Compiling one panel, end to end:
     ... script:
     ...   - say: {by: alice, text: "You forgot your umbrella!"}
     ... '''
-    >>> result = compile_source(source)
+    >>> result = scenet.compile_panel(source)
     >>> len(result.core.actors), len(result.core.balloons)
     (2, 1)
-    >>> svg = render(result.core)
+    >>> svg = scenet.render(result.core)
     >>> svg.splitlines()[1][:4]
     '<svg'
 
@@ -49,9 +49,12 @@ Three tiers, and all three are yours to use:
 
 Panel Core is a real, writable format rather than a hidden data structure, so a layout
 can be inspected, hand-adjusted and diffed independently of how it is drawn. Reach for
-:func:`compile_source <scenet.pipeline.compile_source>` when you want a picture, and for
+:func:`compile <scenet.pipeline.compile>` when you want a picture, and for
 :class:`PanelCore <scenet.core.PanelCore>` when you want to know *why* the picture looks like
 that.
+
+`scenet.compile` is called qualified, as `re.compile` is: imported bare, it would hide
+Python's own `compile`.
 
 Names not listed in `__all__` are internal and may change without notice.
 """
@@ -95,6 +98,8 @@ from scenet.errors import (
     UnknownPoseError,
     UnknownPuppetError,
 )
+from scenet.findings import Diagnostic
+from scenet.frontends.positions import Region
 from scenet.frontends.script_front import load_script, parse_script
 from scenet.frontends.yaml_front import (
     load_panel,
@@ -150,19 +155,14 @@ from scenet.ir import (
     TypeSize,
     Weather,
 )
+from scenet.limits import Limits
 from scenet.pipeline import (
     Book,
     CompileNote,
     CompileResult,
-    compile_book,
-    compile_book_file,
-    compile_document,
-    compile_file,
+    compile,  # noqa: A004 -- `scenet.compile`, read qualified, as `re.compile` is
     compile_ir,
-    compile_scene,
-    compile_scene_file,
-    compile_script,
-    compile_source,
+    compile_panel,
 )
 from scenet.places import PLACES, Place
 from scenet.solve.text import FontMetrics
@@ -178,15 +178,12 @@ __all__ = [
     "Book",
     "CompileNote",
     "CompileResult",
-    "compile_book",
-    "compile_book_file",
-    "compile_document",
-    "compile_file",
+    "Diagnostic",
+    "Limits",
+    "Region",
+    "compile",
     "compile_ir",
-    "compile_scene",
-    "compile_scene_file",
-    "compile_script",
-    "compile_source",
+    "compile_panel",
     # -- parsing, without compiling ------------------------------------------
     "load_panel",
     "load_scene",

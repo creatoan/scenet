@@ -73,12 +73,13 @@ fault it is:
   without what it needs.
 
 ```python
-from scenet import AssetError, ScenetError, SolverError, SourceError, compile_source
+import scenet
+from scenet import AssetError, ScenetError, SolverError, SourceError
 
 
 def whose_fault(text: str) -> str:
     try:
-        compile_source(text)
+        scenet.compile_panel(text)
     except SourceError as exc:
         return f"the document's: {type(exc).__name__}"
     except SolverError as exc:
@@ -117,15 +118,16 @@ Each error is also the built-in exception you would have reached for without the
 ```python
 from pathlib import Path
 
-from scenet import MissingFileError, compile_file, compile_source
+import scenet
+from scenet import MissingFileError
 
 try:
-    compile_source("cast: {a: {reference: nobody}}")
+    scenet.compile_panel("cast: {a: {reference: nobody}}")
 except KeyError as exc:
     print(type(exc).__name__, "is a KeyError")
 
 try:
-    compile_file(Path("no-such.panel.yaml"))
+    scenet.compile_panel(Path("no-such.panel.yaml"))
 except FileNotFoundError as exc:
     print(isinstance(exc, MissingFileError), exc.filename)
 ```
@@ -147,15 +149,16 @@ the value at fault; `detail` is the message without the file's name. A comic scr
 [`ScriptSyntaxError`](../../reference/api/public/errors.md) has the `line` too:
 
 ```python
-from scenet import PanelSyntaxError, ScriptSyntaxError, compile_script, compile_source
+import scenet
+from scenet import PanelSyntaxError, ScriptSyntaxError
 
 try:
-    compile_source("cast: {a: {reference: alice}}\nscript: [{say: {by: b, text: Hi.}}]")
+    scenet.compile_panel("cast: {a: {reference: alice}}\nscript: [{say: {by: b, text: Hi.}}]")
 except PanelSyntaxError as exc:
     print(exc.rule, exc.loc)
 
 try:
-    compile_script("PANEL 1\n@shot: wide_screen\nSomeone, somewhere.\n")
+    scenet.compile("PANEL 1\n@shot: wide_screen\nSomeone, somewhere.\n", syntax="script")
 except ScriptSyntaxError as exc:
     print("line", exc.line, exc.rule)
 ```
@@ -223,9 +226,9 @@ script:
 ```python
 from pathlib import Path
 
-from scenet import compile_file
+import scenet
 
-result = compile_file(Path("behind.panel.yaml"))
+result = scenet.compile_panel(Path("behind.panel.yaml"))
 for note in result.compile_notes:
     print(note.rule, "--", note.message)
 
@@ -245,13 +248,13 @@ both. Decide by code, from the set the catalogue lists:
 ```python
 from pathlib import Path
 
-from scenet import compile_file
+import scenet
 from scenet.diagnostics import COMPILE_NOTES
 
 REFUSED = {"cropped-mouth", "cropped-marks", "inset-covers-face"}
 assert REFUSED <= set(COMPILE_NOTES)
 
-result = compile_file(Path("behind.panel.yaml"))
+result = scenet.compile_panel(Path("behind.panel.yaml"))
 refused = [note.rule for note in result.compile_notes if note.rule in REFUSED]
 print("refused" if refused else "accepted", sorted(COMPILE_NOTES))
 ```

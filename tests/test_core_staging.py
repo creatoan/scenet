@@ -13,10 +13,10 @@ from pathlib import Path
 
 import pytest
 
+import scenet
 from scenet.core import CORE_FORMAT_VERSION, CoreCamera, PanelCore
 from scenet.geom import rounded
 from scenet.ir import CameraAngle, ShotType, TimeOfDay
-from scenet.pipeline import compile_file, compile_source
 from scenet.places import Place, place_of
 from tests.cores import drawn
 from tests.images import contract, png
@@ -39,14 +39,14 @@ script:
 
 
 def _duel() -> PanelCore:
-    return compile_source(DUEL).core
+    return scenet.compile_panel(DUEL).core
 
 
 class TestJoints:
     def test_every_joint_of_the_puppet_is_recorded_where_it_was_posed(self):
-        result = compile_source(DUEL)
+        result = scenet.compile_panel(DUEL)
         for actor in result.core.actors:
-            posed = result.posed[actor.id].joints
+            posed = result.trace.posed[actor.id].joints
             assert set(actor.joints) == set(posed)
             for name, point in posed.items():
                 assert actor.joints[name] == (rounded(point.x), rounded(point.y))
@@ -80,9 +80,9 @@ class TestJoints:
 
 class TestFeatures:
     def test_every_feature_point_is_recorded(self):
-        result = compile_source(DUEL)
+        result = scenet.compile_panel(DUEL)
         for actor in result.core.actors:
-            features = result.posed[actor.id].features
+            features = result.trace.posed[actor.id].features
             assert set(actor.features) == {feature.value for feature in features}
             for feature, resolved in features.items():
                 centre = resolved.centre
@@ -90,7 +90,7 @@ class TestFeatures:
 
     def test_they_are_there_when_the_face_is_too_small_to_draw(self):
         """Face marks go below a radius; where the eyes are does not."""
-        core = compile_source(
+        core = scenet.compile_panel(
             "{panel: {size: [400.0, 400.0]}, camera: {shot: long_shot},"
             " cast: {a: {reference: alice}}}"
         ).core
@@ -100,8 +100,8 @@ class TestFeatures:
 
     def test_the_expression_does_not_move_them(self):
         """Feature points are where the anatomy is; an expression moves the marks."""
-        plain = compile_source("{cast: {a: {reference: alice}}}").core.actor("a")
-        angry = compile_source("{cast: {a: {reference: alice, expression: angry}}}").core
+        plain = scenet.compile_panel("{cast: {a: {reference: alice}}}").core.actor("a")
+        angry = scenet.compile_panel("{cast: {a: {reference: alice, expression: angry}}}").core
         assert angry.actor("a").features == plain.features
 
 
@@ -112,7 +112,7 @@ class TestLookingAt:
         assert core.actor("bob").looking_at is None
 
     def test_somebody_heard_from_off_panel(self):
-        core = compile_source(
+        core = scenet.compile_panel(
             "cast: {bob: {reference: bob}}\n"
             "staging: [bob looking_at carol]\n"
             "script:\n  - say: {by: carol, text: Hello, off_panel: left}\n"
@@ -128,8 +128,8 @@ class TestLookingAt:
 
 class TestCamera:
     def test_the_camera_result_is_recorded(self):
-        result = compile_source(DUEL)
-        camera, solved = result.core.camera, result.camera
+        result = scenet.compile_panel(DUEL)
+        camera, solved = result.core.camera, result.trace.camera
         assert camera is not None
         assert solved is not None
         assert camera == CoreCamera(
@@ -144,14 +144,14 @@ class TestCamera:
 
     def test_the_angle_is_the_one_asked_for(self):
         for angle in CameraAngle:
-            core = compile_source(
+            core = scenet.compile_panel(
                 f"{{camera: {{angle: {angle.value}}}, cast: {{a: {{reference: alice}}}}}}"
             ).core
             assert core.camera is not None
             assert core.camera.angle == angle
 
     def test_a_camera_that_retreated_says_how_far(self):
-        result = compile_source(
+        result = scenet.compile_panel(
             "{panel: {size: [600.0, 400.0]}, camera: {shot: close_up},"
             " cast: {a: {reference: alice}, b: {reference: bob}}, staging: [a left_of b]}"
         )
@@ -161,13 +161,13 @@ class TestCamera:
 
     def test_there_is_none_for_a_cast_a_picture_draws(self):
         result = _figures()
-        assert result.camera is None
+        assert result.trace.camera is None
         assert result.core.camera is None
         assert "camera" not in json.loads(result.core.to_json())
 
 
 def _figures():
-    return compile_source(
+    return scenet.compile_panel(
         "setting: {image: art/p.png}\ncast: {ana: {figure: ana}}\n"
         "script:\n  - say: {by: ana, text: Hi.}\n",
         base={
@@ -181,7 +181,7 @@ def _figures():
 
 class TestTheBackdrop:
     def test_a_named_place_is_recorded(self):
-        backdrop = compile_source(
+        backdrop = scenet.compile_panel(
             "{cast: {a: {reference: alice}}, setting: {place: street, time: night}}"
         ).core.backdrop
         assert backdrop is not None
@@ -190,7 +190,7 @@ class TestTheBackdrop:
 
     def test_masses_written_out_as_a_place_are_that_place(self):
         """The same matcher the description names the place by: one answer, not two."""
-        written = compile_source(
+        written = scenet.compile_panel(
             "{cast: {a: {reference: alice}}, setting: {place: docks}}"
         ).core.backdrop
         assert written is not None
@@ -198,7 +198,7 @@ class TestTheBackdrop:
         assert written.place == Place.DOCKS
 
     def test_masses_of_no_place_have_none(self):
-        backdrop = compile_source(
+        backdrop = scenet.compile_panel(
             "{cast: {a: {reference: alice}}, setting: {masses: [{kind: wall}]}}"
         ).core.backdrop
         assert backdrop is not None
@@ -207,7 +207,7 @@ class TestTheBackdrop:
         assert (
             "place"
             not in json.loads(
-                compile_source(
+                scenet.compile_panel(
                     "{cast: {a: {reference: alice}}, setting: {masses: [{kind: wall}]}}"
                 ).core.to_json()
             )["backdrop"]
@@ -215,7 +215,7 @@ class TestTheBackdrop:
 
     def test_the_hour_of_a_clear_sky_is_recorded(self):
         """The atmosphere is None in clear weather, and it was the only record of the hour."""
-        backdrop = compile_source(
+        backdrop = scenet.compile_panel(
             "{cast: {a: {reference: alice}}, setting: {place: field, time: dusk}}"
         ).core.backdrop
         assert backdrop is not None
@@ -250,7 +250,9 @@ class TestOldDocuments:
 
 class TestTheGallery:
     def test_every_puppet_panel_records_its_camera_and_joints(self):
-        result = compile_file(ROOT / "examples" / "gallery" / "01-two-characters.panel.yaml")
+        result = scenet.compile_panel(
+            ROOT / "examples" / "gallery" / "01-two-characters.panel.yaml"
+        )
         assert result.core.camera is not None
         assert all(actor.joints for actor in result.core.actors)
 
@@ -259,7 +261,7 @@ class TestTheOrderOfActors:
     def test_back_to_front_and_at_one_depth_left_to_right_as_staged(self):
         """Not by id: `zed` is staged left of `amy` and comes first. The SVG breaks a tie at one
         depth by id instead, which is the painter's order, not this list's."""
-        core = compile_source(
+        core = scenet.compile_panel(
             "panel: {size: [1000, 600]}\n"
             "cast: {zed: {reference: alice}, amy: {reference: bob}, bea: {reference: alice}}\n"
             "staging: [zed left_of amy, bea in_front_of amy]\n"

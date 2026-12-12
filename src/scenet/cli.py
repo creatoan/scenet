@@ -17,7 +17,7 @@ from typing import Any
 
 import yaml
 
-from scenet import __version__
+from scenet import __version__, pipeline
 from scenet.assets.artwork import CONTRACT_SUFFIX, JSON_CONTRACT_SUFFIX
 from scenet.assets.contract import JSON_PUPPET_SUFFIX, PUPPET_SUFFIX
 from scenet.build_files import Output, build_outputs
@@ -28,7 +28,7 @@ from scenet.emit.pdf import print_notes, printed_panels, render_pdf
 from scenet.errors import ScenetError
 from scenet.frontends.registry import extensions
 from scenet.paths import read_document, within
-from scenet.pipeline import Book, compile_book_file
+from scenet.pipeline import Book
 from scenet.safe_json import dump as dump_json
 from scenet.safe_yaml import carrier, describe, is_json_file, load
 from scenet.safe_yaml import dump as dump_yaml
@@ -503,7 +503,7 @@ def _run_build_once(args: argparse.Namespace, dependencies: set[Path] | None = N
         return 2
 
     try:
-        book = compile_book_file(source, dependencies=dependencies, root=args.root)
+        book = pipeline.compile(source, dependencies=dependencies, root=args.root)
     except ScenetError as exc:
         print(f"scenet: {_compile_failure(exc, source, args.root)}", file=sys.stderr)
         return 1

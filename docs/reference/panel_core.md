@@ -709,5 +709,5 @@ so no Core written before them changed.
 a fraction of, in place of each panel's own. It is recorded so that a Page Core says why two panels
 of different heights letter at the same size.
 
-`scenet build --core` writes it as `stem.page-<n>.core.json`; `compile_book` returns it as
+`scenet build --core` writes it as `stem.page-<n>.core.json`; `scenet.compile` returns it as
 `Book.pages`.

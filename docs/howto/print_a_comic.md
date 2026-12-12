@@ -48,9 +48,10 @@ and Download saves it.
 From Python, `render_pdf` returns the bytes:
 
 ```python
-from scenet import compile_book, render_pdf
+import scenet
+from scenet import render_pdf
 
-book = compile_book("""
+book = scenet.compile("""
 cast: {a: {reference: alice}}
 page: {size: [1682.75, 2603.5], bleed: 31.75}
 pages: [{tiers: [{panels: [one]}]}]

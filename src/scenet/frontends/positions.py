@@ -44,12 +44,28 @@ class Position:
 
 @dataclass(frozen=True, slots=True, order=True)
 class Region:
-    """A span of source, from `start` up to `end`.
+    r"""A span of source, from `start` up to `end`.
 
     Attributes:
         start: Where the value begins.
         end: Where it ends. SARIF treats the end column as exclusive, which is also how
             PyYAML's end marks behave, so the two agree without adjustment.
+
+    Example:
+        >>> import scenet
+        >>> from scenet import Limits, Region, SourceError
+        >>> try:
+        ...     scenet.compile(
+        ...         "panel: {size: [800, 600]}\ncast: {a: {reference: alice}, b: {reference: bob}}",
+        ...         limits=Limits(actors_per_panel=1),
+        ...     )
+        ... except SourceError as exc:
+        ...     region = exc.findings[0].region
+        >>> isinstance(region, Region), region.start.line
+        (True, 2)
+
+    See Also:
+        :class:`Diagnostic <scenet.diagnostics.Diagnostic>`, the finding it places.
     """
 
     start: Position

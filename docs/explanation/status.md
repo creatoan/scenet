@@ -74,7 +74,7 @@ or [the Python API](../reference/api/index.md) describes in full.
 
 | Feature | Written as | Since |
 |---|---|---|
-| The Python API | `compile_source()` | 0.1 |
+| The Python API | `compile_ir()` | 0.1 |
 | JSON Schemas for panel and scene documents | `scenet schema` | 0.1 |
 | The browser playground | | 0.1 |
 | The VS Code extension | | 0.1 |

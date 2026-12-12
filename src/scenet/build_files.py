@@ -8,9 +8,9 @@ checked -- for two files with one name, or one already there -- before any of it
 
 Example:
     >>> from pathlib import Path
-    >>> from scenet import compile_book
+    >>> import scenet
     >>> from scenet.build_files import build_outputs
-    >>> book = compile_book("cast: {a: {reference: alice}}\nscript: [{say: {by: a, text: Hi}}]")
+    >>> book = scenet.compile("cast: {a: {reference: alice}}\nscript: [{say: {by: a, text: Hi}}]")
     >>> [path.name for path, _ in build_outputs(book, Path("out/cover.svg"), single=True)]
     ['cover.svg']
 """

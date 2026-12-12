@@ -18,8 +18,9 @@ import pytest
 from pypdf import PdfReader
 from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject, StreamObject
 
+import scenet
 from scenet.emit.pdf import SRGB_PROFILE, render_pdf
-from scenet.pipeline import Book, compile_book_file
+from scenet.pipeline import Book
 from tests.images import PNG_SIGNATURE, chunk
 from tests.test_pdf_images import _jpeg
 
@@ -36,7 +37,7 @@ def _pdf(book: Book) -> bytes:
 
 
 def _gallery(name: str) -> bytes:
-    return _pdf(compile_book_file(GALLERY / name))
+    return _pdf(scenet.compile(GALLERY / name))
 
 
 def _with_picture(tmp_path: Path, name: str, data: bytes) -> bytes:
@@ -49,7 +50,7 @@ def _with_picture(tmp_path: Path, name: str, data: bytes) -> bytes:
         f"panels: {{shown: {{setting: {{image: {name}}}}}}}\n",
         encoding="utf-8",
     )
-    return _pdf(compile_book_file(source))
+    return _pdf(scenet.compile(source))
 
 
 def _png(kind: int, pixels: bytes, *, palette: bytes = b"") -> bytes:

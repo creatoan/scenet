@@ -11,12 +11,11 @@ import io
 import pytest
 from pypdf import PdfReader
 
-from scenet import compile_script
+import scenet
 from scenet.core import PageCore
 from scenet.emit.pdf import POINTS_PER_UNIT, render_pdf
 from scenet.errors import PanelSyntaxError
 from scenet.ir import PageFormat
-from scenet.pipeline import compile_book
 
 DOCUMENT = (
     "cast: {{a: {{reference: alice}}}}\n"
@@ -27,7 +26,7 @@ DOCUMENT = (
 
 
 def _book(bleed: str = ""):
-    return compile_book(DOCUMENT.format(bleed=bleed))
+    return scenet.compile(DOCUMENT.format(bleed=bleed))
 
 
 class TestTheKey:
@@ -58,9 +57,10 @@ class TestTheKey:
         assert plain.width == bled.width
 
     def test_a_comic_script_takes_it_in_its_front_matter(self):
-        book = compile_script(
+        book = scenet.compile(
             "---\npage: {size: [1280, 1820], bleed: 30}\n"
-            "cast:\n  BOB: {reference: bob}\n---\n\nPAGE ONE\n\nPANEL 1\nA street.\n\nBOB\nHi.\n"
+            "cast:\n  BOB: {reference: bob}\n---\n\nPAGE ONE\n\nPANEL 1\nA street.\n\nBOB\nHi.\n",
+            syntax="script",
         )
         assert book.pages[0].bleed == 30.0
 

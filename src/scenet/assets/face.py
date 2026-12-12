@@ -85,8 +85,8 @@ def build_face(
         face always serialises to the same bytes.
 
     Example:
-        >>> from scenet import compile_source
-        >>> core = compile_source(
+        >>> import scenet
+        >>> core = scenet.compile_panel(
         ...     "{camera: {shot: close_up}, cast: {a: {reference: alice, expression: angry}}}"
         ... ).core
         >>> any(mark.id == "mouth" for mark in core.actor("a").mannequin.face_marks)

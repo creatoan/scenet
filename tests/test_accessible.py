@@ -20,7 +20,7 @@ from xml.etree import ElementTree
 
 import pytest
 
-from scenet import compile_book, compile_script, compile_source
+import scenet
 from scenet.cli import main
 from scenet.core import PanelCore
 from scenet.emit.debug_svg import render_debug
@@ -69,7 +69,7 @@ panels:
 
 @pytest.fixture(scope="module")
 def core() -> PanelCore:
-    return compile_source(SPOKEN).core
+    return scenet.compile_panel(SPOKEN).core
 
 
 def _root(svg: str) -> ElementTree.Element:
@@ -132,14 +132,15 @@ class TestAPanel:
 
     def test_words_that_look_like_markup_stay_words(self):
         source = SILENT + 'script: [{say: {by: alice, text: "a < b & \\"c\\" > d"}}]\n'
-        root = _root(render(compile_source(source).core))
+        root = _root(render(scenet.compile_panel(source).core))
         assert accessible_name(root).endswith('Alice: a < b & "c" > d.')
 
 
 class TestSpokenCaption:
     def test_a_drawn_speaker_is_not_labelled_off_panel_in_the_svg_title(self):
-        book = compile_script(
-            '---\ncast: {MAYA: {reference: alice}}\n---\nPANEL 1\nMAYA: Hi.\nCAP/MAYA: "Hello."\n'
+        book = scenet.compile(
+            '---\ncast: {MAYA: {reference: alice}}\n---\nPANEL 1\nMAYA: Hi.\nCAP/MAYA: "Hello."\n',
+            syntax="script",
         )
         core = book.panels["1"].core
         assert core.captions[0].label == "MAYA, caption: Hello."
@@ -148,16 +149,18 @@ class TestSpokenCaption:
     def test_a_cast_member_who_is_only_cued_as_a_caption_is_not_drawn(self):
         """A comic script draws a character who speaks or is staged. One cast and cued only as
         a caption has no actor in the panel, so the voice is off panel."""
-        book = compile_script(
-            '---\ncast: {MAYA: {reference: alice}}\n---\nPANEL 1\nCAP/MAYA: "Hello."\n'
+        book = scenet.compile(
+            '---\ncast: {MAYA: {reference: alice}}\n---\nPANEL 1\nCAP/MAYA: "Hello."\n',
+            syntax="script",
         )
         core = book.panels["1"].core
         assert core.actors == ()
         assert core.captions[0].label == "MAYA, off panel: Hello."
 
     def test_a_speaker_who_is_not_drawn_remains_off_panel(self):
-        book = compile_script(
-            '---\ncast: {MAYA: {reference: alice}}\n---\nPANEL 1\nCAP/CAROL: "Hello."\n'
+        book = scenet.compile(
+            '---\ncast: {MAYA: {reference: alice}}\n---\nPANEL 1\nCAP/CAROL: "Hello."\n',
+            syntax="script",
         )
         core = book.panels["1"].core
         assert core.captions[0].label == "CAROL, off panel: Hello."
@@ -166,7 +169,7 @@ class TestSpokenCaption:
 
 class TestASuppliedFigureIsDrawn:
     def test_a_speaker_a_picture_draws_is_a_caption_and_one_it_does_not_is_off_panel(self):
-        core = compile_source(
+        core = scenet.compile_panel(
             "setting: {image: art/p.png}\ncast: {ana: {figure: ana}}\n"
             "script:\n"
             "  - caption: {text: Hello., kind: spoken, by: ana}\n"
@@ -190,7 +193,7 @@ class TestAHostileSpeakerName:
     label reaches the SVG title and the semantics export."""
 
     def _core(self) -> PanelCore:
-        return compile_source(
+        return scenet.compile_panel(
             "cast: {maya: {reference: alice}}\n"
             "script: [{caption: {text: Hello., kind: spoken, by: 'a<b&c\"d'}}]\n"
         ).core
@@ -220,7 +223,7 @@ class TestInlinedTogether:
     taken from the wrong panel."""
 
     def test_each_panel_is_named_by_its_own_words(self, core: PanelCore):
-        other = compile_source(SPOKEN.replace("Midnight.", "Noon.")).core
+        other = scenet.compile_panel(SPOKEN.replace("Midnight.", "Noon.")).core
         body = "".join(render(item).split("\n", 1)[1] for item in (core, other, core))
         page = ElementTree.fromstring(f"<html>{body}</html>")
         names = [accessible_name(svg) for svg in page.findall(f"{SVG}svg")]
@@ -236,7 +239,7 @@ class TestInlinedTogether:
 
 class TestAPanelWithNoWords:
     def test_it_is_named_by_its_description_alone(self):
-        root = _root(render(compile_source(SILENT).core))
+        root = _root(render(scenet.compile_panel(SILENT).core))
         assert root.get("role") == "img"
         assert accessible_name(root) == "Medium shot. Alice, centre."
 
@@ -269,7 +272,7 @@ class TestTheOptOut:
     def test_in_a_strip_and_on_a_page(self, core: PanelCore):
         strip = [("one", core), ("two", core)]
         assert render_strip(strip, aria=False) == without_access(render_strip(strip))
-        book = compile_book(TWO_PAGES)
+        book = scenet.compile(TWO_PAGES)
         cores = {name: result.core for name, result in book.panels.items()}
         page = book.pages[0]
         assert render_page(page, cores, aria=False) == without_access(render_page(page, cores))
@@ -292,14 +295,14 @@ class TestTheOptOut:
 @pytest.fixture(scope="module")
 def root() -> ElementTree.Element:
     """A strip of a spoken panel and a silent one."""
-    one = compile_source(SPOKEN).core
-    two = compile_source(SILENT).core
+    one = scenet.compile_panel(SPOKEN).core
+    two = scenet.compile_panel(SILENT).core
     return _root(render_strip([("one", one), ("two", two)]))
 
 
 @pytest.fixture(scope="module")
 def book() -> Book:
-    return compile_book(TWO_PAGES)
+    return scenet.compile(TWO_PAGES)
 
 
 class TestAStrip:
@@ -320,7 +323,7 @@ class TestAStrip:
         assert background.get("aria-hidden") == "true"
 
     def test_one_panel_is_a_strip_of_one(self):
-        root = _root(render_strip([("one", compile_source(SILENT).core)]))
+        root = _root(render_strip([("one", scenet.compile_panel(SILENT).core)]))
         assert accessible_name(root) == "A strip of 1 panel."
 
 
@@ -359,7 +362,7 @@ class TestAPage:
         assert [rect.get("aria-hidden") for rect in sheets if rect is not None] == ["true"] * 3
 
     def test_an_insets_ring_is_hidden(self):
-        book = compile_book(
+        book = scenet.compile(
             "cast: {a: {reference: alice}}\npage: {size: [1000, 1500]}\n"
             "pages: [{tiers: [{panels: [{use: one, insets: [{use: two, at: top_left, "
             "scale: 0.3}]}]}]}]\npanels: {one: {}, two: {}}\n"
@@ -381,7 +384,7 @@ class TestTheOverlay:
 
     def test_nor_does_a_strip_or_a_page_of_overlays(self, core: PanelCore):
         assert "role=" not in render_strip([("one", core)], debug=True)
-        book = compile_book(TWO_PAGES)
+        book = scenet.compile(TWO_PAGES)
         cores = {name: result.core for name, result in book.panels.items()}
         assert "role=" not in render_page(book.pages[0], cores, debug=True)
         assert "role=" not in render_pages(book.pages, cores, debug=True)

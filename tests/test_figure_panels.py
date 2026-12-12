@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from scenet import compile_source
+import scenet
 from scenet.core import PanelCore
 from scenet.diagnostics import Diagnostic, diagnose_file, diagnose_script, diagnose_source
 from scenet.emit.debug_svg import render_debug
@@ -21,7 +21,7 @@ from scenet.emit.svg import render
 from scenet.errors import PanelSyntaxError
 from scenet.frontends.yaml_front import parse_panel
 from scenet.geom import BBox
-from scenet.pipeline import compile_ir, compile_script
+from scenet.pipeline import compile_ir
 from tests.images import contract, png
 from tests.invariants import assert_effects_are_placed, assert_lettering_is_placed
 
@@ -72,7 +72,7 @@ def _core(
     figures: Mapping[str, Mapping[str, object]] | None = None,
     keep_out: Sequence[Sequence[tuple[float, float]]] | None = None,
 ) -> PanelCore:
-    return compile_source(source, base=_files(figures, keep_out)).core
+    return scenet.compile_panel(source, base=_files(figures, keep_out)).core
 
 
 def _one(found: list[Diagnostic], rule: str) -> Diagnostic:
@@ -138,9 +138,9 @@ class TestTheLetteringKeepsItsPromises:
 
 class TestNothingIsStagedAndNobodyIsPosed:
     def test_no_camera_and_no_actor(self):
-        result = compile_source(PANEL, base=_files())
-        assert result.camera is None
-        assert result.placements == ()
+        result = scenet.compile_panel(PANEL, base=_files())
+        assert result.trace.camera is None
+        assert result.trace.placements == ()
         assert result.core.actors == ()
 
     def test_the_figures_are_recorded_with_the_parts_they_play(self):
@@ -184,7 +184,7 @@ class TestEachFaultIsOneFinding:
         """
         found = _one(diagnose_source(source, base=files), rule)
         with pytest.raises(PanelSyntaxError) as caught:
-            compile_source(source, base=files)
+            scenet.compile_panel(source, base=files)
         assert caught.value.rule in (rule, None)
         assert found.message.split(";")[0] in str(caught.value)
         return found
@@ -318,7 +318,7 @@ BEN: Wait.
 
     def test_a_panel_holds_the_figures_its_picture_draws(self):
         script = self.SCRIPT.replace("\nBEN: Wait.\n", "")
-        book = compile_script(script, base=self._files())
+        book = scenet.compile(script, base=self._files(), syntax="script")
         first, second = book.panels.values()
         assert {f.actor for f in first.core.figures} == {"ANA", "BEN", None}
         assert {f.actor for f in second.core.figures} == {"ANA"}
@@ -382,7 +382,7 @@ class TestDeterminism:
         for name, data in _files().items():
             (tmp_path / name).parent.mkdir(exist_ok=True)
             (tmp_path / name).write_bytes(data)
-        from_folder = compile_source(PANEL, base=tmp_path).core
+        from_folder = scenet.compile_panel(PANEL, base=tmp_path).core
         assert from_folder.to_json() == first.to_json()
         assert render(from_folder) == render(first)
 
@@ -395,7 +395,7 @@ class TestACoverCropAndAnInset:
             "panel: {size: [1200, 400]}\ncast: {ANA: {figure: ana}}\n"
             "setting: {image: art/p.png}\nscript: [{say: {by: ANA, text: Up here.}}]\n"
         )
-        result = compile_source(source, base=_files(figures=figures, keep_out=[]))
+        result = scenet.compile_panel(source, base=_files(figures=figures, keep_out=[]))
         tail = result.core.balloons[0].tail
         assert tail.end[1] == pytest.approx(0.0, abs=0.01)
         assert any("mouth is outside the panel" in note for note in result.notes)

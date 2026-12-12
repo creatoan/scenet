@@ -22,7 +22,8 @@ from typing import Any
 
 import pytest
 
-from scenet import Palette, PanelCore, compile_source, parse_panel, parse_scene, render
+import scenet
+from scenet import Palette, PanelCore, parse_panel, parse_scene, render
 from scenet.diagnostics import diagnose_source
 from scenet.emit.export import render_conditioning
 from scenet.frontends.script_front import parse_script_document
@@ -86,7 +87,7 @@ def source(setting: str, palette: str | None = None) -> str:
 
 
 def core(setting: str, palette: str | None = None) -> PanelCore:
-    return compile_source(source(setting, palette), base=FILES).core
+    return scenet.compile_panel(source(setting, palette), base=FILES).core
 
 
 def without_colour(panel: PanelCore) -> str:
@@ -213,7 +214,7 @@ class TestCore:
         assert veil.colour == twin(TimeOfDay.DUSK, veil.tone)
 
     def test_with_nothing_on_the_ladder_there_is_nothing_to_tint(self):
-        text = compile_source(f"palette: tinted\n{CAST}").core.to_json()
+        text = scenet.compile_panel(f"palette: tinted\n{CAST}").core.to_json()
         assert '"colour"' not in text
         assert json.loads(text)["palette"] == "tinted"
 

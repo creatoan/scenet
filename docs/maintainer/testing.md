@@ -1262,14 +1262,14 @@ of them is the batch's own, in its table.
 | `_diagnose_scene` 206 | `if defaults` always true | Merging no defaults into a panel gives the panel. |
 | `_diagnose_scene` 211, 212, 213, 228, 236 | where a left-out voice stood, lost or read without the defaults | That only puts the voice's balloon on its side, which no check reads. |
 | `_diagnose_scene` 241 | a path inside another file read as the document's | No path inside a puppet file or a contract is a path the document's defaults hold. |
-| `_diagnose_scene` 286, 287, 290, 291 | `compile_book` without the file or the folder | Given a file and no folder, it reads from the file's folder, which is the folder given. |
+| `_diagnose_scene` 286, 287, 290, 291 | `compile_text` without the file or the folder | Given a file and no folder, it reads from the file's folder, which is the folder given. |
 | `_has_path` 10 | an index one past the end | A path inherited from a default is never longer than the default's list. |
 | `_has_path` 13 | `continue` to `break` at the key step | The key step is always a path's last. |
 | `_in_source_order` 7, 8, 9, 10, 11, 12, 13 | the place a finding with no region sorts at | Every finding has a region. |
 | `_diagnose_script` 8, 10 | the parser not told the file | The file only prefixes the text of its errors, which a finding leaves out. |
 | `_diagnose_script` 97 | the notes replacing the findings before them | Those are errors only, and with an error the notes are never reached. |
 | `_diagnose_script` 120 | `len(path) > 1` to `> 2` | A word count's path is `("script",)` or four steps long. |
-| `_diagnose_script` 142, 143, 146, 147 | `compile_script` without the file or the folder | Given a file and no folder, it reads from the file's folder, which is the folder given. |
+| `_diagnose_script` 142, 143, 146, 147 | `compile_text` without the file or the folder | Given a file and no folder, it reads from the file's folder, which is the folder given. |
 | `_diagnose_script` 163, 166 | a compile error with no panel | A script has no pages yet, so every compile error is a panel's and names it. |
 | `_script_line` 3, 5 | a line past the end | No finding is on a line past the end. |
 | `_script_front_matter` 6, 13 | an empty front matter written, or counted from `None` | Without front matter no finding is located in it; counting from `None` is counting from the start. |

@@ -12,9 +12,9 @@ from pathlib import Path
 
 import pytest
 
+import scenet
 from scenet.assets.contract import PuppetLibrary, PuppetSpec
 from scenet.diagnostics import diagnose_file, diagnose_script, diagnose_source
-from scenet.pipeline import compile_source
 from tests.test_diagnostics import _FEATURELESS_PUPPET  # pyright: ignore[reportPrivateUsage]
 
 PANEL = """\
@@ -98,12 +98,12 @@ class TestAPuppetWithNoDrawnParts:
     with a `ValueError` -- out of `scenet build`, not as a finding. Found by these tests."""
 
     def test_it_compiles_and_speaks(self, library: PuppetLibrary):
-        result = compile_source(PANEL, library=library)
+        result = scenet.compile_panel(PANEL, library=library)
         (balloon,) = result.core.balloons
         assert balloon.speaker == "a"
 
     def test_lettering_sees_its_face_alone(self, library: PuppetLibrary):
-        result = compile_source(PANEL, library=library)
+        result = scenet.compile_panel(PANEL, library=library)
         (actor,) = result.core.actors
         speaker = result.core.speaker("a")
         assert speaker.face == actor.face_exclusion

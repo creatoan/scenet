@@ -15,9 +15,11 @@ import pytest
 import yaml
 from pydantic import BaseModel, ValidationError, model_validator
 
+import scenet
 from scenet.assets.contract import CORE_POSES, PuppetLibrary, PuppetSpec
 from scenet.diagnostics import (
     _PYDANTIC_RULES,
+    COMPILE_NOTES,
     RULES,
     Diagnostic,
     Position,
@@ -46,7 +48,6 @@ from scenet.errors import (
 from scenet.frontends.positions import DOCUMENT_START, locate, syntax_error_region
 from scenet.frontends.script_front import parse_script
 from scenet.frontends.yaml_front import parse_panel
-from scenet.pipeline import compile_script, compile_source
 from tests.under_mutmut import reads_the_source
 
 # A panel whose only fault is the speaker's name. The interesting case, because no JSON
@@ -1080,7 +1081,7 @@ class TestCheckAndBuildAgree:
         found = diagnose_source(source, deep=True)
         checked_clean = not [item for item in found if item.level == "error"]
         try:
-            compile_source(source)
+            scenet.compile_panel(source)
             compiled = True
         except ScenetError:
             compiled = False
@@ -1094,7 +1095,7 @@ class TestCheckAndBuildAgree:
         found = diagnose_script(source, deep=True)
         checked_clean = not [item for item in found if item.level == "error"]
         try:
-            compile_script(source)
+            scenet.compile(source, syntax="script")
             compiled = True
         except ScenetError:
             compiled = False
@@ -1340,18 +1341,26 @@ class TestTheReferenceListsEveryRule:
         assert listed == set(RULES)
 
 
-def _rules_named_in_the_source() -> set[str]:
-    """Every `rule="..."` written in the package, wherever it is raised or built."""
+def _named_in_the_source(*, notes: bool) -> set[str]:
+    """Every `rule="..."` written in the package, wherever it is raised or built: those a
+    `CompileNote` is built with when `notes`, and every other otherwise."""
     package = Path(__file__).parent.parent / "src" / "scenet"
     return {
-        node.value.value
+        keyword.value.value
         for path in sorted(package.rglob("*.py"))
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
-        if isinstance(node, ast.keyword)
-        and node.arg == "rule"
-        and isinstance(node.value, ast.Constant)
-        and isinstance(node.value.value, str)
+        if isinstance(node, ast.Call)
+        and (isinstance(node.func, ast.Name) and node.func.id == "CompileNote") == notes
+        for keyword in node.keywords
+        if keyword.arg == "rule"
+        and isinstance(keyword.value, ast.Constant)
+        and isinstance(keyword.value.value, str)
     }
+
+
+def _rules_named_in_the_source() -> set[str]:
+    """Every rule named in the package, but a compile note's."""
+    return _named_in_the_source(notes=False)
 
 
 class TestEveryRaisedRuleIsCatalogued:
@@ -1365,6 +1374,13 @@ class TestEveryRaisedRuleIsCatalogued:
         # The scan reaches validators in `ir.py`, not just this package's own findings.
         assert "caption-speaker" in named
         assert named - set(RULES) == set()
+
+    @reads_the_source
+    def test_every_compile_note_named_in_the_source_is_in_its_catalogue(self):
+        """A compile note's rule is a plain string since #437: the catalogue holds it."""
+        named = _named_in_the_source(notes=True)
+        assert "camera-retreated" in named
+        assert named - set(COMPILE_NOTES) == set()
 
     def test_every_rule_the_checker_maps_to_is_in_the_catalogue(self):
         assert set(_PYDANTIC_RULES.values()) - set(RULES) == set()

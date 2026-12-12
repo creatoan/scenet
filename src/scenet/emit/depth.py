@@ -74,10 +74,10 @@ def recedes(core: PanelCore, region: Region) -> tuple[float, float] | None:
         recede toward the reader.
 
     Example:
-        >>> from scenet import compile_source
+        >>> import scenet
         >>> from scenet.emit.conditioning import regions
         >>> from scenet.emit.depth import recedes
-        >>> core = compile_source(
+        >>> core = scenet.compile_panel(
         ...     "{panel: {size: [900, 560]}, setting: {place: street},"
         ...     " cast: {a: {reference: alice}}}"
         ... ).core

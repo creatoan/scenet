@@ -27,6 +27,7 @@ from jsonschema import Draft202012Validator
 from shapely.geometry import Point as ShapelyPoint
 from shapely.geometry import Polygon, box
 
+import scenet
 from scenet.core import PanelCore
 from scenet.diagnostics import diagnose_source
 from scenet.emit.debug_svg import render_debug
@@ -37,7 +38,7 @@ from scenet.frontends.yaml_front import parse_panel
 from scenet.geom import BBox, Circle
 from scenet.geom import Point as GeomPoint
 from scenet.ir import Face, PlacementZone, ScriptEvent, SfxEvent, SfxSize
-from scenet.pipeline import compile_file, compile_ir, compile_source
+from scenet.pipeline import compile_ir
 from scenet.schema import panel_schema
 from scenet.solve.sfx import (
     DIRECTIONS,
@@ -70,7 +71,7 @@ PANEL = (
 
 
 def _core(script: str, *, head: str = PANEL) -> PanelCore:
-    return compile_source(f"{head}script:\n{script}").core
+    return scenet.compile_panel(f"{head}script:\n{script}").core
 
 
 def _zone(core: PanelCore, index: int = 0) -> Polygon:
@@ -168,20 +169,20 @@ class TestWhereItGoes:
             "script:\n  - sfx: {text: KRAKA-THOOOOOOOOOOOOOOOOOOOOOOOOOM, size: large}\n"
         )
         with pytest.raises(SfxPlacementError, match="sound effect"):
-            compile_source(source)
+            scenet.compile_panel(source)
         (found,) = diagnose_source(source, deep=True)
         assert found.rule == "sfx-placement"
 
 
 class TestNobodyMoves:
     def test_an_effect_moves_no_figure_and_changes_no_framing(self):
-        plain = compile_source(f"{PANEL}script:\n  - say: {{by: alice, text: Hi.}}\n")
-        loud = compile_source(
+        plain = scenet.compile_panel(f"{PANEL}script:\n  - say: {{by: alice, text: Hi.}}\n")
+        loud = scenet.compile_panel(
             f"{PANEL}script:\n  - sfx: {{text: BLAM, from: bob, size: large}}\n"
             "  - say: {by: alice, text: Hi.}\n"
         )
         assert loud.core.actors == plain.core.actors
-        assert loud.camera == plain.camera
+        assert loud.trace.camera == plain.trace.camera
 
     def test_a_panel_without_one_records_none(self):
         assert '"sfx"' not in _core("  - say: {by: alice, text: Hi.}\n").to_json()
@@ -331,7 +332,7 @@ class TestCoreAndDrawing:
             f"{PANEL}script:\n  - sfx: {{text: BLAM, from: bob}}\n",
             encoding="utf-8",
         )
-        result = compile_file(document)
+        result = scenet.compile_panel(document)
         assert result.core.fonts[Face.DISPLAY].family == "Comic Neue"
         assert render(result.core, fonts=result.fonts)
 

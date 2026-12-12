@@ -16,13 +16,13 @@ from typing import Any
 
 import pytest
 
+import scenet
 from scenet.core import PageCore, PanelCore
 from scenet.emit.debug_svg import render_debug
 from scenet.emit.pdf import render_pdf
 from scenet.emit.svg import render
 from scenet.errors import CoreSyntaxError
 from scenet.lettering import shipped_by_digest
-from scenet.pipeline import compile_source
 from scenet.solve.text import FontMetrics, load_metrics
 from tests.under_mutmut import reads_the_source
 
@@ -39,7 +39,7 @@ PANEL = (
 
 
 def _core() -> PanelCore:
-    return compile_source(PANEL).core
+    return scenet.compile_panel(PANEL).core
 
 
 class TestNothingUnderEmitMeasuresText:

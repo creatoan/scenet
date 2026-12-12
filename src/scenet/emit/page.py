@@ -72,8 +72,9 @@ def render_page(
         laid out here: the frames are the Page Core's.
 
     Example:
-        >>> from scenet import compile_book, render_page
-        >>> book = compile_book(
+        >>> import scenet
+        >>> from scenet import render_page
+        >>> book = scenet.compile(
         ...     "cast: {a: {reference: alice}}\n"
         ...     "pages: [{tiers: [{panels: [one]}]}]\npanels: {one: {}}"
         ... )
@@ -162,8 +163,9 @@ def render_pages(
         The spread opens as the pages are read: from the right for pages read right to left.
 
     Example:
-        >>> from scenet import compile_book, render_pages
-        >>> book = compile_book(
+        >>> import scenet
+        >>> from scenet import render_pages
+        >>> book = scenet.compile(
         ...     "cast: {a: {reference: alice}}\n"
         ...     "panels: {one: {}, two: {}}\n"
         ...     "pages: [{tiers: [{panels: [one]}]}, {tiers: [{panels: [two]}]}]"

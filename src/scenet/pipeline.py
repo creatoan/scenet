@@ -6,6 +6,7 @@ artwork, and the emitter never makes a layout decision.
 """
 
 from collections.abc import Mapping, Sequence
+from contextlib import nullcontext
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Literal
@@ -55,19 +56,20 @@ from scenet.core import (
 from scenet.errors import (
     PanelSyntaxError,
     RuleViolationError,
+    SourceError,
     UnknownExpressionError,
     UnknownPoseError,
     UnknownPuppetError,
     compiling,
 )
 from scenet.findings import Diagnostic
-from scenet.frontends.registry import frontend_for, frontend_named
-from scenet.frontends.yaml_front import load_panel, load_scene_document, parse_panel
+from scenet.frontends.registry import Frontend, extensions, frontend_for, frontend_named
 from scenet.geom import BBox, Vector, rounded
 from scenet.geom import Point as GeomPoint
 from scenet.images import SuppliedImage, load_image
 from scenet.ir import DocumentIR, Face, Fit, Mark, PanelIR, PanelSpec, SayEvent, SettingSpec, Side
 from scenet.lettering import Lettering, typeface_for
+from scenet.limits import LIMIT_RULE, Limits, exceeded
 from scenet.paths import (
     Folder,
     read_document,
@@ -104,18 +106,22 @@ CompileNoteRule = Literal[
 ]
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class CompileNote:
     """Something the compiler decided that the source did not literally ask for.
 
     Attributes:
-        rule: What kind of decision it was, by its stable name.
+        rule: What kind of decision it was, by its stable name: one of `camera-retreated`,
+            `curved-tail`, `cropped-mouth`, `cropped-marks`, `inset-covers-face`,
+            `slant-cuts-face`, `italic-stand-in` and `bold-italic-stand-in`, each explained
+            in the diagnostics reference. A plain string: a later release may add a name, and
+            a caller that matches on them keeps a case for one it does not know.
         message: The sentence that says so, as
             :attr:`CompileResult.notes <scenet.pipeline.CompileResult.notes>` gives it.
 
     Example:
-        >>> from scenet import CompileNote, compile_source
-        >>> result = compile_source(
+        >>> from scenet import CompileNote, compile_panel
+        >>> result = compile_panel(
         ...     "{panel: {size: [600.0, 400.0]}, camera: {shot: close_up},"
         ...     " cast: {a: {reference: alice, at: left_edge},"
         ...     " b: {reference: bob, at: right_edge}}}"
@@ -127,11 +133,30 @@ class CompileNote:
         :attr:`CompileResult.notes <scenet.pipeline.CompileResult.notes>`, the messages alone.
     """
 
-    rule: CompileNoteRule
+    rule: str
     message: str
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Trace:
+    """What the solver worked out on the way to a panel's Core, kept for inspection.
+
+    Unstable: what it holds, and the types of what it holds, are internal and outside
+    semantic versioning, and any release may change them. Read the Core for what is promised.
+
+    Attributes:
+        camera: The framing the camera chose, or None for a panel whose cast a supplied
+            picture draws: the artist framed it, and the camera does not run.
+        placements: Where the solver stood each actor, before posing, in cast order.
+        posed: Each actor's puppet, posed, scaled and placed, by actor id.
+    """
+
+    camera: CameraSolution | None
+    placements: tuple[Placement, ...]
+    posed: dict[str, ResolvedPuppet]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class CompileResult:
     r"""The compiled panel, with the intermediate results kept for inspection.
 
@@ -139,8 +164,8 @@ class CompileResult:
     part of the result rather than log output, so tooling can surface them.
 
     Example:
-        >>> from scenet import CompileResult, compile_source, render
-        >>> result = compile_source(
+        >>> from scenet import CompileResult, compile_panel, render
+        >>> result = compile_panel(
         ...     "cast: {a: {reference: alice}}\nscript: [{say: {by: a, text: Hi.}}]"
         ... )
         >>> isinstance(result, CompileResult), result.notes
@@ -154,16 +179,10 @@ class CompileResult:
 
     #: The panel, resolved: the Panel Core every renderer draws.
     core: PanelCore
-    #: The framing the camera chose, or None for a panel whose cast a supplied picture
-    #: draws: the artist framed it, and the camera does not run. Its type is internal,
-    #: outside semantic versioning.
-    camera: CameraSolution | None
-    #: Where the solver stood each actor, before posing, in cast order. Its type is
-    #: internal, outside semantic versioning.
-    placements: tuple[Placement, ...]
-    #: Each actor's puppet, posed, scaled and placed, by actor id. Its type is internal,
-    #: outside semantic versioning.
-    posed: dict[str, ResolvedPuppet]
+    #: What the solver worked out on the way: the camera, where each actor stood, each
+    #: puppet posed. Unstable: internal, outside semantic versioning, as
+    #: :class:`Trace <scenet.pipeline.Trace>` says.
+    trace: Trace
     #: The fonts the lettering was measured in, other than the faces Scenet ships, by the
     #: digest `PanelCore.fonts` names them by. Hand them to the renderer; it finds the
     #: shipped faces itself.
@@ -192,8 +211,8 @@ class CompileResult:
         notice and have no way to explain.
 
         Example:
-            >>> from scenet import compile_source
-            >>> crowded = compile_source(
+            >>> import scenet
+            >>> crowded = scenet.compile_panel(
             ...     "{panel: {size: [600.0, 400.0]}, camera: {shot: close_up},"
             ...     " cast: {a: {reference: alice}, b: {reference: bob}},"
             ...     " staging: [a left_of b]}"
@@ -213,8 +232,8 @@ class CompileResult:
             gallery entry declares it by, which stays when the sentence is reworded.
 
         Example:
-            >>> from scenet import compile_source
-            >>> crowded = compile_source(
+            >>> import scenet
+            >>> crowded = scenet.compile_panel(
             ...     "{panel: {size: [600.0, 400.0]}, camera: {shot: close_up},"
             ...     " cast: {a: {reference: alice}, b: {reference: bob}},"
             ...     " staging: [a left_of b]}"
@@ -223,19 +242,21 @@ class CompileResult:
             ['camera-retreated']
         """
         notes: list[CompileNote] = []
-        if self.camera is not None and self.camera.was_pulled_back:
+        camera = self.trace.camera
+        if camera is not None and camera.was_pulled_back:
             notes.append(
                 CompileNote(
-                    "camera-retreated",
-                    f"camera retreated to {self.camera.pullback:.0%} of the requested "
-                    f"'{self.camera.shot.value}' framing so the cast would fit across the panel",
+                    rule="camera-retreated",
+                    message=f"camera retreated to {camera.pullback:.0%} of the requested "
+                    f"'{camera.shot.value}' framing so the cast would fit across the panel",
                 )
             )
         for balloon in self.core.balloons:
             if balloon.tail.is_curved:
                 notes.append(
                     CompileNote(
-                        "curved-tail", f"balloon {balloon.id} needed a curved tail to clear a face"
+                        rule="curved-tail",
+                        message=f"balloon {balloon.id} needed a curved tail to clear a face",
                     )
                 )
         notes.extend(_cropped_mouths(self.core))
@@ -249,8 +270,8 @@ class CompileResult:
                 if _cropped(self.core, actor, mark):
                     notes.append(
                         CompileNote(
-                            "cropped-marks",
-                            f"{actor.id}'s {mark.value} run off the panel at this framing; "
+                            rule="cropped-marks",
+                            message=f"{actor.id}'s {mark.value} run off the panel at this framing; "
                             "the camera makes no room for marks, so a looser shot shows more",
                         )
                     )
@@ -261,10 +282,10 @@ class CompileResult:
             if any(area.as_bbox().intersects_circle(face) for area in self.core.exclusions):
                 notes.append(
                     CompileNote(
-                        "inset-covers-face",
-                        f"an inset covers {who}'s face; it is drawn over the art, which does "
-                        "not move for it, so put the inset in another corner or reframe the "
-                        "panel",
+                        rule="inset-covers-face",
+                        message=f"an inset covers {who}'s face; it is drawn over the art, "
+                        "which does not move for it, so put the inset in another corner or "
+                        "reframe the panel",
                     )
                 )
         # A slanted edge crops the art like a margin, and the camera does not know it is
@@ -275,8 +296,8 @@ class CompileResult:
                 if not edge.contains(Point(face.cx, face.cy).buffer(face.r)):
                     notes.append(
                         CompileNote(
-                            "slant-cuts-face",
-                            f"the slanted edge of this panel cuts across {who}'s face; "
+                            rule="slant-cuts-face",
+                            message=f"the slanted edge of this panel cuts across {who}'s face; "
                             "lean the tier less, or frame the shot so the face is clear of it",
                         )
                     )
@@ -297,10 +318,10 @@ def _cropped_mouths(core: PanelCore) -> list[CompileNote]:
         if mouth is not None and not (0 <= mouth[0] <= core.width and 0 <= mouth[1] <= core.height):
             notes.append(
                 CompileNote(
-                    "cropped-mouth",
-                    f"{balloon.speaker}'s mouth is outside the panel, cropped by the picture's "
-                    f"fit, so balloon {balloon.id}'s tail stops on the frame; `fit: contain` "
-                    "shows the whole picture",
+                    rule="cropped-mouth",
+                    message=f"{balloon.speaker}'s mouth is outside the panel, cropped by the "
+                    f"picture's fit, so balloon {balloon.id}'s tail stops on the frame; "
+                    "`fit: contain` shows the whole picture",
                 )
             )
     return notes
@@ -469,8 +490,8 @@ def _stand_in_notes(
         regular = family.face(Face.REGULAR)
         notes.append(
             CompileNote(
-                "italic-stand-in",
-                "no italic face is named in lettering.font, so italic captions are set in "
+                rule="italic-stand-in",
+                message="no italic face is named in lettering.font, so italic captions are set in "
                 f"{regular.family} {regular.style}; name one as `italic:`",
             )
         )
@@ -484,8 +505,8 @@ def _stand_in_notes(
         used = family.face(Face.BOLD_ITALIC)
         notes.append(
             CompileNote(
-                "bold-italic-stand-in",
-                "no bold italic face is named in lettering.font, so emphasis is set in "
+                rule="bold-italic-stand-in",
+                message="no bold italic face is named in lettering.font, so emphasis is set in "
                 f"{used.family} {used.style}; name one as `bold_italic:`",
             )
         )
@@ -1026,9 +1047,7 @@ def _compile_ir(
     )
     return CompileResult(
         core=core,
-        camera=camera,
-        placements=placements,
-        posed=posed,
+        trace=Trace(camera=camera, placements=placements, posed=posed),
         fonts={font.sha256: font for face, font in declared.items() if face in core.fonts},
         images={image.sha256: image.data} if image is not None else {},
         lettering_notes=_stand_in_notes(core, lettering, family),
@@ -1059,142 +1078,7 @@ def _contract_for(
     return loaded
 
 
-def compile_source(
-    text: str,
-    *,
-    source: Path | None = None,
-    base: Folder | None = None,
-    library: PuppetLibrary | None = None,
-    metrics: FontMetrics | None = None,
-    root: Path | None = None,
-) -> CompileResult:
-    """Compile one panel from a source string.
-
-    The usual entry point, and the one to reach for first.
-
-    Args:
-        text: A single-panel document in the YAML surface syntax.
-        source: Path the text came from, used to prefix error messages and to find the
-            files it names beside it. Pass it when you have one; the diagnostics are much
-            more useful with it.
-        base: The folder files the document names are read from, when it is not the one
-            `source` is in -- or when there is no `source` at all.
-        library: Characters to draw from. Defaults to the two shipped puppets.
-        metrics: Font to measure lettering against. Defaults to the font that ships as
-            a dependency of this package.
-        root: The folder every file the document names must be inside. Defaults to the
-            nearest folder at or above the document's that holds a `scenet.toml`, else
-            the document's own; with `base=` a folder, to that folder.
-
-    Returns:
-        The compiled panel, with the intermediate results kept for inspection.
-
-    Raises:
-        PanelSyntaxError: The document is malformed or invalid, or a file it names cannot be
-            read or is not what it says.
-        UnknownPuppetError: A cast member references a puppet the library lacks.
-        UnknownPoseError: A cast member's `pose` is one its puppet does not declare.
-        UnknownExpressionError: A cast member's `expression` is one its puppet does not declare.
-        LayoutError: The staging cannot be satisfied: a depth order that is a cycle, or a panel
-            with no cast to place.
-        BalloonPlacementError: A balloon or a caption has no legal position.
-        SfxPlacementError: A sound effect has no legal position.
-
-    Note:
-        Deterministic: the same text, puppets and fonts give the same Core, byte for byte. A
-        compile reads no file but those the document names, and those only from `base` or the
-        folder of `source`; text with neither can name none. It is safe to call from several
-        threads; see the Guarantees page for the caches they share.
-
-        One panel only: a document with `panels:` or `pages:` is refused. Compile it
-        with :func:`compile_book <scenet.pipeline.compile_book>`.
-
-    Example:
-        >>> from scenet import compile_source, render
-        >>> result = compile_source(
-        ...     "{cast: {alice: {reference: alice}}, script: [{say: {by: alice, text: Hello.}}]}"
-        ... )
-        >>> len(result.core.balloons)
-        1
-        >>> result.core.balloons[0].lines
-        ('Hello.',)
-        >>> svg = render(result.core)
-
-    See Also:
-        :func:`compile_file <scenet.pipeline.compile_file>`, to read from disk.
-        :func:`compile_scene <scenet.pipeline.compile_scene>`, for multi-panel documents.
-        :func:`compile_document <scenet.pipeline.compile_document>`, to dispatch on
-        extension and accept any supported syntax.
-    """
-    with reading_within(root=root, base=base, source=source):
-        return compile_ir(
-            parse_panel(text, source=source),
-            library=library,
-            metrics=metrics,
-            base=_folder(source, base),
-        )
-
-
-def compile_file(
-    path: Path,
-    *,
-    library: PuppetLibrary | None = None,
-    metrics: FontMetrics | None = None,
-    root: Path | None = None,
-) -> CompileResult:
-    """Compile one panel from a file.
-
-    Args:
-        path: A `*.panel.yaml` document.
-        library: Characters to draw from. Defaults to the two shipped puppets.
-        metrics: Font to measure lettering against.
-        root: The folder every file the document names must be inside, and the document
-            too. Defaults to the nearest folder at or above the document's that holds a
-            `scenet.toml`, else the document's own.
-
-    Returns:
-        The compiled panel.
-
-    Raises:
-        FileReadError: The file cannot be read: a
-            :exc:`MissingFileError <scenet.errors.MissingFileError>`, also a
-            `FileNotFoundError`, when it is not there.
-        PanelSyntaxError: The document is malformed or invalid, or a file it names cannot be
-            read or is not what it says.
-        UnknownPuppetError: A cast member references a puppet the library lacks.
-        UnknownPoseError: A cast member's `pose` is one its puppet does not declare.
-        UnknownExpressionError: A cast member's `expression` is one its puppet does not declare.
-        LayoutError: The staging cannot be satisfied: a depth order that is a cycle, or a panel
-            with no cast to place.
-        BalloonPlacementError: A balloon or a caption has no legal position.
-        SfxPlacementError: A sound effect has no legal position.
-
-    Note:
-        Files the document names are read from the folder it is in, whatever the working
-        directory. One panel only, as :func:`compile_source
-        <scenet.pipeline.compile_source>`.
-
-    Example:
-        >>> from pathlib import Path
-        >>> from tempfile import TemporaryDirectory
-        >>> from scenet import compile_file
-        >>> with TemporaryDirectory() as folder:
-        ...     path = Path(folder) / "hello.panel.yaml"
-        ...     _ = path.write_text("cast: {a: {reference: alice}}", encoding="utf-8")
-        ...     result = compile_file(path)
-        >>> [actor.id for actor in result.core.actors]
-        ['a']
-
-    See Also:
-        :func:`compile_source <scenet.pipeline.compile_source>`, for text.
-        :func:`compile_book_file <scenet.pipeline.compile_book_file>`, for any document and
-        its pages.
-    """
-    with reading_within(root=root, base=None, source=path):
-        return compile_ir(load_panel(path), library=library, metrics=metrics, base=path.parent)
-
-
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Book:
     r"""A scene compiled: every panel, and the pages they are laid out on.
 
@@ -1210,8 +1094,9 @@ class Book:
             compiler decided, are on its `CompileResult`.
 
     Example:
-        >>> from scenet import Book, compile_book
-        >>> book = compile_book(
+        >>> import scenet
+        >>> from scenet import Book
+        >>> book = scenet.compile(
         ...     "cast: {a: {reference: alice}}\n"
         ...     "panels: {one: {}, two: {}}\n"
         ...     "pages: [{tiers: [{panels: [one, two]}]}]"
@@ -1220,7 +1105,7 @@ class Book:
         (True, ['one', 'two'], 1)
 
     See Also:
-        :func:`compile_book <scenet.pipeline.compile_book>`, which returns one.
+        :func:`compile <scenet.pipeline.compile>`, which returns one.
         :func:`render_pages <scenet.emit.page.render_pages>`, to draw its pages.
     """
 
@@ -1245,16 +1130,24 @@ class Book:
         }
 
 
-def compile_book(
-    text: str,
+def compile(  # noqa: A001 -- `scenet.compile`, read qualified, as `re.compile` is
+    source: str | Path,
+    /,
     *,
-    source: Path | None = None,
+    syntax: str | None = None,
+    path: Path | None = None,
     base: Folder | None = None,
+    root: Path | None = None,
     library: PuppetLibrary | None = None,
     metrics: FontMetrics | None = None,
-    root: Path | None = None,
+    limits: Limits | None = None,
+    dependencies: set[Path] | None = None,
 ) -> Book:
-    r"""Compile a scene and lay its panels out on pages.
+    r"""Compile a document: every panel of it, and the pages they are laid out on.
+
+    The one entry point, whatever the document is -- a lone panel, a scene of panels and
+    pages, a comic script -- and whether it is text or a file. Call it qualified,
+    `scenet.compile(...)`, as `re.compile` is: imported bare, it hides Python's own.
 
     A page decides two things about each panel on it -- the size of its frame, and the
     height its type size is a fraction of -- and nothing else. Each panel is still compiled
@@ -1262,26 +1155,43 @@ def compile_book(
     a panel's composition never depends on what sits beside it.
 
     Args:
-        text: A scene document. One with no `pages:` compiles exactly as
-            :func:`compile_scene <scenet.pipeline.compile_scene>` always has.
-        source: Path it came from, used to prefix error messages and to find the files
-            it names beside it.
-        base: The folder files the document names are read from, in place of the one
-            `source` is in.
+        source: The document: a `str` is its text, a :class:`~pathlib.Path` its file. A
+            file name given as a `str` is compiled as a document of that one line, and
+            refused, with a note saying to pass a `Path`.
+        syntax: What it is written in: `yaml`, `json` or `script`. Left out, it is guessed
+            from the file's name -- the source's, or `path` -- by its last suffix, in any
+            case: `.yaml` or `.yml` is YAML, `.json` JSON, `.script` a comic script. Text
+            with no path is YAML.
+        path: Where a text came from: prefixed to every message, the folder it names files
+            in, and the name its syntax is guessed from. Only with a text: a file is where
+            it came from already.
+        base: The folder the files the document names are read from, in place of its own --
+            or the files themselves, by the path the document writes.
+        root: The folder every file the document names must be inside, and the document
+            too. Defaults to the nearest folder at or above the document's that holds a
+            `scenet.toml`, else the document's own; with `base=` a folder, to that folder.
         library: Characters to draw from. Defaults to the two shipped puppets.
-        metrics: Font to measure lettering against.
-        root: The folder every file the document names must be inside. Defaults to the
-            nearest folder at or above the document's that holds a `scenet.toml`, else
-            the document's own; with `base=` a folder, to that folder.
+        metrics: Font to measure lettering against, in place of the one the document
+            declares or the shipped one.
+        limits: Limits tighter than the language's, to hold this document to: what a host
+            that compiles documents it does not trust asks for, per call.
+        dependencies: A set to add every file read to, the document's own included, each
+            resolved: what to watch to know when to compile again.
 
     Returns:
-        The compiled panels and pages.
+        Every panel, by name in reading order, and the pages they are laid out on -- none
+        for a document with no `pages:`. A lone panel is named `panel`.
 
     Raises:
-        PanelSyntaxError: The document is malformed or invalid, or a file it names cannot be
-            read or is not what it says.
-        CompositionError: An `over:` names a panel that does not exist, or the chain is a
-            cycle.
+        SourceError: The syntax is not one Scenet reads, or is guessed from a suffix none
+            reads, or the document is malformed or invalid: a :exc:`PanelSyntaxError
+            <scenet.errors.PanelSyntaxError>` -- a :exc:`ScriptSyntaxError
+            <scenet.errors.ScriptSyntaxError>` for a script -- or a :exc:`CompositionError
+            <scenet.errors.CompositionError>`, for an `over:` that names no panel or is a
+            cycle. Rule `limit` for a value past `limits`, at the value.
+        FileReadError: The file, or one it names, cannot be read: a
+            :exc:`MissingFileError <scenet.errors.MissingFileError>`, also a
+            `FileNotFoundError`, when it is not there.
         UnknownPuppetError: A cast member references a puppet the library lacks.
         UnknownPoseError: A cast member's `pose` is one its puppet does not declare.
         UnknownExpressionError: A cast member's `expression` is one its puppet does not declare.
@@ -1290,18 +1200,22 @@ def compile_book(
         BalloonPlacementError: A balloon or a caption has no legal position.
         SfxPlacementError: A sound effect has no legal position.
 
+        `path` given with a `Path` source is a :exc:`SourceError
+        <scenet.errors.SourceError>` too: a file is where it came from already.
+
     Note:
         Every panel is compiled, whether a page places it or not. A panel a page places is
         compiled at its frame's shape, so it can differ from the same panel compiled alone.
+        This is what `scenet build` calls.
 
         Deterministic: the same text, puppets and fonts give the same Core, byte for byte. A
         compile reads no file but those the document names, and those only from `base` or the
-        folder of `source`; text with neither can name none. It is safe to call from several
+        folder of its path; text with neither can name none. It is safe to call from several
         threads; see the Guarantees page for the caches they share.
 
     Example:
-        >>> from scenet import compile_book
-        >>> book = compile_book(
+        >>> import scenet
+        >>> book = scenet.compile(
         ...     "pages: [{tiers: [{panels: [a, b]}]}]\n"
         ...     "panels: {a: {cast: {x: {reference: alice}}}, b: {over: a}}"
         ... )
@@ -1309,21 +1223,204 @@ def compile_book(
         [('a', 880.0), ('b', 880.0)]
         >>> book.panels["a"].core.width
         880.0
+        >>> script = scenet.compile(
+        ...     "---\ncast: {A: {reference: alice}}\n---\nPANEL 1\nA\nHi.\n", syntax="script"
+        ... )
+        >>> list(script.panels)
+        ['1']
+
+        A file, and what it read:
+
+        >>> from pathlib import Path
+        >>> from tempfile import TemporaryDirectory
+        >>> with TemporaryDirectory() as folder:
+        ...     path = Path(folder) / "page.scene.yaml"
+        ...     _ = path.write_text(
+        ...         "cast: {a: {reference: alice}}\npanels: {one: {}, two: {}}", encoding="utf-8"
+        ...     )
+        ...     read = set()
+        ...     book = scenet.compile(path, dependencies=read)
+        >>> list(book.panels), path.resolve() in read
+        (['one', 'two'], True)
 
     See Also:
+        :func:`compile_panel <scenet.pipeline.compile_panel>`, for a document of one panel.
         :func:`render_pages <scenet.emit.page.render_pages>` and
         :func:`render_pdf <scenet.emit.pdf.render_pdf>`, to draw its pages.
-        :func:`compile_book_file <scenet.pipeline.compile_book_file>`, to read a file of any kind.
-        :func:`compile_script <scenet.pipeline.compile_script>`, for a comic script.
     """
-    return compile_text(
-        text,
-        syntax="yaml",
-        source=source,
+    return _compile(
+        source,
+        syntax=syntax,
+        path=path,
         base=base,
+        root=root,
         library=library,
         metrics=metrics,
+        limits=limits,
+        dependencies=dependencies,
+        entry="compile",
+    )
+
+
+def compile_panel(
+    source: str | Path,
+    /,
+    *,
+    syntax: str | None = None,
+    path: Path | None = None,
+    base: Folder | None = None,
+    root: Path | None = None,
+    library: PuppetLibrary | None = None,
+    metrics: FontMetrics | None = None,
+    limits: Limits | None = None,
+    dependencies: set[Path] | None = None,
+) -> CompileResult:
+    """Compile a document of one panel, and return that panel.
+
+    :func:`compile <scenet.pipeline.compile>`, for the one-panel case: it takes the same
+    arguments, and returns the panel rather than a :class:`Book <scenet.pipeline.Book>` of
+    one.
+
+    Args:
+        source: The document: a `str` is its text, a :class:`~pathlib.Path` its file.
+        syntax: What it is written in, as :func:`compile <scenet.pipeline.compile>` takes it.
+        path: Where a text came from, as :func:`compile <scenet.pipeline.compile>` takes it.
+        base: The folder the files the document names are read from, in place of its own.
+        root: The folder every file the document names must be inside.
+        library: Characters to draw from. Defaults to the two shipped puppets.
+        metrics: Font to measure lettering against.
+        limits: Limits tighter than the language's, to hold this document to.
+        dependencies: A set to add every file read to, the document's own included.
+
+    Returns:
+        The compiled panel, with the intermediate results kept for inspection.
+
+    Raises:
+        SourceError: Rule `document-kind` for a scene or a comic script, which is to be
+            compiled with :func:`compile <scenet.pipeline.compile>`; and everything
+            :func:`compile <scenet.pipeline.compile>` raises.
+
+    Note:
+        One panel only: a document with `panels:` -- even one -- or a comic script is
+        refused before anything is compiled. Deterministic and thread-safe, as
+        :func:`compile <scenet.pipeline.compile>` is.
+
+    Example:
+        >>> from scenet import compile_panel, render
+        >>> result = compile_panel(
+        ...     "{cast: {alice: {reference: alice}}, script: [{say: {by: alice, text: Hello.}}]}"
+        ... )
+        >>> result.core.balloons[0].lines
+        ('Hello.',)
+        >>> svg = render(result.core)
+
+    See Also:
+        :func:`compile <scenet.pipeline.compile>`, for any document and its pages.
+        :func:`compile_ir <scenet.pipeline.compile_ir>`, for a panel built in Python.
+    """
+    book = _compile(
+        source,
+        syntax=syntax,
+        path=path,
+        base=base,
         root=root,
+        library=library,
+        metrics=metrics,
+        limits=limits,
+        dependencies=dependencies,
+        entry="compile_panel",
+    )
+    (result,) = book.panels.values()
+    return result
+
+
+def _compile(
+    source: str | Path,
+    *,
+    syntax: str | None,
+    path: Path | None,
+    base: Folder | None,
+    root: Path | None,
+    library: PuppetLibrary | None,
+    metrics: FontMetrics | None,
+    limits: Limits | None,
+    dependencies: set[Path] | None,
+    entry: str,
+) -> Book:
+    """What :func:`compile` and :func:`compile_panel` are: `entry` says which was called."""
+    if isinstance(source, Path):
+        if path is not None:
+            message = f"{entry}() takes path= with a text only: a Path is where it came from"
+            raise SourceError(message, source=source)
+        path = source
+    frontend = _frontend(syntax, path)
+    # A compile asked for no set leaves one already being filled alone: `--watch` fills one
+    # around the whole build.
+    tracking = track_dependencies(dependencies) if dependencies is not None else nullcontext()
+    try:
+        with tracking, reading_within(root=root, base=base, source=path):
+            if isinstance(source, Path):
+                record_dependency(source)
+                text = read_document(source, error=frontend.error)
+            else:
+                text = source
+            document = frontend.parse(text, source=path)
+            if limits is not None:
+                _hold_to(limits, document, text, frontend)
+            if entry == "compile_panel" and document.form != "panel":
+                raise PanelSyntaxError(
+                    f"compile_panel compiles a document of one panel, and this is a "
+                    f"{document.form}; compile it with scenet.compile, which returns every "
+                    "panel and page",
+                    rule="document-kind",
+                )
+            return _compile_document(document, library, metrics, _folder(path, base))
+    except SourceError as exc:
+        if isinstance(source, str) and path is None and _names_a_file(source):
+            exc.add_note(
+                f"{source!r} was compiled as a document's text; to compile the file it "
+                f"names, pass Path({source!r})"
+            )
+        raise
+
+
+def _frontend(syntax: str | None, path: Path | None) -> Frontend:
+    """The frontend a compile reads with: the syntax named, else the path's, else YAML."""
+    if syntax is not None:
+        return frontend_named(syntax)
+    if path is not None:
+        return frontend_for(path)
+    return frontend_named("yaml")
+
+
+def _names_a_file(text: str) -> bool:
+    """Whether a text is one line ending in a suffix Scenet reads: a file name, mistaken."""
+    line = text.strip()
+    return "\n" not in line and Path(line).suffix.lower() in extensions()
+
+
+def _hold_to(limits: Limits, document: DocumentIR, text: str, frontend: Frontend) -> None:
+    """Refuse a document past limits tighter than the language's, at each value past one.
+
+    Raises:
+        PanelSyntaxError: Rule `limit`, with a finding for each value past one.
+    """
+    found = list(exceeded(document.panels, limits, scene=document.form != "panel"))
+    if not found:
+        return
+    raise PanelSyntaxError(
+        found[0].message,
+        rule=LIMIT_RULE,
+        loc=found[0].loc,
+        findings=[
+            Diagnostic(
+                rule=LIMIT_RULE,
+                message=item.message,
+                path=item.loc,
+                region=frontend.locate(text, item.loc) if frontend.locate else None,
+            )
+            for item in found
+        ],
     )
 
 
@@ -1339,9 +1436,9 @@ def compile_text(
 ) -> Book:
     """Compile a document written in the syntax named, every panel and page of it.
 
-    What :func:`compile_book` and :func:`compile_script` are, for the syntax each reads, and
-    what the MCP server and the playground call with the syntax they were given. Internal:
-    the syntaxes are those :data:`SYNTAXES <scenet.frontends.registry.SYNTAXES>` names.
+    What the MCP server and the playground call with the syntax they were given: no
+    guessing, no file. Internal: the syntaxes are those :data:`SYNTAXES
+    <scenet.frontends.registry.SYNTAXES>` names; :func:`compile` is the public one.
 
     Args:
         text: The document.
@@ -1353,14 +1450,14 @@ def compile_text(
         library: Characters to draw from. Defaults to the two shipped puppets.
         metrics: Font to measure lettering against.
         root: The folder every file the document names must be inside, as
-            :func:`compile_book` takes it.
+            :func:`compile` takes it.
 
     Returns:
         Every panel, and the pages they are laid out on.
 
     Raises:
         SourceError: No syntax is called `syntax`, or the document does not compile, as
-            :func:`compile_book` and :func:`compile_script` say.
+            :func:`compile` says.
     """
     frontend = frontend_named(syntax)
     with reading_within(root=root, base=base, source=source):
@@ -1501,352 +1598,3 @@ def _framed(name: str, panel: PanelIR, frame: Frame) -> PanelIR:
             rule="page-layout",
         ) from exc
     return panel.model_copy(update={"panel": spec})
-
-
-def compile_scene(
-    text: str,
-    *,
-    source: Path | None = None,
-    base: Folder | None = None,
-    library: PuppetLibrary | None = None,
-    metrics: FontMetrics | None = None,
-    root: Path | None = None,
-) -> dict[str, CompileResult]:
-    r"""Compile every panel in a multi-panel document.
-
-    Each panel is compiled independently. A panel's composition must not depend on
-    what sits beside it, or the same source would compile differently in isolation --
-    which would make panels non-reusable and golden tests meaningless. A panel that a
-    page lays out is compiled at its frame's size; see
-    :func:`compile_book <scenet.pipeline.compile_book>`, which also returns the pages.
-
-    Args:
-        text: A `panels:` document, each panel optionally inheriting another with `over:`.
-        source: Path the text came from, prefixed to error messages and used to find the
-            files it names beside it.
-        base: The folder files the document names are read from, when it is not the one
-            `source` is in -- or when there is no `source` at all.
-        library: Characters to draw from. Defaults to the two shipped puppets.
-        metrics: Font to measure lettering against. Defaults to the shipped one.
-        root: The folder every file the document names must be inside. Defaults to the
-            nearest folder at or above the document's that holds a `scenet.toml`, else
-            the document's own; with `base=` a folder, to that folder.
-
-    Returns:
-        Panel name to its compiled result, in the order the document wrote them.
-
-    Raises:
-        PanelSyntaxError: The document is malformed or invalid, or a file it names cannot be
-            read or is not what it says.
-        CompositionError: An `over:` names a panel that does not exist, or the chain is a
-            cycle.
-        UnknownPuppetError: A cast member references a puppet the library lacks.
-        UnknownPoseError: A cast member's `pose` is one its puppet does not declare.
-        UnknownExpressionError: A cast member's `expression` is one its puppet does not declare.
-        LayoutError: The staging cannot be satisfied: a depth order that is a cycle, or a panel
-            with no cast to place.
-        BalloonPlacementError: A balloon or a caption has no legal position.
-        SfxPlacementError: A sound effect has no legal position.
-
-    Note:
-        A scene's `pages:` are not laid out here: :func:`compile_book
-        <scenet.pipeline.compile_book>` does that, and returns these panels too.
-
-        Deterministic: the same text, puppets and fonts give the same Core, byte for byte. A
-        compile reads no file but those the document names, and those only from `base` or the
-        folder of `source`; text with neither can name none. It is safe to call from several
-        threads; see the Guarantees page for the caches they share.
-
-    Example:
-        >>> from scenet import compile_scene
-        >>> panels = compile_scene(
-        ...     "panels:\n"
-        ...     "  wide: {cast: {a: {reference: alice}}, camera: {shot: full_shot}}\n"
-        ...     "  close: {over: wide, camera: {shot: close_up}}"
-        ... )
-        >>> list(panels)
-        ['wide', 'close']
-        >>> panels["close"].core.camera.shot
-        'close_up'
-
-    See Also:
-        :func:`compile_book <scenet.pipeline.compile_book>`, for the panels and their pages.
-        :func:`parse_scene <scenet.frontends.yaml_front.parse_scene>`, to stop at the IR.
-    """
-    return compile_book(
-        text, source=source, base=base, library=library, metrics=metrics, root=root
-    ).panels
-
-
-def compile_scene_file(
-    path: Path,
-    *,
-    library: PuppetLibrary | None = None,
-    metrics: FontMetrics | None = None,
-    root: Path | None = None,
-) -> dict[str, CompileResult]:
-    r"""Compile every panel in a multi-panel file.
-
-    Args:
-        path: A `*.scene.yaml` document. A single-panel document also works and comes
-            back as one entry named `panel`.
-        library: Characters to draw from. Defaults to the two shipped puppets.
-        metrics: Font to measure lettering against.
-        root: The folder every file the document names must be inside, and the document
-            too. Defaults to the nearest folder at or above the document's that holds a
-            `scenet.toml`, else the document's own.
-
-    Returns:
-        Panel name to compiled panel, in declaration order -- which is reading order.
-
-    Raises:
-        FileReadError: The file cannot be read: a
-            :exc:`MissingFileError <scenet.errors.MissingFileError>`, also a
-            `FileNotFoundError`, when it is not there.
-        PanelSyntaxError: The document is malformed or invalid, or a file it names cannot be
-            read or is not what it says.
-        CompositionError: An `over:` names a panel that does not exist, or the chain is a
-            cycle.
-        UnknownPuppetError: A cast member references a puppet the library lacks.
-        UnknownPoseError: A cast member's `pose` is one its puppet does not declare.
-        UnknownExpressionError: A cast member's `expression` is one its puppet does not declare.
-        LayoutError: The staging cannot be satisfied: a depth order that is a cycle, or a panel
-            with no cast to place.
-        BalloonPlacementError: A balloon or a caption has no legal position.
-        SfxPlacementError: A sound effect has no legal position.
-
-    Note:
-        Files the document names are read from the folder it is in. Its pages are not laid
-        out: :func:`compile_book_file <scenet.pipeline.compile_book_file>` does that.
-
-    Example:
-        >>> from pathlib import Path
-        >>> from tempfile import TemporaryDirectory
-        >>> from scenet import compile_scene_file
-        >>> with TemporaryDirectory() as folder:
-        ...     path = Path(folder) / "two.scene.yaml"
-        ...     _ = path.write_text(
-        ...         "cast: {a: {reference: alice}}\npanels: {one: {}, two: {}}", encoding="utf-8"
-        ...     )
-        ...     panels = compile_scene_file(path)
-        >>> list(panels)
-        ['one', 'two']
-
-    See Also:
-        :func:`compile_scene <scenet.pipeline.compile_scene>`, for text.
-        :func:`compile_book_file <scenet.pipeline.compile_book_file>`, for its pages too.
-    """
-    with reading_within(root=root, base=None, source=path):
-        return _compile_document(load_scene_document(path), library, metrics, path.parent).panels
-
-
-def compile_script(
-    text: str,
-    *,
-    source: Path | None = None,
-    base: Folder | None = None,
-    library: PuppetLibrary | None = None,
-    metrics: FontMetrics | None = None,
-    root: Path | None = None,
-) -> Book:
-    r"""Compile a comic script, every panel and page of it.
-
-    The one way a script is compiled, whoever asks: `scenet build`, `scenet check --deep`,
-    the MCP server and the playground used to each assemble one by hand, and would have
-    drifted apart the day a script laid out pages.
-
-    Args:
-        text: The script.
-        source: Path it came from, used to prefix error messages and to find the files it
-            names beside it.
-        base: The folder files the script names are read from, in place of the one
-            `source` is in.
-        library: Characters to draw from. Defaults to the two shipped puppets.
-        metrics: Font to measure lettering against.
-        root: The folder every file the document names must be inside. Defaults to the
-            nearest folder at or above the document's that holds a `scenet.toml`, else
-            the document's own; with `base=` a folder, to that folder.
-
-    Returns:
-        Every panel, and the pages they are laid out on -- none yet, for a script.
-
-    Raises:
-        ScriptSyntaxError: The script cannot be parsed -- no `PANEL` heading, dialogue
-            before the first -- or a panel does not validate.
-        PanelSyntaxError: The script is malformed or invalid, or a file it names cannot be
-            read or is not what it says.
-        UnknownPuppetError: A cast member references a puppet the library lacks.
-        UnknownPoseError: A cast member's `pose` is one its puppet does not declare.
-        UnknownExpressionError: A cast member's `expression` is one its puppet does not declare.
-        LayoutError: The staging cannot be satisfied: a depth order that is a cycle, or a panel
-            with no cast to place.
-        BalloonPlacementError: A balloon or a caption has no legal position.
-        SfxPlacementError: A sound effect has no legal position.
-
-    Note:
-        A script is written in the comic-script format writers already use; its front
-        matter is YAML. It has no pages: a page heading groups panels for reading.
-
-        Deterministic: the same text, puppets and fonts give the same Core, byte for byte. A
-        compile reads no file but those the document names, and those only from `base` or the
-        folder of `source`; text with neither can name none. It is safe to call from several
-        threads; see the Guarantees page for the caches they share.
-
-    Example:
-        >>> from scenet import compile_script
-        >>> book = compile_script("---\ncast: {A: {reference: alice}}\n---\nPANEL 1\nA\nHi.\n")
-        >>> list(book.panels)
-        ['1']
-
-    See Also:
-        :func:`parse_script <scenet.frontends.script_front.parse_script>`, to stop at the IR.
-        :func:`compile_book <scenet.pipeline.compile_book>`, for a YAML scene.
-    """
-    return compile_text(
-        text,
-        syntax="script",
-        source=source,
-        base=base,
-        library=library,
-        metrics=metrics,
-        root=root,
-    )
-
-
-def compile_book_file(
-    path: Path,
-    *,
-    library: PuppetLibrary | None = None,
-    metrics: FontMetrics | None = None,
-    dependencies: set[Path] | None = None,
-    root: Path | None = None,
-) -> Book:
-    r"""Compile any supported document and its pages, choosing the frontend by extension.
-
-    Args:
-        path: A `*.panel.yaml`, `*.scene.yaml` or `*.script` file.
-        library: Characters to draw from. Defaults to the two shipped puppets.
-        metrics: Font to measure lettering against.
-        dependencies: Optional set to populate with paths read during compilation, each
-            resolved.
-        root: The folder every file the document names must be inside, and the document
-            too. Defaults to the nearest folder at or above the document's that holds a
-            `scenet.toml`, else the document's own.
-
-    Returns:
-        Every panel, and the pages they are laid out on -- none for a single panel or a
-        comic script.
-
-    Raises:
-        SourceError: The extension is not one any frontend reads.
-        FileReadError: The file cannot be read: a
-            :exc:`MissingFileError <scenet.errors.MissingFileError>`, also a
-            `FileNotFoundError`, when it is not there.
-        PanelSyntaxError: The document -- a :exc:`ScriptSyntaxError
-            <scenet.errors.ScriptSyntaxError>` for a script -- is malformed or invalid, or
-            a file it names cannot be read or is not what it says.
-        CompositionError: An `over:` names a panel that does not exist, or the chain is a
-            cycle.
-        UnknownPuppetError: A cast member references a puppet the library lacks.
-        UnknownPoseError: A cast member's `pose` is one its puppet does not declare.
-        UnknownExpressionError: A cast member's `expression` is one its puppet does not declare.
-        LayoutError: The staging cannot be satisfied: a depth order that is a cycle, or a panel
-            with no cast to place.
-        BalloonPlacementError: A balloon or a caption has no legal position.
-        SfxPlacementError: A sound effect has no legal position.
-
-    Note:
-        The frontend is chosen by extension alone: `.script` is a comic script, and any
-        `.yaml` or `.yml` a panel or a scene by what it holds. This is what `scenet build`
-        calls.
-
-    Example:
-        >>> from pathlib import Path
-        >>> from tempfile import TemporaryDirectory
-        >>> from scenet import compile_book_file
-        >>> with TemporaryDirectory() as folder:
-        ...     path = Path(folder) / "page.scene.yaml"
-        ...     _ = path.write_text(
-        ...         "cast: {a: {reference: alice}}\n"
-        ...         "panels: {one: {}, two: {}}\n"
-        ...         "pages: [{tiers: [{panels: [one, two]}]}]",
-        ...         encoding="utf-8",
-        ...     )
-        ...     read = set()
-        ...     book = compile_book_file(path, dependencies=read)
-        >>> list(book.panels), len(book.pages)
-        (['one', 'two'], 1)
-        >>> path.resolve() in read
-        True
-
-    See Also:
-        :func:`compile_book <scenet.pipeline.compile_book>`, for text.
-        :func:`compile_document <scenet.pipeline.compile_document>`, for its panels alone.
-    """
-    frontend = frontend_for(path)
-    with track_dependencies(dependencies), reading_within(root=root, base=None, source=path):
-        record_dependency(path)
-        text = read_document(path, error=frontend.error)
-        return _compile_document(frontend.parse(text, source=path), library, metrics, path.parent)
-
-
-def compile_document(
-    path: Path,
-    *,
-    library: PuppetLibrary | None = None,
-    metrics: FontMetrics | None = None,
-    root: Path | None = None,
-) -> dict[str, CompileResult]:
-    """Compile any supported file's panels, choosing the frontend by extension.
-
-    The panels of :func:`compile_book_file <scenet.pipeline.compile_book_file>`, without its
-    pages: what to reach for when the syntax is the user's choice and the panels are what you
-    draw.
-
-    Args:
-        path: A `*.panel.yaml`, `*.scene.yaml` or `*.script` file.
-        library: Characters to draw from. Defaults to the two shipped puppets.
-        metrics: Font to measure lettering against. Defaults to the shipped one.
-        root: The folder every file the document names must be inside, and the document
-            too. Defaults to the nearest folder at or above the document's that holds a
-            `scenet.toml`, else the document's own.
-
-    Returns:
-        Panel name to its compiled result. A single panel is named `panel`.
-
-    Raises:
-        SourceError: The extension is not one any frontend reads.
-        FileReadError: The file cannot be read: a
-            :exc:`MissingFileError <scenet.errors.MissingFileError>`, also a
-            `FileNotFoundError`, when it is not there.
-        PanelSyntaxError: The document is malformed or invalid, or a file it names cannot be
-            read or is not what it says.
-        CompositionError: An `over:` names a panel that does not exist, or the chain is a
-            cycle.
-        UnknownPuppetError: A cast member references a puppet the library lacks.
-        UnknownPoseError: A cast member's `pose` is one its puppet does not declare.
-        UnknownExpressionError: A cast member's `expression` is one its puppet does not declare.
-        LayoutError: The staging cannot be satisfied: a depth order that is a cycle, or a panel
-            with no cast to place.
-        BalloonPlacementError: A balloon or a caption has no legal position.
-        SfxPlacementError: A sound effect has no legal position.
-
-    Note:
-        Pages are compiled and dropped. Call :func:`compile_book_file
-        <scenet.pipeline.compile_book_file>` to keep them.
-
-    Example:
-        >>> from pathlib import Path
-        >>> from tempfile import TemporaryDirectory
-        >>> from scenet import compile_document
-        >>> with TemporaryDirectory() as folder:
-        ...     path = Path(folder) / "hello.panel.yaml"
-        ...     _ = path.write_text("cast: {a: {reference: alice}}", encoding="utf-8")
-        ...     panels = compile_document(path)
-        >>> list(panels)
-        ['panel']
-
-    See Also:
-        :func:`compile_book_file <scenet.pipeline.compile_book_file>`, for the pages too.
-    """
-    return compile_book_file(path, library=library, metrics=metrics, root=root).panels

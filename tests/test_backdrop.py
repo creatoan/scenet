@@ -20,7 +20,8 @@ from random import Random
 
 import pytest
 
-from scenet import compile_source, render
+import scenet
+from scenet import render
 from scenet.geom import BBox, Point
 from scenet.ir import (
     Horizon,
@@ -165,7 +166,7 @@ class TestPlanesMapOntoTheExistingDepth:
         assert depth_for(Plane.FOREGROUND, frontmost_actor=frontmost) > frontmost
 
     def test_a_foreground_mass_draws_over_the_actors(self):
-        result = compile_source(
+        result = scenet.compile_panel(
             "{cast: {a: {reference: alice}}, setting: {masses: "
             "[{kind: building, plane: foreground, spans: left}]}}"
         )
@@ -180,7 +181,7 @@ class TestPlanesMapOntoTheExistingDepth:
         drawn under the walls it would be painted out.
         """
         walls = "".join("  - {kind: wall, plane: mid}\n" for _ in range(10))
-        core = compile_source(
+        core = scenet.compile_panel(
             "cast: {a: {reference: alice}}\nsetting:\n masses:\n"
             + walls
             + "  - {kind: window, plane: mid}\n"
@@ -473,8 +474,8 @@ class TestDeterminism:
         salt, is what catches that.
         """
         program = textwrap.dedent("""
-            from scenet import compile_source
-            print(compile_source(
+            import scenet
+            print(scenet.compile_panel(
                 "{panel: {size: [900, 600]}, cast: {a: {reference: alice}},"
                 " setting: {place: docks, time: dusk, weather: snow}}"
             ).core.to_json())

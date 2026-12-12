@@ -136,8 +136,9 @@ def render(
         is smaller and selectable, and is only right where the font is installed.
 
     Example:
-        >>> from scenet import compile_source, render
-        >>> result = compile_source(
+        >>> import scenet
+        >>> from scenet import render
+        >>> result = scenet.compile_panel(
         ...     "cast: {a: {reference: alice}}\nscript: [{say: {by: a, text: Hello.}}]"
         ... )
         >>> svg = render(result.core, fonts=result.fonts)

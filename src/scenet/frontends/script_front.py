@@ -2197,7 +2197,7 @@ def parse_script(text: str, *, source: Path | None = None) -> dict[str, PanelIR]
         ['You forgot your umbrella!']
 
     See Also:
-        :func:`compile_script <scenet.pipeline.compile_script>`, to compile it.
+        :func:`compile <scenet.pipeline.compile>`, to compile it.
         :func:`load_script <scenet.frontends.script_front.load_script>`, to read a file.
     """
     return parse_script_document(text, source=source).panels

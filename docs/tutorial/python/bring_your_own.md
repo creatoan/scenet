@@ -30,7 +30,8 @@ under any name, and `library=` gives it to a compile:
 ```python
 from pathlib import Path
 
-from scenet import PuppetLibrary, compile_source, default_library, load_puppet
+import scenet
+from scenet import PuppetLibrary, default_library, load_puppet
 
 pip = load_puppet(Path("puppets/pip.puppet.yaml"))
 print(pip.name, list(pip.poses), list(pip.expressions))
@@ -39,7 +40,7 @@ shipped = default_library()
 library = PuppetLibrary({"alice": shipped.get("alice"), "pip": pip})
 print(library.names())
 
-result = compile_source(
+result = scenet.compile_panel(
     "cast:\n"
     "  alice: {reference: alice, at: left_third}\n"
     "  pip: {reference: pip, at: right_third, facing: left, pose: waving}\n"
@@ -82,9 +83,9 @@ script:
 ```python
 from pathlib import Path
 
-from scenet import compile_file
+import scenet
 
-core = compile_file(Path("docks.panel.yaml")).core
+core = scenet.compile_panel(Path("docks.panel.yaml")).core
 print([actor.reference for actor in core.actors])
 print(core.balloons[0].speaker, core.balloons[0].lines)
 ```
@@ -105,16 +106,17 @@ renderer, and every panel is lettered in it without a document naming it:
 ```python
 from pathlib import Path
 
-from scenet import FontMetrics, compile_source, render
+import scenet
+from scenet import FontMetrics, render
 
 neue = FontMetrics(Path("fonts/ComicNeue-Regular.ttf"))
 text = "cast: {a: {reference: alice}}\nscript: [{say: {by: a, text: In my own face.}}]"
 
-default = compile_source(text).core.balloons[0]
-own = compile_source(text, metrics=neue).core.balloons[0]
+default = scenet.compile_panel(text).core.balloons[0]
+own = scenet.compile_panel(text, metrics=neue).core.balloons[0]
 print(default.box.width, "->", own.box.width)
 
-svg = render(compile_source(text, metrics=neue).core, metrics=neue)
+svg = render(scenet.compile_panel(text, metrics=neue).core, metrics=neue)
 print(svg.startswith("<?xml"))
 print(round(neue.measure("In my own face.", 32.0), 2))
 ```
@@ -142,7 +144,8 @@ in it.
 ```python
 from pathlib import Path
 
-from scenet import compile_source, render
+import scenet
+from scenet import render
 
 text = (
     "lettering: {font: fonts/neue.ttf}\n"
@@ -151,11 +154,13 @@ text = (
 )
 files = {"fonts/neue.ttf": Path("fonts/ComicNeue-Regular.ttf").read_bytes()}
 
-result = compile_source(text, base=files)
+result = scenet.compile_panel(text, base=files)
 print(len(result.fonts), "font, read from", len(files), "file handed over")
 print(render(result.core, fonts=result.fonts).startswith("<?xml"))
 
-from_folder = compile_source(text.replace("neue.ttf", "ComicNeue-Regular.ttf"), base=Path("."))
+from_folder = scenet.compile_panel(
+    text.replace("neue.ttf", "ComicNeue-Regular.ttf"), base=Path(".")
+)
 print(from_folder.core.balloons[0].box == result.core.balloons[0].box)
 ```
 
@@ -178,14 +183,15 @@ the result's `images` holds the bytes under that digest, for a renderer to embed
 ```python
 from pathlib import Path
 
-from scenet import compile_source, render
+import scenet
+from scenet import render
 
 text = (
     "panel: {size: [900, 500]}\n"
     "setting: {image: art/street.png, fit: cover, time: dusk}\n"
     "cast: {a: {reference: alice}}\n"
 )
-result = compile_source(text, base={"art/street.png": Path("art/street.png").read_bytes()})
+result = scenet.compile_panel(text, base={"art/street.png": Path("art/street.png").read_bytes()})
 print([digest[:12] for digest in result.images])
 
 svg = render(result.core, embed=result.images)

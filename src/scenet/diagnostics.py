@@ -131,13 +131,7 @@ from scenet.namespace import (
     stripped,
 )
 from scenet.paths import Folder, MarkerError, NamedFileError, read_bounded, reading_within
-from scenet.pipeline import (
-    CompileNoteRule,
-    compile_book,
-    compile_ir,
-    compile_script,
-    compile_text,
-)
+from scenet.pipeline import CompileNoteRule, compile_ir, compile_text
 from scenet.safe_yaml import ProfileError, carrier, describe, is_json_file, load
 from scenet.solve.page import resolve_frames
 
@@ -771,7 +765,7 @@ RULES: dict[str, Rule] = {
         summary="A file a call names cannot be read",
         description=(
             "A document, a puppet or a font handed to a function by its path -- "
-            "`compile_file`, `load_puppet`, `scenet build` -- is not there, or the system "
+            "`scenet.compile`, `load_puppet`, `scenet build` -- is not there, or the system "
             "refuses to read it. The error is a `FileReadError`, an `OSError` too, and says "
             "what the system said. A file a document names beside it is that document's "
             "fault, and has a rule of its own: `font-file`, `image-file`, `puppet-file`."
@@ -1825,7 +1819,7 @@ def _diagnose_scene(
 
     if deep and paged and not _errors(found):
         try:
-            compile_book(text, source=source, base=base, library=library)
+            compile_text(text, syntax="yaml", source=source, base=base, library=library)
         except ScenetError as exc:
             # The panel the error names, and the place in it: compiled as a whole document,
             # every error raised compiling one of its panels says which.
@@ -2209,7 +2203,7 @@ def _diagnose_script(
     if deep:
         # Compiled exactly as `scenet build` compiles it, so the two cannot disagree.
         try:
-            compile_script(text, source=source, base=base, library=library)
+            compile_text(text, syntax="script", source=source, base=base, library=library)
         except ScenetError as exc:
             found.append(
                 Diagnostic(

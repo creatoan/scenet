@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 import yaml
 
+import scenet
 import scenet.limits
 from scenet import diagnostics, images, ir
 from scenet.diagnostics import RULES, diagnose_source
@@ -25,7 +26,6 @@ from scenet.frontends.yaml_front import parse_panel, parse_scene_document
 from scenet.images import IMAGE_RULE, load_image
 from scenet.lettering import FONT_RULE, load_font
 from scenet.limits import LIMIT_RULE, LIMITS, Limits, exceeded, past
-from scenet.pipeline import compile_book, compile_source
 from scenet.safe_yaml import (
     ProfileResolver,
     _deeper_than,
@@ -90,8 +90,7 @@ class TestTheAcceptance:
 
         monkeypatch.setattr(diagnostics, "_diagnose_panel", counting)
         monkeypatch.setattr(diagnostics, "compile_ir", never)
-        monkeypatch.setattr(diagnostics, "compile_book", never)
-        monkeypatch.setattr(diagnostics, "compile_script", never)
+        monkeypatch.setattr(diagnostics, "compile_text", never)
         found = diagnose_source(source, deep=deep)
         first = found[0]
         assert (first.rule, first.path) == (LIMIT_RULE, path)
@@ -104,7 +103,7 @@ class TestTheAcceptance:
     @pytest.mark.parametrize(("source", "path"), list(ACCEPTANCE.values()), ids=list(ACCEPTANCE))
     def test_build_refuses_it_under_the_rule(self, source: str, path: tuple[str | int, ...]):
         with pytest.raises(PanelSyntaxError) as caught:
-            compile_book(source)
+            scenet.compile(source)
         assert caught.value.rule == LIMIT_RULE
 
     def test_the_finding_says_the_limit_and_the_value(self):
@@ -173,7 +172,7 @@ class TestEachLimit:
         assert "larger than 64 MiB" in str(caught.value)
 
     def test_a_value_at_the_limit_is_taken(self):
-        assert compile_source(f"panel: {{size: [{LIMITS.panel_side:g}, 500]}}\n" + CAST).core
+        assert scenet.compile_panel(f"panel: {{size: [{LIMITS.panel_side:g}, 500]}}\n" + CAST).core
 
 
 class TestAtTheEdge:

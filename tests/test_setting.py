@@ -14,7 +14,8 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
-from scenet import compile_source, parse_panel
+import scenet
+from scenet import parse_panel
 from scenet.diagnostics import diagnose_source
 from scenet.errors import PanelSyntaxError
 from scenet.frontends.common import normalise
@@ -325,7 +326,7 @@ class TestAnImageIsABackdropOfItsOwn:
 class TestEveryPlaceIsUsable:
     @pytest.mark.parametrize("place", list(Place), ids=[p.value for p in Place])
     def test_it_compiles(self, place: Place):
-        result = compile_source(
+        result = scenet.compile_panel(
             f"{{panel: {{size: [1000, 700]}}, camera: {{shot: long_shot}}, "
             f"setting: {{place: {place.value}}}, cast: {{a: {{reference: alice}}}}}}"
         )

@@ -11,7 +11,7 @@ import re
 
 from hypothesis import given
 
-from scenet import compile_source
+import scenet
 from scenet.core import PanelCore
 from scenet.errors import BalloonPlacementError, LayoutError, SfxPlacementError
 from scenet.frontends.yaml_front import parse_panel
@@ -48,7 +48,7 @@ def _described(faces: dict[str, float]) -> str:
 
 class TestThreeFigures:
     def test_the_compiled_panel_is_read_left_to_right_each_in_its_own_place(self):
-        said = _said(compile_source(THREE, library=LIBRARY).core)
+        said = _said(scenet.compile_panel(THREE, library=LIBRARY).core)
         figures = _figures(said)
         assert [who for who, _ in figures] == ["Ryo", "Grandmother", "Aiko"]
         assert len({where for _, where in figures}) == 3
@@ -127,7 +127,7 @@ def _generated(core: PanelCore, drawn: Drawn) -> bool:
 
 def _check(drawn: Drawn, direction: str) -> None:
     try:
-        core = compile_source(drawn.text, library=LIBRARY, base=drawn.base).core
+        core = scenet.compile_panel(drawn.text, library=LIBRARY, base=drawn.base).core
     except (BalloonPlacementError, LayoutError, SfxPlacementError):
         return
     if not _generated(core, drawn):
@@ -155,7 +155,7 @@ def test_the_names_are_in_the_mirrored_order_under_rtl(drawn: Drawn):
 @given(panels(images=False))
 def test_figures_in_different_places_are_in_different_words(drawn: Drawn):
     try:
-        core = compile_source(drawn.text, library=LIBRARY, base=drawn.base).core
+        core = scenet.compile_panel(drawn.text, library=LIBRARY, base=drawn.base).core
     except (BalloonPlacementError, LayoutError, SfxPlacementError):
         return
     if not _generated(core, drawn):

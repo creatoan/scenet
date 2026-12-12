@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+import scenet
 from scenet.compose import (
     CompositionError,
     looks_toward,
@@ -22,7 +23,6 @@ from scenet.diagnostics import diagnose_script, diagnose_source
 from scenet.frontends.script_front import ScriptSyntaxError, load_script, parse_script
 from scenet.frontends.yaml_front import PanelSyntaxError, load_scene, parse_panel, parse_scene
 from scenet.ir import BalloonKind, CaptionEvent, CaptionKind, SayEvent, ShotType
-from scenet.pipeline import compile_book, compile_document
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 
@@ -548,15 +548,17 @@ class TestNothingTypedIsLost:
 class TestFrontendDispatch:
     def test_extension_selects_the_frontend(self):
         """Every frontend produces the same IR, so adding a syntax is one line."""
-        assert len(compile_document(EXAMPLES / "gallery" / "13-comic-script.script")) == 2
-        assert len(compile_document(EXAMPLES / "gallery" / "12-sequence.scene.yaml")) == 3
-        assert len(compile_document(EXAMPLES / "gallery" / "01-two-characters.panel.yaml")) == 1
+        assert len(scenet.compile(EXAMPLES / "gallery" / "13-comic-script.script").panels) == 2
+        assert len(scenet.compile(EXAMPLES / "gallery" / "12-sequence.scene.yaml").panels) == 3
+        assert (
+            len(scenet.compile(EXAMPLES / "gallery" / "01-two-characters.panel.yaml").panels) == 1
+        )
 
     def test_an_unsupported_extension_is_rejected(self, tmp_path: Path):
         stray = tmp_path / "panel.txt"
         stray.write_text("cast: {}\n", encoding="utf-8")
         with pytest.raises(ValueError, match="unsupported extension"):
-            compile_document(stray)
+            scenet.compile(stray)
 
     def test_the_two_frontends_agree(self):
         """The same panel written as YAML and as script must compile identically --
@@ -725,7 +727,7 @@ class TestPanelNamesAreText:
 
     def test_a_number_and_null_are_names(self):
         assert diagnose_source(self.MIXED) == []
-        book = compile_book(self.MIXED)
+        book = scenet.compile(self.MIXED)
         assert list(book.panels) == ["1", "b", "null"]
 
     def test_a_quoted_number_is_a_name(self):

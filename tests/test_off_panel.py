@@ -13,7 +13,8 @@ import pytest
 from shapely.geometry import Point as ShapelyPoint
 from shapely.geometry import Polygon
 
-from scenet import compile_book, compile_script, compile_source, parse_panel, render
+import scenet
+from scenet import parse_panel, render
 from scenet.core import PanelCore
 from scenet.diagnostics import diagnose_script, diagnose_source
 from scenet.emit.debug_svg import render_debug
@@ -28,7 +29,7 @@ def panel(*lines: str) -> str:
 
 
 def compiled(source: str) -> PanelCore:
-    return compile_source(source).core
+    return scenet.compile_panel(source).core
 
 
 class TestTheLanguage:
@@ -114,7 +115,7 @@ class TestTheTail:
             "  b:\n    cast: {bob: {reference: bob}}\n"
             "    script:\n      - say: {by: carol, text: Me., off_panel: left}\n"
         )
-        core = compile_book(source).panels["b"].core
+        core = scenet.compile(source).panels["b"].core
         assert core.outline is not None
         (balloon,) = core.balloons
         boundary = Polygon(core.outline).exterior
@@ -138,7 +139,7 @@ class TestTheTail:
             "    script:\n"
             f"      - say: {{by: carol, text: Me., off_panel: {side}, prefer: middle_center}}\n"
         )
-        (balloon,) = compile_book(source).panels["b"].core.balloons
+        (balloon,) = scenet.compile(source).panels["b"].core.balloons
         box = balloon.box.as_bbox()
         end = balloon.tail.end
         if side == "left":
@@ -255,7 +256,7 @@ class TestLookingOffPanelInAScript:
     )
 
     def test_whoever_looks_at_her_still_does(self):
-        book = compile_script(self.SCRIPT)
+        book = scenet.compile(self.SCRIPT, syntax="script")
         (bob,) = book.panels["1"].core.actors
         assert bob.gaze_aim is not None
         assert bob.gaze_aim[0] == pytest.approx(-1.0)  # she stood at left_third

@@ -19,13 +19,13 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from jsonschema import Draft202012Validator
 
+import scenet
 from scenet.compose import ID_KEY, REMOVE_KEY, Lowered, as_lists, lowered
 from scenet.diagnostics import diagnose_script, diagnose_source
 from scenet.errors import PanelSyntaxError, ScriptSyntaxError
 from scenet.frontends.positions import KEY, locate
 from scenet.frontends.script_front import parse_script
 from scenet.frontends.yaml_front import parse_panel, parse_scene_document
-from scenet.pipeline import compile_book
 from scenet.safe_yaml import load
 from scenet.schema import panel_schema, scene_schema
 from tests.strategies import dump
@@ -37,7 +37,7 @@ DOCUMENTS = sorted([*GALLERY.glob("*.panel.yaml"), *GALLERY.glob("*.scene.yaml")
 
 def cores(text: str, source: Path) -> list[tuple[str, str]]:
     """Every panel's Core and every page's, as JSON, in order."""
-    book = compile_book(text, source=source)
+    book = scenet.compile(text, path=source)
     panels = [(name, result.core.model_dump_json()) for name, result in book.panels.items()]
     return panels + [
         (f"page {index}", page.model_dump_json()) for index, page in enumerate(book.pages)

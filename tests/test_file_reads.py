@@ -25,15 +25,14 @@ import time
 import tracemalloc
 import zlib
 from collections.abc import Callable, Iterator
+from functools import partial
 from pathlib import Path
-from types import SimpleNamespace
-from typing import Any
 
 import pytest
 
+import scenet
 import scenet.lettering
 import scenet.limits
-import scenet.pipeline
 from scenet.cli import build_parser, main
 from scenet.diagnostics import Diagnostic, diagnose_file, diagnose_script, diagnose_source
 from scenet.emit.pdf_images import embed
@@ -43,15 +42,7 @@ from scenet.frontends.yaml_front import parse_panel
 from scenet.lettering import load_font
 from scenet.paths import MARKER, OutsideRootError
 from scenet.pipeline import (
-    compile_book,
-    compile_book_file,
-    compile_document,
-    compile_file,
     compile_ir,
-    compile_scene,
-    compile_scene_file,
-    compile_script,
-    compile_source,
 )
 from tests.borrowed_faces import OTHER_REGULAR
 from tests.images import PNG_SIGNATURE, chunk, tiny_png
@@ -371,15 +362,15 @@ class TestTheDefaultRoot:
         assert finding.rule == "image-file"
         assert finding.message == OUTSIDE
 
-    def test_compile_file_and_compile_book_file_refuse_it(self, climbing: Path):
-        for compile_ in (compile_file, compile_book_file):
+    def test_compile_and_compile_panel_refuse_it(self, climbing: Path):
+        for compile_ in (scenet.compile_panel, scenet.compile):
             with pytest.raises(PanelSyntaxError, match="outside the root folder"):
                 compile_(climbing)
 
     def test_an_empty_marker_above_lets_it_in(self, climbing: Path):
         (climbing.parent.parent / MARKER).write_text("", encoding="utf-8")
         assert diagnose_file(climbing) == []
-        compile_file(climbing)
+        scenet.compile_panel(climbing)
 
     def test_a_marker_of_comments_only_is_empty(self, climbing: Path):
         (climbing.parent.parent / MARKER).write_text(
@@ -406,7 +397,7 @@ class TestTheDefaultRoot:
             "of a project, and what it may say is kept for a later version of Scenet"
         )
         with pytest.raises(PanelSyntaxError, match="holds nothing yet"):
-            compile_file(climbing)
+            scenet.compile_panel(climbing)
 
     def test_a_marker_that_is_not_toml(self, climbing: Path):
         (climbing.parent.parent / MARKER).write_text("[unclosed\n", encoding="utf-8")
@@ -417,11 +408,11 @@ class TestTheDefaultRoot:
     def test_the_marker_is_a_dependency_and_a_refused_file_is_not(self, climbing: Path):
         read: set[Path] = set()
         with pytest.raises(PanelSyntaxError):
-            compile_book_file(climbing, dependencies=read)
+            scenet.compile(climbing, dependencies=read)
         assert (climbing.parent.parent / "shared" / "sky.png").resolve() not in read
         (climbing.parent.parent / MARKER).write_text("", encoding="utf-8")
         read.clear()
-        compile_book_file(climbing, dependencies=read)
+        scenet.compile(climbing, dependencies=read)
         assert (climbing.parent.parent / MARKER).resolve() in read
         assert (climbing.parent.parent / "shared" / "sky.png").resolve() in read
 
@@ -525,7 +516,7 @@ class TestANamedRoot:
 
     def test_a_root_that_does_not_hold_the_document_is_refused(self, climbing: Path):
         elsewhere = climbing.parent.parent / "shared"
-        for call in (compile_file, compile_book_file, diagnose_file):
+        for call in (scenet.compile_panel, scenet.compile, diagnose_file):
             with pytest.raises(OutsideRootError, match="outside its root folder"):
                 call(climbing, root=elsewhere)
 
@@ -623,7 +614,7 @@ class TestNoContentQuoted:
             assert SECRET not in finding.message
             assert "password" not in finding.message
         with pytest.raises(PanelSyntaxError) as raised:
-            compile_file(document)
+            scenet.compile_panel(document)
         assert SECRET not in str(raised.value)
 
     def test_an_artwork_contract(self, tmp_path: Path):
@@ -766,15 +757,14 @@ SCRIPT = chr(10).join(
     ]
 )
 TEXTS: dict[str, Callable[..., object]] = {
-    "source": compile_source,
-    "book": compile_book,
-    "scene": compile_scene,
-    "script": compile_script,
+    "panel": scenet.compile_panel,
+    "book": scenet.compile,
+    "script": partial(scenet.compile, syntax="script"),
 }
 
 
 class TestEveryWayInReadsWithinItsRoot:
-    """Each function a caller may compile with chooses the root as `compile_file` does,
+    """Each function a caller may compile with chooses the root as a file's compile does,
     from what it is handed: `root`, else `base`, else the document's own folder (#432)."""
 
     @staticmethod
@@ -784,7 +774,7 @@ class TestEveryWayInReadsWithinItsRoot:
     @pytest.mark.parametrize("name", sorted(TEXTS))
     def test_from_the_source_alone_the_root_is_its_folder(self, name: str, climbing: Path):
         with pytest.raises(PanelSyntaxError) as raised:
-            TEXTS[name](self._text(name, climbing), source=climbing)
+            TEXTS[name](self._text(name, climbing), path=climbing)
         assert raised.value.args[0] == OUTSIDE
 
     @pytest.mark.parametrize("name", sorted(TEXTS))
@@ -794,23 +784,23 @@ class TestEveryWayInReadsWithinItsRoot:
         assert raised.value.args[0] == OUTSIDE
 
     @pytest.mark.parametrize("name", sorted(TEXTS))
-    @pytest.mark.parametrize("given", ["source", "base"])
+    @pytest.mark.parametrize("given", ["path", "base"])
     def test_a_root_named_wins(self, name: str, given: str, climbing: Path):
         where: dict[str, Path] = (
-            {"source": climbing} if given == "source" else {"base": climbing.parent}
+            {"path": climbing} if given == "path" else {"base": climbing.parent}
         )
         TEXTS[name](self._text(name, climbing), root=climbing.parent.parent, **where)
 
     @pytest.mark.parametrize("name", sorted(TEXTS))
     def test_from_the_source_a_marker_above_is_found(self, name: str, climbing: Path):
         (climbing.parent.parent / MARKER).write_text("", encoding="utf-8")
-        TEXTS[name](self._text(name, climbing), source=climbing)
+        TEXTS[name](self._text(name, climbing), path=climbing)
 
     @pytest.mark.parametrize("name", sorted(TEXTS))
     def test_with_a_base_too_no_marker_is_looked_for(self, name: str, climbing: Path):
         (climbing.parent.parent / MARKER).write_text("", encoding="utf-8")
         with pytest.raises(PanelSyntaxError) as raised:
-            TEXTS[name](self._text(name, climbing), source=climbing, base=climbing.parent)
+            TEXTS[name](self._text(name, climbing), path=climbing, base=climbing.parent)
         assert raised.value.args[0] == OUTSIDE
 
     def test_a_panel_already_parsed(self, climbing: Path):
@@ -820,9 +810,7 @@ class TestEveryWayInReadsWithinItsRoot:
         assert raised.value.args[0] == OUTSIDE
         compile_ir(panel, base=climbing.parent, root=climbing.parent.parent)
 
-    @pytest.mark.parametrize(
-        "call", [compile_file, compile_book_file, compile_scene_file, compile_document]
-    )
+    @pytest.mark.parametrize("call", [scenet.compile_panel, scenet.compile])
     def test_a_file(self, call: Callable[..., object], climbing: Path):
         with pytest.raises(PanelSyntaxError) as raised:
             call(climbing)
@@ -837,40 +825,3 @@ class TestEveryWayInReadsWithinItsRoot:
         assert _only(found).message == OUTSIDE
         assert diagnose_script(SCRIPT, source=climbing) == []
         assert diagnose_script(SCRIPT, base=climbing.parent, root=climbing.parent.parent) == []
-
-
-class TestWhatIsHandedOn:
-    """`compile_scene` and `compile_document` are another call's panels: all they are given
-    is handed to it."""
-
-    @pytest.fixture
-    def handed(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> list[tuple[tuple[Any, ...], dict[str, Any]]]:
-        calls: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
-
-        def record(*args: Any, **kwargs: Any) -> SimpleNamespace:
-            calls.append((args, kwargs))
-            return SimpleNamespace(panels={"one": "panel"})
-
-        monkeypatch.setattr(scenet.pipeline, "compile_book", record)
-        monkeypatch.setattr(scenet.pipeline, "compile_book_file", record)
-        return calls
-
-    def test_compile_scene(self, handed: list[tuple[tuple[Any, ...], dict[str, Any]]]):
-        library, metrics = object(), object()
-        given = {
-            "source": Path("a.scene.yaml"),
-            "base": Path("art"),
-            "library": library,
-            "metrics": metrics,
-            "root": Path("comic"),
-        }
-        assert compile_scene("text", **given) == {"one": "panel"}  # ty: ignore[invalid-argument-type]  # pyright: ignore[reportArgumentType]
-        assert handed == [(("text",), given)]
-
-    def test_compile_document(self, handed: list[tuple[tuple[Any, ...], dict[str, Any]]]):
-        library, metrics = object(), object()
-        given = {"library": library, "metrics": metrics, "root": Path("comic")}
-        assert compile_document(Path("a.script"), **given) == {"one": "panel"}  # ty: ignore[invalid-argument-type]  # pyright: ignore[reportArgumentType]
-        assert handed == [((Path("a.script"),), given)]

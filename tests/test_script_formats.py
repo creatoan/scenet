@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from scenet import compile_script
+import scenet
 from scenet.cli import main
 from scenet.diagnostics import Diagnostic, diagnose_script, diagnose_source
 from scenet.errors import ScriptSyntaxError
@@ -308,7 +308,7 @@ class TestThePanelCount:
 
 class TestNotesReachTheBuild:
     def test_compile_script_carries_the_frontends_notes(self):
-        book = compile_script(FRONT + "PAGE ONE (two panels)\nPANEL 1\n")
+        book = scenet.compile(FRONT + "PAGE ONE (two panels)\nPANEL 1\n", syntax="script")
         (note,) = book.notes
         assert note.rule == "panel-count"
         assert "line 4" in note.message

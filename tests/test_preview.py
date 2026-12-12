@@ -10,6 +10,7 @@ import json
 import xml.etree.ElementTree as ET
 from typing import Any
 
+import scenet
 from scenet.core import PanelCore
 from scenet.emit.boxes import render_boxes
 from scenet.emit.conditioning import canvas
@@ -21,7 +22,6 @@ from scenet.emit.preview import (
     render_boxes_preview,
     render_pose_preview,
 )
-from scenet.pipeline import compile_source
 from tests.images import contract, png
 
 SVG = "{http://www.w3.org/2000/svg}"
@@ -45,7 +45,7 @@ FIGURES = {
 
 
 def _figures() -> PanelCore:
-    return compile_source(
+    return scenet.compile_panel(
         "panel: {size: [900, 600]}\nsetting: {image: art/p.png, fit: contain}\n"
         "cast: {ANA: {figure: ana}}\n",
         base={"art/p.png": png(900, 600), "art/p.art.yaml": contract((900, 600), FIGURES)},
@@ -89,16 +89,16 @@ class TestTheOpenPoseColours:
 
 class TestThePosePreview:
     def test_it_is_on_the_exports_canvas(self):
-        core = compile_source(DUEL).core
+        core = scenet.compile_panel(DUEL).core
         assert _canvas_of(render_pose_preview(core)) == canvas(core)
 
     def test_one_skeleton_per_actor(self):
-        core = compile_source(DUEL).core
+        core = scenet.compile_panel(DUEL).core
         skeletons = [name for name in _groups(render_pose_preview(core)) if name]
         assert skeletons == ["pose-alice", "pose-bob"]
 
     def test_a_point_wherever_the_pose_export_has_one_in_its_colour(self):
-        core = compile_source(DUEL).core
+        core = scenet.compile_panel(DUEL).core
         groups = _groups(render_pose_preview(core))
         for actor in core.actors:
             values = keypoints(core, actor)
@@ -117,7 +117,7 @@ class TestThePosePreview:
 
     def test_a_limb_only_between_two_points_that_are_there(self):
         """A close-up's legs are off the panel, so are their points, so are the limbs to them."""
-        core = compile_source(DUEL.replace("full_shot", "close_up")).core
+        core = scenet.compile_panel(DUEL.replace("full_shot", "close_up")).core
         groups = _groups(render_pose_preview(core))
         for actor in core.actors:
             values = keypoints(core, actor)
@@ -136,8 +136,8 @@ class TestThePosePreview:
         assert [name for name in _groups(render_pose_preview(core)) if name] == []
 
     def test_the_same_panel_draws_the_same_bytes(self):
-        assert render_pose_preview(compile_source(DUEL).core) == render_pose_preview(
-            compile_source(DUEL).core
+        assert render_pose_preview(scenet.compile_panel(DUEL).core) == render_pose_preview(
+            scenet.compile_panel(DUEL).core
         )
 
 
@@ -157,11 +157,11 @@ def _mask_fills(core: PanelCore) -> dict[str, str]:
 
 class TestTheBoxesPreview:
     def test_it_is_on_the_exports_canvas(self):
-        core = compile_source(DUEL).core
+        core = scenet.compile_panel(DUEL).core
         assert _canvas_of(render_boxes_preview(core)) == canvas(core)
 
     def test_one_rectangle_per_box_where_the_export_puts_it(self):
-        core = compile_source(DUEL).core
+        core = scenet.compile_panel(DUEL).core
         width, height = canvas(core)
         rectangles = [
             group.find(f"{SVG}rect")
@@ -178,7 +178,7 @@ class TestTheBoxesPreview:
             assert float(rectangle.get("height", "")) == round((ymax - ymin) * height, 2)
 
     def test_each_box_is_labelled_with_its_phrase(self):
-        core = compile_source(DUEL).core
+        core = scenet.compile_panel(DUEL).core
         labels = [text.text for text in _root(render_boxes_preview(core)).iter(f"{SVG}text")]
         assert labels == [box["phrase"] for box in _boxes(core)]
 
@@ -197,6 +197,6 @@ class TestTheBoxesPreview:
             assert rectangle.get("stroke") == fills[region]
 
     def test_the_same_panel_draws_the_same_bytes(self):
-        assert render_boxes_preview(compile_source(DUEL).core) == render_boxes_preview(
-            compile_source(DUEL).core
+        assert render_boxes_preview(scenet.compile_panel(DUEL).core) == render_boxes_preview(
+            scenet.compile_panel(DUEL).core
         )

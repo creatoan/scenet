@@ -529,7 +529,7 @@ setting: {image: art/figures.png}
 | Keys | None: it is about the whole document, not about one key |
 | Since | 0.14 |
 
-**Why it happens.** A document, a puppet or a font handed to a function by its path -- `compile_file`, `load_puppet`, `scenet build` -- is not there, or the system refuses to read it. The error is a `FileReadError`, an `OSError` too, and says what the system said. A file a document names beside it is that document's fault, and has a rule of its own: `font-file`, `image-file`, `puppet-file`.
+**Why it happens.** A document, a puppet or a font handed to a function by its path -- `scenet.compile`, `load_puppet`, `scenet build` -- is not there, or the system refuses to read it. The error is a `FileReadError`, an `OSError` too, and says what the system said. A file a document names beside it is that document's fault, and has a rule of its own: `font-file`, `image-file`, `puppet-file`.
 
 **How to fix it.** Check the path, and that the file can be read.
 

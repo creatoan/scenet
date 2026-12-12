@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from scenet import compile_source
+import scenet
 from scenet.core import CORE_FORMAT_VERSION, CoreFigure, Disc, PanelCore, Speaking
 from scenet.emit.debug_svg import render_debug
 from scenet.emit.svg import render
@@ -26,7 +26,7 @@ KEEP_OUT = (((20.0, 400.0), (200.0, 400.0), (200.0, 560.0), (20.0, 560.0)),)
 
 def _picture_core() -> PanelCore:
     """A panel over a picture, as #70 compiles it, with nothing of #71 in it."""
-    return compile_source(
+    return scenet.compile_panel(
         "panel: {size: [1200, 600]}\ncast: {a: {reference: alice}}\nsetting: {image: art/a.png}\n",
         base={"art/a.png": png(900, 600)},
     ).core

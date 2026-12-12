@@ -23,11 +23,12 @@ from fontTools.ttLib import TTFont
 from pypdf import PdfReader
 from pypdf.generic import ArrayObject, ContentStream, DictionaryObject, TextStringObject
 
+import scenet
 from scenet.core import PanelCore
 from scenet.emit.marks import Glyph, Text, marks
 from scenet.emit.pdf import panel_content, print_notes, render_pdf
 from scenet.emit.svg import typeface_of
-from scenet.pipeline import Book, compile_book_file
+from scenet.pipeline import Book
 from tests.pdf_files import face
 
 ROOT = Path(__file__).parent.parent
@@ -38,7 +39,7 @@ IDS = [entry["file"] for entry in ENTRIES]
 
 @cache
 def _book(name: str) -> Book:
-    return compile_book_file(GALLERY / name)
+    return scenet.compile(GALLERY / name)
 
 
 def _alone(book: Book, core: PanelCore, name: str) -> bytes:
@@ -183,9 +184,9 @@ def test_the_same_bytes_twice_and_whatever_the_hash_seed():
     script = (
         "import hashlib\n"
         "from pathlib import Path\n"
-        "from scenet.pipeline import compile_book_file\n"
+        "import scenet\n"
         "from scenet.emit.pdf import render_pdf\n"
-        f"book = compile_book_file(Path({str(GALLERY / '24-page.scene.yaml')!r}))\n"
+        f"book = scenet.compile(Path({str(GALLERY / '24-page.scene.yaml')!r}))\n"
         "cores = {n: r.core for n, r in book.panels.items()}\n"
         "data = render_pdf(book.pages, cores, fonts=book.fonts, live_text=True)\n"
         "print(hashlib.sha256(data).hexdigest())\n"
@@ -219,7 +220,7 @@ class TestAFacePrintMayNotCarry:
             "script: [{say: {by: a, text: AB BA}}]\n",
             encoding="utf-8",
         )
-        return compile_book_file(source)
+        return scenet.compile(source)
 
     def test_its_lettering_stays_in_outlines(self, book: Book):
         cores = {name: result.core for name, result in book.panels.items()}
@@ -254,7 +255,7 @@ class TestFacesPrintMayNotCarry:
             "script: [{say: {by: a, text: AB _BA_}}]\n",
             encoding="utf-8",
         )
-        return compile_book_file(source)
+        return scenet.compile(source)
 
     @staticmethod
     def _glyphs(lines: list[str]) -> list[tuple[str, ...]]:
@@ -302,7 +303,7 @@ def test_a_kern_in_a_face_of_another_size_is_written_to_the_millionth(tmp_path: 
         "script: [{say: {by: a, text: AB}}]\n",
         encoding="utf-8",
     )
-    book = compile_book_file(source)
+    book = scenet.compile(source)
     core = next(iter(book.panels.values())).core
     shown = [
         line for line in panel_content(core, book.fonts, live_text=True) if line.endswith("TJ")

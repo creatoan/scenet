@@ -10,6 +10,7 @@ the whole sheet, the trim, and each bleeding panel's lettering box.
 import xml.etree.ElementTree as ET
 from functools import cache
 
+import scenet
 from scenet.emit import geometry
 from scenet.emit.debug_svg import render_debug
 from scenet.emit.marks import Polygon, marks
@@ -17,7 +18,7 @@ from scenet.emit.page import render_page, render_pages
 from scenet.emit.pdf import panel_content, render_pdf
 from scenet.emit.svg import render, typeface_of
 from scenet.ir import Side
-from scenet.pipeline import Book, compile_book
+from scenet.pipeline import Book
 from tests.test_marks import _drawn, _painted
 from tests.test_page_bleeding import PLAIN, SCENE
 
@@ -26,12 +27,12 @@ SVG = "{http://www.w3.org/2000/svg}"
 
 @cache
 def _book() -> Book:
-    return compile_book(SCENE)
+    return scenet.compile(SCENE)
 
 
 @cache
 def _plain() -> Book:
-    return compile_book(PLAIN)
+    return scenet.compile(PLAIN)
 
 
 def test_the_border_is_the_sides_that_keep_one():

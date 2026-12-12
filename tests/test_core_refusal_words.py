@@ -12,10 +12,10 @@ from typing import Any
 
 import pytest
 
+import scenet
 import scenet.core as core_module
 from scenet.core import DEEPEST, PageCore, PanelCore
 from scenet.errors import CoreSyntaxError
-from scenet.pipeline import compile_book, compile_source
 from tests.under_mutmut import counts_stack_frames
 
 SOURCE = "cast: {alice: {reference: alice}}\nscript:\n  - say: {by: alice, text: Hello}\n"
@@ -23,11 +23,11 @@ BOOK = "cast: {a: {reference: alice}}\npages: [{tiers: [{panels: [one]}]}]\npane
 
 
 def _panel() -> dict[str, Any]:
-    return json.loads(compile_source(SOURCE).core.to_json())
+    return json.loads(scenet.compile_panel(SOURCE).core.to_json())
 
 
 def _page() -> dict[str, Any]:
-    return json.loads(compile_book(BOOK).pages[0].to_json())
+    return json.loads(scenet.compile(BOOK).pages[0].to_json())
 
 
 def _said(text: str, model: type[PanelCore] | type[PageCore] = PanelCore) -> str:

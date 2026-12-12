@@ -10,6 +10,7 @@ import json
 import pytest
 from pydantic import ValidationError
 
+import scenet
 from scenet.core import PanelCore
 from scenet.diagnostics import diagnose_source
 from scenet.errors import CoreSyntaxError, PanelSyntaxError, RuleViolationError
@@ -26,7 +27,6 @@ from scenet.ir import (
     Relation,
     SayEvent,
 )
-from scenet.pipeline import compile_source
 
 
 def cast(*names: str) -> dict[str, CastMember]:
@@ -408,7 +408,7 @@ class TestNonFiniteNumbers:
 
     def test_a_panel_core_refuses_them(self):
         """A Core is a format people hand-edit, and `json.loads` reads `NaN`."""
-        payload = json.loads(compile_source(self.PANEL).core.to_json())
+        payload = json.loads(scenet.compile_panel(self.PANEL).core.to_json())
         payload["width"] = float("nan")
         with pytest.raises(CoreSyntaxError, match="width"):
             PanelCore.from_json(json.dumps(payload))

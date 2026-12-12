@@ -8,9 +8,10 @@ follow [Learn Scenet from Python](../tutorial/python/index.md).
 ## The one function you probably want
 
 ```python
-from scenet import compile_source, render
+import scenet
+from scenet import render
 
-result = compile_source("""
+result = scenet.compile_panel("""
 panel: {size: [900, 600]}
 cast:
   alice: {reference: alice}
@@ -26,20 +27,17 @@ assert svg.lstrip().startswith("<?xml")
 
 | You have | Call |
 |---|---|
-| A panel as a string | {func}`compile_source <scenet.pipeline.compile_source>` |
-| A `*.panel.yaml` path | {func}`compile_file <scenet.pipeline.compile_file>` |
-| A multi-panel string | {func}`compile_scene <scenet.pipeline.compile_scene>` |
-| A `*.scene.yaml` path | {func}`compile_scene_file <scenet.pipeline.compile_scene_file>` |
-| Any supported file, unknown type | {func}`compile_document <scenet.pipeline.compile_document>` |
-| A scene with pages, as a string | {func}`compile_book <scenet.pipeline.compile_book>` |
-| A comic script, as a string | {func}`compile_script <scenet.pipeline.compile_script>` |
-| Any supported file, and its pages | {func}`compile_book_file <scenet.pipeline.compile_book_file>` |
-| Any supported file, its panels alone | {func}`compile_document <scenet.pipeline.compile_document>` |
+| Any document, as a string or a `Path` | {func}`scenet.compile <scenet.pipeline.compile>`, which returns a {class}`Book <scenet.pipeline.Book>` |
+| A comic script, as a string | `scenet.compile(text, syntax="script")` |
+| A document of one panel, and you want that panel | {func}`compile_panel <scenet.pipeline.compile_panel>` |
 | An already-validated `PanelIR` | {func}`compile_ir <scenet.pipeline.compile_ir>` |
 
-{func}`compile_book_file <scenet.pipeline.compile_book_file>` dispatches on the file
-extension, which is what the CLI uses. It is the right choice when the syntax is the
-user's decision rather than yours. Each `parse_*` and `load_*` function stops at the IR,
+A `str` is the document's text and a `Path` its file: a file name in a `str` is compiled as
+text, and refused with a note saying so. {func}`scenet.compile <scenet.pipeline.compile>`
+chooses the syntax by the file's name -- `.yaml` or `.yml`, `.json`, `.script` -- which is
+what the CLI does; for text read from a file, pass `path=` and it chooses by that, and finds
+the files the document names beside it. Text with no path is YAML. Call it qualified,
+`scenet.compile`, as you would `re.compile`: imported bare, it hides Python's own. Each `parse_*` and `load_*` function stops at the IR,
 without compiling: everything an author can get wrong is found there.
 
 ## Seven renderers
@@ -58,13 +56,14 @@ the compiler decided.
 | {func}`render_conditioning <scenet.emit.export.render_conditioning>` | The staging, for image models: pose, boxes, depth, mask, semantics | A {class}`Conditioning <scenet.emit.export.Conditioning>` |
 
 ```python
-from scenet import compile_scene, render, render_debug, render_strip
+import scenet
+from scenet import render, render_debug, render_strip
 
-panels = compile_scene("""
+panels = scenet.compile("""
 panels:
   wide:  {cast: {a: {reference: alice}}, camera: {shot: full_shot}}
   close: {over: wide, camera: {shot: close_up}}
-""")
+""").panels
 
 # One SVG per panel.
 each = {name: render(result.core) for name, result in panels.items()}
@@ -99,14 +98,15 @@ Both are shown in [your own font](#your-own-font) below.
 
 ## Pages, and books
 
-A scene with `pages:` lays its panels out on pages. {func}`compile_book
-<scenet.pipeline.compile_book>` returns a {class}`Book <scenet.pipeline.Book>`: every
+A scene with `pages:` lays its panels out on pages. {func}`scenet.compile
+<scenet.pipeline.compile>` returns a {class}`Book <scenet.pipeline.Book>`: every
 panel, compiled at its frame's shape, and a Page Core per page.
 
 ```python
-from scenet import compile_book, render_page, render_pages, render_pdf
+import scenet
+from scenet import render_page, render_pages, render_pdf
 
-book = compile_book("""
+book = scenet.compile("""
 cast: {a: {reference: alice}, b: {reference: bob, at: right_third, facing: left}}
 pages:
   - tiers:
@@ -127,19 +127,18 @@ A page unit prints as 0.1 mm, and lettering is on the black plate. `live_text=Tr
 the PDF in its embedded faces rather than outlines, and `mono=True` prints the greys rather
 than the tinted palette's CMYK twins. See [Print a comic](print_a_comic.md).
 
-{func}`compile_book_file <scenet.pipeline.compile_book_file>` reads any document and its
-pages, choosing the frontend by extension — what `scenet build` calls. A comic script has
-no pages; {func}`compile_script <scenet.pipeline.compile_script>` returns its panels as a
-book.
+Handed a `Path`, `scenet.compile` reads any document and its pages, choosing the frontend by
+extension — what `scenet build` calls.
 
 ## Exports for image models
 
 ```python
 import json
 
-from scenet import compile_source, render_conditioning
+import scenet
+from scenet import render_conditioning
 
-exports = render_conditioning(compile_source("cast: {a: {reference: alice}}").core)
+exports = render_conditioning(scenet.compile_panel("cast: {a: {reference: alice}}").core)
 pose = json.loads(exports.pose)  # OpenPose COCO-18 keypoints
 semantics = json.loads(exports.semantics)  # what the panel holds, as structure
 assert exports.depth.lstrip().startswith("<")
@@ -152,10 +151,11 @@ Each is drawn from the Core alone. See [Export for image models](export_for_imag
 Everything the compiler can object to inherits `ScenetError`:
 
 ```python
-from scenet import ScenetError, compile_source
+import scenet
+from scenet import ScenetError
 
 try:
-    compile_source("cast: {ghost: {reference: nobody}}")
+    scenet.compile_panel("cast: {ghost: {reference: nobody}}")
 except ScenetError as exc:
     message = str(exc.args[0])
 
@@ -166,11 +166,12 @@ The middle tier of the hierarchy answers the question you usually have, which is
 fault it is:
 
 ```python
-from scenet import ScenetError, SolverError, SourceError, compile_source
+import scenet
+from scenet import ScenetError, SolverError, SourceError
 
 # A malformed document: the person who wrote the panel needs to fix it.
 try:
-    compile_source("panel: {size: [0, 100]}")
+    scenet.compile_panel("panel: {size: [0, 100]}")
 except SourceError as exc:
     assert "must be positive" in str(exc)
 
@@ -203,9 +204,10 @@ The interesting information is in `result.core`, not in the SVG. Panel Core is f
 resolved and entirely numeric, but every name you wrote survives:
 
 ```python
-from scenet import PanelCore, compile_source
+import scenet
+from scenet import PanelCore
 
-result = compile_source("""
+result = scenet.compile_panel("""
 cast:
   alice: {reference: alice, at: left_third}
   bob:   {reference: bob,   at: right_third}
@@ -239,7 +241,8 @@ hand or by another tool, and come back for emission without ever touching the so
 Both the puppet library and the font are injectable:
 
 ```python
-from scenet import PuppetLibrary, compile_source, default_library
+import scenet
+from scenet import PuppetLibrary, default_library
 
 library = default_library()
 assert library.names() == ("alice", "bob")
@@ -247,7 +250,7 @@ assert library.names() == ("alice", "bob")
 # A library built by hand takes the same shape.
 just_alice = PuppetLibrary({"alice": library.get("alice")})
 
-result = compile_source("cast: {a: {reference: alice}}", library=just_alice)
+result = scenet.compile_panel("cast: {a: {reference: alice}}", library=just_alice)
 assert result.core.actors[0].reference == "alice"
 ```
 
@@ -264,10 +267,11 @@ nothing is read from disk:
 ```python
 from pathlib import Path
 
-from scenet import compile_source, render
+import scenet
+from scenet import render
 
 neue = Path("examples/gallery/fonts/ComicNeue-Regular.ttf").read_bytes()
-result = compile_source(
+result = scenet.compile_panel(
     "lettering: {font: fonts/neue.ttf}\n"
     "cast: {a: {reference: alice}}\n"
     "script: [{say: {by: a, text: In my own face.}}]",
@@ -283,10 +287,11 @@ same one to the renderer:
 ```python
 from pathlib import Path
 
-from scenet import FontMetrics, compile_source, render
+import scenet
+from scenet import FontMetrics, render
 
 font = FontMetrics(Path("examples/gallery/fonts/ComicNeue-Regular.ttf"))
-result = compile_source("cast: {a: {reference: alice}}", metrics=font)
+result = scenet.compile_panel("cast: {a: {reference: alice}}", metrics=font)
 svg = render(result.core, metrics=font)
 ```
 
@@ -347,7 +352,7 @@ wrote.
   of `source`, and only inside its root: `root=`, else the nearest folder above the document's
   that holds a `scenet.toml`, else its own folder. Compiling documents you do not trust, hand
   their files over as a mapping, or pass `root=` a folder that holds nothing but theirs.
-- **Dependencies.** `compile_book_file(path, dependencies=set())` fills the set with every
+- **Dependencies.** `scenet.compile(path, dependencies=set())` fills the set with every
   file the compile read, which is how `scenet build --watch` knows what to watch.
 
 The [Guarantees](../reference/api/guarantees.md) page has the details, and timings.
@@ -361,7 +366,7 @@ and may change in any minor release:
 ```python
 import scenet
 
-assert "compile_source" in scenet.__all__
+assert "compile" in scenet.__all__
 assert "render" in scenet.__all__
 
 # Reachable, but not promised. Import from these at your own risk.
@@ -378,10 +383,11 @@ The same input always produces byte-identical output: see
 [Determinism](../reference/language/index.md#determinism) for what that covers.
 
 ```python
-from scenet import compile_source, render
+import scenet
+from scenet import render
 
 source = "cast: {a: {reference: alice}}"
-assert render(compile_source(source).core) == render(compile_source(source).core)
+assert render(scenet.compile_panel(source).core) == render(scenet.compile_panel(source).core)
 ```
 
 That is what makes golden-file testing possible, and it is why a Scenet panel can live in

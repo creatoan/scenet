@@ -13,7 +13,7 @@ from xml.etree import ElementTree
 
 import pytest
 
-from scenet import compile_book, compile_source
+import scenet
 from scenet.core import PanelCore
 from scenet.emit.debug_svg import GAZE, debug_body, render_debug
 from scenet.emit.page import PAGE_SPACING_FRACTION, render_page, render_pages
@@ -52,7 +52,7 @@ panels: {one: {}, two: {}}
 
 @pytest.fixture(scope="module")
 def book() -> Book:
-    return compile_book(THREE_PAGES)
+    return scenet.compile(THREE_PAGES)
 
 
 def _cores(book: Book) -> dict[str, PanelCore]:
@@ -104,7 +104,7 @@ class TestPagesSideBySide:
 
 class TestAStrip:
     def test_by_default_lettering_is_outlined(self):
-        core = compile_source(SPEECH).core
+        core = scenet.compile_panel(SPEECH).core
         assert "<text" not in render_strip([("one", core), ("two", core)])
 
 
@@ -126,30 +126,30 @@ class TestAPanelPlacedInADocument:
 
     @pytest.mark.parametrize("source", [SPEECH, SETTING], ids=["bare", "with a setting"])
     def test_a_panel(self, source: str):
-        core = compile_source(source).core
+        core = scenet.compile_panel(source).core
         placed = placed_panel("one", core, 3, 10.0, 20.0, aria=False)
         assert placed[3] == _cut(render(core, id_prefix="p3-", aria=False))
 
     @pytest.mark.parametrize("source", [SPEECH, SETTING], ids=["bare", "with a setting"])
     def test_an_overlay(self, source: str):
-        core = compile_source(source).core
+        core = scenet.compile_panel(source).core
         placed = placed_panel("one", core, 3, 10.0, 20.0, debug=True)
         assert placed[3] == _cut(render_debug(core, id_prefix="p3-"))
         if source == SPEECH:
             assert "\n\n" in placed[3]
 
     def test_in_live_text(self):
-        core = compile_source(SPEECH).core
+        core = scenet.compile_panel(SPEECH).core
         placed = placed_panel("one", core, 1, 0.0, 0.0, live_text=True, aria=False)
         assert placed[3] == _cut(render(core, id_prefix="p1-", live_text=True, aria=False))
 
     def test_by_default_the_placed_panel_is_named(self):
-        core = compile_source(SPEECH).core
+        core = scenet.compile_panel(SPEECH).core
         assert 'role="img"' in placed_panel("one", core, 1, 0.0, 0.0)[0]
 
     def test_a_bodys_defaults_are_outlines_and_bare_ids(self):
         """What `render` writes between its root's tags, with nothing asked for."""
-        core = compile_source(SPEECH).core
+        core = scenet.compile_panel(SPEECH).core
         inner = "\n".join(render(core, aria=False).split("\n")[2:-2])
         assert "\n".join(panel_body(core, typeface_of(core))) == inner
         overlay = "\n".join(render_debug(core).split("\n")[2:-2])
@@ -157,7 +157,7 @@ class TestAPanelPlacedInADocument:
 
     def test_a_strip_cuts_no_holes(self):
         """Only a page draws an inset over its parent; a strip lays them side by side."""
-        book = compile_book(INSETS)
+        book = scenet.compile(INSETS)
         strip = render_strip([(name, result.core) for name, result in book.panels.items()])
         assert "hole" not in strip
 
@@ -166,7 +166,7 @@ class TestAPanelPlacedInADocument:
 def edited() -> PanelCore:
     """A compiled panel, edited as a person might edit its Core: a curved tail on a
     diagonal chord, a gaze tilted down, and a first limb four units thick."""
-    core = compile_source(SPEECH).core
+    core = scenet.compile_panel(SPEECH).core
     balloon = core.balloons[0]
     tail = balloon.tail.model_copy(
         update={"start": (100.0, 140.0), "end": (200.0, 260.0), "control": (180.0, 120.0)}
@@ -235,7 +235,7 @@ class TestThePanelDrawsWhatTheCoreSays:
 class TestPaintersOrder:
     def test_a_figure_in_front_is_drawn_after_whatever_its_name(self):
         svg = render(
-            compile_source(
+            scenet.compile_panel(
                 "cast:\n  a: {reference: alice}\n  z: {reference: bob}\n"
                 "staging:\n  - a in_front_of z\n"
             ).core
@@ -250,6 +250,6 @@ class TestPaintersOrder:
         before it now (#355), so the two orders agree; the ids' is the one kept.
         """
         svg = render(
-            compile_source("cast:\n  a: {reference: alice}\n  a-b: {reference: bob}\n").core
+            scenet.compile_panel("cast:\n  a: {reference: alice}\n  a-b: {reference: bob}\n").core
         )
         assert svg.index('id="actor-a"') < svg.index('id="actor-a-b"')

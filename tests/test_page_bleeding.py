@@ -13,13 +13,14 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
+import scenet
 from scenet.core import Box
 from scenet.emit.pdf import print_notes
 from scenet.errors import PanelSyntaxError, RuleViolationError
 from scenet.frontends.yaml_front import parse_scene, parse_scene_document
 from scenet.geom import BBox
 from scenet.ir import Direction, PageFormat, PageSpec, PanelPlacement, PanelSpec, Side, StackedPanel
-from scenet.pipeline import Book, compile_book, compile_ir
+from scenet.pipeline import Book, compile_ir
 from scenet.schema import scene_schema
 from scenet.solve.page import Frame, resolve_frames
 from tests.invariants import (
@@ -119,7 +120,7 @@ class TestTheKey:
         """`scenet check` names the placement's `bleed`, as it does any page-layout finding."""
         text = SCENE.replace("{use: tall, width: 2}", "{use: tall, width: 2, bleed: [left]}")
         with pytest.raises(PanelSyntaxError, match="left") as caught:
-            compile_book(text)
+            scenet.compile(text)
         assert caught.value.rule == "page-layout"
         assert tuple(caught.value.loc or ()) == ("pages", 0, "tiers", 0, "panels", 1, "bleed")
 
@@ -205,7 +206,7 @@ class TestTheFrames:
 
 @pytest.fixture(scope="module")
 def book() -> Book:
-    return compile_book(SCENE)
+    return scenet.compile(SCENE)
 
 
 class TestTheCompiledPanel:
@@ -261,7 +262,7 @@ class TestTheCompiledPanel:
         assert_frames_are_placed(page, margin=60)
 
     def test_a_panel_that_does_not_bleed_compiles_as_it_did(self, book: Book):
-        plain = compile_book(PLAIN)
+        plain = scenet.compile(PLAIN)
         assert book.panels["tall"].core.to_json() == plain.panels["tall"].core.to_json()
         assert "open" not in plain.panels["wide"].core.to_json()
         assert "lettering" not in plain.panels["wide"].core.to_json()
@@ -277,7 +278,7 @@ class TestThePrintNote:
     """A page with no bleed has nothing past the trim for a bleeding panel to run into."""
 
     def test_a_page_with_no_bleed_is_noted(self):
-        book = compile_book(SCENE.replace("bleed: 30}", "bleed: 0}"))
+        book = scenet.compile(SCENE.replace("bleed: 30}", "bleed: 0}"))
         cores = {name: result.core for name, result in book.panels.items()}
         notes = print_notes(cores, pages=book.pages)
         assert any("page 1" in note and "bleed" in note for note in notes)

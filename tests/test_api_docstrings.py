@@ -91,9 +91,12 @@ class TestEveryPublicName:
 
     @pytest.mark.parametrize("name", PUBLIC)
     def test_has_an_example_that_imports_it_from_scenet(self, name: str):
+        """Imported by name, or -- for `compile`, which would hide Python's own -- used
+        qualified after `>>> import scenet`."""
         doc = _doc(name)
         imports = re.findall(r">>> from scenet import ([^\n]+)", doc)
-        assert any(re.search(rf"\b{re.escape(name)}\b", line) for line in imports), (
+        qualified = ">>> import scenet\n" in doc and re.search(rf"\bscenet\.{name}\b", doc)
+        assert qualified or any(re.search(rf"\b{re.escape(name)}\b", line) for line in imports), (
             f"{name}: its example imports it with `>>> from scenet import {name}`"
         )
 

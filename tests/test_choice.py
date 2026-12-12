@@ -19,7 +19,8 @@ from typing import Any
 
 import pytest
 
-from scenet import PanelCore, compile_book_file, compile_file, compile_source
+import scenet
+from scenet import PanelCore
 from scenet.core import Box
 from scenet.errors import ScenetError
 from scenet.geom import BBox
@@ -253,9 +254,9 @@ def _gallery_costs(monkeypatch: pytest.MonkeyPatch) -> list[list[float]]:
         if path.suffix not in {".yaml", ".script"} or path.name == "manifest.yaml":
             continue
         try:
-            compile_file(path)
+            scenet.compile_panel(path)
         except ScenetError:
-            compile_book_file(path)
+            scenet.compile(path)
     return [costs for costs in seen if costs]
 
 
@@ -300,7 +301,7 @@ FRAME = BBox(0.0, 0.0, 1200.0, 600.0)
 
 def _compile(direction: str) -> PanelCore:
     files = {"art/p.png": png(1200, 600), "art/p.art.yaml": contract((1200, 600), FIGURE)}
-    return compile_source(f"direction: {direction}\n{SYMMETRIC}", base=files).core
+    return scenet.compile_panel(f"direction: {direction}\n{SYMMETRIC}", base=files).core
 
 
 def _box(core: PanelCore) -> Box:

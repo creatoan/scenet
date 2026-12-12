@@ -63,9 +63,10 @@ on which way the page is drawn. Debug overlays carry none of this: they are diag
 ```python
 from xml.etree import ElementTree
 
-from scenet import compile_source, render
+import scenet
+from scenet import render
 
-core = compile_source("""
+core = scenet.compile_panel("""
 cast:
   alice: {reference: alice, at: left_third}
   bob: {reference: bob, at: right_third, facing: left}

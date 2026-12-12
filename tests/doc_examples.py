@@ -36,7 +36,7 @@ from sybil import Document, Example, Region
 from sybil.parsers.markdown import PythonCodeBlockParser
 
 import scenet
-from scenet import compile_book, compile_script, compile_source, load_puppet
+from scenet import load_puppet
 from scenet.assets.artwork import ArtworkContract
 from scenet.safe_yaml import load
 
@@ -406,11 +406,11 @@ def _compiled(block: DocumentBlock, base: Path | None, tmp_path: Path) -> Any:
     text = block.fence.text
     match block.kind:
         case "panel":
-            return compile_source(text, base=base)
+            return scenet.compile_panel(text, base=base)
         case "scene":
-            return compile_book(text, base=base)
+            return scenet.compile(text, base=base)
         case "script":
-            return compile_script(text, base=base)
+            return scenet.compile(text, base=base, syntax="script")
         case "puppet":
             path = tmp_path / "shown.puppet.yaml"
             path.write_text(text, encoding="utf-8")

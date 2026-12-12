@@ -10,11 +10,11 @@ import io
 from hypothesis import given
 from pypdf import PdfReader
 
+import scenet
 from scenet.core import PanelCore
 from scenet.emit.marks import Role, marks
 from scenet.emit.pdf import panel_content, render_pdf
 from scenet.emit.svg import typeface_of
-from scenet.pipeline import compile_book, compile_source
 from tests.properties.test_panel_properties import EXPECTED_FAILURES
 from tests.strategies import LIBRARY, Drawn, DrawnScene, panels, scenes
 
@@ -47,7 +47,7 @@ def _sound(core: PanelCore) -> None:
 @given(panels(images=False))
 def test_every_panel_prints_every_mark_once(drawn: Drawn):
     try:
-        core = compile_source(drawn.text, library=LIBRARY, base=drawn.base).core
+        core = scenet.compile_panel(drawn.text, library=LIBRARY, base=drawn.base).core
     except EXPECTED_FAILURES:
         return
     _sound(core)
@@ -61,7 +61,7 @@ def test_every_panel_prints_every_mark_once(drawn: Drawn):
 @given(scenes())
 def test_every_page_prints(drawn: DrawnScene):
     try:
-        book = compile_book(drawn.text, library=LIBRARY)
+        book = scenet.compile(drawn.text, library=LIBRARY)
     except EXPECTED_FAILURES:
         return
     cores = {name: result.core for name, result in book.panels.items()}

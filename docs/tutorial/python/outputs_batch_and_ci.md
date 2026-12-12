@@ -67,14 +67,15 @@ script:
 
 A build of a folder compiles each document on its own, so that one broken document does
 not stop the rest, and reports the failures at the end.
-[`compile_book_file`](../../reference/api/public/compile_book_file.md) reads any document,
-choosing by its name, as `scenet build` does. One puppet library, read once, serves every
+[`scenet.compile`](../../reference/api/public/compile.md) reads any document, choosing by
+its name, as `scenet build` does. One puppet library, read once, serves every
 compile:
 
 ```python
 from pathlib import Path
 
-from scenet import ScenetError, compile_book_file, default_library, render
+import scenet
+from scenet import ScenetError, default_library, render
 
 library = default_library()
 dist = Path("dist")
@@ -83,7 +84,7 @@ dist.mkdir(exist_ok=True)
 failed: dict[str, str] = {}
 for document in sorted(Path("comics").iterdir()):
     try:
-        book = compile_book_file(document, library=library)
+        book = scenet.compile(document, library=library)
     except ScenetError as exc:
         failed[document.name] = getattr(exc, "rule", None) or type(exc).__name__
         continue
@@ -113,14 +114,15 @@ what you report:
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from scenet import compile_document, default_library
+import scenet
+from scenet import default_library
 
 library = default_library()
 documents = [path for path in sorted(Path("comics").iterdir()) if "typo" not in path.name]
 
 
 def panels_of(path: Path) -> list[str]:
-    return list(compile_document(path, library=library))
+    return list(scenet.compile(path, library=library).panels)
 
 
 with ThreadPoolExecutor() as pool:
@@ -144,12 +146,13 @@ build after. Keep it beside the document, a golden file, and compare:
 ```python
 from pathlib import Path
 
-from scenet import compile_file, render
+import scenet
+from scenet import render
 
 
 def matches_golden(document: Path, golden: Path, *, update: bool = False) -> bool:
     """Whether a panel draws what its golden file holds; writes it when asked to."""
-    svg = render(compile_file(document).core)
+    svg = render(scenet.compile_panel(document).core)
     if update or not golden.exists():
         golden.parent.mkdir(parents=True, exist_ok=True)
         golden.write_text(svg, encoding="utf-8", newline="\n")
