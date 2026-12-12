@@ -418,15 +418,55 @@ def test_wrapping_breaks_where_it_did_before_371(words: list[str], others: list[
         ]
 
 
-@given(words=st.lists(st.text(alphabet="aimW_-.—", min_size=1, max_size=6), max_size=16))
-def test_the_candidate_measures_are_the_ones_before_371(words: list[str]):
-    """Every run's width, to the bit, once each, in order."""
-    metrics = load_metrics()
+def _typed(widths: list[float]) -> list[tuple[str, float]]:
+    """Widths with their types: an empty run measures the integer `0` times the size."""
+    return [(type(width).__name__, width) for width in widths]
+
+
+def _candidates_before_371(words: list[str], metrics: FontMetrics, size: float) -> list[float]:
     split = [Styled.of(word) for word in words]
     gaps = [Face.REGULAR] * max(len(words) - 1, 0)
-    assert candidate_measures(words, metrics, 37.5) == _candidates_by_hand(
-        split, gaps, Typeface(regular=metrics), 37.5
+    return _candidates_by_hand(split, gaps, Typeface(regular=metrics), size)
+
+
+@given(
+    words=st.lists(st.text(alphabet="aimW_-.— ", max_size=6), max_size=16),
+    size=st.sampled_from([37.5, 40]),
+)
+def test_the_candidate_measures_are_the_ones_before_371(words: list[str], size: float):
+    """Every run's width, to the bit, once each, in order: empty words, and words with a
+    space inside, included, since a caller may pass any list."""
+    metrics = load_metrics()
+    assert _typed(candidate_measures(words, metrics, size)) == _typed(
+        _candidates_before_371(words, metrics, size)
     )
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        pytest.param([""], id="alone"),
+        pytest.param(["a", ""], id="last"),
+        pytest.param(["", "a"], id="first"),
+        pytest.param(["", ""], id="both"),
+    ],
+)
+def test_an_empty_word_measures_as_it_did_before_371(words: list[str]):
+    """An empty word is a run of nothing, `0` wide, and a run it ends ends on the space
+    before it: `[""]` raised `IndexError`, and `["a", ""]` measured its empty run as wide
+    as a space."""
+    metrics = load_metrics()
+    assert _typed(candidate_measures(words, metrics, 40)) == _typed(
+        _candidates_before_371(words, metrics, 40)
+    )
+    assert candidate_measures(words, metrics, 40)[0] == 0
+    split, gaps = [Styled.of(word) for word in words], [Face.REGULAR] * (len(words) - 1)
+    typeface = Typeface(regular=metrics)
+    runs = _Runs(split, gaps, typeface, 40)
+    for start in range(len(words)):
+        for end in range(start + 1, len(words) + 1):
+            alone = typeface.measure(_line_by_hand(split, gaps, start, end), 40)
+            assert _typed([runs.width(start, end)]) == _typed([alone])
 
 
 @given(items=st.lists(st.floats(allow_nan=False, width=64), max_size=40))
@@ -468,44 +508,76 @@ class TestTheSearchForTheBestBlock:
         assert 0 < stepped <= 2 * len(text)
 
 
+class _Tally(list[float]):
+    """A run's steps, counting each one read: every addition to a line's width reads one."""
+
+    def __init__(self, items: list[float], read: list[int]) -> None:
+        super().__init__(items)
+        self._read = read
+
+    def __getitem__(self, index):
+        self._read[0] += 1
+        return super().__getitem__(index)
+
+
 class TestTheWrappingHelpers:
     """`wrap_styled` rebuilt each line a word at a time and measured it glyph by glyph again
     for every word tried on it, and `candidate_measures` measured every run of words whole:
     quadratic and cubic in the words (#371). Each character is stepped once now, and its
-    end of a line once more."""
+    end of a line once more; and its step is added to a line's width at most twice when
+    wrapping, and once for each run it is in for the measures."""
 
     @staticmethod
-    def _counting(monkeypatch: pytest.MonkeyPatch) -> list[int]:
-        stepped = [0]
-        step = FontMetrics.step
+    def _counting(monkeypatch: pytest.MonkeyPatch) -> tuple[list[int], list[int]]:
+        stepped, added = [0], [0]
+        step, made = FontMetrics.step, _Runs.__init__
 
         def counted(self: FontMetrics, character: str, following: str | None = None) -> float:
             stepped[0] += 1
             return step(self, character, following)
 
+        def tallied(
+            self: _Runs,
+            words: Sequence[Styled],
+            gaps: Sequence[Face],
+            typeface: Typeface,
+            font_size: float,
+        ) -> None:
+            made(self, words, gaps, typeface, font_size)
+            self._ahead = _Tally(self._ahead, added)
+
         monkeypatch.setattr(FontMetrics, "step", counted)
-        return stepped
+        monkeypatch.setattr(_Runs, "__init__", tallied)
+        return stepped, added
 
     @pytest.mark.parametrize("word", ["a", "mm", "Masses"])
-    def test_wrapping_text_at_the_length_limit_steps_each_character_at_most_twice(
+    def test_wrapping_text_at_the_length_limit_costs_each_character_at_most_twice(
         self, monkeypatch: pytest.MonkeyPatch, word: str
     ):
         text = " ".join([word] * (LIMITS.characters_per_text // (len(word) + 1)))
         metrics = load_metrics()
         measure = metrics.measure(" ".join([word] * 12), 30)
-        stepped = self._counting(monkeypatch)
+        stepped, added = self._counting(monkeypatch)
         lines = wrap_to_width(text, metrics, 30, measure)
         assert len(lines) > 1
         assert 0 < stepped[0] <= 2 * len(text)
+        assert 0 < added[0] <= 2 * len(text)
 
     @pytest.mark.parametrize("word", ["a", "mm", "Masses"])
-    def test_the_measures_of_a_long_text_step_each_character_at_most_twice(
+    def test_the_measures_of_a_long_text_add_each_character_once_a_run(
         self, monkeypatch: pytest.MonkeyPatch, word: str
     ):
-        stepped = self._counting(monkeypatch)
+        """There are as many runs as pairs of words, so the measures are quadratic in the
+        words by nature: each run is carried on from the one before it, not summed again."""
+        stepped, added = self._counting(monkeypatch)
         words = [word] * 120
+        text = " ".join(words)
         candidate_measures(words, load_metrics(), 30)
-        assert 0 < stepped[0] <= 2 * len(" ".join(words))
+        assert 0 < stepped[0] <= 2 * len(text)
+        # Each first word's sum reaches every character after it once: half of
+        # words * characters. Summed again for each run, it would be a third of that again
+        # times the words.
+        assert 0 < added[0] <= len(words) * len(text) // 2 + len(text)
 
 
 def _font_without_a_character_map(path: Path) -> Path:

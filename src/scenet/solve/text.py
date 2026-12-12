@@ -994,8 +994,11 @@ class _Runs:
             for index, (character, face) in enumerate(zip(characters, faces, strict=True))
         ]
         # A line's last character, which nothing follows on the line.
+        # An empty word ends a run on the space before it, and a run of it alone is empty.
         self._alone = {
-            end - 1: metrics[faces[end - 1]].step(characters[end - 1], None) for end in self._ends
+            end - 1: metrics[faces[end - 1]].step(characters[end - 1], None)
+            for end in self._ends
+            if end
         }
         self._font_size = font_size
         #: By first word: how far its sum has been carried, and the sum up to there.
@@ -1021,6 +1024,10 @@ class _Runs:
             reached, total, compensation = self._begins[start], 0.0, 0.0
             for end in range(start, len(ends)):
                 final = ends[end] - 1
+                if final < reached:
+                    # One empty word: `sum` of no steps, the integer `0`.
+                    yield 0 * size
+                    continue
                 for index in range(reached, final):
                     total, compensation = _added(total, compensation, ahead[index])
                 reached = final
@@ -1032,6 +1039,9 @@ class _Runs:
         if known is not None:
             return known
         final = self._ends[end - 1] - 1
+        if final < self._begins[start]:
+            # One empty word: `sum` of no steps, the integer `0`.
+            return 0 * self._font_size
         reached, total, compensation = self._carried.get(start, (self._begins[start], 0.0, 0.0))
         if reached > final:
             # Asked for a narrower run than already carried: summed again from its first word.
