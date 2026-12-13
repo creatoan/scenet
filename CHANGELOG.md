@@ -104,11 +104,11 @@ changes.
   first. And a document with `pages:` but no `panels:` got the page-layout finding without its
   panel being checked. `check` now reports all of them in the same run.
 - **The MCP server's `validate` with `deep`, and a failed `render` or `compile`, report what
-  `scenet check --deep` reports** (#369, #383). For a document with a fault the cheap check finds, a
-  fault in `pages:` say, they gave that fault alone, while `check --deep` also compiled each panel
-  that passed its own checks and reported a balloon that cannot be placed in it. They now compile
-  those panels too, so one call gives every finding the command line gives. A server built with
-  tighter limits still compiles nothing for a document it refuses.
+  `scenet check --deep` reports** (#369, #383). For a document with a fault the cheap check
+  finds, a fault in `pages:` say, they gave that fault alone, while `check --deep` also compiled
+  each panel that passed its own checks and reported a balloon that cannot be placed in it. They
+  now compile those panels too, so one call gives every finding the command line gives. A server
+  built with tighter limits still compiles nothing for a document it refuses.
 
 ## [0.15.0] - 2026-12-07
 
