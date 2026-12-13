@@ -55,6 +55,7 @@ changes.
 
 ### Changed
 
+- **The documentation's Gallery is a grid of thumbnails** (#394): each chapter shows its examples side by side, and an example opens on a page of its own with the whole picture, its source and the link that opens it in the playground. The page's sidebar is gone and its introduction is two sentences for authors.
 - **Gallery examples have stable ids.** `#example=` links in the playground, and the drafts it
   saves, name an example by an id such as `#example=two-characters` rather than by its file or its
   place in the gallery, so the gallery can be reordered without breaking a link or a saved draft.

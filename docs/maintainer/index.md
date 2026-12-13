@@ -299,5 +299,6 @@ releasing
 secrets
 dependencies
 testing
+gallery_pictures
 agents
 ```

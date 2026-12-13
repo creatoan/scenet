@@ -571,13 +571,13 @@ PLAYGROUND = f"{SITE}/playground/"
 MARKUP = re.compile(r"([\\`*_\[\]<>&])")
 
 GALLERY_INTRO = """\
-Every example the [playground](https://creatoan.github.io/scenet/playground/) offers, in its
-menu's order, drawn as `scenet build` draws it. Each is a file under
-[`examples/gallery/`](https://github.com/creatoan/scenet/tree/main/examples/gallery) that the
-test suite compiles, and each picture is a golden output of that build, held to its digest, so
-neither can drift from what the compiler does. Open an example in the playground to change it,
-or read the page that explains it.
+Every example the [playground](https://creatoan.github.io/scenet/playground/) offers, drawn as
+`scenet build` draws it and grouped as the tour is. Pick one to see it whole beside its source,
+and open it in the playground to change it.
 """
+
+#: Each example's own page, named by its stable id: `docs/gallery/<id>.md` (#394).
+EXAMPLE_PAGES = DOCS / "gallery"
 
 
 def _manifest() -> dict[str, Any]:
@@ -616,20 +616,36 @@ def _alt(picture: Path) -> str:
     return MARKUP.sub(r"\\\1", spoken)
 
 
+def _anchor(heading: str) -> str:
+    """A heading's anchor as MyST and GitHub make it."""
+    return re.sub(r"[^\w\- ]", "", heading.strip().lower().replace(" ", "-"))
+
+
 def _gallery_entry(entry: dict[str, Any]) -> str:
+    """An example's card on the Gallery page: its first picture, as a thumbnail, and its summary."""
+    first = pictures_of(entry)[0]
+    page = f"gallery/{entry['id']}.md"
+    thumbnail = f"![{_alt(first)}]({first.relative_to(DOCS).as_posix()})"
+    return f"### {entry['title']}\n\n[{thumbnail}]({page})\n\n{entry['summary']}\n"
+
+
+def example_page(entry: dict[str, Any]) -> str:
+    """An example's own page, `docs/gallery/<id>.md`: every picture, whole, and its source."""
     path = GALLERY / entry["file"]
     # The editor extension's language id for a comic script, which the tests compile.
     language = "scenet-script" if path.suffix == ".script" else "yaml"
     images = "\n".join(
-        f"![{_alt(picture)}]({picture.relative_to(DOCS).as_posix()})"
+        f"![{_alt(picture)}](../{picture.relative_to(DOCS).as_posix()})"
         for picture in pictures_of(entry)
     )
     link = f"{PLAYGROUND}#{urlencode({'example': entry['id']})}"
+    notice = GENERATED_NOTICE.format(source="examples/gallery/ and docs/images/gallery/")
     return (
-        f"### {entry['title']}\n\n{entry['summary']}\n\n{images}\n\n"
-        f"[Open in the playground]({link}) · [Read about it]({entry['doc']})\n\n"
-        "<details>\n<summary>Source</summary>\n\n"
-        f"{_fence(path.read_text(encoding='utf-8'), language)}\n</details>\n"
+        f"---\norphan: true\n---\n\n{notice}# {entry['title']}\n\n{entry['summary']}\n\n"
+        f"{images}\n\n"
+        f"[Open in the playground]({link}) · [Read about it](../{entry['doc']}) · "
+        f"[All examples](../gallery.md#{_anchor(entry['title'])})\n\n"
+        f"## Source\n\n{_fence(path.read_text(encoding='utf-8'), language)}"
     )
 
 
@@ -674,7 +690,9 @@ def gallery_page() -> str:
         for name, members in gallery_groups()
     )
     notice = GENERATED_NOTICE.format(source="examples/gallery/ and docs/images/gallery/")
-    return f"{notice}# Gallery\n\n{GALLERY_INTRO}\n{groups}"
+    # No "On this page" column: the chapters are the page's structure, and the width is the grid's.
+    front = "---\nhtml_theme.sidebar_secondary.remove: true\n---\n\n"
+    return f"{front}{notice}# Gallery\n\n{GALLERY_INTRO}\n{groups}"
 
 
 def parts(site: str = SITE) -> dict[str, str]:
@@ -793,6 +811,10 @@ def committed_files() -> dict[Path, bytes]:
     return {
         PACKAGED: spec_pack().encode("utf-8"),
         GALLERY_PAGE: gallery_page().encode("utf-8"),
+        **{
+            EXAMPLE_PAGES / f"{entry['id']}.md": example_page(entry).encode("utf-8")
+            for entry in _gallery_entries()
+        },
         **skill_files(),
     }
 
@@ -818,7 +840,7 @@ def _stale() -> list[Path]:
         for path, content in expected.items()
         if not path.exists() or path.read_bytes() != content
     ]
-    for directory in GENERATED_DIRECTORIES:
+    for directory in (*GENERATED_DIRECTORIES, EXAMPLE_PAGES):
         if directory.exists():
             stale.extend(
                 path

@@ -232,6 +232,10 @@ html_theme_options = {
     "footer_end": ["contribute-link"],
 }
 
+# The Gallery is a grid of cards and each example has a page of its own: neither has sections
+# to navigate, so the sidebar the theme would show beside them is empty (#394).
+html_sidebars = {"gallery": [], "gallery/*": []}
+
 html_context = {
     "github_user": "creatoan",
     "github_repo": "scenet",

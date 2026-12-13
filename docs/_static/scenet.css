@@ -89,3 +89,97 @@ img[src$="two-characters.svg"] {
   border-radius: 4px;
   box-shadow: 0 1px 6px rgb(16 24 40 / 14%);
 }
+
+/* The Gallery (#394): the page's Markdown is a heading per chapter and a card per example --
+   a heading, a thumbnail that links to the example's own page, and its summary. Here the
+   cards of a chapter sit in a grid; on GitHub, which has no stylesheet, they read as a list.
+   The thumbnail is the SVG itself, scaled to fit its box, never recoloured in dark mode. */
+.bd-article section#gallery > section {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.bd-article section#gallery > section > :not(section) {
+  grid-column: 1 / -1;
+}
+
+.bd-article section#gallery > section > section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.6rem;
+  border: 1px solid var(--pst-color-border);
+  border-radius: 6px;
+  background: var(--pst-color-surface);
+}
+
+.bd-article section#gallery > section > section > h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+
+.bd-article section#gallery > section > section > h3 .headerlink {
+  display: none;
+}
+
+.bd-article section#gallery > section > section p:not(:has(img)) {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--pst-color-text-muted);
+  /* A summary is a line or two here; the example's page has all of it. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.bd-article section#gallery > section > section a:has(> img) {
+  display: block;
+}
+
+.bd-article section#gallery > section > section img {
+  display: block;
+  width: 100%;
+  height: 5.5rem;
+  max-width: none;
+  margin: 0;
+  object-fit: contain;
+  /* A panel's own colours sit on paper: the card shows it on white in either mode. */
+  background: #fff;
+  border-radius: 3px;
+  box-shadow: none;
+}
+
+.bd-article section#gallery > section > section a:has(> img):focus-visible {
+  outline: 3px solid var(--pst-color-primary);
+  outline-offset: 2px;
+}
+
+.bd-article section#gallery > section > section:hover,
+.bd-article section#gallery > section > section:focus-within {
+  border-color: var(--pst-color-primary);
+}
+
+/* The grid takes the width the theme would give a column of prose, and its headings sit
+   close, so that a wide screen's first screen shows a dozen examples. */
+.bd-article-container:has(section#gallery) {
+  max-width: none;
+}
+
+.bd-article section#gallery > h1 {
+  margin-bottom: 0.5rem;
+}
+
+.bd-article section#gallery > section > h2 {
+  margin: 0.25rem 0 0;
+}
+
+.bd-article section#gallery > section > p {
+  margin: 0;
+}
