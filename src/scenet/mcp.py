@@ -2707,10 +2707,10 @@ def _outcome(source: str, syntax: Syntax, reading: _Reading | None = None) -> _O
     compiled whole, but explained by the deep check, which compiles each panel that passes
     its own checks, as `scenet check --deep` does -- a fault in `pages:` does not hide a
     balloon that cannot be placed. A server of tighter limits skips that deep check: it
-    would compile against the language's limits. A clean document is compiled once: its notes join the
-    check's. Only a compile that fails pays for the deep check, which is what turns "the
-    solver gave up" into a located finding with a rule and a fix. Either runs in the same
-    worker, under the same clock.
+    would compile against the language's limits. A clean document is compiled once: its
+    notes join the check's. Only a compile that fails pays for the deep check, which is what
+    turns "the solver gave up" into a located finding with a rule and a fix. Either runs in
+    the same worker, under the same clock.
     """
     reading = reading or _Reading("text", {})
     found = _diagnose(source, syntax, deep=False, reading=reading)
