@@ -1682,6 +1682,13 @@ def _diagnose_scene(
     findings, not one and two more runs.
     """
     panels = data["panels"]
+
+    # `build` validates the page layout before it reads a single panel, so a layout that
+    # is malformed is a fault whatever is wrong with `panels:`. Every early return below
+    # carries it, or a document that `check` calls fixed would still stop `build`.
+    def layout_shape() -> list[Diagnostic]:
+        return _diagnose_layout(data, text, source, panels=None)[0]
+
     if not isinstance(panels, dict):
         return [
             Diagnostic(
@@ -1690,7 +1697,8 @@ def _diagnose_scene(
                 path=("panels",),
                 source=source,
                 region=locate(text, ("panels",)) or DOCUMENT_START,
-            )
+            ),
+            *layout_shape(),
         ]
 
     if len(panels) > LIMITS.panels_per_document:
@@ -1703,7 +1711,8 @@ def _diagnose_scene(
                 path=("panels",),
                 source=source,
                 region=locate(text, ("panels",)) or DOCUMENT_START,
-            )
+            ),
+            *layout_shape(),
         ]
     found: list[Diagnostic] = []
     for name, document in panels.items():
@@ -1718,7 +1727,7 @@ def _diagnose_scene(
                 )
             )
     if found:
-        return found
+        return [*found, *layout_shape()]
 
     # A panel's name is an identifier: it is part of the name of every file the panel is
     # written to, and what a page or an `over:` names it by. Each panel is checked all the
@@ -1769,7 +1778,8 @@ def _diagnose_scene(
                 path=path,
                 source=source,
                 region=locate(text, path) or DOCUMENT_START,
-            )
+            ),
+            *layout_shape(),
         ]
 
     layout_found, layout = _diagnose_layout(data, text, source, panels=list(composed))
@@ -1871,7 +1881,7 @@ def _diagnose_layout(
     text: str,
     source: Path | None,
     *,
-    panels: Sequence[str],
+    panels: Sequence[str] | None,
 ) -> tuple[list[Diagnostic], PageLayout | None]:
     """Check `page:` and `pages:`, the same way the frontend reads them.
 
@@ -1879,7 +1889,8 @@ def _diagnose_layout(
         data: The whole scene document.
         text: Its source, for locating findings.
         source: Path it came from.
-        panels: The names `panels:` defines, which every placement must be one of.
+        panels: The names `panels:` defines, which every placement must be one of; `None`
+            when `panels:` is not readable, which checks the layout's own shape alone.
 
     Returns:
         The findings, and the validated layout -- `None` when there is none to speak of,
@@ -1893,6 +1904,8 @@ def _diagnose_layout(
         layout = PageLayout.model_validate(raw)
     except ValidationError as exc:
         return _from_validation_error(exc, text, source), None
+    if panels is None:
+        return [], layout
     try:
         check_placements(layout, panels)
         # Insets that overlap are only found once the frames are worked out, which is
