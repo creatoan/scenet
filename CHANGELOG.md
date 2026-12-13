@@ -41,10 +41,6 @@ about documents, Core or the command line changes, and the same calls draw the s
   to pass a `Path`. `limits=` holds one call to a `Limits` tighter than the language's, and a
   value past it is a `limit` error at its place (in a comic script, at its start, as
   `scenet check` places it); `dependencies=` is filled for text and files alike.
-- **`Font`, a font read from its bytes** (#437): `Font.from_bytes(data)` reads a TrueType or
-  OpenType file, says its `family`, `style` and `sha256`, and refuses bytes that are no font
-  with a `MalformedAssetError` of rule `font-file`. Pass it as `font=` to `scenet.compile`,
-  `compile_panel` or `compile_ir` to letter in it; its bytes come back in `resources`.
 - **`Diagnostic`, `Region`, `Position` and `Limits` are public** (#437): `Book.notes` and
   `ScenetError.findings` hold `Diagnostic`s, each placed by a `Region` from one `Position` (a
   line and a column) to another, and `Limits` is what `limits=` takes. Import them from
@@ -58,22 +54,22 @@ about documents, Core or the command line changes, and the same calls draw the s
   where you can.
 - **`CompileNote.rule` is a `str`** (#437), one of the names the diagnostics reference lists
   under compile notes; it was a closed `Literal`, which a new note would have broken.
-- **One `resources` mapping in place of `fonts`, `images`, `fonts=`, `embed=` and `images=`**
-  (#437): `CompileResult.fonts` and `.images`, and `Book.fonts` and `.images`, are replaced by
-  `CompileResult.resources` and `Book.resources`: each file's bytes, by the digest its Core names
-  it by -- the fonts it was lettered in (other than the shipped faces) and the pictures it was
-  drawn over. `render`, `render_page`, `render_pages`, `render_strip` and `render_pdf` take that
-  mapping as `resources=`, in place of `fonts=` (fonts, by digest) and `embed=` or `images=`
-  (pictures, by digest). To write a picture into an SVG, where you passed `embed=book.images`,
-  pass `embed_images=True`; print always carries its pictures. A font or a picture missing from
-  `resources=` is a `RenderError` (`render-input`) that names `resources=`, and the order of the
-  mapping changes nothing.
-- **`FontMetrics` is no longer public; `metrics=` is now `font=`** (#437): the solver's measuring
-  class is internal. Where you passed `metrics=FontMetrics(path)` to a compile, pass
-  `font=Font.from_bytes(path.read_bytes())`; a renderer no longer takes `metrics=`, and finds
-  that font in the result's `resources`, which now holds its bytes. Measuring a string
-  (`FontMetrics.measure`, which the Python tutorial showed) is no longer public anywhere, and
-  nothing replaces it: a `Font` says what it is and is handed to a compile.
+- **One opaque `Font`, and one `resources` mapping every renderer takes** (#437). A font given
+  in Python is a `Font`: `Font.from_bytes(data)` reads a TrueType or OpenType file, says its
+  `family`, `style` and `sha256`, and refuses bytes that are no font with a `MalformedAssetError`
+  of rule `font-file`. Pass it as `font=` to `scenet.compile`, `compile_panel` or `compile_ir`
+  where you passed `metrics=FontMetrics(path)`: `FontMetrics` is no longer public, and measuring
+  a string (`FontMetrics.measure`, which the Python tutorial showed) is no longer public
+  anywhere, with nothing in its place. `CompileResult.fonts` and `.images`, and `Book.fonts` and
+  `.images`, are replaced by `CompileResult.resources` and `Book.resources`: each file's bytes,
+  by the digest its Core names it by -- the fonts it was lettered in (other than the shipped
+  faces), the one given as `font=` included, and the pictures it was drawn over. `render`,
+  `render_page`, `render_pages`, `render_strip` and `render_pdf` take that mapping as
+  `resources=`, in place of `fonts=`, `metrics=`, and `embed=` or `images=`. To write a picture
+  into an SVG, where you passed `embed=book.images`, pass `embed_images=True`; print always
+  carries its pictures. A font or a picture missing from `resources=`, or another file's bytes
+  under its digest, is a `RenderError` (`render-input`) that names `resources=`, and the order
+  of the mapping changes nothing.
 - **The public dataclasses take keywords only** (#437): `Book`, `CompileNote`, `CompileResult`,
   `Conditioning`, `Diagnostic`, `Font` and `Limits`. `CompileNote("camera-retreated", "...")` is a
   `TypeError`; write `CompileNote(rule="camera-retreated", message="...")`.
