@@ -28,6 +28,8 @@ from mcp.types import (
 )
 
 import scenet
+import scenet.diagnostics
+import scenet.mcp
 from scenet import mcp as scenet_mcp
 from scenet import render, render_conditioning
 from scenet.assets.contract import CORE_EXPRESSIONS, CORE_POSES
@@ -760,11 +762,57 @@ class TestAServerOfTighterLimits:
         (finding,) = result.structured_content["findings"]
         assert finding["where"] == "panels.1.cast"
 
-    def test_a_document_past_them_is_not_compiled(self):
+    @staticmethod
+    def compiles(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+        """Every compile run from now on, by the server or by the check it runs."""
+        ran: list[str] = []
+        for module, name in (
+            (scenet.mcp, "compile_text"),
+            (scenet.diagnostics, "compile_text"),
+            (scenet.diagnostics, "compile_ir"),
+        ):
+            real = getattr(module, name)
+
+            def spy(*args: Any, _real: Any = real, _name: str = name, **options: Any) -> Any:
+                ran.append(_name)
+                return _real(*args, **options)
+
+            monkeypatch.setattr(module, name, spy)
+        return ran
+
+    def test_a_document_past_them_is_not_compiled(self, monkeypatch: pytest.MonkeyPatch):
+        ran = self.compiles(monkeypatch)
         result = self.call(Limits(actors_per_panel=1), "compile", {"source": self.TWO})
         assert result.is_error
         assert "scenet/limit" in text_of(result)
+        assert ran == []
         assert not self.call(Limits(actors_per_panel=2), "compile", {"source": self.TWO}).is_error
+        assert ran
+
+    @pytest.mark.parametrize(
+        ("tool", "arguments"),
+        [("compile", {}), ("render", {}), ("validate", {"deep": True})],
+        ids=["compile", "render", "validate-deep"],
+    )
+    @pytest.mark.parametrize("pages", ["", "pages: [{}]\n"], ids=["alone", "beside-a-cheap-fault"])
+    def test_nothing_is_compiled_for_a_document_it_refuses(
+        self, monkeypatch: pytest.MonkeyPatch, tool: str, arguments: dict[str, Any], pages: str
+    ):
+        """A tighter server compiles nothing for a document past its limits (#383).
+
+        The deep check that explains a cheap fault compiles against the language's limits,
+        not the server's, so a server of tighter limits does not run it.
+        """
+        ran = self.compiles(monkeypatch)
+        result = self.call(
+            Limits(actors_per_panel=1), tool, {"source": self.TWO + pages, **arguments}
+        )
+        if tool == "validate":
+            assert result.structured_content is not None
+            assert result.structured_content["valid"] is False
+        else:
+            assert result.is_error
+        assert ran == []
 
     def test_a_server_bounded_in_time_holds_its_workers_to_them(self):
         """Its calls run in spawned processes, which start with the language's limits."""

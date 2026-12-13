@@ -2706,7 +2706,8 @@ def _outcome(source: str, syntax: Syntax, reading: _Reading | None = None) -> _O
     The cheap check first, which costs no compile: a document it finds an error in is not
     compiled whole, but explained by the deep check, which compiles each panel that passes
     its own checks, as `scenet check --deep` does -- a fault in `pages:` does not hide a
-    balloon that cannot be placed. A clean document is compiled once: its notes join the
+    balloon that cannot be placed. A server of tighter limits skips that deep check: it
+    would compile against the language's limits. A clean document is compiled once: its notes join the
     check's. Only a compile that fails pays for the deep check, which is what turns "the
     solver gave up" into a located finding with a rule and a fix. Either runs in the same
     worker, under the same clock.
@@ -2714,6 +2715,10 @@ def _outcome(source: str, syntax: Syntax, reading: _Reading | None = None) -> _O
     reading = reading or _Reading("text", {})
     found = _diagnose(source, syntax, deep=False, reading=reading)
     if _errors(found):
+        if _SERVED.limits != LIMITS:
+            # The deep check compiles against the language's limits, not the server's,
+            # and a document past the server's is never compiled: the cheap findings.
+            return _Outcome(None, [_finding(item, reading.mode) for item in found])
         deep = _diagnose(source, syntax, deep=True, reading=reading)
         return _Outcome(None, [_finding(item, reading.mode) for item in deep])
     try:

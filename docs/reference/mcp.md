@@ -159,7 +159,9 @@ compact JSON. `compile` and `render` refuse a document with exactly the findings
 `deep` gives it, notes included. A solver failure is located as well as a syntax one: the cheap
 check runs first, and only a document it finds a fault in, or a compile that fails, pays for the
 deep check, which locates it and compiles every panel that passes its own checks, as
-`scenet check --deep` does.
+`scenet check --deep` does. A server built with limits tighter than the language's,
+`build_server(limits=...)`, compiles nothing for a document the cheap check finds a fault in:
+its findings are the cheap check's, so a document past the server's limits is never compiled.
 
 A finding about the call rather than the document has one of these rules, each explained below:
 
