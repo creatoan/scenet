@@ -79,6 +79,18 @@ class TestFont:
         assert dataclasses.is_dataclass(Font)
         assert all(item.kw_only for item in dataclasses.fields(Font))
 
+    def test_what_it_measures_with_is_no_argument(self):
+        # Read only from bytes: a font built field by field cannot disagree with itself.
+        assert "_metrics" not in inspect.signature(Font).parameters
+        with pytest.raises(TypeError):
+            Font(family="Comic Neue", style="Regular", sha256="0" * 64, _metrics=None)  # ty: ignore[unknown-argument]  # pyright: ignore[reportCallIssue] -- the point of the test
+
+    def test_a_font_built_by_hand_is_refused_by_the_compile(self):
+        font = Font(family="Comic Neue", style="Regular", sha256="0" * 64)
+        with pytest.raises(MalformedAssetError, match=r"Font\.from_bytes") as caught:
+            scenet.compile_panel(SAID, font=font)
+        assert caught.value.rule == "font-file"
+
     def test_its_bytes_are_taken_positionally_only(self):
         parameter = inspect.signature(Font.from_bytes).parameters["data"]
         assert parameter.kind is inspect.Parameter.POSITIONAL_ONLY
@@ -206,10 +218,45 @@ class TestAMissingDigest:
         result = scenet.compile_panel(SAID, font=Font.from_bytes(NEUE.read_bytes()))
         digest = result.core.fonts[Face.REGULAR].sha256
         wrong = {digest: NEUE_ITALIC.read_bytes()}
-        # Read fresh, so no font parsed earlier under this digest answers for the bytes.
-        lettering._BY_CONTENT.pop(digest, None)
         with pytest.raises(RenderError) as caught:
             render(result.core, resources=wrong)
+        assert "resources=" in str(caught.value)
+
+    def test_bytes_under_another_digest_are_refused_when_the_font_was_read_already(self):
+        # The cache saves a parse, never a check: with the right font read and kept, the
+        # wrong bytes under its digest are refused all the same.
+        result = scenet.compile_panel(SAID, font=Font.from_bytes(NEUE.read_bytes()))
+        digest = result.core.fonts[Face.REGULAR].sha256
+        render(result.core, resources=result.resources)
+        assert digest in lettering._BY_CONTENT
+        with pytest.raises(RenderError) as caught:
+            render(result.core, resources={digest: NEUE_ITALIC.read_bytes()})
+        assert caught.value.rule == "render-input"
+        assert "resources=" in str(caught.value)
+
+    @pytest.mark.parametrize("renderer", ["svg", "pdf"])
+    def test_bytes_that_are_no_font_under_their_own_digest_are_a_render_input_error(
+        self, renderer: str
+    ):
+        # A Core edited by hand to name a face by the digest of a file that is no font.
+        junk = b"this is forty-four bytes and it is no font.."
+        assert len(junk) == 44
+        book = scenet.compile(
+            "cast: {a: {reference: alice}}\npanels: {one: {script: [{say: {by: a, text: Hi.}}]}}\n"
+            "pages: [{tiers: [{panels: [one]}]}]",
+            font=Font.from_bytes(NEUE.read_bytes()),
+        )
+        compiled = book.panels["one"].core
+        face = compiled.fonts[Face.REGULAR].model_copy(update={"sha256": _digest(junk)})
+        core = compiled.model_copy(update={"fonts": {Face.REGULAR: face}})
+        given = {_digest(junk): junk}
+        renderers = {
+            "svg": lambda: render(core, resources=given),
+            "pdf": lambda: render_pdf(book.pages, {"one": core}, resources=given),
+        }
+        with pytest.raises(RenderError) as caught:
+            renderers[renderer]()
+        assert caught.value.rule == "render-input"
         assert "resources=" in str(caught.value)
 
     @pytest.mark.parametrize("renderer", ["page", "strip", "pdf"])
@@ -259,13 +306,13 @@ class TestAFontIsParsedOnce:
         core = next(iter(book.panels.values())).core
         render(core, resources=book.resources)
         made: list[object] = []
-        original = lettering.FontMetrics
 
-        def counted(*args: object, **kwargs: object) -> object:
-            made.append(args)
-            return original(*args, **kwargs)  # ty: ignore[invalid-argument-type]  # pyright: ignore[reportArgumentType]
+        class Counted(lettering.FontMetrics):
+            def __init__(self, *args: object, **kwargs: object) -> None:
+                made.append(args)
+                super().__init__(*args, **kwargs)  # ty: ignore[invalid-argument-type]  # pyright: ignore[reportArgumentType]
 
-        monkeypatch.setattr(lettering, "FontMetrics", counted)
+        monkeypatch.setattr(lettering, "FontMetrics", Counted)
         render(core, resources=book.resources)
         assert made == []
 

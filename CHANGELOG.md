@@ -71,7 +71,9 @@ about documents, Core or the command line changes, and the same calls draw the s
 - **`FontMetrics` is no longer public; `metrics=` is now `font=`** (#437): the solver's measuring
   class is internal. Where you passed `metrics=FontMetrics(path)` to a compile, pass
   `font=Font.from_bytes(path.read_bytes())`; a renderer no longer takes `metrics=`, and finds
-  that font in the result's `resources`, which now holds its bytes.
+  that font in the result's `resources`, which now holds its bytes. Measuring a string
+  (`FontMetrics.measure`, which the Python tutorial showed) is no longer public anywhere, and
+  nothing replaces it: a `Font` says what it is and is handed to a compile.
 - **The public dataclasses take keywords only** (#437): `Book`, `CompileNote`, `CompileResult`,
   `Conditioning`, `Diagnostic`, `Font` and `Limits`. `CompileNote("camera-retreated", "...")` is a
   `TypeError`; write `CompileNote(rule="camera-retreated", message="...")`.

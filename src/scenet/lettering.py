@@ -181,8 +181,9 @@ class Font:
     family: str
     style: str
     sha256: str
-    #: The font read for measuring: internal, and what the compile measures with.
-    _metrics: FontMetrics = field(repr=False, compare=False)
+    # The font read for measuring, set by `from_bytes` alone: no argument, so a font cannot
+    # name one file and measure another.
+    _metrics: FontMetrics = field(init=False, repr=False, compare=False)
 
     @classmethod
     def from_bytes(cls, data: bytes, /) -> "Font":
@@ -221,13 +222,27 @@ class Font:
                     "file with a Unicode character map is needed",
                     rule=FONT_RULE,
                 ) from exc
-        return cls(family=metrics.family, style=metrics.style, sha256=digest, _metrics=metrics)
+        font = cls(family=metrics.family, style=metrics.style, sha256=digest)
+        object.__setattr__(font, "_metrics", metrics)
+        return font
 
 
 def measured(font: Font) -> FontMetrics:
-    """The font read for measuring, inside a :class:`Font`: what a compile letters with."""
+    """The font read for measuring, inside a :class:`Font`: what a compile letters with.
+
+    Raises:
+        MalformedAssetError: Rule `font-file`: the font was built by hand, not read with
+            :meth:`Font.from_bytes`, so there is nothing to measure with.
+    """
     # Opaque to callers, not to this module, which made it.
-    return font._metrics  # pyright: ignore[reportPrivateUsage] -- the module that defines Font
+    metrics: FontMetrics | None = getattr(font, "_metrics", None)
+    if metrics is None:
+        raise MalformedAssetError(
+            "this Font was built field by field, and has no font file behind it to measure "
+            "with: read one from the file's bytes, with Font.from_bytes",
+            rule=FONT_RULE,
+        )
+    return metrics
 
 
 def typeface_for(spec: LetteringSpec, base: Folder | None) -> Lettering:
@@ -317,17 +332,29 @@ def typeface_of(core: PanelCore, resources: Mapping[str, bytes] | None = None) -
     for face, font in core.fonts.items():
         named = face.value.replace("_", " ")
         data = given.get(font.sha256)
-        # Only what was handed over: a font read earlier in the process, and not given, is
-        # not given, so what a call draws depends on its arguments and on nothing before it.
-        found = _recalled(font.sha256) if data is not None else None
-        if found is None and data is not None:
+        found: FontMetrics | None = None
+        # Only what was handed over, and checked on every call: a font read earlier in the
+        # process saves a parse, never a check, so what a call draws or refuses depends on its
+        # arguments and on nothing before it.
+        if data is not None:
             if FontMetrics.digest(data) != font.sha256:
                 raise RenderError(
                     f"this panel's {named} face was lettered in {font.family} {font.style} "
                     f"(sha256 {font.sha256[:12]}), and the bytes given under that digest in "
                     "`resources=` are another file; pass the resources its compile returned"
                 )
-            found = _parsed(bytes(data))
+            found = _recalled(font.sha256)
+            if found is None:
+                try:
+                    found = _parsed(bytes(data))
+                # A Core edited by hand can name the digest of bytes that are no font; whatever
+                # fontTools raises on them, the call is what is wrong.
+                except Exception as exc:
+                    raise RenderError(
+                        f"this panel's {named} face names sha256 {font.sha256[:12]}, and the "
+                        "bytes given under that digest in `resources=` are not a font that can "
+                        "be measured; pass the resources its compile returned"
+                    ) from exc
         if found is None:
             shipped = shipped if shipped is not None else shipped_by_digest()
             found = shipped.get(font.sha256)

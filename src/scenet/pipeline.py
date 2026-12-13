@@ -657,6 +657,8 @@ def compile_ir(
             picture whose figures the panel casts, `unknown-figure`, for a figure the
             picture does not draw, or `puppet-file`, for a puppet file a cast member
             names.
+        MalformedAssetError: Rule `font-file`: `font` was built field by field, not read
+            with :meth:`Font.from_bytes <scenet.lettering.Font.from_bytes>`.
 
     Note:
         The IR is taken as validated: build it with the frontends, or with the models'
