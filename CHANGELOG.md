@@ -104,6 +104,8 @@ changes.
   first. And a document with `pages:` but no `panels:` got the page-layout finding without its
   panel being checked. `check` now reports all of them in the same run.
 
+- **A scene's error names its panel when it is in a collection written as a list**, such as `cast: [...]` or `panels: [...]`: it was reported without one.
+
 ## [0.15.0] - 2026-12-07
 
 A small release of clearer errors. Nothing here breaks a document that built before.
@@ -514,8 +516,6 @@ instead.
   ```
 
 ### Fixed
-
-- **A scene's error names its panel when the panel is written as a list** (`cast: [...]`, `panels: [...]`): it was reported without one.
 
 - **A comic script's notes come back from MCP once, with their rule** (#445): `render`, `compile` and `build` no longer repeat each one as a rule-less `scenet/build-note`.
 

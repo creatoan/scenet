@@ -543,9 +543,9 @@ gallery are what guard them.
 | `emit/svg` | `emit/faces.py`, `emit/marks.py`, `emit/svg.py` | 1,370 | 16 | 98.8% | 98% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
 | `emit/drawing` | `emit/debug_svg.py`, `emit/geometry.py`, `emit/page.py`, `emit/strip.py` | 1,093 | 12 | 98.9% | 98% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
 | `emit/other` | `emit/__init__.py`, `emit/boxes.py`, `emit/cmyk.py`, `emit/conditioning.py`, `emit/depth.py`, `emit/export.py`, `emit/mask.py`, `emit/pose.py`, `emit/preview.py`, `emit/semantics.py`, `emit/turbulence.py` | 1,006 | 43 | 95.7% | 95% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
-| `frontends/script` | `frontends/script_front.py` | 2,596 | 76 | 97.1% | 97% | [`48151568615`](https://github.com/creatoan/scenet/actions/runs/48151568615) |
+| `frontends/script` | `frontends/script_front.py` | 2,568 | 63 | 97.5% | 97% | [`49129804051`](https://github.com/creatoan/scenet/actions/runs/49129804051) |
 | `frontends/common` | `frontends/__init__.py`, `frontends/common.py`, `frontends/registry.py` | 822 | 7 | 99.1% | 99% | [`48151568615`](https://github.com/creatoan/scenet/actions/runs/48151568615) |
-| `frontends/yaml` | `frontends/positions.py`, `frontends/yaml_front.py` | 639 | 5 | 99.2% | 99% | [`48151568615`](https://github.com/creatoan/scenet/actions/runs/48151568615) |
+| `frontends/yaml` | `frontends/positions.py`, `frontends/yaml_front.py` | 641 | 6 | 99.1% | 99% | [`49129804051`](https://github.com/creatoan/scenet/actions/runs/49129804051) |
 | `core` | `core.py` | 911 | 31 | 96.6% | 96% | [`47449621112`](https://github.com/creatoan/scenet/actions/runs/47449621112) |
 | `ir` | `ir.py` | 812 | 16 | 98.0% | 98% | [`45425131503`](https://github.com/creatoan/scenet/actions/runs/45425131503) |
 | `identifiers` | `identifiers.py` | 46 | 0 | 100.0% | 100% | [`44802722199`](https://github.com/creatoan/scenet/actions/runs/44802722199) |
@@ -1285,6 +1285,7 @@ of them is the batch's own, in its table.
 
 `frontends/common`: 760 mutants and 7 survivors, 99.1% killed. `frontends/yaml`: 539 mutants and 5 survivors, 99.1% killed.
 Both measured by batch B's run `45503879757`, which numbers their rows; batch B's own are in its table.
+`frontends/yaml` and `frontends/script` were measured again by run `49129804051`, which numbers the rows below: 641 mutants and 6 survivors, 99.1% killed, and 2,568 mutants and 63 survivors, 97.5% killed.
 `frontends/script`: 2,312 mutants and 58 survivors, 97.5% killed. From run `44802722199`;
 `_panel_casts` 56 is killed since ([#357](https://github.com/creatoan/scenet/issues/357)). Batch B measured
 `frontends/script` again, by run `45531607316`, which numbers its rows below: 2,551 mutants and 62
@@ -1293,6 +1294,7 @@ survivors, 97.6% killed; five of them are the batch's own, in its table.
 | Mutants | Change | Why it cannot change an output |
 |---|---|---|
 | `_merge_misspellings` 53, 56 | `n=1` left out, or 2 | Only the first match is read, and `get_close_matches` puts the best first. |
+| `_as_written` 7 | `or` to `and` in the guard before the rebuild | Only exactly `PanelSyntaxError` and `CompositionError` are rebuilt; the one subclass, `ScriptSyntaxError`, never reaches here, and no raise in those blocks passes a rule or place with findings, so what differs is only the exception's chaining. |
 | `_validate_panels` 93, 100 | `if defaults` always true | Merging no defaults into a panel gives the panel. |
 | `locate` 5 | the key before the first step `""`, not `None` | A path's first step is a field, never the key step, which only follows one. |
 | `syntax_error_region` 24 | `getattr(mark, "buffer")` without its default | Every PyYAML mark has a `buffer`, `None` when it holds no text. |
@@ -1318,12 +1320,12 @@ survivors, 97.6% killed; five of them are the batch's own, in its table.
 | `_inherited_casts` 11, 14, 15 | `zip(..., strict=True)` relaxed | The names are made from the panels, one each. |
 | `_inherited_casts` 22, 28 | a panel before any PAGE heading looked up by page | Without pages, every panel is named by its label, which the lookup falls back to; with pages, a panel before the first is refused. |
 | `_read_script` 1 | `offset` defaults to 1 | Its one caller passes it. |
-| `_camera_word` 44 | French words of more than four letters, not three | No French shot or angle is four letters long. |
+| `_camera_word` 40 | French words of more than four letters, not three | No French shot or angle is four letters long. |
 | `parse_script_document` 202 | a panel's directives copied shallow, not deep | Nothing changes them once they are copied: validation has read them already, and every reader of the copy only reads it. |
 | `_off_panel` 67, 69, 84, 86 | who leaves read otherwise, or a missing script defaulted | A voice nobody casts is in no relation but `looking_at`, which stays either way; a panel somebody leaves from off panel has a script. |
 | `_over_target` 15, 16 | the composition error's path written otherwise | Only the name in the path is read. |
 | `_composed` 17, 20, 21, 22, 25 | the composition error's path read otherwise | Every composition error is at `("panels", name, "over")`, and only the name in it is read. |
-| `_composed` 37, 38 | the branch with no line | Every `@over:` has a line. |
+| `_composed` 37 | the branch with no line | Every `@over:` has a line. |
 | `_first_fault` 18, 20 | `min` without its key | The faults are tuples that start with their line, so the first line is the least either way. |
 | `_first_fault` 28, 29 | the branch with no path | Every fault of a panel's IR names a field. |
 
