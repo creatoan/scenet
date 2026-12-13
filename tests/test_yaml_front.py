@@ -255,6 +255,25 @@ class TestAFaultCarriesItsRuleAndPlace:
         assert caught.value.loc[:1] == ("pages",)
 
 
+class TestListFormErrorKeepsItsPanel:
+    """A scene's error names its panel, in the list form as in the mapping form."""
+
+    CAST = "cast: [{id: a, reference: alice, at: x}]"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            f"panels:\n  one: {{{CAST}}}\n",
+            f"panels: [{{id: one, {CAST}}}]\n",
+        ],
+        ids=["panels-mapping", "panels-list"],
+    )
+    def test_panel_is_named(self, text: str):
+        with pytest.raises(PanelSyntaxError) as caught:
+            parse_scene(text)
+        assert caught.value.panel == "one"
+
+
 class TestExample:
     def test_shipped_example_parses(self):
         panel = load_panel(DUEL)

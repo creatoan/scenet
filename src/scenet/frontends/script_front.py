@@ -630,7 +630,6 @@ def _check_prose(prose: str, number: int, source: Path | None) -> str:
             f"line {number}: this panel's description {problem}",
             source=source,
             line=number,
-            rule="invalid-field",
         )
     return prose
 
@@ -1337,7 +1336,6 @@ def _line_for(
                 "panel, as a balloon; a line is one or the other",
                 source=source,
                 line=number,
-                rule="invalid-field",
             )
         small = [word for word in modifiers if word in SMALL_TYPE]
         if kinds or small:
@@ -1347,7 +1345,6 @@ def _line_for(
                 f"and has no balloon to be {what} in",
                 source=source,
                 line=number,
-                rule="invalid-field",
             )
         return "caption", {"by": name, "kind": CaptionKind.SPOKEN.value}
     if len(kinds) > 1:
@@ -1356,7 +1353,6 @@ def _line_for(
             f"{kinds[1].value}; a balloon has one kind",
             source=source,
             line=number,
-            rule="invalid-field",
         )
     kind = kinds[0] if kinds else BalloonKind.SPEECH
     payload: dict[str, Any] = {"by": name, "kind": kind.value}
@@ -1396,7 +1392,6 @@ def _caption_kind(
             f"line {number}: a caption cannot be both {distinct[0].value} and {distinct[1].value}",
             source=source,
             line=number,
-            rule="invalid-field",
         )
     if distinct:
         return distinct[0]
@@ -1722,7 +1717,6 @@ def _camera_word(key: str, value: str, number: int, source: Path | None, panel: 
             f"line {number}: in PANEL {panel}, {retired}",
             source=source,
             line=number,
-            rule="invalid-field",
         )
     named = sorted({_FRENCH_SPELLINGS.get(word, word) for word in french if len(word) > 3})
     raise ScriptSyntaxError(
@@ -1730,7 +1724,6 @@ def _camera_word(key: str, value: str, number: int, source: Path | None, panel: 
         f"{', '.join(english)}, or in French {', '.join(named)}",
         source=source,
         line=number,
-        rule="invalid-field",
     )
 
 

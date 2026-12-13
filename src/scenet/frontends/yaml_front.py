@@ -172,7 +172,7 @@ def _as_written(
     findings = [replace(item, path=found.where(item.path)) for item in exc.findings]
     if findings == list(exc.findings) or type(exc) not in (PanelSyntaxError, CompositionError):
         return exc
-    return type(exc)(exc.detail, source=exc.source, findings=findings)
+    return type(exc)(exc.detail, source=exc.source, panel=exc.panel, findings=findings)
 
 
 def _validate_panel(

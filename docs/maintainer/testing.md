@@ -1425,7 +1425,6 @@ document loops, and mutmut runs a mutant's tests in no fixed order. The same run
 
 | Mutants | Change | Why it cannot change an output |
 |---|---|---|
-| `_check_prose` 9, 13; `_line_for` 13, 17, 31, 35, 49, 53; `_caption_kind` 26, 30; `_camera_word` 30, 34, 48, 52 | `rule="invalid-field"` set to `None` or left out | `invalid-field` is a script error's rule when none is given. |
 | `_check_direction` 12 | `rule="invalid-field"` set to `None` | `_front_matter_fault` builds the error with `rule=None`, and `invalid-field` is a script error's rule when none is given. Leaving the argument out is no survivor: `_front_matter_fault` requires it. |
 | `NamedFileError.__init__` 10, 13 | `rule=self.RULE` set to `None` or left out | A rule not given is the class's `RULE`. |
 | `_read_up_to` 8 | the first read one byte longer | Only a file that holds more than its size reads past it, and that one is read on to the bound either way. |

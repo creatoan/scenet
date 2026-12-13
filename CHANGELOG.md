@@ -515,6 +515,8 @@ instead.
 
 ### Fixed
 
+- **A scene's error names its panel when the panel is written as a list** (`cast: [...]`, `panels: [...]`): it was reported without one.
+
 - **A comic script's notes come back from MCP once, with their rule** (#445): `render`, `compile` and `build` no longer repeat each one as a rule-less `scenet/build-note`.
 
 - **Balloons, captions and sound effects stay above rain and snow in SVG and PDF** (#390).
