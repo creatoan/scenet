@@ -95,10 +95,13 @@ changes.
 
 ### Fixed
 
-- **`scenet check` reports a broken `pages:` even when `panels:` is broken too** (#369). A scene
-  whose `panels:` was missing, empty-valued or not a mapping got one finding about `panels` and
-  nothing about its page layout, so `scenet build` still stopped on a fault `check` had never
-  mentioned. `check` now reports both, as `build` would find them.
+- **`scenet check` no longer stops at one fault in a scene and misses the one `scenet build`
+  stops on** (#369). When `panels:` was `null` or a single value rather than panels, held
+  more panels than the limit, held a panel that is not a mapping, or had an `over:` that does
+  not resolve, `check` reported that fault alone: it never looked at `pages:`, nor at a bad panel
+  name, a panel's own `direction:` or a `description:` beside `panels:`, which `build` refuses
+  first. And a document with `pages:` but no `panels:` got the page-layout finding without its
+  panel being checked. `check` now reports all of them in the same run.
 
 ## [0.15.0] - 2026-12-07
 
