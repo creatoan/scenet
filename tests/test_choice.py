@@ -18,6 +18,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from shapely.geometry import Point as ShapelyPoint
+from shapely.geometry import box
 
 import scenet
 from scenet import PanelCore
@@ -273,6 +275,75 @@ def test_the_quantum_sits_between_the_noise_and_every_real_margin(
         for cost in choice:
             gap = cost - winner
             assert gap < 1e-12 or gap > 10 * QUANTUM, (gap, choice)
+
+
+#: Below this, a legality margin is within reach of float noise (about 1e-15), and the
+#: strict comparisons in `sfx.place_effects` would be decided by it.
+LEGAL_MARGIN = 1e-6
+
+
+def _effect_margins(
+    placed: Iterable[sfx.PlacedEffect],
+    *,
+    actors: Any,
+    panel: BBox,
+    blocked: Iterable[BBox],
+    bystanders: Any,
+    inside: Any,
+) -> Iterator[tuple[str, float]]:
+    """How far each placed effect is from the edge of what is legal, by rule."""
+    frame = box(panel.x, panel.y, panel.right, panel.bottom)
+    faces = [*(a.face for a in actors.values()), *bystanders.faces]
+    covers = [box(a.x, a.y, a.right, a.bottom) for a in blocked]
+    effects = list(placed)
+    for index, effect in enumerate(effects):
+        zone = effect.zone
+        yield "frame", frame.exterior.distance(zone)
+        if inside is not None:
+            yield "shape", inside.exterior.distance(zone)
+        for face in faces:
+            yield "face", zone.distance(ShapelyPoint(face.cx, face.cy)) - face.r
+        for cover in covers:
+            yield "inset", zone.distance(cover)
+        for other in effects[:index]:
+            yield "effect", zone.distance(other.zone)
+
+
+def test_no_sound_effect_in_the_gallery_sits_on_a_legality_boundary(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """`sfx.place_effects` compares strictly, with no epsilon, which is sound only while no
+    example lands within float noise of a rule. Over the gallery, every placed effect's margin --
+    to the frame, to a face, to another effect, to an inset -- is above 1e-6 (when this was
+    written the closest were 4.5 to a face and 43 to the frame). A future example near the edge
+    fails here, rather than having its position decided by the last digits."""
+    margins: list[tuple[str, float]] = []
+    real = balloons.place_effects
+
+    def spy(events: Any, **kwargs: Any) -> Any:
+        placed = real(events, **kwargs)
+        margins.extend(
+            _effect_margins(
+                placed,
+                actors=kwargs["actors"],
+                panel=kwargs["panel"],
+                blocked=kwargs.get("blocked", ()),
+                bystanders=kwargs.get("bystanders", sfx.NOBODY),
+                inside=kwargs.get("inside"),
+            )
+        )
+        return placed
+
+    monkeypatch.setattr(balloons, "place_effects", spy)
+    for path in sorted(GALLERY.iterdir()):
+        if path.suffix not in {".yaml", ".script"} or path.name == "manifest.yaml":
+            continue
+        try:
+            scenet.compile_panel(path)
+        except ScenetError:
+            scenet.compile(path)
+    assert len(margins) > 50
+    assert [m for m in margins if m[1] <= LEGAL_MARGIN] == []
 
 
 # ---------------------------------------------------------------- a symmetric panel

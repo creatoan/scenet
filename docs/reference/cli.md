@@ -256,7 +256,9 @@ cannot be compiled" rather than "scenet broke". A failure the document gives a l
 as a syntax error, prints as `scenet: file:line:column: rule: message`, the line
 [`check`](#check) prints for it, with the file as it was typed; one that has no line prints
 `scenet: message`. A YAML error's message is itself several lines, and stays so. A fault in a
-file the document names is still reported the second way. Anything else is an internal error,
+file the document names, a puppet file say, is reported the first way, at the line in that file
+that is wrong: `scenet: bad.puppet.yaml:2:1: puppet-file: message` from `build`, the same
+without `scenet: ` from `check`. Anything else is an internal error,
 reported as [above](#exit-status).
 
 ### Examples
