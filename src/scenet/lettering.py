@@ -181,8 +181,8 @@ class Font:
     family: str
     style: str
     sha256: str
-    # The font read for measuring, set by `from_bytes` alone: no argument, so a font cannot
-    # name one file and measure another.
+    #: The font read for measuring: internal, set by `from_bytes` alone and never an argument,
+    #: so a font cannot name one file and measure another.
     _metrics: FontMetrics = field(init=False, repr=False, compare=False)
 
     @classmethod
