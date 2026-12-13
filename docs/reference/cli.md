@@ -401,8 +401,8 @@ published schema — are what make a generate/validate/repair loop work.
   additionally catch `layout` and `balloon-placement` — two rules in the catalogue that
   the cheap pass cannot produce, because they only surface once the solver actually
   runs. Off by default: it costs a real compile, including font metrics. Skipped for a
-  document the cheap pass already found something wrong with, so a document with a bad
-  pose reports that once rather than a second, worse-located finding for the same fault.
+  panel the cheap pass already found something wrong with, so a panel with a bad pose
+  reports that once rather than a second, worse-located finding for the same fault.
   *Since 0.6.*
 
 `--root DIR`

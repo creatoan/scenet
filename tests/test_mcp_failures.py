@@ -17,7 +17,7 @@ import pytest
 from mcp import Client
 from mcp.types import CallToolResult, EmbeddedResource, TextContent, TextResourceContents
 
-from scenet.diagnostics import COMPILE_NOTES, RULES
+from scenet.diagnostics import COMPILE_NOTES, RULES, diagnose
 from scenet.mcp import INSTRUCTIONS, Mode, build_server, fix_for
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -301,6 +301,42 @@ class TestCleanMeansTheSame:
         else:
             assert rendered.structured_content["notes"] == said
             assert validated.structured_content["valid"] is True
+
+    def test_validate_deep_says_what_check_deep_says_beside_a_cheap_fault(self):
+        """A panel that is fine on its own is compiled even when the document is not (#383).
+
+        `scenet check --deep` compiles each panel that passes its own checks, so a fault in
+        `pages:` does not hide a balloon that cannot be placed. `validate` with `deep` once
+        stopped at the cheap fault and said one finding where the command line said two.
+        """
+        source = (
+            "panels:\n"
+            "  a:\n"
+            "    camera: {shot: extreme_close_up}\n"
+            "    panel: {size: [300, 300]}\n"
+            "    cast: {alice: {reference: alice}}\n"
+            '    script: [{say: {by: alice, text: "There is no room anywhere in this panel'
+            ' for a line this long."}}]\n'
+            "pages: [{}]\n"
+        )
+        checked = diagnose(source, syntax="yaml", deep=True)
+
+        async def go() -> tuple[CallToolResult, CallToolResult]:
+            async with Client(build_server()) as client:
+                return (
+                    await client.call_tool(
+                        "validate", {"source": source, "syntax": "yaml", "deep": True}
+                    ),
+                    await client.call_tool("render", {"source": source, "syntax": "yaml"}),
+                )
+
+        validated, rendered = anyio.run(go)
+        assert validated.structured_content is not None
+        assert rendered.structured_content is not None
+        said = validated.structured_content["findings"]
+        assert [item["rule"] for item in said] == [f"scenet/{item.rule}" for item in checked]
+        assert {"balloon-placement", "missing-field"} <= {item.rule for item in checked}
+        assert rendered.structured_content["findings"] == said
 
 
 #: A command the server's client cannot run: `scenet build`, `--debug`.

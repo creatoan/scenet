@@ -633,9 +633,14 @@ class TestAWorker:
 
 
 class TestAFailedCompileExplained:
-    def test_the_cheap_check_first_and_the_deep_one_only_when_it_finds_nothing(
+    def test_the_cheap_check_first_and_the_deep_one_whenever_it_fails(
         self, monkeypatch: pytest.MonkeyPatch
     ):
+        """A cheap fault is explained by the deep check too, as `check --deep` explains it.
+
+        Its other panels are compiled, so a fault the compile alone finds is in the same
+        answer (#383). A clean document is compiled once, and checked deep only if that fails.
+        """
         asked: list[bool] = []
         real = scenet.mcp._diagnose
 
@@ -646,6 +651,9 @@ class TestAFailedCompileExplained:
         monkeypatch.setattr(scenet.mcp, "_diagnose", recorded)
         with pytest.raises(ToolError):
             compiled("cast: {a: {reference: nobody}}\n", "yaml")
+        assert asked == [False, True]
+        asked.clear()
+        compiled("panels: {a: {}}\n", "yaml")
         assert asked == [False]
         asked.clear()
         with pytest.raises(ToolError):

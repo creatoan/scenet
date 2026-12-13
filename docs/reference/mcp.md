@@ -157,7 +157,9 @@ result over the cap, a build in the way — is a result with `isError` whose str
 `{"findings": [...]}`, every finding as `validate` gives it, and whose text is the same, as
 compact JSON. `compile` and `render` refuse a document with exactly the findings `validate` with
 `deep` gives it, notes included. A solver failure is located as well as a syntax one: the cheap
-check runs first, and only a compile that fails pays for the deep check that locates it.
+check runs first, and only a document it finds a fault in, or a compile that fails, pays for the
+deep check, which locates it and compiles every panel that passes its own checks, as
+`scenet check --deep` does.
 
 A finding about the call rather than the document has one of these rules, each explained below:
 
@@ -260,9 +262,8 @@ the work stops too — once it has run for `scenet mcp --timeout` seconds, 60 by
 its client cancels it. The call is answered with an error that says so, and the server goes on
 serving; the next call has a fresh worker, and a worker's start is not counted in any call's
 time. A call that fails to compile is explained by the same worker, under the same clock: the
-cheap check first, and the deep one only when the cheap one finds nothing. At most four calls
-run at once; a further one waits for a free worker. `build_server()` runs calls in process
-unless given `timeout=`.
+cheap check first, then the deep one. At most four calls run at once; a further one waits for a
+free worker. `build_server()` runs calls in process unless given `timeout=`.
 
 Over Streamable HTTP the server:
 
