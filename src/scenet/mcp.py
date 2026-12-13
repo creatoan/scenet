@@ -1123,11 +1123,11 @@ def render_panel(
         result = book.panels[name]
         svg = render(
             result.core,
-            fonts=result.fonts,
+            resources=book.resources,
+            embed_images=True,
             live_text=live_text,
             mono=mono,
             aria=aria,
-            embed=book.images,
         )
         uri = f"scenet://panels/{name}.svg"
         resources.append(_resource(uri, "image/svg+xml", svg))
@@ -1142,9 +1142,9 @@ def render_panel(
             cores,
             live_text=live_text,
             mono=mono,
-            fonts=book.fonts,
+            resources=book.resources,
+            embed_images=True,
             aria=aria,
-            embed=book.images,
         )
         uri = f"scenet://pages/{number}.svg"
         resources.append(_resource(uri, "image/svg+xml", svg))
@@ -1389,8 +1389,7 @@ def _prepare(
             document = render_pdf(
                 book.pages,
                 printed,
-                fonts=book.fonts,
-                images=book.images,
+                resources=book.resources,
                 live_text=live_text,
                 mono=mono,
             )
@@ -1503,7 +1502,7 @@ def _copied_pictures(book: Book, base: Path) -> tuple[list[tuple[Path, bytes]], 
                 "beside the SVG; build with embed_images"
             )
             continue
-        copies.append((base.parent / href, book.images[digest]))
+        copies.append((base.parent / href, book.resources[digest]))
         notes.append(
             f"{href} is linked, so it was copied beside the SVG; build with embed_images for "
             "an SVG that stands alone"
@@ -1827,7 +1826,9 @@ def _print_notes(
         return []
     return [
         _note(message, "", None)
-        for message in print_notes(printed, live_text=live_text, fonts=book.fonts, pages=book.pages)
+        for message in print_notes(
+            printed, live_text=live_text, resources=book.resources, pages=book.pages
+        )
     ]
 
 

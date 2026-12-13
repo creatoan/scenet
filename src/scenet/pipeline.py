@@ -71,7 +71,7 @@ from scenet.geom import BBox, Vector, rounded
 from scenet.geom import Point as GeomPoint
 from scenet.images import SuppliedImage, load_image
 from scenet.ir import DocumentIR, Face, Fit, Mark, PanelIR, PanelSpec, SayEvent, SettingSpec, Side
-from scenet.lettering import Lettering, typeface_for
+from scenet.lettering import Font, Lettering, measured, typeface_for
 from scenet.limits import LIMIT_RULE, Limits, exceeded
 from scenet.paths import (
     Folder,
@@ -173,7 +173,7 @@ class CompileResult:
         ... )
         >>> isinstance(result, CompileResult), result.notes
         (True, ())
-        >>> svg = render(result.core, fonts=result.fonts, embed=result.images)
+        >>> svg = render(result.core, resources=result.resources)
 
     See Also:
         :class:`PanelCore <scenet.core.PanelCore>`, what `core` holds.
@@ -186,13 +186,11 @@ class CompileResult:
     #: puppet posed. Unstable: internal, outside semantic versioning, as
     #: :class:`Trace <scenet.pipeline.Trace>` says.
     trace: Trace
-    #: The fonts the lettering was measured in, other than the faces Scenet ships, by the
-    #: digest `PanelCore.fonts` names them by. Hand them to the renderer; it finds the
-    #: shipped faces itself.
-    fonts: dict[str, FontMetrics] = field(default_factory=dict)
-    #: The supplied pictures it was drawn over, by the digest `PanelCore` names them by:
-    #: their bytes, for a renderer asked to embed them rather than link them.
-    images: dict[str, bytes] = field(default_factory=dict)
+    #: Every file the Core names by digest, each file's bytes: the fonts the lettering was
+    #: measured in other than the faces Scenet ships -- a document's own, and the one given
+    #: as `font=` -- and the supplied picture it was drawn over. Hand them to the renderer;
+    #: it finds the shipped faces itself.
+    resources: dict[str, bytes] = field(default_factory=dict)
     #: Faces the document named no file for, and what was used instead -- reported in
     #: `notes` only when something was actually set in one.
     lettering_notes: tuple[CompileNote, ...] = ()
@@ -611,7 +609,7 @@ def compile_ir(
     panel: PanelIR,
     *,
     library: PuppetLibrary | None = None,
-    metrics: FontMetrics | None = None,
+    font: Font | None = None,
     base: Folder | None = None,
     lettering_height: float | None = None,
     exclusions: Sequence[BBox] = (),
@@ -626,8 +624,8 @@ def compile_ir(
     Args:
         panel: The validated panel.
         library: Characters to draw from. Defaults to the two shipped puppets.
-        metrics: A regular face to measure lettering against, in place of the one the
-            panel declares or the shipped one.
+        font: A font to letter in, in place of the regular face the panel declares or the
+            shipped one. Its bytes come back in `resources`.
         base: The folder the panel's document is in, which the font files and the
             picture it declares are read from -- or those files themselves, by the
             path it writes. Without one, a panel that names a file is refused.
@@ -651,7 +649,7 @@ def compile_ir(
             of the compile it is part of; alone, to `base`.
 
     Returns:
-        The compiled panel, with the fonts it was lettered in.
+        The compiled panel, with the files its Core names in `resources`.
 
     Raises:
         PanelSyntaxError: Rule `font-file`, for a declared font that cannot be read,
@@ -687,7 +685,7 @@ def compile_ir(
         return _compile_ir(
             panel,
             library=library,
-            metrics=metrics,
+            font=font,
             base=base,
             lettering_height=lettering_height,
             exclusions=exclusions,
@@ -735,7 +733,7 @@ def _compile_ir(
     panel: PanelIR,
     *,
     library: PuppetLibrary | None = None,
-    metrics: FontMetrics | None = None,
+    font: Font | None = None,
     base: Folder | None = None,
     lettering_height: float | None = None,
     exclusions: Sequence[BBox] = (),
@@ -759,8 +757,8 @@ def _compile_ir(
     library = library_for(panel.puppets(), base, library or default_library())
     _cast_resolves(panel, library)
     family = lettering.typeface
-    if metrics is not None:
-        family = replace(family, regular=metrics)
+    if font is not None:
+        family = replace(family, regular=measured(font))
     # A cast the picture draws was framed and staged by the artist: the camera and staging
     # do not run, and nobody is posed.
     camera: CameraSolution | None
@@ -1051,8 +1049,10 @@ def _compile_ir(
     return CompileResult(
         core=core,
         trace=Trace(camera=camera, placements=placements, posed=posed),
-        fonts={font.sha256: font for face, font in declared.items() if face in core.fonts},
-        images={image.sha256: image.data} if image is not None else {},
+        resources={
+            **{font.sha256: font.data for face, font in declared.items() if face in core.fonts},
+            **({image.sha256: image.data} if image is not None else {}),
+        },
         lettering_notes=_stand_in_notes(core, lettering, family),
     )
 
@@ -1117,19 +1117,17 @@ class Book:
     notes: tuple[Diagnostic, ...] = ()
 
     @property
-    def fonts(self) -> dict[str, FontMetrics]:
-        """Every declared font any panel was lettered in, by digest: what to render with."""
-        return {
-            digest: font for result in self.panels.values() for digest, font in result.fonts.items()
-        }
+    def resources(self) -> dict[str, bytes]:
+        """Every file any panel names by digest, once: what to hand every renderer.
 
-    @property
-    def images(self) -> dict[str, bytes]:
-        """Every supplied picture any panel was drawn over, once, by digest: what to embed."""
+        The fonts the panels were lettered in, other than those Scenet ships, and the
+        pictures they were drawn over, as :attr:`CompileResult.resources
+        <scenet.pipeline.CompileResult.resources>` holds them, in the panels' order.
+        """
         return {
             digest: data
             for result in self.panels.values()
-            for digest, data in result.images.items()
+            for digest, data in result.resources.items()
         }
 
 
@@ -1142,7 +1140,7 @@ def compile(  # noqa: A001 -- `scenet.compile`, read qualified, as `re.compile` 
     base: Folder | None = None,
     root: Path | None = None,
     library: PuppetLibrary | None = None,
-    metrics: FontMetrics | None = None,
+    font: Font | None = None,
     limits: Limits | None = None,
     dependencies: set[Path] | None = None,
 ) -> Book:
@@ -1174,8 +1172,9 @@ def compile(  # noqa: A001 -- `scenet.compile`, read qualified, as `re.compile` 
             too. Defaults to the nearest folder at or above the document's that holds a
             `scenet.toml`, else the document's own; with `base=` a folder, to that folder.
         library: Characters to draw from. Defaults to the two shipped puppets.
-        metrics: Font to measure lettering against, in place of the one the document
-            declares or the shipped one.
+        font: A font to letter in, read with :meth:`Font.from_bytes
+            <scenet.lettering.Font.from_bytes>`, in place of the regular face the document
+            declares or the shipped one. Its bytes come back in each panel's `resources`.
         limits: Limits tighter than the language's, to hold this document to: what a host
             that compiles documents it does not trust asks for, per call.
         dependencies: A set to add every file read to, the document's own included, each
@@ -1258,7 +1257,7 @@ def compile(  # noqa: A001 -- `scenet.compile`, read qualified, as `re.compile` 
         base=base,
         root=root,
         library=library,
-        metrics=metrics,
+        font=font,
         limits=limits,
         dependencies=dependencies,
         entry="compile",
@@ -1274,7 +1273,7 @@ def compile_panel(
     base: Folder | None = None,
     root: Path | None = None,
     library: PuppetLibrary | None = None,
-    metrics: FontMetrics | None = None,
+    font: Font | None = None,
     limits: Limits | None = None,
     dependencies: set[Path] | None = None,
 ) -> CompileResult:
@@ -1291,7 +1290,7 @@ def compile_panel(
         base: The folder the files the document names are read from, in place of its own.
         root: The folder every file the document names must be inside.
         library: Characters to draw from. Defaults to the two shipped puppets.
-        metrics: Font to measure lettering against.
+        font: A font to letter in, in place of the regular face.
         limits: Limits tighter than the language's, to hold this document to.
         dependencies: A set to add every file read to, the document's own included.
 
@@ -1328,7 +1327,7 @@ def compile_panel(
         base=base,
         root=root,
         library=library,
-        metrics=metrics,
+        font=font,
         limits=limits,
         dependencies=dependencies,
         entry="compile_panel",
@@ -1345,7 +1344,7 @@ def _compile(
     base: Folder | None,
     root: Path | None,
     library: PuppetLibrary | None,
-    metrics: FontMetrics | None,
+    font: Font | None,
     limits: Limits | None,
     dependencies: set[Path] | None,
     entry: str,
@@ -1378,7 +1377,7 @@ def _compile(
                     "panel and page",
                     rule="document-kind",
                 )
-            return _compile_document(document, library, metrics, _folder(where, base))
+            return _compile_document(document, library, font, _folder(where, base))
     except SourceError as exc:
         if isinstance(source, str) and where is None and _names_a_file(source):
             exc.add_note(
@@ -1438,7 +1437,7 @@ def compile_text(
     source: Path | None = None,
     base: Folder | None = None,
     library: PuppetLibrary | None = None,
-    metrics: FontMetrics | None = None,
+    font: Font | None = None,
     root: Path | None = None,
 ) -> Book:
     """Compile a document written in the syntax named, every panel and page of it.
@@ -1455,7 +1454,7 @@ def compile_text(
         base: The folder files the document names are read from, in place of the one
             `source` is in.
         library: Characters to draw from. Defaults to the two shipped puppets.
-        metrics: Font to measure lettering against.
+        font: A font to letter in, in place of the regular face.
         root: The folder every file the document names must be inside, as
             :func:`compile` takes it.
 
@@ -1469,14 +1468,14 @@ def compile_text(
     frontend = frontend_named(syntax)
     with reading_within(root=root, base=base, source=source):
         return _compile_document(
-            frontend.parse(text, source=source), library, metrics, _folder(source, base)
+            frontend.parse(text, source=source), library, font, _folder(source, base)
         )
 
 
 def _compile_document(
     document: DocumentIR,
     library: PuppetLibrary | None,
-    metrics: FontMetrics | None,
+    font: Font | None,
     base: Folder | None,
 ) -> Book:
     """Lay out every page, then compile every panel at the size its page gave it."""
@@ -1512,12 +1511,12 @@ def _compile_document(
         alone = document.form == "panel"
         with compiling(panel=None if alone else name, prefix=document.path_to(name)):
             if frame is None:
-                panels[name] = compile_ir(panel, library=library, metrics=metrics, base=base)
+                panels[name] = compile_ir(panel, library=library, font=font, base=base)
                 continue
             panels[name] = compile_ir(
                 _framed(name, panel, frame),
                 library=library,
-                metrics=metrics,
+                font=font,
                 base=base,
                 lettering_height=type_height,
                 exclusions=exclusions.get(name, ()),

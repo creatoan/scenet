@@ -51,7 +51,10 @@ UNCLAIMED = (b"GTS_PDFXVersion", b"/Metadata", b"/CreationDate", b"/ModDate", b"
 def _pdf(name: str, *, live_text: bool) -> bytes:
     book = _book(name)
     return render_pdf(
-        book.pages, _cores(book), fonts=book.fonts, images=book.images, live_text=live_text
+        book.pages,
+        _cores(book),
+        resources=book.resources,
+        live_text=live_text,
     )
 
 

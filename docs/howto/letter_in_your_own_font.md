@@ -79,7 +79,7 @@ from scenet import render
 
 book = scenet.compile(Path("comic/chapter-one.scene.yaml").read_text(), base=Path("comic"))
 for name, result in book.panels.items():
-    Path(f"{name}.svg").write_text(render(result.core, fonts=book.fonts))
+    Path(f"{name}.svg").write_text(render(result.core, resources=book.resources))
 ```
 
 The Panel Core records each face by family, style and a digest of the file — never where it was —

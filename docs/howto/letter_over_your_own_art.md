@@ -106,6 +106,7 @@ result = scenet.compile_panel(
     base={"art/a.png": png},
 )
 assert measure(png) == ("image/png", 3, 2)
-assert "data:image/png;base64," in render(result.core, embed=result.images)
+embedded = render(result.core, resources=result.resources, embed_images=True)
+assert "data:image/png;base64," in embedded
 assert 'xlink:href="art/a.png"' in render(result.core)
 ```

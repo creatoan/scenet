@@ -25,17 +25,17 @@ missing, a file that is not a font -- is rule `font-file`, located at the face i
 
 from collections import OrderedDict
 from collections.abc import Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from scenet import limits
 from scenet.core import PanelCore
-from scenet.errors import PanelSyntaxError, RenderError
+from scenet.errors import MalformedAssetError, PanelSyntaxError, RenderError
 from scenet.ir import Face, LetteringSpec
 from scenet.paths import Folder, read_relative
 from scenet.solve.text import FontMetrics, Typeface
 
-__all__ = ["FONT_RULE", "Lettering", "load_font", "shipped_by_digest", "typeface_for"]
+__all__ = ["FONT_RULE", "Font", "Lettering", "load_font", "shipped_by_digest", "typeface_for"]
 
 #: The rule every font fault is reported under.
 FONT_RULE = "font-file"
@@ -88,17 +88,11 @@ def load_font(declared: str, base: Folder | None, *, loc: tuple[str | int, ...])
     )
 
     digest = FontMetrics.digest(data)
-    # Taken out and put back at the end, the one used last: each step alone, so that another
-    # thread letting it go between them costs a parse, never an error.
-    known = _BY_CONTENT.pop(digest, None)
+    known = _recalled(digest)
     if known is not None:
-        _BY_CONTENT[digest] = known
         return known
     try:
-        metrics = FontMetrics(Path(declared), data=data)
-        # What fontTools would read later, read now: a table that fails is this finding,
-        # at the face, rather than a failure half way through a compile (#378).
-        metrics.probe()
+        return _parsed(data, Path(declared))
     # A file that is not a font can fail inside fontTools in more ways than it documents,
     # and the bytes came from whoever wrote the document. Whatever the failure, the
     # answer to the author is the same.
@@ -109,6 +103,37 @@ def load_font(declared: str, base: Folder | None, *, loc: tuple[str | int, ...])
             rule=FONT_RULE,
             loc=loc,
         ) from exc
+
+
+def _recalled(digest: str) -> FontMetrics | None:
+    """The font of these bytes, if one was read lately: parsed once, whoever reads it next."""
+    # Taken out and put back at the end, the one used last: each step alone, so that another
+    # thread letting it go between them costs a parse, never an error.
+    known = _BY_CONTENT.pop(digest, None)
+    if known is not None:
+        _BY_CONTENT[digest] = known
+    return known
+
+
+def _parsed(data: bytes, name: Path | None = None) -> FontMetrics:
+    """Read a font's bytes, probe them, and keep them for the next to ask by their digest.
+
+    Args:
+        data: The font file's bytes.
+        name: The path a document wrote for them; `None` for bytes handed over in Python,
+            which go by their family and style instead.
+
+    Raises:
+        MalformedAssetError: The bytes are not a font that can be measured. So can
+            anything fontTools raises on bytes that are none.
+    """
+    metrics = FontMetrics(name if name is not None else Path("font"), data=data)
+    if name is None:
+        # Only a name, for a message about the face: no path reaches any output.
+        metrics.path = Path(f"{metrics.family} {metrics.style}")
+    # What fontTools would read later, read now: a table that fails is a finding about the
+    # face, rather than a failure half way through a compile (#378).
+    metrics.probe()
     _BY_CONTENT[metrics.sha256] = metrics
     # The one used longest ago is first; another thread may have let it go already.
     while len(_BY_CONTENT) > FONT_CACHE_ENTRIES:
@@ -117,6 +142,92 @@ def load_font(declared: str, base: Folder | None, *, loc: tuple[str | int, ...])
         except (KeyError, StopIteration, RuntimeError):
             break
     return metrics
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Font:
+    r"""A font file, read: what a compile letters in when `font=` gives it one.
+
+    Opaque: it says what it is, and is otherwise only handed to a compile. Read one with
+    :meth:`from_bytes`; Scenet never looks a font up on the system, because what is measured
+    has to be what is drawn, everywhere. A font is its bytes: two read from the same bytes
+    are equal, and a Core names the face by their digest. The compile hands the bytes back in
+    :attr:`CompileResult.resources <scenet.pipeline.CompileResult.resources>`, where every
+    renderer finds them.
+
+    Attributes:
+        family: The family name from the font's `name` table; for a font with none, the first
+            twelve characters of its digest.
+        style: The style within the family: `Regular`, `Italic`, `Bold Italic`.
+        sha256: The digest of the bytes, in hex: what Panel Core names the face by.
+
+    Example:
+        >>> import scenet
+        >>> from scenet import Font, render
+        >>> from scenet.solve.text import DEFAULT_FONT_PATH
+        >>> font = Font.from_bytes(DEFAULT_FONT_PATH.read_bytes())
+        >>> font.family, font.style
+        ('Source Sans Pro', 'Regular')
+        >>> said = "cast: {a: {reference: alice}}\nscript: [{say: {by: a, text: Hi.}}]"
+        >>> result = scenet.compile_panel(said, font=font)
+        >>> result.core.fonts["regular"].sha256 == font.sha256
+        True
+        >>> svg = render(result.core, resources=result.resources)
+
+    See Also:
+        :class:`FontSpec <scenet.ir.FontSpec>`, a font a document declares instead.
+    """
+
+    family: str
+    style: str
+    sha256: str
+    #: The font read for measuring: internal, and what the compile measures with.
+    _metrics: FontMetrics = field(repr=False, compare=False)
+
+    @classmethod
+    def from_bytes(cls, data: bytes, /) -> "Font":
+        """Read a font from its file's bytes.
+
+        Args:
+            data: A TrueType or OpenType file, read whole. Read once: the same bytes read
+                again, or declared by a document, are not parsed a second time while they
+                stay among the faces read lately.
+
+        Returns:
+            The font.
+
+        Raises:
+            MalformedAssetError: Rule `font-file`: the bytes are not a TrueType or OpenType
+                font with a Unicode character map, or a table or a glyph of it cannot be read.
+                Also a `ValueError`.
+
+        Example:
+            >>> from scenet import Font, MalformedAssetError
+            >>> try:
+            ...     Font.from_bytes(b"not a font")
+            ... except MalformedAssetError as exc:
+            ...     print(exc.rule)
+            font-file
+        """
+        digest = FontMetrics.digest(data)
+        metrics = _recalled(digest)
+        if metrics is None:
+            try:
+                metrics = _parsed(bytes(data))
+            # Whatever fontTools raises on bytes that are no font, the answer is the same.
+            except Exception as exc:
+                raise MalformedAssetError(
+                    "these bytes are not a font that can be measured: a TrueType or OpenType "
+                    "file with a Unicode character map is needed",
+                    rule=FONT_RULE,
+                ) from exc
+        return cls(family=metrics.family, style=metrics.style, sha256=digest, _metrics=metrics)
+
+
+def measured(font: Font) -> FontMetrics:
+    """The font read for measuring, inside a :class:`Font`: what a compile letters with."""
+    # Opaque to callers, not to this module, which made it.
+    return font._metrics  # pyright: ignore[reportPrivateUsage] -- the module that defines Font
 
 
 def typeface_for(spec: LetteringSpec, base: Folder | None) -> Lettering:
@@ -179,44 +290,53 @@ def shipped_by_digest() -> dict[str, FontMetrics]:
     return {metrics.sha256: metrics for metrics in map(shipped.face, Face)}
 
 
-def typeface_of(
-    core: PanelCore,
-    *,
-    metrics: FontMetrics | None = None,
-    fonts: Mapping[str, FontMetrics] | None = None,
-) -> Typeface:
+def typeface_of(core: PanelCore, resources: Mapping[str, bytes] | None = None) -> Typeface:
     """The family a Core's lettering was measured in, found by the digest each face is named by.
+
+    A face is looked up in `resources` first, then among the faces this Scenet ships. Bytes
+    are parsed once per digest, while they stay among the faces read lately: a renderer
+    called again on the same Core reads no font again.
 
     Args:
         core: The compiled panel.
-        metrics: A regular face given by hand, as it was given to the compile.
-        fonts: Declared fonts by digest.
+        resources: The files its compile handed back, by digest.
 
     Returns:
         The family, with each face the Core names in the font of its digest -- one handed
         over, or one this Scenet ships.
 
     Raises:
-        RenderError: A face the Core names is in none of the fonts given, and is not a face
-            this Scenet ships -- an author's font not handed over, or a shipped face of
-            another release.
+        RenderError: A face the Core names is in none of the resources given, and is not a
+            face this Scenet ships -- an author's font not handed over, or a shipped face of
+            another release; or the bytes given under its digest are not the font of that
+            digest.
     """
-    family = Typeface(regular=metrics)
-    available = dict(fonts or {})
-    if metrics is not None:
-        available.setdefault(metrics.sha256, metrics)
+    family = Typeface()
+    given = resources or {}
     shipped: dict[str, FontMetrics] | None = None
     for face, font in core.fonts.items():
-        found = available.get(font.sha256)
+        named = face.value.replace("_", " ")
+        data = given.get(font.sha256)
+        # Only what was handed over: a font read earlier in the process, and not given, is
+        # not given, so what a call draws depends on its arguments and on nothing before it.
+        found = _recalled(font.sha256) if data is not None else None
+        if found is None and data is not None:
+            if FontMetrics.digest(data) != font.sha256:
+                raise RenderError(
+                    f"this panel's {named} face was lettered in {font.family} {font.style} "
+                    f"(sha256 {font.sha256[:12]}), and the bytes given under that digest in "
+                    "`resources=` are another file; pass the resources its compile returned"
+                )
+            found = _parsed(bytes(data))
         if found is None:
             shipped = shipped if shipped is not None else shipped_by_digest()
             found = shipped.get(font.sha256)
         if found is None:
             raise RenderError(
-                f"this panel's {face.value.replace('_', ' ')} face was lettered in "
-                f"{font.family} {font.style} (sha256 {font.sha256[:12]}), and that font was "
-                "not given to the renderer, nor is it one this Scenet ships; pass the fonts "
-                "its compile returned as `fonts=`, or compile the source again with this Scenet"
+                f"this panel's {named} face was lettered in {font.family} {font.style} "
+                f"(sha256 {font.sha256[:12]}), and that font is not in `resources=`, nor is "
+                "it one this Scenet ships; pass the resources its compile returned as "
+                "`resources=`, or compile the source again with this Scenet"
             )
         family = replace(family, **{face.value: found})
     return family

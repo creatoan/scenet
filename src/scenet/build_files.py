@@ -75,7 +75,6 @@ def build_outputs(
         Each file's path and the call that produces its content.
     """
     outputs: list[Output] = []
-    embed = book.images if embed_images else None
     for name, result in book.panels.items():
         panel_core = result.core
         target = base if single else base.with_name(f"{base.stem}.{name}{base.suffix}")
@@ -85,11 +84,11 @@ def build_outputs(
                 partial(
                     render,
                     panel_core,
-                    fonts=book.fonts,
+                    resources=book.resources,
+                    embed_images=embed_images,
                     live_text=live_text,
                     mono=mono,
                     aria=aria,
-                    embed=embed,
                 ),
             )
         )
@@ -115,9 +114,9 @@ def build_outputs(
                     panels,
                     live_text=live_text,
                     mono=mono,
-                    fonts=book.fonts,
+                    resources=book.resources,
+                    embed_images=embed_images,
                     aria=aria,
-                    embed=embed,
                 ),
             )
         )
@@ -134,9 +133,9 @@ def build_outputs(
                     cores,
                     live_text=live_text,
                     mono=mono,
-                    fonts=book.fonts,
+                    resources=book.resources,
+                    embed_images=embed_images,
                     aria=aria,
-                    embed=embed,
                 ),
             )
         )

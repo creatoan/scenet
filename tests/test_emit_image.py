@@ -121,7 +121,9 @@ class TestTheElement:
 class TestEmbedding:
     def test_the_bytes_are_embedded_as_a_data_uri(self):
         result = _compile()
-        href = _image(render(result.core, embed=result.images)).get(f"{XLINK}href")
+        href = _image(render(result.core, resources=result.resources, embed_images=True)).get(
+            f"{XLINK}href"
+        )
         assert href is not None
         prefix = "data:image/png;base64,"
         assert href.startswith(prefix)
@@ -130,13 +132,13 @@ class TestEmbedding:
     def test_a_picture_not_handed_over_is_refused(self):
         result = _compile()
         with pytest.raises(ValueError, match=r"art/street.png"):
-            render(result.core, embed={})
+            render(result.core, resources={}, embed_images=True)
 
     def test_the_refusal_names_the_picture_by_the_start_of_its_digest(self):
         result = _compile()
-        digest = next(iter(result.images))
+        digest = next(iter(result.resources))
         with pytest.raises(ValueError, match=re.escape(f"(sha256 {digest[:12]}...)")):
-            render(result.core, embed={})
+            render(result.core, resources={}, embed_images=True)
 
     def test_pages_side_by_side_embed_too(self):
         book = scenet.compile(
@@ -147,19 +149,21 @@ class TestEmbedding:
             base=FILES,
         )
         cores = {name: result.core for name, result in book.panels.items()}
-        svg = render_pages(book.pages, cores, embed=book.images)
+        svg = render_pages(book.pages, cores, resources=book.resources, embed_images=True)
         assert svg.count('xlink:href="data:image/png;base64,') == 2
         assert "art/street.png" not in svg.replace("art/street.png 3x2", "")
 
     def test_bytes_that_are_not_the_picture_measured_are_refused(self):
         result = _compile()
-        digest = next(iter(result.images))
+        digest = next(iter(result.resources))
         with pytest.raises(ValueError, match=r"art/street.png"):
-            render(result.core, embed={digest[::-1]: PICTURE})
+            render(result.core, resources={digest[::-1]: PICTURE}, embed_images=True)
 
     def test_embedding_is_byte_identical_across_runs(self):
         first, second = _compile(), _compile()
-        assert render(first.core, embed=first.images) == render(second.core, embed=second.images)
+        assert render(first.core, resources=first.resources, embed_images=True) == render(
+            second.core, resources=second.resources, embed_images=True
+        )
 
     def test_a_strip_and_a_page_embed_and_link_alike(self):
         book = scenet.compile(
@@ -170,8 +174,8 @@ class TestEmbedding:
             base=FILES,
         )
         cores = [(name, result.core) for name, result in book.panels.items()]
-        strip = render_strip(cores, embed=book.images)
-        page = render_page(book.pages[0], dict(cores), embed=book.images)
+        strip = render_strip(cores, resources=book.resources, embed_images=True)
+        page = render_page(book.pages[0], dict(cores), resources=book.resources, embed_images=True)
         for svg in (strip, page):
             root = ElementTree.fromstring(svg.encode("utf-8"))
             hrefs = [image.get(f"{XLINK}href") for image in root.iter(f"{SVG}image")]
@@ -201,7 +205,10 @@ class TestItIsSound:
     def test_the_svg_holds_together_linked_and_embedded(self):
         result = _compile("setting: {image: art/street.png, weather: snow}\n")
         sizes = [balloon.font_size for balloon in result.core.balloons]
-        for svg in (render(result.core), render(result.core, embed=result.images)):
+        for svg in (
+            render(result.core),
+            render(result.core, resources=result.resources, embed_images=True),
+        ):
             assert_svg_is_sound(svg, size=(1200, 600), font_sizes=sizes)
             assert_accessible(svg, result.core)
 
@@ -220,7 +227,9 @@ class TestItIsSound:
         result = _compile()
         restored = PanelCore.from_json(result.core.to_json())
         assert render(restored) == render(result.core)
-        assert render(restored, embed=result.images) == render(result.core, embed=result.images)
+        assert render(restored, resources=result.resources, embed_images=True) == render(
+            result.core, resources=result.resources, embed_images=True
+        )
 
 
 class TestTheCommandLine:

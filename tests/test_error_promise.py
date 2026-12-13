@@ -228,9 +228,9 @@ def test_so_it_is_on_a_strip_a_page_and_in_print(lettered: PanelCore):
 def test_a_picture_not_handed_over_is_a_render_error():
     book = scenet.compile(GALLERY / "52-a-jpeg.panel.yaml")
     core = next(iter(book.panels.values())).core
-    _promised(lambda: render(core, fonts=book.fonts, embed={}), RenderError, ValueError)
+    _promised(lambda: render(core, resources={}, embed_images=True), RenderError, ValueError)
     cores = {key: result.core for key, result in book.panels.items()}
-    _promised(lambda: render_pdf(book.pages, cores, fonts=book.fonts), RenderError, ValueError)
+    _promised(lambda: render_pdf(book.pages, cores, resources={}), RenderError, ValueError)
 
 
 def test_a_picture_print_cannot_carry_is_a_render_error():
@@ -240,7 +240,7 @@ def test_a_picture_print_cannot_carry_is_a_render_error():
     )
     cores = {key: result.core for key, result in book.panels.items()}
     _promised(
-        lambda: render_pdf(book.pages, cores, fonts=book.fonts, images=book.images),
+        lambda: render_pdf(book.pages, cores, resources=book.resources),
         RenderError,
         ValueError,
     )

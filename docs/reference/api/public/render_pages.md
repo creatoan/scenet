@@ -11,15 +11,15 @@
 ```{eval-rst}
 .. autofunction:: scenet.emit.page.render_pages
 
-   .. versionadded:: 0.11
-      The ``fonts`` parameter.
-
    .. versionadded:: 0.12
       The ``aria`` parameter.
 
-   .. versionadded:: 0.12
-      The ``embed`` parameter.
-
    .. versionadded:: 0.13
       The ``mono`` parameter.
+
+   .. versionadded:: 0.16
+      The ``embed_images`` parameter.
+
+   .. versionadded:: 0.16
+      The ``resources`` parameter.
 ```

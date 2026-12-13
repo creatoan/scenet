@@ -32,7 +32,6 @@ from scenet.errors import CoreSyntaxError
 from scenet.ir import HOLDABLE_PATTERN
 from scenet.pipeline import Book
 from scenet.schema import core_schema, page_core_schema
-from scenet.solve.text import FontMetrics
 
 ROOT = Path(__file__).resolve().parents[1]
 GALLERY = ROOT / "examples" / "gallery"
@@ -244,14 +243,12 @@ def _pdf(data: bytes, what: str) -> None:
     assert PdfReader(io.BytesIO(data)).pages, what
 
 
-def _fonts(book: Book) -> dict[str, FontMetrics]:
-    return dict(book.fonts)
-
-
 def _panel_outputs(core: PanelCore, book: Book) -> None:
-    fonts = _fonts(book)
     for live in (False, True):
-        _xml(render(core, fonts=fonts, live_text=live, embed=book.images), f"svg live={live}")
+        _xml(
+            render(core, live_text=live, resources=book.resources, embed_images=True),
+            f"svg live={live}",
+        )
     _xml(render_debug(core), "debug svg")
     for suffix, text in render_conditioning(core).files():
         if suffix.endswith(".svg"):
@@ -261,7 +258,7 @@ def _panel_outputs(core: PanelCore, book: Book) -> None:
     _xml(render_pose_preview(core), "pose preview")
     _xml(render_boxes_preview(core), "boxes preview")
     for live in (False, True):
-        pdf = render_pdf((), {"panel": core}, fonts=fonts, images=book.images, live_text=live)
+        pdf = render_pdf((), {"panel": core}, resources=book.resources, live_text=live)
         _pdf(pdf, f"pdf live={live}")
 
 
@@ -273,8 +270,10 @@ def _page_outputs(page: PageCore, book: Book) -> None:
             original = next(name for name in panels if name not in {f.panel for f in page.frames})
             panels[frame.panel] = panels.pop(original)
     for debug in (False, True):
-        _xml(render_page(page, panels, fonts=_fonts(book), debug=debug), f"page debug={debug}")
-    pdf = render_pdf((page,), panels, fonts=_fonts(book), images=book.images)
+        _xml(
+            render_page(page, panels, resources=book.resources, debug=debug), f"page debug={debug}"
+        )
+    pdf = render_pdf((page,), panels, resources=book.resources)
     _pdf(pdf, "page pdf")
 
 
@@ -317,7 +316,7 @@ def test_hostile_lettering_is_read_and_drawn_where_the_core_places_it(case: Case
     lettered = [*core.balloons, *core.captions]
     assert any(item.lines and item.lines[0] == HOSTILE for item in lettered)
     _panel_outputs(core, book)
-    live = render(core, fonts=_fonts(book), live_text=True, embed=book.images)
+    live = render(core, live_text=True, resources=book.resources, embed_images=True)
     texts = [
         "".join(element.itertext())
         for element in ElementTree.fromstring(live).iter()

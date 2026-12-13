@@ -180,8 +180,8 @@ PUBLIC = frozenset(
         "render_pages",
         "render_pdf",
         "render_strip",
-        # measuring lettering
-        "FontMetrics",
+        # lettering in a font of your own
+        "Font",
         # the intermediate tiers
         "PageCore",
         "PanelCore",
@@ -279,10 +279,13 @@ REMOVED = (
     "compile_source",
 )
 
-#: Internal classes a public signature may still name, each with the work that removes it.
-#: `FontMetrics` is the solver's measuring class, exported until an opaque `Font` replaces
-#: it in every signature (#437, its second part).
-NAMED_FOR_NOW = frozenset({"scenet.solve.text.FontMetrics"})
+#: Exported names that were removed, each with what replaced it: none may come back.
+#: `FontMetrics`, the solver's measuring class, became the opaque `Font` (#437).
+REMOVED_CLASSES = ("FontMetrics",)
+
+#: Public dataclasses that stay positional, on purpose: a place in a document is written
+#: `Position(3, 7)` as a line and a column are said, and a region from two of them.
+POSITIONAL = frozenset({"Position", "Region"})
 
 #: Public attributes documented as unstable, whose types are internal on purpose.
 UNSTABLE = frozenset({("CompileResult", "trace")})
@@ -339,20 +342,20 @@ class TestTheSurfaceIsFrozen:
     def test_a_removed_compile_function_is_gone(self, name: str):
         assert not hasattr(scenet, name)
 
+    @pytest.mark.parametrize("name", REMOVED_CLASSES)
+    def test_a_removed_class_is_gone(self, name: str):
+        assert not hasattr(scenet, name)
+
     def test_no_public_annotation_names_an_internal_class(self):
         """No signature or field a caller sees names a class of the solver or the pipeline
-        that `scenet.__all__` does not export, but those listed with what removes them."""
+        that `scenet.__all__` does not export. There is no exception."""
         public = {id(getattr(scenet, name)) for name in scenet.__all__}
         named: list[str] = []
         for name in scenet.__all__:
             for where, hint in _annotations(name, getattr(scenet, name)):
                 for cls in _classes_in(hint):
                     qualified = f"{cls.__module__}.{cls.__qualname__}"
-                    if (
-                        cls.__module__.startswith(INTERNAL)
-                        and id(cls) not in public
-                        and qualified not in NAMED_FOR_NOW
-                    ):
+                    if cls.__module__.startswith(INTERNAL) and id(cls) not in public:
                         named.append(f"{where}: {qualified}")
         assert named == []
 
@@ -364,13 +367,22 @@ class TestTheSurfaceIsFrozen:
             for cls in _classes_in(typing.get_type_hints(hints["trace"])["camera"])
         )
 
-    @pytest.mark.parametrize(
-        "name", ["Book", "CompileNote", "CompileResult", "Conditioning", "Diagnostic", "Limits"]
-    )
-    def test_public_dataclasses_are_keyword_only(self, name: str):
-        cls = getattr(scenet, name)
-        assert dataclasses.is_dataclass(cls)
-        assert all(item.kw_only for item in dataclasses.fields(cls))
+    def test_public_dataclasses_are_keyword_only(self):
+        """Every public dataclass takes keywords only, but those positional on purpose."""
+        dataclass_names = {
+            name
+            for name in scenet.__all__
+            if isinstance(getattr(scenet, name), type)
+            and dataclasses.is_dataclass(getattr(scenet, name))
+        }
+        assert dataclass_names >= POSITIONAL
+        assert dataclass_names >= {"Book", "CompileNote", "CompileResult", "Font", "Limits"}
+        positional = sorted(
+            name
+            for name in dataclass_names - POSITIONAL
+            if not all(item.kw_only for item in dataclasses.fields(getattr(scenet, name)))
+        )
+        assert positional == []
 
     def test_a_note_is_built_by_keyword(self):
         with pytest.raises(TypeError):

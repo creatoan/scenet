@@ -95,41 +95,42 @@ print(core.balloons[0].speaker, core.balloons[0].lines)
 pip ('Is that our', 'boat?')
 ```
 
-## A font of your own: `metrics=`
+## A font of your own: `font=`
 
 A balloon is the size its text needs, and that is measured in the font it will be drawn
-in. A [`FontMetrics`](../../reference/api/public/FontMetrics.md) is a font file, read and
-measured; Scenet never looks a font up on the system, because what is measured has to be
-what is drawn, everywhere. Pass it as `metrics=` to the compile and the same one to the
-renderer, and every panel is lettered in it without a document naming it:
+in. A [`Font`](../../reference/api/public/Font.md) is a font file, read from its bytes;
+Scenet never looks a font up on the system, because what is measured has to be what is
+drawn, everywhere. Pass it as `font=` to the compile, and every panel is lettered in it
+without a document naming it. Its bytes come back in the result's `resources`, which the
+renderer is handed:
 
 ```python
 from pathlib import Path
 
 import scenet
-from scenet import FontMetrics, render
+from scenet import Font, render
 
-neue = FontMetrics(Path("fonts/ComicNeue-Regular.ttf"))
+neue = Font.from_bytes(Path("fonts/ComicNeue-Regular.ttf").read_bytes())
+print(neue.family, neue.style)
 text = "cast: {a: {reference: alice}}\nscript: [{say: {by: a, text: In my own face.}}]"
 
 default = scenet.compile_panel(text).core.balloons[0]
-own = scenet.compile_panel(text, metrics=neue).core.balloons[0]
-print(default.box.width, "->", own.box.width)
+result = scenet.compile_panel(text, font=neue)
+print(default.box.width, "->", result.core.balloons[0].box.width)
 
-svg = render(scenet.compile_panel(text, metrics=neue).core, metrics=neue)
-print(svg.startswith("<?xml"))
-print(round(neue.measure("In my own face.", 32.0), 2))
+svg = render(result.core, resources=result.resources)
+print(svg.startswith("<?xml"), neue.sha256 in result.resources)
 ```
 
 ```text
+Comic Neue Regular
 189.31 -> 198.06
-True
-217.79
+True True
 ```
 
 A document can name a font itself, `lettering: {font: fonts/neue.ttf}`, as the
-[first chapter](compile_and_render.md#what-a-renderer-is-handed-back-fonts-and-embed) did:
-its result's `fonts` hand it to the renderer. [Letter in your own
+[first chapter](compile_and_render.md#what-a-renderer-is-handed-back-resources) did:
+its result's `resources` hand it to the renderer. [Letter in your own
 font](../../howto/letter_in_your_own_font.md) has both, and the faces for italic and bold.
 
 ## The files a document reads: `base=`
@@ -155,8 +156,8 @@ text = (
 files = {"fonts/neue.ttf": Path("fonts/ComicNeue-Regular.ttf").read_bytes()}
 
 result = scenet.compile_panel(text, base=files)
-print(len(result.fonts), "font, read from", len(files), "file handed over")
-print(render(result.core, fonts=result.fonts).startswith("<?xml"))
+print(len(result.resources), "font, read from", len(files), "file handed over")
+print(render(result.core, resources=result.resources).startswith("<?xml"))
 
 from_folder = scenet.compile_panel(
     text.replace("neue.ttf", "ComicNeue-Regular.ttf"), base=Path(".")
@@ -178,7 +179,7 @@ A file a document names that is not there is the document's fault, so it is a
 
 `setting: {image: ...}` names a PNG or JPEG to draw behind the cast. The compiler reads its
 size, and nothing else of it. The Core names the picture by the digest of its bytes, and
-the result's `images` holds the bytes under that digest, for a renderer to embed:
+the result's `resources` holds the bytes under that digest, for a renderer to embed:
 
 ```python
 from pathlib import Path
@@ -192,9 +193,9 @@ text = (
     "cast: {a: {reference: alice}}\n"
 )
 result = scenet.compile_panel(text, base={"art/street.png": Path("art/street.png").read_bytes()})
-print([digest[:12] for digest in result.images])
+print([digest[:12] for digest in result.resources])
 
-svg = render(result.core, embed=result.images)
+svg = render(result.core, resources=result.resources, embed_images=True)
 Path("street.svg").write_text(svg, encoding="utf-8")
 print("data:image/png;base64," in svg, 'href="art/street.png"' in render(result.core))
 ```
@@ -204,9 +205,9 @@ print("data:image/png;base64," in svg, 'href="art/street.png"' in render(result.
 True True
 ```
 
-Without `embed=`, the SVG links the picture by its path, `art/street.png`, which a viewer
-finds beside the SVG; with it, the SVG carries the picture and stands alone. A book's
-`images` go to `render_pdf` as `images=`, and print always carries them. People your
+Without `embed_images=True`, the SVG links the picture by its path, `art/street.png`, which a
+viewer finds beside the SVG; with it, the SVG carries the picture and stands alone. A book's
+`resources` go to `render_pdf` as `resources=`, and print always carries its pictures. People your
 picture already draws can be lettered as figures, with an artwork contract: see
 [Letter the figures in your art](../../howto/letter_the_figures_in_your_art.md).
 
@@ -214,11 +215,11 @@ picture already draws can be lettered as figures, with an artwork contract: see
 
 - **Characters are a library**: `default_library`, `load_puppet` and `PuppetLibrary`, passed
   as `library=`; or a puppet file a document names by its path.
-- **A font is a file**, measured as a `FontMetrics` and passed as `metrics=` to the compile
-  and the renderer, so what is measured is what is drawn.
+- **A font is a file**, read as a `Font` and passed as `font=` to the compile; its bytes come
+  back in `resources` for the renderer, so what is measured is what is drawn.
 - **`base=` is the document's folder**: a `Path`, or a mapping of paths to bytes, which reads
   nothing from disk and is the way to compile a document you do not trust.
-- **A picture's bytes travel with the result**, as `images`, for `embed=`.
+- **A picture's bytes travel with the result**, in `resources`, for `embed_images=True`.
 
 ## Where to go next
 
@@ -227,4 +228,4 @@ picture already draws can be lettered as figures, with an artwork contract: see
 - [Your own art and characters](../your_own_art.md), the author's chapter on the same files.
 - [The puppet format](../../reference/asset_contract.md), and the reference pages of
   [`PuppetLibrary`](../../reference/api/public/PuppetLibrary.md) and
-  [`FontMetrics`](../../reference/api/public/FontMetrics.md).
+  [`Font`](../../reference/api/public/Font.md).

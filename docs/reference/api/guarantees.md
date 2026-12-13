@@ -99,8 +99,8 @@ every thread in the process:
 | Cache | What it holds | Bounded | Safe to share |
 |---|---|---|---|
 | `load_metrics`, an `lru_cache` in `scenet.solve.text` | The shipped fonts, parsed | 8 entries | Yes. Each entry is read only, apart from the cache inside it (below) |
-| `_BY_CONTENT` in `scenet.lettering` | The fonts documents declared lately, by the digest of their bytes | 32 entries, the one used longest ago let go first (`scenet.lettering.FONT_CACHE_ENTRIES`); a face let go and read again is the same font, named and measured alike | Yes. Two threads that miss together each parse the font, and one entry wins. Both are the same font |
-| Inside each `FontMetrics` | Kerning pairs and glyph outlines, read on first use | No; at most every pair and glyph of the font | Yes, under CPython's GIL: entries are only ever added, and two threads compute the same value |
+| `_BY_CONTENT` in `scenet.lettering` | The fonts read lately, parsed, by the digest of their bytes: those documents declared, those read by `Font.from_bytes`, and those a renderer was handed in `resources=`. A renderer called again on the same Core parses no font again | 32 entries, the one used longest ago let go first (`scenet.lettering.FONT_CACHE_ENTRIES`); a face let go and read again is the same font, named and measured alike | Yes. Two threads that miss together each parse the font, and one entry wins. Both are the same font |
+| Inside each parsed font | Kerning pairs and glyph outlines, read on first use | No; at most every pair and glyph of the font | Yes, under CPython's GIL: entries are only ever added, and two threads compute the same value |
 | The PDF writer's and the turbulence `lru_cache`s, in `scenet.emit` | Fonts subset for print, and noise fields | 32 to 64 entries | Yes |
 
 Some things are not cached, or not shared:
@@ -133,7 +133,7 @@ A path that a document writes is relative: not absolute, without a backslash or 
 
 Each file is read up to a bound, and one larger is refused by its size before it is read: 8 MiB for a document, a puppet file or an artwork contract, 128 MiB for a picture, 64 MiB for a font. The bounds are {py:mod}`scenet.limits`. A PNG decoded for print is inflated no further than the size its header gives, and one whose data says otherwise is refused.
 
-**To compile documents you do not trust, pass their files as a mapping**, or pass `root=` a folder that holds nothing but theirs; do not rely on the default root, which a `scenet.toml` above their folder widens. A mapping is how `scenet mcp` and the playground are sent files. The playground never reads a folder; `scenet mcp` reads a folder only when it was started with `--root`, and that folder is then the root. A picture's bytes reach the SVG under `embed=`, and the PDF; no message quotes the contents of a file the document names.
+**To compile documents you do not trust, pass their files as a mapping**, or pass `root=` a folder that holds nothing but theirs; do not rely on the default root, which a `scenet.toml` above their folder widens. A mapping is how `scenet mcp` and the playground are sent files. The playground never reads a folder; `scenet mcp` reads a folder only when it was started with `--root`, and that folder is then the root. A picture's bytes reach the SVG from `resources=` with `embed_images=True`, and the PDF; no message quotes the contents of a file the document names.
 
 Every read file is recorded, and `scenet.compile(..., dependencies=set())` hands you the set; `scenet build --watch` rebuilds when one changes, or when a `scenet.toml` does.
 

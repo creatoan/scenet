@@ -46,7 +46,8 @@ def _result(drawn: Drawn) -> CompileResult | None:
         event(f"failed: {type(exc).__name__}")
         return None
     event("compiled")
-    event("over a picture" if result.images else "no picture")
+    pictured = result.core.backdrop is not None and result.core.backdrop.image is not None
+    event("over a picture" if pictured else "no picture")
     event(f"lettered boxes: {len(result.core.balloons) + len(result.core.captions)}")
     return result
 
@@ -87,7 +88,9 @@ def test_compiling_twice_gives_the_same_bytes(drawn: Drawn):
     second = again.core
     assert first.to_json() == second.to_json()
     assert render(first) == render(second)
-    assert render(first, embed=compiled.images) == render(second, embed=again.images)
+    assert render(first, resources=compiled.resources, embed_images=True) == render(
+        second, resources=again.resources, embed_images=True
+    )
     assert render(first, live_text=True) == render(second, live_text=True)
     assert render(first, aria=False) == render(second, aria=False)
     assert render_debug(first) == render_debug(second)
@@ -117,7 +120,9 @@ def test_a_compiled_panel_keeps_every_promise(drawn: Drawn):
     sizes = _font_sizes(core)
     assert_svg_is_sound(render(core), size=drawn.size, font_sizes=sizes)
     assert_svg_is_sound(
-        render(core, embed=drawn.files_by_digest), size=drawn.size, font_sizes=sizes
+        render(core, resources=drawn.files_by_digest, embed_images=True),
+        size=drawn.size,
+        font_sizes=sizes,
     )
     assert_svg_is_sound(render(core, live_text=True), size=drawn.size, font_sizes=sizes)
     assert_svg_is_sound(render_debug(core), size=drawn.size)

@@ -552,12 +552,11 @@ class RenderError(ScenetError, ValueError):
 
     The Core is fine; the call is not. Raised when:
 
-    - the Core names a face by a digest the renderer holds no font for: a font of the
-      document's own not handed back as `fonts=`, or a shipped face of another release --
-      drawing its lettering in another face would draw text that does not fit the balloons
-      measured for it;
-    - a supplied picture is to be embedded or printed, and its bytes were not handed
-      over as `embed=` or `images=`;
+    - the Core names a face by a digest the renderer holds no font for: a font not handed
+      back in `resources=`, or a shipped face of another release -- drawing its lettering in
+      another face would draw text that does not fit the balloons measured for it; or the
+      bytes under that digest are another file;
+    - a supplied picture is to be embedded or printed, and its bytes are not in `resources=`;
     - a page places a panel that was not given;
     - there is nothing to draw: no panels for a strip, no pages for a spread;
     - panels or pages read in two directions are laid side by side;
@@ -575,8 +574,8 @@ class RenderError(ScenetError, ValueError):
         a strip needs at least one panel
 
     See Also:
-        :attr:`Book.fonts <scenet.pipeline.Book.fonts>` and
-        :attr:`Book.images <scenet.pipeline.Book.images>`, what a renderer is handed back.
+        :attr:`Book.resources <scenet.pipeline.Book.resources>`, what a renderer is handed
+        back.
     """
 
     RULE = "render-input"

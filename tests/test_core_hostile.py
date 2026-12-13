@@ -208,8 +208,8 @@ def test_a_picture_is_named_in_a_pdf_only_by_what_a_pdf_name_holds():
     hostile = "a(HI)Tj/Imb>>/X"
     image = core.backdrop.image.model_copy(update={"sha256": hostile})
     edited = core.model_copy(update={"backdrop": core.backdrop.model_copy(update={"image": image})})
-    images = {hostile: book.images[core.backdrop.image.sha256]}
-    pdf = render_pdf((), {"arrival": edited}, fonts=book.fonts, images=images)
+    images = {hostile: book.resources[core.backdrop.image.sha256]}
+    pdf = render_pdf((), {"arrival": edited}, resources={**book.resources, **images})
     assert b"(HI)Tj" not in pdf
     assert b"/Ima#28HI#29Tj#2FImb#3E#3E#2FX " in pdf
 

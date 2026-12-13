@@ -250,7 +250,7 @@ def print_notes(
     panels: Mapping[str, PanelCore],
     *,
     live_text: bool = False,
-    fonts: Mapping[str, FontMetrics] | None = None,
+    resources: Mapping[str, bytes] | None = None,
     pages: Sequence[PageCore] = (),
 ) -> list[str]:
     """What print leaves out or changes, one sentence each, for the panels printed.
@@ -258,7 +258,7 @@ def print_notes(
     Args:
         panels: The panels the PDF draws, by name.
         live_text: The PDF letters in text, so a face that may not be embedded is said.
-        fonts: The declared fonts the panels were lettered in, by digest.
+        resources: The files the panels name, by digest: the fonts they were lettered in.
         pages: The pages the PDF prints, so a page whose panels bleed with no bleed to run
             into is said.
 
@@ -274,7 +274,7 @@ def print_notes(
     ]
     for name, core in panels.items():
         if live_text:
-            for metrics in _faces_lettered(core, fonts):
+            for metrics in _faces_lettered(core, resources):
                 reason = refusal(metrics)
                 if reason is not None:
                     notes.append(
@@ -324,8 +324,7 @@ def render_pdf(
     pages: Sequence[PageCore],
     panels: Mapping[str, PanelCore],
     *,
-    fonts: Mapping[str, FontMetrics] | None = None,
-    images: Mapping[str, bytes] | None = None,
+    resources: Mapping[str, bytes] | None = None,
     live_text: bool = False,
     mono: bool = False,
 ) -> bytes:
@@ -338,10 +337,11 @@ def render_pdf(
     Args:
         pages: The document's pages, in order -- empty for a document without any.
         panels: Every panel's compiled Core, by name.
-        fonts: The declared fonts the panels were lettered in, by digest.
-        images: The supplied pictures' bytes, by digest -- what
-            :attr:`Book.images <scenet.pipeline.Book.images>` holds. A picture is always
-            carried inside the PDF, pixels unchanged; see `scenet.emit.pdf_images`.
+        resources: The files the Cores name, by digest -- what
+            :attr:`Book.resources <scenet.pipeline.Book.resources>` holds: the fonts the
+            panels were lettered in, and the pictures they are drawn over. A picture is
+            always carried inside the PDF, pixels unchanged, so each one printed must be
+            here; see `scenet.emit.pdf_images`. The order of the mapping changes nothing.
         live_text: Letter balloons and captions in text, their faces embedded, rather than
             in outlines. Each glyph lands where its outline would; a face whose
             licence forbids embedding stays in outlines, as :func:`print_notes` says.
@@ -352,8 +352,8 @@ def render_pdf(
         The PDF's bytes.
 
     Raises:
-        RenderError: A page places a panel that was not given, a Core names a font that was
-            not, a picture's bytes were not handed over, or a picture is one no PDF reader
+        RenderError: A page places a panel that was not given, a Core names a font or a
+            picture whose bytes are not in `resources`, or a picture is one no PDF reader
             decodes.
 
     Note:
@@ -387,9 +387,9 @@ def render_pdf(
         if core.backdrop is not None and core.backdrop.image is not None
     }
     document = _Document(
-        pictures={name: _embedded(image, images) for name, image in pictures.items()}
+        pictures={name: _embedded(image, resources) for name, image in pictures.items()}
     )
-    lettering = _Resources(fonts, live_text, document.faces, document.veils)
+    lettering = _Resources(resources, live_text, document.faces, document.veils)
     if pages:
         for page in pages:
             document.add_page(
@@ -429,12 +429,12 @@ def _name(text: str) -> str:
     )
 
 
-def _embedded(image: CoreImage, images: Mapping[str, bytes] | None) -> Embedded:
-    data = (images or {}).get(image.sha256)
+def _embedded(image: CoreImage, resources: Mapping[str, bytes] | None) -> Embedded:
+    data = (resources or {}).get(image.sha256)
     if data is None:
         raise RenderError(
             f"the panel is drawn over {image.href!r} (sha256 {image.sha256[:12]}...), and those "
-            "bytes were not handed over to print; pass Book.images"
+            "bytes are not in `resources=`; pass the resources its compile returned"
         )
     return embed(data, image.media_type, image.href)
 
@@ -443,11 +443,11 @@ def _embedded(image: CoreImage, images: Mapping[str, bytes] | None) -> Embedded:
 class _Resources:
     """What a document's panels draw from, gathered as they are drawn.
 
-    The fonts they name, whether lettering is set in text or in outlines, the faces its text
-    has been set in, and the veils painted, so each goes into the file once.
+    The files they name by digest, whether lettering is set in text or in outlines, the faces
+    its text has been set in, and the veils painted, so each goes into the file once.
     """
 
-    fonts: Mapping[str, FontMetrics] | None
+    resources: Mapping[str, bytes] | None
     live_text: bool
     faces: Faces
     veils: Veils
@@ -502,7 +502,7 @@ def _hole(core: PanelCore, hole: Box) -> str:
 
 
 def panel_content(
-    core: PanelCore, fonts: Mapping[str, FontMetrics] | None = None, *, live_text: bool = False
+    core: PanelCore, resources: Mapping[str, bytes] | None = None, *, live_text: bool = False
 ) -> list[str]:
     """A panel's marks as PDF content, one `q ... Q` block each, in painting order.
 
@@ -510,7 +510,7 @@ def panel_content(
 
     Args:
         core: The compiled panel.
-        fonts: The declared fonts it was lettered in, by digest.
+        resources: The files it names, by digest: the fonts it was lettered in.
         live_text: Each line of a balloon or a caption set as text, one `BT ... ET` in its
             block, rather than in outlines.
 
@@ -520,11 +520,11 @@ def panel_content(
     Raises:
         RenderError: The panel is drawn over a supplied picture, or names a font not given.
     """
-    return _content(core, _Resources(fonts, live_text, {}, {}))
+    return _content(core, _Resources(resources, live_text, {}, {}))
 
 
 def _content(core: PanelCore, lettering: _Resources) -> list[str]:
-    family = typeface_of(core, fonts=lettering.fonts)
+    family = typeface_of(core, lettering.resources)
     lines: list[str] = []
     for mark in marks(core, family, live_text=lettering.live_text):
         if isinstance(mark.shape, Veil):
@@ -585,10 +585,10 @@ def _veil_state(group: int) -> str:
     )
 
 
-def _faces_lettered(core: PanelCore, fonts: Mapping[str, FontMetrics] | None) -> list[FontMetrics]:
+def _faces_lettered(core: PanelCore, resources: Mapping[str, bytes] | None) -> list[FontMetrics]:
     """The faces a panel's balloons and captions are lettered in, each once, in order."""
     faces: dict[str, FontMetrics] = {}
-    for mark in marks(core, typeface_of(core, fonts=fonts), live_text=True):
+    for mark in marks(core, typeface_of(core, resources), live_text=True):
         if isinstance(mark.shape, Text):
             for placed in mark.shape.runs:
                 faces.setdefault(placed.metrics.sha256, placed.metrics)

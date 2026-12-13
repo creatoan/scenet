@@ -60,7 +60,7 @@ def _cores(book: Book) -> dict[str, PanelCore]:
 
 
 def _pdf(book: Book) -> bytes:
-    return render_pdf(book.pages, _cores(book), fonts=book.fonts, images=book.images)
+    return render_pdf(book.pages, _cores(book), resources=book.resources)
 
 
 def _blocks(lines: list[str]) -> list[list[str]]:
@@ -186,8 +186,8 @@ class TestTheBlackPlate:
     def test_lettering_overprints_in_black_alone(self):
         book = _book("01-two-characters.panel.yaml")
         core = next(iter(_cores(book).values()))
-        drawn = marks(core, typeface_of(core, fonts=book.fonts))
-        blocks = _blocks(panel_content(core, book.fonts))
+        drawn = marks(core, typeface_of(core, resources=book.resources))
+        blocks = _blocks(panel_content(core, book.resources))
         assert len(blocks) == len(drawn)
         states = self._states(_pdf(book))
         for mark, block in zip(drawn, blocks, strict=True):
@@ -200,7 +200,7 @@ class TestTheBlackPlate:
     def test_a_balloon_knocks_out_its_fill_and_overprints_its_border(self):
         book = _book("01-two-characters.panel.yaml")
         core = next(iter(_cores(book).values()))
-        lines = panel_content(core, book.fonts)
+        lines = panel_content(core, book.resources)
         states = self._states(_pdf(book))
         filled_and_stroked = [line.split()[0] for line in lines if line.endswith(" gs")]
         assert "/GS01100" in filled_and_stroked
@@ -236,9 +236,9 @@ def test_the_pdf_paints_weather_faint_and_before_the_lettering(name: str, live_t
     book = _book(name)
     seen = 0
     for core in _cores(book).values():
-        family = typeface_of(core, fonts=book.fonts)
+        family = typeface_of(core, resources=book.resources)
         painted = marks(core, family, live_text=live_text)
-        blocks = _blocks(panel_content(core, book.fonts, live_text=live_text))
+        blocks = _blocks(panel_content(core, book.resources, live_text=live_text))
         assert len(blocks) == len(painted)
         owners = [mark.owner for mark in painted]
         for owner, block in zip(owners, blocks, strict=True):
@@ -268,7 +268,10 @@ def test_rain_is_faint_in_the_pdf_file_and_comes_before_its_lettering(live_text:
     book = _book("38-tour.scene.yaml")
     street = book.panels["street"].core
     data = render_pdf(
-        [], {"street": street}, fonts=book.fonts, images=book.images, live_text=live_text
+        [],
+        {"street": street},
+        resources=book.resources,
+        live_text=live_text,
     )
     reader = PdfReader(io.BytesIO(data))
     page = reader.pages[0]
@@ -303,9 +306,9 @@ def test_rain_is_faint_in_the_pdf_file_and_comes_before_its_lettering(live_text:
 def test_every_mark_is_one_block_painted_as_it_should_be(name: str):
     book = _book(name)
     for core in _cores(book).values():
-        family = typeface_of(core, fonts=book.fonts)
+        family = typeface_of(core, resources=book.resources)
         drawn = marks(core, family)
-        blocks = _blocks(panel_content(core, book.fonts))
+        blocks = _blocks(panel_content(core, book.resources))
         assert [_painting(block) for block in blocks] == [_expected(mark) for mark in drawn]
 
 
@@ -315,10 +318,8 @@ def test_every_example_prints_the_same_twice_and_in_mono_its_greys(name: str):
     data = _pdf(book)
     assert data == _pdf(_book(name))
     mono = {key: core.as_mono() for key, core in _cores(book).items()}
-    greys = render_pdf(book.pages, mono, fonts=book.fonts, images=book.images)
-    assert greys == render_pdf(
-        book.pages, _cores(book), fonts=book.fonts, images=book.images, mono=True
-    )
+    greys = render_pdf(book.pages, mono, resources=book.resources)
+    assert greys == render_pdf(book.pages, _cores(book), resources=book.resources, mono=True)
     tinted = any(core.as_mono() != core for core in _cores(book).values())
     assert (data != greys) == tinted
     reader = PdfReader(io.BytesIO(data))
@@ -334,7 +335,8 @@ def test_the_same_bytes_whatever_the_hash_seed():
         "from scenet.emit.pdf import render_pdf\n"
         f"book = scenet.compile(Path({str(GALLERY / '24-page.scene.yaml')!r}))\n"
         "cores = {n: r.core for n, r in book.panels.items()}\n"
-        "print(hashlib.sha256(render_pdf(book.pages, cores, fonts=book.fonts)).hexdigest())\n"
+        "pdf = render_pdf(book.pages, cores, resources=book.resources)\n"
+        "print(hashlib.sha256(pdf).hexdigest())\n"
     )
     digests = {
         subprocess.run(  # noqa: S603 -- our own interpreter, running our own script
@@ -409,10 +411,10 @@ class TestWhatMutationTestingFound:
             encoding="utf-8",
         )
         book = scenet.compile(source)
-        assert book.fonts
-        data = render_pdf(book.pages, _cores(book), fonts=book.fonts)
+        assert book.resources
+        data = render_pdf(book.pages, _cores(book), resources=book.resources)
         assert data.startswith(b"%PDF")
-        with pytest.raises(ValueError, match="not given to the renderer"):
+        with pytest.raises(ValueError, match="not in `resources=`"):
             render_pdf(book.pages, _cores(book))
 
     def test_a_corner_rounder_than_its_box_is_clamped_to_half_of_it(self):

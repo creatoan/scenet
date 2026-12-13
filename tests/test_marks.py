@@ -253,7 +253,7 @@ class TestRoles:
         return [
             mark
             for result in book.panels.values()
-            for mark in marks(result.core, typeface_of(result.core, fonts=book.fonts))
+            for mark in marks(result.core, typeface_of(result.core, resources=book.resources))
         ]
 
     def test_balloon_lettering_and_borders_are_ink_over_paper(self):
@@ -307,8 +307,8 @@ class TestRoles:
 def test_the_marks_are_what_the_svg_paints_in_order(name: str):
     book = _book(name)
     for result in book.panels.values():
-        family = typeface_of(result.core, fonts=book.fonts)
-        svg = render(result.core, fonts=book.fonts, aria=False, embed=book.images)
+        family = typeface_of(result.core, resources=book.resources)
+        svg = render(result.core, resources=book.resources, embed_images=True, aria=False)
         assert_weather_is_under_lettering(svg)
         assert _drawn(result.core, family) == _painted(svg)
 
@@ -326,26 +326,42 @@ def test_weather_is_under_the_lettering_on_pages_and_strips_too(name: str, live_
     cores = {panel: result.core for panel, result in book.panels.items()}
     falling = {panel for panel, core in cores.items() if _falls(core)}
     for core in cores.values():
-        svg = render(core, fonts=book.fonts, aria=False, embed=book.images, live_text=live_text)
+        svg = render(
+            core,
+            resources=book.resources,
+            embed_images=True,
+            aria=False,
+            live_text=live_text,
+        )
         assert assert_weather_is_under_lettering(svg) == int(_falls(core))
     if len({core.direction for core in cores.values()}) == 1 and len(cores) > 1:
         strip = render_strip(
             list(cores.items()),
-            fonts=book.fonts,
+            resources=book.resources,
+            embed_images=True,
             aria=False,
-            embed=book.images,
             live_text=live_text,
         )
         assert assert_weather_is_under_lettering(strip) == len(falling)
     for index, page in enumerate(book.pages):
         placed = [frame.panel for frame in page.frames if frame.panel in falling]
         svg = render_page(
-            page, cores, fonts=book.fonts, aria=False, embed=book.images, live_text=live_text
+            page,
+            cores,
+            resources=book.resources,
+            embed_images=True,
+            aria=False,
+            live_text=live_text,
         )
         assert assert_weather_is_under_lettering(svg) == len(placed), f"page {index + 1}"
     if book.pages:
         everywhere = render_pages(
-            book.pages, cores, fonts=book.fonts, aria=False, embed=book.images, live_text=live_text
+            book.pages,
+            cores,
+            resources=book.resources,
+            embed_images=True,
+            aria=False,
+            live_text=live_text,
         )
         total = sum(frame.panel in falling for page in book.pages for frame in page.frames)
         assert assert_weather_is_under_lettering(everywhere) == total
@@ -356,8 +372,14 @@ def test_the_marks_are_what_the_svg_paints_with_live_text(name: str):
     """A line set as text is one `<text>`, and one mark, whatever its runs (#284)."""
     book = _book(name)
     for result in book.panels.values():
-        family = typeface_of(result.core, fonts=book.fonts)
-        svg = render(result.core, fonts=book.fonts, aria=False, embed=book.images, live_text=True)
+        family = typeface_of(result.core, resources=book.resources)
+        svg = render(
+            result.core,
+            resources=book.resources,
+            embed_images=True,
+            aria=False,
+            live_text=True,
+        )
         assert _drawn(result.core, family, live_text=True) == _painted(svg)
 
 
@@ -366,7 +388,7 @@ def test_a_tinted_mark_keeps_its_grey_as_the_core_does(name: str):
     """Every paint's grey is the Core's grey: what `--mono` draws, and what print inks."""
     book = _book(name)
     for result in book.panels.values():
-        family = typeface_of(result.core, fonts=book.fonts)
+        family = typeface_of(result.core, resources=book.resources)
         mono = result.core.as_mono()
         tinted = [mark.fill.grey for mark in marks(result.core, family) if mark.fill is not None]
         greys = [mark.fill.colour for mark in marks(mono, family) if mark.fill is not None]
@@ -376,7 +398,7 @@ def test_a_tinted_mark_keeps_its_grey_as_the_core_does(name: str):
 def test_rain_strokes_are_thin_and_translucent() -> None:
     book = _book("38-tour.scene.yaml")
     street = book.panels["street"].core
-    svg = ET.fromstring(render(street, fonts=book.fonts, embed=book.images))
+    svg = ET.fromstring(render(street, resources=book.resources, embed_images=True))
     weather = svg.find(f".//{SVG}g[@id='weather']")
     assert weather is not None
     assert 0 < float(weather.attrib["stroke-opacity"]) <= 0.55

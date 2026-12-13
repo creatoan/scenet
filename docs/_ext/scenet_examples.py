@@ -90,7 +90,7 @@ def picture(text: str, kind: str, beside: Path | None) -> str:
     """The SVG a document compiles to, as `scenet build` draws it, its pictures in it."""
     if kind == "panel":
         result = scenet.compile_panel(text, base=beside)
-        return render(result.core, fonts=result.fonts, embed=result.images)
+        return render(result.core, resources=result.resources, embed_images=True)
     book = (
         scenet.compile(text, base=beside, syntax="script")
         if kind == "script"
@@ -98,8 +98,8 @@ def picture(text: str, kind: str, beside: Path | None) -> str:
     )
     cores = {name: result.core for name, result in book.panels.items()}
     if book.pages:
-        return render_pages(book.pages, cores, fonts=book.fonts, embed=book.images)
-    return render_strip(list(cores.items()), fonts=book.fonts, embed=book.images)
+        return render_pages(book.pages, cores, resources=book.resources, embed_images=True)
+    return render_strip(list(cores.items()), resources=book.resources, embed_images=True)
 
 
 def findings(text: str, kind: str, beside: Path | None, *, name: str) -> list[Diagnostic]:

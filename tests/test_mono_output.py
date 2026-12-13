@@ -74,15 +74,15 @@ class TestRenderedInMono:
         tinted = scenet.compile(coloured, path=path)
         mono = scenet.compile(grey, path=path)
         for name, result in tinted.panels.items():
-            drawn = render(result.core, fonts=tinted.fonts, mono=True)
-            assert drawn == render(mono.panels[name].core, fonts=mono.fonts), name
+            drawn = render(result.core, resources=tinted.resources, mono=True)
+            assert drawn == render(mono.panels[name].core, resources=mono.resources), name
         cores = {name: result.core for name, result in tinted.panels.items()}
         greys = {name: result.core for name, result in mono.panels.items()}
         for page, grey in zip(tinted.pages, mono.pages, strict=True):
-            drawn = render_page(page, cores, fonts=tinted.fonts, mono=True)
-            assert drawn == render_page(grey, greys, fonts=mono.fonts)
-        drawn = render_strip(list(cores.items()), fonts=tinted.fonts, mono=True)
-        assert drawn == render_strip(list(greys.items()), fonts=mono.fonts)
+            drawn = render_page(page, cores, resources=tinted.resources, mono=True)
+            assert drawn == render_page(grey, greys, resources=mono.resources)
+        drawn = render_strip(list(cores.items()), resources=tinted.resources, mono=True)
+        assert drawn == render_strip(list(greys.items()), resources=mono.resources)
 
     def test_without_it_the_colour_is_drawn(self):
         panel = core("place: docks, time: dusk", "tinted")
@@ -91,16 +91,18 @@ class TestRenderedInMono:
     def test_without_it_a_page_and_a_strip_draw_the_colour_too(self):
         book = scenet.compile(SCENE)
         cores = {name: result.core for name, result in book.panels.items()}
-        fonts = book.fonts
+        resources = book.resources
         page = book.pages[0]
-        assert render_page(page, cores, fonts=fonts) != render_page(
-            page, cores, fonts=fonts, mono=True
+        assert render_page(page, cores, resources=resources) != render_page(
+            page, cores, resources=resources, mono=True
         )
-        assert render_pages(book.pages, cores, fonts=fonts) != render_pages(
-            book.pages, cores, fonts=fonts, mono=True
+        assert render_pages(book.pages, cores, resources=resources) != render_pages(
+            book.pages, cores, resources=resources, mono=True
         )
         strip = list(cores.items())
-        assert render_strip(strip, fonts=fonts) != render_strip(strip, fonts=fonts, mono=True)
+        assert render_strip(strip, resources=resources) != render_strip(
+            strip, resources=resources, mono=True
+        )
 
     def test_on_a_mono_panel_it_changes_nothing(self):
         panel = core("place: docks, time: dusk, weather: rain")

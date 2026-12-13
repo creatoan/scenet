@@ -334,7 +334,7 @@ class TestCoreAndDrawing:
         )
         result = scenet.compile_panel(document)
         assert result.core.fonts[Face.DISPLAY].family == "Comic Neue"
-        assert render(result.core, fonts=result.fonts)
+        assert render(result.core, resources=result.resources)
 
 
 class TestInAComicScript:

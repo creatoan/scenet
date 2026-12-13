@@ -90,7 +90,7 @@ for document in sorted(Path("comics").iterdir()):
         continue
     stem = document.name.split(".")[0]
     for name, result in book.panels.items():
-        svg = render(result.core, fonts=result.fonts, embed=result.images)
+        svg = render(result.core, resources=result.resources, embed_images=True)
         (dist / f"{stem}.{name}.svg").write_text(svg, encoding="utf-8")
 
 print(sorted(path.name for path in dist.iterdir()))

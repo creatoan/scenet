@@ -255,12 +255,12 @@ class TestADifferentFaceIsRefused:
         )
         result = scenet.compile_panel(CAST + every_face)
         assert set(result.core.fonts) == set(Face)
-        assert render(result.core) == render(result.core, fonts=result.fonts)
+        assert render(result.core) == render(result.core, resources=result.resources)
 
     def test_a_shipped_face_handed_over_draws_the_same(self):
         core = scenet.compile_panel(CAST + PLAIN).core
         regular = FontMetrics(SHIPPED_FACES[Face.REGULAR])
-        assert render(core, fonts={regular.sha256: regular}) == render(core)
+        assert render(core, resources={regular.sha256: regular.data}) == render(core)
 
     def test_a_default_face_of_another_digest_is_refused_naming_the_face(self):
         core = self._with_regular("0" * 64)
@@ -286,6 +286,6 @@ class TestADifferentFaceIsRefused:
     def test_handing_over_the_font_with_that_digest_draws_it(self):
         other = FontMetrics(OTHER_REGULAR)
         core = self._with_regular(other.sha256)
-        assert render(core, fonts={other.sha256: other}) != render(
+        assert render(core, resources={other.sha256: other.data}) != render(
             scenet.compile_panel(CAST + PLAIN).core
         )

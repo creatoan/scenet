@@ -42,8 +42,8 @@ def _blocks(lines: list[str]) -> list[list[str]]:
 
 
 def _painted(core: PanelCore, book: Book) -> list[tuple[Mark, list[str]]]:
-    drawn = marks(core, typeface_of(core, fonts=book.fonts))
-    blocks = _blocks(panel_content(core, book.fonts))
+    drawn = marks(core, typeface_of(core, resources=book.resources))
+    blocks = _blocks(panel_content(core, book.resources))
     assert len(blocks) == len(drawn)
     return list(zip(drawn, blocks, strict=True))
 

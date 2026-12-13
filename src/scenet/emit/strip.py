@@ -34,7 +34,6 @@ from scenet.emit.svg import accessible_name, attr, fmt, panel_body
 from scenet.errors import RenderError
 from scenet.ir import Direction
 from scenet.lettering import typeface_of
-from scenet.solve.text import FontMetrics
 
 #: A document of panels, for a screen reader: a group, each panel in it an image. `group`
 #: is the role every engine computes and screen readers announce; `graphics-document` is
@@ -85,9 +84,9 @@ def render_strip(
     *,
     live_text: bool = False,
     debug: bool = False,
-    fonts: Mapping[str, FontMetrics] | None = None,
+    resources: Mapping[str, bytes] | None = None,
+    embed_images: bool = False,
     aria: bool = True,
-    embed: Mapping[str, bytes] | None = None,
     mono: bool = False,
 ) -> str:
     r"""Lay panels side by side in reading order: left to right, or right to left.
@@ -104,14 +103,14 @@ def render_strip(
         debug: Place each panel's diagnostic overlay instead of the panel itself, in
             exactly the same positions, so a sequence can be debugged as a sequence.
             `live_text` does not apply: the overlay labels in plain text already.
-        fonts: The declared fonts the panels were lettered in, by digest -- what
-            :attr:`Book.fonts <scenet.pipeline.Book.fonts>` holds.
+        resources: The files the Cores name, by digest -- what
+            :attr:`Book.resources <scenet.pipeline.Book.resources>` holds: the fonts the
+            panels were lettered in, and the pictures they are drawn over.
+        embed_images: Write each supplied picture into the SVG, from its bytes in
+            `resources`. Left out, each is linked by the path its document wrote.
         aria: Make the strip a named group of panels, each one image a screen reader
             reads whole, in reading order; its background hidden. `False` writes none of
             it. An overlay is a diagnostic, and never has it.
-        embed: The supplied pictures' bytes, by digest -- what
-            :attr:`Book.images <scenet.pipeline.Book.images>` holds -- to write into
-            the SVG. Left out, each picture is linked by the path its document wrote.
         mono: Draw every value as its grey and ignore its colour, as for a black-and-white
             edition. Every decision was made on the grey, so this draws exactly what
             `palette: mono` would; see :meth:`PanelCore.as_mono <scenet.core.PanelCore.as_mono>`.
@@ -179,8 +178,8 @@ def render_strip(
                 margin,
                 live_text=live_text,
                 debug=debug,
-                fonts=fonts,
-                embed=embed,
+                resources=resources,
+                embed_images=embed_images,
                 aria=aria,
             )
         )
@@ -202,10 +201,10 @@ def placed_panel(
     *,
     live_text: bool = False,
     debug: bool = False,
-    fonts: Mapping[str, FontMetrics] | None = None,
+    resources: Mapping[str, bytes] | None = None,
+    embed_images: bool = False,
     holes: Sequence[Box] = (),
     aria: bool = True,
-    embed: Mapping[str, bytes] | None = None,
 ) -> list[str]:
     """One panel, rendered on its own and put at `(x, y)` in a larger document.
 
@@ -221,14 +220,14 @@ def placed_panel(
         y: Where its top edge goes.
         live_text: Emit lettering as `<text>` rather than glyph outlines.
         debug: Place the panel's diagnostic overlay instead of the panel.
-        fonts: The declared fonts the panel was lettered in, by digest.
+        resources: The files the Core names, by digest: its fonts and its picture.
+        embed_images: Write its picture into the SVG from `resources`, rather than link it.
         holes: Areas cut out of it, in its own units: on a page, the rings of the insets
             set into it, which are drawn over it. Each is a clip of its own, nested inside
             the frame's, so the clips intersect and two rings that touch need no geometry.
         aria: Make the panel's group the image a screen reader reads, named as
             :func:`accessible_name <scenet.emit.svg.accessible_name>` names a panel.
             Never on an overlay.
-        embed: The supplied pictures' bytes, by digest, to write into the SVG.
 
     Returns:
         The lines of SVG, indented for the document's top level.
@@ -240,10 +239,10 @@ def placed_panel(
         if debug
         else panel_body(
             core,
-            typeface_of(core, fonts=fonts),
+            typeface_of(core, resources),
             live_text=live_text,
             id_prefix=prefix,
-            embed=embed,
+            embed=(resources or {}) if embed_images else None,
         )
     )
     # Clipped to the panel's outline when it has one: a slanted panel's bounding box

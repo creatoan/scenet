@@ -151,7 +151,7 @@ def _book(name: str) -> Book:
 def _alone(book: Book, panel: str) -> tuple[PanelCore, bytes]:
     """One panel printed on a page of its own size, so a pixel is one of its units."""
     core = book.panels[panel].core
-    return core, render_pdf((), {panel: core}, fonts=book.fonts, images=book.images)
+    return core, render_pdf((), {panel: core}, resources=book.resources)
 
 
 @needs_ghostscript
@@ -201,7 +201,7 @@ class TestThePlates:
         book = _book("24-page.scene.yaml")
         cores = {name: result.core for name, result in book.panels.items()}
         plates = _separate(
-            render_pdf(book.pages, cores, fonts=book.fonts), _folder(tmp_path, "24-page")
+            render_pdf(book.pages, cores, resources=book.resources), _folder(tmp_path, "24-page")
         )
         assert all(c == m == y == 0 for c, m, y, _ in plates.pixels())
 
@@ -231,7 +231,7 @@ def test_every_gallery_pdf_is_sound(entry: dict[str, str], tmp_path: Path):
     book = _book(entry["file"])
     cores = {name: result.core for name, result in book.panels.items()}
     path = tmp_path / "document.pdf"
-    path.write_bytes(render_pdf(book.pages, cores, fonts=book.fonts, images=book.images))
+    path.write_bytes(render_pdf(book.pages, cores, resources=book.resources))
     assert QPDF is not None
     result = subprocess.run(  # noqa: S603 -- a fixed command
         [QPDF, "--check", str(path)], capture_output=True, text=True, check=False
@@ -246,7 +246,7 @@ def test_the_print_example_prints_its_tinted_night_in_its_twin(tmp_path: Path):
     book = _book("70-a-page-for-print.scene.yaml")
     cores = {name: result.core for name, result in book.panels.items()}
     (page,) = book.pages
-    pdf = render_pdf(book.pages, cores, fonts=book.fonts, images=book.images)
+    pdf = render_pdf(book.pages, cores, resources=book.resources)
     plates = _separate(pdf, _folder(tmp_path, "70-a-page-for-print"))
     assert plates.width == round(page.width + 2 * page.bleed)
     frame = next(frame for frame in page.frames if frame.panel == "alley")
@@ -359,8 +359,8 @@ def test_live_text_inks_where_the_outlines_do(tmp_path: Path, name: str):
     key = next(iter(book.panels))
     core = book.panels[key].core
     cores = {key: core}
-    as_text = render_pdf((), cores, fonts=book.fonts, images=book.images, live_text=True)
-    as_outlines = render_pdf((), cores, fonts=book.fonts, images=book.images)
+    as_text = render_pdf((), cores, resources=book.resources, live_text=True)
+    as_outlines = render_pdf((), cores, resources=book.resources)
     text_ink = _inked(_separate(as_text, _folder(tmp_path, f"live-{key}")))
     outline_ink = _inked(_separate(as_outlines, tmp_path / "outlines"))
     assert all(_near(point, outline_ink) for point in text_ink)
@@ -373,9 +373,7 @@ def test_every_gallery_pdf_lettered_as_text_is_sound(entry: dict[str, str], tmp_
     book = _book(entry["file"])
     cores = {name: result.core for name, result in book.panels.items()}
     path = tmp_path / "document.pdf"
-    path.write_bytes(
-        render_pdf(book.pages, cores, fonts=book.fonts, images=book.images, live_text=True)
-    )
+    path.write_bytes(render_pdf(book.pages, cores, resources=book.resources, live_text=True))
     assert QPDF is not None
     result = subprocess.run(  # noqa: S603 -- a fixed command
         [QPDF, "--check", str(path)], capture_output=True, text=True, check=False
@@ -399,9 +397,12 @@ def test_the_fog_varies_the_black_plate(tmp_path: Path):
         }
     )
     fogged = _separate(
-        render_pdf((), {"morning": core}, fonts=book.fonts), _folder(tmp_path, "21-morning-fog")
+        render_pdf((), {"morning": core}, resources=book.resources),
+        _folder(tmp_path, "21-morning-fog"),
     )
-    flat = _separate(render_pdf((), {"morning": clear}, fonts=book.fonts), tmp_path / "flat")
+    flat = _separate(
+        render_pdf((), {"morning": clear}, resources=book.resources), tmp_path / "flat"
+    )
     # The ground below the figures' feet, across the whole panel.
     band = (0, core.height * 0.92, core.width, core.height - 8)
     shades = {k for *_, k in fogged.within(*band)}
@@ -459,7 +460,7 @@ def test_the_page_group_moves_no_plate(tmp_path: Path, name: str):
     """
     book = scenet.compile(GALLERY / name)
     cores = {key: result.core for key, result in book.panels.items()}
-    pdf = render_pdf(book.pages, cores, fonts=book.fonts, images=book.images)
+    pdf = render_pdf(book.pages, cores, resources=book.resources)
     assert PAGE_GROUP in pdf
     without = pdf.replace(PAGE_GROUP, b" " * len(PAGE_GROUP))
     stem = name.split(".", maxsplit=1)[0]

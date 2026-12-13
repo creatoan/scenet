@@ -1367,7 +1367,7 @@ class FontSpec(Strict):
 
     See Also:
         :class:`LetteringSpec <scenet.ir.LetteringSpec>`, whose `font` takes one.
-        :class:`FontMetrics <scenet.solve.text.FontMetrics>`, a font read for measuring.
+        :class:`Font <scenet.lettering.Font>`, a font given to a compile in Python instead.
     """
 
     regular: Text

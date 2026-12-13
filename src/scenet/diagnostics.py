@@ -791,15 +791,16 @@ RULES: dict[str, Rule] = {
     "render-input": Rule(
         summary="A renderer was not handed what the drawing needs",
         description=(
-            "The Core is fine; the call is not. A Core lettered in a font of the document's "
-            "own was rendered without that font as `fonts=`; a picture to be embedded or "
-            "printed without its bytes as `embed=` or `images=`; a page placing a panel "
-            "that was not given; nothing to draw; panels read in two directions laid side "
-            "by side; or a picture the print PDF cannot carry. The error is a `RenderError`."
+            "The Core is fine; the call is not. A Core lettered in a font that is not one "
+            "Scenet ships was rendered without that font's bytes in `resources=`, or with "
+            "another file's bytes under its digest; a picture embedded or printed without "
+            "its bytes in `resources=`; a page placing a panel that was not given; nothing to "
+            "draw; panels read in two directions laid side by side; or a picture the print "
+            "PDF cannot carry. The error is a `RenderError`."
         ),
         help=(
-            "Hand the renderer what the compile handed back: `Book.fonts` and `Book.images`, "
-            "and every panel a page places."
+            "Hand the renderer what the compile handed back, `Book.resources` as "
+            "`resources=`, and every panel a page places."
         ),
     ),
     "host-limits": Rule(

@@ -547,7 +547,7 @@ def _run_build_once(args: argparse.Namespace, dependencies: set[Path] | None = N
             notes += [note if single else f"{name}: {note}" for note in result.notes]
         if args.pdf:
             notes += print_notes(
-                printed, live_text=args.live_text, fonts=book.fonts, pages=book.pages
+                printed, live_text=args.live_text, resources=book.resources, pages=book.pages
             )
         for note in notes:
             print(f"note: {note}")
@@ -615,8 +615,7 @@ def _print(
         return render_pdf(
             book.pages,
             printed,
-            fonts=book.fonts,
-            images=book.images,
+            resources=book.resources,
             live_text=live_text,
             mono=mono,
         )
@@ -675,7 +674,7 @@ def _copies(book: Book, source: Path, base: Path) -> _Copies:
                 "document"
             )
             continue
-        data = book.images[digest]
+        data = book.resources[digest]
         if target.is_file():
             if target.stat().st_size == len(data) and target.read_bytes() == data:
                 continue

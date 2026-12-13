@@ -87,24 +87,25 @@ def _points(pairs: list[tuple[float, float]]) -> str:
 def render(
     core: PanelCore,
     *,
-    metrics: FontMetrics | None = None,
-    fonts: Mapping[str, FontMetrics] | None = None,
+    resources: Mapping[str, bytes] | None = None,
+    embed_images: bool = False,
     live_text: bool = False,
     id_prefix: str = "",
     aria: bool = True,
-    embed: Mapping[str, bytes] | None = None,
     mono: bool = False,
 ) -> str:
     r"""Render a compiled panel as a standalone SVG document.
 
     Args:
         core: The compiled panel.
-        metrics: The regular face the lettering was measured in, in place of the
-            shipped one, for a Core compiled with the same `metrics`.
-        fonts: The declared fonts the lettering was measured in, by digest -- what
-            :attr:`CompileResult.fonts <scenet.pipeline.CompileResult.fonts>` holds. Each
-            face :attr:`PanelCore.fonts <scenet.core.PanelCore.fonts>` names must be here,
-            or be one this Scenet ships.
+        resources: The files the Core names by digest, each file's bytes -- what
+            :attr:`CompileResult.resources <scenet.pipeline.CompileResult.resources>` holds.
+            Each face :attr:`PanelCore.fonts <scenet.core.PanelCore.fonts>` names must be
+            here, or be one this Scenet ships; so must a supplied picture, to embed it. The
+            order of the mapping changes nothing.
+        embed_images: Write each supplied picture into the SVG as a `data:` URI, from its
+            bytes in `resources`. Left out, it is linked by the path the document wrote,
+            which a viewer reads from beside the SVG.
         live_text: Emit lettering as `<text>` rather than glyph outlines.
         id_prefix: Put in front of every `id` the panel writes, and every reference to
             one. Nothing a single panel needs; it is what lets a strip hold several
@@ -114,11 +115,6 @@ def render(
             and then everything said in it, in reading order -- see
             :func:`accessible_name`. `False` writes none of it, for anyone who
             post-processes the SVG: exactly what was written before it existed.
-        embed: The supplied pictures' bytes, by digest -- what
-            :attr:`CompileResult.images <scenet.pipeline.CompileResult.images>` holds. Given,
-            each picture is written into the SVG as a `data:` URI, and must be here; left
-            out, it is linked by the path the document wrote, which a viewer reads from
-            beside the SVG.
         mono: Draw every value as its grey and ignore its colour, as for a black-and-white
             edition. Every decision was made on the grey, so this draws exactly what
             `palette: mono` would; see :meth:`PanelCore.as_mono <scenet.core.PanelCore.as_mono>`.
@@ -127,8 +123,9 @@ def render(
         One SVG document, as text. The same Core and arguments give the same text.
 
     Raises:
-        RenderError: The Core was lettered in a font not handed back as `fonts`, or a supplied
-            picture is to be embedded and its bytes are not in `embed`.
+        RenderError: The Core was lettered in a font not handed back in `resources`, the
+            bytes under a face's digest are another file, or a supplied picture is to be
+            embedded and its bytes are not in `resources`.
 
     Note:
         The renderer makes no layout decision: everything it draws is in the Core. Glyph
@@ -141,10 +138,10 @@ def render(
         >>> result = scenet.compile_panel(
         ...     "cast: {a: {reference: alice}}\nscript: [{say: {by: a, text: Hello.}}]"
         ... )
-        >>> svg = render(result.core, fonts=result.fonts)
+        >>> svg = render(result.core, resources=result.resources)
         >>> svg.splitlines()[0]
         '<?xml version="1.0" encoding="UTF-8"?>'
-        >>> svg == render(result.core, fonts=result.fonts)
+        >>> svg == render(result.core, resources=result.resources)
         True
 
     See Also:
@@ -154,7 +151,7 @@ def render(
     """
     if mono:
         core = core.as_mono()
-    family = typeface_of(core, metrics=metrics, fonts=fonts)
+    family = typeface_of(core, resources)
     named, names = accessible_name(core) if aria else ("", [])
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
@@ -162,7 +159,13 @@ def render(
         f'height="{fmt(core.height)}" viewBox="0 0 {fmt(core.width)} {fmt(core.height)}"'
         f"{named}>",
         *names,
-        *panel_body(core, family, live_text=live_text, id_prefix=id_prefix, embed=embed),
+        *panel_body(
+            core,
+            family,
+            live_text=live_text,
+            id_prefix=id_prefix,
+            embed=(resources or {}) if embed_images else None,
+        ),
         "</svg>",
     ]
     return "\n".join(lines) + "\n"
@@ -215,11 +218,9 @@ def panel_body(
         family: The faces its lettering was measured in, from `typeface_of`.
         live_text: Emit lettering as `<text>` rather than glyph outlines.
         id_prefix: Put in front of every `id` the panel writes, and every reference to one.
-        embed: The supplied pictures' bytes, by digest -- what
-            :attr:`CompileResult.images <scenet.pipeline.CompileResult.images>` holds. Given,
-            each picture is written into the SVG as a `data:` URI, and must be here; left
-            out, it is linked by the path the document wrote, which a viewer reads from
-            beside the SVG.
+        embed: The files the Core names, by digest, to write each supplied picture into
+            the SVG from as a `data:` URI, where it must be; `None`, to link each by the path
+            the document wrote, which a viewer reads from beside the SVG.
 
     Returns:
         The lines between the root's opening tag and its closing one, none of them empty.
@@ -336,8 +337,8 @@ def image_href(image: CoreImage, embed: Mapping[str, bytes] | None = None) -> st
 
     Args:
         image: The picture, as Panel Core records it.
-        embed: The supplied pictures' bytes, by digest, to write as a `data:` URI; or
-            None, to link.
+        embed: The files the Core names, by digest, to write the picture as a `data:` URI
+            from; or None, to link.
 
     Returns:
         The value of `xlink:href`.
@@ -368,7 +369,7 @@ def image_href(image: CoreImage, embed: Mapping[str, bytes] | None = None) -> st
     if data is None:
         raise RenderError(
             f"the panel is drawn over {image.href!r} (sha256 {image.sha256[:12]}...), and those "
-            "bytes were not handed over to embed; pass CompileResult.images"
+            "bytes are not in `resources=` to embed; pass the resources its compile returned"
         )
     return f"data:{image.media_type};base64,{base64.b64encode(data).decode('ascii')}"
 

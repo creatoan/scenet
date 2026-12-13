@@ -62,7 +62,7 @@ def test_the_marks_are_what_the_svg_paints():
     book = _book()
     for name in ("wide", "last", "tall"):
         core = book.panels[name].core
-        family = typeface_of(core, fonts=book.fonts)
+        family = typeface_of(core, resources=book.resources)
         assert _drawn(core, family) == _painted(render(core, aria=False))
         frames = [mark for mark in marks(core, family) if mark.owner == "panel" and mark.stroke]
         if core.open:

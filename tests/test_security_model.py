@@ -106,7 +106,7 @@ class TestTheOutput:
     def test_a_print_pdf_holds_no_script_link_or_action(self):
         book = scenet.compile(ROOT / "examples" / "gallery" / "34-supplied-art.scene.yaml")
         printed = printed_panels(book.pages, {n: r.core for n, r in book.panels.items()})
-        pdf = render_pdf(book.pages, printed, fonts=book.fonts, images=book.images)
+        pdf = render_pdf(book.pages, printed, resources=book.resources)
         for token in (
             b"/JavaScript",
             b"/JS ",

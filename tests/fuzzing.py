@@ -56,13 +56,12 @@ class OracleError(AssertionError):
 def _built(book: Book, *, pdf: bool = False, live_text: bool = False) -> None:
     """Draw everything a compiled document draws: each panel, and its print when asked."""
     for result in book.panels.values():
-        render(result.core, fonts=result.fonts, embed=book.images, live_text=live_text)
+        render(result.core, resources=book.resources, embed_images=True, live_text=live_text)
     if pdf:
         render_pdf(
             book.pages,
             printed_panels(book.pages, {name: result.core for name, result in book.panels.items()}),
-            fonts=book.fonts,
-            images=book.images,
+            resources=book.resources,
             live_text=live_text,
         )
 

@@ -33,7 +33,7 @@ def _core(drawn: Drawn) -> tuple[PanelCore, dict[str, bytes]] | None:
         return None
     event(f"figures: {len(result.core.figures)}, cast: {len(drawn.document['cast'])}")
     event(f"lettered boxes: {len(result.core.balloons) + len(result.core.captions)}")
-    return result.core, result.images
+    return result.core, result.resources
 
 
 @given(figure_panels())
@@ -45,7 +45,9 @@ def test_compiling_twice_gives_the_same_bytes(drawn: Drawn):
     second = scenet.compile_panel(drawn.text, library=LIBRARY, base=drawn.base).core
     assert first.to_json() == second.to_json()
     assert render(first) == render(second)
-    assert render(first, embed=images) == render(second, embed=images)
+    assert render(first, resources=images, embed_images=True) == render(
+        second, resources=images, embed_images=True
+    )
     assert render_debug(first) == render_debug(second)
 
 
@@ -64,7 +66,9 @@ def test_a_compiled_panel_keeps_every_promise(drawn: Drawn):
     sizes = _font_sizes(core)
     assert_svg_is_sound(render(core), size=drawn.size, font_sizes=sizes)
     assert_svg_is_sound(
-        render(core, embed=drawn.files_by_digest), size=drawn.size, font_sizes=sizes
+        render(core, resources=drawn.files_by_digest, embed_images=True),
+        size=drawn.size,
+        font_sizes=sizes,
     )
     assert_svg_is_sound(render_debug(core), size=drawn.size)
     assert_accessible(render(core), core)

@@ -26,6 +26,7 @@ from pathlib import Path
 import pytest
 
 import scenet
+from scenet import Font
 from scenet.core import CoreFont, PanelCore
 from scenet.diagnostics import diagnose_file, diagnose_source
 from scenet.emit.page import render_page, render_pages
@@ -93,7 +94,7 @@ class TestTheFaceIsUsed:
         declared = scenet.compile_panel(path)
         shipped = scenet.compile_panel(CAST + SAY)
         assert declared.core.balloons[0].box.width != shipped.core.balloons[0].box.width
-        svg = render(declared.core, fonts=declared.fonts)
+        svg = render(declared.core, resources=declared.resources)
         other = FontMetrics(OTHER_REGULAR)
         assert other.glyph_outlines("y")[0][0] in svg
 
@@ -142,7 +143,7 @@ class TestTheFaceIsUsed:
     def test_a_panel_without_a_font_records_the_shipped_faces(self):
         fonts = scenet.compile_panel(CAST + SAY).core.fonts
         assert {font.family for font in fonts.values()} == {"Source Sans Pro"}
-        assert not scenet.compile_panel(CAST + SAY).fonts
+        assert not scenet.compile_panel(CAST + SAY).resources
 
     def test_the_scene_default_letters_every_panel(self, folder: Path):
         body = (
@@ -155,7 +156,7 @@ class TestTheFaceIsUsed:
         book = scenet.compile(_write(folder, body, "story.scene.yaml"))
         digests = {result.core.fonts[Face.REGULAR].sha256 for result in book.panels.values()}
         assert digests == {_digest(OTHER_REGULAR)}
-        assert set(book.fonts) == digests
+        assert set(book.resources) == digests
 
     def test_a_comic_script_declares_it_in_the_front_matter(self, folder: Path):
         script = (
@@ -170,7 +171,7 @@ class TestTheFaceIsUsed:
     def test_live_text_names_the_declared_family(self, folder: Path):
         path = _write(folder, f"lettering: {{font: fonts/Lettering-Regular.ttf}}\n{CAST}{SAY}")
         result = scenet.compile_panel(path)
-        svg = render(result.core, fonts=result.fonts, live_text=True)
+        svg = render(result.core, resources=result.resources, live_text=True)
         assert 'font-family="Comic Neue, sans-serif"' in svg
 
     def test_live_text_without_a_font_names_the_shipped_family(self):
@@ -182,7 +183,7 @@ class TestTheFaceIsUsed:
         result = scenet.compile_panel(path)
         core = result.core
         assert_svg_is_sound(
-            render(core, fonts=result.fonts),
+            render(core, resources=result.resources),
             size=(core.width, core.height),
             font_sizes=[balloon.font_size for balloon in core.balloons],
         )
@@ -263,8 +264,8 @@ class TestWhereTheFileIs:
         result = scenet.compile_panel(path)
         outputs = [
             result.core.to_json(),
-            render(result.core, fonts=result.fonts),
-            render(result.core, fonts=result.fonts, live_text=True),
+            render(result.core, resources=result.resources),
+            render(result.core, resources=result.resources, live_text=True),
         ]
         for text in outputs:
             assert str(folder) not in text
@@ -275,7 +276,9 @@ class TestWhereTheFileIs:
         path = _write(folder, f"lettering: {{font: fonts/Lettering-Regular.ttf}}\n{CAST}{SAY}")
         first, second = scenet.compile_panel(path), scenet.compile_panel(path)
         assert first.core.to_json() == second.core.to_json()
-        assert render(first.core, fonts=first.fonts) == render(second.core, fonts=second.fonts)
+        assert render(first.core, resources=first.resources) == render(
+            second.core, resources=second.resources
+        )
 
     def test_a_changed_file_is_read_again(self, folder: Path):
         """Fonts are cached by what is in them, not by where they are, so replacing the
@@ -399,9 +402,9 @@ class TestRenderingNeedsTheFont:
     def test_a_hand_edited_core_can_be_drawn_given_its_font(self, folder: Path):
         path = _write(folder, f"lettering: {{font: fonts/Lettering-Regular.ttf}}\n{CAST}{SAY}")
         core = PanelCore.from_json(scenet.compile_panel(path).core.to_json())
-        font = FontMetrics(folder / "fonts" / "Lettering-Regular.ttf")
-        assert render(core, fonts={font.sha256: font}) == render(
-            scenet.compile_panel(path).core, fonts=scenet.compile_panel(path).fonts
+        file = folder / "fonts" / "Lettering-Regular.ttf"
+        assert render(core, resources={_digest(file): file.read_bytes()}) == render(
+            scenet.compile_panel(path).core, resources=scenet.compile_panel(path).resources
         )
 
     def test_a_strip_and_a_page_are_drawn_from_the_same_fonts(self, folder: Path):
@@ -415,9 +418,9 @@ class TestRenderingNeedsTheFont:
         )
         book = scenet.compile(_write(folder, body, "story.scene.yaml"))
         cores = {name: result.core for name, result in book.panels.items()}
-        assert render_page(book.pages[0], cores, fonts=book.fonts)
-        assert render_pages(book.pages, cores, fonts=book.fonts)
-        assert render_strip(list(cores.items()), fonts=book.fonts)
+        assert render_page(book.pages[0], cores, resources=book.resources)
+        assert render_pages(book.pages, cores, resources=book.resources)
+        assert render_strip(list(cores.items()), resources=book.resources)
         with pytest.raises(ValueError, match="Comic Neue"):
             render_page(book.pages[0], cores)
 
@@ -428,13 +431,14 @@ class TestRenderingNeedsTheFont:
             render(scenet.compile_panel(path).core)
 
     def test_a_library_caller_can_still_replace_the_regular_face(self):
-        other = FontMetrics(OTHER_REGULAR)
-        result = scenet.compile_panel(CAST + SAY, metrics=other)
+        other = Font.from_bytes(OTHER_REGULAR.read_bytes())
+        result = scenet.compile_panel(CAST + SAY, font=other)
         assert result.core.fonts[Face.REGULAR].sha256 == other.sha256
-        assert render(result.core, metrics=other) == render(result.core, fonts=result.fonts)
+        assert render(result.core, resources=result.resources).startswith("<?xml")
 
     def test_the_shipped_regular_passed_by_hand_records_the_shipped_regular(self):
-        result = scenet.compile_panel(CAST + SAY, metrics=load_metrics())
+        shipped = Font.from_bytes(load_metrics().data)
+        result = scenet.compile_panel(CAST + SAY, font=shipped)
         assert result.core == scenet.compile_panel(CAST + SAY).core
         assert result.core.fonts[Face.REGULAR].family == "Source Sans Pro"
 

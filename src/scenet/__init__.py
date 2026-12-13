@@ -155,6 +155,7 @@ from scenet.ir import (
     TypeSize,
     Weather,
 )
+from scenet.lettering import Font
 from scenet.limits import Limits
 from scenet.pipeline import (
     Book,
@@ -165,7 +166,6 @@ from scenet.pipeline import (
     compile_panel,
 )
 from scenet.places import PLACES, Place
-from scenet.solve.text import FontMetrics
 
 try:
     #: This package's version, as its installed metadata gives it: `"0.12.0"`, say.
@@ -203,8 +203,8 @@ __all__ = [
     "render_pages",
     "render_pdf",
     "render_strip",
-    # -- measuring lettering -------------------------------------------------
-    "FontMetrics",
+    # -- lettering in a font of your own -------------------------------------
+    "Font",
     # -- the intermediate tiers ----------------------------------------------
     "PageCore",
     "PanelCore",

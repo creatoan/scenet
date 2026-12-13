@@ -43,7 +43,7 @@ def _book(name: str) -> Book:
 
 
 def _alone(book: Book, core: PanelCore, name: str) -> bytes:
-    return render_pdf((), {name: core}, fonts=book.fonts, images=book.images, live_text=True)
+    return render_pdf((), {name: core}, resources=book.resources, live_text=True)
 
 
 def _widths(font: DictionaryObject) -> dict[int, float]:
@@ -96,7 +96,7 @@ def _origins(data: bytes) -> list[float]:
 def _expected(book: Book, core: PanelCore) -> list[float]:
     """The origin of every glyph lettered as text, in the order the marks paint them."""
     origins: list[float] = []
-    for mark in marks(core, typeface_of(core, fonts=book.fonts), live_text=True):
+    for mark in marks(core, typeface_of(core, resources=book.resources), live_text=True):
         if isinstance(mark.shape, Text):
             for placed in mark.shape.runs:
                 for character, origin in zip(placed.run.text, placed.origins, strict=True):
@@ -117,7 +117,7 @@ def test_every_glyph_lands_where_its_outline_would(name: str):
 def test_balloons_and_captions_are_text_and_sound_effects_outlines():
     book = _book("38-tour.scene.yaml")
     core = book.panels["street"].core
-    drawn = marks(core, typeface_of(core, fonts=book.fonts), live_text=True)
+    drawn = marks(core, typeface_of(core, resources=book.resources), live_text=True)
     lettered = [mark for mark in drawn if mark.owner.startswith(("balloon-", "caption-"))]
     assert any(isinstance(mark.shape, Text) for mark in lettered)
     assert not any(isinstance(mark.shape, Glyph) for mark in lettered)
@@ -127,10 +127,10 @@ def test_balloons_and_captions_are_text_and_sound_effects_outlines():
 def test_one_text_block_a_line_still_on_the_black_plate():
     book = _book("01-two-characters.panel.yaml")
     core = next(iter(book.panels.values())).core
-    lines = panel_content(core, book.fonts, live_text=True)
+    lines = panel_content(core, book.resources, live_text=True)
     texts = [
         mark
-        for mark in marks(core, typeface_of(core, fonts=book.fonts), live_text=True)
+        for mark in marks(core, typeface_of(core, resources=book.resources), live_text=True)
         if isinstance(mark.shape, Text)
     ]
     assert texts
@@ -144,7 +144,7 @@ def test_one_text_block_a_line_still_on_the_black_plate():
 def test_the_words_can_be_read_back():
     book = _book("01-two-characters.panel.yaml")
     cores = {name: result.core for name, result in book.panels.items()}
-    data = render_pdf(book.pages, cores, fonts=book.fonts, live_text=True)
+    data = render_pdf(book.pages, cores, resources=book.resources, live_text=True)
     text = " ".join(page.extract_text() for page in PdfReader(io.BytesIO(data)).pages)
     words = [
         word
@@ -161,19 +161,19 @@ def test_the_words_can_be_read_back():
 def test_outlines_are_still_the_default():
     book = _book("01-two-characters.panel.yaml")
     cores = {name: result.core for name, result in book.panels.items()}
-    assert b"/FontFile" not in render_pdf(book.pages, cores, fonts=book.fonts)
-    assert b"/FontFile2" in render_pdf(book.pages, cores, fonts=book.fonts, live_text=True)
+    assert b"/FontFile" not in render_pdf(book.pages, cores, resources=book.resources)
+    assert b"/FontFile2" in render_pdf(book.pages, cores, resources=book.resources, live_text=True)
 
 
 def test_a_face_is_carried_once_however_many_panels_letter_in_it():
     book = _book("24-page.scene.yaml")
     cores = {name: result.core for name, result in book.panels.items()}
-    data = render_pdf(book.pages, cores, fonts=book.fonts, live_text=True)
+    data = render_pdf(book.pages, cores, resources=book.resources, live_text=True)
     assert data.count(b"/Subtype /Type0") == len(
         {
             placed.metrics.sha256
             for core in cores.values()
-            for mark in marks(core, typeface_of(core, fonts=book.fonts), live_text=True)
+            for mark in marks(core, typeface_of(core, resources=book.resources), live_text=True)
             if isinstance(mark.shape, Text)
             for placed in mark.shape.runs
         }
@@ -188,7 +188,7 @@ def test_the_same_bytes_twice_and_whatever_the_hash_seed():
         "from scenet.emit.pdf import render_pdf\n"
         f"book = scenet.compile(Path({str(GALLERY / '24-page.scene.yaml')!r}))\n"
         "cores = {n: r.core for n, r in book.panels.items()}\n"
-        "data = render_pdf(book.pages, cores, fonts=book.fonts, live_text=True)\n"
+        "data = render_pdf(book.pages, cores, resources=book.resources, live_text=True)\n"
         "print(hashlib.sha256(data).hexdigest())\n"
     )
     digests = {
@@ -203,7 +203,7 @@ def test_the_same_bytes_twice_and_whatever_the_hash_seed():
     }
     book = _book("24-page.scene.yaml")
     cores = {name: result.core for name, result in book.panels.items()}
-    data = render_pdf(book.pages, cores, fonts=book.fonts, live_text=True)
+    data = render_pdf(book.pages, cores, resources=book.resources, live_text=True)
     assert digests == {hashlib.sha256(data).hexdigest() + "\n"}
 
 
@@ -224,18 +224,18 @@ class TestAFacePrintMayNotCarry:
 
     def test_its_lettering_stays_in_outlines(self, book: Book):
         cores = {name: result.core for name, result in book.panels.items()}
-        data = render_pdf(book.pages, cores, fonts=book.fonts, live_text=True)
+        data = render_pdf(book.pages, cores, resources=book.resources, live_text=True)
         assert b"/FontFile" not in data
         assert b" Tf" not in data
         core = next(iter(cores.values()))
-        lines = panel_content(core, book.fonts, live_text=True)
+        lines = panel_content(core, book.resources, live_text=True)
         assert "f" in lines
 
     def test_print_says_so(self, book: Book):
         cores = {name: result.core for name, result in book.panels.items()}
-        notes = print_notes(cores, live_text=True, fonts=book.fonts)
+        notes = print_notes(cores, live_text=True, resources=book.resources)
         assert any("not embedded" in note and "fsType 0x0002" in note for note in notes)
-        assert not print_notes(cores, fonts=book.fonts)
+        assert not print_notes(cores, resources=book.resources)
 
 
 class TestFacesPrintMayNotCarry:
@@ -269,8 +269,8 @@ class TestFacesPrintMayNotCarry:
 
     def test_every_run_is_drawn_glyph_by_glyph(self, book: Book):
         core = next(iter(book.panels.values())).core
-        live = panel_content(core, book.fonts, live_text=True)
-        outlines = panel_content(core, book.fonts)
+        live = panel_content(core, book.resources, live_text=True)
+        outlines = panel_content(core, book.resources)
         glyphs = self._glyphs(live)
         assert len(glyphs) == 4
         assert glyphs == self._glyphs(outlines)
@@ -280,7 +280,7 @@ class TestFacesPrintMayNotCarry:
 
     def test_each_face_is_said(self, book: Book):
         cores = {name: result.core for name, result in book.panels.items()}
-        notes = print_notes(cores, live_text=True, fonts=book.fonts)
+        notes = print_notes(cores, live_text=True, resources=book.resources)
         assert len([note for note in notes if "not embedded" in note]) == 2
 
 
@@ -306,7 +306,7 @@ def test_a_kern_in_a_face_of_another_size_is_written_to_the_millionth(tmp_path: 
     book = scenet.compile(source)
     core = next(iter(book.panels.values())).core
     shown = [
-        line for line in panel_content(core, book.fonts, live_text=True) if line.endswith("TJ")
+        line for line in panel_content(core, book.resources, live_text=True) if line.endswith("TJ")
     ]
     # Panel Core gives positions to the hundredth, so the adjustment is the kern to within
     # that rounding -- 18.0664 exactly before it -- and still not a whole thousandth.

@@ -259,20 +259,21 @@ def _scenet_render(live_text, shown):
 
         book = _scenet_last
         results = book.panels
-        # Every declared font the panels were measured in, which is what they are drawn in.
-        fonts = {
-            digest: font for result in results.values() for digest, font in result.fonts.items()
-        }
-        # Every picture embedded: the preview is inlined into this page, and a download is
-        # opened anywhere, or turned into a PNG, none of which could follow a link.
-        images = book.images
+        # Every declared font the panels were measured in, which is what they are drawn in,
+        # and every picture, embedded: the preview is inlined into this page, and a download
+        # is opened anywhere, or turned into a PNG, none of which could follow a link.
+        resources = book.resources
 
         if shown == "pages":
             cores = {name: result.core for name, result in results.items()}
             pictures = [{
                 "name": "",
                 "svg": render_pages(
-                    book.pages, cores, fonts=fonts, embed=images, live_text=live_text
+                    book.pages,
+                    cores,
+                    resources=resources,
+                    embed_images=True,
+                    live_text=live_text,
                 ),
                 "debug": render_pages(book.pages, cores, debug=True),
             }]
@@ -280,7 +281,9 @@ def _scenet_render(live_text, shown):
             pairs = [(name, result.core) for name, result in results.items()]
             pictures = [{
                 "name": "",
-                "svg": render_strip(pairs, fonts=fonts, embed=images, live_text=live_text),
+                "svg": render_strip(
+                    pairs, resources=resources, embed_images=True, live_text=live_text
+                ),
                 "debug": render_strip(pairs, debug=True),
             }]
         else:
@@ -288,7 +291,9 @@ def _scenet_render(live_text, shown):
             pictures = [
                 {
                     "name": name,
-                    "svg": render(result.core, fonts=fonts, embed=images, live_text=live_text),
+                    "svg": render(
+                        result.core, resources=resources, embed_images=True, live_text=live_text
+                    ),
                     "debug": render_debug(result.core),
                 }
                 for name, result in results.items()
@@ -335,13 +340,13 @@ def _scenet_pdf(live_text):
     book = _scenet_last
     cores = {name: result.core for name, result in book.panels.items()}
     try:
-        data = render_pdf(
-            book.pages, cores, fonts=book.fonts, images=book.images, live_text=live_text
-        )
+        data = render_pdf(book.pages, cores, resources=book.resources, live_text=live_text)
     except ValueError as exc:
         return json.dumps({"ok": False, "error": str(exc)})
     printed = printed_panels(book.pages, cores)
-    notes = print_notes(printed, live_text=live_text, fonts=book.fonts, pages=book.pages)
+    notes = print_notes(
+        printed, live_text=live_text, resources=book.resources, pages=book.pages
+    )
     return json.dumps({"ok": True, "pdf": base64.b64encode(data).decode("ascii"), "notes": notes})
 `;
 

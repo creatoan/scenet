@@ -404,17 +404,17 @@ class FontMetrics:
     applied: no ligatures, no contextual alternates, no mark positioning, which is all a
     Latin line of lettering needs and all that measurement can promise to reproduce.
 
+    Internal: the solver's measuring class. A font is handed to a compile as an opaque
+    :class:`Font <scenet.lettering.Font>`, which holds one of these.
+
     Example:
-        >>> import scenet
-        >>> from scenet import FontMetrics, render
-        >>> from scenet.solve.text import DEFAULT_FONT_PATH
+        >>> from scenet.solve.text import DEFAULT_FONT_PATH, FontMetrics
         >>> font = FontMetrics(DEFAULT_FONT_PATH)
         >>> font.family
         'Source Sans Pro'
-        >>> result = scenet.compile_panel("cast: {a: {reference: alice}}", metrics=font)
-        >>> svg = render(result.core, metrics=font)
 
     See Also:
+        :class:`Font <scenet.lettering.Font>`, the font a compile is given.
         :class:`FontSpec <scenet.ir.FontSpec>`, a font a document declares instead.
     """
 

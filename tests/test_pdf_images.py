@@ -256,12 +256,12 @@ def test_a_png_with_no_image_data_is_refused():
 def test_a_gallery_picture_prints(name: str):
     book = scenet.compile(GALLERY / name)
     cores = {key: result.core for key, result in book.panels.items()}
-    data = render_pdf(book.pages, cores, fonts=book.fonts, images=book.images)
+    data = render_pdf(book.pages, cores, resources=book.resources)
     reader = PdfReader(io.BytesIO(data))
     resources = reader.pages[0]["/Resources"]
     assert isinstance(resources, DictionaryObject)
     assert "/XObject" in resources
-    assert data == render_pdf(book.pages, cores, fonts=book.fonts, images=book.images)
+    assert data == render_pdf(book.pages, cores, resources=book.resources)
 
 
 @pytest.mark.parametrize(
@@ -296,16 +296,16 @@ def test_a_picture_on_no_page_is_not_carried(tmp_path: Path, picture: str, data:
     cores = {key: result.core for key, result in book.panels.items()}
     printed = printed_panels(book.pages, cores)
     assert list(printed) == ["shown"]
-    every = render_pdf(book.pages, cores, fonts=book.fonts, images=book.images)
-    assert every == render_pdf(book.pages, printed, fonts=book.fonts, images=book.images)
+    every = render_pdf(book.pages, cores, resources=book.resources)
+    assert every == render_pdf(book.pages, printed, resources=book.resources)
     assert b"/XObject" not in every
 
 
 def test_a_picture_not_handed_over_is_refused():
     book = scenet.compile(GALLERY / "52-a-jpeg.panel.yaml")
     cores = {key: result.core for key, result in book.panels.items()}
-    with pytest.raises(ValueError, match="not handed over"):
-        render_pdf(book.pages, cores, fonts=book.fonts)
+    with pytest.raises(ValueError, match="not in `resources=`"):
+        render_pdf(book.pages, cores, resources={})
 
 
 def test_a_picture_printing_below_300_dpi_is_said():

@@ -218,7 +218,7 @@ print(len(book.pages), "page,", list(book.panels), "on it")
 Path("page-1.svg").write_text(render_page(book.pages[0], cores), encoding="utf-8")
 Path("spread.svg").write_text(render_pages(book.pages, cores), encoding="utf-8")
 
-pdf = render_pdf(book.pages, cores, fonts=book.fonts, images=book.images)
+pdf = render_pdf(book.pages, cores, resources=book.resources)
 Path("page.pdf").write_bytes(pdf)
 print(pdf[:5])
 
@@ -375,19 +375,19 @@ print(sorted(semantics))
 `pose` is OpenPose keypoints, `boxes` and `semantics` are JSON, and `depth` and `mask` are
 SVG. [Export for image models](../../howto/export_for_image_models.md) says what each holds.
 
-## What a renderer is handed back: `fonts=` and `embed=`
+## What a renderer is handed back: `resources=`
 
 A Core names the fonts it was lettered in, and the pictures it draws, by the digest of
-their bytes; it holds neither. What a compile read, its result returns, and a renderer is
-handed it back:
+their bytes; it holds neither. What a compile read, its result returns in `resources` --
+`result.resources`, or `book.resources` for a whole book: each file's bytes, by digest --
+and every renderer is handed it back as `resources=`:
 
-- **`fonts=`** takes `result.fonts`, or `book.fonts`: every font the document declared. A
-  Core lettered in a font of its own, drawn without it, raises `RenderError` rather than
-  letter in another face, which would not fit the balloons measured for it.
-- **`embed=`** takes `result.images`, or `book.images`: the bytes of every picture the
-  document named, written into the SVG. Without them, the SVG links each picture by the path
-  the document wrote, which a viewer must find beside it. `render_pdf` takes them as
-  `images=`, and always prints them.
+- **Fonts.** Every font the document declared. A Core lettered in a font of its own, drawn
+  without it, raises `RenderError` rather than letter in another face, which would not fit
+  the balloons measured for it.
+- **Pictures.** The bytes of every picture the document named. With `embed_images=True` an
+  SVG renderer writes each into the SVG; without it, the SVG links each picture by the path
+  the document wrote, which a viewer must find beside it. `render_pdf` always prints them.
 
 This document names a font and a picture, both from the gallery's folders. Save it as
 `street.panel.yaml`, with
@@ -415,23 +415,21 @@ import scenet
 from scenet import RenderError, render
 
 result = scenet.compile_panel(Path("street.panel.yaml"))
-print(len(result.fonts), "font")
-print(len(result.images), "picture")
+print(len(result.resources), "files: a font and a picture")
 
 try:
     render(result.core)
 except RenderError as exc:
     print("RenderError:", exc)
 
-linked = render(result.core, fonts=result.fonts)
-embedded = render(result.core, fonts=result.fonts, embed=result.images)
+linked = render(result.core, resources=result.resources)
+embedded = render(result.core, resources=result.resources, embed_images=True)
 print('href="art/street.png"' in linked, "data:image/png;base64," in embedded)
 ```
 
 ```text
-1 font
-1 picture
-RenderError: this panel's regular face was lettered in Comic Neue Regular (sha256 a0ee5a37c8b2), and that font was not given to the renderer, nor is it one this Scenet ships; pass the fonts its compile returned as `fonts=`, or compile the source again with this Scenet
+2 files: a font and a picture
+RenderError: this panel's regular face was lettered in Comic Neue Regular (sha256 a0ee5a37c8b2), and that font is not in `resources=`, nor is it one this Scenet ships; pass the resources its compile returned as `resources=`, or compile the source again with this Scenet
 True True
 ```
 
@@ -443,8 +441,8 @@ True True
 - **Seven renderers, each reading a Core and nothing else.** `render`, `render_debug`,
   `render_strip`, `render_page`, `render_pages` and `render_conditioning` return text;
   `render_pdf` returns bytes. Writing them to files is yours to do.
-- **A renderer is handed back what the compile read:** its fonts as `fonts=`, and its
-  pictures as `embed=`, or `images=` for print.
+- **A renderer is handed back what the compile read:** its fonts and pictures, as
+  `resources=`; `embed_images=True` writes the pictures into an SVG.
 
 ## Where to go next
 

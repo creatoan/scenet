@@ -155,7 +155,7 @@ class TestWhereTheFileIs:
         elsewhere.mkdir()
         monkeypatch.chdir(elsewhere)
         result = scenet.compile_panel(path)
-        assert set(result.images.values()) == {(folder / "art" / "street.png").read_bytes()}
+        assert set(result.resources.values()) == {(folder / "art" / "street.png").read_bytes()}
 
     @pytest.mark.parametrize(
         ("declared", "why"),
@@ -192,7 +192,7 @@ class TestTheFilesThemselvesMayStandInForTheFolder:
         result = scenet.compile_panel(
             f"{CAST}setting: {{image: art/street.png}}\n", base={"art/street.png": png(9, 6)}
         )
-        assert list(result.images.values()) == [png(9, 6)]
+        assert list(result.resources.values()) == [png(9, 6)]
 
     @pytest.mark.parametrize(
         "declared", ["./art/street.png", "art//street.png", "x/../art/street.png"]
@@ -306,7 +306,7 @@ class TestCheckAndBuildAgree:
             "panels:\n  one: {}\n  two: {setting: {image: art/photo.jpg}}\n  three: {}\n",
             base=folder,
         )
-        assert sorted(book.images.values(), key=len) == sorted(
+        assert sorted(book.resources.values(), key=len) == sorted(
             [(folder / "art" / name).read_bytes() for name in ("street.png", "photo.jpg")], key=len
         )
 
@@ -315,7 +315,7 @@ class TestCheckAndBuildAgree:
             "---\ncast: {ALICE: {reference: alice}}\n---\n"
             "PANEL 1\n@setting: {image: art/street.png}\nALICE\nHi.\n"
         )
-        assert len(scenet.compile(script, base=folder, syntax="script").images) == 1
+        assert len(scenet.compile(script, base=folder, syntax="script").resources) == 1
 
     def test_a_panel_without_a_picture_holds_none(self):
-        assert scenet.compile_panel(CAST).images == {}
+        assert scenet.compile_panel(CAST).resources == {}

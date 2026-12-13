@@ -24,7 +24,7 @@ does, what it raises, its limits, an example and where to look next.
 | **Compiling** | [`Book`](public/Book.md) · [`CompileNote`](public/CompileNote.md) · [`CompileResult`](public/CompileResult.md) · [`Diagnostic`](public/Diagnostic.md) · [`Limits`](public/Limits.md) · [`Position`](public/Position.md) · [`Region`](public/Region.md) · [`compile`](public/compile.md) · [`compile_ir`](public/compile_ir.md) · [`compile_panel`](public/compile_panel.md) |
 | **Parsing, without compiling** | [`load_panel`](public/load_panel.md) · [`load_scene`](public/load_scene.md) · [`load_scene_document`](public/load_scene_document.md) · [`load_script`](public/load_script.md) · [`parse_panel`](public/parse_panel.md) · [`parse_scene`](public/parse_scene.md) · [`parse_scene_document`](public/parse_scene_document.md) · [`parse_script`](public/parse_script.md) |
 | **Rendering** | [`render`](public/render.md) · [`render_conditioning`](public/render_conditioning.md) · [`Conditioning`](public/Conditioning.md) · [`render_debug`](public/render_debug.md) · [`render_page`](public/render_page.md) · [`render_pages`](public/render_pages.md) · [`render_pdf`](public/render_pdf.md) · [`render_strip`](public/render_strip.md) |
-| **Measuring lettering** | [`FontMetrics`](public/FontMetrics.md) |
+| **Lettering in a font of your own** | [`Font`](public/Font.md) |
 | **The intermediate tiers** | [`PageCore`](public/PageCore.md) · [`PanelCore`](public/PanelCore.md) · [`PanelIR`](public/PanelIR.md) |
 | **Describing a panel** | [`AnchorX`](public/describing-a-panel-values.md) · [`BalloonKind`](public/describing-a-panel-values.md) · [`CameraAngle`](public/describing-a-panel-values.md) · [`CameraSpec`](public/CameraSpec.md) · [`CaptionEvent`](public/CaptionEvent.md) · [`CaptionKind`](public/describing-a-panel-values.md) · [`CaptionTone`](public/describing-a-panel-values.md) · [`CastMember`](public/CastMember.md) · [`Direction`](public/describing-a-panel-values.md) · [`Facing`](public/describing-a-panel-values.md) · [`FontSpec`](public/FontSpec.md) · [`LetteringSpec`](public/LetteringSpec.md) · [`Mark`](public/describing-a-panel-values.md) · [`Palette`](public/describing-a-panel-values.md) · [`PanelSpec`](public/PanelSpec.md) · [`PlacementZone`](public/describing-a-panel-values.md) · [`Predicate`](public/describing-a-panel-values.md) · [`Relation`](public/Relation.md) · [`SayEvent`](public/SayEvent.md) · [`SfxEvent`](public/SfxEvent.md) · [`SfxSize`](public/describing-a-panel-values.md) · [`ShotType`](public/describing-a-panel-values.md) · [`Side`](public/describing-a-panel-values.md) |
 | **Laying panels out on pages** | [`PageFormat`](public/PageFormat.md) · [`PageLayout`](public/PageLayout.md) · [`PageSpec`](public/PageSpec.md) · [`PanelPlacement`](public/PanelPlacement.md) · [`Tier`](public/Tier.md) · [`Column`](public/Column.md) · [`StackedPanel`](public/StackedPanel.md) · [`Inset`](public/Inset.md) · [`Corner`](public/laying-panels-out-on-pages-values.md) · [`InsetOrder`](public/laying-panels-out-on-pages-values.md) |
@@ -63,7 +63,7 @@ public/render_page
 public/render_pages
 public/render_pdf
 public/render_strip
-public/FontMetrics
+public/Font
 public/PageCore
 public/PanelCore
 public/PanelIR

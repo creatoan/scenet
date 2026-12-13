@@ -18,7 +18,6 @@ from scenet.emit.strip import GROUP, HIDDEN, counted, placed_panel, reading_dire
 from scenet.emit.svg import fmt
 from scenet.errors import RenderError
 from scenet.ir import Direction
-from scenet.solve.text import FontMetrics
 
 __all__ = ["render_page", "render_pages"]
 
@@ -36,9 +35,9 @@ def render_page(
     *,
     live_text: bool = False,
     debug: bool = False,
-    fonts: Mapping[str, FontMetrics] | None = None,
+    resources: Mapping[str, bytes] | None = None,
+    embed_images: bool = False,
     aria: bool = True,
-    embed: Mapping[str, bytes] | None = None,
     mono: bool = False,
 ) -> str:
     r"""Render one page as a standalone SVG document.
@@ -49,13 +48,13 @@ def render_page(
             here, compiled at that frame's size.
         live_text: Emit lettering as `<text>` rather than glyph outlines.
         debug: Place each panel's diagnostic overlay instead of the panel.
-        fonts: The declared fonts the panels were lettered in, by digest -- what
-            :attr:`Book.fonts <scenet.pipeline.Book.fonts>` holds.
+        resources: The files the Cores name, by digest -- what
+            :attr:`Book.resources <scenet.pipeline.Book.resources>` holds: the fonts the
+            panels were lettered in, and the pictures they are drawn over.
+        embed_images: Write each supplied picture into the SVG, from its bytes in
+            `resources`. Left out, each is linked by the path its document wrote.
         aria: Make the page a named group of panels a screen reader reads in order.
             `False` writes none of it. An overlay never has it.
-        embed: The supplied pictures' bytes, by digest -- what
-            :attr:`Book.images <scenet.pipeline.Book.images>` holds -- to write into the
-            SVG. Left out, each picture is linked by the path its document wrote.
         mono: Draw every value as its grey and ignore its colour, as for a black-and-white
             edition. Every decision was made on the grey, so this draws exactly what
             `palette: mono` would; see :meth:`PanelCore.as_mono <scenet.core.PanelCore.as_mono>`.
@@ -64,8 +63,8 @@ def render_page(
         The page, as SVG.
 
     Raises:
-        RenderError: A page places a panel `panels` does not hold, a Core names a font not given
-            as `fonts`, or a picture is to be embedded and its bytes are not in `embed`.
+        RenderError: A page places a panel `panels` does not hold, a Core names a font not in
+            `resources`, or a picture is to be embedded and its bytes are not in `resources`.
 
     Note:
         A page is drawn at its own size, in page units; each panel at its frame. Nothing is
@@ -107,9 +106,9 @@ def render_page(
             1,
             live_text=live_text,
             debug=debug,
-            fonts=fonts,
+            resources=resources,
+            embed_images=embed_images,
             aria=aria,
-            embed=embed,
         ),
         *([_trim(page)] if sheet else []),
         "</svg>",
@@ -123,9 +122,9 @@ def render_pages(
     *,
     live_text: bool = False,
     debug: bool = False,
-    fonts: Mapping[str, FontMetrics] | None = None,
+    resources: Mapping[str, bytes] | None = None,
+    embed_images: bool = False,
     aria: bool = True,
-    embed: Mapping[str, bytes] | None = None,
     mono: bool = False,
 ) -> str:
     r"""Render every page side by side, as one SVG document.
@@ -139,13 +138,13 @@ def render_pages(
         panels: Every panel's compiled Core, by name.
         live_text: Emit lettering as `<text>` rather than glyph outlines.
         debug: Place each panel's diagnostic overlay instead of the panel.
-        fonts: The declared fonts the panels were lettered in, by digest -- what
-            :attr:`Book.fonts <scenet.pipeline.Book.fonts>` holds.
+        resources: The files the Cores name, by digest -- what
+            :attr:`Book.resources <scenet.pipeline.Book.resources>` holds: the fonts the
+            panels were lettered in, and the pictures they are drawn over.
+        embed_images: Write each supplied picture into the SVG, from its bytes in
+            `resources`. Left out, each is linked by the path its document wrote.
         aria: Make the document a named group of pages, each a named group of panels a
             screen reader reads in order. `False` writes none of it.
-        embed: The supplied pictures' bytes, by digest -- what
-            :attr:`Book.images <scenet.pipeline.Book.images>` holds -- to write into the
-            SVG. Left out, each picture is linked by the path its document wrote.
         mono: Draw every value as its grey and ignore its colour, as for a black-and-white
             edition. Every decision was made on the grey, so this draws exactly what
             `palette: mono` would; see :meth:`PanelCore.as_mono <scenet.core.PanelCore.as_mono>`.
@@ -156,8 +155,8 @@ def render_pages(
 
     Raises:
         RenderError: There are no pages, a page places a panel `panels` does not hold, a
-            Core names a font not given as `fonts`, a picture is to be embedded and its
-            bytes are not in `embed`, or the pages are not all read the same way.
+            Core names a font not in `resources`, a picture is to be embedded and its bytes
+            are not in `resources`, or the pages are not all read the same way.
 
     Note:
         The spread opens as the pages are read: from the right for pages read right to left.
@@ -171,7 +170,7 @@ def render_pages(
         ...     "pages: [{tiers: [{panels: [one]}]}, {tiers: [{panels: [two]}]}]"
         ... )
         >>> cores = {name: result.core for name, result in book.panels.items()}
-        >>> render_pages(book.pages, cores, fonts=book.fonts).splitlines()[0]
+        >>> render_pages(book.pages, cores, resources=book.resources).splitlines()[0]
         '<?xml version="1.0" encoding="UTF-8"?>'
 
     See Also:
@@ -228,9 +227,9 @@ def render_pages(
                 position,
                 live_text=live_text,
                 debug=debug,
-                fonts=fonts,
+                resources=resources,
+                embed_images=embed_images,
                 aria=aria,
-                embed=embed,
             )
         )
         if clipped:
@@ -260,9 +259,9 @@ def _frames(
     *,
     live_text: bool,
     debug: bool,
-    fonts: Mapping[str, FontMetrics] | None,
+    resources: Mapping[str, bytes] | None,
+    embed_images: bool,
     aria: bool,
-    embed: Mapping[str, bytes] | None,
 ) -> list[str]:
     """Every panel of one page, at its frame, in reading order from `first_position`.
 
@@ -293,10 +292,10 @@ def _frames(
                 frame.y,
                 live_text=live_text,
                 debug=debug,
-                fonts=fonts,
+                resources=resources,
+                embed_images=embed_images,
                 holes=core.exclusions,
                 aria=aria,
-                embed=embed,
             )
         )
     return lines

@@ -695,7 +695,7 @@ class TestFilesBesideTheDocument:
         assert not result.is_error
         (svg,) = TestRender.resources(result)
         compiled = scenet.compile_panel(self.PAINTED, base={"art/street.png": tiny_png()})
-        assert svg.text == render(compiled.core, embed=compiled.images)
+        assert svg.text == render(compiled.core, resources=compiled.resources, embed_images=True)
         assert "data:image/png;base64," in svg.text
 
     def test_a_font_comes_the_same_way(self):

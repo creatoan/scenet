@@ -84,15 +84,17 @@ select.
 ### What a renderer must be handed back
 
 A Core names its fonts and pictures by the digest of their bytes, and holds neither. What
-the compile read, it returns, and a renderer is handed it back:
+the compile read, it returns in `result.resources`, or `book.resources` for a whole book --
+each file's bytes, by digest -- and every renderer takes that one mapping back as
+`resources=`:
 
-- **`fonts=`** — every font a document declared, from `result.fonts` or `book.fonts`. A Core
-  lettered in a font of its own, drawn without it, raises `RenderError`: drawing the
+- **Fonts** — every font a document declared, and one given as `font=`. A Core lettered in a
+  font that is not one Scenet ships, drawn without it, raises `RenderError`: drawing the
   lettering in another face would draw text that does not fit the balloons measured for it.
-- **`embed=`** — a supplied picture's bytes, from `result.images` or `book.images`, to write
-  into the SVG as a `data:` URL. Left out, the SVG links the picture by the path the document
-  wrote, which a viewer must then find beside it. The print PDF takes them as `images=` and
-  always carries them.
+- **Pictures** — a supplied picture's bytes. Pass `embed_images=True` to an SVG renderer to
+  write each into the SVG as a `data:` URL; left out, the SVG links the picture by the path
+  the document wrote, which a viewer must then find beside it. The print PDF always carries
+  them.
 
 Both are shown in [your own font](#your-own-font) below.
 
@@ -117,9 +119,9 @@ panels:
 """)
 cores = {name: result.core for name, result in book.panels.items()}
 
-first = render_page(book.pages[0], cores, fonts=book.fonts)
-spread = render_pages(book.pages, cores, fonts=book.fonts)
-pdf = render_pdf(book.pages, cores, fonts=book.fonts, images=book.images)
+first = render_page(book.pages[0], cores, resources=book.resources)
+spread = render_pages(book.pages, cores, resources=book.resources)
+pdf = render_pdf(book.pages, cores, resources=book.resources)
 assert pdf.startswith(b"%PDF-")
 ```
 
@@ -277,22 +279,22 @@ result = scenet.compile_panel(
     "script: [{say: {by: a, text: In my own face.}}]",
     base={"fonts/neue.ttf": neue},
 )
-svg = render(result.core, fonts=result.fonts)
+svg = render(result.core, resources=result.resources)
 ```
 
-To measure every panel against one font without a document naming it, pass a
-{class}`FontMetrics <scenet.solve.text.FontMetrics>` as `metrics=` to the compile, and the
-same one to the renderer:
+To letter every panel in one font without a document naming it, read it as a
+{class}`Font <scenet.lettering.Font>` and pass it as `font=` to the compile. Its bytes come
+back in `resources`, like a declared font's:
 
 ```python
 from pathlib import Path
 
 import scenet
-from scenet import FontMetrics, render
+from scenet import Font, render
 
-font = FontMetrics(Path("examples/gallery/fonts/ComicNeue-Regular.ttf"))
-result = scenet.compile_panel("cast: {a: {reference: alice}}", metrics=font)
-svg = render(result.core, metrics=font)
+font = Font.from_bytes(Path("examples/gallery/fonts/ComicNeue-Regular.ttf").read_bytes())
+result = scenet.compile_panel("cast: {a: {reference: alice}}", font=font)
+svg = render(result.core, resources=result.resources)
 ```
 
 A font is always a file, never a system font: what is measured has to be what is drawn,

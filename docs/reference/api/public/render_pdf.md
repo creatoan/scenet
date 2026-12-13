@@ -10,4 +10,7 @@
 
 ```{eval-rst}
 .. autofunction:: scenet.emit.pdf.render_pdf
+
+   .. versionadded:: 0.16
+      The ``resources`` parameter.
 ```
