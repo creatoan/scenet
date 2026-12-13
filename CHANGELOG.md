@@ -78,13 +78,6 @@ changes.
   the bit. A benchmark test counts the work `scenet build` and `check --deep` do on a 400-word
   balloon, a 4,000-word one and a nine-panel script (#371).
 
-### Fixed
-
-- **`scenet check` reports a broken `pages:` even when `panels:` is broken too** (#369). A scene
-  whose `panels:` was missing, empty-valued or not a mapping got one finding about `panels` and
-  nothing about its page layout, so `scenet build` still stopped on a fault `check` had never
-  mentioned. `check` now reports both, as `build` would find them.
-
 ### Removed
 
 - **The eight compile functions `scenet.compile` and `scenet.compile_panel` replace** (#437):
@@ -99,6 +92,13 @@ changes.
     `scenet.compile(Path("story.script"))` for a file.
 
   `compile_ir`, for a panel built in Python, stays.
+
+### Fixed
+
+- **`scenet check` reports a broken `pages:` even when `panels:` is broken too** (#369). A scene
+  whose `panels:` was missing, empty-valued or not a mapping got one finding about `panels` and
+  nothing about its page layout, so `scenet build` still stopped on a fault `check` had never
+  mentioned. `check` now reports both, as `build` would find them.
 
 ## [0.15.0] - 2026-12-07
 
