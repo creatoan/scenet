@@ -52,11 +52,11 @@ Every Core document, of every kind, starts with four keys, which a writer MUST w
 
 - **`$schema`** is the address of the JSON Schema the document was written to, one folder per
   format version, so it is the schema of the version `format_version` names and stays so. A Page
-  Core says `…/core/2.0/page.schema.json`. A reader refuses any other address than its kind's
+  Core says `…/core/2.0/page.schema.json`, and a Book Core `…/core/2.0/book.schema.json`. A reader refuses any other address than its kind's
   at a version of this major, and writes back its own: a document's `$schema` is never kept as
   it was read.
 - **`format`** says which document this is: `scenet.panel`, `scenet.page` or `scenet.book`. This
-  Scenet reads the first two; the third is named so that its name is not taken.
+  Scenet reads all three: a [Book Core](#book-core) holds a whole document's panels and pages.
 - **`format_version`** is `"major.minor"`, in quotes: each number in ASCII digits, nine at most,
   with no leading zero, so each version is written one way. This page documents **2.0**. A
   reader writes back the version it reads, whichever minor it read.
@@ -85,6 +85,7 @@ document at all; the minor only adds what a reader that does not know it can lea
 | A document that is… | A reader of 2.0 |
 |---|---|
 | format 1 (`"format_version": 1`, or no version, no `format` and no `$schema`) | Upgrades it: the key words below are added, each actor's `capsules`, `blobs`, `face_marks` and `emanata` move under `drawing`, and each balloon and caption gets the `setting` its emitters used to work out, in the shipped faces. What it draws does not change. An actor that already has a `drawing` is refused, where it is: format 1 had none, so this is a document of format 2 that lost its header, and its drawings would be wiped. A format 1 Core lettered in a font of its own is refused, since the font is not in it: compile the source again. |
+| a Book Core with no header | Refuses it: format 1 had no books, so there is none to upgrade. |
 | of a major it does not know (`3.0`, `99`) | Refuses it, naming the version the document says and the version this reads. |
 | of this major and this minor (`2.0`) | Reads it. An unknown key is a typo and is refused, where it is. |
 | of this major and a newer minor (`2.3`) | Reads it. A key it does not know is left out and reported once -- *written by a newer Scenet (2.3); this reads 2.0* -- not refused; every other mistake is refused as it is at 2.0. Written back, it is 2.0. |
@@ -599,7 +600,7 @@ geometry and depth. Weather is atmospheric information in the semantics export.
 
 ## Every field
 
-Each key of a Panel Core and of a Page Core, its type, and what it holds: made from the
+Each key of a Panel Core, a Page Core and a Book Core, its type, and what it holds: made from the
 models themselves, so it cannot drift from what is written. The nested types are on [the
 Panel Core types](api/public/core-types.md) page.
 
@@ -651,6 +652,30 @@ Panel Core types](api/public/core-types.md) page.
 | `frames` | `tuple[CoreFrame, ...]` | One per panel, in reading order: tier by tier, left to right, or right to left for a page read that way. |
 | `direction` | `Direction` | Which way the page is read. Left out of the JSON for `ltr`, so every page written before it reads and writes as it always did. |
 | `bleed` | `float` | How far the printed sheet runs past the trim on every side, in page units. Left out of the JSON when 0, as `direction` is when `ltr`. |
+
+### A Book Core
+
+| Key | Type | What it holds |
+|---|---|---|
+| `extras` | `dict[str, JsonValue]` | Anything a tool wants to keep on the document, never interpreted. Left out when empty. |
+| `extensions` | `dict[Annotated[str, StringConstraints(strip_whitespace=None, to_upper=None, to_lower=None, strict=None, min_length=None, max_length=None, pattern='^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$', ascii_only=None)], JsonValue]` | Data for a renderer, under its reverse-DNS name. Left out when empty. |
+| `format_version` | `str` | The version of the format, `major.minor`; every document in the book is of it. |
+| `units` | `Literal['0.1mm']` | Always `0.1mm`. |
+| `extensions_required` | `tuple[Annotated[str, StringConstraints(strip_whitespace=None, to_upper=None, to_lower=None, strict=None, min_length=None, max_length=None, pattern='^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$', ascii_only=None)], ...]` | The extensions a reader must implement to draw this document as it was meant, by reverse-DNS name. A reader that does not refuses it. Left out when empty. |
+| `schema_url` | `str` | `$schema` in the file: the versioned address of the schema it is written to. |
+| `format` | `Literal['book']` | Always `scenet.book`. |
+| `panels` | `tuple[BookPanel, ...]` | Every panel, in reading order, each under its id. |
+| `pages` | `tuple[PageCore, ...]` | One Page Core per page, in order; empty, and still written, for a document with no pages. |
+| `meta` | `dict[str, JsonValue]` | Anything said of the book as a whole, as JSON, never interpreted. Left out when empty. |
+
+### A panel in a book
+
+| Key | Type | What it holds |
+|---|---|---|
+| `extras` | `dict[str, JsonValue]` | Anything a tool wants to keep on this entry, never interpreted. Left out when empty. |
+| `extensions` | `dict[Annotated[str, StringConstraints(strip_whitespace=None, to_upper=None, to_lower=None, strict=None, min_length=None, max_length=None, pattern='^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$', ascii_only=None)], JsonValue]` | Data for a renderer, under its reverse-DNS name. Left out when empty. |
+| `id` | `str` | The panel's id: its name, as `panels:` gives it, or names joined by `/`. |
+| `core` | `PanelCore` | The panel, a whole Panel Core with its own header: the document its own `.core.json` is, value for value. |
 
 <!-- end: field table -->
 
@@ -711,3 +736,45 @@ of different heights letter at the same size.
 
 `scenet build --core` writes it as `stem.page-<n>.core.json`; `scenet.compile` returns it as
 `Book.pages`.
+
+## Book Core
+
+A Book Core is a whole document compiled, in one file: every panel and every page. It adds
+nothing to either: each panel is its whole Panel Core, header and all, and each page its Page
+Core, each written exactly as its own file is, value for value.
+
+```json
+{
+  "$schema": "https://creatoan.github.io/scenet/schemas/core/2.0/book.schema.json",
+  "format": "scenet.book",
+  "format_version": "2.0",
+  "units": "0.1mm",
+  "panels": [
+    { "id": "establishing", "core": { "$schema": "…/core/2.0/panel.schema.json", "format": "scenet.panel", "…": "…" } },
+    { "id": "reply", "core": { "…": "…" } }
+  ],
+  "pages": [
+    { "$schema": "…/core/2.0/page.schema.json", "format": "scenet.page", "…": "…" }
+  ]
+}
+```
+
+- **`panels`** are in reading order, each under its `id`: the panel's name as `panels:` gives it,
+  or names joined by `/`, as `chapter/panel` (#432). Each part is an id; `a//b`, `/a` and `a/`
+  are not one. A writer MUST NOT give two panels one id.
+- **`pages`** are the Page Cores, in order, and written even when there are none. Every frame's
+  `panel`, and every inset's `inset_of`, MUST name a panel the book holds; a panel on no page is
+  held all the same.
+- **Every document in a book** names its own `format` -- `scenet.panel` for a panel,
+  `scenet.page` for a page -- and the book's `format_version`. A reader refuses one that does not,
+  and an extension any of them requires that it does not implement, saying where. Under a newer
+  minor, what a document in it adds is left out and reported once, for the book.
+- **`meta`** is anything said of the book as a whole, as JSON, never interpreted: the book's own
+  `extras`. Left out when empty.
+
+The files a book names by digest -- each panel's fonts, then the picture it is drawn over -- are
+not stored in it: `BookCore.digests()` lists them, each once, from its panels. `Book.core` builds
+one from `Book.panels` and `Book.pages` whenever it is asked for, so it is always what they are.
+`scenet.schema.book_core_schema()` is its schema; reading a book back also checks what a schema
+cannot say: that the ids are distinct, that every frame names a panel the book holds, and that
+every document in it is of the book's version.

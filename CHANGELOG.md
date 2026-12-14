@@ -41,6 +41,16 @@ about documents, Core or the command line changes, and the same calls draw the s
   to pass a `Path`. `limits=` holds one call to a `Limits` tighter than the language's, and a
   value past it is a `limit` error at its place (in a comic script, at its start, as
   `scenet check` places it); `dependencies=` is filled for text and files alike.
+- **A Book Core: a whole document's panels and pages in one Core document** (#436). A third
+  kind of Core under format 2.0, beside the Panel Core and the Page Core, whose format does not
+  move: `format: "scenet.book"`, the panels in reading order, each a whole Panel Core under its
+  id, and the Page Cores, each written exactly as its own file is. `Book.core` builds one from
+  `Book.panels` and `Book.pages`; `BookCore.from_json` reads one back and refuses, saying where,
+  a frame or an inset naming a panel the book does not hold, an id held twice, a document in it
+  that is not of the book's version, and an extension any of them requires that this Scenet does
+  not implement. A panel's id may be ids joined by `/` (#432). `BookCore.digests()` lists every
+  file the book names, and `scenet.schema.book_core_schema()` is its schema. Writing one with
+  `scenet build` comes next.
 - **`Diagnostic`, `Region`, `Position` and `Limits` are public** (#437): `Book.notes` and
   `ScenetError.findings` hold `Diagnostic`s, each placed by a `Region` from one `Position` (a
   line and a column) to another, and `Limits` is what `limits=` takes. Import them from

@@ -412,7 +412,9 @@ def panel_core_page() -> str:
         raise SystemExit(f"{PANEL_CORE.relative_to(ROOT)} has no {TABLE_BEGIN!r}")
     tables = (
         "### A Panel Core\n\n" + field_table(scenet.core.PanelCore) + "\n"
-        "### A Page Core\n\n" + field_table(scenet.core.PageCore)
+        "### A Page Core\n\n" + field_table(scenet.core.PageCore) + "\n"
+        "### A Book Core\n\n" + field_table(scenet.core.BookCore) + "\n"
+        "### A panel in a book\n\n" + field_table(scenet.core.BookPanel)
     )
     return f"{before}{TABLE_BEGIN}\n\n{tables}\n{TABLE_END}{after}"
 

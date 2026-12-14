@@ -183,6 +183,8 @@ PUBLIC = frozenset(
         # lettering in a font of your own
         "Font",
         # the intermediate tiers
+        "BookCore",
+        "BookPanel",
         "PageCore",
         "PanelCore",
         "PanelIR",

@@ -45,7 +45,15 @@ from scenet.assets.contract import (
     default_library,
 )
 from scenet.compose import DIRECTION_KEY, ID_KEY, NOT_DEFAULTS, REMOVE_KEY
-from scenet.core import PAGE_CORE_SCHEMA, PANEL_CORE_SCHEMA, PageCore, PanelCore
+from scenet.core import (
+    BOOK_CORE_SCHEMA,
+    PAGE_CORE_SCHEMA,
+    PANEL_CORE_SCHEMA,
+    BookCore,
+    CoreDocument,
+    PageCore,
+    PanelCore,
+)
 from scenet.identifiers import EXTENSION_PREFIX, GRAMMAR
 from scenet.ir import (
     IDENTIFIER_PATTERN,
@@ -207,9 +215,30 @@ def page_core_schema() -> dict[str, Any]:
     return _core_schema(PageCore, "Scenet Page Core", PAGE_CORE_SCHEMA)
 
 
-def _core_schema(
-    model: type[PanelCore] | type[PageCore], title: str, address: str
-) -> dict[str, Any]:
+def book_core_schema() -> dict[str, Any]:
+    """The schema for a Book Core: every panel and page of a document, in one.
+
+    Each panel in it is a Panel Core and each page a Page Core, as their own schemas say,
+    and each names its header. What a schema cannot say -- that every frame names a panel the
+    book holds, that no two panels share an id, that every document is of the book's
+    version -- reading the book back checks.
+
+    Returns:
+        A JSON Schema (draft 2020-12) for a Book Core.
+
+    Example:
+        >>> from scenet.schema import book_core_schema
+        >>> book_core_schema()["title"]
+        'Scenet Book Core'
+    """
+    schema = _core_schema(BookCore, "Scenet Book Core", BOOK_CORE_SCHEMA)
+    for name in (PanelCore.__name__, PageCore.__name__):
+        nested = schema["$defs"][name]
+        nested["required"] = ["format", "format_version", *nested.get("required", [])]
+    return schema
+
+
+def _core_schema(model: type[CoreDocument], title: str, address: str) -> dict[str, Any]:
     """A Core model's schema, the way every published one is made.
 
     It names itself by `address`, which is also what a Core of that format version says its

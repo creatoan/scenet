@@ -23,6 +23,8 @@ from scenet.assets.face import ResolvedDisc, ResolvedStroke, build_face
 from scenet.assets.kinematics import ResolvedPuppet, resolve
 from scenet.core import (
     Blob,
+    BookCore,
+    BookPanel,
     Box,
     Capsule,
     CoreActor,
@@ -1117,6 +1119,21 @@ class Book:
     panels: dict[str, CompileResult]
     pages: tuple[PageCore, ...]
     notes: tuple[Diagnostic, ...] = ()
+
+    @property
+    def core(self) -> BookCore:
+        """The whole document as one Core document: every panel under its name, and the pages.
+
+        Built from :attr:`panels` and :attr:`pages` each time it is asked for, so it is
+        always what they are: each panel's entry is its own Core, and each page is its Page
+        Core.
+        """
+        return BookCore(
+            panels=tuple(
+                BookPanel(id=name, core=result.core) for name, result in self.panels.items()
+            ),
+            pages=self.pages,
+        )
 
     @property
     def resources(self) -> dict[str, bytes]:

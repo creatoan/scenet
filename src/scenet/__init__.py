@@ -68,7 +68,7 @@ from scenet.assets.contract import (
     default_library,
     load_puppet,
 )
-from scenet.core import PageCore, PanelCore
+from scenet.core import BookCore, BookPanel, PageCore, PanelCore
 from scenet.emit.debug_svg import render_debug
 from scenet.emit.export import Conditioning, render_conditioning
 from scenet.emit.page import render_page, render_pages
@@ -206,6 +206,8 @@ __all__ = [
     # -- lettering in a font of your own -------------------------------------
     "Font",
     # -- the intermediate tiers ----------------------------------------------
+    "BookCore",
+    "BookPanel",
     "PageCore",
     "PanelCore",
     "PanelIR",

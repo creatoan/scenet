@@ -14,7 +14,7 @@ import pytest
 
 import scenet
 import scenet.core as core_module
-from scenet.core import DEEPEST, PageCore, PanelCore
+from scenet.core import DEEPEST, BookCore, PageCore, PanelCore
 from scenet.errors import CoreSyntaxError
 from tests.under_mutmut import counts_stack_frames
 
@@ -366,3 +366,138 @@ class TestWhatIsSaidOfWhatANewerMinorWrote:
         self, model: type[PanelCore] | type[PageCore]
     ):
         assert self._warned(model)[0].filename == __file__
+
+
+SCENE = (
+    "cast: {a: {reference: alice}}\n"
+    "panels: {one: {}, two: {}}\n"
+    "pages: [{tiers: [{panels: [one, two]}]}]\n"
+)
+
+
+def _book() -> dict[str, Any]:
+    return json.loads(scenet.compile(SCENE).core.to_json())
+
+
+def _said_of_a_book(payload: dict[str, Any]) -> str:
+    with pytest.raises(CoreSyntaxError) as caught:
+        BookCore.from_json(json.dumps(payload))
+    return str(caught.value)
+
+
+class TestWhatIsSaidOfABook:
+    """A Book Core (#436) is refused in the words a panel or a page is, and says where."""
+
+    def test_a_frame_naming_a_panel_it_does_not_hold(self):
+        payload = _book()
+        payload["pages"][0]["frames"][1]["panel"] = "three"
+        assert _said_of_a_book(payload) == (
+            'invalid Book Core:\n  at pages.0.frames.1.panel: names the panel "three", which '
+            "this book does not hold"
+        )
+
+    def test_an_inset_set_into_a_panel_it_does_not_hold(self):
+        payload = _book()
+        payload["pages"][0]["frames"][1]["inset_of"] = "three"
+        assert _said_of_a_book(payload) == (
+            'invalid Book Core:\n  at pages.0.frames.1.inset_of: names the panel "three", '
+            "which this book does not hold"
+        )
+
+    def test_an_id_held_twice(self):
+        payload = _book()
+        payload["panels"][1]["id"] = "one"
+        assert _said_of_a_book(payload) == (
+            'invalid Book Core:\n  at panels.1.id: "one" is the id of panels.0 already, and '
+            "each panel in a book has its own"
+        )
+
+    def test_an_id_that_is_not_ids_joined_by_a_slash(self):
+        payload = _book()
+        payload["panels"][1]["id"] = payload["pages"][0]["frames"][1]["panel"] = "a//b"
+        assert _said_of_a_book(payload).startswith(
+            "invalid Book Core:\n  at panels.1.id: 'a//b' is not a panel's id: a panel's id "
+            "is an id, or ids joined by '/', and '' is not an id: it is empty."
+        )
+
+    @pytest.mark.parametrize(
+        ("where", "what"), [(("panels", 1, "core"), "panel"), (("pages", 0), "page")]
+    )
+    def test_a_document_in_it_of_another_version(self, where: tuple[str | int, ...], what: str):
+        payload = _book()
+        node: Any = payload
+        for part in where:
+            node = node[part]
+        node["format_version"] = "2.1"
+        at = ".".join(map(str, where))
+        assert _said_of_a_book(payload) == (
+            f'invalid Book Core:\n  at {at}.format_version: it is "2.1", and every document '
+            'in a book is of the book\'s version, "2.0"'
+        )
+
+    def test_a_document_in_it_that_names_no_version(self):
+        payload = _book()
+        del payload["panels"][0]["core"]["format_version"]
+        assert _said_of_a_book(payload) == (
+            "invalid Book Core:\n  at panels.0.core.format_version: it is missing, and every "
+            'document in a book is of the book\'s version, "2.0"'
+        )
+
+    def test_a_page_where_a_panel_is(self):
+        payload = _book()
+        payload["panels"][0]["core"] = payload["pages"][0]
+        assert _said_of_a_book(payload) == (
+            'invalid Book Core:\n  at panels.0.core.format: it is "scenet.page", and a panel '
+            'in a book is a "scenet.panel"'
+        )
+
+    def test_a_page_that_names_no_format(self):
+        payload = _book()
+        del payload["pages"][0]["format"]
+        assert _said_of_a_book(payload) == (
+            "invalid Book Core:\n  at pages.0.format: it is missing, and a page in a book is "
+            'a "scenet.page"'
+        )
+
+    def test_an_extension_a_panel_in_it_requires(self):
+        payload = _book()
+        payload["panels"][1]["core"]["extensions_required"] = ["org.example.glow"]
+        assert _said_of_a_book(payload) == (
+            'this Book Core requires the extension "org.example.glow" in panels.1.core, which '
+            "this Scenet does not implement, so it would not be drawn as it was meant"
+        )
+
+    def test_an_extension_the_book_requires_is_said_as_a_panel_says_it(self):
+        payload = _book()
+        payload["extensions_required"] = ["org.example.glow"]
+        assert _said_of_a_book(payload) == (
+            'this Book Core requires the extension "org.example.glow", which this Scenet does '
+            "not implement, so it would not be drawn as it was meant"
+        )
+
+    def test_a_book_with_no_header(self):
+        payload = _book()
+        for key in ("$schema", "format", "format_version", "units"):
+            del payload[key]
+        assert _said_of_a_book(payload) == (
+            'this Book Core has no header: a book is of format 2, and names its "format", '
+            '"scenet.book", and its "format_version", "2.0". Format 1 had no books, so there '
+            "is none to upgrade."
+        )
+
+    def test_a_panel_core_read_as_a_book(self):
+        assert _said_of_a_book(_panel()) == (
+            'this document is a "scenet.panel", not a Book Core ("scenet.book")'
+        )
+
+    @pytest.mark.parametrize(
+        ("model", "what", "expected"),
+        [(PanelCore, "Panel Core", "scenet.panel"), (PageCore, "Page Core", "scenet.page")],
+        ids=["panel", "page"],
+    )
+    def test_a_book_read_as_a_panel_or_a_page(
+        self, model: type[PanelCore] | type[PageCore], what: str, expected: str
+    ):
+        assert _said(json.dumps(_book()), model) == (
+            f'this document is a "scenet.book", not a {what} ("{expected}")'
+        )

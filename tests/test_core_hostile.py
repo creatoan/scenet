@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 
 import scenet
-from scenet.core import PanelCore
+from scenet.core import BOOK_CORE_SCHEMA, BookCore, PanelCore
 from scenet.emit.pdf import render_pdf
 from scenet.errors import CoreSyntaxError
 from tests.under_mutmut import reads_the_source
@@ -265,3 +265,88 @@ ALLOWED: dict[str, tuple[str, ...]] = {
     "preview.py": ("width", "height", "fill"),
     "page.py": (),
 }
+
+
+# ---------------------------------------------------------------- a book (#436)
+
+
+def _in_a_book(panel: dict[str, Any]) -> dict[str, Any]:
+    """A Book Core holding `panel` alone, under the id `p`, with no pages."""
+    return {
+        "$schema": BOOK_CORE_SCHEMA,
+        "format": "scenet.book",
+        "format_version": panel["format_version"],
+        "units": "0.1mm",
+        "panels": [{"id": "p", "core": copy.deepcopy(panel)}],
+        "pages": [],
+    }
+
+
+def _book_refused(payload: dict[str, Any]) -> str:
+    with pytest.raises(CoreSyntaxError) as caught:
+        BookCore.from_json(json.dumps(payload))
+    return str(caught.value)
+
+
+def _a_book_with_a_page() -> dict[str, Any]:
+    return json.loads(
+        scenet.compile(
+            "cast: {a: {reference: alice}}\npanels: {one: {}}\npages: [{tiers: [{panels: [one]}]}]"
+        ).core.to_json()
+    )
+
+
+def test_a_panel_in_a_book_is_read_as_its_own_file_is():
+    for panel in (SOUND, WARM, AIR, TINTED):
+        BookCore.from_json(json.dumps(_in_a_book(panel)))
+
+
+@pytest.mark.parametrize(("payload", "path"), COLOURS + IDS)
+def test_a_hostile_value_in_a_panel_in_a_book_is_refused_where_it_is(
+    payload: dict[str, Any], path: str
+):
+    book = _in_a_book(payload)
+    book["panels"][0]["core"] = _set(payload, path, HOSTILE)
+    message = _book_refused(book)
+    assert message.startswith("invalid Book Core:")
+    assert "panels" in message
+    assert path.rsplit(".", maxsplit=1)[-1] in message
+
+
+@pytest.mark.parametrize(("payload", "path"), TEXTS)
+def test_a_character_an_svg_cannot_hold_in_a_panel_in_a_book_is_refused(
+    payload: dict[str, Any], path: str
+):
+    book = _in_a_book(payload)
+    book["panels"][0]["core"] = _set(payload, path, "a\x01b")
+    assert "U+0001" in _book_refused(book)
+
+
+@pytest.mark.parametrize(
+    "hostile", [HOSTILE, "a b", "", "a\x01b", "a/" + HOSTILE, "../a", "a\\b", "<a>", "a/￾"]
+)
+def test_a_panel_id_that_is_not_one_is_refused_where_it_is(hostile: str):
+    book = _in_a_book(SOUND)
+    book["panels"][0]["id"] = hostile
+    assert _book_refused(book).startswith("invalid Book Core:\n  at panels.0.id:")
+
+
+@pytest.mark.parametrize("key", ["panel", "inset_of"])
+@pytest.mark.parametrize("hostile", [HOSTILE, "a\x01b", "<script>", "one/../two"])
+def test_a_frame_naming_a_hostile_panel_is_refused_where_it_is(key: str, hostile: str):
+    book = _a_book_with_a_page()
+    book["pages"][0]["frames"][0][key] = hostile
+    assert f"at pages.0.frames.0.{key}" in _book_refused(book)
+
+
+def test_what_is_said_of_a_book_is_held_as_values_never_read():
+    """`meta` is the book's own `extras`: any JSON, written back as it was read."""
+    book = _in_a_book(SOUND)
+    book["meta"] = {"title": HOSTILE, "nested": [{"a": "<b>"}]}
+    assert BookCore.from_json(json.dumps(book)).meta == book["meta"]
+
+
+def test_half_a_surrogate_pair_said_of_a_book_is_refused():
+    book = _in_a_book(SOUND)
+    book["meta"] = {"title": "\ud800"}
+    assert "at meta.title: contains U+D800" in _book_refused(book)
