@@ -631,14 +631,7 @@ below. Anything else is new, and is triaged the same way.
 
 | Mutant | Change | Why it cannot change an output |
 |---|---|---|
-| `_stop_at_face` 35 | `discriminant < 0` to `<= 0` | The mouth is strictly inside the face, so the line through it always crosses the outline twice: the discriminant is never zero. |
-| `_stop_at_face` 46, 47 | the second root mutated | The tail starts outside the face -- a balloon may not overlap one -- so the first crossing is always the smaller root, in (0, 1). The second is never chosen. |
-| `_stop_at_face` 52 | `t <= 1.0` to `t < 1.0` | `t == 1` would put the mouth on the outline, and the function has already returned unless the mouth is strictly inside. |
-| `_stop_at_face` 53 | `t <= 1.0` to `t <= 2.0` | Only a tail that starts inside the face has its first crossing past 1, and none does, for the reason above. |
-| `route_tail` 41, 44, 45 | `length` miscomputed, but not zero | `length` divides the normal and multiplies the offset, so it cancels: the control point is `(-dy, dx)` times the bend, whatever `length` is. |
-| `route_tail` 46 | `or 1.0` to `or 2.0` | Used only for a zero-length chord, whose normal is `(0, 0)` whatever it is divided by. |
-| `route_tail` 59 | `magnitude * sign` to `magnitude / sign` | `sign` is 1 or -1, and dividing by either is multiplying by it. |
-| `_score_caption` 55 | `default=0.0` to `default=1.0` | The default applies only when the panel has no actors, and then the loop the reach is for runs zero times. |
+| `_score_caption` 59 | `default=0.0` to `default=1.0` | The default applies only when the panel has no actors, and then the loop the reach is for runs zero times. |
 | `letter_tone` 5 | `>=` to `>` | Differs only when ink and paper contrast exactly equally with the fill. Contrast is measured on neutral greys, so there are 256 fills to try, and none ties. |
 | `_curve_hits` 6 | sampling starts at step 0 | Step 0 adds a zero-length segment at the start; the next segment begins there anyway. |
 | `_curve_hits` 2, 8; `_segment_hits_box` 2 | sample count 16 to 17, first sample skipped, 12 to 13 | Sampling resolution, below what the format can show: the chord between samples is within a fraction of a unit of the curve, and faces and boxes are tens of units across. |
@@ -649,7 +642,7 @@ these 11 are accepted, numbered as in run `38642945474`:
 
 | Mutant | Change | Why it cannot change an output |
 |---|---|---|
-| `_place_off_panel` 87 | `speaker_face=None` dropped | `None` is the parameter's default. |
+| `_place_off_panel` 96 | `speaker_face=None` dropped | `None` is the parameter's default. |
 | `_edge_point` 29, 34 | the line out doubled to tripled | Any end past the rectangle crosses the outline at the same point. |
 | `_edge_point` 31 | `or centre.y` to `and centre.y` | For left and right the line's height is the centre's either way. For top and bottom the line collapses to a point, crosses nothing, and falls back to the rectangle's edge -- which is where it would have crossed, because a slant leans only the gutters: a panel's top and bottom stay level. |
 | `_edge_point` 47, 53, 54, 57, 60, 64, 66 | the handling of several crossings, or none | The line runs from the balloon, inside the outline, to beyond it, and a panel's outline is convex, so it crosses exactly once: a single point, which has `coords` and no `geoms`. |
@@ -705,14 +698,15 @@ half a unit -- and these 23 are accepted.
 **`solve/backdrop.py`** -- triaged: of the 32 survivors, 25 are killed by tests in
 `tests/test_backdrop.py`, most by calling a generator directly with a `_Plot` whose
 horizon is half a unit from the top, where a clamp anywhere but the panel's edge shows.
-These 7 are accepted.
+These 8 are accepted.
 
 | Mutant | Change | Why it cannot change an output |
 |---|---|---|
-| `seed_for` 7, `_rng` 6, `_atmosphere` 22 | `int.from_bytes(..., "big")` with the byte order left out | Big-endian is the default since Python 3.11, and the floor is 3.12. |
+| `seed_for` 7, `_rng` 6, `_atmosphere` 38 | `int.from_bytes(..., "big")` with the byte order left out | Big-endian is the default since Python 3.11, and the floor is 3.12. |
 | `seed_for` 14, `_rng` 13 | `encode("utf-8")` to `encode("UTF-8")` | The same codec; Python's codec names are case-insensitive. |
-| `_luminance` 15 | `channel <= 0.04045` to `<` | No 8-bit channel is exactly 0.04045, and the sRGB curve is continuous there anyway. |
-| `_atmosphere` 63 | `> FALL_CONTRAST_THRESHOLD` to `>=` | The sky under rain cloud is 0.69, 0.83, 0.55 and 0.37 at dawn, day, dusk and night: never exactly 0.5. |
+| `_luminance` 2 | `.lower()` to `.upper()` on the hex digits | `int(..., 16)` reads either case. |
+| `_luminance` 24 | `channel <= 0.04045` to `<` | No 8-bit channel is exactly 0.04045, and the sRGB curve is continuous there anyway. |
+| `_atmosphere` 55 | `> FALL_CONTRAST_THRESHOLD` to `>=` | The sky under rain cloud is 0.69, 0.83, 0.55 and 0.37 at dawn, day, dusk and night: never exactly 0.5. |
 **`solve/camera.py`** -- triaged: of the 7 survivors, 6 are killed by tests in
 `tests/test_camera.py`. Both shipped puppets measure from the top of the head at 0, where a
 sum and a difference from it agree, so the tests also frame a puppet measured from lower
@@ -854,7 +848,6 @@ Each mutant killed was applied by hand to see its test fail.
 
 | Mutant | Change | Why it cannot change an output |
 |---|---|---|
-| `solve/balloons.py` `_within_frame` 29, 31 | `min(points, key=...)` without the key | A convex frame is crossed at most once, so there is never a second point to choose between: the same argument as `_edge_point` 47 and the rest. |
 | `solve/sfx.py` `_cost` 12 | the source term `+=` to `=` | It is the first term, added to the `0.0` the cost starts at. |
 | `solve/sfx.py` `place_effects` 87 | `cost < best[0]` to `<=` | Differs only on an exact tie, which a later candidate would then win. Candidates are placed by trigonometry, so two that look equally good differ in their last bits -- and which way depends on the platform: a test pinning one, with an inset over the middle and its two mirror points left, passed on Windows and failed on Linux. No test can hold a tie that the arithmetic never makes exact. |
 | `solve/sfx.py` `layout_effect` 40 | `arc > 0` to `arc >= 0` for the bow | The bow is read only when the arc is not zero. |
