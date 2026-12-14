@@ -97,6 +97,7 @@ from scenet.frontends.positions import (
     KEY,
     Position,
     Region,
+    has_path,
     locate,
     syntax_error_region,
     whole_line,
@@ -1364,7 +1365,7 @@ def _diagnose_lettering(
         typeface_for(panel.lettering, base)
     except ScenetError as exc:
         loc = exc.loc or ("lettering", "font")
-        written = loc if _has_path(data, loc) else loc[:2]
+        written = loc if has_path(data, loc) else loc[:2]
         path = (*prefix, *written)
         return [
             Diagnostic(
@@ -1825,7 +1826,7 @@ def _diagnose_scene(
             # inside that file, and is one fault however many panels read it.
             item = _at_the_panels_masses(item, panels, name, text, source) or item  # noqa: PLW2901
             rest = item.path[len(prefix) :] if item.source == source else ()
-            if rest and not _has_path(document, rest) and _has_path(defaults, rest):
+            if rest and not has_path(document, rest) and has_path(defaults, rest):
                 item = Diagnostic(  # noqa: PLW2901 -- replaced, deliberately
                     rule=item.rule,
                     message=item.message,
@@ -1930,23 +1931,6 @@ def _diagnose_layout(
             )
         ], layout
     return [], layout
-
-
-def _has_path(document: object, path: tuple[str | int, ...]) -> bool:
-    """Whether `path` names a value actually written in `document`."""
-    node = document
-    for step in path:
-        match node, step:
-            case dict(), _ if step in node:
-                node = node[step]
-            case list(), int() if 0 <= step < len(node):
-                node = node[step]
-            case _, str() if step == KEY:
-                # The key the step before named, which was there to be stepped through.
-                continue
-            case _:
-                return False
-    return True
 
 
 def diagnose_source(
@@ -2297,7 +2281,7 @@ def _from_front_matter(
     that overrides it -- `@cast: {ALICE: {reference: nobody}}` over a front-matter `ALICE`
     -- has a fault of its own, at its directive.
     """
-    return _has_path(declared, path) and not _has_path(written, path)
+    return has_path(declared, path) and not has_path(written, path)
 
 
 def _diagnose_script_setting(
@@ -2444,7 +2428,7 @@ def _diagnose_script_cast(
                     found.append(item)
                 continue
             actor = item.path[1]
-            if actor in shared and not _has_path(_written_through(document, name), item.path):
+            if actor in shared and not has_path(_written_through(document, name), item.path):
                 if item not in found:
                     found.append(item)
             else:

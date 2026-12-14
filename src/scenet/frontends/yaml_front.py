@@ -40,6 +40,7 @@ from scenet.frontends.positions import (
     KEY,
     Position,
     Region,
+    has_path,
     locate,
     syntax_error_region,
 )
@@ -483,16 +484,37 @@ def _validate_panels(data: dict[str, Any], source: Path | None) -> dict[str, Pan
             result[name] = _validate_panel(merged, None, beneath=beneath)
         except PanelSyntaxError as exc:
             # Located from the top of the document, as every other fault in a scene is.
+            # Each fault keeps its own message and is named by its panel apart, as `check`
+            # reports it.
             raise PanelSyntaxError(
                 f"in panel '{name}': {exc.detail}",
                 source=source,
                 rule=exc.rule,
-                loc=("panels", name, *exc.loc),
                 panel=name,
+                findings=[
+                    _in_the_scene(item, name, document, defaults, source) for item in exc.findings
+                ],
             ) from exc
     # A default every panel overrides was read by none of them, and is written all the same.
     check_defaults(defaults, source)
     return result
+
+
+def _in_the_scene(
+    finding: Diagnostic,
+    name: str,
+    document: dict[str, Any],
+    defaults: dict[str, Any],
+    source: Path | None,
+) -> Diagnostic:
+    """A fault in one panel of a scene, at its place in the scene, as `check` places it.
+
+    That is inside the panel; or, for a default the panel inherits and does not write, where
+    the default is written, once for every panel that reads it.
+    """
+    path = finding.path
+    inherited = path and not has_path(document, path) and has_path(defaults, path)
+    return replace(finding, path=path if inherited else ("panels", name, *path), source=source)
 
 
 def load_scene(path: Path) -> dict[str, PanelIR]:

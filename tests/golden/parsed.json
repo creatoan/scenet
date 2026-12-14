@@ -83,7 +83,7 @@
   "tests/finding_corpus/a-column-that-is-a-number.scene.yaml": "38bf20eec309f5e41c97714aaf06e726aa2bd0c2f6baa2281775c92f15a00d96",
   "tests/finding_corpus/a-cue-loose-after-a-page-heading.script": "91274b9891844d7dee666e8cb14d2141f190b5f4eb9eae27b0e07000413363e3",
   "tests/finding_corpus/a-cycle-after-a-chain.panel.yaml": "d9948bb818fdd40bfc844b607f88036bcfaba22cf320518c692d3cf6257f22ff",
-  "tests/finding_corpus/a-default-no-panel-overrides.scene.yaml": "5449800d3b5fc9599bfe63c76b52117a07b165e1ccf7d9306db1f5a694749ed9",
+  "tests/finding_corpus/a-default-no-panel-overrides.scene.yaml": "87ed3abf0b3f9cd1add64f82ea6fcbbffd43a2cc6f993b9307ca7eae1fc35ea9",
   "tests/finding_corpus/a-default-script-every-panel-inherits.scene.yaml": "3c5216db3b3ac0f7b0d3e8a47ac7256683db1a51e762fd33102b5decbc6f2da2",
   "tests/finding_corpus/a-description-beside-panels.scene.yaml": "a60c7f2d543a982f6c83f14815c11b60e679ada1fe4b442f37a4050f38176953",
   "tests/finding_corpus/a-description-with-a-control-character.script": "589ecc50037b884d6bcffdfa79dcd193e5ea4547ae96a4ebef000cc466f5b47a",

@@ -132,6 +132,12 @@ about documents, Core or the command line changes, and the same calls draw the s
   built with tighter limits still compiles nothing for a document it refuses.
 
 - **A scene's error names its panel when it is in a collection written as a list**, such as `cast: [...]` or `panels: [...]`: it was reported without one.
+- **`scenet build` says a fault in a YAML or JSON document as `scenet check` says it** (#369,
+  #383): `file:line:column: rule: message`, with `[panel one]` for a panel of a scene, where it
+  said `invalid panel:` and a path, with no line and no rule. A fault in a default beside
+  `panels:` is placed where the default is written, as `check` places it, and its error's `loc`
+  is that place (it was the first panel that inherits it); and an error in a scene's panel now
+  carries every fault validation found in it as `findings`, not one summary.
 
 ## [0.15.0] - 2026-12-07
 

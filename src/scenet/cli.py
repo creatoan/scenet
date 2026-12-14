@@ -10,7 +10,7 @@ import posixpath
 import sys
 import traceback
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -26,7 +26,8 @@ from scenet.core import PanelCore
 from scenet.diagnostics import Diagnostic, diagnose_file, named_file_finding, to_sarif
 from scenet.emit.pdf import print_notes, printed_panels, render_pdf
 from scenet.errors import ScenetError
-from scenet.frontends.registry import extensions
+from scenet.frontends.positions import DOCUMENT_START
+from scenet.frontends.registry import extensions, frontend_for
 from scenet.paths import read_document, within
 from scenet.pipeline import Book
 from scenet.safe_json import dump as dump_json
@@ -591,7 +592,30 @@ def _compile_failure(exc: ScenetError, source: Path | None = None, root: Path | 
         for item in checked:
             if item.rule == exc.rule and item.level == "error":
                 return _located(item)
+    # A fault validation found in the document has its path but no line: it is placed
+    # where its frontend says the path is written, as `check` places the same fault.
+    placed = _placed(first, source) if first is not None else None
+    if placed is not None:
+        return _located(placed)
     return str(exc)
+
+
+def _placed(finding: Diagnostic, source: Path | None) -> Diagnostic | None:
+    """A finding in `source` with a path and no line, at the line its path is written on.
+
+    `None` for one in another file, one with no path, or a document whose frontend cannot
+    place a path.
+    """
+    if source is None or finding.source != source or not finding.path:
+        return None
+    try:
+        frontend = frontend_for(source)
+        if frontend.locate is None:
+            return None
+        region = frontend.locate(read_document(source), finding.path)
+    except (OSError, ScenetError):
+        return None
+    return replace(finding, region=region or DOCUMENT_START)
 
 
 def _write(path: Path, content: str | bytes) -> None:

@@ -175,6 +175,23 @@ def whole_line(lines: list[str], line: int) -> Region:
     return Region(start=Position(line=line, column=1), end=Position(line=line, column=length + 1))
 
 
+def has_path(document: object, path: tuple[str | int, ...]) -> bool:
+    """Whether `path` names a value actually written in `document`."""
+    node = document
+    for step in path:
+        match node, step:
+            case dict(), _ if step in node:
+                node = node[step]
+            case list(), int() if 0 <= step < len(node):
+                node = node[step]
+            case _, str() if step == KEY:
+                # The key the step before named, which was there to be stepped through.
+                continue
+            case _:
+                return False
+    return True
+
+
 def locate(text: str, path: tuple[str | int, ...]) -> Region | None:
     r"""Find where `path` was written in `text`.
 
