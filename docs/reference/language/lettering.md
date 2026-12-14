@@ -113,8 +113,10 @@ every face, `font: fonts/Comic-Regular.ttf`, or a mapping with a file for each.
 - **It must draw every character it letters.** A character is drawn when the face has a glyph for
   it other than `.notdef`. One it lacks is reported as `missing-glyph` at the balloon, caption or
   sound effect, naming the character and its code point, and nothing is built: it would have been
-  measured as a blank and drawn as nothing. A space, a zero-width joiner, a variation selector or
-  another default-ignorable character may be missing, and takes no room. A combining mark is a
+  measured as a blank and drawn as nothing. A space may be missing, and is set as wide as the
+  face's own word space; a zero-width joiner, a variation selector or another default-ignorable
+  character may be missing too, and takes no room. U+1680 OGHAM SPACE MARK is drawn, so it is not
+  one of the spaces. A combining mark is a
   character of its own, for text is lettered as written: write an accented letter as the one
   precomposed character when the face has no combining marks.
 - **A face you do not name stands in from one you do**, and the compiler says so when a stand-in

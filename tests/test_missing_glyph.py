@@ -7,6 +7,7 @@ face before anything is solved, and a character with no glyph is one `missing-gl
 at the text, naming it, its code point and the face.
 """
 
+import json
 import re
 import string
 import unicodedata
@@ -27,7 +28,14 @@ from scenet.diagnostics import RULES, diagnose, diagnose_file
 from scenet.frontends.registry import frontend_for
 from scenet.ir import CaptionEvent, Face, SayEvent, SfxEvent
 from scenet.lettering import MISSING_GLYPH_RULE, missing_glyphs
-from scenet.solve.text import FontMetrics, Typeface, ignorable, lettered, load_metrics
+from scenet.solve.text import (
+    FontMetrics,
+    Typeface,
+    ignorable,
+    is_space,
+    lettered,
+    load_metrics,
+)
 
 ROOT = Path(__file__).parent.parent
 NEUE = ROOT / "examples" / "gallery" / "fonts" / "ComicNeue-Regular.ttf"
@@ -36,7 +44,10 @@ CAST = "cast: {alice: {reference: alice}}\n"
 
 
 def _say(text: str, *, lettering: str = "") -> str:
-    return f"{CAST}{lettering}script:\n  - say: {{by: alice, text: {text!r}}}\n"
+    """A balloon saying `text`, written as a YAML double-quoted string: every character
+    itself, where Python's `repr` would write an invisible one as a backslash escape."""
+    said = json.dumps(text, ensure_ascii=False)
+    return f"{CAST}{lettering}script:\n  - say: {{by: alice, text: {said}}}\n"
 
 
 def _missing(text: str, *, beside: Path | None = None) -> list[str]:
@@ -172,6 +183,22 @@ class TestWhatCountsAsPresent:
         text = _say("a\u200db\ufe0f", lettering=_in(ascii_font))
         assert _missing(text, beside=ascii_font) == []
 
+    def test_a_space_the_face_lacks_takes_the_word_space(self, ascii_font: Path):
+        # A thin space and an ideographic one: spaces, and not in the cut-down face.
+        metrics = FontMetrics(ascii_font)
+        word = metrics.step(" ", None)
+        for character in ("\u2009", "\u3000", "\u00a0"):
+            assert not metrics.has(character)
+            assert is_space(character)
+            assert metrics.step(character, None) == word
+        assert _missing(_say("a\u2009b\u3000c", lettering=_in(ascii_font)), beside=ascii_font) == []
+
+    def test_the_ogham_space_mark_is_drawn_and_so_can_be_missing(self):
+        # White space to Unicode, and a visible stroke: not exempt.
+        assert not is_space("\u1680")
+        (message,) = _missing(f'{CAST}script:\n  - say: {{by: alice, text: "a\\u1680b"}}\n')
+        assert "U+1680" in message
+
     def test_a_visible_format_character_is_not_ignorable(self):
         # Category Cf, and drawn: the Arabic number sign and its kin are not exempt.
         for character in ("؀", "۝", "܏", "࣢"):
@@ -189,14 +216,64 @@ class TestWhatCountsAsPresent:
 
 
 class TestTheBuild:
-    def test_build_fails_with_the_finding_live_text_or_not(self, tmp_path: Path):
+    def test_build_fails_with_the_finding_live_text_or_not(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ):
         document = tmp_path / "kanji.panel.yaml"
         document.write_text(_say(KANJI), encoding="utf-8")
         for flags in ([], ["--live-text"]):
             out = tmp_path / ("live" if flags else "outlines")
             code = scenet.cli.main(["build", str(document), "-o", str(out), *flags])
+            said = capsys.readouterr().err
             assert code != 0
             assert not any(out.glob("*.svg")) if out.exists() else True
+            # Placed as `check` places it: the file, the line and the rule.
+            assert f"{document}:3:" in said
+            assert "missing-glyph" in said
+            assert "U+6F22" in said
+
+    def test_check_and_build_agree_when_the_cast_is_wrong_too(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ):
+        # Build refuses the letters before it resolves the cast, so check reports them
+        # beside the unknown puppet rather than stopping at it.
+        document = tmp_path / "both.panel.yaml"
+        document.write_text(
+            "cast: {alice: {reference: nobody}}\nscript:\n  - say: {by: alice, text: Kanji 漢}\n",
+            encoding="utf-8",
+        )
+        rules = [item.rule for item in diagnose_file(document)]
+        assert rules == ["unknown-puppet", "missing-glyph"]
+        code = scenet.cli.main(["build", str(document), "-o", str(tmp_path / "out")])
+        said = capsys.readouterr().err
+        assert code != 0
+        assert f"{document}:3:" in said
+        assert "missing-glyph" in said
+
+    def test_a_script_checks_its_letters_whatever_else_is_wrong(self):
+        script = (
+            "---\ncast: {ALICE: {reference: nobody}}\n---\n"
+            "Panel 1. A corner.\n\nALICE:\nKanji 漢 here.\n"
+        )
+        rules = [item.rule for item in diagnose(script, syntax="script")]
+        assert "missing-glyph" in rules
+        assert "unknown-puppet" in rules
+
+
+class TestTheMessage:
+    def test_three_letters_across_two_faces_of_a_caption(self, ascii_font: Path):
+        # No italic named: the regular file letters the caption's italic and its stress.
+        text = (
+            f"{CAST}{_in(ascii_font)}script:\n"
+            "  - caption: {text: 'Caf\u00e9 _\u00fc\u00f1\u00e7_'}\n"
+        )
+        (message,) = _missing(text, beside=ascii_font)
+        assert message == (
+            "'\u00e9' (U+00E9) has no glyph in Comic Neue Regular, the italic face this "
+            "caption is lettered in, so it would not be drawn; '\u00fc' (U+00FC), '\u00f1' "
+            "(U+00F1) and '\u00e7' (U+00E7) have no glyph in Comic Neue Regular, the bold "
+            "italic face this caption is lettered in, so they would not be drawn"
+        )
 
 
 def _documents() -> Iterator[Path]:
@@ -220,7 +297,7 @@ def _drawn(core: PanelCore) -> set[tuple[Face, str]]:
         else:
             pairs |= {(face, c) for line in item.lines for c in line}
     pairs |= {(Face.DISPLAY, glyph.char) for sfx in core.sfx for glyph in sfx.glyphs}
-    return {(face, c) for face, c in pairs if not c.isspace()}
+    return {(face, c) for face, c in pairs if not is_space(c)}
 
 
 def _checked(events: tuple[SayEvent | CaptionEvent | SfxEvent, ...]) -> set[tuple[Face, str]]:
@@ -228,7 +305,7 @@ def _checked(events: tuple[SayEvent | CaptionEvent | SfxEvent, ...]) -> set[tupl
     for index in range(len(events)):
         text = lettered(events, index)
         pairs |= set(zip(text.faces, text.text, strict=True))
-    return {(face, c) for face, c in pairs if not c.isspace()}
+    return {(face, c) for face, c in pairs if not is_space(c)}
 
 
 @pytest.mark.parametrize("document", list(_documents()), ids=lambda path: path.name)
@@ -256,10 +333,10 @@ def test_every_character_is_drawn_or_named(text: str):
     named = "".join(message for _, message in found)
     regular = load_metrics(None)
     for character in set(text):
-        exempt = character.isspace() or ignorable(character)
+        exempt = is_space(character) or ignorable(character)
         if regular.has(character) or exempt:
             continue
         assert f"U+{ord(character):04X}" in named
     if not found:
-        drawn = [c for c in text if not (c.isspace() or ignorable(c))]
+        drawn = [c for c in text if not (is_space(c) or ignorable(c))]
         assert all(regular.outline(c) for c in drawn)

@@ -95,6 +95,7 @@ SHIPPED_FACES: dict[Face, Path] = {
 Run = tuple[str, Face]
 
 #: The quotation marks a `spoken` caption is lettered with: Scenet's, not the author's.
+#: Added before measuring, not by the emitter, so the box drawn for the text fits them.
 OPENING_QUOTE = "\u201c"
 CLOSING_QUOTE = "\u201d"
 
@@ -124,6 +125,36 @@ DEFAULT_IGNORABLE: tuple[tuple[int, int], ...] = (
     (0x1D173, 0x1D17A),
     (0xE0000, 0xE0FFF),
 )
+
+
+#: Unicode's spaces and line breaks (`White_Space`, Unicode 16), as first and last of each
+#: range, but for U+1680 OGHAM SPACE MARK, which is drawn as a stroke. A face that lacks
+#: one sets it as wide as its own word space and draws nothing, so it is not a missing
+#: letter, and leaves no `.notdef` gap. Frozen here for the reason `DEFAULT_IGNORABLE` is:
+#: Python's `str.isspace` follows the Python version, and what is drawn must not.
+SPACES: tuple[tuple[int, int], ...] = (
+    (0x0009, 0x000D),
+    (0x0020, 0x0020),
+    (0x0085, 0x0085),
+    (0x00A0, 0x00A0),
+    (0x2000, 0x200A),
+    (0x2028, 0x2029),
+    (0x202F, 0x202F),
+    (0x205F, 0x205F),
+    (0x3000, 0x3000),
+)
+
+
+def is_space(character: str) -> bool:
+    """Whether a character is a space or a line break: one a face may lack, set as its space.
+
+    Example:
+        >>> from scenet.solve.text import is_space
+        >>> is_space(" "), is_space("\u3000"), is_space("\u1680"), is_space("a")
+        (True, True, False, False)
+    """
+    point = ord(character)
+    return any(first <= point <= last for first, last in SPACES)
 
 
 def ignorable(character: str) -> bool:
@@ -700,8 +731,13 @@ class FontMetrics:
     def _raw_advance(self, character: str) -> int:
         if self.has(character):
             return self._widths.get(self._cmap[ord(character)], self._missing)
-        # A joiner or a selector the face lacks is drawn as nothing, so it takes no room.
-        return 0 if ignorable(character) else self._missing
+        # A joiner or a selector the face lacks is drawn as nothing, so it takes no room; a
+        # space it lacks is as wide as its own word space.
+        if ignorable(character):
+            return 0
+        if is_space(character) and character != " " and self.has(" "):
+            return self._widths.get(self._cmap[ord(" ")], self._missing)
+        return self._missing
 
     def _pair(self, left: str, right: str) -> int:
         """The kerning between two glyphs, in font units: each lookup's first answer, summed."""

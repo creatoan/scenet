@@ -682,9 +682,10 @@ RULES: dict[str, Rule] = {
             "for, other than `.notdef`, is one finding at the text naming each, with its "
             "code point. The quotation marks Scenet adds to a `spoken` caption are read "
             "too, and said to be Scenet's. A combining mark is a character of its own: text "
-            "is lettered as written, never normalised. A space, and a default-ignorable "
-            "character such as a zero-width joiner or a variation selector, may be missing: "
-            "a face that lacks one letters it at no width, and draws nothing."
+            "is lettered as written, never normalised. A space may be missing: a face that "
+            "lacks one sets it as wide as its own word space. So may a default-ignorable "
+            "character such as a zero-width joiner or a variation selector, which a face "
+            "that lacks it letters at no width. Neither is drawn."
         ),
         help=(
             "Letter the text in a face that has the character, named in `lettering.font`, "
@@ -1364,6 +1365,39 @@ def _folder(source: Path | None, base: Folder | None) -> Folder | None:
     return source.parent if source is not None else None
 
 
+def _diagnose_script_letters(
+    text: str,
+    document: ScriptDocument,
+    source: Path | None,
+    lines: list[str],
+    *,
+    base: Folder | None,
+) -> list[Diagnostic]:
+    """Each speech, caption and sound effect of a script with a letter its face cannot draw.
+
+    Read before the cast is resolved, as `build` checks them, at the line of the cue. A
+    panel whose fonts cannot be read is skipped: its `font-file` finding says why.
+    """
+    found: list[Diagnostic] = []
+    for name, panel in document.panels.items():
+        written = document.lines[name]
+        try:
+            missing = _missing_glyphs(panel, base)
+        except ScenetError:
+            continue
+        found += [
+            Diagnostic(
+                rule=MISSING_GLYPH_RULE,
+                message=message,
+                path=(name, *path),
+                source=source,
+                region=whole_line(lines, written.events[int(path[1])]),
+            )
+            for path, message in missing
+        ]
+    return found
+
+
 def _missing_glyphs(panel: PanelIR, base: Folder | None) -> list[tuple[tuple[str | int, ...], str]]:
     """Each text of a panel with a letter its face cannot draw: what `build` refuses.
 
@@ -1553,7 +1587,21 @@ def _diagnose_panel(
         ]
 
     found = notes + _diagnose_cast(panel, text, source, prefix=prefix, library=library, base=base)
-    found += _diagnose_lettering(panel, data, text, source, prefix=prefix, base=base)
+    lettering = _diagnose_lettering(panel, data, text, source, prefix=prefix, base=base)
+    found += lettering
+    if not lettering:
+        # Before the cast is resolved, as `build` checks them: a wrong cast does not hide
+        # letters no face draws.
+        found += [
+            Diagnostic(
+                rule=MISSING_GLYPH_RULE,
+                message=message,
+                path=prefix + path,
+                source=source,
+                region=locate(text, prefix + path) or DOCUMENT_START,
+            )
+            for path, message in _missing_glyphs(panel, base)
+        ]
     found += _diagnose_setting(panel, text, source, prefix=prefix, base=base)
     found += _diagnose_figures(panel, text, source, prefix=prefix, base=base)
     if _errors(found):
@@ -1570,16 +1618,6 @@ def _diagnose_panel(
             region=locate(text, prefix + path) or DOCUMENT_START,
         )
         for path, message in _over_the_word_limits(panel)
-    ]
-    found += [
-        Diagnostic(
-            rule=MISSING_GLYPH_RULE,
-            message=message,
-            path=prefix + path,
-            source=source,
-            region=locate(text, prefix + path) or DOCUMENT_START,
-        )
-        for path, message in _missing_glyphs(panel, base)
     ]
     if _errors(found):
         # The compile would refuse the same letters, and say it again.
@@ -2232,6 +2270,7 @@ def _diagnose_script(
     library = library or default_library()
     found = _diagnose_script_cast(text, document, source, library=library, base=base)
     found += _diagnose_script_lettering(text, document, source, base=base)
+    found += _diagnose_script_letters(text, document, source, lines, base=base)
     found += _diagnose_script_setting(text, document, source, base=base)
     found += _diagnose_script_figures(text, document, source, base=base)
     if _errors(found):
@@ -2254,19 +2293,6 @@ def _diagnose_script(
                     region=whole_line(lines, line),
                 )
             )
-        for path, message in _missing_glyphs(panel, base):
-            found.append(
-                Diagnostic(
-                    rule=MISSING_GLYPH_RULE,
-                    message=message,
-                    path=(name, *path),
-                    source=source,
-                    region=whole_line(lines, written.events[int(path[1])]),
-                )
-            )
-    if _errors(found):
-        # The compile would refuse the same letters, and say it again.
-        return _in_source_order(found)
 
     if deep:
         # Compiled exactly as `scenet build` compiles it, so the two cannot disagree.

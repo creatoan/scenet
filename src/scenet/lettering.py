@@ -39,6 +39,7 @@ from scenet.solve.text import (
     FontMetrics,
     Typeface,
     ignorable,
+    is_space,
     lettered,
 )
 
@@ -396,8 +397,9 @@ def missing_glyphs(
     Each text is read as :func:`lettered <scenet.solve.text.lettered>` reads it for the
     solver: every character in the face that letters it, the quotation marks Scenet adds to
     a spoken caption included. A character is there when the face has a glyph for it, not
-    `.notdef`; a space, or a default-ignorable character such as a joiner or a variation
-    selector, may be missing, for it takes no room and draws nothing. A combining mark is a
+    `.notdef`. A space may be missing, for the face sets it as wide as its word space; so
+    may a default-ignorable character such as a joiner or a variation selector, which takes
+    no room. Neither is drawn. A combining mark is a
     character of its own: the text is lettered as written, never normalised.
 
     Args:
@@ -424,7 +426,7 @@ def missing_glyphs(
         text = lettered(script, index)
         lacking: dict[Face, list[str]] = {}
         for character, face in zip(text.text, text.faces, strict=True):
-            if character.isspace() or ignorable(character):
+            if is_space(character) or ignorable(character):
                 continue
             if family.face(face).has(character):
                 continue

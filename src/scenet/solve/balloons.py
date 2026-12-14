@@ -147,9 +147,6 @@ READING_STARTS: dict[Direction, PlacementZone] = {
 #: way round.
 _MIRRORED = {"left": "right", "center": "center", "right": "left"}
 
-# Quotation marks for a `spoken` caption. Applied here rather than in the emitter --
-# characters added after measurement would not fit the box drawn for them.
-
 # -- caption tones ------------------------------------------------------------------
 #
 # What each tone fills its box with. Three of the four are rungs of the backdrop's own

@@ -129,8 +129,9 @@ about documents, Core or the command line changes, and the same calls draw the s
   character with no glyph is one `missing-glyph` error at the text, naming it, its code point and
   the face; `check` reports it and `build` refuses the document before anything is solved, with
   `--live-text` or without. A document that built under 0.15 may now be refused: it was missing
-  letters. A space, a zero-width joiner, a variation selector or another default-ignorable
-  character a face lacks is not missing, and now takes no room, as it draws nothing.
+  letters. A space a face lacks is not missing, and is now set as wide as its word space rather
+  than its `.notdef`; a zero-width joiner, a variation selector or another default-ignorable
+  character it lacks is not missing either, and now takes no room, as it draws nothing.
 - **`scenet check` no longer stops at one fault in a scene and misses the one `scenet build`
   stops on** (#369). When `panels:` was `null` or a single value rather than panels, held
   more panels than the limit, held a panel that is not a mapping, or had an `over:` that does

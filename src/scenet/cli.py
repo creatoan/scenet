@@ -556,7 +556,7 @@ def _run_build_once(args: argparse.Namespace, dependencies: set[Path] | None = N
 
 
 #: Rules `build` finds without a line, and `check` places at the key that is wrong.
-_PLACED_BY_CHECK = frozenset({"conflicting-setting"})
+_PLACED_BY_CHECK = frozenset({"conflicting-setting", "missing-glyph"})
 
 
 def _compile_failure(exc: ScenetError, source: Path | None = None, root: Path | None = None) -> str:

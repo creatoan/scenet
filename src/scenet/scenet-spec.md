@@ -2925,8 +2925,10 @@ every face, `font: fonts/Comic-Regular.ttf`, or a mapping with a file for each.
 - **It must draw every character it letters.** A character is drawn when the face has a glyph for
   it other than `.notdef`. One it lacks is reported as `missing-glyph` at the balloon, caption or
   sound effect, naming the character and its code point, and nothing is built: it would have been
-  measured as a blank and drawn as nothing. A space, a zero-width joiner, a variation selector or
-  another default-ignorable character may be missing, and takes no room. A combining mark is a
+  measured as a blank and drawn as nothing. A space may be missing, and is set as wide as the
+  face's own word space; a zero-width joiner, a variation selector or another default-ignorable
+  character may be missing too, and takes no room. U+1680 OGHAM SPACE MARK is drawn, so it is not
+  one of the spaces. A combining mark is a
   character of its own, for text is lettered as written: write an accented letter as the one
   precomposed character when the face has no combining marks.
 - **A face you do not name stands in from one you do**, and the compiler says so when a stand-in
@@ -6788,7 +6790,7 @@ cast:
 | Keys | [`caption.text`](https://creatoan.github.io/scenet/reference/language/script.html#captiontext), [`lettering.font`](https://creatoan.github.io/scenet/reference/language/lettering.html#letteringfont), [`say.text`](https://creatoan.github.io/scenet/reference/language/script.html#saytext), [`script`](https://creatoan.github.io/scenet/reference/language/script.html#script), [`sfx.text`](https://creatoan.github.io/scenet/reference/language/script.html#sfxtext) |
 | Since | 0.16 |
 
-**Why it happens.** Lettering is measured and drawn from the same font, so a character that font cannot draw would be measured as a blank and drawn as nothing. Every balloon, caption and sound effect is read in the face that letters each of its characters -- regular for dialogue, italic for most captions, bold italic for a stressed word, the display face for a sound effect, or the face standing in for one the document did not name -- and a character that face has no glyph for, other than `.notdef`, is one finding at the text naming each, with its code point. The quotation marks Scenet adds to a `spoken` caption are read too, and said to be Scenet's. A combining mark is a character of its own: text is lettered as written, never normalised. A space, and a default-ignorable character such as a zero-width joiner or a variation selector, may be missing: a face that lacks one letters it at no width, and draws nothing.
+**Why it happens.** Lettering is measured and drawn from the same font, so a character that font cannot draw would be measured as a blank and drawn as nothing. Every balloon, caption and sound effect is read in the face that letters each of its characters -- regular for dialogue, italic for most captions, bold italic for a stressed word, the display face for a sound effect, or the face standing in for one the document did not name -- and a character that face has no glyph for, other than `.notdef`, is one finding at the text naming each, with its code point. The quotation marks Scenet adds to a `spoken` caption are read too, and said to be Scenet's. A combining mark is a character of its own: text is lettered as written, never normalised. A space may be missing: a face that lacks one sets it as wide as its own word space. So may a default-ignorable character such as a zero-width joiner or a variation selector, which a face that lacks it letters at no width. Neither is drawn.
 
 **How to fix it.** Letter the text in a face that has the character, named in `lettering.font`, or write it another way: an accented letter as the one precomposed character (`é`, U+00E9) rather than a letter and a combining mark.
 
