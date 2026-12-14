@@ -15,6 +15,7 @@ from scenet.core import PanelCore
 from scenet.emit.marks import Role, marks
 from scenet.emit.pdf import panel_content, render_pdf
 from scenet.emit.svg import typeface_of
+from tests.cores import book_of
 from tests.properties.test_panel_properties import EXPECTED_FAILURES
 from tests.strategies import LIBRARY, Drawn, DrawnScene, panels, scenes
 
@@ -51,11 +52,13 @@ def test_every_panel_prints_every_mark_once(drawn: Drawn):
     except EXPECTED_FAILURES:
         return
     _sound(core)
-    data = render_pdf((), {"panel": core})
+    data = render_pdf(book_of((), {"panel": core}))
     assert len(PdfReader(io.BytesIO(data)).pages) == 1
-    assert render_pdf((), {"panel": core}, mono=True) == render_pdf((), {"panel": core.as_mono()})
+    assert render_pdf(book_of((), {"panel": core}), mono=True) == render_pdf(
+        book_of((), {"panel": core.as_mono()})
+    )
     if core.as_mono() == core:
-        assert data == render_pdf((), {"panel": core}, mono=True)
+        assert data == render_pdf(book_of((), {"panel": core}), mono=True)
 
 
 @given(scenes())
@@ -67,5 +70,5 @@ def test_every_page_prints(drawn: DrawnScene):
     cores = {name: result.core for name, result in book.panels.items()}
     for core in cores.values():
         _sound(core)
-    data = render_pdf(book.pages, cores)
+    data = render_pdf(book_of(book.pages, cores))
     assert len(PdfReader(io.BytesIO(data)).pages) == (len(book.pages) or len(cores))

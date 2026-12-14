@@ -20,7 +20,7 @@ from scenet.emit.page import PAGE_SPACING_FRACTION, render_page, render_pages
 from scenet.emit.strip import placed_panel, render_strip
 from scenet.emit.svg import FIGURE_STROKE_WIDTH, FILL_FIGURE, fmt, panel_body, render, typeface_of
 from scenet.pipeline import Book
-from tests.cores import drawn
+from tests.cores import book_of, drawn
 
 SPEECH = "cast: {a: {reference: alice}}\nscript:\n  - say: {by: a, text: Over here.}\n"
 
@@ -71,35 +71,35 @@ def _assert_no_stray_text(svg: str) -> None:
 class TestPagesSideBySide:
     def test_the_document_is_every_page_and_the_spaces_between(self, book: Book):
         spacing = 1000 * PAGE_SPACING_FRACTION
-        root = ElementTree.fromstring(render_pages(book.pages, _cores(book)))
+        root = ElementTree.fromstring(render_pages(book_of(book.pages, _cores(book))))
         assert root.get("width") == fmt(3 * 1000 + 2 * spacing)
 
     def test_each_page_starts_where_the_last_one_and_its_space_end(self, book: Book):
-        svg = render_pages(book.pages, _cores(book))
+        svg = render_pages(book_of(book.pages, _cores(book)))
         placed = re.findall(r'<g id="(page-\d+)" transform="translate\(([\d.-]+) 0\)"[^>]*>', svg)
         assert placed == [("page-1", "0"), ("page-2", "1050"), ("page-3", "2100")]
 
     def test_panel_positions_count_on_across_pages(self, book: Book):
-        svg = render_pages(book.pages, _cores(book))
+        svg = render_pages(book_of(book.pages, _cores(book)))
         assert re.findall(r'<clipPath id="(p\d+)-frame">', svg) == ["p1", "p2", "p3", "p4"]
 
     def test_it_starts_as_every_document_does(self, book: Book):
-        svg = render_pages(book.pages, _cores(book))
+        svg = render_pages(book_of(book.pages, _cores(book)))
         assert svg.startswith('<?xml version="1.0" encoding="UTF-8"?>\n')
 
     def test_it_holds_no_stray_text(self, book: Book):
-        _assert_no_stray_text(render_pages(book.pages, _cores(book)))
+        _assert_no_stray_text(render_pages(book_of(book.pages, _cores(book))))
 
     def test_by_default_lettering_is_outlined_and_no_overlay_is_drawn(self, book: Book):
-        together = render_pages(book.pages, _cores(book))
-        alone = render_page(book.pages[0], _cores(book))
+        together = render_pages(book_of(book.pages, _cores(book)))
+        alone = render_page(book_of((book.pages[0],), _cores(book)), 0)
         assert "<text" not in together
         assert "<text" not in alone
         assert "debug-a" not in together
 
     def test_live_text_and_overlays_reach_every_page(self, book: Book):
-        assert "<text" in render_pages(book.pages, _cores(book), live_text=True)
-        assert 'id="p4-debug-a"' in render_pages(book.pages, _cores(book), debug=True)
+        assert "<text" in render_pages(book_of(book.pages, _cores(book)), live_text=True)
+        assert 'id="p4-debug-a"' in render_pages(book_of(book.pages, _cores(book)), debug=True)
 
 
 class TestAStrip:

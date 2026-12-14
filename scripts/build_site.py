@@ -66,6 +66,7 @@ PUBLISHED_SCHEMAS = (
     "puppet.schema.json",
     "core.schema.json",
     "page-core.schema.json",
+    "book-core.schema.json",
 )
 #: The pictures the documentation shows. Sphinx copies a page's pictures into `_images/` and
 #: links them from there, which is all the pages need. The spec pack is the language

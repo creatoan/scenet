@@ -162,6 +162,7 @@ class TestAScene:
                 "strip.svg",
                 "page-1.svg",
                 "page-1.core.json",
+                "book.core.json",
             )
         )
 

@@ -10,9 +10,9 @@ For a screen reader, a page is a named group and each panel in it one image, in 
 order; the page's own shapes -- its sheet, an inset's ring -- are hidden.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 
-from scenet.core import PageCore, PanelCore
+from scenet.core import BookCore, PageCore, PanelCore
 from scenet.emit.debug_svg import TRIM
 from scenet.emit.strip import GROUP, HIDDEN, counted, placed_panel, reading_direction
 from scenet.emit.svg import fmt
@@ -30,8 +30,8 @@ BACKGROUND = "#eeeeee"
 
 
 def render_page(
-    page: PageCore,
-    panels: Mapping[str, PanelCore],
+    book: BookCore,
+    index: int,
     *,
     live_text: bool = False,
     debug: bool = False,
@@ -43,9 +43,10 @@ def render_page(
     r"""Render one page as a standalone SVG document.
 
     Args:
-        page: The page: its size and where each panel's frame is.
-        panels: Every panel's compiled Core, by name. Each one named by a frame must be
-            here, compiled at that frame's size.
+        book: The document: its pages, and every panel a frame of them names, each compiled
+            at that frame's size -- what :attr:`Book.core <scenet.pipeline.Book.core>` is,
+            or a `.book.core.json` read back.
+        index: Which page, counted from 0: `book.pages[index]`.
         live_text: Emit lettering as `<text>` rather than glyph outlines.
         debug: Place each panel's diagnostic overlay instead of the panel.
         resources: The files the Cores name, by digest -- what
@@ -63,8 +64,9 @@ def render_page(
         The page, as SVG.
 
     Raises:
-        RenderError: A page places a panel `panels` does not hold, a Core names a font not in
-            `resources`, or a picture is to be embedded and its bytes are not in `resources`.
+        RenderError: The book has no page `index`, the page places a panel the book does not
+            hold, a Core names a font not in `resources`, or a picture is to be embedded and
+            its bytes are not in `resources`.
 
     Note:
         A page is drawn at its own size, in page units; each panel at its frame. Nothing is
@@ -77,16 +79,20 @@ def render_page(
         ...     "cast: {a: {reference: alice}}\n"
         ...     "pages: [{tiers: [{panels: [one]}]}]\npanels: {one: {}}"
         ... )
-        >>> cores = {name: result.core for name, result in book.panels.items()}
-        >>> 'viewBox="0 0 2000 3000"' in render_page(book.pages[0], cores)
+        >>> 'viewBox="0 0 2000 3000"' in render_page(book.core, 0)
         True
 
     See Also:
         :func:`render_pages <scenet.emit.page.render_pages>`, for every page side by side.
         :func:`render_pdf <scenet.emit.pdf.render_pdf>`, for print.
     """
-    if mono:
-        panels = {name: core.as_mono() for name, core in panels.items()}
+    if not 0 <= index < len(book.pages):
+        raise RenderError(
+            f"this book has {counted(len(book.pages), 'page')}, numbered from 0, so there is "
+            f"no page {index}"
+        )
+    page = book.pages[index]
+    panels = _panels(book, mono=mono)
     access = aria and not debug
     # A debug view of a page whose panels bleed shows the whole sheet, so what is cut shows.
     sheet = debug and any(frame.bleed for frame in page.frames)
@@ -117,8 +123,7 @@ def render_page(
 
 
 def render_pages(
-    pages: Sequence[PageCore],
-    panels: Mapping[str, PanelCore],
+    book: BookCore,
     *,
     live_text: bool = False,
     debug: bool = False,
@@ -134,8 +139,9 @@ def render_pages(
     stays unique.
 
     Args:
-        pages: The pages, in order.
-        panels: Every panel's compiled Core, by name.
+        book: The document: its pages, in order, and every panel a frame of them names --
+            what :attr:`Book.core <scenet.pipeline.Book.core>` is, or a `.book.core.json`
+            read back.
         live_text: Emit lettering as `<text>` rather than glyph outlines.
         debug: Place each panel's diagnostic overlay instead of the panel.
         resources: The files the Cores name, by digest -- what
@@ -154,7 +160,7 @@ def render_pages(
         from the right, as a manga's spread opens. They are written in reading order.
 
     Raises:
-        RenderError: There are no pages, a page places a panel `panels` does not hold, a
+        RenderError: There are no pages, a page places a panel the book does not hold, a
             Core names a font not in `resources`, a picture is to be embedded and its bytes
             are not in `resources`, or the pages are not all read the same way.
 
@@ -169,17 +175,16 @@ def render_pages(
         ...     "panels: {one: {}, two: {}}\n"
         ...     "pages: [{tiers: [{panels: [one]}]}, {tiers: [{panels: [two]}]}]"
         ... )
-        >>> cores = {name: result.core for name, result in book.panels.items()}
-        >>> render_pages(book.pages, cores, resources=book.resources).splitlines()[0]
+        >>> render_pages(book.core, resources=book.resources).splitlines()[0]
         '<?xml version="1.0" encoding="UTF-8"?>'
 
     See Also:
         :func:`render_page <scenet.emit.page.render_page>`, for one page.
     """
+    pages = book.pages
     if not pages:
         raise RenderError("there are no pages to render")
-    if mono:
-        panels = {name: core.as_mono() for name, core in panels.items()}
+    panels = _panels(book, mono=mono)
     rtl = reading_direction([page.direction for page in pages], "pages") is Direction.RTL
     spacing = max(page.width for page in pages) * PAGE_SPACING_FRACTION
     width = sum(page.width for page in pages) + spacing * (len(pages) - 1)
@@ -242,6 +247,12 @@ def render_pages(
             cursor += page.width + spacing
     parts.append("</svg>")
     return "\n".join(parts) + "\n"
+
+
+def _panels(book: BookCore, *, mono: bool) -> dict[str, PanelCore]:
+    """Each panel of a book by its id, drawn as its grey when `mono` asks for it."""
+    cores = book.cores()
+    return {name: core.as_mono() for name, core in cores.items()} if mono else cores
 
 
 def _trim(page: PageCore) -> str:

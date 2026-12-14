@@ -29,6 +29,7 @@ from scenet.emit.semantics import render_semantics
 from scenet.emit.strip import render_strip
 from scenet.emit.svg import render
 from scenet.pipeline import Book
+from tests.cores import book_of
 from tests.images import contract, png
 from tests.invariants import (
     accessible_name,
@@ -275,9 +276,11 @@ class TestTheOptOut:
         book = scenet.compile(TWO_PAGES)
         cores = {name: result.core for name, result in book.panels.items()}
         page = book.pages[0]
-        assert render_page(page, cores, aria=False) == without_access(render_page(page, cores))
-        assert render_pages(book.pages, cores, aria=False) == without_access(
-            render_pages(book.pages, cores)
+        assert render_page(book_of((page,), cores), 0, aria=False) == without_access(
+            render_page(book_of((page,), cores), 0)
+        )
+        assert render_pages(book_of(book.pages, cores), aria=False) == without_access(
+            render_pages(book_of(book.pages, cores))
         )
 
     def test_from_the_command_line(self, tmp_path: Path):
@@ -330,7 +333,7 @@ class TestAStrip:
 class TestAPage:
     def test_it_is_a_named_group_of_images(self, book: Book):
         cores = {name: result.core for name, result in book.panels.items()}
-        root = _root(render_page(book.pages[0], cores))
+        root = _root(render_page(book_of((book.pages[0],), cores), 0))
         assert root.get("role") == "group"
         assert accessible_name(root) == "A page of 2 panels."
         panels = [g for g in root.findall(f"{SVG}g") if (g.get("id") or "").startswith("panel-")]
@@ -341,7 +344,7 @@ class TestAPage:
 
     def test_pages_side_by_side_are_each_a_group(self, book: Book):
         cores = {name: result.core for name, result in book.panels.items()}
-        root = _root(render_pages(book.pages, cores))
+        root = _root(render_pages(book_of(book.pages, cores)))
         assert root.get("role") == "group"
         assert accessible_name(root) == "2 pages."
         pages = [g for g in root.findall(f"{SVG}g") if (g.get("id") or "").startswith("page-")]
@@ -368,7 +371,7 @@ class TestAPage:
             "scale: 0.3}]}]}]}]\npanels: {one: {}, two: {}}\n"
         )
         cores = {name: result.core for name, result in book.panels.items()}
-        root = _root(render_page(book.pages[0], cores))
+        root = _root(render_page(book_of((book.pages[0],), cores), 0))
         rings = root.findall(f"{SVG}rect")[1:]
         assert rings
         assert {ring.get("aria-hidden") for ring in rings} == {"true"}
@@ -386,5 +389,5 @@ class TestTheOverlay:
         assert "role=" not in render_strip([("one", core)], debug=True)
         book = scenet.compile(TWO_PAGES)
         cores = {name: result.core for name, result in book.panels.items()}
-        assert "role=" not in render_page(book.pages[0], cores, debug=True)
-        assert "role=" not in render_pages(book.pages, cores, debug=True)
+        assert "role=" not in render_page(book_of((book.pages[0],), cores), 0, debug=True)
+        assert "role=" not in render_pages(book_of(book.pages, cores), debug=True)

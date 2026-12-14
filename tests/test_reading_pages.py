@@ -19,6 +19,7 @@ from scenet.core import PageCore, PanelCore
 from scenet.emit.page import render_page, render_pages
 from scenet.emit.strip import reading_direction, render_strip
 from scenet.pipeline import Book
+from tests.cores import book_of
 
 SVG = "{http://www.w3.org/2000/svg}"
 
@@ -196,13 +197,13 @@ def _cores(book: Book) -> dict[str, PanelCore]:
 class TestTheDocuments:
     def test_a_page_writes_its_panels_in_reading_order_from_the_right(self):
         book = scenet.compile(_rtl(PAGE))
-        placed = _panels(_root(render_page(book.pages[0], _cores(book))))
+        placed = _panels(_root(render_page(book_of((book.pages[0],), _cores(book)), 0)))
         assert [name for name, _ in placed] == ["wide", "tall", "last"]
         assert placed[0][1] > placed[1][1]
 
     def test_each_panel_s_title_reads_its_words_in_order(self):
         book = scenet.compile(_rtl(PAGE))
-        root = _root(render_page(book.pages[0], _cores(book)))
+        root = _root(render_page(book_of((book.pages[0],), _cores(book)), 0))
         titles = [
             group.findtext(f"{SVG}title") or ""
             for group in root.iter(f"{SVG}g")
@@ -229,7 +230,7 @@ class TestTheDocuments:
             "  - tiers:\n      - {height: 3, panels: [last]}\n",
         )
         book = scenet.compile(two)
-        root = _root(render_pages(book.pages, _cores(book)))
+        root = _root(render_pages(book_of(book.pages, _cores(book))))
         pages = [
             group for group in root.iter(f"{SVG}g") if (group.get("id") or "").startswith("page-")
         ]
@@ -249,7 +250,7 @@ class TestTheDocuments:
     def test_pages_read_one_way(self):
         ltr, rtl = scenet.compile(PAGE), scenet.compile(_rtl(PAGE))
         with pytest.raises(ValueError, match="one direction"):
-            render_pages([ltr.pages[0], rtl.pages[0]], {**_cores(ltr)})
+            render_pages(book_of([ltr.pages[0], rtl.pages[0]], {**_cores(ltr)}))
 
     def test_a_page_core_says_which_way_it_is_read(self):
         assert _first(_rtl(PAGE)).direction is Direction.RTL
@@ -273,7 +274,7 @@ class TestTwoDirectionsAreRefusedByName:
     def test_pages(self):
         ltr, rtl = scenet.compile(PAGE), scenet.compile(_rtl(PAGE))
         with pytest.raises(ValueError, match="one direction") as raised:
-            render_pages([ltr.pages[0], rtl.pages[0]], _cores(ltr))
+            render_pages(book_of([ltr.pages[0], rtl.pages[0]], _cores(ltr)))
         assert (
             str(raised.value) == "pages are read in one direction, and these are read ltr and rtl"
         )

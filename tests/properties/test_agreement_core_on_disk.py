@@ -15,6 +15,7 @@ from hypothesis import event, given
 import scenet
 from scenet import PageCore, PanelCore, render, render_page
 from scenet.errors import ScenetError
+from tests.cores import book_of
 from tests.strategies import LIBRARY, Drawn, DrawnScene, panels, scenes
 
 
@@ -50,5 +51,5 @@ def test_a_page_core_read_back_renders_the_same_bytes(drawn: DrawnScene):
     for page in book.pages:
         again = PageCore.from_json(page.to_json())
         assert render_page(
-            again, restored, resources=book.resources, embed_images=True
-        ) == render_page(page, cores, resources=book.resources, embed_images=True)
+            book_of((again,), restored), 0, resources=book.resources, embed_images=True
+        ) == render_page(book_of((page,), cores), 0, resources=book.resources, embed_images=True)

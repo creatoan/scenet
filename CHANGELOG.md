@@ -25,8 +25,13 @@ which is unstable; and the public dataclasses take keywords only, so write
 every renderer takes them back as `resources=` in place of `fonts=`, `embed=` and `images=`, and
 `embed=result.images` becomes `embed_images=True`. A font given in Python is a `Font`, read with
 `Font.from_bytes(data)` and passed as `font=` to the compile, where `metrics=FontMetrics(path)`
-was passed to the compile and to the renderer; the renderer now finds it in `resources`. Nothing
-about documents, Core or the command line changes, and the same calls draw the same bytes.
+was passed to the compile and to the renderer; the renderer now finds it in `resources`. The page
+renderers take the whole document as one Book Core (#436): `render_pages(book.pages, cores)`
+becomes `render_pages(book.core)`, `render_pdf(book.pages, cores)` becomes
+`render_pdf(book.core)`, and `render_page(book.pages[i], cores)` becomes
+`render_page(book.core, i)`, the page counted from 0; the other arguments are unchanged. Cores
+you changed yourself go in a `BookCore(panels=(BookPanel(id=..., core=...), ...), pages=...)`.
+Nothing about documents or Core changes, and the same calls draw the same bytes.
 
 ### Added
 
@@ -49,8 +54,13 @@ about documents, Core or the command line changes, and the same calls draw the s
   a frame or an inset naming a panel the book does not hold, an id held twice, a document in it
   that is not of the book's version, and an extension any of them requires that this Scenet does
   not implement. A panel's id may be ids joined by `/` (#432). `BookCore.digests()` lists every
-  file the book names, and `scenet.schema.book_core_schema()` is its schema. Writing one with
-  `scenet build` comes next.
+  file the book names, `BookCore.cores()` each panel's Core by its id, and
+  `scenet.schema.book_core_schema()` is its schema.
+- **`scenet build --core` writes the Book Core of a scene or a comic script** (#436), as
+  `stem.book.core.json`, beside each panel's and page's Core; read back, it draws exactly what
+  the build drew. A panel named `book` clashes with it and is refused, as any clash is.
+  `scenet schema --book-core` writes its schema, which the editor ships and the site serves at
+  the address a book names.
 - **`Diagnostic`, `Region`, `Position` and `Limits` are public** (#437): `Book.notes` and
   `ScenetError.findings` hold `Diagnostic`s, each placed by a `Region` from one `Position` (a
   line and a column) to another, and `Limits` is what `limits=` takes. Import them from
@@ -58,6 +68,11 @@ about documents, Core or the command line changes, and the same calls draw the s
 
 ### Changed (breaking)
 
+- **`render_page`, `render_pages` and `render_pdf` take a Book Core** (#436), in place of the
+  pages and a mapping of panel Cores: `render_pages(book.core)`, `render_pdf(book.core)` and
+  `render_page(book.core, index)`, the page counted from 0, with the same keyword arguments. An
+  index with no page is a `RenderError` that says how many pages there are. The bytes drawn do
+  not change.
 - **`CompileResult.camera`, `.placements` and `.posed` are under `CompileResult.trace`** (#437):
   `result.trace.camera`, `result.trace.placements`, `result.trace.posed`. What they hold is the
   solver's own working, documented unstable: any release may change it. Read the Core instead

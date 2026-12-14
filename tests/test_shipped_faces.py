@@ -30,6 +30,7 @@ from scenet.errors import CoreSyntaxError, RenderError
 from scenet.ir import Face
 from scenet.solve.text import SHIPPED_FACES, FontMetrics
 from tests.borrowed_faces import OTHER_REGULAR
+from tests.cores import book_of
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE_FONTS = Path(str(files("scenet").joinpath("fonts")))
@@ -277,7 +278,7 @@ class TestADifferentFaceIsRefused:
         with pytest.raises(RenderError, match="Source Sans Pro Regular"):
             render_strip([("one", core)])
         with pytest.raises(RenderError, match="Source Sans Pro Regular"):
-            render_pdf([], {"one": core})
+            render_pdf(book_of([], {"one": core}))
 
     def test_live_text_refuses_it_too(self):
         with pytest.raises(RenderError, match="Source Sans Pro Regular"):

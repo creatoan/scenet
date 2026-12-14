@@ -25,6 +25,7 @@ from scenet.ir import PanelSpec
 from scenet.pipeline import compile_ir
 from scenet.schema import scene_schema
 from scenet.solve.balloons import FONT_SIZE_FRACTION
+from tests.cores import book_of
 
 SVG = "{http://www.w3.org/2000/svg}"
 
@@ -197,7 +198,7 @@ class TestThePageSvg:
     def svg(self) -> ElementTree.Element:
         book = scenet.compile(SCENE)
         cores = {name: result.core for name, result in book.panels.items()}
-        return ElementTree.fromstring(render_page(book.pages[0], cores))
+        return ElementTree.fromstring(render_page(book_of((book.pages[0],), cores), 0))
 
     def test_it_is_the_page_size(self, svg: ElementTree.Element):
         assert svg.get("viewBox") == "0 0 1200 1800"
@@ -225,7 +226,7 @@ class TestThePageSvg:
         book = scenet.compile(source)
         cores = {name: result.core for name, result in book.panels.items()}
         for debug in (False, True):
-            text = render_pages(book.pages, cores, debug=debug)
+            text = render_pages(book_of(book.pages, cores), debug=debug)
             ids = re.findall(r' id="([^"]+)"', text)
             assert sorted({i for i in ids if ids.count(i) > 1}) == []
             assert set(re.findall(r"url\(#([^)]+)\)", text)) <= set(ids)

@@ -98,7 +98,7 @@ def picture(text: str, kind: str, beside: Path | None) -> str:
     )
     cores = {name: result.core for name, result in book.panels.items()}
     if book.pages:
-        return render_pages(book.pages, cores, resources=book.resources, embed_images=True)
+        return render_pages(book.core, resources=book.resources, embed_images=True)
     return render_strip(list(cores.items()), resources=book.resources, embed_images=True)
 
 

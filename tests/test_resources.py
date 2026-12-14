@@ -31,6 +31,7 @@ from scenet.emit.pdf import printed_panels
 from scenet.ir import Face
 from scenet.pipeline import Book
 from scenet.solve.text import DEFAULT_FONT_PATH
+from tests.cores import book_of
 
 ROOT = Path(__file__).parent.parent
 GALLERY = ROOT / "examples" / "gallery"
@@ -252,7 +253,7 @@ class TestAMissingDigest:
         given = {_digest(junk): junk}
         renderers = {
             "svg": lambda: render(core, resources=given),
-            "pdf": lambda: render_pdf(book.pages, {"one": core}, resources=given),
+            "pdf": lambda: render_pdf(book_of(book.pages, {"one": core}), resources=given),
         }
         with pytest.raises(RenderError) as caught:
             renderers[renderer]()
@@ -268,9 +269,9 @@ class TestAMissingDigest:
         )
         cores = {name: result.core for name, result in book.panels.items()}
         renderers = {
-            "page": lambda: render_page(book.pages[0], cores),
+            "page": lambda: render_page(book_of((book.pages[0],), cores), 0),
             "strip": lambda: render_strip(list(cores.items())),
-            "pdf": lambda: render_pdf(book.pages, cores),
+            "pdf": lambda: render_pdf(book_of(book.pages, cores)),
         }
         with pytest.raises(RenderError, match="resources="):
             renderers[renderer]()
@@ -280,7 +281,7 @@ class TestAMissingDigest:
         cores = {name: result.core for name, result in book.panels.items()}
         assert _pictures(cores)
         with pytest.raises(RenderError, match="resources=") as caught:
-            render_pdf(book.pages, cores, resources=_without_pictures(book))
+            render_pdf(book_of(book.pages, cores), resources=_without_pictures(book))
         assert caught.value.rule == "render-input"
 
 
@@ -295,8 +296,8 @@ class TestOrderChangesNothing:
         assert render_strip(list(cores.items()), resources=book.resources) == render_strip(
             list(cores.items()), resources=reverse
         )
-        assert render_pdf(book.pages, cores, resources=book.resources, live_text=True) == (
-            render_pdf(book.pages, cores, resources=reverse, live_text=True)
+        assert render_pdf(book_of(book.pages, cores), resources=book.resources, live_text=True) == (
+            render_pdf(book_of(book.pages, cores), resources=reverse, live_text=True)
         )
 
 
@@ -349,7 +350,7 @@ def test_the_gallery_renders_from_resources_to_its_goldens(document: Path):
             drawn = render_strip(list(cores.items()), resources=resources, embed_images=True)
             assert _digest(drawn) == DIGESTS[f"embedded/{stem}.strip.svg"]
     for number, page in enumerate(book.pages, start=1):
-        drawn = render_page(page, cores, resources=resources)
+        drawn = render_page(book_of((page,), cores), 0, resources=resources)
         assert _digest(drawn) == DIGESTS[f"{stem}.page-{number}.svg"], number
-    pdf = render_pdf(book.pages, printed_panels(book.pages, cores), resources=resources)
+    pdf = render_pdf(book_of(book.pages, printed_panels(book.pages, cores)), resources=resources)
     assert _digest(pdf) == DIGESTS[f"{stem}.pdf"]

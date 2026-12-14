@@ -22,6 +22,7 @@ from scenet.frontends.yaml_front import parse_scene_document
 from scenet.ir import Direction, SayEvent
 from scenet.pipeline import Book
 from scenet.solve.page import resolve_frames
+from tests.cores import book_of
 from tests.invariants import assert_frames_are_placed, assert_svg_is_sound
 from tests.strategies import LIBRARY, DrawnScene, DrawnScript, scenes, scripts
 
@@ -104,15 +105,17 @@ def test_pages_and_strips_render_sound_svg(drawn: DrawnScene):
     sizes = _font_sizes(cores)
     for page in book.pages:
         for live_text in (False, True):
-            svg = render_page(page, cores, live_text=live_text)
+            svg = render_page(book_of((page,), cores), 0, live_text=live_text)
             assert_svg_is_sound(svg, size=(page.width, page.height), font_sizes=sizes)
-    assert_svg_is_sound(render_pages(book.pages, cores), font_sizes=sizes)
-    assert_svg_is_sound(render_pages(book.pages, cores, debug=True), font_sizes=sizes)
+    assert_svg_is_sound(render_pages(book_of(book.pages, cores)), font_sizes=sizes)
+    assert_svg_is_sound(render_pages(book_of(book.pages, cores), debug=True), font_sizes=sizes)
     assert_svg_is_sound(render_strip(list(cores.items())), font_sizes=sizes)
 
     again = scenet.compile(drawn.text, library=LIBRARY)
     assert [page.to_json() for page in again.pages] == [page.to_json() for page in book.pages]
-    assert render_pages(again.pages, _cores(again)) == render_pages(book.pages, cores)
+    assert render_pages(book_of(again.pages, _cores(again))) == render_pages(
+        book_of(book.pages, cores)
+    )
 
 
 @given(scripts())
@@ -178,10 +181,12 @@ def test_read_right_to_left_a_tier_is_laid_out_reversed(drawn: DrawnScene):
         assert restored.to_json() == page.to_json()
     cores = _cores(book)
     sizes = _font_sizes(cores)
-    assert_svg_is_sound(render_pages(book.pages, cores), font_sizes=sizes)
+    assert_svg_is_sound(render_pages(book_of(book.pages, cores)), font_sizes=sizes)
     assert_svg_is_sound(render_strip(list(cores.items())), font_sizes=sizes)
     again = scenet.compile(drawn.text, library=LIBRARY)
-    assert render_pages(again.pages, _cores(again)) == render_pages(book.pages, cores)
+    assert render_pages(book_of(again.pages, _cores(again))) == render_pages(
+        book_of(book.pages, cores)
+    )
 
 
 @given(scripts(direction="rtl"))

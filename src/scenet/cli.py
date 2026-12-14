@@ -35,6 +35,7 @@ from scenet.safe_yaml import carrier, describe, is_json_file, load
 from scenet.safe_yaml import dump as dump_yaml
 from scenet.schema import (
     artwork_schema,
+    book_core_schema,
     core_schema,
     page_core_schema,
     panel_schema,
@@ -65,6 +66,20 @@ EXIT_INTERRUPTED = 130
 
 #: Set to anything but empty or `0`, the same as `--traceback`.
 DEBUG_VARIABLE = "SCENET_DEBUG"
+
+
+#: Each schema `scenet schema` writes in place of a panel's, by its flag, and what it is.
+SCHEMA_KINDS = (
+    ("--scene", "emit the multi-panel scene schema instead of the single-panel one"),
+    ("--artwork", "emit the schema for an artwork contract, the *.art.yaml beside a picture"),
+    ("--puppet", "emit the schema for a puppet file, the *.puppet.yaml a cast member names"),
+    ("--core", "emit the schema for a Panel Core, the *.core.json a build writes"),
+    ("--page-core", "emit the schema for a Page Core, the *.core.json a page writes"),
+    (
+        "--book-core",
+        "emit the schema for a Book Core, the *.book.core.json a scene or script writes",
+    ),
+)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -265,31 +280,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     schema.add_argument("-o", "--output", type=Path, help="write to a file instead of stdout")
     which = schema.add_mutually_exclusive_group()
-    which.add_argument(
-        "--scene",
-        action="store_true",
-        help="emit the multi-panel scene schema instead of the single-panel one",
-    )
-    which.add_argument(
-        "--artwork",
-        action="store_true",
-        help="emit the schema for an artwork contract, the *.art.yaml beside a picture",
-    )
-    which.add_argument(
-        "--puppet",
-        action="store_true",
-        help="emit the schema for a puppet file, the *.puppet.yaml a cast member names",
-    )
-    which.add_argument(
-        "--core",
-        action="store_true",
-        help="emit the schema for a Panel Core, the *.core.json a build writes",
-    )
-    which.add_argument(
-        "--page-core",
-        action="store_true",
-        help="emit the schema for a Page Core, the *.core.json a page writes",
-    )
+    for flag, said in SCHEMA_KINDS:
+        which.add_argument(flag, action="store_true", help=said)
     schema.add_argument(
         "--strict",
         action="store_true",
@@ -519,9 +511,7 @@ def _run_build_once(args: argparse.Namespace, dependencies: set[Path] | None = N
 
     single = len(book.panels) == 1 and "panel" in book.panels
     printed = _printed(book)
-    pdf = (
-        _print(book, printed, base, live_text=args.live_text, mono=args.mono) if args.pdf else None
-    )
+    pdf = _print(book, base, live_text=args.live_text, mono=args.mono) if args.pdf else None
     outputs = [] if isinstance(pdf, int) else _outputs(book, base, args, single=single, pdf=pdf)
     copies = _Copies() if args.embed_images else _copies(book, source, base)
     outputs += copies.outputs
@@ -626,9 +616,7 @@ def _write(path: Path, content: str | bytes) -> None:
         path.write_text(content, encoding="utf-8", newline="\n")
 
 
-def _print(
-    book: Book, printed: dict[str, PanelCore], base: Path, *, live_text: bool, mono: bool
-) -> bytes | int:
+def _print(book: Book, base: Path, *, live_text: bool, mono: bool) -> bytes | int:
     """The print PDF, built before anything is written; or the status a refusal exits with.
 
     A picture print cannot carry fails the whole build, and leaves no half-built set of
@@ -637,8 +625,7 @@ def _print(
     """
     try:
         return render_pdf(
-            book.pages,
-            printed,
+            book.core,
             resources=book.resources,
             live_text=live_text,
             mono=mono,
@@ -945,7 +932,7 @@ def run_schema(args: argparse.Namespace) -> int:
     which = next(
         (
             kind
-            for kind in ("scene", "artwork", "puppet", "core", "page_core")
+            for kind in ("scene", "artwork", "puppet", "core", "page_core", "book_core")
             if getattr(args, kind)
         ),
         "panel",
@@ -968,6 +955,7 @@ def run_schema(args: argparse.Namespace) -> int:
             "puppet": puppet_schema,
             "core": core_schema,
             "page_core": page_core_schema,
+            "book_core": book_core_schema,
         }[which]()
     )
     document = json.dumps(schema, indent=2, sort_keys=True) + "\n"

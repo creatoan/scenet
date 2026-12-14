@@ -30,6 +30,7 @@ from scenet.emit.debug_svg import render_debug
 from scenet.emit.page import render_page, render_pages
 from scenet.emit.strip import render_strip
 from scenet.emit.svg import render
+from tests.cores import book_of
 from tests.images import tiny_png
 from tests.invariants import assert_accessible, assert_svg_is_sound
 
@@ -149,7 +150,7 @@ class TestEmbedding:
             base=FILES,
         )
         cores = {name: result.core for name, result in book.panels.items()}
-        svg = render_pages(book.pages, cores, resources=book.resources, embed_images=True)
+        svg = render_pages(book_of(book.pages, cores), resources=book.resources, embed_images=True)
         assert svg.count('xlink:href="data:image/png;base64,') == 2
         assert "art/street.png" not in svg.replace("art/street.png 3x2", "")
 
@@ -175,7 +176,9 @@ class TestEmbedding:
         )
         cores = [(name, result.core) for name, result in book.panels.items()]
         strip = render_strip(cores, resources=book.resources, embed_images=True)
-        page = render_page(book.pages[0], dict(cores), resources=book.resources, embed_images=True)
+        page = render_page(
+            book_of((book.pages[0],), dict(cores)), 0, resources=book.resources, embed_images=True
+        )
         for svg in (strip, page):
             root = ElementTree.fromstring(svg.encode("utf-8"))
             hrefs = [image.get(f"{XLINK}href") for image in root.iter(f"{SVG}image")]

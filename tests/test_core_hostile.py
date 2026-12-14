@@ -19,6 +19,7 @@ import scenet
 from scenet.core import BOOK_CORE_SCHEMA, BookCore, PanelCore
 from scenet.emit.pdf import render_pdf
 from scenet.errors import CoreSyntaxError
+from tests.cores import book_of
 from tests.under_mutmut import reads_the_source
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -209,7 +210,7 @@ def test_a_picture_is_named_in_a_pdf_only_by_what_a_pdf_name_holds():
     image = core.backdrop.image.model_copy(update={"sha256": hostile})
     edited = core.model_copy(update={"backdrop": core.backdrop.model_copy(update={"image": image})})
     images = {hostile: book.resources[core.backdrop.image.sha256]}
-    pdf = render_pdf((), {"arrival": edited}, resources={**book.resources, **images})
+    pdf = render_pdf(book_of((), {"arrival": edited}), resources={**book.resources, **images})
     assert b"(HI)Tj" not in pdf
     assert b"/Ima#28HI#29Tj#2FImb#3E#3E#2FX " in pdf
 

@@ -21,6 +21,7 @@ from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject, StreamO
 import scenet
 from scenet.emit.pdf import SRGB_PROFILE, render_pdf
 from scenet.pipeline import Book
+from tests.cores import book_of
 from tests.images import PNG_SIGNATURE, chunk
 from tests.test_pdf_images import _jpeg
 
@@ -33,7 +34,7 @@ SRGB_SHA256 = "384b832de3412066743b52a75ee906b6fb9fb8d9e09e936fc2c43223815c6e0a"
 
 def _pdf(book: Book) -> bytes:
     cores = {name: result.core for name, result in book.panels.items()}
-    return render_pdf(book.pages, cores, resources=book.resources)
+    return render_pdf(book_of(book.pages, cores), resources=book.resources)
 
 
 def _gallery(name: str) -> bytes:

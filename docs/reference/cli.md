@@ -69,7 +69,9 @@ Compiles `SOURCE` to SVG. The frontend is chosen by extension:
 
 `--core`
 : Also write the resolved Panel Core as JSON — every coordinate the compiler chose, in a
-  format you can read, diff and hand-edit. See [Panel Core](panel_core.md).
+  format you can read, diff and hand-edit. A scene or a comic script also writes its
+  [Book Core](panel_core.md#book-core), `stem.book.core.json`: every panel's and page's Core in
+  one file, which `render_pages` and `render_pdf` draw from. See [Panel Core](panel_core.md).
   *Since 0.1.*
 
 `--debug`
@@ -214,7 +216,11 @@ them. Pages are numbered by position, from 1, whatever a script's headings call 
 story.scene.yaml     →  story.page-1.svg
                         story.page-1.core.json      (with --core)
                         story.page-1.debug.svg      (with --debug)
+                        story.book.core.json        (with --core)
 ```
+
+`story.book.core.json` is written for every scene and comic script, with pages or without; a
+panel named `book` would clash with it, and is refused with `--core` like any other clash.
 
 With `--pdf`, the whole document is one PDF named after the main SVG, and `-o` with a `.pdf`
 name is a usage error, since `-o` names the SVG:
@@ -619,7 +625,7 @@ close an import cycle.
 *Since 0.1.*
 
 ```
-scenet schema [-o OUTPUT] [--scene | --artwork | --puppet | --core | --page-core] [--strict]
+scenet schema [-o OUTPUT] [--scene | --artwork | --puppet | --core | --page-core | --book-core] [--strict]
 ```
 
 Emits the JSON Schema for a panel document, derived from the same pydantic models the
@@ -663,11 +669,16 @@ the editor suggests cannot drift from what compiles — see
   is.
   *Since 0.14.*
 
+`--book-core`
+: Emit the schema for a [Book Core](panel_core.md#book-core), the `*.book.core.json` a scene or
+  a comic script writes with `--core`: every panel's and page's Core in one document.
+  *Since 0.16.*
+
 `--strict`
 : Emit the strict schema, for a structured-output mode to decode against: `cast` and `panels` as
   lists, every key present and `null` where nothing is meant, mapping forms only, a scene's panels
   each written whole, and only the JSON Schema keywords OpenAI, Anthropic and Gemini all take. For
-  a panel or, with `--scene`, a scene; not with `--artwork`, `--puppet`, `--core` or `--page-core`. See
+  a panel or, with `--scene`, a scene; not with `--artwork`, `--puppet`, `--core`, `--page-core` or `--book-core`. See
   [drive Scenet from a model](../howto/drive_from_a_model.md#an-api-with-structured-output).
   *Since 0.14.*
 
@@ -678,6 +689,7 @@ scenet schema --artwork -o artwork.schema.json
 scenet schema --puppet -o puppet.schema.json
 scenet schema --core -o core.schema.json
 scenet schema --page-core -o page-core.schema.json
+scenet schema --book-core -o book-core.schema.json
 scenet schema --strict --scene -o scene.strict.json
 ```
 

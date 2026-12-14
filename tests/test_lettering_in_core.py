@@ -24,6 +24,7 @@ from scenet.emit.svg import render
 from scenet.errors import CoreSyntaxError
 from scenet.lettering import shipped_by_digest
 from scenet.solve.text import FontMetrics, load_metrics
+from tests.cores import book_of
 from tests.under_mutmut import reads_the_source
 
 ROOT = Path(__file__).parent.parent
@@ -115,8 +116,8 @@ def _rendered(core: PanelCore) -> tuple[object, ...]:
         render(core),
         render(core, live_text=True),
         render_debug(core),
-        None if drawn else render_pdf([], {"panel": core}),
-        None if drawn else render_pdf([], {"panel": core}, live_text=True),
+        None if drawn else render_pdf(book_of([], {"panel": core})),
+        None if drawn else render_pdf(book_of([], {"panel": core}), live_text=True),
     )
 
 

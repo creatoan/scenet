@@ -26,6 +26,7 @@ from scenet.emit.page import render_page
 from scenet.emit.svg import render
 from scenet.errors import PanelSyntaxError
 from scenet.frontends.yaml_front import parse_scene_document
+from tests.cores import book_of
 
 SVG = "{http://www.w3.org/2000/svg}"
 
@@ -216,7 +217,7 @@ class TestThePageSvg:
     def test_each_slanted_panel_is_clipped_to_its_outline(self, page: PageCore):
         book = scenet.compile(SCENE)
         cores = {name: result.core for name, result in book.panels.items()}
-        svg = ElementTree.fromstring(render_page(page, cores))
+        svg = ElementTree.fromstring(render_page(book_of((page,), cores), 0))
         groups = {
             g.get("id"): g
             for g in svg.findall(f"{SVG}g")

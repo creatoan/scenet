@@ -57,8 +57,7 @@ page: {size: [1682.75, 2603.5], bleed: 31.75}
 pages: [{tiers: [{panels: [one]}]}]
 panels: {one: {script: [{say: {by: a, text: "Off to the printer."}}]}}
 """)
-cores = {name: result.core for name, result in book.panels.items()}
-pdf = render_pdf(book.pages, cores, resources=book.resources)
+pdf = render_pdf(book.core, resources=book.resources)
 assert pdf.startswith(b"%PDF-1.6")
 ```
 

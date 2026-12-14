@@ -265,17 +265,16 @@ def _scenet_render(live_text, shown):
         resources = book.resources
 
         if shown == "pages":
-            cores = {name: result.core for name, result in results.items()}
+            whole = book.core
             pictures = [{
                 "name": "",
                 "svg": render_pages(
-                    book.pages,
-                    cores,
+                    whole,
                     resources=resources,
                     embed_images=True,
                     live_text=live_text,
                 ),
-                "debug": render_pages(book.pages, cores, debug=True),
+                "debug": render_pages(whole, debug=True),
             }]
         elif shown == "strip":
             pairs = [(name, result.core) for name, result in results.items()]
@@ -340,7 +339,7 @@ def _scenet_pdf(live_text):
     book = _scenet_last
     cores = {name: result.core for name, result in book.panels.items()}
     try:
-        data = render_pdf(book.pages, cores, resources=book.resources, live_text=live_text)
+        data = render_pdf(book.core, resources=book.resources, live_text=live_text)
     except ValueError as exc:
         return json.dumps({"ok": False, "error": str(exc)})
     printed = printed_panels(book.pages, cores)

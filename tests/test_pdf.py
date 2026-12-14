@@ -39,6 +39,7 @@ from scenet.emit.svg import typeface_of
 from scenet.ir import Fit
 from scenet.pipeline import Book
 from tests.borrowed_faces import OTHER_REGULAR
+from tests.cores import book_of
 
 ROOT = Path(__file__).parent.parent
 GALLERY = ROOT / "examples" / "gallery"
@@ -60,7 +61,7 @@ def _cores(book: Book) -> dict[str, PanelCore]:
 
 
 def _pdf(book: Book) -> bytes:
-    return render_pdf(book.pages, _cores(book), resources=book.resources)
+    return render_pdf(book_of(book.pages, _cores(book)), resources=book.resources)
 
 
 def _blocks(lines: list[str]) -> list[list[str]]:
@@ -268,8 +269,7 @@ def test_rain_is_faint_in_the_pdf_file_and_comes_before_its_lettering(live_text:
     book = _book("38-tour.scene.yaml")
     street = book.panels["street"].core
     data = render_pdf(
-        [],
-        {"street": street},
+        book_of([], {"street": street}),
         resources=book.resources,
         live_text=live_text,
     )
@@ -318,8 +318,10 @@ def test_every_example_prints_the_same_twice_and_in_mono_its_greys(name: str):
     data = _pdf(book)
     assert data == _pdf(_book(name))
     mono = {key: core.as_mono() for key, core in _cores(book).items()}
-    greys = render_pdf(book.pages, mono, resources=book.resources)
-    assert greys == render_pdf(book.pages, _cores(book), resources=book.resources, mono=True)
+    greys = render_pdf(book_of(book.pages, mono), resources=book.resources)
+    assert greys == render_pdf(
+        book_of(book.pages, _cores(book)), resources=book.resources, mono=True
+    )
     tinted = any(core.as_mono() != core for core in _cores(book).values())
     assert (data != greys) == tinted
     reader = PdfReader(io.BytesIO(data))
@@ -334,8 +336,7 @@ def test_the_same_bytes_whatever_the_hash_seed():
         "import scenet\n"
         "from scenet.emit.pdf import render_pdf\n"
         f"book = scenet.compile(Path({str(GALLERY / '24-page.scene.yaml')!r}))\n"
-        "cores = {n: r.core for n, r in book.panels.items()}\n"
-        "pdf = render_pdf(book.pages, cores, resources=book.resources)\n"
+        "pdf = render_pdf(book.core, resources=book.resources)\n"
         "print(hashlib.sha256(pdf).hexdigest())\n"
     )
     digests = {
@@ -412,10 +413,10 @@ class TestWhatMutationTestingFound:
         )
         book = scenet.compile(source)
         assert book.resources
-        data = render_pdf(book.pages, _cores(book), resources=book.resources)
+        data = render_pdf(book_of(book.pages, _cores(book)), resources=book.resources)
         assert data.startswith(b"%PDF")
         with pytest.raises(ValueError, match="not in `resources=`"):
-            render_pdf(book.pages, _cores(book))
+            render_pdf(book_of(book.pages, _cores(book)))
 
     def test_a_corner_rounder_than_its_box_is_clamped_to_half_of_it(self):
         assert _rect(Rect(0.0, 0.0, 10.0, 40.0, radius=30.0)).startswith("5 0 m 5 0 l")

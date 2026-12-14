@@ -29,6 +29,7 @@ from scenet.emit.pdf import _cmyk, ink, panel_content, print_notes, render_pdf
 from scenet.emit.svg import typeface_of
 from scenet.emit.turbulence import VEIL_STEP, veil_alpha
 from scenet.pipeline import Book
+from tests.cores import book_of
 
 GALLERY = Path(__file__).parent.parent / "examples" / "gallery"
 
@@ -79,7 +80,7 @@ def test_the_veil_is_a_mark_painted_in_its_greys_ink():
 
 def test_it_is_seen_through_a_luminosity_soft_mask_and_knocks_out():
     book, core = _morning()
-    state = _veil_state(render_pdf((), {"morning": core}, resources=book.resources))
+    state = _veil_state(render_pdf(book_of((), {"morning": core}), resources=book.resources))
     knocks_out = state["/op"]
     assert isinstance(knocks_out, BooleanObject)
     assert not knocks_out.value
@@ -94,7 +95,7 @@ def test_it_is_seen_through_a_luminosity_soft_mask_and_knocks_out():
 
 def test_its_image_is_the_veils_alpha_one_sample_per_two_units():
     book, core = _morning()
-    state = _veil_state(render_pdf((), {"morning": core}, resources=book.resources))
+    state = _veil_state(render_pdf(book_of((), {"morning": core}), resources=book.resources))
     group = _dictionary(_dictionary(state["/SMask"])["/G"])
     assert isinstance(group, StreamObject)
     images = _dictionary(_dictionary(group["/Resources"])["/XObject"])
@@ -128,7 +129,7 @@ def test_one_veil_drawn_twice_is_carried_once():
         "panels: {one: {}, two: {}}\n"
     )
     cores = {name: result.core for name, result in book.panels.items()}
-    data = render_pdf(book.pages, cores)
+    data = render_pdf(book_of(book.pages, cores))
     # Each page lists the state that masks it; the noise and its group are written once.
     assert data.count(b"/Subtype /Form") == 1
     assert data.count(b"/ColorSpace /DeviceGray /BitsPerComponent 8") == 1
@@ -137,7 +138,7 @@ def test_one_veil_drawn_twice_is_carried_once():
 def test_a_panel_without_a_veil_has_no_mask():
     book = _book("01-two-characters.panel.yaml")
     cores = {name: result.core for name, result in book.panels.items()}
-    assert b"/SMask" not in render_pdf(book.pages, cores, resources=book.resources)
+    assert b"/SMask" not in render_pdf(book_of(book.pages, cores), resources=book.resources)
 
 
 def test_print_no_longer_says_it_leaves_the_veil_out():
@@ -149,7 +150,7 @@ def test_print_no_longer_says_it_leaves_the_veil_out():
 def test_every_page_of_a_rainy_page_carries_its_veils():
     book = _book("24-page.scene.yaml")
     cores = {name: result.core for name, result in book.panels.items()}
-    data = render_pdf(book.pages, cores, resources=book.resources)
+    data = render_pdf(book_of(book.pages, cores), resources=book.resources)
     reader = PdfReader(io.BytesIO(data))
     for page in reader.pages:
         resources = page["/Resources"]

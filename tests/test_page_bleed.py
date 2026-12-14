@@ -16,6 +16,7 @@ from scenet.core import PageCore
 from scenet.emit.pdf import POINTS_PER_UNIT, render_pdf
 from scenet.errors import PanelSyntaxError
 from scenet.ir import PageFormat
+from tests.cores import book_of
 
 DOCUMENT = (
     "cast: {{a: {{reference: alice}}}}\n"
@@ -69,7 +70,7 @@ class TestThePdf:
     def _boxes(self, bleed: str):
         book = _book(bleed)
         cores = {name: result.core for name, result in book.panels.items()}
-        page = PdfReader(io.BytesIO(render_pdf(book.pages, cores))).pages[0]
+        page = PdfReader(io.BytesIO(render_pdf(book_of(book.pages, cores)))).pages[0]
         return book.pages[0], page
 
     def test_the_trim_is_the_page_and_the_bleed_runs_past_it(self):
@@ -97,7 +98,7 @@ class TestThePdf:
     def test_the_drawing_is_shifted_into_the_trim(self):
         book = _book(", bleed: 30")
         cores = {name: result.core for name, result in book.panels.items()}
-        data = render_pdf(book.pages, cores)
+        data = render_pdf(book_of(book.pages, cores))
         k = POINTS_PER_UNIT
         assert f" 0 0 -{k:.6f} {30 * k:.4f} ".encode() in data.replace(b"\n", b" ")
 
@@ -106,5 +107,5 @@ def test_the_boxes_are_written_to_a_ten_thousandth_of_a_point():
     """3 mm of bleed is 8.50394 pt: written as 8.5039, the precision every box carries."""
     book = _book(", bleed: 30")
     cores = {name: result.core for name, result in book.panels.items()}
-    data = render_pdf(book.pages, cores)
+    data = render_pdf(book_of(book.pages, cores))
     assert b"/TrimBox [8.5039 8.5039 " in data

@@ -42,6 +42,7 @@ from scenet.ir import BalloonKind, Face
 from scenet.pipeline import Book
 from scenet.solve.lines import set_lines
 from scenet.solve.text import Typeface, load_metrics
+from tests.cores import book_of
 from tests.invariants import assert_weather_is_under_lettering
 
 ROOT = Path(__file__).parent.parent
@@ -346,8 +347,8 @@ def test_weather_is_under_the_lettering_on_pages_and_strips_too(name: str, live_
     for index, page in enumerate(book.pages):
         placed = [frame.panel for frame in page.frames if frame.panel in falling]
         svg = render_page(
-            page,
-            cores,
+            book_of((page,), cores),
+            0,
             resources=book.resources,
             embed_images=True,
             aria=False,
@@ -356,8 +357,7 @@ def test_weather_is_under_the_lettering_on_pages_and_strips_too(name: str, live_
         assert assert_weather_is_under_lettering(svg) == len(placed), f"page {index + 1}"
     if book.pages:
         everywhere = render_pages(
-            book.pages,
-            cores,
+            book_of(book.pages, cores),
             resources=book.resources,
             embed_images=True,
             aria=False,

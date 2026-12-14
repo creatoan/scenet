@@ -25,6 +25,7 @@ from pypdf import PdfReader
 from pypdf.generic import ArrayObject, DictionaryObject
 
 from scenet.emit.pdf import render_pdf
+from tests.cores import book_of
 from tests.test_pdf import IDS, _book, _cores
 
 #: Filters, actions and keys ISO 15930-7 rules out, or that would reach outside the file.
@@ -51,8 +52,7 @@ UNCLAIMED = (b"GTS_PDFXVersion", b"/Metadata", b"/CreationDate", b"/ModDate", b"
 def _pdf(name: str, *, live_text: bool) -> bytes:
     book = _book(name)
     return render_pdf(
-        book.pages,
-        _cores(book),
+        book_of(book.pages, _cores(book)),
         resources=book.resources,
         live_text=live_text,
     )

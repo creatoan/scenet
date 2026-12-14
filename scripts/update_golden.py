@@ -248,7 +248,13 @@ def goldens(written: dict[str, bytes]) -> tuple[dict[str, bytes], dict[str, str]
         Core file name to bytes, and each SVG, print PDF or exported JSON path to its
         SHA-256.
     """
-    cores = {name: data for name, data in written.items() if name.endswith(".core.json")}
+    # A book is the panel and page Cores kept here, in one file: tests/test_book_render.py
+    # holds it to them, and keeping it too would only say each change twice.
+    cores = {
+        name: data
+        for name, data in written.items()
+        if name.endswith(".core.json") and not name.endswith(".book.core.json")
+    }
     digests = {
         name: hashlib.sha256(data).hexdigest()
         for name, data in sorted(written.items())

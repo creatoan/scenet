@@ -102,7 +102,10 @@ Both are shown in [your own font](#your-own-font) below.
 
 A scene with `pages:` lays its panels out on pages. {func}`scenet.compile
 <scenet.pipeline.compile>` returns a {class}`Book <scenet.pipeline.Book>`: every
-panel, compiled at its frame's shape, and a Page Core per page.
+panel, compiled at its frame's shape, and a Page Core per page. The page renderers take the
+whole of it as one document, `book.core`, a {class}`BookCore <scenet.core.BookCore>`: the same
+document `scenet build --core` writes as `stem.book.core.json`, which
+`BookCore.from_json` reads back to draw again.
 
 ```python
 import scenet
@@ -117,11 +120,9 @@ panels:
   wide: {camera: {shot: full_shot}}
   close: {over: wide, camera: {shot: close_up}, script: [{say: {by: a, text: "Hello."}}]}
 """)
-cores = {name: result.core for name, result in book.panels.items()}
-
-first = render_page(book.pages[0], cores, resources=book.resources)
-spread = render_pages(book.pages, cores, resources=book.resources)
-pdf = render_pdf(book.pages, cores, resources=book.resources)
+first = render_page(book.core, 0, resources=book.resources)
+spread = render_pages(book.core, resources=book.resources)
+pdf = render_pdf(book.core, resources=book.resources)
 assert pdf.startswith(b"%PDF-")
 ```
 

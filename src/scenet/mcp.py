@@ -1134,12 +1134,12 @@ def render_panel(
         report.panels.append(
             RenderedPanel(name=name, uri=uri, size=_size(svg), description=_read_aloud(result.core))
         )
-    cores = {name: result.core for name, result in book.panels.items()}
+    whole = book.core
     for number in numbers:
-        page = book.pages[number - 1]
+        page = whole.pages[number - 1]
         svg = render_page(
-            page,
-            cores,
+            whole,
+            number - 1,
             live_text=live_text,
             mono=mono,
             resources=book.resources,
@@ -1387,8 +1387,7 @@ def _prepare(
     if pdf:
         try:
             document = render_pdf(
-                book.pages,
-                printed,
+                book.core,
                 resources=book.resources,
                 live_text=live_text,
                 mono=mono,

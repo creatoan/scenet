@@ -19,6 +19,7 @@ from scenet.emit.pdf import panel_content, render_pdf
 from scenet.emit.svg import render, typeface_of
 from scenet.ir import Side
 from scenet.pipeline import Book
+from tests.cores import book_of
 from tests.test_marks import _drawn, _painted
 from tests.test_page_bleeding import PLAIN, SCENE
 
@@ -80,7 +81,7 @@ def test_the_pdf_leaves_the_border_open():
 def test_a_page_among_pages_is_clipped_to_its_sheet():
     book = _book()
     cores = {name: result.core for name, result in book.panels.items()}
-    svg = render_pages(book.pages, cores, aria=False)
+    svg = render_pages(book_of(book.pages, cores), aria=False)
     root = ET.fromstring(svg)
     clips = root.findall(f".//{SVG}clipPath")
     assert any(
@@ -91,27 +92,27 @@ def test_a_page_among_pages_is_clipped_to_its_sheet():
     )
     plain = _plain()
     plain_cores = {name: result.core for name, result in plain.panels.items()}
-    assert "page-1-sheet" not in render_pages(plain.pages, plain_cores, aria=False)
+    assert "page-1-sheet" not in render_pages(book_of(plain.pages, plain_cores), aria=False)
 
 
 def test_the_page_is_drawn_at_its_trim():
     book = _book()
     cores = {name: result.core for name, result in book.panels.items()}
     (page,) = book.pages
-    assert 'viewBox="0 0 1200 1800"' in render_page(page, cores)
+    assert 'viewBox="0 0 1200 1800"' in render_page(book_of((page,), cores), 0)
 
 
 def test_the_debug_page_shows_the_sheet_the_trim_and_the_lettering_boxes():
     book = _book()
     cores = {name: result.core for name, result in book.panels.items()}
     (page,) = book.pages
-    debug = render_page(page, cores, debug=True)
+    debug = render_page(book_of((page,), cores), 0, debug=True)
     assert 'viewBox="-30 -30 1260 1860"' in debug
     assert 'id="trim"' in debug
     assert debug.count('class="lettering-box"') == 2
     plain = _plain()
     plain_cores = {name: result.core for name, result in plain.panels.items()}
-    assert 'id="trim"' not in render_page(plain.pages[0], plain_cores, debug=True)
+    assert 'id="trim"' not in render_page(book_of((plain.pages[0],), plain_cores), 0, debug=True)
 
 
 def test_a_panels_debug_overlay_marks_its_lettering_box():
@@ -125,7 +126,7 @@ def test_a_panels_debug_overlay_marks_its_lettering_box():
 def test_the_print_pdf_carries_the_art_into_the_bleed():
     book = _book()
     cores = {name: result.core for name, result in book.panels.items()}
-    data = render_pdf(book.pages, cores)
+    data = render_pdf(book_of(book.pages, cores))
     assert data.startswith(b"%PDF")
 
 

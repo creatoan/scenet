@@ -199,8 +199,10 @@ panels:
 every panel, compiled at the shape of its frame, and a
 [Page Core](../../reference/api/public/PageCore.md) for each page.
 
-Three renderers draw pages.
-[`render_page`](../../reference/api/public/render_page.md) draws one;
+Three renderers draw pages, from the whole book as one Core document, `book.core` -- a
+[Book Core](../../reference/api/public/BookCore.md), which is also what `scenet build --core`
+writes as `stem.book.core.json`.
+[`render_page`](../../reference/api/public/render_page.md) draws one, counted from 0;
 [`render_pages`](../../reference/api/public/render_pages.md) draws every page side by side, as
 one SVG; and [`render_pdf`](../../reference/api/public/render_pdf.md) prints every page, as PDF
 bytes:
@@ -212,13 +214,12 @@ import scenet
 from scenet import render_page, render_pages, render_pdf
 
 book = scenet.compile(Path("page.scene.yaml"))
-cores = {name: result.core for name, result in book.panels.items()}
 print(len(book.pages), "page,", list(book.panels), "on it")
 
-Path("page-1.svg").write_text(render_page(book.pages[0], cores), encoding="utf-8")
-Path("spread.svg").write_text(render_pages(book.pages, cores), encoding="utf-8")
+Path("page-1.svg").write_text(render_page(book.core, 0), encoding="utf-8")
+Path("spread.svg").write_text(render_pages(book.core), encoding="utf-8")
 
-pdf = render_pdf(book.pages, cores, resources=book.resources)
+pdf = render_pdf(book.core, resources=book.resources)
 Path("page.pdf").write_bytes(pdf)
 print(pdf[:5])
 

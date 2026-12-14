@@ -54,8 +54,10 @@ def build_outputs(
     with its own name, so the mapping back to source is obvious. A strip needs more than
     one panel to lay out. Each page goes to `stem.page-<n>.svg`, beside the panels. The
     exports for image models are per panel only: a page adds no layout to a panel, and its
-    Page Core says where every frame is. The print PDF, already rendered, is one file for
-    the whole document, `stem.pdf`.
+    Page Core says where every frame is. With `core`, a document that is not one panel -- a
+    scene or a comic script -- also writes its Book Core, `stem.book.core.json`: every
+    panel's and page's Core in one. The print PDF, already rendered, is one file for the
+    whole document, `stem.pdf`.
 
     Args:
         book: The compiled document.
@@ -66,7 +68,8 @@ def build_outputs(
         live_text: Selectable `<text>` rather than glyph outlines.
         mono: Draw every value as its grey.
         aria: Make each panel an image a screen reader can read.
-        core: Also write each panel's and page's Core, as JSON.
+        core: Also write each panel's and page's Core, as JSON, and, for a document that
+            is not one panel, its Book Core.
         debug: Also write each panel's and page's debug overlay.
         conditioning: Also write each panel's exports for image models.
         strip: Also write the panels side by side, when there are two or more.
@@ -121,16 +124,16 @@ def build_outputs(
             )
         )
 
-    cores = {name: result.core for name, result in book.panels.items()}
-    for number, page in enumerate(book.pages, start=1):
-        target = base.with_name(f"{base.stem}.page-{number}{base.suffix}")
+    whole = book.core
+    for index, page in enumerate(whole.pages):
+        target = base.with_name(f"{base.stem}.page-{index + 1}{base.suffix}")
         outputs.append(
             (
                 target,
                 partial(
                     render_page,
-                    page,
-                    cores,
+                    whole,
+                    index,
                     live_text=live_text,
                     mono=mono,
                     resources=book.resources,
@@ -145,9 +148,11 @@ def build_outputs(
             outputs.append(
                 (
                     target.with_name(f"{target.stem}.debug.svg"),
-                    partial(render_page, page, cores, debug=True),
+                    partial(render_page, whole, index, debug=True),
                 )
             )
+    if core and not single:
+        outputs.append((base.with_name(f"{base.stem}.book.core.json"), whole.to_json))
     if pdf is not None:
         outputs.append((base.with_suffix(".pdf"), partial(bytes, pdf)))
     return outputs

@@ -32,7 +32,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from importlib.resources import files
 
-from scenet.core import Box, CoreImage, PageCore, PanelCore
+from scenet.core import BookCore, Box, CoreImage, PageCore, PanelCore
 from scenet.emit.cmyk import BLACK_POINT, BLACK_RAMP, CMYK, CONDITION
 from scenet.emit.faces import PlacedRun
 from scenet.emit.geometry import Pointer as PointerGeometry
@@ -321,8 +321,7 @@ def resolution(image: CoreImage) -> int:
 
 
 def render_pdf(
-    pages: Sequence[PageCore],
-    panels: Mapping[str, PanelCore],
+    book: BookCore,
     *,
     resources: Mapping[str, bytes] | None = None,
     live_text: bool = False,
@@ -335,8 +334,9 @@ def render_pdf(
     for every other ink.
 
     Args:
-        pages: The document's pages, in order -- empty for a document without any.
-        panels: Every panel's compiled Core, by name.
+        book: The document -- what :attr:`Book.core <scenet.pipeline.Book.core>` is, or a
+            `.book.core.json` read back. Its pages are printed, in order, each panel on one at
+            its frame; a document with no pages prints each panel on a page of its own.
         resources: The files the Cores name, by digest -- what
             :attr:`Book.resources <scenet.pipeline.Book.resources>` holds: the fonts the
             panels were lettered in, and the pictures they are drawn over. A picture is
@@ -352,7 +352,7 @@ def render_pdf(
         The PDF's bytes.
 
     Raises:
-        RenderError: A page places a panel that was not given, a Core names a font or a
+        RenderError: A page places a panel the book does not hold, a Core names a font or a
             picture whose bytes are not in `resources`, or a picture is one no PDF reader
             decodes.
 
@@ -364,18 +364,18 @@ def render_pdf(
         >>> import scenet
         >>> from scenet import render_pdf
         >>> book = scenet.compile("cast: {a: {reference: alice}}\npanels: {one: {}}")
-        >>> cores = {name: result.core for name, result in book.panels.items()}
-        >>> render_pdf(book.pages, cores)[:8]
+        >>> render_pdf(book.core)[:8]
         b'%PDF-1.6'
 
     See Also:
         :func:`render_pages <scenet.emit.page.render_pages>`, the same pages as SVG.
     """
+    pages = book.pages
+    panels = book.cores()
     if mono:
         panels = {name: core.as_mono() for name, core in panels.items()}
     # Only what is printed is carried: a panel on no page brings no picture, in the order
-    # the pages print them, so every caller -- the CLI hands over the printed panels, the
-    # playground all of them -- writes the same file.
+    # the pages print them.
     drawn = (
         [panels[frame.panel] for page in pages for frame in page.frames if frame.panel in panels]
         if pages

@@ -42,6 +42,7 @@ from scenet.pipeline import (
 )
 from scenet.solve.text import FontMetrics, load_metrics
 from tests.borrowed_faces import OTHER_ITALIC, OTHER_REGULAR
+from tests.cores import book_of
 from tests.invariants import assert_svg_is_sound
 
 CAST = "cast: {alice: {reference: alice}}\n"
@@ -418,11 +419,11 @@ class TestRenderingNeedsTheFont:
         )
         book = scenet.compile(_write(folder, body, "story.scene.yaml"))
         cores = {name: result.core for name, result in book.panels.items()}
-        assert render_page(book.pages[0], cores, resources=book.resources)
-        assert render_pages(book.pages, cores, resources=book.resources)
+        assert render_page(book_of((book.pages[0],), cores), 0, resources=book.resources)
+        assert render_pages(book_of(book.pages, cores), resources=book.resources)
         assert render_strip(list(cores.items()), resources=book.resources)
         with pytest.raises(ValueError, match="Comic Neue"):
-            render_page(book.pages[0], cores)
+            render_page(book_of((book.pages[0],), cores), 0)
 
     def test_the_refusal_names_the_font_by_the_start_of_its_digest(self, folder: Path):
         path = _write(folder, f"lettering: {{font: fonts/Lettering-Regular.ttf}}\n{CAST}{SAY}")

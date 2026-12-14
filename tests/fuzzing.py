@@ -29,7 +29,7 @@ from scenet.assets.contract import DEFAULT_LIBRARY_PATH
 from scenet.cli import main
 from scenet.core import PanelCore
 from scenet.diagnostics import diagnose_source
-from scenet.emit.pdf import printed_panels, render_pdf
+from scenet.emit.pdf import render_pdf
 from scenet.emit.svg import render
 from scenet.errors import ScenetError
 from scenet.pipeline import Book
@@ -59,8 +59,7 @@ def _built(book: Book, *, pdf: bool = False, live_text: bool = False) -> None:
         render(result.core, resources=book.resources, embed_images=True, live_text=live_text)
     if pdf:
         render_pdf(
-            book.pages,
-            printed_panels(book.pages, {name: result.core for name, result in book.panels.items()}),
+            book.core,
             resources=book.resources,
             live_text=live_text,
         )

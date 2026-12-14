@@ -2285,6 +2285,14 @@ class BookCore(CoreDocument):
     pages: tuple[PageCore, ...] = ()
     meta: dict[str, JsonValue] = Field(default_factory=dict)
 
+    def cores(self) -> dict[str, PanelCore]:
+        """Each panel's Core, by its id, in reading order: what a frame names it by.
+
+        Returns:
+            Panel id to Panel Core.
+        """
+        return {panel.id: panel.core for panel in self.panels}
+
     def digests(self) -> tuple[str, ...]:
         """Every file the book names by digest, once, in the order its panels name them.
 

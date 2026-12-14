@@ -22,6 +22,7 @@ from scenet.emit.pdf import render_pdf
 from scenet.emit.svg import render
 from scenet.errors import PanelSyntaxError, ScriptSyntaxError
 from scenet.frontends.script_front import parse_script
+from tests.cores import book_of
 
 ESTABLISHING = (
     "panel: {size: [800, 500]}\n"
@@ -74,8 +75,8 @@ class TestAPanelWithNobody:
         assert ElementTree.fromstring(render(result.core))
         book = scenet.compile(SCENE)
         cores = {name: panel.core for name, panel in book.panels.items()}
-        assert render_pdf(book.pages, cores).startswith(b"%PDF-")
-        assert ElementTree.fromstring(render_page(book.pages[0], cores))
+        assert render_pdf(book_of(book.pages, cores)).startswith(b"%PDF-")
+        assert ElementTree.fromstring(render_page(book_of((book.pages[0],), cores), 0))
 
     def test_its_description_says_what_is_shown(self):
         core = scenet.compile_panel(ESTABLISHING).core

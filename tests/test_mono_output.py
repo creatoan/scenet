@@ -24,6 +24,7 @@ from scenet import (
     render_strip,
 )
 from scenet.cli import main
+from tests.cores import book_of
 from tests.test_palette import SETTINGS, core
 
 GALLERY = Path(__file__).resolve().parents[1] / "examples" / "gallery"
@@ -79,8 +80,8 @@ class TestRenderedInMono:
         cores = {name: result.core for name, result in tinted.panels.items()}
         greys = {name: result.core for name, result in mono.panels.items()}
         for page, grey in zip(tinted.pages, mono.pages, strict=True):
-            drawn = render_page(page, cores, resources=tinted.resources, mono=True)
-            assert drawn == render_page(grey, greys, resources=mono.resources)
+            drawn = render_page(book_of((page,), cores), 0, resources=tinted.resources, mono=True)
+            assert drawn == render_page(book_of((grey,), greys), 0, resources=mono.resources)
         drawn = render_strip(list(cores.items()), resources=tinted.resources, mono=True)
         assert drawn == render_strip(list(greys.items()), resources=mono.resources)
 
@@ -93,11 +94,11 @@ class TestRenderedInMono:
         cores = {name: result.core for name, result in book.panels.items()}
         resources = book.resources
         page = book.pages[0]
-        assert render_page(page, cores, resources=resources) != render_page(
-            page, cores, resources=resources, mono=True
+        assert render_page(book_of((page,), cores), 0, resources=resources) != render_page(
+            book_of((page,), cores), 0, resources=resources, mono=True
         )
-        assert render_pages(book.pages, cores, resources=resources) != render_pages(
-            book.pages, cores, resources=resources, mono=True
+        assert render_pages(book_of(book.pages, cores), resources=resources) != render_pages(
+            book_of(book.pages, cores), resources=resources, mono=True
         )
         strip = list(cores.items())
         assert render_strip(strip, resources=resources) != render_strip(

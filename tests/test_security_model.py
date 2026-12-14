@@ -14,6 +14,7 @@ import pytest
 
 import scenet
 from scenet.emit.pdf import printed_panels, render_pdf
+from tests.cores import book_of
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src" / "scenet"
@@ -106,7 +107,7 @@ class TestTheOutput:
     def test_a_print_pdf_holds_no_script_link_or_action(self):
         book = scenet.compile(ROOT / "examples" / "gallery" / "34-supplied-art.scene.yaml")
         printed = printed_panels(book.pages, {n: r.core for n, r in book.panels.items()})
-        pdf = render_pdf(book.pages, printed, resources=book.resources)
+        pdf = render_pdf(book_of(book.pages, printed), resources=book.resources)
         for token in (
             b"/JavaScript",
             b"/JS ",

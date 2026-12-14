@@ -18,6 +18,7 @@ from typing import Any
 from xml.etree import ElementTree
 
 import pytest
+from pydantic import ValidationError
 from pypdf import PdfReader
 
 import scenet
@@ -29,9 +30,10 @@ from scenet.emit.pdf import render_pdf
 from scenet.emit.preview import render_boxes_preview, render_pose_preview
 from scenet.emit.svg import render
 from scenet.errors import CoreSyntaxError
-from scenet.ir import HOLDABLE_PATTERN
+from scenet.ir import HOLDABLE_PATTERN, IDENTIFIERS
 from scenet.pipeline import Book
 from scenet.schema import core_schema, page_core_schema
+from tests.cores import book_of
 
 ROOT = Path(__file__).resolve().parents[1]
 GALLERY = ROOT / "examples" / "gallery"
@@ -258,7 +260,7 @@ def _panel_outputs(core: PanelCore, book: Book) -> None:
     _xml(render_pose_preview(core), "pose preview")
     _xml(render_boxes_preview(core), "boxes preview")
     for live in (False, True):
-        pdf = render_pdf((), {"panel": core}, resources=book.resources, live_text=live)
+        pdf = render_pdf(book_of((), {"panel": core}), resources=book.resources, live_text=live)
         _pdf(pdf, f"pdf live={live}")
 
 
@@ -269,11 +271,19 @@ def _page_outputs(page: PageCore, book: Book) -> None:
             # The hostile string is now this frame's panel's name.
             original = next(name for name in panels if name not in {f.panel for f in page.frames})
             panels[frame.panel] = panels.pop(original)
+    try:
+        whole = book_of((page,), panels)
+    except ValidationError:
+        # A panel's id in a book is an id, or ids joined by `/`: a book cannot hold a panel
+        # named by this string, so no renderer is ever handed one.
+        assert any(IDENTIFIERS.problem(frame.panel) for frame in page.frames)
+        return
     for debug in (False, True):
         _xml(
-            render_page(page, panels, resources=book.resources, debug=debug), f"page debug={debug}"
+            render_page(whole, 0, resources=book.resources, debug=debug),
+            f"page debug={debug}",
         )
-    pdf = render_pdf((page,), panels, resources=book.resources)
+    pdf = render_pdf(whole, resources=book.resources)
     _pdf(pdf, "page pdf")
 
 

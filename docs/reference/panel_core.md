@@ -151,10 +151,10 @@ does. An actor with no `drawing` is a contract alone.
 ## Validating a Core
 
 A Core is read back as hand-edited text, so it has a [JSON Schema](https://json-schema.org/)
-like the documents people write. `scenet schema --core` writes the Panel Core's and
-`scenet schema --page-core` the Page Core's. The site serves both at the address a Core names in
-its `$schema`, `schemas/core/2.0/panel.schema.json` and `schemas/core/2.0/page.schema.json`, each
-with that address as its `$id`, from every release. They are generated from the models that read
+like the documents people write. `scenet schema --core` writes the Panel Core's,
+`scenet schema --page-core` the Page Core's, and `scenet schema --book-core` the Book Core's. The
+site serves each at the address a Core names in its `$schema`, `schemas/core/2.0/panel.schema.json`,
+`schemas/core/2.0/page.schema.json` and `schemas/core/2.0/book.schema.json`, each with that address as its `$id`, from every release. They are generated from the models that read
 a Core back, and every Core the gallery compiles to is checked against them. A document of this
 version that the schema accepts, the reader reads, and one the schema refuses, the reader
 refuses, with two exceptions a schema cannot say: a balloon's or a caption's `runs` must spell
@@ -777,6 +777,10 @@ Core, each written exactly as its own file is, value for value.
 The files a book names by digest -- each panel's fonts, then the picture it is drawn over -- are
 not stored in it: `BookCore.digests()` lists them, each once, from its panels. `Book.core` builds
 one from `Book.panels` and `Book.pages` whenever it is asked for, so it is always what they are.
-`scenet.schema.book_core_schema()` is its schema; reading a book back also checks what a schema
+`scenet schema --book-core` writes its schema; reading a book back also checks what a schema
 cannot say: that the ids are distinct, that every frame names a panel the book holds, and that
 every document in it is of the book's version.
+
+`scenet build --core` writes it as `stem.book.core.json` for a scene or a comic script, beside
+each panel's and page's own Core. `render_page`, `render_pages` and `render_pdf` take a Book Core,
+so a book read back draws exactly what the build drew.

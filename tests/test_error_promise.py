@@ -47,6 +47,7 @@ from scenet import (
 )
 from scenet.assets.contract import DEFAULT_LIBRARY_PATH
 from scenet.solve.text import FontMetrics
+from tests.cores import book_of
 from tests.images import jpeg
 from tests.under_mutmut import reads_the_source
 
@@ -221,8 +222,8 @@ def test_a_drawing_with_no_lettering_needs_no_font(
 def test_so_it_is_on_a_strip_a_page_and_in_print(lettered: PanelCore):
     page = scenet.compile(PAGE).pages[0]
     _promised(lambda: render_strip([("one", lettered)]), RenderError, ValueError)
-    _promised(lambda: render_page(page, {"one": lettered}), RenderError, ValueError)
-    _promised(lambda: render_pdf([page], {"one": lettered}), RenderError, ValueError)
+    _promised(lambda: render_page(book_of((page,), {"one": lettered}), 0), RenderError, ValueError)
+    _promised(lambda: render_pdf(book_of([page], {"one": lettered})), RenderError, ValueError)
 
 
 def test_a_picture_not_handed_over_is_a_render_error():
@@ -230,7 +231,7 @@ def test_a_picture_not_handed_over_is_a_render_error():
     core = next(iter(book.panels.values())).core
     _promised(lambda: render(core, resources={}, embed_images=True), RenderError, ValueError)
     cores = {key: result.core for key, result in book.panels.items()}
-    _promised(lambda: render_pdf(book.pages, cores, resources={}), RenderError, ValueError)
+    _promised(lambda: render_pdf(book_of(book.pages, cores), resources={}), RenderError, ValueError)
 
 
 def test_a_picture_print_cannot_carry_is_a_render_error():
@@ -240,7 +241,7 @@ def test_a_picture_print_cannot_carry_is_a_render_error():
     )
     cores = {key: result.core for key, result in book.panels.items()}
     _promised(
-        lambda: render_pdf(book.pages, cores, resources=book.resources),
+        lambda: render_pdf(book_of(book.pages, cores), resources=book.resources),
         RenderError,
         ValueError,
     )
@@ -248,14 +249,14 @@ def test_a_picture_print_cannot_carry_is_a_render_error():
 
 def test_a_page_placing_a_panel_not_given_is_a_render_error():
     page = scenet.compile(PAGE).pages[0]
-    _promised(lambda: render_page(page, {}), RenderError, ValueError)
-    _promised(lambda: render_pages([page], {}), RenderError, ValueError)
-    _promised(lambda: render_pdf([page], {}), RenderError, ValueError)
+    _promised(lambda: render_page(book_of((page,), {}), 0), RenderError, ValueError)
+    _promised(lambda: render_pages(book_of([page], {})), RenderError, ValueError)
+    _promised(lambda: render_pdf(book_of([page], {})), RenderError, ValueError)
 
 
 def test_nothing_to_draw_is_a_render_error():
     _promised(lambda: render_strip([]), RenderError, ValueError)
-    _promised(lambda: render_pages([], {}), RenderError, ValueError)
+    _promised(lambda: render_pages(book_of([], {})), RenderError, ValueError)
 
 
 def test_panels_read_two_ways_side_by_side_are_a_render_error(core: PanelCore):

@@ -27,6 +27,7 @@ from scenet.geom import BBox
 from scenet.ir import Corner, InsetOrder, PanelSpec
 from scenet.pipeline import compile_ir
 from scenet.schema import scene_schema
+from tests.cores import book_of
 
 SVG = "{http://www.w3.org/2000/svg}"
 
@@ -127,7 +128,7 @@ def street() -> PanelCore:
 def svg() -> ElementTree.Element:
     book = scenet.compile(SCENE)
     cores = {name: result.core for name, result in book.panels.items()}
-    return ElementTree.fromstring(render_page(book.pages[0], cores))
+    return ElementTree.fromstring(render_page(book_of((book.pages[0],), cores), 0))
 
 
 class TestTheParent:
