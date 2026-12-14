@@ -29,11 +29,12 @@ from scenet.errors import PanelSyntaxError
 from scenet.frontends.script_front import parse_script
 from scenet.frontends.yaml_front import parse_panel
 from scenet.ir import BalloonKind, Face
-from scenet.solve.balloons import CLOSING_QUOTE, OPENING_QUOTE
 from scenet.solve.text import (
     BOLD_ITALIC_FONT_PATH,
+    CLOSING_QUOTE,
     DEFAULT_FONT_PATH,
     ITALIC_FONT_PATH,
+    OPENING_QUOTE,
     Styled,
     Typeface,
     layout_text,

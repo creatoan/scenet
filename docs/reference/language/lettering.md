@@ -85,7 +85,7 @@ The font files to letter in, relative to the document: one file for every face, 
 | Type | text, or a mapping |
 | Default | none |
 | Since | 0.11 |
-| Diagnostics | [`invalid-field`](../diagnostics.md#invalid-field), [`unknown-key`](../diagnostics.md#unknown-key), [`duplicate-key`](../diagnostics.md#duplicate-key), [`font-file`](../diagnostics.md#font-file), [`italic-stand-in`](../diagnostics.md#italic-stand-in), [`bold-italic-stand-in`](../diagnostics.md#bold-italic-stand-in), [`limit`](../diagnostics.md#limit) |
+| Diagnostics | [`invalid-field`](../diagnostics.md#invalid-field), [`unknown-key`](../diagnostics.md#unknown-key), [`duplicate-key`](../diagnostics.md#duplicate-key), [`font-file`](../diagnostics.md#font-file), [`missing-glyph`](../diagnostics.md#missing-glyph), [`italic-stand-in`](../diagnostics.md#italic-stand-in), [`bold-italic-stand-in`](../diagnostics.md#bold-italic-stand-in), [`limit`](../diagnostics.md#limit) |
 | In the gallery | [Your own font](../../gallery.md#your-own-font) |
 <!-- /facts -->
 
@@ -110,6 +110,13 @@ every face, `font: fonts/Comic-Regular.ttf`, or a mapping with a file for each.
 - **TrueType or OpenType**, with a Unicode character map, since every line is measured against
   it -- kerning included. A path that is absolute, missing, or not such a font is reported as
   `font-file`, at the face that names it.
+- **It must draw every character it letters.** A character is drawn when the face has a glyph for
+  it other than `.notdef`. One it lacks is reported as `missing-glyph` at the balloon, caption or
+  sound effect, naming the character and its code point, and nothing is built: it would have been
+  measured as a blank and drawn as nothing. A space, a zero-width joiner, a variation selector or
+  another default-ignorable character may be missing, and takes no room. A combining mark is a
+  character of its own, for text is lettered as written: write an accented letter as the one
+  precomposed character when the face has no combining marks.
 - **A face you do not name stands in from one you do**, and the compiler says so when a stand-in
   is used; see each face's card below. A family from one file stays one family, rather than
   mixing your face with the shipped one.

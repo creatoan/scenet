@@ -1,0 +1,5 @@
+# The same balloon, the kanji written out in a letter the face draws.
+cast:
+  alice: {reference: alice}
+script:
+  - say: {by: alice, text: "Kanji kan here"}

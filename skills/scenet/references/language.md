@@ -1907,7 +1907,7 @@ What is said and heard, in the order it is read: `say` for a balloon, `caption` 
 | Type | a list of mappings |
 | Default | none |
 | Since | 0.1 |
-| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`balloon-placement`](https://creatoan.github.io/scenet/reference/diagnostics.html#balloon-placement), [`word-limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#word-limit), [`unknown-key`](https://creatoan.github.io/scenet/reference/diagnostics.html#unknown-key), [`limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#limit) |
+| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`balloon-placement`](https://creatoan.github.io/scenet/reference/diagnostics.html#balloon-placement), [`word-limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#word-limit), [`missing-glyph`](https://creatoan.github.io/scenet/reference/diagnostics.html#missing-glyph), [`unknown-key`](https://creatoan.github.io/scenet/reference/diagnostics.html#unknown-key), [`limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#limit) |
 | In the gallery | [Reading order](https://creatoan.github.io/scenet/gallery.html#reading-order) |
 <!-- /facts -->
 
@@ -2016,7 +2016,7 @@ The line, as one string; the compiler breaks it into lines. A word between under
 | Type | text |
 | Default | none: required |
 | Since | 0.1 |
-| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`missing-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#missing-field), [`unbalanced-emphasis`](https://creatoan.github.io/scenet/reference/diagnostics.html#unbalanced-emphasis), [`word-limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#word-limit), [`balloon-placement`](https://creatoan.github.io/scenet/reference/diagnostics.html#balloon-placement), [`bold-italic-stand-in`](https://creatoan.github.io/scenet/reference/diagnostics.html#bold-italic-stand-in), [`limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#limit) |
+| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`missing-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#missing-field), [`unbalanced-emphasis`](https://creatoan.github.io/scenet/reference/diagnostics.html#unbalanced-emphasis), [`word-limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#word-limit), [`missing-glyph`](https://creatoan.github.io/scenet/reference/diagnostics.html#missing-glyph), [`balloon-placement`](https://creatoan.github.io/scenet/reference/diagnostics.html#balloon-placement), [`bold-italic-stand-in`](https://creatoan.github.io/scenet/reference/diagnostics.html#bold-italic-stand-in), [`limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#limit) |
 | In the gallery | [How lines break](https://creatoan.github.io/scenet/gallery.html#how-lines-break), [Emphasis](https://creatoan.github.io/scenet/gallery.html#emphasis) |
 <!-- /facts -->
 
@@ -2268,7 +2268,7 @@ What the box says, as one string; line breaks are computed. A word between under
 | Type | text |
 | Default | none: required |
 | Since | 0.4 |
-| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`missing-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#missing-field), [`unbalanced-emphasis`](https://creatoan.github.io/scenet/reference/diagnostics.html#unbalanced-emphasis), [`word-limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#word-limit), [`balloon-placement`](https://creatoan.github.io/scenet/reference/diagnostics.html#balloon-placement), [`italic-stand-in`](https://creatoan.github.io/scenet/reference/diagnostics.html#italic-stand-in), [`limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#limit) |
+| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`missing-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#missing-field), [`unbalanced-emphasis`](https://creatoan.github.io/scenet/reference/diagnostics.html#unbalanced-emphasis), [`word-limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#word-limit), [`missing-glyph`](https://creatoan.github.io/scenet/reference/diagnostics.html#missing-glyph), [`balloon-placement`](https://creatoan.github.io/scenet/reference/diagnostics.html#balloon-placement), [`italic-stand-in`](https://creatoan.github.io/scenet/reference/diagnostics.html#italic-stand-in), [`limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#limit) |
 <!-- /facts -->
 
 As for dialogue, line breaking is computed, and a word between underscores is stressed; see
@@ -2498,7 +2498,7 @@ The sound, lettered exactly as written, in the display face. Never empty, nor on
 | Type | text |
 | Default | none: required |
 | Since | 0.11 |
-| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`missing-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#missing-field), [`limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#limit) |
+| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`missing-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#missing-field), [`missing-glyph`](https://creatoan.github.io/scenet/reference/diagnostics.html#missing-glyph), [`limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#limit) |
 <!-- /facts -->
 
 Nothing is added to the text: no exclamation mark, since sound effects are not exclamations, and no
@@ -2811,7 +2811,7 @@ The font files to letter in, relative to the document: one file for every face, 
 | Type | text, or a mapping |
 | Default | none |
 | Since | 0.11 |
-| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`unknown-key`](https://creatoan.github.io/scenet/reference/diagnostics.html#unknown-key), [`duplicate-key`](https://creatoan.github.io/scenet/reference/diagnostics.html#duplicate-key), [`font-file`](https://creatoan.github.io/scenet/reference/diagnostics.html#font-file), [`italic-stand-in`](https://creatoan.github.io/scenet/reference/diagnostics.html#italic-stand-in), [`bold-italic-stand-in`](https://creatoan.github.io/scenet/reference/diagnostics.html#bold-italic-stand-in), [`limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#limit) |
+| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`unknown-key`](https://creatoan.github.io/scenet/reference/diagnostics.html#unknown-key), [`duplicate-key`](https://creatoan.github.io/scenet/reference/diagnostics.html#duplicate-key), [`font-file`](https://creatoan.github.io/scenet/reference/diagnostics.html#font-file), [`missing-glyph`](https://creatoan.github.io/scenet/reference/diagnostics.html#missing-glyph), [`italic-stand-in`](https://creatoan.github.io/scenet/reference/diagnostics.html#italic-stand-in), [`bold-italic-stand-in`](https://creatoan.github.io/scenet/reference/diagnostics.html#bold-italic-stand-in), [`limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#limit) |
 | In the gallery | [Your own font](https://creatoan.github.io/scenet/gallery.html#your-own-font) |
 <!-- /facts -->
 
@@ -2836,6 +2836,13 @@ every face, `font: fonts/Comic-Regular.ttf`, or a mapping with a file for each.
 - **TrueType or OpenType**, with a Unicode character map, since every line is measured against
   it -- kerning included. A path that is absolute, missing, or not such a font is reported as
   `font-file`, at the face that names it.
+- **It must draw every character it letters.** A character is drawn when the face has a glyph for
+  it other than `.notdef`. One it lacks is reported as `missing-glyph` at the balloon, caption or
+  sound effect, naming the character and its code point, and nothing is built: it would have been
+  measured as a blank and drawn as nothing. A space, a zero-width joiner, a variation selector or
+  another default-ignorable character may be missing, and takes no room. A combining mark is a
+  character of its own, for text is lettered as written: write an accented letter as the one
+  precomposed character when the face has no combining marks.
 - **A face you do not name stands in from one you do**, and the compiler says so when a stand-in
   is used; see each face's card below. A family from one file stays one family, rather than
   mixing your face with the shipped one.

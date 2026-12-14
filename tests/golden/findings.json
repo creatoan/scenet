@@ -7940,6 +7940,8 @@
   "tests/rule_corpus/fixed/looks-like-dialogue.script --deep": [],
   "tests/rule_corpus/fixed/missing-field.panel.yaml": [],
   "tests/rule_corpus/fixed/missing-field.panel.yaml --deep": [],
+  "tests/rule_corpus/fixed/missing-glyph.panel.yaml": [],
+  "tests/rule_corpus/fixed/missing-glyph.panel.yaml --deep": [],
   "tests/rule_corpus/fixed/not-a-mapping.panel.yaml": [],
   "tests/rule_corpus/fixed/not-a-mapping.panel.yaml --deep": [],
   "tests/rule_corpus/fixed/not-yet.scene.yaml": [],
@@ -8414,6 +8416,48 @@
       ],
       "rule": "missing-field",
       "source": "tests/rule_corpus/missing-field.panel.yaml"
+    }
+  ],
+  "tests/rule_corpus/missing-glyph.panel.yaml": [
+    {
+      "fingerprint": "e811c8ca90bc0b93f55c7b3fb5d05b7a",
+      "level": "error",
+      "message": "'漢' (U+6F22) has no glyph in Source Sans Pro Regular, the regular face this balloon is lettered in, so it would not be drawn",
+      "path": [
+        "script",
+        0,
+        "say",
+        "text"
+      ],
+      "region": [
+        5,
+        28,
+        5,
+        42
+      ],
+      "rule": "missing-glyph",
+      "source": "tests/rule_corpus/missing-glyph.panel.yaml"
+    }
+  ],
+  "tests/rule_corpus/missing-glyph.panel.yaml --deep": [
+    {
+      "fingerprint": "e811c8ca90bc0b93f55c7b3fb5d05b7a",
+      "level": "error",
+      "message": "'漢' (U+6F22) has no glyph in Source Sans Pro Regular, the regular face this balloon is lettered in, so it would not be drawn",
+      "path": [
+        "script",
+        0,
+        "say",
+        "text"
+      ],
+      "region": [
+        5,
+        28,
+        5,
+        42
+      ],
+      "rule": "missing-glyph",
+      "source": "tests/rule_corpus/missing-glyph.panel.yaml"
     }
   ],
   "tests/rule_corpus/not-a-mapping.panel.yaml": [

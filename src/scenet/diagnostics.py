@@ -119,7 +119,7 @@ from scenet.ir import (
     SayEvent,
     check_placements,
 )
-from scenet.lettering import FONT_RULE, typeface_for
+from scenet.lettering import FONT_RULE, MISSING_GLYPH_RULE, missing_glyphs, typeface_for
 from scenet.limits import LIMIT_RULE, LIMITS, past
 from scenet.namespace import (
     DOCUMENT_KEYS,
@@ -668,6 +668,28 @@ RULES: dict[str, Rule] = {
         help=(
             "Check the path against the document's folder, write it relative to that "
             "folder, or point it at a .ttf or .otf file."
+        ),
+    ),
+    "missing-glyph": Rule(
+        summary="A character has no glyph in the face that letters it",
+        description=(
+            "Lettering is measured and drawn from the same font, so a character that font "
+            "cannot draw would be measured as a blank and drawn as nothing. Every balloon, "
+            "caption and sound effect is read in the face that letters each of its "
+            "characters -- regular for dialogue, italic for most captions, bold italic for "
+            "a stressed word, the display face for a sound effect, or the face standing in "
+            "for one the document did not name -- and a character that face has no glyph "
+            "for, other than `.notdef`, is one finding at the text naming each, with its "
+            "code point. The quotation marks Scenet adds to a `spoken` caption are read "
+            "too, and said to be Scenet's. A combining mark is a character of its own: text "
+            "is lettered as written, never normalised. A space, and a default-ignorable "
+            "character such as a zero-width joiner or a variation selector, may be missing: "
+            "a face that lacks one letters it at no width, and draws nothing."
+        ),
+        help=(
+            "Letter the text in a face that has the character, named in `lettering.font`, "
+            "or write it another way: an accented letter as the one precomposed character "
+            "(`\u00e9`, U+00E9) rather than a letter and a combining mark."
         ),
     ),
     "layout": Rule(
@@ -1342,6 +1364,15 @@ def _folder(source: Path | None, base: Folder | None) -> Folder | None:
     return source.parent if source is not None else None
 
 
+def _missing_glyphs(panel: PanelIR, base: Folder | None) -> list[tuple[tuple[str | int, ...], str]]:
+    """Each text of a panel with a letter its face cannot draw: what `build` refuses.
+
+    Called once every font the panel names has been read, so reading them again is the
+    cache's answer, and cannot fail.
+    """
+    return missing_glyphs(panel.script, typeface_for(panel.lettering, base).typeface)
+
+
 def _diagnose_lettering(
     panel: PanelIR,
     data: dict[str, Any],
@@ -1540,6 +1571,19 @@ def _diagnose_panel(
         )
         for path, message in _over_the_word_limits(panel)
     ]
+    found += [
+        Diagnostic(
+            rule=MISSING_GLYPH_RULE,
+            message=message,
+            path=prefix + path,
+            source=source,
+            region=locate(text, prefix + path) or DOCUMENT_START,
+        )
+        for path, message in _missing_glyphs(panel, base)
+    ]
+    if _errors(found):
+        # The compile would refuse the same letters, and say it again.
+        return found
 
     if deep:
         try:
@@ -2210,6 +2254,19 @@ def _diagnose_script(
                     region=whole_line(lines, line),
                 )
             )
+        for path, message in _missing_glyphs(panel, base):
+            found.append(
+                Diagnostic(
+                    rule=MISSING_GLYPH_RULE,
+                    message=message,
+                    path=(name, *path),
+                    source=source,
+                    region=whole_line(lines, written.events[int(path[1])]),
+                )
+            )
+    if _errors(found):
+        # The compile would refuse the same letters, and say it again.
+        return _in_source_order(found)
 
     if deep:
         # Compiled exactly as `scenet build` compiles it, so the two cannot disagree.

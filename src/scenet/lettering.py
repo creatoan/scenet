@@ -24,21 +24,40 @@ missing, a file that is not a font -- is rule `font-file`, located at the face i
 """
 
 from collections import OrderedDict
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from scenet import limits
 from scenet.core import PanelCore
 from scenet.errors import MalformedAssetError, PanelSyntaxError, RenderError
-from scenet.ir import Face, LetteringSpec
+from scenet.ir import CaptionEvent, Face, LetteringSpec, ScriptEvent, SfxEvent
 from scenet.paths import Folder, read_relative
-from scenet.solve.text import FontMetrics, Typeface
+from scenet.solve.text import (
+    CLOSING_QUOTE,
+    OPENING_QUOTE,
+    FontMetrics,
+    Typeface,
+    ignorable,
+    lettered,
+)
 
-__all__ = ["FONT_RULE", "Font", "Lettering", "load_font", "shipped_by_digest", "typeface_for"]
+__all__ = [
+    "FONT_RULE",
+    "MISSING_GLYPH_RULE",
+    "Font",
+    "Lettering",
+    "load_font",
+    "missing_glyphs",
+    "shipped_by_digest",
+    "typeface_for",
+]
 
 #: The rule every font fault is reported under.
 FONT_RULE = "font-file"
+
+#: The rule for a character the face that letters it has no glyph for.
+MISSING_GLYPH_RULE = "missing-glyph"
 
 #: How many faces a document declared are kept, parsed, for the next compile that
 #: declares the same bytes. A server compiling documents from many users would otherwise
@@ -367,3 +386,84 @@ def typeface_of(core: PanelCore, resources: Mapping[str, bytes] | None = None) -
             )
         family = replace(family, **{face.value: found})
     return family
+
+
+def missing_glyphs(
+    script: Sequence[ScriptEvent], family: Typeface
+) -> list[tuple[tuple[str | int, ...], str]]:
+    """Every lettered text with a character its face has no glyph for, and what to say.
+
+    Each text is read as :func:`lettered <scenet.solve.text.lettered>` reads it for the
+    solver: every character in the face that letters it, the quotation marks Scenet adds to
+    a spoken caption included. A character is there when the face has a glyph for it, not
+    `.notdef`; a space, or a default-ignorable character such as a joiner or a variation
+    selector, may be missing, for it takes no room and draws nothing. A combining mark is a
+    character of its own: the text is lettered as written, never normalised.
+
+    Args:
+        script: A panel's script.
+        family: The family it is lettered in, with any face standing in for another.
+
+    Returns:
+        One `(path, message)` for each text that misses any, in script order: its path
+        within the panel, and a message naming each missing character once, with its code
+        point, and the face.
+
+    Example:
+        >>> from scenet import SayEvent
+        >>> from scenet.lettering import missing_glyphs
+        >>> from scenet.solve.text import Typeface
+        >>> [(path, message)] = missing_glyphs((SayEvent(by="a", text="Kanji \u6f22"),), Typeface())
+        >>> path
+        ('script', 0, 'say', 'text')
+        >>> "U+6F22" in message and "Source Sans Pro Regular" in message
+        True
+    """
+    found: list[tuple[tuple[str | int, ...], str]] = []
+    for index, event in enumerate(script):
+        text = lettered(script, index)
+        lacking: dict[Face, list[str]] = {}
+        for character, face in zip(text.text, text.faces, strict=True):
+            if character.isspace() or ignorable(character):
+                continue
+            if family.face(face).has(character):
+                continue
+            missing = lacking.setdefault(face, [])
+            if character not in missing:
+                missing.append(character)
+        if not lacking:
+            continue
+        what = (
+            "sound effect"
+            if isinstance(event, SfxEvent)
+            else "caption"
+            if isinstance(event, CaptionEvent)
+            else "balloon"
+        )
+        added = isinstance(event, CaptionEvent) and event.kind.is_quoted
+        said = "; ".join(
+            _lacking(characters, family.face(face), face, what, event.text if added else None)
+            for face, characters in lacking.items()
+        )
+        found.append((("script", index, event.verb, "text"), said))
+    return found
+
+
+def _lacking(
+    characters: list[str], metrics: FontMetrics, face: Face, what: str, quoted: str | None
+) -> str:
+    """What to say of the characters one face of a text lacks."""
+    named = []
+    for character in characters:
+        name = f"{character!r} (U+{ord(character):04X})"
+        scenets = character in (OPENING_QUOTE, CLOSING_QUOTE) and character not in (quoted or "")
+        if quoted is not None and scenets:
+            name += ", a quotation mark Scenet adds to a spoken caption"
+        named.append(name)
+    listed = named[0] if len(named) == 1 else f"{', '.join(named[:-1])} and {named[-1]}"
+    verb = "has" if len(named) == 1 else "have"
+    role = face.value.replace("_", " ")
+    return (
+        f"{listed} {verb} no glyph in {metrics.family} {metrics.style}, the {role} face this "
+        f"{what} is lettered in, so {'it' if len(named) == 1 else 'they'} would not be drawn"
+    )

@@ -623,12 +623,19 @@ class TestAFreshFontMetrics:
         assert fresh.measure(text, 37) == load_metrics().measure(text, 37) > 0
 
     def test_an_unmapped_character_measures_as_the_missing_glyph(self, fresh: FontMetrics):
-        """U+200B has no glyph in the font, so it advances by `.notdef`, read here from
-        the font's own `hmtx` -- not by nothing, and not by one unit."""
+        """U+6F22 has no glyph in the font, so it advances by `.notdef`, read here from
+        the font's own `hmtx` -- not by nothing, and not by one unit. The compile refuses
+        such a character (#457); measuring it still answers."""
         font = TTFont(str(DEFAULT_FONT_PATH))
         notdef = font["hmtx"][".notdef"][0]
         assert notdef > 1
-        assert fresh.advance("\u200b") == notdef / 1000
+        assert fresh.advance("\u6f22") == notdef / 1000
+
+    def test_an_unmapped_default_ignorable_takes_no_room(self, fresh: FontMetrics):
+        """U+200B, a zero-width space, has no glyph in the font either: it draws nothing,
+        so it measures as nothing (#457), where it once took `.notdef`'s width."""
+        assert not fresh.has("\u200b")
+        assert fresh.advance("\u200b") == 0
 
     def test_outlines_come_from_its_own_glyphs(self, fresh: FontMetrics):
         drawn, missing = fresh.glyph_outlines("A\u200b")

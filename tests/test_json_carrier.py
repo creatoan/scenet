@@ -51,6 +51,12 @@ DOCUMENTS = sorted([*GALLERY.glob("*.panel.yaml"), *GALLERY.glob("*.scene.yaml")
 
 PANEL = {
     "cast": {"alice": {"reference": "alice"}},
+    "script": [{"say": {"by": "alice", "text": "Hello! Caf\u00e9"}}],
+}
+#: The same panel saying an emoji, which JSON may write as a surrogate pair. Read, not
+#: compiled: the shipped face has no glyph for it, so the compile refuses it (#457).
+EMOJI = {
+    "cast": {"alice": {"reference": "alice"}},
     "script": [{"say": {"by": "alice", "text": "Hello! \U0001f600"}}],
 }
 
@@ -63,8 +69,8 @@ class TestTheEvidence:
         assert "\t" in text
         assert scenet.compile_panel(text).core.balloons
 
-    def test_surrogate_escaped_emoji_compiles(self):
-        text = json.dumps(PANEL)
+    def test_surrogate_escaped_emoji_is_read(self):
+        text = json.dumps(EMOJI)
         assert "\\ud83d\\ude00" in text
         panel = parse_panel(text)
         assert panel.script[0].text == "Hello! \U0001f600"

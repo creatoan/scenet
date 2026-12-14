@@ -40,6 +40,7 @@ puppet the gallery has beside it, which the playground has beside every document
 | [`layout`](#layout) | error | No layout satisfies the panel's constraints |
 | [`limit`](#limit) | error | A size, a count or a length is past the language's limit |
 | [`missing-field`](#missing-field) | error | A required field is missing |
+| [`missing-glyph`](#missing-glyph) | error | A character has no glyph in the face that letters it |
 | [`not-a-mapping`](#not-a-mapping) | error | The document is not a mapping |
 | [`not-yet`](#not-yet) | error | A key kept for a later version of the language is written |
 | [`off-panel-speaker`](#off-panel-speaker) | error | A line is spoken from off panel by somebody drawn in the panel |
@@ -831,6 +832,45 @@ Fixed:
 # Alice names the puppet she is.
 cast:
   alice: {reference: alice, pose: pointing}
+```
+
+### `missing-glyph`
+
+| | |
+|---|---|
+| Level | error |
+| Says | A character has no glyph in the face that letters it |
+| Keys | [`caption.text`](https://creatoan.github.io/scenet/reference/language/script.html#captiontext), [`lettering.font`](https://creatoan.github.io/scenet/reference/language/lettering.html#letteringfont), [`say.text`](https://creatoan.github.io/scenet/reference/language/script.html#saytext), [`script`](https://creatoan.github.io/scenet/reference/language/script.html#script), [`sfx.text`](https://creatoan.github.io/scenet/reference/language/script.html#sfxtext) |
+| Since | 0.16 |
+
+**Why it happens.** Lettering is measured and drawn from the same font, so a character that font cannot draw would be measured as a blank and drawn as nothing. Every balloon, caption and sound effect is read in the face that letters each of its characters -- regular for dialogue, italic for most captions, bold italic for a stressed word, the display face for a sound effect, or the face standing in for one the document did not name -- and a character that face has no glyph for, other than `.notdef`, is one finding at the text naming each, with its code point. The quotation marks Scenet adds to a `spoken` caption are read too, and said to be Scenet's. A combining mark is a character of its own: text is lettered as written, never normalised. A space, and a default-ignorable character such as a zero-width joiner or a variation selector, may be missing: a face that lacks one letters it at no width, and draws nothing.
+
+**How to fix it.** Letter the text in a face that has the character, named in `lettering.font`, or write it another way: an accented letter as the one precomposed character (`é`, U+00E9) rather than a letter and a combining mark.
+
+Checked as `missing-glyph.panel.yaml`:
+
+```yaml
+# A kanji in a balloon: the shipped regular face has no glyph for it, so it would not be drawn.
+cast:
+  alice: {reference: alice}
+script:
+  - say: {by: alice, text: "Kanji 漢 here"}
+```
+
+`scenet check missing-glyph.panel.yaml` says:
+
+```text
+missing-glyph.panel.yaml:5:28: missing-glyph: '漢' (U+6F22) has no glyph in Source Sans Pro Regular, the regular face this balloon is lettered in, so it would not be drawn
+```
+
+Fixed:
+
+```yaml
+# The same balloon, the kanji written out in a letter the face draws.
+cast:
+  alice: {reference: alice}
+script:
+  - say: {by: alice, text: "Kanji kan here"}
 ```
 
 ### `not-a-mapping`

@@ -45,12 +45,18 @@ from scenet.solve.balloons import (
     _score_caption,
     _segment_hits_box,
     _stop_at_face,
-    caption_text,
     place_script,
     route_tail,
 )
 from scenet.solve.speakers import Bystanders, Speaker, speaker_of
-from scenet.solve.text import ITALIC_FONT_PATH, Styled, Typeface, layout_text, load_metrics
+from scenet.solve.text import (
+    ITALIC_FONT_PATH,
+    Styled,
+    Typeface,
+    caption_text,
+    layout_text,
+    load_metrics,
+)
 
 
 def _actor(

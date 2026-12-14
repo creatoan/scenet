@@ -47,7 +47,6 @@ from scenet.ir import (
     CaptionKind,
     CaptionTone,
     Direction,
-    Face,
     Palette,
     PlacementZone,
     Plane,
@@ -65,11 +64,12 @@ from scenet.solve.speakers import NOBODY, Bystanders, Speaker
 from scenet.solve.text import (
     PADDING_FACTOR,
     FontMetrics,
+    Styled,
     TextBlock,
     Typeface,
     balloon_size,
     layout_text,
-    styled,
+    lettered,
 )
 
 # Candidate ring around the speaker's head.
@@ -149,8 +149,6 @@ _MIRRORED = {"left": "right", "center": "center", "right": "left"}
 
 # Quotation marks for a `spoken` caption. Applied here rather than in the emitter --
 # characters added after measurement would not fit the box drawn for them.
-OPENING_QUOTE = "“"
-CLOSING_QUOTE = "”"
 
 # -- caption tones ------------------------------------------------------------------
 #
@@ -851,53 +849,6 @@ def caption_colour(tone: CaptionTone, palette: Palette) -> str:
     return CAPTION_COLOURS.get(tone, "")
 
 
-def caption_text(events: Sequence[ScriptEvent], index: int) -> str:
-    """The text of a caption, with quotation marks where the kind calls for them.
-
-    Blambot's rule for a run of one speaker's spoken captions: an opening quote on each, a
-    closing quote **only on the last**. Consecutive boxes are one continuous line of
-    off-panel speech, and closing each of them would read as four separate interruptions.
-
-    Applied here, before measurement, and carried through Panel Core as part of the
-    resolved lines. Adding the marks in the emitter would make the text wider than the
-    box that was drawn for it.
-
-    Args:
-        events: The whole script, because whether this caption closes depends on what
-            follows it.
-        index: Which entry to render.
-
-    Returns:
-        The text to letter.
-
-    Example:
-        >>> from scenet import CaptionEvent, CaptionKind
-        >>> from scenet.solve.balloons import caption_text
-        >>> run = (
-        ...     CaptionEvent(text="Get down!", kind=CaptionKind.SPOKEN),
-        ...     CaptionEvent(text="All of you!", kind=CaptionKind.SPOKEN),
-        ... )
-        >>> caption_text(run, 0).endswith("”")
-        False
-        >>> caption_text(run, 1).endswith("”")
-        True
-    """
-    event = events[index]
-    if not isinstance(event, CaptionEvent) or not event.kind.is_quoted:
-        return events[index].text
-
-    # A run is one speaker's speech. Blambot again: "end quotes should appear as each
-    # speaker finishes/before the next one begins" -- so a change of speaker closes it,
-    # and a box naming nobody is not the same voice as one naming somebody.
-    following = events[index + 1] if index + 1 < len(events) else None
-    continues = (
-        isinstance(following, CaptionEvent)
-        and following.kind.is_quoted
-        and following.by == event.by
-    )
-    return OPENING_QUOTE + event.text + ("" if continues else CLOSING_QUOTE)
-
-
 def place_script(
     events: Sequence[ScriptEvent],
     speakers: Mapping[str, Speaker],
@@ -1042,7 +993,7 @@ def place_script(
             captions.append(
                 _place_caption(
                     event,
-                    text=caption_text(events, order),
+                    text=lettered(events, order),
                     identifier=f"c{len(captions)}",
                     order=order,
                     actors=speakers,
@@ -1128,7 +1079,7 @@ def _place_balloon(
 ) -> PlacedBalloon:
     """Choose a position for one balloon and route its tail."""
     speaker = actors[event.by]
-    block = layout_text(styled(event.text), font_size=lettering.font_size, typeface=typeface)
+    block = layout_text(lettered((event,), 0), font_size=lettering.font_size, typeface=typeface)
     balloon_box = balloon_size(block, lettering.padding_factor)
 
     best = cheapest(
@@ -1276,7 +1227,7 @@ def _place_off_panel(
     border".
     """
     named = event.off_panel if isinstance(event.off_panel, Side) else None
-    block = layout_text(styled(event.text), font_size=lettering.font_size, typeface=typeface)
+    block = layout_text(lettered((event,), 0), font_size=lettering.font_size, typeface=typeface)
     balloon_box = balloon_size(block, lettering.padding_factor)
     start = READING_STARTS[limits.direction]
     prefer = event.prefer or (_SIDE_ZONES[named] if named is not None else start)
@@ -1386,7 +1337,7 @@ def _edge_point(balloon: BBox, side: Side, frame: _Frame) -> Point:
 def _place_caption(
     event: CaptionEvent,
     *,
-    text: str,
+    text: Styled,
     identifier: str,
     order: int,
     actors: Mapping[str, Speaker],
@@ -1408,8 +1359,7 @@ def _place_caption(
     are resolved on the same principle: the emitter is handed a fill and an ink, never
     a tone to interpret.
     """
-    base = Face.ITALIC if event.kind.is_italic else Face.REGULAR
-    block = layout_text(styled(text, base), font_size=font_size, typeface=typeface)
+    block = layout_text(text, font_size=font_size, typeface=typeface)
     caption_box = balloon_size(block, CAPTION_PADDING_FACTOR)
 
     best = cheapest(

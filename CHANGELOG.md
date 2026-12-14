@@ -122,6 +122,15 @@ about documents, Core or the command line changes, and the same calls draw the s
 
 ### Fixed
 
+- **A character the face has no glyph for is an error, where it was dropped in silence** (#457).
+  A kanji or an emoji in a balloon was measured as a blank and drawn as nothing, and `check`
+  said "ok". Now every balloon, caption and sound effect is read in the face that letters each
+  of its characters -- the quotation marks Scenet adds to a spoken caption included -- and a
+  character with no glyph is one `missing-glyph` error at the text, naming it, its code point and
+  the face; `check` reports it and `build` refuses the document before anything is solved, with
+  `--live-text` or without. A document that built under 0.15 may now be refused: it was missing
+  letters. A space, a zero-width joiner, a variation selector or another default-ignorable
+  character a face lacks is not missing, and now takes no room, as it draws nothing.
 - **`scenet check` no longer stops at one fault in a scene and misses the one `scenet build`
   stops on** (#369). When `panels:` was `null` or a single value rather than panels, held
   more panels than the limit, held a panel that is not a mapping, or had an `over:` that does

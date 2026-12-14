@@ -482,6 +482,7 @@ note as information rather than a red squiggle.
 | [`scenet/conflicting-cast`](diagnostics.md#conflicting-cast) | error | A cast member with both `reference` and `figure`, a puppet's `pose`, `expression`, `marks`, `at` or `facing` on a figure, a cast mixing puppets and figures, or two members playing one figure |
 | [`scenet/figure-staging`](diagnostics.md#figure-staging) | error | A staging relation naming a figure a picture draws, or a `camera` on a panel whose cast is all figures |
 | [`scenet/font-file`](diagnostics.md#font-file) | error | A font in `lettering.font` that is absolute, missing, not a font, or named by text with no folder |
+| [`scenet/missing-glyph`](diagnostics.md#missing-glyph) | error | A character in a balloon, caption or sound effect that the face lettering it has no glyph for |
 | [`scenet/layout`](diagnostics.md#layout) | error | Valid, but the solver found no layout (`--deep` only); no document is known to give it |
 | [`scenet/balloon-placement`](diagnostics.md#balloon-placement) | error | No legal position exists for a balloon (`--deep` only) |
 | [`scenet/sfx-placement`](diagnostics.md#sfx-placement) | error | No legal position exists for a sound effect (`--deep` only) |

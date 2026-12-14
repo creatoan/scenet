@@ -34,7 +34,7 @@ from scenet.geom import BBox, Point
 from scenet.ir import Face, PlacementZone, SfxEvent, SfxSize
 from scenet.solve.choice import cheapest
 from scenet.solve.speakers import NOBODY, Bystanders, Speaker
-from scenet.solve.text import FontMetrics, Typeface
+from scenet.solve.text import FontMetrics, Typeface, lettered
 
 __all__ = [
     "INK",
@@ -180,7 +180,7 @@ def layout_effect(event: SfxEvent, *, dialogue_size: float, typeface: Typeface) 
     """
     metrics = typeface.face(Face.DISPLAY)
     size = dialogue_size * SIZE_FACTORS[event.size]
-    text = " ".join(event.text.split())
+    text = lettered((event,), 0).text
     last = len(text) - 1
     steps = [
         metrics.step(character, text[index + 1] if index < last else None) * size

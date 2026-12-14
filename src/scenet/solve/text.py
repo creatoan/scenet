@@ -30,7 +30,7 @@ from fontTools.ttLib import TTFont
 from scenet import limits
 from scenet.emphasis import parse
 from scenet.errors import MalformedAssetError
-from scenet.ir import Face
+from scenet.ir import CaptionEvent, Face, ScriptEvent, SfxEvent
 from scenet.paths import read_file
 from scenet.solve.choice import cheapest
 
@@ -93,6 +93,54 @@ SHIPPED_FACES: dict[Face, Path] = {
 
 #: A run of text in one face: what a line of lettering is made of.
 Run = tuple[str, Face]
+
+#: The quotation marks a `spoken` caption is lettered with: Scenet's, not the author's.
+OPENING_QUOTE = "\u201c"
+CLOSING_QUOTE = "\u201d"
+
+#: Unicode's default-ignorable code points (`Default_Ignorable_Code_Point`, Unicode 16), as
+#: first and last of each range: joiners, variation selectors, bidirectional controls, tags.
+#: A face that lacks one letters it at no width and draws nothing, which is what a reader's
+#: software does with it, so it is not a missing letter. Frozen here as literal ranges
+#: rather than read from `unicodedata`, whose tables follow the Python version: what is
+#: drawn must not. Not every format character is here: U+0600 to U+0605, U+06DD, U+070F
+#: and U+08E2 are drawn, and a face must have them.
+DEFAULT_IGNORABLE: tuple[tuple[int, int], ...] = (
+    (0x00AD, 0x00AD),
+    (0x034F, 0x034F),
+    (0x061C, 0x061C),
+    (0x115F, 0x1160),
+    (0x17B4, 0x17B5),
+    (0x180B, 0x180F),
+    (0x200B, 0x200F),
+    (0x202A, 0x202E),
+    (0x2060, 0x206F),
+    (0x3164, 0x3164),
+    (0xFE00, 0xFE0F),
+    (0xFEFF, 0xFEFF),
+    (0xFFA0, 0xFFA0),
+    (0xFFF0, 0xFFF8),
+    (0x1BCA0, 0x1BCA3),
+    (0x1D173, 0x1D17A),
+    (0xE0000, 0xE0FFF),
+)
+
+
+def ignorable(character: str) -> bool:
+    """Whether a character is one a face may lack without a letter going missing.
+
+    A default-ignorable code point: a zero-width joiner, a variation selector, a soft hyphen.
+    One a face has is lettered as the face draws it; one it lacks takes no room and draws
+    nothing.
+
+    Example:
+        >>> from scenet.solve.text import ignorable
+        >>> ignorable("\u200d"), ignorable("\ufe0f"), ignorable("a"), ignorable("\u0600")
+        (True, True, False, False)
+    """
+    point = ord(character)
+    return any(first <= point <= last for first, last in DEFAULT_IGNORABLE)
+
 
 #: GPOS lookup types, from the OpenType specification: pair adjustment, and the
 #: extension that wraps a lookup of another type when a table outgrows 16-bit offsets.
@@ -172,6 +220,85 @@ def styled(text: str, base: Face = Face.REGULAR) -> Styled:
     for span in parse(text):
         result += Styled.of(span.text, Face.BOLD_ITALIC if span.emphasised else base)
     return result
+
+
+def caption_text(events: Sequence[ScriptEvent], index: int) -> str:
+    """The text of a caption, with quotation marks where the kind calls for them.
+
+    Blambot's rule for a run of one speaker's spoken captions: an opening quote on each, a
+    closing quote **only on the last**. Consecutive boxes are one continuous line of
+    off-panel speech, and closing each of them would read as four separate interruptions.
+
+    Applied here, before measurement, and carried through Panel Core as part of the
+    resolved lines. Adding the marks in the emitter would make the text wider than the
+    box that was drawn for it.
+
+    Args:
+        events: The whole script, because whether this caption closes depends on what
+            follows it.
+        index: Which entry to render.
+
+    Returns:
+        The text to letter.
+
+    Example:
+        >>> from scenet import CaptionEvent, CaptionKind
+        >>> from scenet.solve.text import caption_text
+        >>> run = (
+        ...     CaptionEvent(text="Get down!", kind=CaptionKind.SPOKEN),
+        ...     CaptionEvent(text="All of you!", kind=CaptionKind.SPOKEN),
+        ... )
+        >>> caption_text(run, 0).endswith("”")
+        False
+        >>> caption_text(run, 1).endswith("”")
+        True
+    """
+    event = events[index]
+    if not isinstance(event, CaptionEvent) or not event.kind.is_quoted:
+        return events[index].text
+
+    # A run is one speaker's speech. Blambot again: "end quotes should appear as each
+    # speaker finishes/before the next one begins" -- so a change of speaker closes it,
+    # and a box naming nobody is not the same voice as one naming somebody.
+    following = events[index + 1] if index + 1 < len(events) else None
+    continues = (
+        isinstance(following, CaptionEvent)
+        and following.kind.is_quoted
+        and following.by == event.by
+    )
+    return OPENING_QUOTE + event.text + ("" if continues else CLOSING_QUOTE)
+
+
+def lettered(events: Sequence[ScriptEvent], index: int) -> Styled:
+    """The characters one entry of a script is lettered as, each in the face that letters it.
+
+    The one answer to "which face letters which character", which the solver measures and
+    draws and the `missing-glyph` check reads: a balloon in the regular face, a caption in
+    italic unless it is `spoken`, with the quotation marks Scenet adds, emphasis in bold
+    italic in either, and a sound effect in the display face, its runs of space made one.
+    The faces are the family's roles; which file letters each is the family's to say,
+    standing in included.
+
+    Args:
+        events: The whole script, because a spoken caption's closing quote depends on what
+            follows it.
+        index: Which entry.
+
+    Example:
+        >>> from scenet import CaptionEvent, CaptionKind, SfxEvent
+        >>> from scenet.solve.text import lettered
+        >>> lettered((CaptionEvent(text="Run", kind=CaptionKind.SPOKEN),), 0).text
+        '\u201cRun\u201d'
+        >>> sorted({face.value for face in lettered((SfxEvent(text="BLAM  BLAM"),), 0).faces})
+        ['display']
+    """
+    event = events[index]
+    if isinstance(event, SfxEvent):
+        return Styled.of(" ".join(event.text.split()), Face.DISPLAY)
+    if isinstance(event, CaptionEvent):
+        base = Face.ITALIC if event.kind.is_italic else Face.REGULAR
+        return styled(caption_text(events, index), base)
+    return styled(event.text)
 
 
 @dataclass(frozen=True, slots=True)
@@ -462,6 +589,7 @@ class FontMetrics:
         self._kerning: list[tuple[_PairTable, ...]] | None = None
         self._pdf_paths: dict[str, str] = {}
         self._kerned: dict[tuple[str, str], int] = {}
+        self._present: dict[str, bool] = {}
         self.family = _name(self._font, FAMILY_NAME) or self.sha256[:ANONYMOUS_FAMILY_DIGITS]
         self.style = _name(self._font, STYLE_NAME) or "Regular"
 
@@ -547,9 +675,33 @@ class FontMetrics:
         """The font's design grid size, from its `head` table."""
         return self._units_per_em
 
+    def has(self, character: str) -> bool:
+        """Whether the face has a glyph for a character: one it draws, not `.notdef`.
+
+        The one test of presence, which measuring, drawing, print and the `missing-glyph`
+        check all ask: the character maps to a glyph, and that glyph is not glyph 0.
+
+        Example:
+            >>> from scenet.solve.text import load_metrics
+            >>> load_metrics().has("A"), load_metrics().has("\u6f22")
+            (True, False)
+        """
+        known = self._present.get(character)
+        if known is not None:
+            return known
+        name = self._cmap.get(ord(character))
+        try:
+            found = name is not None and bool(self._font.getReverseGlyphMap().get(name))
+        except Exception as exc:
+            raise self._unreadable("glyph order") from exc
+        self._present[character] = found
+        return found
+
     def _raw_advance(self, character: str) -> int:
-        glyph = self._cmap.get(ord(character))
-        return self._widths.get(glyph, self._missing) if glyph else self._missing
+        if self.has(character):
+            return self._widths.get(self._cmap[ord(character)], self._missing)
+        # A joiner or a selector the face lacks is drawn as nothing, so it takes no room.
+        return 0 if ignorable(character) else self._missing
 
     def _pair(self, left: str, right: str) -> int:
         """The kerning between two glyphs, in font units: each lookup's first answer, summed."""
@@ -677,9 +829,11 @@ class FontMetrics:
             Path data, or `""` for a character the face has no outline for.
         """
         try:
+            if not self.has(character):
+                return ""
             glyph_set = self._font.getGlyphSet()
-            name = self._cmap.get(ord(character))
-            if name is None or name not in glyph_set:
+            name = self._cmap[ord(character)]
+            if name not in glyph_set:
                 return ""
             pen = SVGPathPen(glyph_set)
             glyph_set[name].draw(pen)
@@ -693,10 +847,9 @@ class FontMetrics:
         What print letters live text by: a face goes into the PDF with its glyphs at
         their own ids, so the code for a glyph is its id.
         """
-        name = self._cmap.get(ord(character))
-        if name is None:
+        if not self.has(character):
             return None
-        return self._font.getReverseGlyphMap().get(name)
+        return self._font.getReverseGlyphMap()[self._cmap[ord(character)]]
 
     def glyph_pdf_path(self, character: str) -> str:
         """A character's outline as PDF path operators, in font units, y up.
@@ -716,7 +869,7 @@ class FontMetrics:
         path = ""
         try:
             glyph_set = self._font.getGlyphSet()
-            if name is not None and name in glyph_set:
+            if name is not None and self.has(character) and name in glyph_set:
                 pen = _PdfPen(glyph_set)
                 glyph_set[name].draw(pen)
                 path = " ".join(pen.parts)

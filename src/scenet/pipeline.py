@@ -58,6 +58,7 @@ from scenet.core import (
 from scenet.errors import (
     PanelSyntaxError,
     RuleViolationError,
+    ScenetError,
     SourceError,
     UnknownExpressionError,
     UnknownPoseError,
@@ -71,7 +72,14 @@ from scenet.geom import BBox, Vector, rounded
 from scenet.geom import Point as GeomPoint
 from scenet.images import SuppliedImage, load_image
 from scenet.ir import DocumentIR, Face, Fit, Mark, PanelIR, PanelSpec, SayEvent, SettingSpec, Side
-from scenet.lettering import Font, Lettering, measured, typeface_for
+from scenet.lettering import (
+    MISSING_GLYPH_RULE,
+    Font,
+    Lettering,
+    measured,
+    missing_glyphs,
+    typeface_for,
+)
 from scenet.limits import LIMIT_RULE, Limits, exceeded
 from scenet.paths import (
     Folder,
@@ -461,6 +469,27 @@ def _core_sfx(effect: PlacedEffect) -> CoreSfx:
     )
 
 
+def _lettered_in(lettering: Lettering, font: Font | None) -> Typeface:
+    """The family a panel is lettered in: its own, with the font given as `font=` regular."""
+    family = lettering.typeface
+    return family if font is None else replace(family, regular=measured(font))
+
+
+def _every_letter_drawn(
+    panel: PanelIR, family: Typeface, error: type[PanelSyntaxError] = PanelSyntaxError
+) -> None:
+    """Refuse a text with a character its face has no glyph for, before anything is solved.
+
+    Raises:
+        PanelSyntaxError: Rule `missing-glyph`, at the first such text; a
+            :exc:`ScriptSyntaxError <scenet.errors.ScriptSyntaxError>` for a comic script.
+    """
+    found = missing_glyphs(panel.script, family)
+    if found:
+        path, message = found[0]
+        raise error(message, rule=MISSING_GLYPH_RULE, loc=path)
+
+
 def _core_runs(block: TextBlock, base: Face) -> tuple[tuple[CoreRun, ...], ...]:
     """A block's runs as Panel Core records them: only when some line leaves its face.
 
@@ -758,9 +787,8 @@ def _compile_ir(
     # so staging and posing look every member up by its reference as they always have.
     library = library_for(panel.puppets(), base, library or default_library())
     _cast_resolves(panel, library)
-    family = lettering.typeface
-    if font is not None:
-        family = replace(family, regular=measured(font))
+    family = _lettered_in(lettering, font)
+    _every_letter_drawn(panel, family)
     # A cast the picture draws was framed and staged by the artist: the camera and staging
     # do not run, and nobody is posed.
     camera: CameraSolution | None
@@ -1379,7 +1407,9 @@ def _compile(
                     "panel and page",
                     rule="document-kind",
                 )
-            return _compile_document(document, library, font, _folder(where, base))
+            return _compile_document(
+                document, library, font, _folder(where, base), error=frontend.error
+            )
     except SourceError as exc:
         if isinstance(source, str) and where is None and _names_a_file(source):
             exc.add_note(
@@ -1470,7 +1500,11 @@ def compile_text(
     frontend = frontend_named(syntax)
     with reading_within(root=root, base=base, source=source):
         return _compile_document(
-            frontend.parse(text, source=source), library, font, _folder(source, base)
+            frontend.parse(text, source=source),
+            library,
+            font,
+            _folder(source, base),
+            error=frontend.error,
         )
 
 
@@ -1479,8 +1513,24 @@ def _compile_document(
     library: PuppetLibrary | None,
     font: Font | None,
     base: Folder | None,
+    *,
+    error: type[PanelSyntaxError] = PanelSyntaxError,
 ) -> Book:
-    """Lay out every page, then compile every panel at the size its page gave it."""
+    """Lay out every page, then compile every panel at the size its page gave it.
+
+    Every letter of every panel is checked first, so a character no face draws is said
+    before anything is solved, as the error its syntax raises: a comic script's is a
+    :exc:`ScriptSyntaxError <scenet.errors.ScriptSyntaxError>`.
+    """
+    alone = document.form == "panel"
+    for name, panel in document.panels.items():
+        try:
+            lettering = typeface_for(panel.lettering, base)
+        except ScenetError:
+            # A font that cannot be read is said where the panel is compiled, in its turn.
+            continue
+        with compiling(panel=None if alone else name, prefix=document.path_to(name)):
+            _every_letter_drawn(panel, _lettered_in(lettering, font), error)
     library = library or default_library()
     layout = document.layout
     type_height = lettering_height(layout.page)
@@ -1510,7 +1560,6 @@ def _compile_document(
         frame = frames.get(name)
         # Which panel, and where it is, for every error raised compiling it: the solver
         # knows its own panel and nothing of the document around it.
-        alone = document.form == "panel"
         with compiling(panel=None if alone else name, prefix=document.path_to(name)):
             if frame is None:
                 panels[name] = compile_ir(panel, library=library, font=font, base=base)

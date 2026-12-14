@@ -1,0 +1,5 @@
+# A kanji in a balloon: the shipped regular face has no glyph for it, so it would not be drawn.
+cast:
+  alice: {reference: alice}
+script:
+  - say: {by: alice, text: "Kanji 漢 here"}

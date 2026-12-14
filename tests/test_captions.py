@@ -29,11 +29,16 @@ from scenet.ir import CaptionKind, CaptionTone
 from scenet.solve.balloons import (
     CAPTION_PADDING_FACTOR,
     CAPTION_TONES,
-    CLOSING_QUOTE,
-    OPENING_QUOTE,
     _caption_positions,
 )
-from scenet.solve.text import ITALIC_FONT_PATH, balloon_size, layout_text, load_metrics
+from scenet.solve.text import (
+    CLOSING_QUOTE,
+    ITALIC_FONT_PATH,
+    OPENING_QUOTE,
+    balloon_size,
+    layout_text,
+    load_metrics,
+)
 
 PANEL = BBox(0.0, 0.0, 1000.0, 800.0)
 
