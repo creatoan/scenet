@@ -37,7 +37,7 @@ from pydantic.fields import FieldInfo
 from pydantic.json_schema import SkipJsonSchema
 
 from scenet.assets.contract import PUPPET_RULE, is_puppet_file
-from scenet.errors import CoreSyntaxError, UnknownActorError
+from scenet.errors import CoreSyntaxError, RuleViolationError, UnknownActorError
 from scenet.frontends.common import summarise
 from scenet.geom import PRECISION, BBox, Circle, Point, Vector, rounded
 from scenet.identifiers import END, shown
@@ -2132,9 +2132,10 @@ class PageCore(CoreDocument):
 #: Where one id ends, inside a panel's id: at a `/`, or at the end.
 _PART_ENDS = rf"(?=/|{END})"
 
-#: The pattern a panel's id in a book matches: an id, or ids joined by `/` -- `chapter/panel`
-#: (#432). Each part is the language's identifier, so a part is never empty, and no `/` starts
-#: or ends one. Written in the dialect Python and ECMAScript share, as the identifier is.
+#: The pattern a panel's id in a book matches: an id, or ids joined by `/` -- `chapter/panel`,
+#: as the album model qualifies a panel. Each part is the language's identifier, so a part
+#: is never empty, and no `/` starts or ends one. Written in the dialect Python and
+#: ECMAScript share, as the identifier is.
 PANEL_ID_PATTERN = (
     f"^(?:{IDENTIFIER_PATTERN.removeprefix('^').replace(END, _PART_ENDS)}"
     f"(?:/(?!{END})|(?={END})))+{END}"
@@ -2150,7 +2151,7 @@ def _panel_id(value: str) -> str:
                 f"{shown(value)} is not a panel's id: a panel's id is an id, or ids joined by "
                 f"'/', and {problem}"
             )
-            raise ValueError(message)
+            raise RuleViolationError(message, rule="invalid-identifier")
     return value
 
 

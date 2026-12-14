@@ -760,7 +760,7 @@ Core, each written exactly as its own file is, value for value.
 ```
 
 - **`panels`** are in reading order, each under its `id`: the panel's name as `panels:` gives it,
-  or names joined by `/`, as `chapter/panel` (#432). Each part is an id; `a//b`, `/a` and `a/`
+  or names joined by `/`, as `chapter/panel`. Each part is an id; `a//b`, `/a` and `a/`
   are not one. A writer MUST NOT give two panels one id.
 - **`pages`** are the Page Cores, in order, and written even when there are none. Every frame's
   `panel`, and every inset's `inset_of`, MUST name a panel the book holds; a panel on no page is
