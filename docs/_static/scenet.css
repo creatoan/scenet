@@ -11,25 +11,70 @@ img[src$="two-characters.svg"] {
 
 /* A gallery example drawn whole (#243): a panel, a strip of panels or a page, on the Gallery
    page and in the language reference. Sphinx keeps each file's name under _images/, which is
-   how a page and a strip are told from a panel. On paper, each sits apart from the page. */
-.bd-article img[src*="_images/"][src$=".svg"] {
+   how a page and a strip are told from a panel. `picture_links.py` links each to its full
+   size and marks it `scenet-output` (#393). */
+.bd-article :where(img[src*="_images/"][src$=".svg"]) {
   display: block;
   height: auto;
   max-width: min(100%, 34rem);
   margin: 1rem auto 1.5rem;
+}
+
+/* An output picture sits on paper, with a thin border, in both colour schemes: its colours
+   are its own, so the page's dark mode does not touch them (#393). */
+.bd-article img.scenet-output {
+  background: #fff;
+  border: 1px solid var(--pst-color-border);
   border-radius: 4px;
   box-shadow: 0 1px 6px rgb(16 24 40 / 14%);
 }
 
-/* A strip reads across, and its panels need the column's whole width to be seen. */
-.bd-article img[src*="_images/"][src$=".strip.svg"] {
-  max-width: 100%;
+/* The theme dims every image in dark mode (`filter: brightness(.8) contrast(1.2)`), which
+   turns white paper grey and shifts a picture's colours. An output picture is left as drawn. */
+html[data-theme=dark] .bd-article img.scenet-output {
+  filter: none;
 }
 
-/* A page is tall: limited by height, so it fits on a screen. */
-.bd-article img[src*="_images/"][src*=".page-"] {
+/* The link that opens a picture at its full size shows where the keyboard is. */
+.bd-article a.scenet-picture {
+  display: block;
+  text-decoration: none;
+}
+
+.bd-article a.scenet-picture:focus-visible {
+  outline: 3px solid var(--pst-color-primary);
+  outline-offset: 3px;
+}
+
+/* A strip reads across, and wider than the column it would shrink to nothing: it keeps a
+   readable height (at least 240 px) and scrolls sideways. */
+.bd-article a.scenet-strip {
+  overflow-x: auto;
+  margin: 1rem 0 1.5rem;
+}
+
+.bd-article a.scenet-strip img {
+  height: 15rem;
   width: auto;
-  max-height: 40rem;
+  max-width: none;
+  margin: 0;
+}
+
+/* A page is tall, and is shown at the width of a reading column, not squeezed to a height. */
+.bd-article img[src*="_images/"][src*=".page-"] {
+  width: 100%;
+  max-width: 46rem;
+  max-height: none;
+}
+
+/* What a mask or a depth map says of itself: an exact export, not a smoothed picture. */
+.bd-article .scenet-caption {
+  display: block;
+  margin: -1rem auto 1.5rem;
+  max-width: 34rem;
+  font-size: 0.85rem;
+  color: var(--pst-color-text-muted);
+  text-align: center;
 }
 
 /* Two pages of one document, side by side as a spread. */
@@ -80,14 +125,12 @@ img[src$="two-characters.svg"] {
   margin: 0;
 }
 
-/* The tour's page, the hero: limited by height, so the sentence under it stays in sight. */
+/* The tour's page, the hero: the width of the column, so the balloons' text can be read (#393). */
 .bd-article img[src*="_images/"][src$="38-tour.page-1.svg"] {
   display: block;
-  max-height: 26rem;
-  width: auto;
+  width: 100%;
+  max-width: 46rem;
   margin: 0.5rem auto 1rem;
-  border-radius: 4px;
-  box-shadow: 0 1px 6px rgb(16 24 40 / 14%);
 }
 
 /* The Gallery (#394): the page's Markdown is a heading per chapter and a card per example --
@@ -182,4 +225,33 @@ img[src$="two-characters.svg"] {
 
 .bd-article section#gallery > section > p {
   margin: 0;
+}
+
+/* A wider article column; its paragraphs and lists stay at a measure that reads (#393). */
+.bd-main .bd-content .bd-article-container {
+  max-width: 80rem;
+}
+
+.bd-article section > p,
+.bd-article section > ul,
+.bd-article section > ol {
+  max-width: 52rem;
+}
+
+.bd-article section#gallery > section > p {
+  max-width: none;
+}
+
+/* The version switcher: in the header on a wide screen, in the drawer on a narrow one, where
+   it collides with the search button at 375 px. The theme's drawer opens below 960 px. */
+@media (max-width: 959.98px) {
+  .bd-header .version-switcher__container {
+    display: none;
+  }
+}
+
+@media (min-width: 960px) {
+  .bd-sidebar-primary .version-switcher__container {
+    display: none;
+  }
 }

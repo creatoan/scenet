@@ -81,6 +81,7 @@ extensions = [
     "sphinx_design",
     "sphinx_copybutton",
     "scenet_examples",
+    "picture_links",
 ]
 
 exclude_patterns = ["_build", "_ext", "Thumbs.db", ".DS_Store"]
@@ -226,6 +227,7 @@ html_theme_options = {
     "check_switcher": False,
     # Shown on /dev/ and on old versions, with a link to the same page in the latest.
     "show_version_warning_banner": True,
+    "primary_sidebar_end": ["version-switcher"],
     "footer_start": ["copyright"],
     # The maintainer's documentation is for contributors, so it is linked here, not in the
     # navbar, which is for readers.
@@ -234,6 +236,9 @@ html_theme_options = {
 
 # The Gallery is a grid of cards and each example has a page of its own: neither has sections
 # to navigate, so the sidebar the theme would show beside them is empty (#394).
+#
+# The version switcher is in the header on a wide screen and in the drawer on a narrow one,
+# where beside the search button it collides at 375 px (#393); `scenet.css` shows one of two.
 html_sidebars = {"gallery": [], "gallery/*": []}
 
 html_context = {

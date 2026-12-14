@@ -8,7 +8,12 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CSS = (ROOT / "docs" / "_static" / "scenet.css").read_text(encoding="utf-8")
+CSS = re.sub(
+    r"/\*.*?\*/",
+    "",
+    (ROOT / "docs" / "_static" / "scenet.css").read_text(encoding="utf-8"),
+    flags=re.DOTALL,
+)
 CONF = (ROOT / "docs" / "conf.py").read_text(encoding="utf-8")
 
 
@@ -42,8 +47,11 @@ class TestPicturesAreNeverRecoloured:
     """Dark mode changes the page, not the drawing: a picture has its own colours."""
 
     def test_no_rule_inverts_or_filters_a_picture(self):
-        assert not re.search(r"\b(?:filter|backdrop-filter|mix-blend-mode)\s*:", CSS)
+        assert not re.search(r"\b(?:backdrop-filter|mix-blend-mode)\s*:", CSS)
+        assert not re.search(r"\bfilter\s*:\s*(?!none)\S", CSS)
 
     def test_no_rule_dims_a_picture_in_dark_mode(self):
         dark = re.findall(r"html\[data-theme=['\"]?dark['\"]?\][^{]*\{([^{}]*)\}", CSS)
-        assert not any("opacity" in body or "filter" in body for body in dark)
+        assert not any(
+            "opacity" in body or re.search(r"filter:\s*(?!none)\S", body) for body in dark
+        )
