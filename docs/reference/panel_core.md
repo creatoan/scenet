@@ -616,7 +616,7 @@ Panel Core types](api/public/core-types.md) page.
 | `units` | `Literal['0.1mm']` | Always `0.1mm`: a unit is a tenth of a millimetre. |
 | `extensions_required` | `tuple[Annotated[str, StringConstraints(strip_whitespace=None, to_upper=None, to_lower=None, strict=None, min_length=None, max_length=None, pattern='^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$', ascii_only=None)], ...]` | The extensions a reader must implement to draw this document as it was meant, by reverse-DNS name. A reader that does not refuses it. Left out when empty. |
 | `schema_url` | `str` | `$schema` in the file: the versioned address of the schema it is written to. |
-| `format` | `Literal['panel']` | Always `scenet.panel`. |
+| `format` | `Literal['scenet.panel']` | Always `scenet.panel`. |
 | `width` | `float` | Panel width in panel units. |
 | `height` | `float` | Panel height in panel units. |
 | `actors` | `tuple[CoreActor, ...]` | Resolved characters, back to front by `depth`, and at one depth left to right as staged. The SVG draws them back to front too, but breaks a tie at one depth by id (`scenet.core.art_in_paint_order`). |
@@ -645,7 +645,7 @@ Panel Core types](api/public/core-types.md) page.
 | `units` | `Literal['0.1mm']` | Always `0.1mm`. |
 | `extensions_required` | `tuple[Annotated[str, StringConstraints(strip_whitespace=None, to_upper=None, to_lower=None, strict=None, min_length=None, max_length=None, pattern='^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$', ascii_only=None)], ...]` | The extensions a reader must implement to draw this document as it was meant, by reverse-DNS name. A reader that does not refuses it. Left out when empty. |
 | `schema_url` | `str` | `$schema` in the file: the versioned address of the schema it is written to. |
-| `format` | `Literal['page']` | Always `scenet.page`. |
+| `format` | `Literal['scenet.page']` | Always `scenet.page`. |
 | `width` | `float` | Page width, in page units. |
 | `height` | `float` | Page height. |
 | `lettering_height` | `float` | The height every panel on the page took its type size from, in place of its own -- so that a short panel and a tall one letter alike. |
@@ -663,7 +663,7 @@ Panel Core types](api/public/core-types.md) page.
 | `units` | `Literal['0.1mm']` | Always `0.1mm`. |
 | `extensions_required` | `tuple[Annotated[str, StringConstraints(strip_whitespace=None, to_upper=None, to_lower=None, strict=None, min_length=None, max_length=None, pattern='^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$', ascii_only=None)], ...]` | The extensions a reader must implement to draw this document as it was meant, by reverse-DNS name. A reader that does not refuses it. Left out when empty. |
 | `schema_url` | `str` | `$schema` in the file: the versioned address of the schema it is written to. |
-| `format` | `Literal['book']` | Always `scenet.book`. |
+| `format` | `Literal['scenet.book']` | Always `scenet.book`. |
 | `panels` | `tuple[BookPanel, ...]` | Every panel, in reading order, each under its id. |
 | `pages` | `tuple[PageCore, ...]` | One Page Core per page, in order; empty, and still written, for a document with no pages. |
 | `meta` | `dict[str, JsonValue]` | Anything said of the book as a whole, as JSON, never interpreted. Left out when empty. |
@@ -764,11 +764,13 @@ Core, each written exactly as its own file is, value for value.
   are not one. A writer MUST NOT give two panels one id.
 - **`pages`** are the Page Cores, in order, and written even when there are none. Every frame's
   `panel`, and every inset's `inset_of`, MUST name a panel the book holds; a panel on no page is
-  held all the same.
+  held all the same. A book whose `panels` and `pages` are both empty reads: it holds nothing
+  to draw.
 - **Every document in a book** names its own `format` -- `scenet.panel` for a panel,
   `scenet.page` for a page -- and the book's `format_version`. A reader refuses one that does not,
   and an extension any of them requires that it does not implement, saying where. Under a newer
-  minor, what a document in it adds is left out and reported once, for the book.
+  minor, what a document in it adds is left out and reported once, for the book. Each nests as
+  deep as its own file may: the levels the book puts it under are the book's.
 - **`meta`** is anything said of the book as a whole, as JSON, never interpreted: the book's own
   `extras`. Left out when empty.
 

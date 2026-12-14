@@ -20,8 +20,9 @@ from jsonschema.protocols import Validator
 
 import scenet
 from scenet import Book, BookCore, BookPanel, PageCore, PanelCore
-from scenet.core import BOOK_CORE_SCHEMA, CORE_FORMAT_VERSION, PANEL_ID_PATTERN
+from scenet.core import BOOK_CORE_SCHEMA, CORE_FORMAT_VERSION, DEEPEST, PANEL_ID_PATTERN
 from scenet.errors import CoreSyntaxError
+from scenet.ir import Face
 from scenet.lettering import shipped_by_digest
 from scenet.schema import book_core_schema, core_schema, page_core_schema
 
@@ -157,6 +158,25 @@ class TestTheDocument:
         shipped = shipped_by_digest()
         assert all(digest in book.resources or digest in shipped for digest in digests)
 
+    def test_its_digests_are_in_the_order_face_lists_the_faces_compiled_or_read_back(self):
+        """A panel read back holds its fonts in the order its file wrote them -- by name --
+        and a compiled one in the order it was lettered: the digests are in neither, but in
+        the order :class:`Face` lists the faces, so the same book lists them the same."""
+        core = _book(GALLERY / "28-emphasis.panel.yaml").core
+        fonts = core.panels[0].core.fonts
+        expected = tuple(fonts[face].sha256 for face in Face if face in fonts)
+        assert len(set(expected)) == len(expected) >= 3
+        read = BookCore.from_json(core.to_json())
+        assert [face.value for face in read.panels[0].core.fonts] == sorted(
+            face.value for face in fonts
+        )
+        assert (
+            tuple(read.panels[0].core.fonts[face].sha256 for face in read.panels[0].core.fonts)
+            != expected
+        )
+        assert core.digests() == expected
+        assert read.digests() == expected
+
     def test_its_digests_include_the_picture_a_panel_is_drawn_over(self):
         paths = [path for path in DOCUMENTS if _book(path).resources]
         assert paths
@@ -278,12 +298,44 @@ class TestWhatHoldsABookTogether:
     def test_a_value_of_the_wrong_type_inside_a_panel_is_refused_where_it_is(self):
         payload = _payload()
         payload["panels"][1]["core"]["width"] = "wide"
-        assert "at panels.1.core.width:" in _refused(payload)
+        assert _refused(payload) == (
+            'invalid Book Core:\n  at panels.1.core.width: "wide" is a string, and the format '
+            "has a number here"
+        )
 
     def test_a_value_of_the_wrong_type_inside_a_page_is_refused_where_it_is(self):
         payload = _payload()
         payload["pages"][0]["frames"][0]["x"] = True
-        assert "at pages.0.frames.0.x:" in _refused(payload)
+        assert _refused(payload) == (
+            "invalid Book Core:\n  at pages.0.frames.0.x: true is a boolean, and the format "
+            "has a number here"
+        )
+
+    def test_a_value_of_the_wrong_type_is_said_before_a_header_in_it_is(self):
+        """The types are read first, as in any Core: a header is checked in a book whose
+        types are what the format says."""
+        payload = _payload()
+        payload["panels"][2]["core"]["height"] = [1]
+        payload["pages"][0]["format_version"] = "2.1"
+        assert _refused(payload) == (
+            "invalid Book Core:\n  at panels.2.core.height: [1] is an array, and the format "
+            "has a number here"
+        )
+
+    def test_a_panel_entry_without_its_core_is_refused_where_it_is(self):
+        payload = _payload()
+        payload["panels"].append({"id": "four"})
+        assert _refused(payload) == "invalid Book Core:\n  at panels.3.core: Field required"
+
+    def test_a_book_of_nothing_is_read(self):
+        """No panels and no pages: a book of nothing, which reads, as a page of no frames does."""
+        payload = _payload()
+        payload["panels"] = []
+        payload["pages"] = []
+        core = BookCore.from_json(json.dumps(payload))
+        assert core.panels == ()
+        assert core.pages == ()
+        assert core.digests() == ()
 
     @pytest.mark.parametrize("where", [(), ("panels", 1, "core"), ("pages", 1)])
     def test_an_extension_it_requires_and_this_does_not_implement_is_refused(
@@ -304,7 +356,11 @@ class TestWhatHoldsABookTogether:
         payload = _payload()
         for key in ("$schema", "format", "format_version", "units"):
             del payload[key]
-        assert "header" in _refused(payload)
+        assert _refused(payload) == (
+            'this Book Core has no header: a book is of format 2, and names its "format", '
+            '"scenet.book", and its "format_version", "2.0". Format 1 had no books, so there '
+            "is none to upgrade."
+        )
 
     def test_a_panel_core_is_not_a_book_nor_a_book_a_panel_core(self):
         panel = scenet.compile_panel("cast: {a: {reference: alice}}").core.to_json()
@@ -366,3 +422,56 @@ class TestTheSchema:
     def test_a_panel_id_pattern_is_written_once(self):
         text = json.dumps(book_core_schema())
         assert text.count(json.dumps(PANEL_ID_PATTERN)) == 1
+
+
+def _nest(levels: int) -> object:
+    """A value that nests `levels` deep, counting itself."""
+    value: object = []
+    for _ in range(levels - 1):
+        value = [value]
+    return value
+
+
+class TestHowDeepABookNests:
+    """Each document in a book nests as deep as its own file may, and no deeper: the levels
+    the book puts it under are the book's, not the document's."""
+
+    @staticmethod
+    def _depth_of_extras(document: dict[str, Any], deepest: int) -> dict[str, Any]:
+        """The document with an `extras` value that makes it nest `deepest` deep in all."""
+        return {**document, "extras": {"deep": _nest(deepest - 2)}}
+
+    def test_a_panel_at_the_deepest_its_file_may_be_reads_alone_and_in_a_book(self):
+        payload = _payload()
+        panel = self._depth_of_extras(payload["panels"][0]["core"], DEEPEST)
+        PanelCore.from_json(json.dumps(panel))
+        payload["panels"][0]["core"] = panel
+        assert BookCore.from_json(json.dumps(payload)).panels[0].core.extras == panel["extras"]
+
+    def test_a_page_at_the_deepest_its_file_may_be_reads_alone_and_in_a_book(self):
+        payload = _payload()
+        page = self._depth_of_extras(payload["pages"][0], DEEPEST)
+        PageCore.from_json(json.dumps(page))
+        payload["pages"][0] = page
+        assert BookCore.from_json(json.dumps(payload)).pages[0].extras == page["extras"]
+
+    @pytest.mark.parametrize("where", [("panels", 1, "core"), ("pages", 1)])
+    def test_a_document_in_it_one_deeper_is_refused_where_it_is(self, where: tuple[str | int, ...]):
+        payload = _payload()
+        parent: Any = payload
+        for part in where[:-1]:
+            parent = parent[part]
+        parent[where[-1]] = self._depth_of_extras(parent[where[-1]], DEEPEST + 1)
+        assert _refused(payload) == (
+            f"invalid Book Core:\n  at {'.'.join(map(str, where))}: it nests more than "
+            f"{DEEPEST} deep, which no document does"
+        )
+
+    def test_the_book_itself_nests_as_deep_as_a_document_may(self):
+        payload = _payload()
+        payload["meta"] = {"deep": _nest(DEEPEST - 2)}
+        assert BookCore.from_json(json.dumps(payload)).meta == payload["meta"]
+        payload["meta"] = {"deep": _nest(DEEPEST - 1)}
+        assert _refused(payload) == (
+            f"not JSON a Core can hold: it nests more than {DEEPEST} deep, which no document does"
+        )

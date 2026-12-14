@@ -387,6 +387,9 @@ def _bare(annotation: object) -> object:
 
 def _type_name(annotation: object) -> str:
     annotation = _bare(annotation)
+    if typing.get_origin(annotation) is typing.Literal:
+        # A value is written as it is: `scenet.panel` is not a module to shorten.
+        return f"Literal[{', '.join(map(repr, typing.get_args(annotation)))}]"
     text = str(annotation) if not isinstance(annotation, type) else annotation.__name__
     text = re.sub(r"\b(?:[a-z_]+\.)+([A-Za-z_]\w*)", r"\1", text)
     return text.replace("typing.", "").replace("NoneType", "None")

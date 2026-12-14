@@ -1747,10 +1747,7 @@ def _read_back[M: CoreDocument](model: type[M], text: str, what: str) -> M:
         raise CoreSyntaxError(
             "not JSON a Core can hold: it nests deeper than any document does"
         ) from exc
-    if _depth(payload) > DEEPEST:
-        raise CoreSyntaxError(
-            f"not JSON a Core can hold: it nests more than {DEEPEST} deep, which no document does"
-        )
+    _refuse_what_nests_too_deep(payload, model, what)
     if not isinstance(payload, dict):
         raise CoreSyntaxError(f"invalid {what}: a document is a JSON object, not {_a(payload)}")
     halved = _lone_surrogate(payload)
@@ -1811,6 +1808,45 @@ def _hold(core: CoreDocument, what: str) -> None:
 #: deep on Windows, 255 elsewhere -- so the same document reads, or is refused in the same
 #: words, everywhere.
 DEEPEST = 64
+
+
+def _refuse_what_nests_too_deep(payload: object, model: "type[CoreDocument]", what: str) -> None:
+    """Refuse a document, or a document in a book, that nests deeper than any document does."""
+    for where, part in _counted(payload, model):
+        if _depth(part) > DEEPEST:
+            deep = f"it nests more than {DEEPEST} deep, which no document does"
+            if where:
+                raise CoreSyntaxError(f"invalid {what}:\n  at {_at(where)}: {deep}")
+            raise CoreSyntaxError(f"not JSON a Core can hold: {deep}")
+
+
+def _counted(
+    payload: object, model: "type[CoreDocument]"
+) -> Iterator[tuple[tuple[str | int, ...], object]]:
+    """Each document whose depth is counted on its own, by where it is.
+
+    A document nests as deep as its own file may, wherever it is: in a book, each panel and
+    each page is counted from itself, and the book without them, so a Core that reads alone
+    reads in a book too.
+    """
+    if model is not BookCore or not isinstance(payload, dict):
+        yield (), payload
+        return
+    book = dict(payload)
+    panels = payload.get("panels")
+    if isinstance(panels, list):
+        book["panels"] = []
+        for index, entry in enumerate(panels):
+            if isinstance(entry, dict) and "core" in entry:
+                yield ("panels", index, "core"), entry["core"]
+                entry = {**entry, "core": {}}  # noqa: PLW2901 -- counted apart, above
+            book["panels"].append(entry)
+    pages = payload.get("pages")
+    if isinstance(pages, list):
+        for index, page in enumerate(pages):
+            yield ("pages", index), page
+        book["pages"] = [{} for _ in pages]
+    yield (), book
 
 
 def _depth(value: object) -> int:
