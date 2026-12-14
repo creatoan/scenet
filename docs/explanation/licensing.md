@@ -62,6 +62,7 @@ the package.
 | Source Sans Pro (3 files) | `scenet/fonts/source-sans-pro/` | OFL-1.1 | `OFL.txt` beside the fonts |
 | Bangers | `scenet/fonts/bangers/` | OFL-1.1 | `OFL.txt` beside the font |
 | sRGB2014 ICC profile | `scenet/profiles/` | ICC terms (free to use, embed and sell, unaltered) | `README.md` beside it |
+| Identifier character table (`identifier_tables.py`) | `scenet/` | 0BSD AND Unicode-3.0 | the notice in the third-party notices |
 | Runtime dependencies | installed separately | permissive; CI checks each | [third-party notices](https://github.com/creatoan/scenet/blob/main/THIRD_PARTY_NOTICES.md) |
 
 The wheel's metadata (PEP 639) names every one of those licence files, and a test builds the
