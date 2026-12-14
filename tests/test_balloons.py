@@ -833,7 +833,9 @@ class TestOffPanel:
     def test_no_room_for_a_caption_names_it(self):
         cramped = BBox(0.0, 0.0, 30.0, 30.0)
         event = CaptionEvent(text="Far too much to say.", kind=CaptionKind.SPOKEN)
-        with pytest.raises(BalloonPlacementError, match="no legal position for caption 0") as caught:
+        with pytest.raises(
+            BalloonPlacementError, match="no legal position for caption 0"
+        ) as caught:
             place_script([event], {}, cramped, font_size=12.0)
         assert caught.value.loc == ("script", 0)
 
