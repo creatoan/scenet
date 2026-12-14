@@ -1169,6 +1169,22 @@ def mistakes(draw: st.DrawFn, kind: str) -> Mistake:
     return MISTAKES[kind](document, actor, draw)
 
 
+@st.composite
+def two_mistakes(draw: st.DrawFn, first: str, second: str) -> tuple[Mistake, Mistake]:
+    """Two mistakes from the catalogue made in one generated panel, the second over the first.
+
+    Each writes into the document it is given, so the second mistake's text holds both. For
+    two mistakes in different places, which one run must report together (#369).
+    """
+    document = draw(panels(images=False)).document
+    document = {
+        **document,
+        "cast": {name: dict(member) for name, member in document["cast"].items()},
+    }
+    actor = next(iter(document["cast"]))
+    return MISTAKES[first](document, actor, draw), MISTAKES[second](document, actor, draw)
+
+
 # ---------------------------------------------------------------- mutated documents
 
 #: What a mutation writes in place of a value, beside a key, or at the end of a list: a

@@ -32,6 +32,7 @@ from tests.strategies import (
     panels,
     scenes,
     scripts,
+    two_mistakes,
 )
 
 
@@ -94,6 +95,21 @@ def test_two_field_mistakes_are_two_findings(drawn: Drawn):
     found = diagnose_source(Drawn(document).text, source=Path("x.panel.yaml"), library=LIBRARY)
     assert sorted(item.path for item in found) == [("camera", "shot"), ("panel", "margin")]
     assert {item.rule for item in found} == {"invalid-field"}
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#369")
+@pytest.mark.parametrize("field", ["wrong-type", "out-of-range", "nan", "infinity"])
+@pytest.mark.parametrize("name", ["unknown-pose", "unknown-expression", "unknown-place"])
+@given(data=st.data())
+def test_a_field_mistake_does_not_hide_a_name_mistake(
+    field: str, name: str, data: st.DataObject
+) -> None:
+    """One run reports both (#369): a mistake in a field, then one in a name it never reached."""
+    first, second = data.draw(two_mistakes(field, name))
+    found = diagnose_source(second.text, source=Path("x.panel.yaml"), library=LIBRARY)
+    assert sorted((item.rule, item.path) for item in found) == sorted(
+        [(first.rule, first.path), (second.rule, second.path)]
+    ), [(item.rule, item.path, item.message) for item in found]
 
 
 @pytest.mark.parametrize(

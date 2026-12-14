@@ -6,9 +6,13 @@ tests hold the promise with fixtures. Those that fail today are strict xfails, f
 fixing PR to unmark.
 """
 
+from pathlib import Path
+from typing import Any
+
 import pytest
 
-from scenet.diagnostics import diagnose_source
+from scenet.diagnostics import diagnose_file, diagnose_source
+from tests.puppets import KID_PATH, kid
 
 FIVE_FAULTS = """\
 panel: {size: [420, 560]}
@@ -78,3 +82,107 @@ def test_speaker_written_for_by_is_one_finding_naming_both_keys() -> None:
 def test_twelve_mistakes_give_twelve_findings_in_one_run() -> None:
     found = _errors(TWELVE_MISTAKES)
     assert len(found) == 12, found
+
+
+# --- The reduced panel (#369, YAML) ---------------------------------------------------------
+#
+# A fault is reported, then deleted from a copy of the panel, and what is left is checked
+# again: a later stage sees every part of the document no earlier fault was in.
+
+
+def _found(text: str, **kwargs: Any) -> list[tuple[str, tuple[str | int, ...]]]:
+    return [(item.rule, item.path) for item in diagnose_source(text, **kwargs)]
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#369")
+def test_the_five_faults_are_each_at_their_own_place() -> None:
+    found = _found(FIVE_FAULTS)
+    assert sorted(found) == sorted(
+        [
+            ("unknown-place", ("setting", "place")),
+            ("unknown-puppet", ("cast", "alice", "reference")),
+            ("unknown-pose", ("cast", "bob", "pose")),
+            ("unknown-key", ("cast", "bob", "pos")),
+            ("missing-field", ("script", 0, "say", "by")),
+        ]
+    )
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#369")
+def test_a_later_finding_keeps_its_index_when_an_earlier_entry_is_deleted() -> None:
+    text = (
+        "cast: {alice: {reference: alice}}\n"
+        "script:\n"
+        "  - say: {text: No speaker}\n"
+        "  - say: {by: alice, text: Fine}\n"
+        "  - say: {by: alice, text: Kanji 漢}\n"
+    )
+    assert _found(text) == [
+        ("missing-field", ("script", 0, "say", "by")),
+        ("missing-glyph", ("script", 2, "say", "text")),
+    ]
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#369")
+def test_a_later_staging_fault_keeps_its_index() -> None:
+    text = (
+        "cast: {alice: {reference: alice}, bob: {reference: bob}}\n"
+        "staging:\n"
+        "  - alice floats over bob\n"
+        "  - alice left_of bob\n"
+        "  - bob hovers by alice\n"
+    )
+    found = _found(text)
+    assert [path for _, path in found] == [("staging", 0), ("staging", 2)], found
+
+
+def test_a_deleted_pose_is_not_also_a_pose_the_puppet_lacks(tmp_path: Path) -> None:
+    # Deleted, the pose falls back to the puppet's default. The design note asked for a
+    # puppet without `standing_neutral`, but a puppet file must declare it (`puppet-file`),
+    # so the fall-back always resolves: what is held here is that nothing is said of it.
+    puppets = tmp_path / "puppets"
+    puppets.mkdir()
+    (puppets / "kid.puppet.yaml").write_text(kid(), encoding="utf-8")
+    document = tmp_path / "kid.panel.yaml"
+    document.write_text(f"cast:\n  kid: {{reference: {KID_PATH}, pose: [up]}}\n", encoding="utf-8")
+    assert [(item.rule, item.path) for item in diagnose_file(document)] == [
+        ("invalid-field", ("cast", "kid", "pose"))
+    ]
+
+
+def test_a_cast_member_that_is_no_mapping_is_not_also_an_unknown_speaker() -> None:
+    text = "cast: {alice: 5}\nscript:\n  - say: {by: alice, text: Hi}\n"
+    assert _found(text) == [("invalid-field", ("cast", "alice"))]
+
+
+def test_a_bad_picture_beside_figures_is_one_finding() -> None:
+    text = "cast: {a: {figure: a}}\nsetting: {image: 5}\n"
+    assert [rule for rule, _ in _found(text)] == ["image-file"]
+
+
+def test_letters_are_not_checked_against_a_face_the_reduction_took_away() -> None:
+    # `lettering` is deleted for its fault, so the shipped face would stand in: whatever it
+    # lacks is not the author's to hear about.
+    text = (
+        "lettering: {size: nine}\n"
+        "cast: {alice: {reference: alice}}\n"
+        "script:\n  - say: {by: alice, text: Kanji 漢}\n"
+    )
+    assert [rule for rule, _ in _found(text)] == ["invalid-field"]
+
+
+def test_a_bad_name_in_a_default_is_reported_once_beside_a_field_fault() -> None:
+    text = (
+        "cast: {alice: {reference: alise}}\n"
+        "panels:\n"
+        "  one: {script: [{say: {by: alice, text: Hi}}]}\n"
+        "  two: {camera: {shot: 5}}\n"
+    )
+    found = _found(text)
+    assert [rule for rule, _ in found].count("unknown-puppet") == 1, found
+    assert "invalid-field" in [rule for rule, _ in found]
+
+
+def test_the_same_document_gives_the_same_findings() -> None:
+    assert diagnose_source(TWELVE_MISTAKES) == diagnose_source(TWELVE_MISTAKES)
+    assert diagnose_source(FIVE_FAULTS) == diagnose_source(FIVE_FAULTS)
