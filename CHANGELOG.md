@@ -86,6 +86,13 @@ about documents, Core or the command line changes, and the same calls draw the s
 
 ### Changed
 
+- **`scenet check` reports every fault of a YAML panel in one run** (#369): a fault in one stage
+  no longer hides the faults of the stages after it. A bad staging sentence or script entry, a
+  field of the wrong type, a puppet, pose or place that does not exist and a letter the face does
+  not draw are each reported where they are written, and a fault in a later entry of a list keeps
+  its own index. Each fault is reported once, and nothing is said about what removing it would
+  change. A document that names a picture which is not there now hears about it beside its other
+  faults. Comic scripts follow in a later release.
 - **Pictures in the documentation are larger, open at full size and keep their colours** (#393): a click opens any picture at its own size; wide strips keep a readable height and scroll sideways; pages are shown at the column's width, and so is the home page's picture; in dark mode a picture sits on white paper with a thin border instead of being dimmed; masks and depth maps say they are exact exports; the article column is wider; and on a narrow screen the version switcher moves into the menu, clear of the search button.
 - **The documentation's Gallery is a grid of thumbnails** (#394): each chapter shows its examples side by side, and an example opens on a page of its own with the whole picture, its source and the link that opens it in the playground. The page's sidebar is gone and its introduction is two sentences for authors.
 - **Gallery examples have stable ids.** `#example=` links in the playground, and the drafts it

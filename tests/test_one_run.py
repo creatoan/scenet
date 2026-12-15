@@ -58,9 +58,6 @@ def _errors(text: str) -> list[str]:
     return [f"{f.rule}: {f.message}" for f in diagnose_source(text) if f.level == "error"]
 
 
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="#369: only the first failing stage is reported"
-)
 def test_five_faults_from_five_stages_give_five_findings_in_one_run() -> None:
     found = _errors(FIVE_FAULTS)
     assert len(found) == 5, found
@@ -94,7 +91,6 @@ def _found(text: str, **kwargs: Any) -> list[tuple[str, tuple[str | int, ...]]]:
     return [(item.rule, item.path) for item in diagnose_source(text, **kwargs)]
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#369")
 def test_the_five_faults_are_each_at_their_own_place() -> None:
     found = _found(FIVE_FAULTS)
     assert sorted(found) == sorted(
@@ -108,7 +104,6 @@ def test_the_five_faults_are_each_at_their_own_place() -> None:
     )
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#369")
 def test_a_later_finding_keeps_its_index_when_an_earlier_entry_is_deleted() -> None:
     text = (
         "cast: {alice: {reference: alice}}\n"
@@ -123,7 +118,6 @@ def test_a_later_finding_keeps_its_index_when_an_earlier_entry_is_deleted() -> N
     ]
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#369")
 def test_a_later_staging_fault_keeps_its_index() -> None:
     text = (
         "cast: {alice: {reference: alice}, bob: {reference: bob}}\n"

@@ -991,12 +991,18 @@ def _conflicting_setting(document: dict[str, Any], actor: str, _: st.DrawFn) -> 
 
 
 def _image_beside(key: str, value: object) -> _Breaker:
-    """A picture written beside another backdrop, reported at the other one."""
+    """A picture written beside another backdrop, reported at the other one.
+
+    The picture is there to read: one that is not is a fault of its own, which `scenet
+    check` reports beside this one (#369).
+    """
 
     def breaker(document: dict[str, Any], actor: str, _: st.DrawFn) -> Mistake:
         document["setting"] = {"image": "art/street.png", key: value}
         path = ("setting", key)
-        return Mistake(f"image-beside-{key}", _dump(document), "conflicting-setting", path, key)
+        files = {"art/street.png": png(300, 200)}
+        text = _dump(document)
+        return Mistake(f"image-beside-{key}", text, "conflicting-setting", path, key, files=files)
 
     return breaker
 
@@ -1023,18 +1029,44 @@ def _figures_only(document: dict[str, Any], cast: dict[str, Any]) -> dict[str, A
     return {**kept, "cast": cast}
 
 
+#: A picture and its contract, for the mistakes made in one.
+_PICTURE = "art/p.png"
+_ANA = {"face": {"center": [100, 100], "radius": 20}, "mouth": [100, 110]}
+_BEN = {"face": {"center": [200, 100], "radius": 20}, "mouth": [200, 110]}
+
+
+def _pictured(document: dict[str, Any]) -> dict[str, bytes]:
+    """Give the panel a picture that draws ana and ben, and return its files.
+
+    A figure no picture draws is a fault of its own, which `scenet check` reports beside
+    whatever else is wrong (#369): a mistake made on figures is made on drawn ones.
+    """
+    document["setting"] = {"image": _PICTURE}
+    return {
+        _PICTURE: png(300, 200),
+        "art/p.art.yaml": contract((300, 200), {"ana": _ANA, "ben": _BEN}),
+    }
+
+
 def _reference_beside_figure(document: dict[str, Any], actor: str, _: st.DrawFn) -> Mistake:
     document["cast"][actor]["figure"] = "ana"
+    files = _pictured(document)
     path = ("cast", actor, "reference")
     return Mistake(
-        "reference-beside-figure", _dump(document), "conflicting-cast", path, "reference"
+        "reference-beside-figure",
+        _dump(document),
+        "conflicting-cast",
+        path,
+        "reference",
+        files=files,
     )
 
 
 def _pose_on_figure(document: dict[str, Any], actor: str, _: st.DrawFn) -> Mistake:
     document = _figures_only(document, {actor: {"figure": "ana", "pose": "pointing"}})
+    files = _pictured(document)
     path = ("cast", actor, "pose")
-    return Mistake("pose-on-figure", _dump(document), "conflicting-cast", path, "pose")
+    return Mistake("pose-on-figure", _dump(document), "conflicting-cast", path, "pose", files=files)
 
 
 def _figure_without_picture(document: dict[str, Any], actor: str, _: st.DrawFn) -> Mistake:
@@ -1048,8 +1080,14 @@ def _staging_on_figure(document: dict[str, Any], actor: str, _: st.DrawFn) -> Mi
     other = "zed" if actor != "zed" else "yan"
     document = _figures_only(document, {actor: {"figure": "ana"}, other: {"figure": "ben"}})
     document["staging"] = [f"{actor} left_of {other}"]
+    files = _pictured(document)
     return Mistake(
-        "staging-on-figure", _dump(document), "figure-staging", ("staging", 0), "left_of"
+        "staging-on-figure",
+        _dump(document),
+        "figure-staging",
+        ("staging", 0),
+        "left_of",
+        files=files,
     )
 
 
@@ -1057,13 +1095,10 @@ def _camera_on_figures(document: dict[str, Any], actor: str, _: st.DrawFn) -> Mi
     camera = document["camera"]
     document = _figures_only(document, {actor: {"figure": "ana"}})
     document["camera"] = camera
+    files = _pictured(document)
     first = next(iter(camera))
-    return Mistake("camera-on-figures", _dump(document), "figure-staging", ("camera", first), first)
-
-
-#: A picture and its contract, for the mistakes made in one.
-_PICTURE = "art/p.png"
-_ANA = {"face": {"center": [100, 100], "radius": 20}, "mouth": [100, 110]}
+    path = ("camera", first)
+    return Mistake("camera-on-figures", _dump(document), "figure-staging", path, first, files=files)
 
 
 def _contract_of_another_size(document: dict[str, Any], actor: str, _: st.DrawFn) -> Mistake:

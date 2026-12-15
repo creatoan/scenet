@@ -97,7 +97,6 @@ def test_two_field_mistakes_are_two_findings(drawn: Drawn):
     assert {item.rule for item in found} == {"invalid-field"}
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#369")
 @pytest.mark.parametrize("field", ["wrong-type", "out-of-range", "nan", "infinity"])
 @pytest.mark.parametrize("name", ["unknown-pose", "unknown-expression", "unknown-place"])
 @given(data=st.data())

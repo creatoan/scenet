@@ -449,6 +449,23 @@
   "tests/finding_corpus/a-camera-and-a-shot.script --deep": [],
   "tests/finding_corpus/a-camera-word-over-figures.panel.yaml": [
     {
+      "fingerprint": "4e350cc79de3ed56f9c22e01bee887a0",
+      "level": "error",
+      "message": "image file 'art/missing.png' was not found beside the document",
+      "path": [
+        "setting",
+        "image"
+      ],
+      "region": [
+        3,
+        18,
+        3,
+        33
+      ],
+      "rule": "image-file",
+      "source": "tests/finding_corpus/a-camera-word-over-figures.panel.yaml"
+    },
+    {
       "fingerprint": "57e222eaf6f8ef18f7cba11bf83c4448",
       "level": "error",
       "message": "'camera' frames a cast that a picture draws, and the artist already framed it: the shot is whatever the picture shows. Remove it; on a panel that inherits one, write `camera: null`",
@@ -466,6 +483,23 @@
     }
   ],
   "tests/finding_corpus/a-camera-word-over-figures.panel.yaml --deep": [
+    {
+      "fingerprint": "4e350cc79de3ed56f9c22e01bee887a0",
+      "level": "error",
+      "message": "image file 'art/missing.png' was not found beside the document",
+      "path": [
+        "setting",
+        "image"
+      ],
+      "region": [
+        3,
+        18,
+        3,
+        33
+      ],
+      "rule": "image-file",
+      "source": "tests/finding_corpus/a-camera-word-over-figures.panel.yaml"
+    },
     {
       "fingerprint": "57e222eaf6f8ef18f7cba11bf83c4448",
       "level": "error",
@@ -944,6 +978,23 @@
       ],
       "rule": "invalid-field",
       "source": "tests/finding_corpus/a-figure-beside-a-member-that-is-a-number.panel.yaml"
+    },
+    {
+      "fingerprint": "4316328db38e5d4c17c4cc615949aeaa",
+      "level": "error",
+      "message": "image file 'art/missing.png' was not found beside the document",
+      "path": [
+        "setting",
+        "image"
+      ],
+      "region": [
+        3,
+        18,
+        3,
+        33
+      ],
+      "rule": "image-file",
+      "source": "tests/finding_corpus/a-figure-beside-a-member-that-is-a-number.panel.yaml"
     }
   ],
   "tests/finding_corpus/a-figure-beside-a-member-that-is-a-number.panel.yaml --deep": [
@@ -963,9 +1014,44 @@
       ],
       "rule": "invalid-field",
       "source": "tests/finding_corpus/a-figure-beside-a-member-that-is-a-number.panel.yaml"
+    },
+    {
+      "fingerprint": "4316328db38e5d4c17c4cc615949aeaa",
+      "level": "error",
+      "message": "image file 'art/missing.png' was not found beside the document",
+      "path": [
+        "setting",
+        "image"
+      ],
+      "region": [
+        3,
+        18,
+        3,
+        33
+      ],
+      "rule": "image-file",
+      "source": "tests/finding_corpus/a-figure-beside-a-member-that-is-a-number.panel.yaml"
     }
   ],
   "tests/finding_corpus/a-figure-facing-after-a-puppet.panel.yaml": [
+    {
+      "fingerprint": "213edc36ed64b9bc712487886c2f10e3",
+      "level": "error",
+      "message": "the cast mixes puppets (a) with figures the picture draws (b); a panel's cast is all one or all the other, since staging would place a puppet over a painted face it cannot see",
+      "path": [
+        "cast",
+        "a",
+        "reference"
+      ],
+      "region": [
+        2,
+        23,
+        2,
+        28
+      ],
+      "rule": "conflicting-cast",
+      "source": "tests/finding_corpus/a-figure-facing-after-a-puppet.panel.yaml"
+    },
     {
       "fingerprint": "1116ef71981bc649b34faa3587d89fe1",
       "level": "error",
@@ -983,9 +1069,44 @@
       ],
       "rule": "conflicting-cast",
       "source": "tests/finding_corpus/a-figure-facing-after-a-puppet.panel.yaml"
+    },
+    {
+      "fingerprint": "16941dca801e233b5a019f4b9c7450f4",
+      "level": "error",
+      "message": "image file 'art/missing.png' was not found beside the document",
+      "path": [
+        "setting",
+        "image"
+      ],
+      "region": [
+        3,
+        18,
+        3,
+        33
+      ],
+      "rule": "image-file",
+      "source": "tests/finding_corpus/a-figure-facing-after-a-puppet.panel.yaml"
     }
   ],
   "tests/finding_corpus/a-figure-facing-after-a-puppet.panel.yaml --deep": [
+    {
+      "fingerprint": "213edc36ed64b9bc712487886c2f10e3",
+      "level": "error",
+      "message": "the cast mixes puppets (a) with figures the picture draws (b); a panel's cast is all one or all the other, since staging would place a puppet over a painted face it cannot see",
+      "path": [
+        "cast",
+        "a",
+        "reference"
+      ],
+      "region": [
+        2,
+        23,
+        2,
+        28
+      ],
+      "rule": "conflicting-cast",
+      "source": "tests/finding_corpus/a-figure-facing-after-a-puppet.panel.yaml"
+    },
     {
       "fingerprint": "1116ef71981bc649b34faa3587d89fe1",
       "level": "error",
@@ -1002,6 +1123,23 @@
         60
       ],
       "rule": "conflicting-cast",
+      "source": "tests/finding_corpus/a-figure-facing-after-a-puppet.panel.yaml"
+    },
+    {
+      "fingerprint": "16941dca801e233b5a019f4b9c7450f4",
+      "level": "error",
+      "message": "image file 'art/missing.png' was not found beside the document",
+      "path": [
+        "setting",
+        "image"
+      ],
+      "region": [
+        3,
+        18,
+        3,
+        33
+      ],
+      "rule": "image-file",
       "source": "tests/finding_corpus/a-figure-facing-after-a-puppet.panel.yaml"
     }
   ],
@@ -1023,6 +1161,23 @@
       ],
       "rule": "conflicting-cast",
       "source": "tests/finding_corpus/a-figure-played-twice.panel.yaml"
+    },
+    {
+      "fingerprint": "49c05057a75fff1f260c4e2375eeba2d",
+      "level": "error",
+      "message": "image file 'art/missing.png' was not found beside the document",
+      "path": [
+        "setting",
+        "image"
+      ],
+      "region": [
+        3,
+        18,
+        3,
+        33
+      ],
+      "rule": "image-file",
+      "source": "tests/finding_corpus/a-figure-played-twice.panel.yaml"
     }
   ],
   "tests/finding_corpus/a-figure-played-twice.panel.yaml --deep": [
@@ -1042,6 +1197,23 @@
         41
       ],
       "rule": "conflicting-cast",
+      "source": "tests/finding_corpus/a-figure-played-twice.panel.yaml"
+    },
+    {
+      "fingerprint": "49c05057a75fff1f260c4e2375eeba2d",
+      "level": "error",
+      "message": "image file 'art/missing.png' was not found beside the document",
+      "path": [
+        "setting",
+        "image"
+      ],
+      "region": [
+        3,
+        18,
+        3,
+        33
+      ],
+      "rule": "image-file",
       "source": "tests/finding_corpus/a-figure-played-twice.panel.yaml"
     }
   ],
@@ -1063,6 +1235,23 @@
       ],
       "rule": "conflicting-cast",
       "source": "tests/finding_corpus/a-figure-posed.panel.yaml"
+    },
+    {
+      "fingerprint": "354f72a976124534cd94d2475165e1ad",
+      "level": "error",
+      "message": "image file 'art/missing.png' was not found beside the document",
+      "path": [
+        "setting",
+        "image"
+      ],
+      "region": [
+        3,
+        18,
+        3,
+        33
+      ],
+      "rule": "image-file",
+      "source": "tests/finding_corpus/a-figure-posed.panel.yaml"
     }
   ],
   "tests/finding_corpus/a-figure-posed.panel.yaml --deep": [
@@ -1083,9 +1272,43 @@
       ],
       "rule": "conflicting-cast",
       "source": "tests/finding_corpus/a-figure-posed.panel.yaml"
+    },
+    {
+      "fingerprint": "354f72a976124534cd94d2475165e1ad",
+      "level": "error",
+      "message": "image file 'art/missing.png' was not found beside the document",
+      "path": [
+        "setting",
+        "image"
+      ],
+      "region": [
+        3,
+        18,
+        3,
+        33
+      ],
+      "rule": "image-file",
+      "source": "tests/finding_corpus/a-figure-posed.panel.yaml"
     }
   ],
   "tests/finding_corpus/a-figure-staged.panel.yaml": [
+    {
+      "fingerprint": "ccc6043807e5f6498730008a65bcd17a",
+      "level": "error",
+      "message": "image file 'art/missing.png' was not found beside the document",
+      "path": [
+        "setting",
+        "image"
+      ],
+      "region": [
+        3,
+        18,
+        3,
+        33
+      ],
+      "rule": "image-file",
+      "source": "tests/finding_corpus/a-figure-staged.panel.yaml"
+    },
     {
       "fingerprint": "e778d29e0776dedb8ebb983c0f49ff42",
       "level": "error",
@@ -1105,6 +1328,23 @@
     }
   ],
   "tests/finding_corpus/a-figure-staged.panel.yaml --deep": [
+    {
+      "fingerprint": "ccc6043807e5f6498730008a65bcd17a",
+      "level": "error",
+      "message": "image file 'art/missing.png' was not found beside the document",
+      "path": [
+        "setting",
+        "image"
+      ],
+      "region": [
+        3,
+        18,
+        3,
+        33
+      ],
+      "rule": "image-file",
+      "source": "tests/finding_corpus/a-figure-staged.panel.yaml"
+    },
     {
       "fingerprint": "e778d29e0776dedb8ebb983c0f49ff42",
       "level": "error",
@@ -3181,6 +3421,23 @@
       ],
       "rule": "conflicting-cast",
       "source": "tests/finding_corpus/a-puppet-and-a-figure.panel.yaml"
+    },
+    {
+      "fingerprint": "5bd69136533aff317ce7de907111603a",
+      "level": "error",
+      "message": "image file 'art/missing.png' was not found beside the document",
+      "path": [
+        "setting",
+        "image"
+      ],
+      "region": [
+        3,
+        18,
+        3,
+        33
+      ],
+      "rule": "image-file",
+      "source": "tests/finding_corpus/a-puppet-and-a-figure.panel.yaml"
     }
   ],
   "tests/finding_corpus/a-puppet-and-a-figure.panel.yaml --deep": [
@@ -3200,6 +3457,23 @@
         28
       ],
       "rule": "conflicting-cast",
+      "source": "tests/finding_corpus/a-puppet-and-a-figure.panel.yaml"
+    },
+    {
+      "fingerprint": "5bd69136533aff317ce7de907111603a",
+      "level": "error",
+      "message": "image file 'art/missing.png' was not found beside the document",
+      "path": [
+        "setting",
+        "image"
+      ],
+      "region": [
+        3,
+        18,
+        3,
+        33
+      ],
+      "rule": "image-file",
       "source": "tests/finding_corpus/a-puppet-and-a-figure.panel.yaml"
     }
   ],
@@ -3660,6 +3934,23 @@
   ],
   "tests/finding_corpus/a-setting-of-masses-and-a-picture.panel.yaml": [
     {
+      "fingerprint": "5fe23734a6ea8f711316d5ad28394c82",
+      "level": "error",
+      "message": "image file 'art/missing.png' was not found beside the document",
+      "path": [
+        "setting",
+        "image"
+      ],
+      "region": [
+        3,
+        18,
+        3,
+        33
+      ],
+      "rule": "image-file",
+      "source": "tests/finding_corpus/a-setting-of-masses-and-a-picture.panel.yaml"
+    },
+    {
       "fingerprint": "33ee8958878dc04de7d4fcfe77fc7a24",
       "level": "error",
       "message": "'setting' lists masses and names an image; the picture is the whole backdrop, so write one or the other. On a panel that inherits the masses, write `masses: null`",
@@ -3678,6 +3969,23 @@
     }
   ],
   "tests/finding_corpus/a-setting-of-masses-and-a-picture.panel.yaml --deep": [
+    {
+      "fingerprint": "5fe23734a6ea8f711316d5ad28394c82",
+      "level": "error",
+      "message": "image file 'art/missing.png' was not found beside the document",
+      "path": [
+        "setting",
+        "image"
+      ],
+      "region": [
+        3,
+        18,
+        3,
+        33
+      ],
+      "rule": "image-file",
+      "source": "tests/finding_corpus/a-setting-of-masses-and-a-picture.panel.yaml"
+    },
     {
       "fingerprint": "33ee8958878dc04de7d4fcfe77fc7a24",
       "level": "error",
@@ -5816,6 +6124,23 @@
       ],
       "rule": "conflicting-cast",
       "source": "tests/finding_corpus/puppets-and-figures.panel.yaml"
+    },
+    {
+      "fingerprint": "ad4f941e9c7f3e59ca6a605b7e0c049d",
+      "level": "error",
+      "message": "image file 'art/missing.png' was not found beside the document",
+      "path": [
+        "setting",
+        "image"
+      ],
+      "region": [
+        3,
+        18,
+        3,
+        33
+      ],
+      "rule": "image-file",
+      "source": "tests/finding_corpus/puppets-and-figures.panel.yaml"
     }
   ],
   "tests/finding_corpus/puppets-and-figures.panel.yaml --deep": [
@@ -5835,6 +6160,23 @@
         28
       ],
       "rule": "conflicting-cast",
+      "source": "tests/finding_corpus/puppets-and-figures.panel.yaml"
+    },
+    {
+      "fingerprint": "ad4f941e9c7f3e59ca6a605b7e0c049d",
+      "level": "error",
+      "message": "image file 'art/missing.png' was not found beside the document",
+      "path": [
+        "setting",
+        "image"
+      ],
+      "region": [
+        3,
+        18,
+        3,
+        33
+      ],
+      "rule": "image-file",
       "source": "tests/finding_corpus/puppets-and-figures.panel.yaml"
     }
   ],
@@ -7282,6 +7624,23 @@
       ],
       "rule": "conflicting-cast",
       "source": "tests/rule_corpus/conflicting-cast.panel.yaml"
+    },
+    {
+      "fingerprint": "3e98ff990c8ca695c5fccaa4db28a8a5",
+      "level": "error",
+      "message": "image file 'art/figures.png' was not found beside the document",
+      "path": [
+        "setting",
+        "image"
+      ],
+      "region": [
+        3,
+        18,
+        3,
+        33
+      ],
+      "rule": "image-file",
+      "source": "tests/rule_corpus/conflicting-cast.panel.yaml"
     }
   ],
   "tests/rule_corpus/conflicting-cast.panel.yaml --deep": [
@@ -7301,6 +7660,23 @@
         43
       ],
       "rule": "conflicting-cast",
+      "source": "tests/rule_corpus/conflicting-cast.panel.yaml"
+    },
+    {
+      "fingerprint": "3e98ff990c8ca695c5fccaa4db28a8a5",
+      "level": "error",
+      "message": "image file 'art/figures.png' was not found beside the document",
+      "path": [
+        "setting",
+        "image"
+      ],
+      "region": [
+        3,
+        18,
+        3,
+        33
+      ],
+      "rule": "image-file",
       "source": "tests/rule_corpus/conflicting-cast.panel.yaml"
     }
   ],
@@ -7573,6 +7949,23 @@
       ],
       "rule": "figure-staging",
       "source": "tests/rule_corpus/figure-staging.panel.yaml"
+    },
+    {
+      "fingerprint": "95d2fe44e0e2dec38be5eca988cdb6cd",
+      "level": "error",
+      "message": "image file 'art/figures.png' was not found beside the document",
+      "path": [
+        "setting",
+        "image"
+      ],
+      "region": [
+        4,
+        18,
+        4,
+        33
+      ],
+      "rule": "image-file",
+      "source": "tests/rule_corpus/figure-staging.panel.yaml"
     }
   ],
   "tests/rule_corpus/figure-staging.panel.yaml --deep": [
@@ -7591,6 +7984,23 @@
         24
       ],
       "rule": "figure-staging",
+      "source": "tests/rule_corpus/figure-staging.panel.yaml"
+    },
+    {
+      "fingerprint": "95d2fe44e0e2dec38be5eca988cdb6cd",
+      "level": "error",
+      "message": "image file 'art/figures.png' was not found beside the document",
+      "path": [
+        "setting",
+        "image"
+      ],
+      "region": [
+        4,
+        18,
+        4,
+        33
+      ],
+      "rule": "image-file",
       "source": "tests/rule_corpus/figure-staging.panel.yaml"
     }
   ],

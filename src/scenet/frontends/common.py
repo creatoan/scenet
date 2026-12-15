@@ -13,6 +13,7 @@ does.
 
 import difflib
 import re
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -39,12 +40,15 @@ __all__ = [
     "LANGUAGE_REFERENCE",
     "LAYOUT_KEYS",
     "SITE",
+    "Pruned",
     "errors_of",
     "expand_place",
     "normalise",
     "normalise_layout",
     "parse_relation",
+    "pruned",
     "summarise",
+    "value_at",
 ]
 
 #: Where the documentation is published: the root, which serves the latest release. A message
@@ -62,6 +66,153 @@ RELATION_RE = re.compile(r"^\s*(\S+)\s+(\S+)\s+(\S+)\s*$")
 # discriminator field, so a new verb costs the author nothing to adopt and costs this
 # table one line.
 KNOWN_VERBS = frozenset({"say", "caption", "sfx"})
+
+
+#: A path in a document, in pydantic's `loc` form.
+Loc = tuple[str | int, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Pruned:
+    """A panel with the places its faults name deleted, and how to read a path back.
+
+    What `scenet check` checks once a fault is reported: the rest of the panel, which a
+    later stage can still say something about. Deleting a list's item moves every item after
+    it, so a path into what is left is read back through :meth:`where`.
+
+    Attributes:
+        document: The panel, with each place deleted. The one given is not changed.
+        removed: Each place deleted, as its fault named it: its `say` or `caption` step
+            kept. `()` when a fault named the panel as a whole, which leaves nothing.
+        kept: For each list that lost an item, by its path as written, the index as
+            written of each item left, in order.
+    """
+
+    document: dict[str, Any]
+    removed: tuple[Loc, ...] = ()
+    kept: dict[Loc, tuple[int, ...]] = field(default_factory=dict[Loc, tuple[int, ...]])
+
+    def where(self, path: Loc) -> Loc:
+        """A path into the pruned panel, as the panel is written.
+
+        Example:
+            >>> from scenet.frontends.common import pruned
+            >>> left = pruned(
+            ...     {"script": [{"verb": "say"}, {"verb": "say", "by": "a"}]},
+            ...     [("script", 0, "say", "text")],
+            ... )
+            >>> left.removed, left.where(("script", 0, "say", "by"))
+            ((('script', 0, 'say'),), ('script', 1, 'say', 'by'))
+        """
+        written: list[str | int] = []
+        for step in path:
+            kept = self.kept.get(tuple(written))
+            if isinstance(step, int) and kept is not None and 0 <= step < len(kept):
+                written.append(kept[step])
+            else:
+                written.append(step)
+        return tuple(written)
+
+
+def pruned(document: dict[str, Any], locs: "list[Loc] | tuple[Loc, ...]") -> Pruned:
+    """The document with what each path names deleted: the deepest part of it that is there.
+
+    A path is followed as far as the document goes. A step naming a script entry's verb --
+    `("script", 0, "say", "by")` -- is passed over, for an entry holds its verb as `verb`
+    once read; a key the document leaves out stops the walk, so a missing field deletes what
+    it is missing from, the list item or the member. Deleted in sorted order, each once, and
+    a place inside another deleted place goes with it.
+
+    Args:
+        document: A panel, in surface form or as `normalise` writes it.
+        locs: The places to delete, in pydantic's `loc` form.
+
+    Example:
+        >>> from scenet.frontends.common import pruned
+        >>> pruned({"cast": {"a": {"pose": 5}, "b": {}}}, [("cast", "a", "pose")]).document
+        {'cast': {'a': {}, 'b': {}}}
+    """
+    targets: list[Loc] = []
+    removed: list[Loc] = []
+    for loc in sorted(set(locs), key=_sort_key):
+        target, reported = _deepest(document, loc)
+        if not target:
+            return Pruned({}, removed=((),))
+        if any(target[: len(other)] == other for other in targets):
+            continue
+        targets = [other for other in targets if other[: len(target)] != target]
+        targets.append(target)
+        removed.append(reported)
+    kept: dict[Loc, tuple[int, ...]] = {}
+    left = _without(document, (), set(targets), kept)
+    assert isinstance(left, dict)  # noqa: S101 -- a mapping copied is a mapping
+    return Pruned(left, tuple(removed), kept)
+
+
+def _sort_key(loc: Loc) -> tuple[tuple[int, int, str], ...]:
+    """A path's place in a sort, its numbers by value and its keys by text."""
+    return tuple((1, 0, step) if isinstance(step, str) else (0, step, "") for step in loc)
+
+
+def _deepest(document: object, loc: Loc) -> tuple[Loc, Loc]:
+    """The deepest place `loc` reaches in the document, and `loc` as far as it was followed."""
+    node = document
+    target: list[str | int] = []
+    used = 0
+    for step in loc:
+        inside = _inside(node, step)
+        if inside is not None:
+            node = inside[0]
+            target.append(step)
+        elif not (isinstance(node, dict) and node.get("verb") == step):
+            break
+        used += 1
+    return tuple(target), loc[:used]
+
+
+def _inside(node: object, step: str | int) -> tuple[object] | None:
+    """What `node` holds at `step`, if it holds anything there."""
+    if isinstance(node, dict):
+        mapping: dict[Any, Any] = node  # pyright: ignore[reportUnknownVariableType] -- parsed YAML
+        return (mapping[step],) if step in mapping else None
+    if isinstance(node, list) and isinstance(step, int):
+        items: list[Any] = node  # pyright: ignore[reportUnknownVariableType] -- parsed YAML
+        return (items[step],) if 0 <= step < len(items) else None
+    return None
+
+
+def value_at(document: object, path: Loc) -> tuple[object] | None:
+    """What the document holds at `path`, in a tuple, or `None` where it holds nothing.
+
+    Example:
+        >>> from scenet.frontends.common import value_at
+        >>> value_at({"script": [{"say": {"by": "a"}}]}, ("script", 0, "say", "by"))
+        ('a',)
+        >>> value_at({"script": []}, ("script", 0)) is None
+        True
+    """
+    found: tuple[object] | None = (document,)
+    for step in path:
+        if found is None:
+            return None
+        found = _inside(found[0], step)
+    return found
+
+
+def _without(node: object, at: Loc, targets: set[Loc], kept: dict[Loc, tuple[int, ...]]) -> object:
+    """A copy of `node` without the places in `targets`, noting the items each list keeps."""
+    if isinstance(node, dict):
+        return {
+            key: _without(value, (*at, key), targets, kept)
+            for key, value in node.items()
+            if (*at, key) not in targets
+        }
+    if isinstance(node, list):
+        indexes = tuple(index for index in range(len(node)) if (*at, index) not in targets)
+        if len(indexes) != len(node):
+            kept[at] = indexes
+        return [_without(node[index], (*at, index), targets, kept) for index in indexes]
+    return node
 
 
 def parse_relation(text: str) -> Relation:

@@ -86,11 +86,14 @@ from scenet.frontends.common import (
     LAYOUT_KEYS,
     PYDANTIC_RULES,
     SITE,
+    Pruned,
     errors_of,
     faults_of_defaults,
     normalise,
     normalise_layout,
+    pruned,
     rule_for_pydantic,
+    value_at,
 )
 from scenet.frontends.positions import (
     DOCUMENT_START,
@@ -1506,6 +1509,192 @@ def _errors(found: list[Diagnostic]) -> list[Diagnostic]:
     return [item for item in found if item.level == "error"]
 
 
+#: How many times a panel is reduced and read again before its check gives up: enough for
+#: every fault a document holds in practice, and a bound on a document that is nothing else.
+_REDUCTIONS = 32
+
+
+def _whole(rule: str, loc: tuple[str | int, ...]) -> tuple[str | int, ...]:
+    """What a fault `normalise` found is about, where it points at one key of it.
+
+    A camera over figures is reported at its first key, but every key of it is the same
+    fault; a member naming a puppet and a figure is reported at `reference`, but which
+    of the two it is, nobody can say, so nothing else about it is either.
+    """
+    if rule == "figure-staging" and loc[:1] == ("camera",):
+        return ("camera",)
+    if rule == "conflicting-cast" and len(loc) == 3 and loc[2] == "reference":
+        return loc[:2]
+    return loc
+
+
+class _Reduced:
+    """A panel checked stage by stage, each fault reported and then deleted from a copy.
+
+    So one run reports every fault: a fault stops its own stage, never a later one,
+    which checks what is left. A path into what is left is read back to the panel as
+    written, for deleting a list's item moves the items after it. What a later stage would
+    say of a place a fault was deleted from is not said: it would be the deletion's doing.
+    """
+
+    def __init__(self, prefix: tuple[str | int, ...], text: str, source: Path | None) -> None:
+        self.prefix = prefix
+        self.text = text
+        self.source = source
+        self.found: list[Diagnostic] = []
+        self.removed: list[tuple[str | int, ...]] = []
+        self._written: dict[str, Any] = {}
+        self._rounds: list[Pruned] = []
+
+    def back(self, path: tuple[str | int, ...]) -> tuple[str | int, ...]:
+        """A path into the reduced panel, as the panel is written."""
+        for round_ in reversed(self._rounds):
+            path = round_.where(path)
+        return path
+
+    def took(self, path: tuple[str | int, ...]) -> bool:
+        """Whether anything at or under `path` was deleted."""
+        return any(removed[: len(path)] == path for removed in self.removed)
+
+    def _cut(self, document: dict[str, Any], locs: list[tuple[str | int, ...]]) -> Pruned | None:
+        """Delete what the faults name, or `None` when one names the panel as a whole."""
+        cut = pruned(document, locs)
+        if () in cut.removed:
+            return None
+        self.removed += [self.back(loc) for loc in cut.removed]
+        self._rounds.append(cut)
+        return cut
+
+    def _deleted(self, rule: str, loc: tuple[str | int, ...]) -> bool:
+        """Whether a finding at `loc`, as written, is about something the reduction deleted.
+
+        At or under a deleted place, or above one; or a member deleted whole, named again.
+        """
+        return any(
+            loc[: len(removed)] == removed or removed[: len(loc)] == loc for removed in self.removed
+        ) or (rule == "unknown-actor" and self._names_one_gone(loc))
+
+    def _report(self, rule: str, message: str, loc: tuple[str | int, ...]) -> None:
+        written = self.back(loc)
+        if self._deleted(rule, written):
+            return
+        path = (*self.prefix, *written)
+        self.found.append(
+            Diagnostic(
+                rule=rule,
+                message=message,
+                path=path,
+                source=self.source,
+                region=locate(self.text, path) or DOCUMENT_START,
+            )
+        )
+
+    def normalised(self, data: dict[str, Any]) -> dict[str, Any] | None:
+        """The panel in the IR's shape, each fault normalising finds reported and deleted.
+
+        `None` when one cannot be deleted, or there are more than `_REDUCTIONS`.
+        """
+        self._written = data
+        for _ in range(_REDUCTIONS):
+            try:
+                return normalise(data)
+            except ScenetError as exc:
+                if not self.found:
+                    # An actor id with a space in it breaks the staging sentence that names
+                    # it, which is all `normalise` can say: the cast's keys say why.
+                    cast = data.get("cast")
+                    self.found += _unusable_keys(
+                        cast if isinstance(cast, dict) else {},
+                        (*self.prefix, "cast"),
+                        self.text,
+                        self.source,
+                    )
+                self._report(exc.rule, exc.detail, exc.loc)
+                cut = self._cut(data, [_whole(exc.rule, exc.loc)]) if exc.loc else None
+                if cut is None:
+                    return None
+                data = cut.document
+        return None
+
+    def validated(self, normalised: dict[str, Any]) -> PanelIR | None:
+        """The panel validated, each fault of the first validation reported and deleted.
+
+        A later validation only deletes what it refuses: a fault there was caused by a
+        deletion, or hidden behind one the first reported, and is not the author's to read
+        twice. `None` when what is left cannot be checked further.
+        """
+        try:
+            return PanelIR.model_validate(normalised)
+        except ValidationError as exc:
+            # Reported as a panel `normalise` took nothing from always was: then read back,
+            # but for a cast key `normalise`'s failure already had checked.
+            said = {(item.rule, item.path) for item in self.found}
+            self.found += [
+                item
+                for item in self.read_back(
+                    _from_validation_error(exc, self.text, self.source, prefix=self.prefix)
+                )
+                if (item.rule, item.path) not in said
+            ]
+            locs = [rule_for_pydantic(error)[1] for error in errors_of(exc)]
+        except ScenetError as exc:
+            self.found.append(
+                Diagnostic(
+                    rule=exc.rule,
+                    message=exc.detail,
+                    path=self.prefix,
+                    source=self.source,
+                    region=locate(self.text, self.prefix) or DOCUMENT_START,
+                )
+            )
+            return None
+        for _ in range(_REDUCTIONS):
+            cut = self._cut(normalised, locs)
+            if cut is None:
+                return None
+            normalised = cut.document
+            try:
+                return PanelIR.model_validate(normalised)
+            except ValidationError as exc:
+                locs = [rule_for_pydantic(error)[1] for error in errors_of(exc)]
+            except ScenetError:
+                return None
+        return None
+
+    def _names_one_gone(self, loc: tuple[str | int, ...]) -> bool:
+        """Whether what is written at `loc` names a cast member the reduction deleted."""
+        gone = {
+            str(removed[1])
+            for removed in self.removed
+            if len(removed) == 2 and removed[0] == "cast"
+        }
+        written = value_at(self._written, loc)
+        return (
+            written is not None
+            and isinstance(written[0], str)
+            and bool(gone & set(written[0].split()))
+        )
+
+    def read_back(self, found: list[Diagnostic]) -> list[Diagnostic]:
+        """Later findings, each at its place as written, but for any where a fault was deleted."""
+        if not self._rounds:
+            return found
+        kept: list[Diagnostic] = []
+        for item in found:
+            loc = self.back(item.path[len(self.prefix) :])
+            if self._deleted(item.rule, loc):
+                continue
+            path = (*self.prefix, *loc)
+            kept.append(
+                item
+                if path == item.path
+                else dataclasses.replace(
+                    item, path=path, region=locate(self.text, path) or DOCUMENT_START
+                )
+            )
+        return kept
+
+
 def _diagnose_panel(
     data: dict[str, Any],
     text: str,
@@ -1517,7 +1706,17 @@ def _diagnose_panel(
     base: Folder | None = None,
     beneath: dict[str, Any] | None = None,
 ) -> list[Diagnostic]:
-    """Validate one panel mapping and report what is wrong with it.
+    """Validate one panel mapping and report everything that is wrong with it, in one run.
+
+    Stage by stage: what `normalise` refuses, then what validation refuses, then
+    the names -- puppets, poses, places, figures, the letters a face has. A fault stops
+    its own stage and no later one: it is reported, deleted from a copy of the panel, and
+    what is left goes on (`_Reduced`). Only validation's first answer is reported; what it
+    refuses once a fault is deleted is deleted too, unsaid, for the deletion caused it or the
+    first answer already said it. A later finding about a deleted place, or about a member
+    deleted whole, is not reported, and the figures and the letters are not checked once
+    the setting or the lettering they are read against was cut. Word limits and `--deep`
+    still wait for a panel with no error.
 
     Args:
         data: The panel, in surface form.
@@ -1550,49 +1749,21 @@ def _diagnose_panel(
         )
         for item in dropped
     ]
-    try:
-        normalised = normalise(data)
-    except ScenetError as exc:
-        path = (*prefix, *exc.loc)
-        # An actor id with a space in it breaks the staging sentence that names it, which
-        # is all `normalise` can say. Validation would say what is wrong with the id, and
-        # does not run, so the cast's keys are checked here: the fault is in both places.
-        cast = data.get("cast")
-        return [
-            *_unusable_keys(
-                cast if isinstance(cast, dict) else {}, (*prefix, "cast"), text, source
-            ),
-            Diagnostic(
-                rule=exc.rule,
-                message=exc.detail,
-                path=path,
-                source=source,
-                region=locate(text, path) or DOCUMENT_START,
-            ),
-        ]
+    reduced = _Reduced(prefix, text, source)
+    normalised = reduced.normalised(data)
+    panel = reduced.validated(normalised) if normalised is not None else None
+    if panel is None:
+        return reduced.found
 
-    try:
-        panel = PanelIR.model_validate(normalised)
-    except ValidationError as exc:
-        return _from_validation_error(exc, text, source, prefix=prefix)
-    except ScenetError as exc:
-        return [
-            Diagnostic(
-                rule=exc.rule,
-                message=exc.detail,
-                path=prefix,
-                source=source,
-                region=locate(text, prefix) or DOCUMENT_START,
-            )
-        ]
-
-    found = notes + _diagnose_cast(panel, text, source, prefix=prefix, library=library, base=base)
+    found = notes + reduced.found
+    named = _diagnose_cast(panel, text, source, prefix=prefix, library=library, base=base)
     lettering = _diagnose_lettering(panel, data, text, source, prefix=prefix, base=base)
-    found += lettering
-    if not lettering:
+    named += lettering
+    if not lettering and not reduced.took(("lettering",)):
         # Before the cast is resolved, as `build` checks them: a wrong cast does not hide
-        # letters no face draws.
-        found += [
+        # letters no face draws. Not when the reduction took the lettering away, which
+        # would read them against a face the author never chose.
+        named += [
             Diagnostic(
                 rule=MISSING_GLYPH_RULE,
                 message=message,
@@ -1602,8 +1773,12 @@ def _diagnose_panel(
             )
             for path, message in _missing_glyphs(panel, base)
         ]
-    found += _diagnose_setting(panel, text, source, prefix=prefix, base=base)
-    found += _diagnose_figures(panel, text, source, prefix=prefix, base=base)
+    named += _diagnose_setting(panel, text, source, prefix=prefix, base=base)
+    if not reduced.took(("setting",)):
+        # A picture deleted leaves its figures with nothing to be drawn by: not a fault
+        # the author made.
+        named += _diagnose_figures(panel, text, source, prefix=prefix, base=base)
+    found += reduced.read_back(named)
     if _errors(found):
         # A cast that does not resolve is not a document `--deep` can usefully
         # compile -- it would fail on the same reference with a worse location.
