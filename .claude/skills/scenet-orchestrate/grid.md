@@ -16,5 +16,6 @@ wrong merge, and a second review of the same unchanged diff costs the same again
 
 Quota: keep the weekly reserve from the maintainer's preferences (default 5 %). Before launching a
 wave, read the current figures; if the wave's work would eat into the reserve, launch fewer
-sessions and say so. Measure what a session cost after the fact (usage before and after) and
-write it in the ledger's quota log; do not rely on estimates written here, they age.
+sessions and say so. No per-session cost log: sessions run in parallel, so one session's cost
+cannot be measured. With the 5-hour window at 85 % or more, launch nothing new: the reset waiter
+wakes you.

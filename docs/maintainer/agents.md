@@ -20,12 +20,14 @@ subagent costs what any run of the same model costs.
 | `scenet-orchestrate` | skill | The playbook of the session that coordinates several others: model and effort per task, launching, what wakes it between messages, ledger, handoff, status. It reads the maintainer's own preferences from their own memory, never from the repository. |
 | `scenet-reviewer`, `scenet-architect` | subagents | Read-only Opus advisors: an independent review of a risky pull request, and design advice before architecture or Core-format work. |
 | `scenet-areas` | skill | Short cards for the Core format, the solver, and testing and mutation: files, invariants, what to regenerate, traps. |
-| `scripts/status.sh` | script | Live pull request state and, if given, the orchestrator's ledger; no model involved. The orchestrator's background waiter runs it every two minutes and wakes the orchestrator when its output changes. |
+| `scripts/status.sh` | script | Live pull request state (conflicts included), the merge queue and, if given, the orchestrator's ledger; no model involved; runs from any directory. |
+| `scripts/wait_for_change.py` | script | The orchestrator's waiter. It runs `status.sh` every two minutes and exits, which wakes the orchestrator, when its output changes, at a 60-minute heartbeat, or at a 5-hour reset. One waiter of each kind runs per clone; `--armed` says which are alive. |
 
 Their tests are `tests/test_agent_guard.py`, `tests/test_done_check.py`,
-`tests/test_agent_files.py` (which also runs the status script's filter, if `jq` is installed) and
-`tests/test_agent_types.py`, which holds the two Python scripts to basedpyright's strict check:
-that tool skips every folder whose name starts with a dot, so `.claude/` is checked on copies.
+`tests/test_wait_for_change.py`, `tests/test_agent_files.py` (which also runs the status script's
+filters, if `jq` is installed) and `tests/test_agent_types.py`, which holds the three Python
+scripts to basedpyright's strict check: that tool skips every folder whose name starts with a
+dot, so `.claude/` is checked on copies, and the waiter with them.
 
 ## What has been checked, and what has not
 
@@ -41,11 +43,22 @@ Verified, by a session that ran it (2026-12-05):
 - Hooks in a subagent's front matter (`hooks:` with `--always`) are honoured: `scenet-reviewer`
   had `git tag -d` refused by the guard (2026-12-05).
 
+Verified from the fleet's own transcripts (2026-12-07 to 2026-12-15):
+
+- A background command's exit starts a turn in the session that ran it, with no human turn
+  needed (75 automated turns in a row in one session).
+- `start_session` is refused on a turn the maintainer did not begin (2026-12-07, 2026-12-12).
+- `gh pr merge --squash` fails on `main`, because the merge queue sets the strategy.
+- The classifier refused one `for` loop of `gh pr merge --auto` over five PRs; single commands
+  passed.
+
 Observed by the maintainer, not from a recorded run: the `effort:` line of an agent's front matter
 works.
 
 **Not verified:**
 
+- **PR monitors.** `auto_fix` was off in 139 of 141 status reads, and no session ever received a
+  monitor event; sessions watch their own checks instead (brief rule 7).
 - The `model:` line of the agents' own front matter. The call above named the model itself,
   which overrides the file, so it does not show that the file's `model: opus` is honoured. Treat
   it as a request.

@@ -15,7 +15,7 @@ them in advance does not trip on them.
 **Goal:** <one sentence: what is true for a user when this merges>
 **Issue(s):** #<n> -- its acceptance criteria win over this brief where they differ.
 **Model/effort:** <model>/<effort>, because <one line>.
-**Orchestrator:** `<its local_ id>` -- send it every end-of-turn report (rule 9).
+**Orchestrator:** `<its local_ id>` -- send it the end-of-turn reports rule 9 names.
 **Area cards to read first:** <core-format | solver | testing-mutation | none>
   (the `scenet-areas` skill: read `cards/<name>.md`).
 **Declared files:** <paths or globs>. Tests, docs and the CHANGELOG line are always allowed.
@@ -37,14 +37,21 @@ them in advance does not trip on them.
    before the final push.
 6. Small PR. Title: what is now true, then `(#<issue>)`. Body: what changed and why; the prepush
    result and **every step it did not run, with the reason**; what a reviewer should look at first.
-7. After opening the PR, end your turn. Do not wait in a loop. If something wakes you with a red
-   check, fix the cause; never re-run hoping for green. A wall-clock assertion that flakes becomes
-   a deterministic one.
+   The body starts with `Declared files: <the brief's list, verbatim>` and `Goldens: <the brief's
+   number>`.
+7. After each push, arm a watch on your own PR, then end your turn: Bash with
+   `run_in_background`, `sleep 60; gh pr checks <N> --watch --fail-fast --interval 60`. Its exit
+   wakes you. Red: fix the cause; never re-run hoping for green. Green: report. A run you
+   dispatched: `gh run watch <id> --exit-status`, the same way. A wall-clock assertion that
+   flakes becomes a deterministic one.
 8. Never: comment on issues or PRs, reply to anyone on GitHub, merge, enable auto-merge, tag,
    release, push `main`. Rebase and `git push --force-with-lease` on your own branch are fine.
-   (The guard hook refuses the rest; draft any public text in your report.)
-9. End every turn with exactly this report (five lines), and send the same five lines to the
-   orchestrator with `SendMessage`: the end of your turn does not always wake it.
+   (The guard hook refuses the rest; draft any public text in your report.) Dispatching
+   `mutation.yml` or `windows.yml` on your own branch is allowed (`scripts/prepush.py --windows`
+   does it).
+9. End every turn with exactly this report (five lines). Send the same five lines to the
+   orchestrator with `SendMessage` when this turn opened or pushed to the PR, saw its checks
+   finish, or ends blocked or with a question; a message that only acknowledges gets none.
    PR: <url or none> | State: <working / waiting on CI / done / blocked>
    Checks: <head sha; green / red: which / running, for all checks>
    Deviations from the brief: <none / list>
