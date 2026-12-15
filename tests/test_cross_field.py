@@ -73,6 +73,14 @@ def test_two_figures_played_by_one_and_a_mixed_cast_are_each_a_fault() -> None:
     ]
 
 
+def test_staging_between_two_puppets_beside_a_figure_stages_no_figure() -> None:
+    # The mixed cast is the fault; a relation naming no figure is not one of its own.
+    text = "cast: {a: {figure: f}, b: {reference: alice}, c: {reference: bob}}\n"
+    assert _faults(text + "staging: [b left_of c]\n") == [
+        ("conflicting-cast", ("cast", "b", "reference")),
+    ]
+
+
 def test_every_member_naming_a_puppet_beside_a_figure_is_a_fault() -> None:
     text = "cast: {a: {figure: a}, b: {figure: b}}\n"
     panel = _panel(text)
@@ -137,6 +145,11 @@ def test_a_name_cut_is_known_at_either_end_of_a_relation() -> None:
 def test_a_cycle_through_a_name_cut_is_not_judged() -> None:
     text = CAST + "staging: [a left_of zed, zed left_of b, b left_of a]\n"
     assert _faults(text, "zed") == []
+
+
+def test_a_member_still_cast_is_ordered_though_its_name_was_given_as_cut() -> None:
+    text = CAST + "staging: [a left_of b, b left_of a]\n"
+    assert _faults(text, "a", "b") == [("ordering-cycle", ("staging", 1))]
 
 
 def test_somebody_heard_from_off_panel_may_be_looked_at_but_not_staged() -> None:

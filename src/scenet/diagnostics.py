@@ -1747,22 +1747,21 @@ class _Reduced:
     def cut_names(self) -> frozenset[str]:
         """The names the reduction cut, each somebody as written, though no longer cast.
 
-        A member deleted whole; and who speaks, or makes a sound, in a line something of
-        which was deleted -- `off_panel` among it, which would leave somebody looked at
-        heard from nowhere. The whole cast deleted, no name is judged at all (`_deleted`).
+        A member deleted whole, and somebody heard from off panel in a line deleted -- the
+        line's `off_panel` the mistake, or something else in it: either way, a figure may
+        look at them. Not who speaks in any other line deleted, who is somebody only if the
+        cast says so. The whole cast deleted, no name is judged at all (`_deleted`).
         """
         names: set[str] = set()
         for removed in self.removed:
-            if len(removed) < 2:
-                continue
-            if removed[0] == "cast":
+            if len(removed) == 2 and removed[0] == "cast":
                 names.add(str(removed[1]))
-            elif removed[0] == "script":
-                names.update(self._who(removed[:2]))
+            elif removed[:1] == ("script",) and len(removed) >= 2:
+                names.update(self._heard(removed[:2]))
         return frozenset(names)
 
-    def _who(self, at: tuple[str | int, ...]) -> set[str]:
-        """Who speaks or makes a sound in the line at `at`, as written."""
+    def _heard(self, at: tuple[str | int, ...]) -> set[str]:
+        """Who speaks from off panel in the line at `at`, as written."""
         written = value_at(self._written, at)
         line = None if written is None else written[0]
         if not isinstance(line, dict):
@@ -1771,8 +1770,8 @@ class _Reduced:
             name
             for body in line.values()  # pyright: ignore[reportUnknownVariableType] -- parsed YAML
             if isinstance(body, dict)
-            for key in ("by", "from")
-            if isinstance(name := body.get(key), str)  # pyright: ignore[reportUnknownMemberType] -- parsed YAML
+            and body.get("off_panel", False) is not False  # pyright: ignore[reportUnknownMemberType] -- parsed YAML
+            and isinstance(name := body.get("by"), str)  # pyright: ignore[reportUnknownMemberType] -- parsed YAML
         }
 
     def _names_one_gone(self, loc: tuple[str | int, ...]) -> bool:

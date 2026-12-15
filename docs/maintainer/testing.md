@@ -469,8 +469,9 @@ side, under `/mnt/c/`, works but is several times slower.
 function after its class -- `_reference_faults`, `_check_room` -- which is mutated as
 usual. The three validators of a panel's checks across its fields also ask whether those
 checks were left for later (`CROSS_FIELD_LATER`): that line is not mutated, so
-`tests/test_cross_field.py` and `tests/test_one_run.py` hold it both ways. What is left is properties and cached loaders, none of them ever mutated. Lines are of
-code, the docstring left out:
+`tests/test_cross_field.py` and `tests/test_one_run.py` hold it both ways. What is left
+is properties and cached loaders, none of them ever mutated. Lines are of code, the
+docstring left out:
 
 | Function | Decorator | Lines |
 |---|---|---|
@@ -1228,15 +1229,21 @@ see.
 812 mutants and 16 survivors, 98.0% killed, numbered from run `45425131503` (batch B): the same
 survivors as before it, the cycle check now `_check_no_cycle` for both orders.
 
+Since [#369](https://github.com/creatoan/scenet/issues/369) the checks across a panel's
+fields collect every fault rather than raise the first: `_check_references_resolve`, `_check_no_cycle` and `_check_figures` are now
+`_reference_faults`, `_cycles` and `_figure_faults`. Three rows went with them: the
+`continue` after an off-panel voice is now a condition, a cycle's culprit is read without a
+fallback, and with a mixed cast no longer stopping the check, a relation may name no figure,
+which `test_staging_between_two_puppets_beside_a_figure_stages_no_figure` now kills. These
+rows are reasoned from the code, not measured: a mutation run renumbers them and may find
+others.
+
 | Mutants | Change | Why it cannot change an output |
 |---|---|---|
 | `_names_a_puppet_or_a_figure` 23, 28 | the title of the error a wrap validator raises | pydantic re-raises it under the model's own title. |
 | `tag_by` 1, 2, 3, 4, 5 | the closure `tag_by` builds | `tag_by` runs once, as `ir.py` is imported, before a mutant is chosen; what it builds only calls `_tag_of`, which is mutated. |
 | `_tag_of` 5, 9 | the attribute read from a member that is not a mapping | A value that is not a mapping is already a member of the union, which the plain union accepts as the tagged one does. |
-| `_check_references_resolve` 19 | `continue` to `break` after an off-panel voice is looked at | Only the object of a relation can be looked at, and it is the last of the two roles. |
-| `_check_no_cycle` 27 | a finished node marked `None` | Every test of a node's colour reads `None` as it reads `_DONE`: not unvisited, not on the stack. |
-| `_check_no_cycle` 44, 46, 47 | the cycle's path without a culprit | Every edge of the ordering is written by a relation, so a cycle always has one. |
-| `_check_figures` 71 | `next(..., None)` without its default | Every relation's subject is in the cast, which is all figures by then, so one is always found. |
+| `_cycles` | a finished node marked `None` | Every test of a node's colour reads `None` as it reads `_DONE`: not unvisited, not on the stack. |
 | `check_placements` 32 | where a placement was first seen, kept as `None` | Only whether a panel was placed is read, never where. |
 
 #### `diagnostics.py`

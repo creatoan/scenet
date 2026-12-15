@@ -103,6 +103,8 @@ _UNVISITED, _ON_STACK, _DONE = 0, 1, 2
 #: fields for later: who the cast is, the order staging makes, the figures a picture draws.
 #: The panel is made once every field is valid, and :func:`cross_field_faults` says what
 #: those checks find, each fault its own. For `scenet check`, which reports them all.
+#: Not underscored, though no part of the API: `scenet.diagnostics` imports it, and so
+#: will the comic-script path once it reports every fault too. Not in `__all__`.
 CROSS_FIELD_LATER: Final = object()
 
 
@@ -2081,7 +2083,7 @@ class PanelIR(Strict):
         comprehensible message instead of an opaque solver failure.
         """
         if info.context is not CROSS_FIELD_LATER:
-            _refuse_the_first(_ordering_faults(self, frozenset()))
+            _refuse_the_first(_ordering_faults(self))
         return self
 
     @model_validator(mode="after")
@@ -2226,12 +2228,12 @@ def cross_field_faults(
     Args:
         panel: The panel, its fields valid.
         cut: Names `scenet check` cut from the panel for a fault of their own. Each is
-            somebody, as written: never unknown, and the order is not judged through them.
+            somebody, as written: never unknown. Not cast, nobody orders them.
 
     Returns:
         The faults, one to a place in the panel.
     """
-    return (*_reference_faults(panel, cut), *_ordering_faults(panel, cut), *_figure_faults(panel))
+    return (*_reference_faults(panel, cut), *_ordering_faults(panel), *_figure_faults(panel))
 
 
 def _refuse_the_first(faults: list[RuleViolationError]) -> None:
@@ -2328,14 +2330,14 @@ def _unknown_in_staging(
     return RuleViolationError(message, rule="unknown-actor", loc=("staging", index))
 
 
-def _ordering_faults(panel: PanelIR, cut: frozenset[str]) -> list[RuleViolationError]:
+def _ordering_faults(panel: PanelIR) -> list[RuleViolationError]:
     """`PanelIR.check_ordering_is_consistent`, outside the class so that mutmut mutates it.
 
     Left to right, and front to back: a depth cycle, `a in_front_of b, b in_front_of a`,
     passed `scenet check` and failed only once the solver ran.
     """
-    across = _order(panel, cut, Predicate.LEFT_OF, Predicate.RIGHT_OF)
-    deep = _order(panel, cut, Predicate.IN_FRONT_OF, Predicate.BEHIND)
+    across = _order(panel, Predicate.LEFT_OF, Predicate.RIGHT_OF)
+    deep = _order(panel, Predicate.IN_FRONT_OF, Predicate.BEHIND)
     return [
         *_cycles(*across, "horizontal", "left_of/right_of"),
         *_cycles(*deep, "depth", "in_front_of/behind"),
@@ -2343,14 +2345,15 @@ def _ordering_faults(panel: PanelIR, cut: frozenset[str]) -> list[RuleViolationE
 
 
 def _order(
-    panel: PanelIR, cut: frozenset[str], forward: "Predicate", backward: "Predicate"
+    panel: PanelIR, forward: "Predicate", backward: "Predicate"
 ) -> tuple[dict[str, set[str]], dict[tuple[str, str], int]]:
     """The order two opposite predicates give the cast, and the relation each step is from.
 
-    A relation naming somebody outside the cast, or a name cut, says nothing of the order:
-    it is a fault of its own, or no fault of the author's.
+    A relation naming somebody outside the cast says nothing of the order: it is a fault of
+    its own, or names somebody cut. Everybody the cast still holds is ordered, whatever
+    else of theirs was cut: the staging between them is as written.
     """
-    edges: dict[str, set[str]] = {actor: set() for actor in panel.cast if actor not in cut}
+    edges: dict[str, set[str]] = {actor: set() for actor in panel.cast}
     # Which staging entry introduced each edge, so a cycle can be reported against a
     # line the author actually wrote rather than against the document as a whole.
     # First writer wins: if two entries state the same ordering, the earlier one is

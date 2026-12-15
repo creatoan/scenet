@@ -74,11 +74,6 @@ def test_speaker_written_for_by_is_one_finding_naming_both_keys() -> None:
     assert "by" in found[0]
 
 
-_CROSS_FIELD = pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="#369: a field fault hides cross-field checks"
-)
-
-
 def test_twelve_mistakes_give_twelve_findings_in_one_run() -> None:
     found = _errors(TWELVE_MISTAKES)
     assert len(found) == 12, found
@@ -334,21 +329,85 @@ def test_a_mixed_cast_is_still_judged_once_a_puppet_key_is_cut_from_a_figure() -
     ]
 
 
-@pytest.mark.parametrize(
-    ("first", "second", "fault"),
-    [
-        ("sfx: {text: BANG, from: zed, size: [x]}", "sfx: {text: BOOM, from: kim}", "size"),
-        ("say: {by: zed, text: [x]}", "say: {by: kim, text: Hi}", "text"),
-    ],
-    ids=["sound", "line"],
-)
-def test_who_speaks_in_a_line_cut_for_its_own_fault_is_not_judged_but_the_next_is(
-    first: str, second: str, fault: str
-) -> None:
-    text = f"cast: {{a: {{reference: alice}}}}\nscript:\n  - {first}\n  - {second}\n"
-    verb = first.split(":", maxsplit=1)[0]
-    who = "from" if verb == "sfx" else "by"
+def test_who_makes_a_sound_is_judged_in_a_line_left_once_a_key_is_cut() -> None:
+    # Only `size` goes: the line stays, and still names somebody nobody casts.
+    text = (
+        "cast: {a: {reference: alice}}\n"
+        "script:\n  - sfx: {text: BANG, from: zed, size: [x]}\n  - sfx: {text: BOOM, from: kim}\n"
+    )
     assert _found(text) == [
-        ("invalid-field", ("script", 0, verb, fault)),
-        ("unknown-actor", ("script", 1, verb, who)),
+        ("unknown-actor", ("script", 0, "sfx", "from")),
+        ("invalid-field", ("script", 0, "sfx", "size")),
+        ("unknown-actor", ("script", 1, "sfx", "from")),
     ]
+
+
+def test_who_speaks_in_a_line_cut_for_its_own_fault_is_not_judged_but_the_next_is() -> None:
+    text = (
+        "cast: {a: {reference: alice}}\n"
+        "script:\n  - say: {by: zed, text: [x]}\n  - say: {by: kim, text: Hi}\n"
+    )
+    assert _found(text) == [
+        ("invalid-field", ("script", 0, "say", "text")),
+        ("unknown-actor", ("script", 1, "say", "by")),
+    ]
+
+
+# A member keeps its place in the order when only part of it was cut, and so does a
+# member whose line was: only a name the cast no longer holds leaves the order.
+_CYCLE = "staging: [a left_of b, b left_of a]\n"
+
+
+@pytest.mark.parametrize(
+    ("text", "fault"),
+    [
+        (
+            "cast: {a: {reference: alice, pose: [x]}, b: {reference: bob}}\n" + _CYCLE,
+            ("invalid-field", ("cast", "a", "pose")),
+        ),
+        (
+            "cast:\n  - {id: a, reference: alice, pose: [x]}\n  - {id: b, reference: bob}\n"
+            + _CYCLE,
+            ("invalid-field", ("cast", 0, "pose")),
+        ),
+        (
+            "cast: {a: {reference: alice}, b: {reference: bob}}\n"
+            + _CYCLE
+            + "script:\n  - say: {by: a, text: [x]}\n",
+            ("invalid-field", ("script", 0, "say", "text")),
+        ),
+    ],
+    ids=["member-key-cut", "list-member-key-cut", "speaker-line-cut"],
+)
+def test_a_cycle_between_members_still_cast_is_found_beside_a_cut(
+    text: str, fault: tuple[str, tuple[str | int, ...]]
+) -> None:
+    assert sorted(_found(text)) == sorted([fault, ("ordering-cycle", ("staging", 1))])
+
+
+def test_a_name_spoken_in_a_line_cut_is_still_unknown_in_the_next() -> None:
+    text = (
+        "cast: {a: {reference: alice}}\n"
+        "script:\n  - say: {by: maya, text: [x]}\n  - say: {by: maya, text: Hi}\n"
+    )
+    assert _found(text) == [
+        ("invalid-field", ("script", 0, "say", "text")),
+        ("unknown-actor", ("script", 1, "say", "by")),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("off_panel", "looked_at"),
+    [("true", []), ("left", []), ("false", [("unknown-actor", ("staging", 0))])],
+)
+def test_a_line_cut_makes_its_speaker_somebody_to_look_at_only_if_heard_from_off_panel(
+    off_panel: str, looked_at: list[tuple[str, tuple[str | int, ...]]]
+) -> None:
+    text = (
+        "cast: {a: {reference: alice}}\n"
+        "staging: [a looking_at carol]\n"
+        f"script:\n  - say: {{by: carol, text: [x], off_panel: {off_panel}}}\n"
+    )
+    assert sorted(_found(text)) == sorted(
+        [("invalid-field", ("script", 0, "say", "text")), *looked_at]
+    )
