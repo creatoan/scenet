@@ -100,7 +100,7 @@ ROWS: dict[str, tuple[Mistake, bool]] = {
             0,
             ("speaker", "by"),
         ),
-        False,
+        True,
     ),
     "size-as-a-string": (
         Mistake(

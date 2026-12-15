@@ -681,8 +681,16 @@ def _say_what_to_write(errors: list[ErrorDetails]) -> list[ErrorDetails]:
     ]
 
 
+#: Words an author writes for a key, which no spelling makes close: `speaker:` for `by:`.
+_WRITTEN_FOR = {"speaker": "by"}
+
+
 def _merge_misspellings(errors: list[ErrorDetails]) -> list[ErrorDetails]:
-    """Fold each missing key into the unknown key in the same mapping that misspells it."""
+    """Fold each missing key into the unknown key in the same mapping that misspells it.
+
+    Or that is another word for it (`_WRITTEN_FOR`), which the message then names: the
+    path does, but a message read alone would not.
+    """
     missing = {
         index: error
         for index, error in enumerate(errors)
@@ -699,10 +707,17 @@ def _merge_misspellings(errors: list[ErrorDetails]) -> list[ErrorDetails]:
                 if index not in dropped and other["loc"][:-1] == error["loc"][:-1]
             }
             meant = difflib.get_close_matches(key, list(candidates), n=1, cutoff=0.75)
+            written_for = _WRITTEN_FOR.get(key)
             if meant:
                 dropped.add(candidates[meant[0]])
                 renamed = error.copy()
                 renamed["msg"] = f"{error['msg']}; did you mean '{meant[0]}'?"
+                merged.append(renamed)
+                continue
+            if written_for in candidates:
+                dropped.add(candidates[written_for])
+                renamed = error.copy()
+                renamed["msg"] = f"{error['msg']}; did you mean '{written_for}' for '{key}'?"
                 merged.append(renamed)
                 continue
         merged.append(error)
