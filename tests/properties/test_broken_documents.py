@@ -28,6 +28,7 @@ from tests.strategies import (
     Drawn,
     DrawnScene,
     DrawnScript,
+    Mistake,
     mistakes,
     panels,
     scenes,
@@ -127,9 +128,42 @@ def test_a_field_mistake_does_not_hide_a_name_mistake(
     """One run reports both (#369): a mistake in a field, then one in a name it never reached."""
     first, second = data.draw(two_mistakes(field, name))
     found = diagnose_source(second.text, source=Path("x.panel.yaml"), library=LIBRARY)
-    assert sorted((item.rule, item.path) for item in found) == sorted(
-        [(first.rule, first.path), (second.rule, second.path)]
-    ), [(item.rule, item.path, item.message) for item in found]
+    said = [(item.rule, item.path, item.message) for item in found]
+    assert len(found) == 2, said
+    for mistake in (first, second):
+        assert any(_at(item, mistake) for item in found), (mistake.name, said)
+
+
+def _at(item: Diagnostic, mistake: Mistake) -> bool:
+    """Whether a finding is the one a mistake must give: a cycle's, anywhere in `staging`."""
+    path = item.path if mistake.exact else item.path[: len(mistake.path)]
+    return item.rule == mistake.rule and path == mistake.path
+
+
+#: What a cast member is written as when a field of it is wrong: not a mapping, or one with
+#: a value of the wrong kind where its puppet, a pose or a place goes.
+_BAD_MEMBERS: tuple[object, ...] = (5, [], ["alice"], {"reference": ["x"]}, {"pose": {"x": 1}})
+
+
+@pytest.mark.parametrize("member", _BAD_MEMBERS, ids=repr)
+@given(drawn=panels(images=False))
+def test_a_field_fault_on_a_member_never_makes_a_written_member_unknown(
+    member: object, drawn: Drawn
+) -> None:
+    """Whoever the cast writes is somebody, however wrongly written (#369, #349)."""
+    document = {**drawn.document, "cast": dict(drawn.document["cast"])}
+    actor, *others = document["cast"]
+    document["cast"][actor] = member
+    document["script"] = [*document.get("script", []), {"say": {"by": actor, "text": "Hi."}}]
+    document["staging"] = [
+        *document.get("staging", []),
+        *(f"{o} looking_at {actor}" for o in others),
+    ]
+    found = diagnose_source(Drawn(document).text, source=Path("x.panel.yaml"), library=LIBRARY)
+    named = [item.message.split("; cast is")[0] for item in found if item.rule == "unknown-actor"]
+    assert not [said for said in named for written in document["cast"] if f"'{written}'" in said], [
+        (item.rule, item.path, item.message) for item in found
+    ]
 
 
 @pytest.mark.parametrize(
