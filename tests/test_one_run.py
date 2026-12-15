@@ -74,7 +74,13 @@ def test_speaker_written_for_by_is_one_finding_naming_both_keys() -> None:
 
 
 @pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="#369: only the first failing stage is reported"
+    strict=True,
+    raises=AssertionError,
+    reason=(
+        "#369: ten of twelve. The unknown speakers `Maya` and `narrator` are cross-field "
+        "checks, which a field fault still hides, and the first unknown actor stops the "
+        "rest (#349)"
+    ),
 )
 def test_twelve_mistakes_give_twelve_findings_in_one_run() -> None:
     found = _errors(TWELVE_MISTAKES)
@@ -147,6 +153,18 @@ def test_a_deleted_pose_is_not_also_a_pose_the_puppet_lacks(tmp_path: Path) -> N
 def test_a_cast_member_that_is_no_mapping_is_not_also_an_unknown_speaker() -> None:
     text = "cast: {alice: 5}\nscript:\n  - say: {by: alice, text: Hi}\n"
     assert _found(text) == [("invalid-field", ("cast", "alice"))]
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#369")
+@pytest.mark.parametrize(
+    "member", ["5", "{reference: alice, figure: ana}"], ids=["not-a-mapping", "puppet-and-figure"]
+)
+def test_an_unknown_actor_beside_a_member_deleted_whole_is_still_reported(member: str) -> None:
+    # Only the deleted member's own name is the deletion's doing: `c` is nobody, as written.
+    text = f"cast: {{a: {member}, b: {{reference: bob}}}}\nstaging: [a left_of c, b left_of a]\n"
+    found = diagnose_source(text)
+    assert [item.path for item in found][1:] == [("staging", 0)], found
+    assert "'c'" in found[1].message
 
 
 def test_a_bad_picture_beside_figures_is_one_finding() -> None:
