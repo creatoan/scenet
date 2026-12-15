@@ -533,8 +533,8 @@ gallery are what guard them.
 
 | Leg | Files | Mutants | Survivors | Score | Threshold | Run |
 |---|---|---|---|---|---|---|
-| `solve/balloons` | `solve/balloons.py` | 1,371 | 29 | 97.9% | 97% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
-| `solve/backdrop` | `solve/backdrop.py` | 1,060 | 8 | 99.2% | 99% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
+| `solve/balloons` | `solve/balloons.py` | 1,371 | 16 | 98.8% | 98% | [`49390008537`](https://github.com/creatoan/scenet/actions/runs/49390008537) |
+| `solve/backdrop` | `solve/backdrop.py` | 1,060 | 8 | 99.2% | 99% | [`49390008537`](https://github.com/creatoan/scenet/actions/runs/49390008537) |
 | `solve/text` | `solve/text.py` | 839 | 86 | 89.7% | 89% | [`44108642164`](https://github.com/creatoan/scenet/actions/runs/44108642164) |
 | `solve/staging` | `solve/__init__.py`, `solve/camera.py`, `solve/choice.py`, `solve/figures.py`, `solve/speakers.py`, `solve/staging.py` | 448 | 11 | 97.5% | 97% | [`44108642164`](https://github.com/creatoan/scenet/actions/runs/44108642164) |
 | `solve/page` | `solve/describe.py`, `solve/lines.py`, `solve/page.py`, `solve/sfx.py` | 1,414 | 46 | 96.7% | 96% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
