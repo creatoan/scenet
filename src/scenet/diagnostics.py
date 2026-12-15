@@ -2689,16 +2689,21 @@ class _ScriptReduced(_Reduced):
         self, rule: str, message: str, loc: tuple[str | int, ...], *, at: bool
     ) -> Diagnostic | None:
         where = ".".join(str(part) for part in loc) or "<root>"
+        # The path names the panel, as every other finding in a panel's directives does;
+        # a fault in the front matter is in no panel, and is said once for all of them.
+        path: tuple[str | int, ...] = (self.name, *loc)
         if _from_front_matter(loc, self.declared, self.through):
             if (rule, where, message) in self.said:
                 return None
             self.said.add((rule, where, message))
+            path = loc
         line = self.lines.line_of(loc)
         return Diagnostic(
             rule=rule,
             message=f"line {line}: in PANEL {self.name}, at {where}: {message}"
             if at
             else f"line {line}: in PANEL {self.name}: {message}",
+            path=path,
             source=self.source,
             region=whole_line(self.page, line),
         )

@@ -904,10 +904,15 @@
       "source": "tests/finding_corpus/a-figure-a-panel-poses.script"
     },
     {
-      "fingerprint": "8904e664be533854ad90741a3ea3e294",
+      "fingerprint": "06f078d08cf231fe25fa24d315d5107f",
       "level": "error",
       "message": "line 7: in PANEL 1: cast member 'ANA' is a figure the picture draws, which nobody poses or places, so 'pose' does not apply to it. Over an inherited member, write `pose: null`",
-      "path": [],
+      "path": [
+        "1",
+        "cast",
+        "ANA",
+        "pose"
+      ],
       "region": [
         7,
         1,
@@ -937,10 +942,15 @@
       "source": "tests/finding_corpus/a-figure-a-panel-poses.script"
     },
     {
-      "fingerprint": "8904e664be533854ad90741a3ea3e294",
+      "fingerprint": "06f078d08cf231fe25fa24d315d5107f",
       "level": "error",
       "message": "line 7: in PANEL 1: cast member 'ANA' is a figure the picture draws, which nobody poses or places, so 'pose' does not apply to it. Over an inherited member, write `pose: null`",
-      "path": [],
+      "path": [
+        "1",
+        "cast",
+        "ANA",
+        "pose"
+      ],
       "region": [
         7,
         1,
@@ -1873,10 +1883,16 @@
   ],
   "tests/finding_corpus/a-front-matter-never-closed.script": [
     {
-      "fingerprint": "508ab9d0b734605dfdc65fa6d023dd2a",
+      "fingerprint": "fe17b16e98c43a3cd0662cf7c2ffa4df",
       "level": "error",
       "message": "line 4: in PANEL 1, at script.0.say.by: script entry 0 is spoken by unknown actor 'ALICE'; cast is []. If they speak from outside the panel, say so with off_panel",
-      "path": [],
+      "path": [
+        "1",
+        "script",
+        0,
+        "say",
+        "by"
+      ],
       "region": [
         4,
         1,
@@ -1889,10 +1905,16 @@
   ],
   "tests/finding_corpus/a-front-matter-never-closed.script --deep": [
     {
-      "fingerprint": "508ab9d0b734605dfdc65fa6d023dd2a",
+      "fingerprint": "fe17b16e98c43a3cd0662cf7c2ffa4df",
       "level": "error",
       "message": "line 4: in PANEL 1, at script.0.say.by: script entry 0 is spoken by unknown actor 'ALICE'; cast is []. If they speak from outside the panel, say so with off_panel",
-      "path": [],
+      "path": [
+        "1",
+        "script",
+        0,
+        "say",
+        "by"
+      ],
       "region": [
         4,
         1,
@@ -3089,10 +3111,13 @@
   ],
   "tests/finding_corpus/a-panel-with-a-bad-field.script": [
     {
-      "fingerprint": "e8260445792c4761c5b83abf01d9f2bf",
+      "fingerprint": "195066d7c768dfd208b6184cf7f710ec",
       "level": "error",
       "message": "line 5: in PANEL 1, at panel: panel size must be positive",
-      "path": [],
+      "path": [
+        "1",
+        "panel"
+      ],
       "region": [
         5,
         1,
@@ -3105,10 +3130,13 @@
   ],
   "tests/finding_corpus/a-panel-with-a-bad-field.script --deep": [
     {
-      "fingerprint": "e8260445792c4761c5b83abf01d9f2bf",
+      "fingerprint": "195066d7c768dfd208b6184cf7f710ec",
       "level": "error",
       "message": "line 5: in PANEL 1, at panel: panel size must be positive",
-      "path": [],
+      "path": [
+        "1",
+        "panel"
+      ],
       "region": [
         5,
         1,
@@ -6916,10 +6944,15 @@
   ],
   "tests/finding_corpus/two-faults-out-of-order.script": [
     {
-      "fingerprint": "912a32cbaae8d64c0ca9462ef524a475",
+      "fingerprint": "a07cd39ad634cbdca0a5446988f60d03",
       "level": "error",
       "message": "line 6: in PANEL 1, at cast.BOB.facing: Input should be 'left' or 'right'",
-      "path": [],
+      "path": [
+        "1",
+        "cast",
+        "BOB",
+        "facing"
+      ],
       "region": [
         6,
         1,
@@ -6930,10 +6963,13 @@
       "source": "tests/finding_corpus/two-faults-out-of-order.script"
     },
     {
-      "fingerprint": "874fbaa9ac3f87fa972a07474148b845",
+      "fingerprint": "4b9fd74362e1978dc009cd6f043750d9",
       "level": "error",
       "message": "line 7: in PANEL 1, at panel: panel size must be positive",
-      "path": [],
+      "path": [
+        "1",
+        "panel"
+      ],
       "region": [
         7,
         1,
@@ -6946,10 +6982,15 @@
   ],
   "tests/finding_corpus/two-faults-out-of-order.script --deep": [
     {
-      "fingerprint": "912a32cbaae8d64c0ca9462ef524a475",
+      "fingerprint": "a07cd39ad634cbdca0a5446988f60d03",
       "level": "error",
       "message": "line 6: in PANEL 1, at cast.BOB.facing: Input should be 'left' or 'right'",
-      "path": [],
+      "path": [
+        "1",
+        "cast",
+        "BOB",
+        "facing"
+      ],
       "region": [
         6,
         1,
@@ -6960,10 +7001,13 @@
       "source": "tests/finding_corpus/two-faults-out-of-order.script"
     },
     {
-      "fingerprint": "874fbaa9ac3f87fa972a07474148b845",
+      "fingerprint": "4b9fd74362e1978dc009cd6f043750d9",
       "level": "error",
       "message": "line 7: in PANEL 1, at panel: panel size must be positive",
-      "path": [],
+      "path": [
+        "1",
+        "panel"
+      ],
       "region": [
         7,
         1,
@@ -6976,10 +7020,13 @@
   ],
   "tests/finding_corpus/two-faults-whose-rules-sort-against-their-lines.script": [
     {
-      "fingerprint": "624c4f247d82a61348a64f9e99d6064c",
+      "fingerprint": "7412a27fef715207050a7df7b5b17286",
       "level": "error",
       "message": "line 6: in PANEL 1, at panel: panel size must be positive",
-      "path": [],
+      "path": [
+        "1",
+        "panel"
+      ],
       "region": [
         6,
         1,
@@ -6990,10 +7037,15 @@
       "source": "tests/finding_corpus/two-faults-whose-rules-sort-against-their-lines.script"
     },
     {
-      "fingerprint": "22fd0d5c84c4460ae4ebc62c2bf171e7",
+      "fingerprint": "81f8581ecbf4fb74b035ea517e3bb574",
       "level": "error",
       "message": "line 7: in PANEL 1, at cast.BOB.facing: Input should be 'left' or 'right'",
-      "path": [],
+      "path": [
+        "1",
+        "cast",
+        "BOB",
+        "facing"
+      ],
       "region": [
         7,
         1,
@@ -7006,10 +7058,13 @@
   ],
   "tests/finding_corpus/two-faults-whose-rules-sort-against-their-lines.script --deep": [
     {
-      "fingerprint": "624c4f247d82a61348a64f9e99d6064c",
+      "fingerprint": "7412a27fef715207050a7df7b5b17286",
       "level": "error",
       "message": "line 6: in PANEL 1, at panel: panel size must be positive",
-      "path": [],
+      "path": [
+        "1",
+        "panel"
+      ],
       "region": [
         6,
         1,
@@ -7020,10 +7075,15 @@
       "source": "tests/finding_corpus/two-faults-whose-rules-sort-against-their-lines.script"
     },
     {
-      "fingerprint": "22fd0d5c84c4460ae4ebc62c2bf171e7",
+      "fingerprint": "81f8581ecbf4fb74b035ea517e3bb574",
       "level": "error",
       "message": "line 7: in PANEL 1, at cast.BOB.facing: Input should be 'left' or 'right'",
-      "path": [],
+      "path": [
+        "1",
+        "cast",
+        "BOB",
+        "facing"
+      ],
       "region": [
         7,
         1,

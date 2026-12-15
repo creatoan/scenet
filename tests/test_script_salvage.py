@@ -74,10 +74,10 @@ def test_the_error_build_raises_is_one_of_the_findings_word_for_word(text: str) 
     with pytest.raises(ScriptSyntaxError) as refused:
         parse_script(text)
     said = [
-        (item.message, item.region.start.line if item.region else 0, item.path)
+        (item.message, item.region.start.line if item.region else 0)
         for item in diagnose_script(text)
     ]
-    assert (refused.value.detail, refused.value.line, ()) in said
+    assert (refused.value.detail, refused.value.line) in said
 
 
 def test_a_field_fault_does_not_hide_an_unknown_actor_in_its_panel() -> None:
@@ -114,6 +114,49 @@ def test_a_front_matter_fault_every_panel_inherits_is_one_finding() -> None:
         "PANEL 1\n\nALICE\nHi.\n\nPANEL 2\n\nALICE\nHey.\n"
     )
     assert _found(text) == [("invalid-field", 5)]
+
+
+FACING_UP_TWICE = (
+    HEAD
+    + "PANEL 1\n@cast: {BOB: {facing: up}}\n\nALICE\nHi.\n\n"
+    + "PANEL 2\n@cast: {BOB: {facing: up}}\n\nALICE\nHey.\n"
+)
+
+
+def _errors(text: str) -> list[diagnostics.Diagnostic]:
+    return [item for item in diagnose_script(text) if item.level == "error"]
+
+
+def test_one_fault_written_in_two_panels_is_two_findings_at_two_paths() -> None:
+    first, second = _errors(FACING_UP_TWICE)
+    assert (first.path, second.path) == (
+        ("1", "cast", "BOB", "facing"),
+        ("2", "cast", "BOB", "facing"),
+    )
+    assert first.fingerprint() != second.fingerprint()
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="until the fingerprint leaves the message out, the line the message names moves it",
+)
+def test_blank_lines_above_a_panel_move_its_finding_s_line_not_its_fingerprint() -> None:
+    before = _errors(FACING_UP_TWICE)[1]
+    after = _errors(FACING_UP_TWICE.replace("PANEL 2", "\n\n\nPANEL 2"))[1]
+    assert after.path == before.path
+    assert after.region is not None
+    assert before.region is not None
+    assert after.region.start.line == before.region.start.line + 3
+    assert after.fingerprint() == before.fingerprint()
+
+
+def test_a_front_matter_fault_two_panels_inherit_names_no_panel_in_its_path() -> None:
+    text = (
+        "---\ncast: {ALICE: {reference: alice}}\ncamera: {shot: 5}\n---\n"
+        "PANEL 1\n\nALICE\nHi.\n\nPANEL 2\n\nALICE\nHey.\n"
+    )
+    (only,) = _errors(text)
+    assert only.path == ("camera", "shot")
 
 
 def test_a_fault_in_a_panel_does_not_hide_the_next_panel_s_unknown_puppet() -> None:
@@ -165,7 +208,7 @@ def test_a_stand_in_for_a_member_deleted_whole_is_not_judged_by_its_puppet() -> 
     found = [(item.rule, item.path) for item in diagnose_script(text)]
     assert found == [
         ("unknown-puppet", ("cast", "ALICE", "reference")),
-        ("invalid-field", ()),
+        ("invalid-field", ("1", "cast", "BOB")),
     ]
 
 

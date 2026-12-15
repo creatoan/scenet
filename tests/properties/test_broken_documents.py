@@ -21,7 +21,11 @@ from hypothesis import strategies as st
 
 from scenet.cli import main
 from scenet.diagnostics import RULES, Diagnostic, diagnose_script, diagnose_source, to_sarif
-from scenet.frontends.script_front import _read_panel_heading, _recognisable
+from scenet.frontends.script_front import (
+    _read_panel_heading,
+    _recognisable,
+    parse_script_document,
+)
 from tests.strategies import (
     LIBRARY,
     MISTAKES,
@@ -243,14 +247,20 @@ def test_a_speaker_outside_the_cast_is_one_finding_at_the_cue(
 ):
     """A cue naming nobody in the cast is found where it is written, as `unknown-actor`,
     wherever in whichever panel it is -- not at the panel's heading, as any other
-    `invalid-field`."""
+    `invalid-field` -- and its path names that panel, then the cue: the first entry."""
     lines = drawn.text.split("\n")
     headings = [index for index, line in enumerate(lines) if _is_a_panel_heading(line)]
     after = data.draw(st.sampled_from(headings), label="panel")
     lines[after + 1 : after + 1] = ["CARL", "who is this", ""]
     text = "\n".join(lines)
+    document = parse_script_document(text, refused={})
+    (panel,) = [name for name, written in document.lines.items() if written.heading == after + 1]
     _assert_one(
-        diagnose_script(text, library=LIBRARY), text, rule="unknown-actor", path=(), needle="CARL"
+        diagnose_script(text, library=LIBRARY),
+        text,
+        rule="unknown-actor",
+        path=(panel, "script", 0, "say", "by"),
+        needle="CARL",
     )
 
 
