@@ -15,6 +15,7 @@ them in advance does not trip on them.
 **Goal:** <one sentence: what is true for a user when this merges>
 **Issue(s):** #<n> -- its acceptance criteria win over this brief where they differ.
 **Model/effort:** <model>/<effort>, because <one line>.
+**Orchestrator:** `<its local_ id>` -- send it every end-of-turn report (rule 9).
 **Area cards to read first:** <core-format | solver | testing-mutation | none>
   (the `scenet-areas` skill: read `cards/<name>.md`).
 **Declared files:** <paths or globs>. Tests, docs and the CHANGELOG line are always allowed.
@@ -42,7 +43,8 @@ them in advance does not trip on them.
 8. Never: comment on issues or PRs, reply to anyone on GitHub, merge, enable auto-merge, tag,
    release, push `main`. Rebase and `git push --force-with-lease` on your own branch are fine.
    (The guard hook refuses the rest; draft any public text in your report.)
-9. End every turn with exactly this report (five lines):
+9. End every turn with exactly this report (five lines), and send the same five lines to the
+   orchestrator with `SendMessage`: the end of your turn does not always wake it.
    PR: <url or none> | State: <working / waiting on CI / done / blocked>
    Checks: <head sha; green / red: which / running, for all checks>
    Deviations from the brief: <none / list>

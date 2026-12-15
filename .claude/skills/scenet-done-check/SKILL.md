@@ -26,14 +26,14 @@ table says so.
 | Row | Verdict | Do |
 |---|---|---|
 | any | BLOCK | Send the row, verbatim, to the same implementer: "done_check says: ... Fix it and report." Do not merge. |
-| `checks` | WAIT | Nothing. Check again on the next event; never poll. |
+| `checks` | WAIT | Nothing now. The orchestrator's background waiter wakes it when they finish; never poll in model turns. |
 | `rebased` | FLAG | Fine for a merge queue, which rebases; ask for a rebase only if `mergeable` is not MERGEABLE. |
 | `risky area` | FLAG | Run the `scenet-reviewer` subagent on the PR before auto-merge. |
 | `origin` | FLAG | A branch our sessions did not make (for example `codex/*`): run the reviewer **and** read the diff yourself before anything else. |
 | `goldens` | FLAG | More goldens moved than the brief expected: reviewer. |
 | `gate touched` | FLAG | Read the lines. A threshold lowered, a test skipped, an ignore added, a workflow changed is **the maintainer's decision**: ask in one plain sentence with your recommendation. A gate *raised*, or a `pitfall-ok` that carries its reason, is fine. |
 | `diff` | FLAG | GitHub would not send a diff this large (over 300 files or 20,000 lines), so the CHANGELOG, gate and golden lines were not read: review the file list by hand. |
-| `mergeable` | WAIT | GitHub is still computing it after a push: ask again later. |
+| `mergeable` | WAIT | GitHub is still computing it after a push: ask again on the next wake. |
 | `public comments` | BLOCK | The signed-in account (agents and the maintainer share it) posted since `--since`. Read the links; pass the maintainer's own with `--allow-comment <url>...`. |
 | `declared files` | FLAG (no `--files`) | You forgot the scope; rerun with the brief's list. |
 | `prepush` | BLOCK | The body never says the replay ran. Ask the author to run it and say which steps it skipped. |

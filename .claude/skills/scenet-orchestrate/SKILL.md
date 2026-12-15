@@ -1,6 +1,6 @@
 ---
 name: scenet-orchestrate
-description: Playbook for the session that coordinates Scenet work across several sessions, covering routing, the model/effort grid, launching and verifying sub-sessions, waiting without polling, the ledger, handoff and resume, and the status format. Use when asked to run, resume or report on a wave of Scenet tasks.
+description: Playbook for the session that coordinates Scenet work across several sessions, covering routing, the model/effort grid, launching and verifying sub-sessions, staying awake between messages, the ledger, handoff and resume, and the status format. Use when asked to run, resume or report on a wave of Scenet tasks.
 disable-model-invocation: true
 argument-hint: "[resume | status | plan <request>]"
 ---
@@ -21,13 +21,9 @@ pull requests are in English.
 
 1. Read the ledger (`ledger-template.md` is its shape) and the memory index. The ledger is the
    truth for what is in flight; your conversation is not.
-2. Read usage: weekly and 5-hour figures and their reset times.
-3. `git fetch`; `gh pr list --state open --json number,title,headRefName,statusCheckRollup,autoMergeRequest`.
-4. List the sessions you started. Any the ledger says `working` that is idle with unfinished work
-   gets "continue where you stopped" (read its last events first).
-5. Re-enable auto-merge, if the maintainer authorised it, on green PRs the queue dropped. Read
-   open `Scheduled run failed` issues.
-6. Update the ledger, then report once, in the status format below.
+2. `git fetch`. Message every session the ledger says is in flight: "report to <your `local_`
+   id> from now on". Sessions started by an earlier orchestrator never wake you otherwise.
+3. Run **On every wake** below, then report once, in the status format.
 
 After a usage-limit reset, wait a few minutes before launching anything.
 
@@ -70,13 +66,46 @@ reason.
 
 Follow `launching.md`: the quota gate, the launch steps, handoff between orchestrator sessions.
 
-## Waiting
+## Staying awake
 
-Never `sleep`, loop or `--watch`. A session's own PR monitor wakes it on a red check or a
-conflict, and the end of its turn wakes you. Before answering a status question, re-check `gh`:
-the ledger can be stale.
+You act only when a turn starts: a maintainer message, a message a session sends you, a
+subagent's hand-back, a background command of yours exiting, or the app's note on a session
+**this** session started, which waits until every session you started is idle. Nothing wakes you
+when a check turns green, the queue merges, a quota window resets, or a session an earlier
+orchestrator started ends its turn. A session's own PR monitor wakes it on a red or a conflict,
+never on green. So:
 
-## When an implementer says done
+- **Never end a turn with work in flight and no trigger armed.** In flight: a working session, an
+  open PR of the wave, a running reviewer, a queued PR. Arm the waiter, Bash with
+  `run_in_background` in the main checkout. It costs no tokens while it waits, and exits when the
+  live state moves (a check, a push, a merge, a scheduled failure) or after 30 minutes:
+  `b=$(scripts/status.sh 2>&1); for i in $(seq 15); do sleep 120; [ "$(scripts/status.sh 2>&1)" != "$b" ] && break; done; scripts/status.sh`
+  One at a time: re-arm it at each wake, never stack a second. It is your watch over every PR;
+  implementers still never poll their own.
+- **Quota.** With the 5-hour window at 80 % or more, or a session stopped on a limit, first arm
+  `sleep <seconds to the reset + 300>` in the background too: a turn the limit cuts is resumed.
+- **No promise without a trigger.** Never write "when X, I will Y" unless what wakes you on X is
+  armed. The ledger's Next column names it: `waiter`, `reset wake 01:05`, `session report`.
+- Nothing in flight and nothing to launch without the maintainer: arm nothing, report, stop.
+
+## On every wake
+
+Whatever woke you, a status question included, do all of this in that same turn. Never ask the
+maintainer for what they already authorised, nor wait to be asked.
+
+1. Usage (arm the reset wake if due); `scripts/status.sh`, not the ledger; the sessions in flight
+   (read a session's last events before judging it).
+2. Each green PR not yet judged: done-check now. Each FLAG that needs it: the reviewer now, in
+   the background. Each PR cleared, or dropped by the queue: `gh pr merge N --auto` if authorised,
+   one merge command per message.
+3. Each red: its row or log to its session. Each session idle with unfinished work, or stopped by
+   a limit that has reset: "continue where you stopped: <what is left>".
+4. A freed slot (a merge, a session done): the next backlog task, quota gate first. Prefer a
+   warm idle session, by message. A start can be refused on a turn the maintainer did not begin:
+   then propose it as a card and name it under "Decisions for you".
+5. Ledger; re-arm the waiter; report only as the status format says.
+
+## Done-check verdicts
 
 Run the `scenet-done-check` skill: `done_check.py <PR> --files ... --expect-goldens ... --since ...`.
 
@@ -109,7 +138,8 @@ start a fresh orchestrator session with `/scenet-orchestrate resume`, archive th
 ## Status format
 
 Only when asked, at a merge, at a red that needs a decision, or at a decision. No progress
-message without a state change. Language as in the maintainer's preferences.
+message without a state change: a wake that changed nothing for the maintainer ends in one line
+at most. Language as in the maintainer's preferences.
 
 ```
 Status <day HH:MM> -- weekly <x> % (reset <date>), 5-hour <y> %

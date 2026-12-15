@@ -13,6 +13,9 @@ The orchestrator updates it at every state change and reads it first in every ne
 | Id | Issue | Session (name, id) | Model/effort | Branch | PR | Declared files | Goldens | Risk | Launched (UTC) | State | Next |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 
+Next always names what wakes the orchestrator for it: `waiter`, `reset wake <time>`, `session
+report`, `reviewer hand-back`, or `maintainer`.
+
 States: `planned`, `working`, `waiting CI`, `blocked (why)`, `review`, `waiting maintainer
 (question)`, `queued`, `merged`, `parked (why)`.
 

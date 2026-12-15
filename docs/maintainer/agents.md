@@ -17,10 +17,10 @@ subagent costs what any run of the same model costs.
 | `.claude/settings.json` | settings | Registers the hook. It holds no `deny` rule on purpose: a project rule cannot be overridden from a lower scope, so it would also bind the maintainer's own tags and pushes. |
 | `scenet-brief` | skill | The template for briefing an implementation session: standing rules, stop conditions, variants. |
 | `scenet-done-check` | skill and script | `done_check.py <PR>` decides from facts whether a pull request is done: checks (each judged by its latest run), scope, CHANGELOG, prepush, goldens, gates touched, risky areas, outside branches, public comments. |
-| `scenet-orchestrate` | skill | The playbook of the session that coordinates several others: model and effort per task, launching, ledger, handoff, status. It reads the maintainer's own preferences from their own memory, never from the repository. |
+| `scenet-orchestrate` | skill | The playbook of the session that coordinates several others: model and effort per task, launching, what wakes it between messages, ledger, handoff, status. It reads the maintainer's own preferences from their own memory, never from the repository. |
 | `scenet-reviewer`, `scenet-architect` | subagents | Read-only Opus advisors: an independent review of a risky pull request, and design advice before architecture or Core-format work. |
 | `scenet-areas` | skill | Short cards for the Core format, the solver, and testing and mutation: files, invariants, what to regenerate, traps. |
-| `scripts/status.sh` | script | Live pull request state and, if given, the orchestrator's ledger; no model involved. |
+| `scripts/status.sh` | script | Live pull request state and, if given, the orchestrator's ledger; no model involved. The orchestrator's background waiter runs it every two minutes and wakes the orchestrator when its output changes. |
 
 Their tests are `tests/test_agent_guard.py`, `tests/test_done_check.py`,
 `tests/test_agent_files.py` (which also runs the status script's filter, if `jq` is installed) and
