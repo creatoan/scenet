@@ -149,9 +149,12 @@ def pruned(document: dict[str, Any], locs: "list[Loc] | tuple[Loc, ...]") -> Pru
     return Pruned(left, tuple(removed), kept)
 
 
-def _sort_key(loc: Loc) -> tuple[tuple[int, int, str], ...]:
-    """A path's place in a sort, its numbers by value and its keys by text."""
-    return tuple((1, 0, step) if isinstance(step, str) else (0, step, "") for step in loc)
+def _sort_key(loc: Loc) -> tuple[tuple[bool, str | int], ...]:
+    """A path's place in a sort: at each step an index before a key.
+
+    Indexes sort by value and keys by text, and a number is never compared with a word.
+    """
+    return tuple((isinstance(step, str), step) for step in loc)
 
 
 def _deepest(document: object, loc: Loc) -> tuple[Loc, Loc]:

@@ -155,9 +155,20 @@ def test_a_cast_member_that_is_no_mapping_is_not_also_an_unknown_speaker() -> No
     assert _found(text) == [("invalid-field", ("cast", "alice"))]
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#369")
 @pytest.mark.parametrize(
-    "member", ["5", "{reference: alice, figure: ana}"], ids=["not-a-mapping", "puppet-and-figure"]
+    "member",
+    [
+        pytest.param(
+            "5",
+            id="not-a-mapping",
+            marks=pytest.mark.xfail(
+                strict=True,
+                raises=AssertionError,
+                reason="#369: a field fault hides cross-field checks",
+            ),
+        ),
+        pytest.param("{reference: alice, figure: ana}", id="puppet-and-figure"),
+    ],
 )
 def test_an_unknown_actor_beside_a_member_deleted_whole_is_still_reported(member: str) -> None:
     # Only the deleted member's own name is the deletion's doing: `c` is nobody, as written.

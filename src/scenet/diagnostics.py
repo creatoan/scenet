@@ -1545,6 +1545,7 @@ class _Reduced:
         self.removed: list[tuple[str | int, ...]] = []
         self._written: dict[str, Any] = {}
         self._rounds: list[Pruned] = []
+        self._stood_in: set[str] = set()
 
     def back(self, path: tuple[str | int, ...]) -> tuple[str | int, ...]:
         """A path into the reduced panel, as the panel is written."""
@@ -1564,6 +1565,44 @@ class _Reduced:
         self.removed += [self.back(loc) for loc in cut.removed]
         self._rounds.append(cut)
         return cut
+
+    def _stand_in(self, document: dict[str, Any]) -> dict[str, Any]:
+        """The document with a stand-in for each cast member deleted whole, where it can.
+
+        A line naming a deleted member is the deletion's doing, but the line goes on: a
+        sentence that also names somebody nobody casts must still say so, and a check
+        stops at the first name it does not know. So the member's name stays known, as a
+        copy of a puppet the panel keeps -- whatever is said of the copy is under a place
+        deleted, and not said. Once a name: deleted again, it was the name that was wrong.
+        Not beside figures, which a puppet would make a mixed cast.
+        """
+        cast = document.get("cast")
+        if not isinstance(cast, dict) or not cast:
+            return document
+        members = list(cast.values())  # pyright: ignore[reportUnknownArgumentType, reportUnknownVariableType] -- parsed YAML
+        first = members[0]
+        if not all(
+            isinstance(member, dict) and member.get("figure") is None for member in members
+        ) or not isinstance(first, dict):
+            return document
+        reference = first.get("reference")  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType] -- parsed YAML
+        if not isinstance(reference, str):
+            return document
+        names = sorted(
+            {
+                name
+                for removed in self.removed
+                if len(removed) == 2
+                and removed[0] == "cast"
+                and (name := str(removed[1])) not in cast
+                and name not in self._stood_in
+                and IDENTIFIERS.problem(name) is None
+            }
+        )
+        if not names:
+            return document
+        self._stood_in.update(names)
+        return {**document, "cast": {**cast, **{name: {"reference": reference} for name in names}}}
 
     def _deleted(self, rule: str, loc: tuple[str | int, ...]) -> bool:
         """Whether a finding at `loc`, as written, is about something the reduction deleted.
@@ -1613,7 +1652,7 @@ class _Reduced:
                 cut = self._cut(data, [_whole(exc.rule, exc.loc)]) if exc.loc else None
                 if cut is None:
                     return None
-                data = cut.document
+                data = self._stand_in(cut.document)
         return None
 
     def validated(self, normalised: dict[str, Any]) -> PanelIR | None:
@@ -1652,7 +1691,7 @@ class _Reduced:
             cut = self._cut(normalised, locs)
             if cut is None:
                 return None
-            normalised = cut.document
+            normalised = self._stand_in(cut.document)
             try:
                 return PanelIR.model_validate(normalised)
             except ValidationError as exc:
@@ -1662,12 +1701,15 @@ class _Reduced:
         return None
 
     def _names_one_gone(self, loc: tuple[str | int, ...]) -> bool:
-        """Whether what is written at `loc` names a cast member the reduction deleted."""
+        """Whether what is written at `loc` names a cast member the reduction deleted.
+
+        Not one with a stand-in, whose name stays known: a finding there is about another.
+        """
         gone = {
             str(removed[1])
             for removed in self.removed
             if len(removed) == 2 and removed[0] == "cast"
-        }
+        } - self._stood_in
         written = value_at(self._written, loc)
         return (
             written is not None
