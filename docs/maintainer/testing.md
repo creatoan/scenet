@@ -466,8 +466,10 @@ side, under `/mnt/c/`, works but is several times slower.
 **Known blind spot.** mutmut 3 does not mutate a decorated function, other than a plain
 `@classmethod` or `@staticmethod`. A pydantic validator is decorated, so each of the sixteen in
 `ir.py` and `core.py` holds only its name, docstring and a call: the check itself is a plain
-function after its class -- `_check_references_resolve`, `_check_room` -- which is mutated as
-usual. What is left is properties and cached loaders, none of them ever mutated. Lines are of
+function after its class -- `_reference_faults`, `_check_room` -- which is mutated as
+usual. The three validators of a panel's checks across its fields also ask whether those
+checks were left for later (`CROSS_FIELD_LATER`): that line is not mutated, so
+`tests/test_cross_field.py` and `tests/test_one_run.py` hold it both ways. What is left is properties and cached loaders, none of them ever mutated. Lines are of
 code, the docstring left out:
 
 | Function | Decorator | Lines |

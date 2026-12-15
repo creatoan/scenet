@@ -248,7 +248,6 @@ def test_the_library_still_refuses_the_first_unknown_name() -> None:
         parse_panel(TWO_UNKNOWN_SPEAKERS)
 
 
-@_CROSS_FIELD
 def test_a_staging_relation_naming_two_unknown_actors_is_one_finding() -> None:
     text = "cast: {alice: {reference: alice}}\nstaging: [x left_of y]\n"
     found = diagnose_source(text)

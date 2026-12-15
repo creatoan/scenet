@@ -13,7 +13,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Annotated, Any, Literal, Self
+from typing import Annotated, Any, Final, Literal, Self
 
 from pydantic import (
     AfterValidator,
@@ -98,6 +98,12 @@ __all__ = [
 
 # Depth-first search marks, used by the ordering cycle check.
 _UNVISITED, _ON_STACK, _DONE = 0, 1, 2
+
+#: Given as a panel's validation `context`, it leaves the checks read across the panel's
+#: fields for later: who the cast is, the order staging makes, the figures a picture draws.
+#: The panel is made once every field is valid, and :func:`cross_field_faults` says what
+#: those checks find, each fault its own. For `scenet check`, which reports them all.
+CROSS_FIELD_LATER: Final = object()
 
 
 class Strict(BaseModel):
@@ -2055,17 +2061,18 @@ class PanelIR(Strict):
     )
 
     @model_validator(mode="after")
-    def check_references_resolve(self) -> Self:
+    def check_references_resolve(self, info: ValidationInfo) -> Self:
         """Every actor id mentioned anywhere must exist in the cast.
 
         Caught here rather than in the solver so the error names the offending
-        identifier while the source is still in view.
+        identifier while the source is still in view. The first of them is refused.
         """
-        _check_references_resolve(self)
+        if info.context is not CROSS_FIELD_LATER:
+            _refuse_the_first(_reference_faults(self, frozenset()))
         return self
 
     @model_validator(mode="after")
-    def check_ordering_is_consistent(self) -> Self:
+    def check_ordering_is_consistent(self, info: ValidationInfo) -> Self:
         """Horizontal ordering must not contain a cycle.
 
         The layout engine is a *linear* constraint solver, so ordering has to be
@@ -2073,11 +2080,12 @@ class PanelIR(Strict):
         'a left_of b, b left_of a' has no solution, and detecting it here produces a
         comprehensible message instead of an opaque solver failure.
         """
-        _check_ordering_is_consistent(self)
+        if info.context is not CROSS_FIELD_LATER:
+            _refuse_the_first(_ordering_faults(self, frozenset()))
         return self
 
     @model_validator(mode="after")
-    def check_figures(self) -> Self:
+    def check_figures(self, info: ValidationInfo) -> Self:
         """A figure a picture draws is not posed, placed or staged, and plays one part.
 
         The frontend refuses a puppet's key written beside `figure`, since a written
@@ -2089,7 +2097,8 @@ class PanelIR(Strict):
         - one figure plays one part (`conflicting-cast`);
         - no staging relation names a figure (`figure-staging`): the artist staged them.
         """
-        _check_figures(self)
+        if info.context is not CROSS_FIELD_LATER:
+            _refuse_the_first(_figure_faults(self))
         return self
 
     def figures(self) -> dict[str, str]:
@@ -2204,44 +2213,67 @@ class PanelIR(Strict):
         return tuple(frozenset(members) for members in groups.values() if len(members) > 1)
 
 
-def _check_references_resolve(panel: PanelIR) -> None:
-    """`PanelIR.check_references_resolve`, outside the class so that mutmut mutates it."""
+def cross_field_faults(
+    panel: PanelIR, *, cut: frozenset[str] = frozenset()
+) -> tuple[RuleViolationError, ...]:
+    """Every fault the checks across a panel's fields find, each its own.
+
+    In a fixed order: the names (staging, then the script, each by index), then the
+    cycles (left to right, then front to back), then the figures. The panel's validators
+    refuse the first of their own; this is for a panel validated with
+    :data:`CROSS_FIELD_LATER`, which they leave unchecked.
+
+    Args:
+        panel: The panel, its fields valid.
+        cut: Names `scenet check` cut from the panel for a fault of their own. Each is
+            somebody, as written: never unknown, and the order is not judged through them.
+
+    Returns:
+        The faults, one to a place in the panel.
+    """
+    return (*_reference_faults(panel, cut), *_ordering_faults(panel, cut), *_figure_faults(panel))
+
+
+def _refuse_the_first(faults: list[RuleViolationError]) -> None:
+    if faults:
+        raise faults[0]
+
+
+def _reference_faults(panel: PanelIR, cut: frozenset[str]) -> list[RuleViolationError]:
+    """Every name the panel uses and its cast does not hold: `PanelIR.check_references_resolve`.
+
+    Outside the class so that mutmut mutates it.
+    """
     known = set(panel.cast)
+    named = known | cut
     heard = panel.off_panel_speakers()
+    faults: list[RuleViolationError] = []
     for index, relation in enumerate(panel.staging):
-        for role, actor in (("subject", relation.subject), ("object", relation.object)):
-            if actor in known:
-                continue
-            # Somebody heard from off panel is not drawn, but may be looked at: the
-            # figure turns toward the side of the frame the voice comes from.
-            looked_at = role == "object" and relation.predicate is Predicate.LOOKING_AT
-            if looked_at and actor in heard:
-                continue
-            message = (
-                f"staging relation '{relation.predicate}' names unknown actor "
-                f"'{actor}' as {role}; cast is {sorted(known)}"
+        # Somebody heard from off panel is not drawn, but may be looked at: the figure
+        # turns toward the side of the frame the voice comes from.
+        unknown = [
+            (role, actor)
+            for role, actor in (("subject", relation.subject), ("object", relation.object))
+            if actor not in named
+            and not (
+                role == "object" and relation.predicate is Predicate.LOOKING_AT and actor in heard
             )
-            if actor in heard:
-                message += (
-                    f". '{actor}' speaks from off panel, and only looking_at may name "
-                    "somebody who is not drawn"
-                )
-            raise RuleViolationError(
-                message,
-                rule="unknown-actor",
-                loc=("staging", index),
-            )
+        ]
+        if unknown:
+            faults.append(_unknown_in_staging(relation, unknown, known, heard, index))
     # Captions are skipped rather than exempted by accident. A `spoken` caption's
     # `by` names somebody *off panel*, so it is not in the cast by definition and
     # checking it here would make the field impossible to use for what it is for.
     for index, event in enumerate(panel.script):
         if isinstance(event, SfxEvent):
-            if event.source is not None and event.source not in known:
-                raise RuleViolationError(
-                    f"sound effect {index} comes from unknown actor '{event.source}'; "
-                    f"cast is {sorted(known)}",
-                    rule="unknown-actor",
-                    loc=("script", index, event.verb, "from"),
+            if event.source is not None and event.source not in named:
+                faults.append(
+                    RuleViolationError(
+                        f"sound effect {index} comes from unknown actor '{event.source}'; "
+                        f"cast is {sorted(known)}",
+                        rule="unknown-actor",
+                        loc=("script", index, event.verb, "from"),
+                    )
                 )
             continue
         if not isinstance(event, SayEvent):
@@ -2250,39 +2282,75 @@ def _check_references_resolve(panel: PanelIR) -> None:
         # who is drawn in this panel cannot also be speaking from outside it.
         if event.off_panel is not False:
             if event.by in known:
-                raise RuleViolationError(
-                    f"script entry {index} is spoken from off panel by '{event.by}', "
-                    "who is drawn in this panel; leave them out of the cast, or drop "
-                    "off_panel",
-                    rule="off-panel-speaker",
-                    loc=("script", index, event.verb, "by"),
+                faults.append(
+                    RuleViolationError(
+                        f"script entry {index} is spoken from off panel by '{event.by}', "
+                        "who is drawn in this panel; leave them out of the cast, or drop "
+                        "off_panel",
+                        rule="off-panel-speaker",
+                        loc=("script", index, event.verb, "by"),
+                    )
                 )
             continue
-        if event.by not in known:
-            raise RuleViolationError(
-                f"script entry {index} is spoken by unknown actor '{event.by}'; "
-                f"cast is {sorted(known)}. If they speak from outside the panel, "
-                "say so with off_panel",
-                rule="unknown-actor",
-                loc=("script", index, event.verb, "by"),
+        if event.by not in named:
+            faults.append(
+                RuleViolationError(
+                    f"script entry {index} is spoken by unknown actor '{event.by}'; "
+                    f"cast is {sorted(known)}. If they speak from outside the panel, "
+                    "say so with off_panel",
+                    rule="unknown-actor",
+                    loc=("script", index, event.verb, "by"),
+                )
             )
+    return faults
 
 
-def _check_ordering_is_consistent(panel: PanelIR) -> None:
+def _unknown_in_staging(
+    relation: "Relation",
+    unknown: list[tuple[str, str]],
+    known: set[str],
+    heard: dict[str, "Side | None"],
+    index: int,
+) -> RuleViolationError:
+    """One staging relation's unknown actors, one or both, as one fault: one to a place."""
+    names = " and ".join(f"'{actor}' as {role}" for role, actor in unknown)
+    actors = "actor" if len(unknown) == 1 else "actors"
+    message = (
+        f"staging relation '{relation.predicate}' names unknown {actors} {names}; "
+        f"cast is {sorted(known)}"
+    )
+    for _, actor in unknown:
+        if actor in heard:
+            message += (
+                f". '{actor}' speaks from off panel, and only looking_at may name "
+                "somebody who is not drawn"
+            )
+    return RuleViolationError(message, rule="unknown-actor", loc=("staging", index))
+
+
+def _ordering_faults(panel: PanelIR, cut: frozenset[str]) -> list[RuleViolationError]:
     """`PanelIR.check_ordering_is_consistent`, outside the class so that mutmut mutates it.
 
     Left to right, and front to back: a depth cycle, `a in_front_of b, b in_front_of a`,
     passed `scenet check` and failed only once the solver ran.
     """
-    _check_no_cycle(panel, Predicate.LEFT_OF, Predicate.RIGHT_OF, "horizontal", "left_of/right_of")
-    _check_no_cycle(panel, Predicate.IN_FRONT_OF, Predicate.BEHIND, "depth", "in_front_of/behind")
+    across = _order(panel, cut, Predicate.LEFT_OF, Predicate.RIGHT_OF)
+    deep = _order(panel, cut, Predicate.IN_FRONT_OF, Predicate.BEHIND)
+    return [
+        *_cycles(*across, "horizontal", "left_of/right_of"),
+        *_cycles(*deep, "depth", "in_front_of/behind"),
+    ]
 
 
-def _check_no_cycle(
-    panel: PanelIR, forward: "Predicate", backward: "Predicate", what: str, relations: str
-) -> None:
-    """Refuse a cycle in the order two opposite predicates give the cast."""
-    edges: dict[str, set[str]] = {actor: set() for actor in panel.cast}
+def _order(
+    panel: PanelIR, cut: frozenset[str], forward: "Predicate", backward: "Predicate"
+) -> tuple[dict[str, set[str]], dict[tuple[str, str], int]]:
+    """The order two opposite predicates give the cast, and the relation each step is from.
+
+    A relation naming somebody outside the cast, or a name cut, says nothing of the order:
+    it is a fault of its own, or no fault of the author's.
+    """
+    edges: dict[str, set[str]] = {actor: set() for actor in panel.cast if actor not in cut}
     # Which staging entry introduced each edge, so a cycle can be reported against a
     # line the author actually wrote rather than against the document as a whole.
     # First writer wins: if two entries state the same ordering, the earlier one is
@@ -2295,89 +2363,124 @@ def _check_no_cycle(
             edge = (relation.object, relation.subject)
         else:
             continue
-        edges[edge[0]].add(edge[1])
-        wrote.setdefault(edge, index)
+        if edge[0] in edges and edge[1] in edges:
+            edges[edge[0]].add(edge[1])
+            wrote.setdefault(edge, index)
+    return edges, wrote
 
+
+def _cycles(
+    edges: dict[str, set[str]], wrote: dict[tuple[str, str], int], what: str, relations: str
+) -> list[RuleViolationError]:
+    """Each cycle in an order, at the relation closing it.
+
+    Those relations together are what to take away for the order to have none.
+    """
     # Iterative depth-first search, so a deep cast cannot blow the Python stack.
+    faults: list[RuleViolationError] = []
     colour = dict.fromkeys(edges, _UNVISITED)
     for start in sorted(edges):
-        if colour[start] != _UNVISITED:
-            continue
         stack: list[tuple[str, bool]] = [(start, False)]
         while stack:
             node, leaving = stack.pop()
             if leaving:
                 colour[node] = _DONE
                 continue
+            if colour[node] != _UNVISITED:
+                continue
             colour[node] = _ON_STACK
             stack.append((node, True))
             for neighbour in sorted(edges[node]):
                 if colour[neighbour] == _ON_STACK:
-                    culprit = wrote.get((node, neighbour))
-                    raise RuleViolationError(
-                        f"{what} ordering is cyclic around '{neighbour}'; "
-                        f"{relations} relations must form a consistent order",
-                        rule="ordering-cycle",
-                        loc=("staging",) if culprit is None else ("staging", culprit),
+                    faults.append(
+                        RuleViolationError(
+                            f"{what} ordering is cyclic around '{neighbour}'; "
+                            f"{relations} relations must form a consistent order",
+                            rule="ordering-cycle",
+                            loc=("staging", wrote[node, neighbour]),
+                        )
                     )
-                if colour[neighbour] == _UNVISITED:
+                elif colour[neighbour] == _UNVISITED:
                     stack.append((neighbour, False))
+    return faults
 
 
-def _check_figures(panel: PanelIR) -> None:
+def _figure_faults(panel: PanelIR) -> list[RuleViolationError]:
     """`PanelIR.check_figures`, outside the class so that mutmut mutates it."""
     figures = panel.figures()
     if not figures:
-        return
+        return []
+    faults: list[RuleViolationError] = []
     for actor, member in panel.cast.items():
         if not member.is_figure:
             continue
         if member.reference is not None:
-            raise RuleViolationError(
-                f"cast member {actor!r} names a puppet and a figure the picture draws; it "
-                "is one or the other. Over an inherited member, write `reference: null`",
-                rule="conflicting-cast",
-                loc=("cast", actor, "reference"),
+            faults.append(
+                RuleViolationError(
+                    f"cast member {actor!r} names a puppet and a figure the picture draws; "
+                    "it is one or the other. Over an inherited member, write "
+                    "`reference: null`",
+                    rule="conflicting-cast",
+                    loc=("cast", actor, "reference"),
+                )
             )
-        for key in PUPPET_KEYS:
-            if getattr(member, key) != CastMember.model_fields[key].default:
-                raise RuleViolationError(
+            continue
+        key = next(
+            (
+                key
+                for key in PUPPET_KEYS
+                if getattr(member, key) != CastMember.model_fields[key].default
+            ),
+            None,
+        )
+        if key is not None:
+            faults.append(
+                RuleViolationError(
                     f"cast member {actor!r} is a figure the picture draws, which nobody "
                     f"poses or places, so {key!r} does not apply to it",
                     rule="conflicting-cast",
                     loc=("cast", actor, key),
                 )
+            )
     puppets = [actor for actor, member in panel.cast.items() if not member.is_figure]
     if puppets:
-        raise RuleViolationError(
-            f"the cast mixes puppets ({', '.join(puppets)}) with figures the picture draws "
-            f"({', '.join(figures)}); a panel's cast is all one or all the other, since "
-            "staging would place a puppet over a painted face it cannot see",
-            rule="conflicting-cast",
-            loc=("cast", puppets[0], "reference"),
+        faults.append(
+            RuleViolationError(
+                f"the cast mixes puppets ({', '.join(puppets)}) with figures the picture "
+                f"draws ({', '.join(figures)}); a panel's cast is all one or all the other, "
+                "since staging would place a puppet over a painted face it cannot see",
+                rule="conflicting-cast",
+                loc=("cast", puppets[0], "reference"),
+            )
         )
     played: dict[str, str] = {}
     for actor, figure in figures.items():
         if figure in played:
-            raise RuleViolationError(
-                f"figure {figure!r} is played by {played[figure]!r} already; one figure "
-                "the picture draws is one person",
-                rule="conflicting-cast",
-                loc=("cast", actor, "figure"),
+            faults.append(
+                RuleViolationError(
+                    f"figure {figure!r} is played by {played[figure]!r} already; one figure "
+                    "the picture draws is one person",
+                    rule="conflicting-cast",
+                    loc=("cast", actor, "figure"),
+                )
             )
-        played[figure] = actor
+        else:
+            played[figure] = actor
     for index, relation in enumerate(panel.staging):
         named = next(
             (actor for actor in (relation.subject, relation.object) if actor in figures),
             None,
         )
         if named is not None:
-            raise RuleViolationError(
-                f"staging relation '{relation.predicate}' names {named!r}, a figure the "
-                "picture draws: the artist already placed and staged everyone in it",
-                rule="figure-staging",
-                loc=("staging", index),
+            faults.append(
+                RuleViolationError(
+                    f"staging relation '{relation.predicate}' names {named!r}, a figure the "
+                    "picture draws: the artist already placed and staged everyone in it",
+                    rule="figure-staging",
+                    loc=("staging", index),
+                )
             )
+    return faults
 
 
 class PageFormat(Strict):
