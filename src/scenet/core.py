@@ -13,7 +13,7 @@ import functools
 import json
 import re
 import warnings
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from typing import Annotated, Any, ClassVar, Literal, NamedTuple, Self
 
 from pydantic import (
@@ -1766,7 +1766,10 @@ def _read_back[M: CoreDocument](model: type[M], text: str, what: str) -> M:
         raise CoreSyntaxError(f"invalid {what}:\n  at {_at(where)}: {said}")
     unknown: list[str] = []
     try:
-        core = model.model_validate(payload, context={"unknown": unknown} if newer else None)
+        context: dict[str, object] = {"reading": True}
+        if newer:
+            context["unknown"] = unknown
+        core = model.model_validate(payload, context=context)
     except ValidationError as exc:
         raise CoreSyntaxError(summarise(exc, what=what)) from exc
     except RecursionError as exc:
@@ -2230,9 +2233,9 @@ class BookCore(CoreDocument):
     The third kind of Core, beside :class:`PanelCore <scenet.core.PanelCore>` and
     :class:`PageCore <scenet.core.PageCore>`, and of the same format: it adds nothing to
     either. Each panel is its whole Panel Core and each page its Page Core, written as their
-    own files are, so a book is the files a build writes, in one. Reading one back holds it
-    together: every frame names a panel the book holds, no two panels have one id, and every
-    document in it is of the book's version.
+    own files are, so a book is the files a build writes, in one. No two of its panels have
+    one id, built in Python or read back. Reading one back also holds it together: every frame
+    names a panel the book holds, and every document in it is of the book's version.
 
     Attributes:
         schema_url: `$schema` in the file: the versioned address of the schema it is
@@ -2284,6 +2287,19 @@ class BookCore(CoreDocument):
     panels: tuple[BookPanel, ...]
     pages: tuple[PageCore, ...] = ()
     meta: dict[str, JsonValue] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _each_id_once(self, info: ValidationInfo) -> "BookCore":
+        """Refuse two panels of one id, which `cores()` would hold as one.
+
+        A book read back is refused where it is read, in the same words and after everything
+        else it is checked for, so the reader says so and this does not.
+        """
+        twice = None if (info.context or {}).get("reading") else _held_twice(self.panels)
+        if twice is not None:
+            where, said = twice
+            raise RuleViolationError(f"at {_at(where)}: {said}")
+        return self
 
     def cores(self) -> dict[str, PanelCore]:
         """Each panel's Core, by its id, in reading order: what a frame names it by.
@@ -2378,16 +2394,25 @@ def _headers_in_a_book(
     return None
 
 
-def _unheld(book: BookCore) -> tuple[tuple[str | int, ...], str] | None:
-    """Where a book does not hold together: an id held twice, or a frame naming no panel."""
+def _held_twice(panels: "Sequence[BookPanel]") -> tuple[tuple[str | int, ...], str] | None:
+    """Where a book holds a panel's id a second time, and what is said of it."""
     held: dict[str, int] = {}
-    for index, panel in enumerate(book.panels):
+    for index, panel in enumerate(panels):
         if panel.id in held:
             return ("panels", index, "id"), (
                 f"{json.dumps(panel.id)} is the id of panels.{held[panel.id]} already, and each "
                 "panel in a book has its own"
             )
         held[panel.id] = index
+    return None
+
+
+def _unheld(book: BookCore) -> tuple[tuple[str | int, ...], str] | None:
+    """Where a book does not hold together: an id held twice, or a frame naming no panel."""
+    twice = _held_twice(book.panels)
+    if twice is not None:
+        return twice
+    held = {panel.id for panel in book.panels}
     for page_index, page in enumerate(book.pages):
         for frame_index, frame in enumerate(page.frames):
             for key in ("panel", "inset_of"):

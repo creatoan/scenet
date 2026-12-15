@@ -779,8 +779,9 @@ not stored in it: `BookCore.digests()` lists them, each once, from its panels. `
 one from `Book.panels` and `Book.pages` whenever it is asked for, so it is always what they are.
 `scenet schema --book-core` writes its schema; reading a book back also checks what a schema
 cannot say: that the ids are distinct, that every frame names a panel the book holds, and that
-every document in it is of the book's version.
+every document in it is of the book's version. A `BookCore` built in Python refuses two panels of
+one id too, in the same words.
 
-`scenet build --core` writes it as `stem.book.core.json` for a scene or a comic script, beside
-each panel's and page's own Core. `render_page`, `render_pages` and `render_pdf` take a Book Core,
+`scenet build --core` writes it as `stem.book.core.json` for a document with pages or of more
+than one panel, beside each panel's and page's own Core. `render_page`, `render_pages` and `render_pdf` take a Book Core,
 so a book read back draws exactly what the build drew.

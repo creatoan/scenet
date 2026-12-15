@@ -77,7 +77,7 @@ SCHEMA_KINDS = (
     ("--page-core", "emit the schema for a Page Core, the *.core.json a page writes"),
     (
         "--book-core",
-        "emit the schema for a Book Core, the *.book.core.json a scene or script writes",
+        "emit the schema for a Book Core, the *.book.core.json a build writes with --core",
     ),
 )
 

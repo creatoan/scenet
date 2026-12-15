@@ -30,7 +30,8 @@ renderers take the whole document as one Book Core (#436): `render_pages(book.pa
 becomes `render_pages(book.core)`, `render_pdf(book.pages, cores)` becomes
 `render_pdf(book.core)`, and `render_page(book.pages[i], cores)` becomes
 `render_page(book.core, i)`, the page counted from 0; the other arguments are unchanged. Cores
-you changed yourself go in a `BookCore(panels=(BookPanel(id=..., core=...), ...), pages=...)`.
+you changed yourself go in a `BookCore(panels=(BookPanel(id=..., core=...), ...), pages=...)`,
+which refuses two panels of one id.
 Nothing about documents or Core changes, and the same calls draw the same bytes.
 
 ### Added
@@ -67,11 +68,16 @@ Nothing about documents or Core changes, and the same calls draw the same bytes.
   pages and a mapping of panel Cores: `render_pages(book.core)`, `render_pdf(book.core)` and
   `render_page(book.core, index)`, the page counted from 0, with the same keyword arguments. An
   index with no page is a `RenderError` that says how many pages there are. The bytes drawn do
-  not change. `scenet build --core` writes that Book Core for a scene or a comic script, as
-  `stem.book.core.json` beside each panel's and page's Core, so a book read back draws exactly
-  what the build drew; a panel named `book` clashes with it and is refused, as any clash is.
-  `scenet schema --book-core` writes its schema, which the editor ships and the site serves at
-  the address a book names.
+  not change. Pages are counted from 0 by these renderers, and from 1 in file names and by the
+  MCP tools, so `render_page(book, 0)` draws `stem.page-1.svg`. `BookCore(...)` built in Python
+  refuses two panels of one id, as reading one back does. `scenet build --core` writes that Book
+  Core for a document with pages or of more than one panel, as `stem.book.core.json` beside each
+  panel's and page's Core, so a book read back draws exactly what the build drew; a panel named
+  `book` clashes with it and is refused, as any clash is. Every such build so writes one more
+  `*.core.json`, and a tool that reads each `*.core.json` in a folder as one panel or one page
+  will meet it: skip `*.book.core.json`, or read it with `BookCore.from_json`. `scenet schema
+  --book-core` writes its schema, which the editor ships and the site serves at the address a
+  book names.
 - **`CompileResult.camera`, `.placements` and `.posed` are under `CompileResult.trace`** (#437):
   `result.trace.camera`, `result.trace.placements`, `result.trace.posed`. What they hold is the
   solver's own working, documented unstable: any release may change it. Read the Core instead

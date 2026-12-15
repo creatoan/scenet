@@ -17,6 +17,7 @@ from typing import Any
 import pytest
 from jsonschema import Draft202012Validator
 from jsonschema.protocols import Validator
+from pydantic import ValidationError
 
 import scenet
 from scenet import Book, BookCore, BookPanel, PageCore, PanelCore
@@ -249,6 +250,17 @@ class TestWhatHoldsABookTogether:
         payload = _payload()
         payload["panels"][2]["id"] = "one"
         assert "at panels.2.id:" in _refused(payload)
+
+    def test_two_panels_of_one_id_built_in_python_are_refused_in_the_readers_words(self):
+        """Not only read back: `cores()` would keep the last, and a panel would go unprinted."""
+        panels = _scene().core.panels
+        twice = BookPanel(id=panels[0].id, core=panels[1].core)
+        with pytest.raises(ValidationError) as caught:
+            BookCore(panels=(panels[0], twice), pages=())
+        assert (
+            'at panels.1.id: "one" is the id of panels.0 already, and each panel in a book has '
+            "its own"
+        ) in str(caught.value)
 
     def test_a_panel_on_no_page_is_held(self):
         payload = _payload()

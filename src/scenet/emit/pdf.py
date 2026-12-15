@@ -470,7 +470,9 @@ def _page_content(
     for frame in page.frames:
         core = panels.get(frame.panel)
         if core is None:
-            raise RenderError(f"the page places panel '{frame.panel}', which was not given")
+            raise RenderError(
+                f"the page places panel '{frame.panel}', which this book does not hold"
+            )
         if frame.clearance is not None:
             ring = frame.clearance
             lines += _painted(

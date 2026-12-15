@@ -50,20 +50,27 @@ def _stem(path: Path) -> str:
     raise AssertionError(path)
 
 
-_BUILDS: dict[Path, Path] = {}
+_BUILDS: dict[tuple[Path, tuple[str, ...]], Path] = {}
+
+# How a build may draw, each as its flags and what a renderer is passed for them.
+DRAWN: dict[str, tuple[tuple[str, ...], dict[str, bool]]] = {
+    "plain": ((), {}),
+    "mono": (("--mono",), {"mono": True}),
+    "live-text": (("--live-text",), {"live_text": True}),
+}
 
 
 @pytest.fixture
-def built(tmp_path_factory: pytest.TempPathFactory) -> "Callable[[Path], Path]":
-    """`scenet build --core --pdf` of a gallery document, once per document in a run."""
+def built(tmp_path_factory: pytest.TempPathFactory) -> "Callable[..., Path]":
+    """`scenet build --core --pdf` of a gallery document, once per document and flags in a run."""
 
-    def build(path: Path) -> Path:
-        if path not in _BUILDS:
+    def build(path: Path, flags: tuple[str, ...] = ()) -> Path:
+        if (path, flags) not in _BUILDS:
             folder = tmp_path_factory.mktemp(path.name.split(".")[0])
-            argv = ["build", str(path), "-o", f"{folder}/", "--core", "--pdf", "--quiet"]
+            argv = ["build", str(path), "-o", f"{folder}/", "--core", "--pdf", "--quiet", *flags]
             assert main(argv) == 0
-            _BUILDS[path] = folder
-        return _BUILDS[path]
+            _BUILDS[path, flags] = folder
+        return _BUILDS[path, flags]
 
     return build
 
@@ -71,7 +78,7 @@ def built(tmp_path_factory: pytest.TempPathFactory) -> "Callable[[Path], Path]":
 class TestTheBuildWritesTheBook:
     @pytest.mark.parametrize("path", BOOKS, ids=lambda path: path.name)
     def test_a_scene_or_a_script_writes_its_book_beside_its_cores(
-        self, path: Path, built: "Callable[[Path], Path]"
+        self, path: Path, built: "Callable[..., Path]"
     ):
         folder = built(path)
         written = (folder / f"{_stem(path)}.book.core.json").read_text(encoding="utf-8")
@@ -87,6 +94,36 @@ class TestTheBuildWritesTheBook:
         path = GALLERY / "24-page.scene.yaml"
         assert main(["build", str(path), "-o", f"{tmp_path}/", "--quiet"]) == 0
         assert not list(tmp_path.glob("*.core.json"))
+
+    def test_a_lone_panel_on_a_page_writes_its_book(self, tmp_path: Path):
+        """Its one panel is named `panel`, as a panel document's is; it has a page all the same."""
+        source = tmp_path / "story.scene.yaml"
+        source.write_text(
+            "cast: {a: {reference: alice}}\npanels: {panel: {}}\n"
+            "pages: [{tiers: [{panels: [panel]}]}]\n"
+        )
+        assert main(["build", str(source), "--core", "--quiet"]) == 0
+        assert sorted(path.name for path in tmp_path.iterdir()) == [
+            "story.book.core.json",
+            "story.core.json",
+            "story.page-1.core.json",
+            "story.page-1.svg",
+            "story.scene.yaml",
+            "story.svg",
+        ]
+        book = BookCore.from_json((tmp_path / "story.book.core.json").read_text(encoding="utf-8"))
+        drawn = (tmp_path / "story.page-1.svg").read_text(encoding="utf-8")
+        assert render_page(book, 0) == drawn
+
+    def test_a_lone_panel_on_no_page_writes_what_a_panel_does(self, tmp_path: Path):
+        source = tmp_path / "story.scene.yaml"
+        source.write_text("cast: {a: {reference: alice}}\npanels: {panel: {}}\n")
+        assert main(["build", str(source), "--core", "--quiet"]) == 0
+        assert sorted(path.name for path in tmp_path.iterdir()) == [
+            "story.core.json",
+            "story.scene.yaml",
+            "story.svg",
+        ]
 
     def test_a_panel_named_book_is_a_clash_with_core(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
@@ -104,17 +141,22 @@ class TestTheBuildWritesTheBook:
 
 
 class TestTheBookFileDrawsWhatTheBuildDrew:
+    @pytest.mark.parametrize("drawn", list(DRAWN))
     @pytest.mark.parametrize("path", PAGED, ids=lambda path: path.name)
-    def test_each_page_and_the_pdf_byte_for_byte(self, path: Path, built: "Callable[[Path], Path]"):
-        folder = built(path)
+    def test_each_page_and_the_pdf_byte_for_byte(
+        self, path: Path, drawn: str, built: "Callable[..., Path]"
+    ):
+        flags, given = DRAWN[drawn]
+        folder = built(path, flags)
         stem = _stem(path)
         book = BookCore.from_json((folder / f"{stem}.book.core.json").read_text(encoding="utf-8"))
         resources = scenet.compile(path).resources
         assert set(resources) <= set(book.digests())
         for index in range(len(book.pages)):
-            drawn = (folder / f"{stem}.page-{index + 1}.svg").read_text(encoding="utf-8")
-            assert render_page(book, index, resources=resources) == drawn, index
-        assert render_pdf(book, resources=resources) == (folder / f"{stem}.pdf").read_bytes()
+            page = (folder / f"{stem}.page-{index + 1}.svg").read_text(encoding="utf-8")
+            assert render_page(book, index, resources=resources, **given) == page, index
+        printed = (folder / f"{stem}.pdf").read_bytes()
+        assert render_pdf(book, resources=resources, **given) == printed
 
 
 class TestTheRenderersTakeABook:
@@ -156,6 +198,15 @@ class TestTheRenderersTakeABook:
             "pages: [{tiers: [{panels: [one]}]}]"
         )
         assert len(PdfReader(io.BytesIO(render_pdf(book.core))).pages) == 1
+
+    def test_a_page_placing_a_panel_the_book_does_not_hold_is_refused(self):
+        whole = scenet.compile(SCENE).core
+        book = BookCore(panels=whole.panels[:2], pages=whole.pages)
+        said = "the page places panel 'three', which this book does not hold"
+        with pytest.raises(RenderError, match=f"^{said}$"):
+            render_page(book, 1)
+        with pytest.raises(RenderError, match=f"^{said}$"):
+            render_pdf(book)
 
     def test_each_panel_by_its_id(self):
         core = scenet.compile(SCENE).core
