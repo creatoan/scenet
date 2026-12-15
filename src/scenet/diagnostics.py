@@ -38,7 +38,7 @@ every unrelated edit.
 """
 
 import dataclasses
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -108,6 +108,7 @@ from scenet.frontends.positions import (
 from scenet.frontends.registry import Frontend, frontend_for, frontend_named
 from scenet.frontends.script_front import (
     FRONT_MATTER,
+    PanelLines,
     ScriptDocument,
     normalise_text,
     note_findings,
@@ -1026,12 +1027,8 @@ def _from_validation_error(
     own name in front of that, or every finding in a scene points at the top level.
     """
     found: list[Diagnostic] = []
-    for error in errors_of(exc):
-        rule, path = _rule_for_pydantic(error)
-        path = prefix + path
-        # pydantic prefixes messages from custom validators with "Value error, ", which
-        # is noise in a language diagnostic.
-        message = str(error["msg"]).removeprefix("Value error, ")
+    for rule, loc, message in _faults_of(exc):
+        path = prefix + loc
         found.append(
             Diagnostic(
                 rule=rule,
@@ -1042,6 +1039,16 @@ def _from_validation_error(
             )
         )
     return found
+
+
+def _faults_of(exc: ValidationError) -> list[tuple[str, tuple[str | int, ...], str]]:
+    """Each error pydantic found: its rule, where it points, and what it says."""
+    return [
+        # pydantic prefixes messages from custom validators with "Value error, ", which
+        # is noise in a language diagnostic.
+        (*_rule_for_pydantic(error), str(error["msg"]).removeprefix("Value error, "))
+        for error in errors_of(exc)
+    ]
 
 
 def _nearest(text: str, path: tuple[str | int, ...]) -> Region:
@@ -1375,17 +1382,22 @@ def _diagnose_script_letters(
     document: ScriptDocument,
     source: Path | None,
     lines: list[str],
+    reduced: Mapping[str, "_Reduced"],
     *,
     base: Folder | None,
 ) -> list[Diagnostic]:
     """Each speech, caption and sound effect of a script with a letter its face cannot draw.
 
     Read before the cast is resolved, as `build` checks them, at the line of the cue. A
-    panel whose fonts cannot be read is skipped: its `font-file` finding says why.
+    panel whose fonts cannot be read is skipped: its `font-file` finding says why. So is
+    one whose lettering a fault took away, which would read them against a face the
+    author never chose.
     """
     found: list[Diagnostic] = []
     for name, panel in document.panels.items():
         written = document.lines[name]
+        if name in reduced and reduced[name].took(("lettering",)):
+            continue
         try:
             missing = _missing_glyphs(panel, base)
         except ScenetError:
@@ -1393,12 +1405,19 @@ def _diagnose_script_letters(
         found += [
             Diagnostic(
                 rule=MISSING_GLYPH_RULE,
-                message=message,
-                path=(name, *path),
+                message=item.message,
+                path=(name, *item.path),
                 source=source,
-                region=whole_line(lines, written.events[int(path[1])]),
+                region=whole_line(lines, written.events[int(item.path[1])]),
             )
-            for path, message in missing
+            for item in _kept(
+                reduced,
+                name,
+                [
+                    Diagnostic(rule=MISSING_GLYPH_RULE, message=message, path=path)
+                    for path, message in missing
+                ],
+            )
         ]
     return found
 
@@ -1622,20 +1641,54 @@ class _Reduced:
             loc[: len(removed)] == removed or removed[: len(loc)] == loc for removed in self.removed
         ) or (rule == "unknown-actor" and (("cast",) in self.removed or self._names_one_gone(loc)))
 
-    def _report(self, rule: str, message: str, loc: tuple[str | int, ...]) -> None:
+    def _report(
+        self, rule: str, message: str, loc: tuple[str | int, ...], *, at: bool = False
+    ) -> None:
         written = self.back(loc)
         if self._deleted(rule, written):
             return
-        path = (*self.prefix, *written)
-        self.found.append(
-            Diagnostic(
-                rule=rule,
-                message=message,
-                path=path,
-                source=self.source,
-                region=locate(self.text, path) or DOCUMENT_START,
-            )
+        finding = self._finding(rule, message, written, at=at)
+        if finding is not None:
+            self.found.append(finding)
+
+    def _finding(
+        self, rule: str, message: str, loc: tuple[str | int, ...], *, at: bool
+    ) -> Diagnostic | None:
+        """The finding for a fault at `loc`, as written; `at`: one validation found.
+
+        Located in the document; `None` for one already said.
+        """
+        del at  # a YAML finding's path says where it is
+        path = (*self.prefix, *loc)
+        return Diagnostic(
+            rule=rule,
+            message=message,
+            path=path,
+            source=self.source,
+            region=locate(self.text, path) or DOCUMENT_START,
         )
+
+    def _unusable(self, data: dict[str, Any]) -> list[Diagnostic]:
+        """Why `normalise` failed, if a cast key is no actor id: the keys say it better."""
+        cast = data.get("cast")
+        return _unusable_keys(
+            cast if isinstance(cast, dict) else {}, (*self.prefix, "cast"), self.text, self.source
+        )
+
+    def _first_validation(self, exc: ValidationError) -> list[Diagnostic]:
+        """What the first validation refuses, each fault its own finding, as written.
+
+        Reported as a panel `normalise` took nothing from always was: then read back, but
+        for a cast key `normalise`'s failure already had checked.
+        """
+        said = {(item.rule, item.path) for item in self.found}
+        return [
+            item
+            for item in self.read_back(
+                _from_validation_error(exc, self.text, self.source, prefix=self.prefix)
+            )
+            if (item.rule, item.path) not in said
+        ]
 
     def normalised(self, data: dict[str, Any]) -> dict[str, Any] | None:
         """The panel in the IR's shape, each fault normalising finds reported and deleted.
@@ -1650,13 +1703,7 @@ class _Reduced:
                 if not self.found:
                     # An actor id with a space in it breaks the staging sentence that names
                     # it, which is all `normalise` can say: the cast's keys say why.
-                    cast = data.get("cast")
-                    self.found += _unusable_keys(
-                        cast if isinstance(cast, dict) else {},
-                        (*self.prefix, "cast"),
-                        self.text,
-                        self.source,
-                    )
+                    self.found += self._unusable(data)
                 self._report(exc.rule, exc.detail, exc.loc)
                 cut = self._cut(data, [_whole(exc.rule, exc.loc)]) if exc.loc else None
                 if cut is None:
@@ -1676,16 +1723,7 @@ class _Reduced:
         try:
             panel = PanelIR.model_validate(normalised, context=CROSS_FIELD_LATER)
         except ValidationError as exc:
-            # Reported as a panel `normalise` took nothing from always was: then read back,
-            # but for a cast key `normalise`'s failure already had checked.
-            said = {(item.rule, item.path) for item in self.found}
-            self.found += [
-                item
-                for item in self.read_back(
-                    _from_validation_error(exc, self.text, self.source, prefix=self.prefix)
-                )
-                if (item.rule, item.path) not in said
-            ]
+            self.found += self._first_validation(exc)
             reduced = self._reduced(
                 normalised, [rule_for_pydantic(error)[1] for error in errors_of(exc)], later=True
             )
@@ -1693,15 +1731,9 @@ class _Reduced:
                 return None
             panel, normalised = reduced
         except ScenetError as exc:
-            self.found.append(
-                Diagnostic(
-                    rule=exc.rule,
-                    message=exc.detail,
-                    path=self.prefix,
-                    source=self.source,
-                    region=locate(self.text, self.prefix) or DOCUMENT_START,
-                )
-            )
+            finding = self._finding(exc.rule, exc.detail, (), at=False)
+            if finding is not None:
+                self.found.append(finding)
             return None
         every = cross_field_faults(panel)
         if not every:
@@ -1714,7 +1746,7 @@ class _Reduced:
         )
         for fault in cross_field_faults(panel, cut=self.cut_names()):
             if not (figures_unjudged and fault.rule in _FIGURE_RULES):
-                self._report(fault.rule, fault.detail, fault.loc)
+                self._report(fault.rule, fault.detail, fault.loc, at=True)
         # Every fault deleted at once, those of the names cut too: then the panel is valid.
         reduced = self._reduced(normalised, [fault.loc for fault in every], later=False)
         return None if reduced is None else reduced[0]
@@ -2484,14 +2516,18 @@ def diagnose_script(
 ) -> list[Diagnostic]:
     """Check a comic script.
 
-    The script frontend is line-oriented and hand-written, so parsing itself stops at
+    The script frontend is line-oriented and hand-written, so reading the script stops at
     the first fault rather than collecting -- there is no equivalent of pydantic's
     error list to gather, so at most one finding of that kind is ever returned.
 
-    Once parsing succeeds, though, the result is the same `PanelIR` per panel that the
-    YAML frontend produces -- the `cast:` block accepts `pose:` and `expression:` here
-    too -- so it is resolved against the puppet library the same way, and can report
-    several findings if several panels have a bad reference.
+    Once it is read, each panel is validated as a YAML panel is, and one that does not
+    validate is reduced as one is: every fault reported, each in the words `build` uses
+    for the first, then deleted, and what is left checked again. A fault in the front
+    matter, which every panel inherits, is reported once. The result is the same
+    `PanelIR` per panel that the YAML frontend produces -- the `cast:` block accepts
+    `pose:` and `expression:` here too -- so it is resolved against the puppet library
+    the same way, and can report several findings if several panels have a bad
+    reference.
 
     Positions for a parse fault are lines only: a script line is prose, and pointing
     at a column within it would imply a precision the parser does not have. Cast
@@ -2530,7 +2566,8 @@ def _diagnose_script(
     """The body of :func:`diagnose_script`, inside its root."""
     lines = normalise_text(text).split("\n")
     try:
-        document = parse_script_document(text, source=source)
+        refused: dict[str, dict[str, Any]] = {}
+        document = parse_script_document(text, source=source, refused=refused)
     except ScriptSyntaxError as exc:
         return [
             Diagnostic(
@@ -2555,17 +2592,19 @@ def _diagnose_script(
             )
         ]
 
-    panels = document.panels
     base = _folder(source, base)
     # Once per document, not once per panel: every panel resolves its cast against it.
     library = library or default_library()
-    found = _diagnose_script_cast(text, document, source, library=library, base=base)
-    found += _diagnose_script_lettering(text, document, source, base=base)
-    found += _diagnose_script_letters(text, document, source, lines, base=base)
-    found += _diagnose_script_setting(text, document, source, base=base)
-    found += _diagnose_script_figures(text, document, source, base=base)
+    # Each panel that did not validate, reduced: its faults, then the names of what is left.
+    found, document, reduced = _salvaged(text, document, refused, source)
+    found += _diagnose_script_cast(text, document, source, reduced, library=library, base=base)
+    found += _diagnose_script_lettering(text, document, source, reduced, base=base)
+    found += _diagnose_script_letters(text, document, source, lines, reduced, base=base)
+    found += _diagnose_script_setting(text, document, source, reduced, base=base)
+    found += _diagnose_script_figures(text, document, source, reduced, base=base)
     if _errors(found):
         return _in_source_order(found)
+    panels = document.panels
 
     # What reading the script noticed: a cue with nothing said under it, a page whose
     # stated count its panels do not match.
@@ -2603,6 +2642,103 @@ def _diagnose_script(
             )
 
     return _in_source_order(found)
+
+
+class _ScriptReduced(_Reduced):
+    """A script panel that did not validate, reduced as a YAML panel is.
+
+    Each fault is said as `build` says the first: at its line, in its PANEL, at the path
+    validation gives it -- word for word the error `build` raises for the one it meets
+    first. A fault in the front matter, which every panel inherits, is said once.
+    """
+
+    def __init__(
+        self,
+        name: str,
+        written: PanelLines,
+        script: tuple[ScriptDocument, str, list[str]],
+        source: Path | None,
+        said: set[tuple[str, str, str]],
+    ) -> None:
+        document, text, lines = script
+        front, declared = _script_front_matter(text)
+        super().__init__((), front, source)
+        self.name = name
+        self.lines = written
+        self.page = lines
+        self.declared = declared
+        self.through = _written_through(document, name)
+        self.said = said
+
+    def _finding(
+        self, rule: str, message: str, loc: tuple[str | int, ...], *, at: bool
+    ) -> Diagnostic | None:
+        where = ".".join(str(part) for part in loc) or "<root>"
+        if _from_front_matter(loc, self.declared, self.through):
+            if (rule, where, message) in self.said:
+                return None
+            self.said.add((rule, where, message))
+        line = self.lines.line_of(loc)
+        return Diagnostic(
+            rule=rule,
+            message=f"line {line}: in PANEL {self.name}, at {where}: {message}"
+            if at
+            else f"line {line}: in PANEL {self.name}: {message}",
+            source=self.source,
+            region=whole_line(self.page, line),
+        )
+
+    def _unusable(self, data: dict[str, Any]) -> list[Diagnostic]:
+        del data  # a script's cast keys were read as names before any panel was
+        return []
+
+    def _first_validation(self, exc: ValidationError) -> list[Diagnostic]:
+        found: list[Diagnostic] = []
+        for rule, loc, message in _faults_of(exc):
+            written = self.back(loc)
+            if self._deleted(rule, written):
+                continue
+            finding = self._finding(rule, message, written, at=True)
+            if finding is not None:
+                found.append(finding)
+        return found
+
+
+def _salvaged(
+    text: str, document: ScriptDocument, refused: dict[str, dict[str, Any]], source: Path | None
+) -> tuple[list[Diagnostic], ScriptDocument, dict[str, _Reduced]]:
+    """Every fault of each panel that did not validate, and the document with what is left.
+
+    A panel reduced to nothing to check is left out; each other is checked by its names
+    as one that validated is, but for what its reduction says was deleted.
+    """
+    if not refused:
+        return [], document, {}
+    lines = normalise_text(text).split("\n")
+    said: set[tuple[str, str, str]] = set()
+    found: list[Diagnostic] = []
+    reductions: dict[str, _Reduced] = {}
+    panels: dict[str, PanelIR] = {}
+    for name, written in document.lines.items():
+        if name in document.panels:
+            panels[name] = document.panels[name]
+            continue
+        reduced = _ScriptReduced(name, written, (document, text, lines), source, said)
+        normalised = reduced.normalised(refused[name])
+        panel = reduced.validated(normalised) if normalised is not None else None
+        found += reduced.found
+        reductions[name] = reduced
+        if panel is not None:
+            panels[name] = panel
+    return found, dataclasses.replace(document, panels=panels), reductions
+
+
+def _kept(
+    reductions: Mapping[str, _Reduced], name: str, found: list[Diagnostic]
+) -> list[Diagnostic]:
+    """A panel's findings, but for any about a place its reduction deleted."""
+    reduced = reductions.get(name)
+    return found if reduced is None else reduced.read_back(found)
 
 
 def _script_front_matter(text: str) -> tuple[str, dict[str, Any]]:
@@ -2662,6 +2798,7 @@ def _diagnose_script_setting(
     text: str,
     document: ScriptDocument,
     source: Path | None,
+    reduced: Mapping[str, _Reduced],
     *,
     base: Folder | None,
 ) -> list[Diagnostic]:
@@ -2675,7 +2812,9 @@ def _diagnose_script_setting(
     found: list[Diagnostic] = []
     for name, panel in document.panels.items():
         written = document.lines[name]
-        for item in _diagnose_setting(panel, front, source, prefix=(), base=base):
+        for item in _kept(
+            reduced, name, _diagnose_setting(panel, front, source, prefix=(), base=base)
+        ):
             if _from_front_matter(item.path, declared, _written_through(document, name)):
                 if item not in found:
                     found.append(item)
@@ -2696,6 +2835,7 @@ def _diagnose_script_figures(
     text: str,
     document: ScriptDocument,
     source: Path | None,
+    reduced: Mapping[str, _Reduced],
     *,
     base: Folder | None,
 ) -> list[Diagnostic]:
@@ -2703,14 +2843,19 @@ def _diagnose_script_figures(
 
     A finding inside a contract stays there. One about the front matter -- its picture,
     or a figure it casts -- is reported once, against the front matter; one about a panel
-    at the line that gives it, an `@setting:` directive or the line spoken.
+    at the line that gives it, an `@setting:` directive or the line spoken. Not a panel
+    whose setting a fault took away, which leaves its figures nothing to be drawn by.
     """
     front, declared = _script_front_matter(text)
     lines = normalise_text(text).split("\n")
     found: list[Diagnostic] = []
     for name, panel in document.panels.items():
         written = document.lines[name]
-        for item in _diagnose_figures(panel, front, source, prefix=(), base=base):
+        if name in reduced and reduced[name].took(("setting",)):
+            continue
+        for item in _kept(
+            reduced, name, _diagnose_figures(panel, front, source, prefix=(), base=base)
+        ):
             if item.source != source or _from_front_matter(
                 item.path, declared, _written_through(document, name)
             ):
@@ -2740,6 +2885,7 @@ def _diagnose_script_lettering(
     text: str,
     document: ScriptDocument,
     source: Path | None,
+    reduced: Mapping[str, _Reduced],
     *,
     base: Folder | None,
 ) -> list[Diagnostic]:
@@ -2754,7 +2900,11 @@ def _diagnose_script_lettering(
     found: list[Diagnostic] = []
     for name, panel in document.panels.items():
         written = document.lines[name]
-        for item in _diagnose_lettering(panel, declared, front, source, prefix=(), base=base):
+        for item in _kept(
+            reduced,
+            name,
+            _diagnose_lettering(panel, declared, front, source, prefix=(), base=base),
+        ):
             if _from_front_matter(item.path, declared, _written_through(document, name)):
                 if item not in found:
                     found.append(item)
@@ -2777,6 +2927,7 @@ def _diagnose_script_cast(
     text: str,
     document: ScriptDocument,
     source: Path | None,
+    reduced: Mapping[str, _Reduced],
     *,
     library: PuppetLibrary | None,
     base: Folder | None,
@@ -2796,7 +2947,11 @@ def _diagnose_script_cast(
     found: list[Diagnostic] = []
     for name, panel in document.panels.items():
         written = document.lines[name]
-        for item in _diagnose_cast(panel, front, source, prefix=(), library=library, base=base):
+        for item in _kept(
+            reduced,
+            name,
+            _diagnose_cast(panel, front, source, prefix=(), library=library, base=base),
+        ):
             if item.source != source:
                 if item not in found:
                     found.append(item)

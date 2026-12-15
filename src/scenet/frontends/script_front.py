@@ -459,13 +459,7 @@ class _PanelDraft:
             ... ]
             [6, 5, 4]
         """
-        event = loc[1] if len(loc) > 1 and loc[0] == "script" else None
-        if isinstance(event, int) and 0 <= event < len(self.event_lines):
-            return self.event_lines[event]
-        written = [key for key in self.directive_lines if loc[: len(key)] == key]
-        if written:
-            return self.directive_lines[max(written, key=len)]
-        return self.line
+        return _line_of(loc, self.line, self.event_lines, self.directive_lines)
 
     def as_document(self) -> dict[str, Any]:
         """The panel as a document, its prose as its `description`.
@@ -482,6 +476,22 @@ class _PanelDraft:
         if self.description and DESCRIPTION_KEY not in document:
             document[DESCRIPTION_KEY] = _without_markdown(" ".join(self.description))
         return document
+
+
+def _line_of(
+    loc: tuple[str | int, ...],
+    heading: int,
+    events: Sequence[int],
+    directives: Mapping[tuple[str, ...], int],
+) -> int:
+    """The line an event or a directive is on, or else the panel's heading: `line_of`."""
+    event = loc[1] if len(loc) > 1 and loc[0] == "script" else None
+    if isinstance(event, int) and 0 <= event < len(events):
+        return events[event]
+    written = [key for key in directives if loc[: len(key)] == key]
+    if written:
+        return directives[max(written, key=len)]
+    return heading
 
 
 def _looks_like_a_cue(line: str) -> bool:
@@ -1836,6 +1846,20 @@ class PanelLines:
     written: Mapping[str, Any] = field(default_factory=dict[str, Any])
     over: str | None = None
 
+    def line_of(self, loc: tuple[str | int, ...]) -> int:
+        """The line that holds what `loc`, a path within the panel, points at.
+
+        An event's own line, or the line of the directive that set the value; anything
+        else, the front matter's say, was not written in the panel: its heading.
+
+        Example:
+            >>> from scenet.frontends.script_front import PanelLines
+            >>> lines = PanelLines(heading=4, events=(6,), directives={("camera",): 5})
+            >>> [lines.line_of(loc) for loc in [("script", 0), ("camera", "shot"), ("cast",)]]
+            [6, 5, 4]
+        """
+        return _line_of(loc, self.heading, self.events, self.directives)
+
 
 @dataclass(frozen=True, slots=True)
 class ScriptDocument:
@@ -2010,11 +2034,18 @@ def _check_head(
     return rest, head.get(META_KEY) or {}
 
 
-def parse_script_document(text: str, *, source: Path | None = None) -> ScriptDocument:
+def parse_script_document(
+    text: str, *, source: Path | None = None, refused: dict[str, dict[str, Any]] | None = None
+) -> ScriptDocument:
     r"""Parse comic script, keeping the line each panel and each of its events is on.
 
     `parse_script` is this, less the lines. A checker reporting a fault in a panel that
     did validate -- a balloon over the word limit, say -- needs to know where it is.
+
+    Given `refused`, a panel that does not validate is no error: it is left out of
+    `panels`, and put in `refused` by its name, as composed -- the front matter, `@over:`
+    and its own directives merged, not yet normalised -- for a checker to find every
+    fault of. Whatever stops the script being read at all is still raised.
 
     Example:
         >>> from scenet.frontends.script_front import parse_script_document
@@ -2081,7 +2112,7 @@ def parse_script_document(text: str, *, source: Path | None = None) -> ScriptDoc
     notes = list(reading.notes)
     layout = _layout(reading, page_format, source)
     return ScriptDocument(
-        panels=_validate(panels, front_matter, source, notes),
+        panels=_validate(panels, front_matter, source, notes, refused=refused),
         lines={
             name: PanelLines(
                 heading=draft.line,
@@ -2404,11 +2435,14 @@ def _validate(
     front_matter: dict[str, Any],
     source: Path | None,
     notes: list[ScriptNote],
+    *,
+    refused: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, PanelIR]:
     """Validate each drafted panel over the front matter, reporting the first fault.
 
     `@over:` is resolved first, then the front matter merged under each panel, as a YAML
-    scene's defaults are merged under each of its panels.
+    scene's defaults are merged under each of its panels. Given `refused`, a panel that
+    does not validate goes there, as composed, rather than raise.
     """
     composed, standing = _composed(panels, source)
     drawn = _drawn(panels)
@@ -2437,6 +2471,9 @@ def _validate(
         try:
             result[name] = PanelIR.model_validate(normalise(combined))
         except PanelSyntaxError as exc:
+            if refused is not None:
+                refused[name] = combined
+                continue
             line = draft.line_of(exc.loc)
             raise ScriptSyntaxError(
                 f"line {line}: in PANEL {name}: {exc.detail}",
@@ -2445,6 +2482,9 @@ def _validate(
                 rule=exc.rule,
             ) from exc
         except ValidationError as exc:
+            if refused is not None:
+                refused[name] = combined
+                continue
             raise _first_fault(exc, name, draft, source) from exc
     return result
 

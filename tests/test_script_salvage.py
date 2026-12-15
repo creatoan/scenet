@@ -14,10 +14,6 @@ from scenet.diagnostics import diagnose_script
 from scenet.errors import ScriptSyntaxError
 from scenet.frontends.script_front import parse_script, parse_script_document
 
-_LATER = pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="#369: a script reports its first fault only"
-)
-
 HEAD = "---\ncast: {ALICE: {reference: alice}, BOB: {reference: bob}}\n---\n"
 
 # Line 5 holds PANEL 1's fault, line 11 PANEL 2's.
@@ -40,7 +36,6 @@ def _messages(text: str) -> list[str]:
     return [item.message for item in diagnose_script(text) if item.level == "error"]
 
 
-@_LATER
 def test_a_fault_in_each_of_two_panels_is_two_findings() -> None:
     assert _found(TWO_PANELS) == [("invalid-field", 5), ("unknown-actor", 11)]
 
@@ -51,8 +46,11 @@ def test_a_fault_in_each_of_two_panels_is_two_findings() -> None:
         TWO_PANELS,
         HEAD + "PANEL 1\n@staging: [ALICE left_of BOB, BOB left_of ALICE]\n\nALICE\nHi.\n",
         HEAD + "PANEL 1\n@cast: {BOB: 5}\n\nALICE\nHi.\n",
+        "---\ncast: {ANA: {figure: ana}}\n---\n"
+        + "PANEL 1\n@cast: {ANA: {figure: ana, pose: pointing}}\nANA\nHi.\n\n"
+        + "PANEL 2\n@cast: {ANA: {figure: ana, facing: up}}\nANA\nHey.\n",
     ],
-    ids=["two-panels", "a-cycle", "a-member-not-a-mapping"],
+    ids=["two-panels", "a-cycle", "a-member-not-a-mapping", "a-fault-normalising-finds"],
 )
 def test_the_first_finding_is_the_fault_build_refuses_word_for_word(text: str) -> None:
     with pytest.raises(ScriptSyntaxError) as refused:
@@ -64,7 +62,6 @@ def test_the_first_finding_is_the_fault_build_refuses_word_for_word(text: str) -
     assert first.path == ()
 
 
-@_LATER
 def test_a_field_fault_does_not_hide_an_unknown_actor_in_its_panel() -> None:
     text = (
         HEAD + "PANEL 1\n@cast: {ALICE: {pose: [x]}}\n@staging: [ALICE left_of ZED]\n\nALICE\nHi.\n"
@@ -74,7 +71,6 @@ def test_a_field_fault_does_not_hide_an_unknown_actor_in_its_panel() -> None:
     assert "at staging.0:" in _messages(text)[1]
 
 
-@_LATER
 def test_a_cycle_and_an_unknown_actor_in_one_directive_are_two_findings() -> None:
     text = (
         HEAD
@@ -88,11 +84,10 @@ def test_a_cycle_and_an_unknown_actor_in_one_directive_are_two_findings() -> Non
     assert "'ZED'" in unknown
 
 
-@_LATER
 def test_a_member_deleted_whole_is_still_somebody_beside_an_unknown_actor() -> None:
     text = HEAD + "PANEL 1\n@cast: {BOB: 5}\n@staging: [BOB left_of ZED]\n\nALICE\nHi.\n"
     assert _found(text) == [("invalid-field", 5), ("unknown-actor", 6)]
-    assert "'BOB'" not in _messages(text)[1]
+    assert "names unknown actor 'ZED' as object;" in _messages(text)[1]
 
 
 def test_a_front_matter_fault_every_panel_inherits_is_one_finding() -> None:
@@ -103,7 +98,6 @@ def test_a_front_matter_fault_every_panel_inherits_is_one_finding() -> None:
     assert _found(text) == [("invalid-field", 5)]
 
 
-@_LATER
 def test_a_fault_in_a_panel_does_not_hide_the_next_panel_s_unknown_puppet() -> None:
     text = (
         HEAD
@@ -113,11 +107,47 @@ def test_a_fault_in_a_panel_does_not_hide_the_next_panel_s_unknown_puppet() -> N
     assert [rule for rule, _ in _found(text)] == ["invalid-field", "unknown-puppet"]
 
 
-@_LATER
 def test_a_panel_left_with_a_fault_is_not_also_judged_by_its_names() -> None:
     # The member's pose is cut: what is left, standing, is no fault of the author's.
     text = HEAD + "PANEL 1\n@cast: {ALICE: {pose: [x], expression: nope}}\n\nALICE\nHi.\n"
     assert [rule for rule, _ in _found(text)] == ["invalid-field", "unknown-expression"]
+
+
+def test_a_fault_normalising_finds_does_not_hide_the_next_panel_s() -> None:
+    text = (
+        "---\ncast: {ANA: {figure: ana}}\n---\n"
+        "PANEL 1\n@cast: {ANA: {figure: ana, pose: pointing}}\nANA\nHi.\n\n"
+        "PANEL 2\n@cast: {ANA: {figure: ana, facing: up}}\nANA\nHey.\n"
+    )
+    found = [item for item in diagnose_script(text) if item.rule == "conflicting-cast"]
+    assert [item.message.split(":")[0:2] for item in found] == [
+        ["line 5", " in PANEL 1"],
+        ["line 10", " in PANEL 2"],
+    ]
+
+
+def test_letters_are_not_judged_against_a_face_a_fault_took_away() -> None:
+    # The font cut, the default face cannot draw these: the cut's doing, not the author's.
+    text = HEAD + "PANEL 1\n@lettering: {font: 5}\n\nALICE\n\u65e5\u672c\n"
+    assert _found(text) == [("invalid-field", 5)]
+
+
+def test_figures_are_not_judged_once_a_fault_took_their_picture_away() -> None:
+    text = "---\ncast: {ANA: {figure: ana}}\n---\nPANEL 1\n@setting: {image: [x]}\n\nANA\nHi.\n"
+    assert _found(text) == [("invalid-field", 5)]
+
+
+def test_a_stand_in_for_a_member_deleted_whole_is_not_judged_by_its_puppet() -> None:
+    # BOB stands in as a copy of ALICE's puppet, which is unknown: said of ALICE, once.
+    text = (
+        "---\ncast: {ALICE: {reference: nobody}, BOB: {reference: bob}}\n---\n"
+        "PANEL 1\n@cast: {BOB: 5}\n\nALICE\nHi.\n\nBOB\nHey.\n"
+    )
+    found = [(item.rule, item.path) for item in diagnose_script(text)]
+    assert found == [
+        ("unknown-puppet", ("cast", "ALICE", "reference")),
+        ("invalid-field", ()),
+    ]
 
 
 def test_the_document_the_library_reads_still_refuses_the_first_fault() -> None:

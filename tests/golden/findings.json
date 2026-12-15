@@ -887,6 +887,23 @@
   ],
   "tests/finding_corpus/a-figure-a-panel-poses.script": [
     {
+      "fingerprint": "ae6c173030e6c6047056fe74d6f9cfaf",
+      "level": "error",
+      "message": "image file 'art/missing.png' was not found beside the document",
+      "path": [
+        "setting",
+        "image"
+      ],
+      "region": [
+        3,
+        18,
+        3,
+        33
+      ],
+      "rule": "image-file",
+      "source": "tests/finding_corpus/a-figure-a-panel-poses.script"
+    },
+    {
       "fingerprint": "8904e664be533854ad90741a3ea3e294",
       "level": "error",
       "message": "line 7: in PANEL 1: cast member 'ANA' is a figure the picture draws, which nobody poses or places, so 'pose' does not apply to it. Over an inherited member, write `pose: null`",
@@ -902,6 +919,23 @@
     }
   ],
   "tests/finding_corpus/a-figure-a-panel-poses.script --deep": [
+    {
+      "fingerprint": "ae6c173030e6c6047056fe74d6f9cfaf",
+      "level": "error",
+      "message": "image file 'art/missing.png' was not found beside the document",
+      "path": [
+        "setting",
+        "image"
+      ],
+      "region": [
+        3,
+        18,
+        3,
+        33
+      ],
+      "rule": "image-file",
+      "source": "tests/finding_corpus/a-figure-a-panel-poses.script"
+    },
     {
       "fingerprint": "8904e664be533854ad90741a3ea3e294",
       "level": "error",
@@ -6894,6 +6928,20 @@
       ],
       "rule": "invalid-field",
       "source": "tests/finding_corpus/two-faults-out-of-order.script"
+    },
+    {
+      "fingerprint": "874fbaa9ac3f87fa972a07474148b845",
+      "level": "error",
+      "message": "line 7: in PANEL 1, at panel: panel size must be positive",
+      "path": [],
+      "region": [
+        7,
+        1,
+        7,
+        25
+      ],
+      "rule": "panel-geometry",
+      "source": "tests/finding_corpus/two-faults-out-of-order.script"
     }
   ],
   "tests/finding_corpus/two-faults-out-of-order.script --deep": [
@@ -6909,6 +6957,20 @@
         43
       ],
       "rule": "invalid-field",
+      "source": "tests/finding_corpus/two-faults-out-of-order.script"
+    },
+    {
+      "fingerprint": "874fbaa9ac3f87fa972a07474148b845",
+      "level": "error",
+      "message": "line 7: in PANEL 1, at panel: panel size must be positive",
+      "path": [],
+      "region": [
+        7,
+        1,
+        7,
+        25
+      ],
+      "rule": "panel-geometry",
       "source": "tests/finding_corpus/two-faults-out-of-order.script"
     }
   ],
@@ -6926,6 +6988,20 @@
       ],
       "rule": "panel-geometry",
       "source": "tests/finding_corpus/two-faults-whose-rules-sort-against-their-lines.script"
+    },
+    {
+      "fingerprint": "22fd0d5c84c4460ae4ebc62c2bf171e7",
+      "level": "error",
+      "message": "line 7: in PANEL 1, at cast.BOB.facing: Input should be 'left' or 'right'",
+      "path": [],
+      "region": [
+        7,
+        1,
+        7,
+        43
+      ],
+      "rule": "invalid-field",
+      "source": "tests/finding_corpus/two-faults-whose-rules-sort-against-their-lines.script"
     }
   ],
   "tests/finding_corpus/two-faults-whose-rules-sort-against-their-lines.script --deep": [
@@ -6941,6 +7017,20 @@
         25
       ],
       "rule": "panel-geometry",
+      "source": "tests/finding_corpus/two-faults-whose-rules-sort-against-their-lines.script"
+    },
+    {
+      "fingerprint": "22fd0d5c84c4460ae4ebc62c2bf171e7",
+      "level": "error",
+      "message": "line 7: in PANEL 1, at cast.BOB.facing: Input should be 'left' or 'right'",
+      "path": [],
+      "region": [
+        7,
+        1,
+        7,
+        43
+      ],
+      "rule": "invalid-field",
       "source": "tests/finding_corpus/two-faults-whose-rules-sort-against-their-lines.script"
     }
   ],
