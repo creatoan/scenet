@@ -43,13 +43,28 @@ def holder(path: Path) -> "int | None":
         pid = int(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
+    return pid if "wait_for_change" in command_line(pid) else None
+
+
+def command_line(pid: int) -> str:
+    """The command line of a running process, whole; "" if there is no such process.
+
+    Linux has it in /proc. Elsewhere `ps`, told not to cut it: procps' `ps` stops at 80 columns
+    when it does not print to a terminal, which would cut off the script's name.
+    """
+    proc = Path("/proc") / str(pid) / "cmdline"
+    if Path("/proc/self/cmdline").exists():
+        try:
+            return proc.read_bytes().replace(b"\0", b" ").decode(errors="replace")
+        except OSError:  # the process is gone
+            return ""
     ps = subprocess.run(  # noqa: S603 -- ps, found on PATH, asked about one pid
-        ["ps", "-p", str(pid), "-o", "command="],  # noqa: S607
+        ["ps", "-ww", "-p", str(pid), "-o", "command="],  # noqa: S607
         capture_output=True,
         text=True,
         check=False,
     )
-    return pid if "wait_for_change" in ps.stdout else None
+    return ps.stdout
 
 
 def live_state() -> str:

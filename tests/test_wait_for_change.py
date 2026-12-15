@@ -155,7 +155,9 @@ class TestOneWaiterOfEachKind:
 
     @pytest.mark.skipif(sys.platform == "win32", reason="the waiter asks `ps`, which Windows lacks")
     def test_a_live_waiter_is_named(self, waiter: ModuleType, tmp_path: Path):
-        code = "import time; time.sleep(60)"
+        # Past 80 columns before the marker, where procps' `ps` cuts a line it does not print to
+        # a terminal: a waiter run by its full path is that long.
+        code = "import time; time.sleep(60)  # " + "x" * 100
         live = subprocess.Popen([sys.executable, "-c", code, "wait_for_change"])  # noqa: S603
         try:
             pid_file = tmp_path / "w.pid"
@@ -164,6 +166,17 @@ class TestOneWaiterOfEachKind:
         finally:
             live.terminate()
             live.wait()
+
+    @pytest.mark.skipif(sys.platform == "win32", reason="the waiter asks `ps`, which Windows lacks")
+    def test_a_command_line_is_read_whole_however_long(self, waiter: ModuleType):
+        code = "import time; time.sleep(60)  # " + "x" * 300
+        live = subprocess.Popen([sys.executable, "-c", code, "the-end"])  # noqa: S603
+        try:
+            assert waiter.command_line(live.pid).rstrip().endswith("x" * 300 + " the-end")
+        finally:
+            live.terminate()
+            live.wait()
+        assert waiter.command_line(live.pid) == ""
 
     def _locks_in(self, waiter: ModuleType, monkeypatch: pytest.MonkeyPatch, folder: Path) -> None:
         def lock(kind: str) -> Path:
