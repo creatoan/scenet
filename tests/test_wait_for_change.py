@@ -56,6 +56,15 @@ def looks(*states: str) -> Callable[[], str]:
     return look
 
 
+def holder_of(live: dict[str, int]) -> Callable[[Path], "int | None"]:
+    """A stand-in for `holder`: the live waiters by kind, named by their lock file's stem."""
+
+    def holder(path: Path) -> "int | None":
+        return live.get(path.stem)
+
+    return holder
+
+
 class TestWatching:
     def test_a_state_that_moves_wakes_with_the_new_state(self, waiter: ModuleType):
         clock = Clock()
@@ -157,7 +166,10 @@ class TestOneWaiterOfEachKind:
             live.wait()
 
     def _locks_in(self, waiter: ModuleType, monkeypatch: pytest.MonkeyPatch, folder: Path) -> None:
-        monkeypatch.setattr(waiter, "lock", lambda kind: folder / f"{kind}.pid")
+        def lock(kind: str) -> Path:
+            return folder / f"{kind}.pid"
+
+        monkeypatch.setattr(waiter, "lock", lock)
 
     def test_a_second_waiter_of_a_kind_exits_at_once_and_says_so(
         self,
@@ -167,7 +179,7 @@ class TestOneWaiterOfEachKind:
         capsys: pytest.CaptureFixture[str],
     ):
         self._locks_in(waiter, monkeypatch, tmp_path)
-        monkeypatch.setattr(waiter, "holder", lambda path: 4242)
+        monkeypatch.setattr(waiter, "holder", holder_of({"change": 4242}))
 
         def never(*args: object) -> str:
             raise AssertionError("a second waiter must not wait")
@@ -184,7 +196,7 @@ class TestOneWaiterOfEachKind:
         capsys: pytest.CaptureFixture[str],
     ):
         self._locks_in(waiter, monkeypatch, tmp_path)
-        monkeypatch.setattr(waiter, "holder", lambda path: None)
+        monkeypatch.setattr(waiter, "holder", holder_of({}))
         held: list[bool] = []
 
         def watch(*args: object) -> str:
@@ -205,7 +217,7 @@ class TestOneWaiterOfEachKind:
         capsys: pytest.CaptureFixture[str],
     ):
         self._locks_in(waiter, monkeypatch, tmp_path)
-        monkeypatch.setattr(waiter, "holder", lambda path: 77 if path.stem == "reset" else None)
+        monkeypatch.setattr(waiter, "holder", holder_of({"reset": 77}))
         assert waiter.main(["--armed"]) == 0
         assert capsys.readouterr().out.splitlines() == [
             "change waiter: not armed",
