@@ -626,7 +626,7 @@ below. Anything else is new, and is triaged the same way.
 ### Accepted survivors
 
 **`solve/balloons.py`** -- triaged: of the 123 survivors, 107 are killed by tests in
-`tests/test_balloons.py`, and these 16 are accepted. Mutant numbers are mutmut's, from
+`tests/test_balloons.py`, and these 5 are accepted, and the 11 of the next table with them. Mutant numbers are mutmut's, from
 `uv run mutmut show <name>`, and shift when the function they are in changes.
 
 | Mutant | Change | Why it cannot change an output |
@@ -634,7 +634,7 @@ below. Anything else is new, and is triaged the same way.
 | `_score_caption` 59 | `default=0.0` to `default=1.0` | The default applies only when the panel has no actors, and then the loop the reach is for runs zero times. |
 | `letter_tone` 5 | `>=` to `>` | Differs only when ink and paper contrast exactly equally with the fill. Contrast is measured on neutral greys, so there are 256 fills to try, and none ties. |
 | `_curve_hits` 6 | sampling starts at step 0 | Step 0 adds a zero-length segment at the start; the next segment begins there anyway. |
-| `_curve_hits` 2, 8; `_segment_hits_box` 2 | sample count 16 to 17, first sample skipped, 12 to 13 | Sampling resolution, below what the format can show: the chord between samples is within a fraction of a unit of the curve, and faces and boxes are tens of units across. |
+| `_curve_hits` 2, 8 | sample count 16 to 17, or the first sample skipped | Sampling resolution, below what the format can show: the chord between samples is within a fraction of a unit of the curve, and faces and boxes are tens of units across. |
 
 Off-panel speech and small type ([#75](https://github.com/creatoan/scenet/issues/75)) added 27 survivors. 16 are killed by `TestOffPanel`
 and `TestTheNearerSide` in `tests/test_balloons.py` and by `tests/test_off_panel.py`, and
@@ -646,6 +646,8 @@ these 11 are accepted, numbered as in run `38642945474`:
 | `_edge_point` 29, 34 | the line out doubled to tripled | Any end past the rectangle crosses the outline at the same point. |
 | `_edge_point` 31 | `or centre.y` to `and centre.y` | For left and right the line's height is the centre's either way. For top and bottom the line collapses to a point, crosses nothing, and falls back to the rectangle's edge -- which is where it would have crossed, because a slant leans only the gutters: a panel's top and bottom stay level. |
 | `_edge_point` 47, 53, 54, 57, 60, 64, 66 | the handling of several crossings, or none | The line runs from the balloon, inside the outline, to beyond it, and a panel's outline is convex, so it crosses exactly once: a single point, which has `coords` and no `geoms`. |
+
+Rows that were here and are gone: `_stop_at_face` 35, 46, 47, 52, 53, `route_tail` 41, 44, 45, 46, 59, `_segment_hits_box` 2 and `_within_frame` 29, 31 no longer appear among the survivors of mutmut 3.10 ([#472](https://github.com/creatoan/scenet/issues/472)). Their old reasons still hold: applied by hand, `_stop_at_face` 35 (`<= 0`) and `_segment_hits_box` 2 (12 to 13) pass the whole suite, so no test kills them and mutmut 3.10 records them as killed for a cause not found. Treat them as equivalent if they come back.
 
 **`solve/text.py`** -- triaged twice. The first pass, before kerning, killed 36 of 50
 survivors; most were in `FontMetrics`'s constructor, and survived for a reason worth knowing:
@@ -698,13 +700,12 @@ half a unit -- and these 23 are accepted.
 **`solve/backdrop.py`** -- triaged: of the 32 survivors, 25 are killed by tests in
 `tests/test_backdrop.py`, most by calling a generator directly with a `_Plot` whose
 horizon is half a unit from the top, where a clamp anywhere but the panel's edge shows.
-These 8 are accepted.
+These 7 are accepted, and `_luminance` 2, accepted with the colour policy below, makes 8.
 
 | Mutant | Change | Why it cannot change an output |
 |---|---|---|
 | `seed_for` 7, `_rng` 6, `_atmosphere` 38 | `int.from_bytes(..., "big")` with the byte order left out | Big-endian is the default since Python 3.11, and the floor is 3.12. |
 | `seed_for` 14, `_rng` 13 | `encode("utf-8")` to `encode("UTF-8")` | The same codec; Python's codec names are case-insensitive. |
-| `_luminance` 2 | `.lower()` to `.upper()` on the hex digits | `int(..., 16)` reads either case. |
 | `_luminance` 24 | `channel <= 0.04045` to `<` | No 8-bit channel is exactly 0.04045, and the sRGB curve is continuous there anyway. |
 | `_atmosphere` 55 | `> FALL_CONTRAST_THRESHOLD` to `>=` | The sky under rain cloud is 0.69, 0.83, 0.55 and 0.37 at dawn, day, dusk and night: never exactly 0.5. |
 **`solve/camera.py`** -- triaged: of the 7 survivors, 6 are killed by tests in
@@ -840,7 +841,7 @@ in one process; every property test is a module function now, as the rest of the
 Both files were run again from the triage branch, after the tests and the change to
 `_within_frame`: `solve/balloons.py`,
 [`39491758453`](https://github.com/creatoan/scenet/actions/runs/39491758453), 1317 mutants and 29
-survivors -- the 27 accepted above and the two below; `solve/sfx.py`,
+survivors -- the 27 accepted above and the two below (the two `_within_frame` rows below no longer survive, see the note under the balloons table); `solve/sfx.py`,
 [`39491774024`](https://github.com/creatoan/scenet/actions/runs/39491774024), 489 mutants and 19
 survivors -- the three below and the 16 still to triage. The numbers below are those runs'.
 
