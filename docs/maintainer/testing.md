@@ -533,7 +533,7 @@ gallery are what guard them.
 
 | Leg | Files | Mutants | Survivors | Score | Threshold | Run |
 |---|---|---|---|---|---|---|
-| `solve/balloons` | `solve/balloons.py` | 1,351 | 16 | 98.8% | 98% | [`49476265604`](https://github.com/creatoan/scenet/actions/runs/49476265604) |
+| `solve/balloons` | `solve/balloons.py` | 1,351 | 16 | 98.8% | 97% | [`49476265604`](https://github.com/creatoan/scenet/actions/runs/49476265604) |
 | `solve/backdrop` | `solve/backdrop.py` | 1,060 | 8 | 99.2% | 99% | [`49476265604`](https://github.com/creatoan/scenet/actions/runs/49476265604) |
 | `solve/text` | `solve/text.py` | 839 | 86 | 89.7% | 89% | [`44108642164`](https://github.com/creatoan/scenet/actions/runs/44108642164) |
 | `solve/staging` | `solve/__init__.py`, `solve/camera.py`, `solve/choice.py`, `solve/figures.py`, `solve/speakers.py`, `solve/staging.py` | 448 | 11 | 97.5% | 97% | [`44108642164`](https://github.com/creatoan/scenet/actions/runs/44108642164) |
@@ -626,7 +626,8 @@ below. Anything else is new, and is triaged the same way.
 ### Accepted survivors
 
 **`solve/balloons.py`** -- triaged: of the 123 survivors, 107 are killed by tests in
-`tests/test_balloons.py`, and these 5 are accepted, and the 11 of the next table with them. Mutant numbers are mutmut's, from
+`tests/test_balloons.py`; of the 16 left, 11 no longer survive under mutmut 3.10 (see the note
+below the second table) and these 5 are accepted. Mutant numbers are mutmut's, from
 `uv run mutmut show <name>`, and shift when the function they are in changes.
 
 | Mutant | Change | Why it cannot change an output |
@@ -638,7 +639,7 @@ below. Anything else is new, and is triaged the same way.
 
 Off-panel speech and small type ([#75](https://github.com/creatoan/scenet/issues/75)) added 27 survivors. 16 are killed by `TestOffPanel`
 and `TestTheNearerSide` in `tests/test_balloons.py` and by `tests/test_off_panel.py`, and
-these 11 are accepted, numbered as in run `38642945474`:
+these 11 are accepted, numbered as in run `49476265604`:
 
 | Mutant | Change | Why it cannot change an output |
 |---|---|---|
@@ -647,7 +648,16 @@ these 11 are accepted, numbered as in run `38642945474`:
 | `_edge_point` 31 | `or centre.y` to `and centre.y` | For left and right the line's height is the centre's either way. For top and bottom the line collapses to a point, crosses nothing, and falls back to the rectangle's edge -- which is where it would have crossed, because a slant leans only the gutters: a panel's top and bottom stay level. |
 | `_edge_point` 47, 53, 54, 57, 60, 64, 66 | the handling of several crossings, or none | The line runs from the balloon, inside the outline, to beyond it, and a panel's outline is convex, so it crosses exactly once: a single point, which has `coords` and no `geoms`. |
 
-Rows that were here and are gone: `_stop_at_face` 35, 46, 47, 52, 53, `route_tail` 41, 44, 45, 46, 59, `_segment_hits_box` 2 and `_within_frame` 29, 31 no longer appear among the survivors of mutmut 3.10 ([#472](https://github.com/creatoan/scenet/issues/472)). Their old reasons still hold: applied by hand, `_stop_at_face` 35 (`<= 0`) and `_segment_hits_box` 2 (12 to 13) pass the whole suite, so no test kills them and mutmut 3.10 records them as killed for a cause not found. Treat them as equivalent if they come back.
+Rows that were here and are gone: `_stop_at_face` 35, 46, 47, 52, 53, `route_tail` 41, 44, 45,
+46, 59, `_segment_hits_box` 2 and `_within_frame` 29, 31 no longer appear among the survivors of
+mutmut 3.10 ([#472](https://github.com/creatoan/scenet/issues/472)). Their old reasons still
+hold, but only two were applied by hand: `_stop_at_face` 35 (`<= 0`) and `_segment_hits_box` 2
+(12 to 13) pass the whole suite, so no test kills them, and mutmut 3.10 records them as killed
+for a cause not found. Treat them as equivalent if they come back.
+
+The leg's threshold stays 97, though it measured 98.8%, for that reason: if mutmut stops
+recording those mutants as killed, the score is 1,322 of 1,351, 97.85%, and a threshold of 98
+would fail the leg.
 
 **`solve/text.py`** -- triaged twice. The first pass, before kerning, killed 36 of 50
 survivors; most were in `FontMetrics`'s constructor, and survived for a reason worth knowing:
@@ -841,7 +851,7 @@ in one process; every property test is a module function now, as the rest of the
 Both files were run again from the triage branch, after the tests and the change to
 `_within_frame`: `solve/balloons.py`,
 [`39491758453`](https://github.com/creatoan/scenet/actions/runs/39491758453), 1317 mutants and 29
-survivors -- the 27 accepted above and the two below (the two `_within_frame` rows below no longer survive, see the note under the balloons table); `solve/sfx.py`,
+survivors -- the 27 accepted above and the two below (the two `_within_frame` rows that were below are gone, see the note under the balloons table); `solve/sfx.py`,
 [`39491774024`](https://github.com/creatoan/scenet/actions/runs/39491774024), 489 mutants and 19
 survivors -- the three below and the 16 still to triage. The numbers below are those runs'.
 
