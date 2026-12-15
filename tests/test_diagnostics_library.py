@@ -7,7 +7,9 @@ dropped library falls back to. Here the library holds one puppet the shipped one
 so a step that loses it finds a puppet nobody wrote.
 """
 
+import dataclasses
 import hashlib
+import json
 from pathlib import Path
 
 import pytest
@@ -117,11 +119,41 @@ class TestTheFindingsAPI:
         corpus = Path(__file__).parent / "rule_corpus"
         assert diagnose_file(corpus / "balloon-placement.panel.yaml") == []
 
-    def test_a_finding_with_no_file_has_a_fingerprint_with_none(self):
+    def test_a_finding_with_no_file_has_a_fingerprint_of_its_rule_and_path_alone(self):
         """Checked as text -- the playground, a model over MCP -- a finding names no file,
-        and its fingerprint is of its rule, path and message alone."""
+        and its fingerprint is of its rule and path alone: its path as JSON, so that a
+        name holding a dot is not another path's steps."""
         (finding,) = diagnose_source("cast: {a: {reference: nobody}}\n")
         assert finding.source is None
-        parts = [finding.rule, "cast.a.reference", finding.message, ""]
+        parts = [finding.rule, '["cast","a","reference"]', ""]
         expected = hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()[:32]
         assert finding.fingerprint() == expected
+
+    def test_a_name_out_of_ascii_enters_the_fingerprint_as_it_is_written(self):
+        """A cast name in any script is a step of the path, hashed as its own characters
+        and not as `\\u` escapes of them."""
+        (finding,) = diagnose_source("cast: {エマ: {reference: nobody}}\n")
+        assert finding.path == ("cast", "エマ", "reference")
+        parts = [finding.rule, '["cast","エマ","reference"]', ""]
+        expected = hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()[:32]
+        assert finding.fingerprint() == expected
+
+    def test_a_reworded_finding_keeps_its_fingerprint(self):
+        """The wording of a message is not a contract (#366): rewording it must not
+        re-raise every code-scanning alert it stands for."""
+        (finding,) = diagnose_source("cast: {a: {reference: nobody}}\n")
+        reworded = dataclasses.replace(finding, message="other")
+        assert reworded.fingerprint() == finding.fingerprint()
+
+    def test_no_two_findings_of_one_document_share_a_fingerprint(self):
+        """Without the message, the path alone tells two findings of one rule apart: two
+        that shared a fingerprint would be one alert. Every finding the goldens hold."""
+        golden = Path(__file__).parent / "golden" / "findings.json"
+        held: dict[str, list[dict[str, object]]] = json.loads(golden.read_text(encoding="utf-8"))
+        shared = {
+            document: prints
+            for document, findings in held.items()
+            if len(prints := [item["fingerprint"] for item in findings]) != len(set(prints))
+        }
+        assert sum(len(findings) for findings in held.values()) > 100
+        assert shared == {}

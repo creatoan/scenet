@@ -535,11 +535,15 @@ that counts UTF-16 code units, as VS Code does, converts them.
 
 ### Fingerprints
 
-Each result carries a `partialFingerprints` entry under `scenetDiagnostic/v1`, derived
-from the rule, the structural path, the message and the file — deliberately **not** from
-the line number. A fingerprint keyed on position changes whenever anybody adds a comment
-at the top of the file, which turns one long-standing alert into a new alert on every
-edit, and de-duplicating alerts is the entire point of the field.
+Each result carries a `partialFingerprints` entry under `scenetDiagnostic/v2`, derived
+from the rule, the structural path and the file — deliberately **not** from the line
+number. A fingerprint keyed on position changes whenever anybody adds a comment at the top
+of the file, which turns one long-standing alert into a new alert on every edit, and
+de-duplicating alerts is the entire point of the field.
+
+Nor is it derived from the message, whose wording is not a contract: a reworded message
+keeps its alert. `scenetDiagnostic/v1` hashed the message too; the change of key re-raised
+every alert once.
 
 The file enters as the `uri` the result reports, not as you typed it, so `a.panel.yaml`
 and its absolute path give one fingerprint.

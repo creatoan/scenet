@@ -11,6 +11,7 @@ compiler that runs the checks. It is documented, and imported, as
 """
 
 import hashlib
+import json
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Literal
@@ -69,8 +70,8 @@ class Diagnostic:
     def panel(self) -> str | None:
         """The panel of a scene it is in, by name; `None` for anything else.
 
-        Read from the path, so that it is said beside the message and never in it: a
-        fingerprint is made of the message, and must not move when a panel is named.
+        Read from the path, so that it is said beside the message and never in it: the
+        path is what a fingerprint is made of, and the message is not.
         """
         if len(self.path) > 1 and self.path[0] == "panels":
             return str(self.path[1])
@@ -85,6 +86,11 @@ class Diagnostic:
         prevent. The path is structural, so it survives the finding moving down the file
         but still distinguishes the same fault in two different places.
 
+        Not derived from the message either: its wording is not a contract, and a
+        reworded message would re-raise every alert it stands for. The rule and the path
+        say what is wrong and where; the path enters as JSON, so that a name holding a
+        dot is never taken for two steps.
+
         The file enters as the uri the result reports, not as the path was typed: an
         editor passes absolute paths and CI relative ones, and one file under one uri
         has to be one alert.
@@ -97,8 +103,7 @@ class Diagnostic:
         """
         parts = [
             self.rule,
-            ".".join(str(step) for step in self.path),
-            self.message,
+            json.dumps(list(self.path), ensure_ascii=False, separators=(",", ":")),
             uri_for(self.source, root=root) if self.source else "",
         ]
         return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()[:32]

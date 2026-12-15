@@ -136,10 +136,6 @@ def test_one_fault_written_in_two_panels_is_two_findings_at_two_paths() -> None:
     assert first.fingerprint() != second.fingerprint()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="until the fingerprint leaves the message out, the line the message names moves it",
-)
 def test_blank_lines_above_a_panel_move_its_finding_s_line_not_its_fingerprint() -> None:
     before = _errors(FACING_UP_TWICE)[1]
     after = _errors(FACING_UP_TWICE.replace("PANEL 2", "\n\n\nPANEL 2"))[1]

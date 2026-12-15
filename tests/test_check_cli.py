@@ -275,7 +275,8 @@ Hello there.
     ):
         """The location names the file already. The message used to name it again,
         spelled as it was typed, so an absolute path reached the SARIF output -- and the
-        fingerprint, which hashes the message, changed with the spelling."""
+        fingerprint, which hashed the message until `scenetDiagnostic/v2`, changed with
+        the spelling."""
         path = tmp_path / "pages.script"
         path.write_text("PAGE ONE\n\nPANEL 1\n\nPANEL 1\n", encoding="utf-8")
         main(["check", "--format", "sarif", str(path)])

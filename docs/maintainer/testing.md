@@ -1260,7 +1260,8 @@ of them is the batch's own, in its table.
 
 | Mutants | Change | Why it cannot change an output |
 |---|---|---|
-| `Diagnostic.fingerprint` 17 | `"utf-8"` to `"UTF-8"` | Python's codec names are not case-sensitive. |
+| `Diagnostic.fingerprint` 3 | `ensure_ascii=False` to `None` | `json.dumps` reads it as a truth value, and `None` is false. |
+| `Diagnostic.fingerprint` 24 | `"utf-8"` to `"UTF-8"` | Python's codec names are not case-sensitive. |
 | `_uri_for` 11 | `if path.parts` always true | A file's path always has a part. |
 | `_rule_for_scenet_error` 9 | `and` to `or` | Every rule an error names is in the catalogue: `test_every_rule_named_in_the_source_is_in_the_catalogue`. |
 | `_path_for_scenet_error` 4, 7, 11 | an error's `loc` read with another default, or none | Every error that reaches it carries a tuple `loc`; one that did not would give the prefix either way. |

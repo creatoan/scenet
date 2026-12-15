@@ -106,6 +106,11 @@ Nothing about documents or Core changes, and the same calls draw the same bytes.
 
 ### Changed
 
+- **A finding's SARIF fingerprint no longer hashes its message** (#366): it is made of the rule,
+  the path and the file, under the new key `scenetDiagnostic/v2`, so rewording a message keeps
+  its code-scanning alert. Every existing alert is raised again once, under the new key. A fault
+  in a comic script's panel now has a path that names its panel, as other findings in a panel do,
+  so a line added above it no longer moves its fingerprint.
 - **`scenet check` reports every fault of a YAML panel in one run** (#369): a fault in one stage
   no longer hides the faults of the stages after it. A bad staging sentence or script entry, a
   field of the wrong type, a puppet, pose or place that does not exist and a letter the face does

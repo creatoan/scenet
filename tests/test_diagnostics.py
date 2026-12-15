@@ -20,6 +20,7 @@ from scenet.assets.contract import CORE_POSES, PuppetLibrary, PuppetSpec
 from scenet.diagnostics import (
     _PYDANTIC_RULES,
     COMPILE_NOTES,
+    FINGERPRINT_KEY,
     RULES,
     Diagnostic,
     Position,
@@ -671,7 +672,7 @@ class TestFingerprintsAreStable:
             return [
                 (
                     result["locations"][0]["physicalLocation"]["artifactLocation"]["uri"],
-                    result["partialFingerprints"]["scenetDiagnostic/v1"],
+                    result["partialFingerprints"][FINGERPRINT_KEY],
                 )
                 for result in document["runs"][0]["results"]
             ]

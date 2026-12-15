@@ -169,7 +169,7 @@ RULE_NAMESPACE = "scenet"
 #: The fingerprint scheme's name and version. Versioned because changing how a
 #: fingerprint is computed re-raises every existing alert as new, so the day that
 #: becomes necessary it should at least be visible in the output.
-FINGERPRINT_KEY = "scenetDiagnostic/v1"
+FINGERPRINT_KEY = "scenetDiagnostic/v2"
 
 
 @dataclass(frozen=True, slots=True)
