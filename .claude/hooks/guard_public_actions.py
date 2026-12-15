@@ -63,7 +63,11 @@ GH_VERBS: dict[tuple[str, str], str] = {
     **{("secret", verb): "secret or variable change" for verb in ("set", "delete", "remove")},
     **{("variable", verb): "secret or variable change" for verb in ("set", "delete")},
     **{("alias", verb): "alias (it can hide a forbidden command)" for verb in ("set", "import")},
-    **{("run", verb): "workflow run change" for verb in ("cancel", "delete")},
+    **{
+        ("run", verb): f"`gh run {verb}` (dispatching a run with `gh workflow run` on your own "
+        "branch is allowed)"
+        for verb in ("cancel", "delete")
+    },
     **{("workflow", verb): "workflow change (enable or disable)" for verb in ("enable", "disable")},
     **{("pr", verb): f"pull request {verb}" for verb in ("reopen", "lock", "unlock")},
     **{("issue", verb): "issue change" for verb in ("pin", "unpin", "develop")},

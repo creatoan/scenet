@@ -267,11 +267,13 @@ class TestVerdicts:
         row = rows(dc, f, files=None)["declared files"]
         assert row.verdict == "OK"
         assert "body" in row.detail
-        outside = facts(dc, files=[*files, "src/scenet/core.py"], body=line)
+        outside = facts(dc, files=[*files, "scripts/status.sh"], body=line)
         assert rows(dc, outside, files=None)["declared files"].verdict == "BLOCK"
 
     def test_given_files_win_over_the_body(self, dc: ModuleType):
-        f = facts(dc, body="Declared files: src/scenet/pipeline.py", files=["src/scenet/pipeline.py"])
+        f = facts(
+            dc, body="Declared files: src/scenet/pipeline.py", files=["src/scenet/pipeline.py"]
+        )
         assert rows(dc, f, files=["src/scenet/cli.py"])["declared files"].verdict == "BLOCK"
 
     def test_more_goldens_than_expected_are_flagged(self, dc: ModuleType):

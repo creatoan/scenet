@@ -280,6 +280,12 @@ class TestInAWorktree:
     def test_allows(self, guard: ModuleType, command: str):
         assert guard.decide(command, WORKTREE, own_branch) is None, command
 
+    def test_refusing_to_cancel_a_run_says_dispatching_one_is_allowed(self, guard: ModuleType):
+        why = guard.decide("gh run cancel 1", WORKTREE, own_branch)
+        assert why is not None
+        assert "`gh run cancel`" in why
+        assert "`gh workflow run` on your own branch is allowed" in why
+
     def test_pushing_from_a_branch_that_is_not_ours_is_refused(self, guard: ModuleType):
         assert guard.decide("git push -u origin HEAD", WORKTREE, fixed("main")) is not None
         assert guard.decide("git push", WORKTREE, fixed("codex/x")) is not None

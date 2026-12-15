@@ -67,6 +67,15 @@ GATE_LINES = re.compile(
     r"continue-on-error"
 )
 
+#: An ignore that names its rule and gives a reason, as CLAUDE.md asks: not a gate change.
+EXPLAINED_IGNORE = re.compile(
+    r"#\s*(type|pyright|ty):\s*ignore\[[^\]]+\]\s*(#|--)\s*\S.*$"
+    r"|#\s*noqa:\s*[A-Z]+\d+(\s*,\s*[A-Z]+\d+)*\s*(--|#)\s*\S.*$"
+)
+
+#: The line of a pull request's body that names its declared files, as the brief asks.
+DECLARED = re.compile(r"^[*_\s]*Declared files:[*_\s]*(.+)$", re.IGNORECASE | re.MULTILINE)
+
 #: How a body says the pre-push replay ran: by its script's name, or as the pull request body of
 #: #557 did, "the fast replay".
 PREPUSH = re.compile(r"pre-?push|replay", re.IGNORECASE)
@@ -195,6 +204,8 @@ def _checks(facts: Facts) -> Row:
         return Row("BLOCK", "checks", "red: " + ", ".join(red))
     if running:
         return Row("WAIT", "checks", f"{len(running)} still running")
+    if not facts.checks:  # right after a push: none reported is not green
+        return Row("WAIT", "checks", "no checks reported yet")
     return Row("OK", "checks", f"{len(facts.checks)} green or skipped")
 
 
@@ -210,14 +221,27 @@ def _mergeable(facts: Facts) -> list[Row]:
     return [first, behind]
 
 
+def declared_in(body: str) -> "list[str] | None":
+    """The globs a `Declared files:` line of the body names, or None if it has none."""
+    found = DECLARED.search(body)
+    if found is None:
+        return None
+    listed = found.group(1).split(". ")[0]  # a sentence after the list is not part of it
+    globs = [word.strip("`").rstrip(",;.") for word in re.split(r"[,\s]+", listed)]
+    return [glob for glob in globs if glob] or None
+
+
 def _scope(facts: Facts, options: Options) -> Row:
-    if options.files is None:
-        return Row("FLAG", "declared files", "no --files given: scope not checked")
-    allowed = [*options.files, *ALWAYS_ALLOWED]
+    declared, where = options.files, ""
+    if declared is None:
+        declared, where = declared_in(facts.body), " (from the body)"
+    if declared is None:
+        return Row("FLAG", "declared files", "no --files and no `Declared files:` line")
+    allowed = [*declared, *ALWAYS_ALLOWED]
     outside = [f for f in facts.files if not matches(f, allowed)]
     if outside:
-        return Row("BLOCK", "declared files", "outside: " + ", ".join(outside))
-    return Row("OK", "declared files", f"{len(facts.files)} files, all declared")
+        return Row("BLOCK", "declared files", "outside: " + ", ".join(outside) + where)
+    return Row("OK", "declared files", f"{len(facts.files)} files, all declared{where}")
 
 
 def _goldens(facts: Facts, options: Options, diff: dict[str, list[str]]) -> Row:
@@ -258,7 +282,9 @@ def _risk(facts: Facts, diff: dict[str, list[str]]) -> list[Row]:
         f"{path}: {line[:90]}"
         for path, lines in diff.items()
         for line in lines
-        if line[0] == "+" and GATE_LINES.search(line) and not path.startswith("docs/")
+        if line[0] == "+"
+        and GATE_LINES.search(EXPLAINED_IGNORE.sub("", line))
+        and not path.startswith("docs/")
     ]
     if gate_files or gate_lines:
         rows.append(Row("FLAG", "gate touched", "; ".join(gate_files + gate_lines[:5])))
@@ -366,7 +392,8 @@ def _diff(pr: int, repo: str) -> "str | None":
 def fetch(pr: int, repo: str, since: "str | None") -> Facts:
     """Read the facts from GitHub (read-only calls)."""
     fields = (
-        "state,mergeable,headRefName,headRefOid,baseRefName,body,statusCheckRollup,author,isDraft"
+        "state,mergeable,headRefName,headRefOid,baseRefName,body,statusCheckRollup,author,isDraft,"
+        "createdAt"
     )
     data = json.loads(gh("pr", "view", str(pr), "--repo", repo, "--json", fields))
     compare = json.loads(
@@ -374,6 +401,7 @@ def fetch(pr: int, repo: str, since: "str | None") -> Facts:
     )
     # `gh pr view --json files` stops at 100 files; a golden move can be larger.
     names = gh("api", f"repos/{repo}/pulls/{pr}/files", "--paginate", "--jq", ".[].filename")
+    since = since or data.get("createdAt")  # no launch time given: the pull request's own
     return Facts(
         state=data["state"],
         mergeable=data["mergeable"],
@@ -400,12 +428,17 @@ def main(argv: "Sequence[str] | None" = None) -> int:
     parser = argparse.ArgumentParser(description=summary)
     parser.add_argument("pr", type=int)
     parser.add_argument("--repo", default=DEFAULT_REPO, help="owner/name (default: %(default)s)")
-    parser.add_argument("--files", nargs="*", help="the brief's declared files or globs")
+    parser.add_argument(
+        "--files",
+        nargs="*",
+        help="the brief's declared files or globs (default: the body's `Declared files:` line)",
+    )
     parser.add_argument("--expect-goldens", type=int, help="how many golden files may move")
     parser.add_argument(
         "--since",
-        help="ISO time the session was launched; comments the signed-in account wrote since "
-        "then block (agents and the maintainer share an account, so vouch for yours below)",
+        help="ISO time the session was launched (default: when the pull request was opened); "
+        "comments the signed-in account wrote since then block (agents and the maintainer share "
+        "an account, so vouch for yours below)",
     )
     parser.add_argument(
         "--allow-comment", nargs="*", default=[], help="links of comments the maintainer wrote"

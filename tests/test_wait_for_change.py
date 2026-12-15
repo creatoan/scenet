@@ -75,9 +75,7 @@ class TestWatching:
         assert clock.time - 1_000.0 == 60 * 60
         assert max(clock.naps) <= waiter.POLL
 
-    def test_a_heartbeat_that_is_not_a_whole_number_of_polls_ends_on_time(
-        self, waiter: ModuleType
-    ):
+    def test_a_heartbeat_that_is_not_a_whole_number_of_polls_ends_on_time(self, waiter: ModuleType):
         clock = Clock()
         waiter.watch(looks("x"), 3, clock.now, clock.nap)
         assert clock.time - 1_000.0 == 3 * 60
@@ -130,12 +128,12 @@ class TestOneWaiterOfEachKind:
 
     @pytest.mark.skipif(sys.platform == "win32", reason="the waiter asks `ps`, which Windows lacks")
     def test_a_dead_or_unrelated_process_is_not_a_waiter(self, waiter: ModuleType, tmp_path: Path):
-        gone = subprocess.Popen([sys.executable, "-c", "pass"])  # noqa: S603
+        gone = subprocess.Popen([sys.executable, "-c", "pass"])
         gone.wait()
         pid_file = tmp_path / "w.pid"
         pid_file.write_text(str(gone.pid), encoding="utf-8")
         assert waiter.holder(pid_file) is None
-        unrelated = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])  # noqa: S603
+        unrelated = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
         try:
             pid_file.write_text(str(unrelated.pid), encoding="utf-8")
             assert waiter.holder(pid_file) is None
@@ -155,9 +153,7 @@ class TestOneWaiterOfEachKind:
             live.terminate()
             live.wait()
 
-    def _locks_in(
-        self, waiter: ModuleType, monkeypatch: pytest.MonkeyPatch, folder: Path
-    ) -> None:
+    def _locks_in(self, waiter: ModuleType, monkeypatch: pytest.MonkeyPatch, folder: Path) -> None:
         monkeypatch.setattr(waiter, "lock", lambda kind: folder / f"{kind}.pid")
 
     def test_a_second_waiter_of_a_kind_exits_at_once_and_says_so(

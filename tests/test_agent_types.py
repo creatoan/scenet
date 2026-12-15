@@ -2,7 +2,8 @@
 
 basedpyright skips every folder whose name starts with a dot, whatever the project's `include`
 says, so `.claude/` is never in its run. `ty` is told to include it in `pyproject.toml`; this
-test gives basedpyright the same scripts, copied into a plain folder.
+test gives basedpyright the same scripts, copied into a plain folder, with the orchestrator's
+waiter, which lives in `scripts/` where neither checker looks.
 """
 
 import shutil
@@ -17,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = [
     ROOT / ".claude" / "hooks" / "guard_public_actions.py",
     ROOT / ".claude" / "skills" / "scenet-done-check" / "done_check.py",
+    ROOT / "scripts" / "wait_for_change.py",  # in no checker's `include` otherwise
 ]
 CONFIG = """[tool.basedpyright]
 typeCheckingMode = "strict"

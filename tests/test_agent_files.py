@@ -190,7 +190,9 @@ class TestTheStatusScript:
         assert _jq(_queue_filter(), queue()).strip() == "none"
 
     def test_a_branch_with_no_merge_queue_reads_as_an_empty_one(self):
-        assert _jq(_queue_filter(), {"data": {"repository": {"mergeQueue": None}}}).strip() == "none"
+        assert (
+            _jq(_queue_filter(), {"data": {"repository": {"mergeQueue": None}}}).strip() == "none"
+        )
 
 
 def test_the_status_script_runs_from_any_directory():

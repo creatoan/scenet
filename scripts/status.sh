@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Where are we? Live pull request state, and the orchestrator's ledger if there is one.
-# Costs no model tokens. Needs `gh`, signed in, run inside a checkout of the repository.
+# Costs no model tokens. Needs `gh`, signed in; runs from any directory.
 #
 #   scripts/status.sh [path/to/ledger.md]      (or set SCENET_LEDGER)
 set -euo pipefail
@@ -13,8 +13,10 @@ if [ -n "$LEDGER" ] && [ -f "$LEDGER" ]; then
   echo
 fi
 
+cd "$(dirname "$0")/.."   # gh finds the repository from the working directory
+
 echo "## Open pull requests (live)"
-gh pr list --state open --json number,title,isDraft,autoMergeRequest,statusCheckRollup \
+gh pr list --state open --json number,title,isDraft,autoMergeRequest,mergeStateStatus,statusCheckRollup \
   --jq '.[] | [
       # A running check run has `conclusion: ""`, which `//` would keep: test for empty.
       (.statusCheckRollup
@@ -28,6 +30,7 @@ gh pr list --state open --json number,title,isDraft,autoMergeRequest,statusCheck
                         or . == "WAITING" or . == "REQUESTED")) then "running"
          else "green" end),
         (if .autoMergeRequest then "auto-merge" else "-" end),
+        (if .mergeStateStatus == "DIRTY" then "CONFLICT" else "" end),
         (if .isDraft then "draft" else "" end),
         .title[0:70]
     ] | @tsv'
@@ -41,3 +44,15 @@ echo
 echo "## Scheduled runs that failed (open)"
 gh issue list --label scheduled-failure --state open --json number,title \
   --jq '.[] | "#\(.number)\t\(.title)"'
+
+echo
+echo "## Merge queue"
+# A queued pull request has no auto-merge request any more: only this shows one was dropped.
+# Numbers only, so that the waiter fires on entering and leaving, not on each entry's state.
+gh api graphql -F owner='{owner}' -F name='{repo}' -f query='
+  query($owner: String!, $name: String!) {
+    repository(owner: $owner, name: $name) {
+      mergeQueue(branch: "main") { entries(first: 30) { nodes { pullRequest { number } } } }
+    }
+  }' --jq '[(.data.repository.mergeQueue.entries.nodes // [])[] | "#\(.pullRequest.number)"]
+          | if length == 0 then "none" else join(" ") end'
