@@ -56,11 +56,6 @@ Nothing about documents or Core changes, and the same calls draw the same bytes.
   not implement. A panel's id may be ids joined by `/` (#432). `BookCore.digests()` lists every
   file the book names, `BookCore.cores()` each panel's Core by its id, and
   `scenet.schema.book_core_schema()` is its schema.
-- **`scenet build --core` writes the Book Core of a scene or a comic script** (#436), as
-  `stem.book.core.json`, beside each panel's and page's Core; read back, it draws exactly what
-  the build drew. A panel named `book` clashes with it and is refused, as any clash is.
-  `scenet schema --book-core` writes its schema, which the editor ships and the site serves at
-  the address a book names.
 - **`Diagnostic`, `Region`, `Position` and `Limits` are public** (#437): `Book.notes` and
   `ScenetError.findings` hold `Diagnostic`s, each placed by a `Region` from one `Position` (a
   line and a column) to another, and `Limits` is what `limits=` takes. Import them from
@@ -72,7 +67,11 @@ Nothing about documents or Core changes, and the same calls draw the same bytes.
   pages and a mapping of panel Cores: `render_pages(book.core)`, `render_pdf(book.core)` and
   `render_page(book.core, index)`, the page counted from 0, with the same keyword arguments. An
   index with no page is a `RenderError` that says how many pages there are. The bytes drawn do
-  not change.
+  not change. `scenet build --core` writes that Book Core for a scene or a comic script, as
+  `stem.book.core.json` beside each panel's and page's Core, so a book read back draws exactly
+  what the build drew; a panel named `book` clashes with it and is refused, as any clash is.
+  `scenet schema --book-core` writes its schema, which the editor ships and the site serves at
+  the address a book names.
 - **`CompileResult.camera`, `.placements` and `.posed` are under `CompileResult.trace`** (#437):
   `result.trace.camera`, `result.trace.placements`, `result.trace.posed`. What they hold is the
   solver's own working, documented unstable: any release may change it. Read the Core instead
