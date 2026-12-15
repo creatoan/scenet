@@ -98,14 +98,7 @@ def test_two_field_mistakes_are_two_findings(drawn: Drawn):
     assert {item.rule for item in found} == {"invalid-field"}
 
 
-#: The mistakes in a name that a field mistake must not hide. Not every pair of independent
-#: mistakes yet: an unknown actor and an ordering cycle are checked across fields, after
-#: validation, and a field fault still hides them -- the next step of #369.
-_CROSS_FIELD = pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="#369: a field fault hides cross-field checks"
-)
-
-
+# A field mistake hides no mistake in a name, the ones read across the panel's fields included.
 @pytest.mark.parametrize("field", ["wrong-type", "out-of-range", "nan", "infinity"])
 @pytest.mark.parametrize(
     "name",
@@ -116,9 +109,9 @@ _CROSS_FIELD = pytest.mark.xfail(
         "unknown-puppet",
         "reflexive-relation",
         "caption-speaker",
-        pytest.param("unknown-actor-in-script", marks=_CROSS_FIELD),
-        pytest.param("unknown-actor-in-staging", marks=_CROSS_FIELD),
-        pytest.param("ordering-cycle", marks=_CROSS_FIELD),
+        "unknown-actor-in-script",
+        "unknown-actor-in-staging",
+        "ordering-cycle",
     ],
 )
 @given(data=st.data())

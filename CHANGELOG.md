@@ -113,6 +113,12 @@ Nothing about documents or Core changes, and the same calls draw the same bytes.
   its own index. Each fault is reported once, and nothing is said about what removing it would
   change. A document that names a picture which is not there now hears about it beside its other
   faults. Comic scripts follow in a later release.
+- **`scenet check` reports every unknown actor, ordering cycle and off-panel speaker of a YAML
+  panel, beside its other faults** (#369, #349): a field of the wrong type no longer hides them,
+  and the first unknown actor no longer hides the next. A staging relation naming two actors
+  nobody casts is one finding naming both. A member reported for a fault of its own is still
+  somebody: a line it speaks is not also an unknown actor's. The library still refuses the first,
+  with the message it gave before.
 - **Pictures in the documentation are larger, open at full size and keep their colours** (#393): a click opens any picture at its own size; wide strips keep a readable height and scroll sideways; pages are shown at the column's width, and so is the home page's picture; in dark mode a picture sits on white paper with a thin border instead of being dimmed; masks and depth maps say they are exact exports; the article column is wider; and on a narrow screen the version switcher moves into the menu, clear of the search button.
 - **The documentation's Gallery is a grid of thumbnails** (#394): each chapter shows its examples side by side, and an example opens on a page of its own with the whole picture, its source and the link that opens it in the playground. The page's sidebar is gone and its introduction is two sentences for authors.
 - **Gallery examples have stable ids.** `#example=` links in the playground, and the drafts it

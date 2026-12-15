@@ -115,12 +115,14 @@ from scenet.frontends.script_front import (
 )
 from scenet.images import IMAGE_RULE, load_image
 from scenet.ir import (
+    CROSS_FIELD_LATER,
     IDENTIFIERS,
     CaptionEvent,
     PageLayout,
     PanelIR,
     SayEvent,
     check_placements,
+    cross_field_faults,
 )
 from scenet.lettering import FONT_RULE, MISSING_GLYPH_RULE, missing_glyphs, typeface_for
 from scenet.limits import LIMIT_RULE, LIMITS, past
@@ -1513,6 +1515,12 @@ def _errors(found: list[Diagnostic]) -> list[Diagnostic]:
 #: every fault a document holds in practice, and a bound on a document that is nothing else.
 _REDUCTIONS = 32
 
+#: The rules of the checks across fields that read a picture's figures against the cast.
+_FIGURE_RULES = frozenset({"conflicting-cast", "figure-staging"})
+
+#: The keys of a cast member that make it a puppet or a figure.
+_KINDS = frozenset({"reference", "figure"})
+
 
 def _whole(rule: str, loc: tuple[str | int, ...]) -> tuple[str | int, ...]:
     """What a fault `normalise` found is about, where it points at one key of it.
@@ -1607,11 +1615,12 @@ class _Reduced:
     def _deleted(self, rule: str, loc: tuple[str | int, ...]) -> bool:
         """Whether a finding at `loc`, as written, is about something the reduction deleted.
 
-        At or under a deleted place, or above one; or a member deleted whole, named again.
+        At or under a deleted place, or above one; or a member deleted whole, named again,
+        or any name once the whole cast was: there is nobody to know it against.
         """
         return any(
             loc[: len(removed)] == removed or removed[: len(loc)] == loc for removed in self.removed
-        ) or (rule == "unknown-actor" and self._names_one_gone(loc))
+        ) or (rule == "unknown-actor" and (("cast",) in self.removed or self._names_one_gone(loc)))
 
     def _report(self, rule: str, message: str, loc: tuple[str | int, ...]) -> None:
         written = self.back(loc)
@@ -1660,10 +1669,12 @@ class _Reduced:
 
         A later validation only deletes what it refuses: a fault there was caused by a
         deletion, or hidden behind one the first reported, and is not the author's to read
-        twice. `None` when what is left cannot be checked further.
+        twice. The checks across the panel's fields wait for valid fields, then report
+        every fault they find, each deleted in turn. `None` when what is left cannot be
+        checked further.
         """
         try:
-            return PanelIR.model_validate(normalised)
+            panel = PanelIR.model_validate(normalised, context=CROSS_FIELD_LATER)
         except ValidationError as exc:
             # Reported as a panel `normalise` took nothing from always was: then read back,
             # but for a cast key `normalise`'s failure already had checked.
@@ -1675,7 +1686,12 @@ class _Reduced:
                 )
                 if (item.rule, item.path) not in said
             ]
-            locs = [rule_for_pydantic(error)[1] for error in errors_of(exc)]
+            reduced = self._reduced(
+                normalised, [rule_for_pydantic(error)[1] for error in errors_of(exc)], later=True
+            )
+            if reduced is None:
+                return None
+            panel, normalised = reduced
         except ScenetError as exc:
             self.found.append(
                 Diagnostic(
@@ -1687,18 +1703,77 @@ class _Reduced:
                 )
             )
             return None
+        every = cross_field_faults(panel)
+        if not every:
+            return panel
+        # A name cut for a fault of its own is somebody, as written; and who is a puppet
+        # and who a figure is not as written once a member, or what makes it one, was cut.
+        figures_unjudged = any(
+            removed[:1] == ("cast",) and (len(removed) <= 2 or removed[2] in _KINDS)
+            for removed in self.removed
+        )
+        for fault in cross_field_faults(panel, cut=self.cut_names()):
+            if not (figures_unjudged and fault.rule in _FIGURE_RULES):
+                self._report(fault.rule, fault.detail, fault.loc)
+        # Every fault deleted at once, those of the names cut too: then the panel is valid.
+        reduced = self._reduced(normalised, [fault.loc for fault in every], later=False)
+        return None if reduced is None else reduced[0]
+
+    def _reduced(
+        self, normalised: dict[str, Any], locs: list[tuple[str | int, ...]], *, later: bool
+    ) -> tuple[PanelIR, dict[str, Any]] | None:
+        """The panel once what `locs` name is deleted, and what validation then refuses.
+
+        Silently: the faults at `locs` are reported already. With `later`, the checks across
+        the panel's fields wait, as they do for its first validation.
+        """
         for _ in range(_REDUCTIONS):
             cut = self._cut(normalised, locs)
             if cut is None:
                 return None
             normalised = self._stand_in(cut.document)
             try:
-                return PanelIR.model_validate(normalised)
+                panel = PanelIR.model_validate(
+                    normalised, context=CROSS_FIELD_LATER if later else None
+                )
             except ValidationError as exc:
                 locs = [rule_for_pydantic(error)[1] for error in errors_of(exc)]
             except ScenetError:
                 return None
+            else:
+                return panel, normalised
         return None
+
+    def cut_names(self) -> frozenset[str]:
+        """The names the reduction cut, each somebody as written, though no longer cast.
+
+        A member deleted whole; and who speaks, or makes a sound, in a line something of
+        which was deleted -- `off_panel` among it, which would leave somebody looked at
+        heard from nowhere. The whole cast deleted, no name is judged at all (`_deleted`).
+        """
+        names: set[str] = set()
+        for removed in self.removed:
+            if len(removed) < 2:
+                continue
+            if removed[0] == "cast":
+                names.add(str(removed[1]))
+            elif removed[0] == "script":
+                names.update(self._who(removed[:2]))
+        return frozenset(names)
+
+    def _who(self, at: tuple[str | int, ...]) -> set[str]:
+        """Who speaks or makes a sound in the line at `at`, as written."""
+        written = value_at(self._written, at)
+        line = None if written is None else written[0]
+        if not isinstance(line, dict):
+            return set()
+        return {
+            name
+            for body in line.values()  # pyright: ignore[reportUnknownVariableType] -- parsed YAML
+            if isinstance(body, dict)
+            for key in ("by", "from")
+            if isinstance(name := body.get(key), str)  # pyright: ignore[reportUnknownMemberType] -- parsed YAML
+        }
 
     def _names_one_gone(self, loc: tuple[str | int, ...]) -> bool:
         """Whether what is written at `loc` names a cast member the reduction deleted.

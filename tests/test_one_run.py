@@ -79,7 +79,6 @@ _CROSS_FIELD = pytest.mark.xfail(
 )
 
 
-@_CROSS_FIELD
 def test_twelve_mistakes_give_twelve_findings_in_one_run() -> None:
     found = _errors(TWELVE_MISTAKES)
     assert len(found) == 12, found
@@ -159,7 +158,6 @@ def test_a_cast_member_that_is_no_mapping_is_not_also_an_unknown_speaker() -> No
         pytest.param(
             "5",
             id="not-a-mapping",
-            marks=_CROSS_FIELD,
         ),
         pytest.param("{reference: alice, figure: ana}", id="puppet-and-figure"),
     ],
@@ -212,11 +210,10 @@ def test_the_same_document_gives_the_same_findings() -> None:
 # hide the next.
 
 
-@_CROSS_FIELD
 def test_a_field_fault_does_not_hide_an_unknown_speaker() -> None:
     text = (
-        "camera: {shot: 5}\\n"
-        "cast: {alice: {reference: alice}}\\n"
+        "camera: {shot: 5}\n"
+        "cast: {alice: {reference: alice}}\n"
         "script:\n  - say: {by: maya, text: Hi}\n"
     )
     assert _found(text) == [
@@ -234,7 +231,6 @@ script:
 """
 
 
-@_CROSS_FIELD
 def test_every_unknown_name_is_a_finding_of_its_own() -> None:
     assert _found(TWO_UNKNOWN_SPEAKERS) == [
         ("unknown-actor", ("script", 0, "say", "by")),
@@ -256,7 +252,6 @@ def test_a_staging_relation_naming_two_unknown_actors_is_one_finding() -> None:
     assert "'y'" in found[0].message
 
 
-@_CROSS_FIELD
 @pytest.mark.parametrize(
     "cast", ["{alice: 5}", "{alice: 5, bob: {reference: bob}}"], ids=["alone", "beside-another"]
 )
@@ -296,21 +291,19 @@ def test_a_speaker_whose_off_panel_was_cut_is_still_somebody_to_look_at() -> Non
     assert _found(text) == [("invalid-field", ("script", 0, "say", "off_panel"))]
 
 
-@_CROSS_FIELD
 def test_a_cycle_an_unknown_actor_and_a_field_fault_are_three_findings() -> None:
     text = (
         "camera: {shot: 5}\n"
         "cast: {a: {reference: alice}, b: {reference: bob}}\n"
         "staging: [a left_of b, b left_of a, a left_of zed]\n"
     )
-    assert _found(text) == [
+    assert sorted(_found(text)) == [
         ("invalid-field", ("camera", "shot")),
-        ("unknown-actor", ("staging", 2)),
         ("ordering-cycle", ("staging", 1)),
+        ("unknown-actor", ("staging", 2)),
     ]
 
 
-@_CROSS_FIELD
 def test_a_cycle_and_an_unknown_actor_in_a_valid_panel_are_two_findings() -> None:
     text = (
         "cast: {a: {reference: alice}, b: {reference: bob}}\n"
@@ -328,4 +321,34 @@ def test_figures_are_not_judged_once_the_cast_was_cut() -> None:
     assert _found(text) == [
         ("invalid-field", ("cast", "a", "figure")),
         ("unknown-figure", ("cast", "b", "figure")),
+    ]
+
+
+def test_a_mixed_cast_is_still_judged_once_a_puppet_key_is_cut_from_a_figure() -> None:
+    # Cutting `facing` leaves who is a puppet and who is a figure as written.
+    text = "cast: {a: {reference: alice}, b: {figure: ana, facing: left}}\n"
+    assert sorted(_found(text)) == [
+        ("conflicting-cast", ("cast", "a", "reference")),
+        ("conflicting-cast", ("cast", "b", "facing")),
+        ("unknown-figure", ("cast", "b", "figure")),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "fault"),
+    [
+        ("sfx: {text: BANG, from: zed, size: [x]}", "sfx: {text: BOOM, from: kim}", "size"),
+        ("say: {by: zed, text: [x]}", "say: {by: kim, text: Hi}", "text"),
+    ],
+    ids=["sound", "line"],
+)
+def test_who_speaks_in_a_line_cut_for_its_own_fault_is_not_judged_but_the_next_is(
+    first: str, second: str, fault: str
+) -> None:
+    text = f"cast: {{a: {{reference: alice}}}}\nscript:\n  - {first}\n  - {second}\n"
+    verb = first.split(":", maxsplit=1)[0]
+    who = "from" if verb == "sfx" else "by"
+    assert _found(text) == [
+        ("invalid-field", ("script", 0, verb, fault)),
+        ("unknown-actor", ("script", 1, verb, who)),
     ]
