@@ -114,33 +114,46 @@ def _status_filter() -> str:
     return match.group(1)
 
 
-def _pr(number: int, *checks: dict[str, str]) -> dict[str, object]:
+def _queue_filter() -> str:
+    """The jq program `scripts/status.sh` gives the merge queue's GraphQL answer."""
+    script = (ROOT / "scripts" / "status.sh").read_text(encoding="utf-8")
+    match = re.search(r"mergeQueue\(.*?--jq '(.*?)'\n", script, re.DOTALL)
+    assert match is not None
+    return match.group(1)
+
+
+def _pr(number: int, *checks: dict[str, str], **more: object) -> dict[str, object]:
     return {
         "number": number,
         "title": "t",
         "isDraft": False,
         "autoMergeRequest": None,
         "statusCheckRollup": list(checks),
+        **more,
     }
+
+
+def _jq(program: str, data: object) -> str:
+    done = subprocess.run(  # noqa: S603 -- jq, found on PATH, with the script's own filter
+        [str(shutil.which("jq")), "-r", program],
+        input=json.dumps(data),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return done.stdout
 
 
 @pytest.mark.skipif(shutil.which("jq") is None, reason="jq is not installed")
 class TestTheStatusScript:
     """What it says of a pull request's checks: running is not green, cancelled is red."""
 
+    def fields(self, pr: dict[str, object]) -> list[str]:
+        program = ".[] | " + _status_filter().strip().removeprefix(".[] |")
+        return _jq(program, [pr]).rstrip("\n").split("\t")
+
     def says(self, *checks: dict[str, str]) -> str:
-        done = subprocess.run(  # noqa: S603 -- jq, found on PATH, with the script's own filter
-            [
-                str(shutil.which("jq")),
-                "-r",
-                ".[] | " + _status_filter().strip().removeprefix(".[] |"),
-            ],
-            input=json.dumps([_pr(1, *checks)]),
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-        return done.stdout.split("\t")[1]
+        return self.fields(_pr(1, *checks))[1]
 
     def test_a_running_check_run_is_not_green(self):
         running = {"name": "a", "status": "IN_PROGRESS", "conclusion": ""}
@@ -162,3 +175,27 @@ class TestTheStatusScript:
             {"name": "b", "status": "COMPLETED", "conclusion": "SUCCESS"},
         ]
         assert self.says(*checks) == "green"
+
+    def test_a_conflict_is_shown(self):
+        assert self.fields(_pr(1, mergeStateStatus="DIRTY"))[3] == "CONFLICT"
+        assert self.fields(_pr(1, mergeStateStatus="CLEAN"))[3] == ""
+        assert self.fields(_pr(1))[3] == ""
+
+    def test_the_merge_queue_lists_its_pull_requests(self):
+        def queue(*numbers: int) -> object:
+            nodes = [{"pullRequest": {"number": n}} for n in numbers]
+            return {"data": {"repository": {"mergeQueue": {"entries": {"nodes": nodes}}}}}
+
+        assert _jq(_queue_filter(), queue(5, 7)).strip() == "#5 #7"
+        assert _jq(_queue_filter(), queue()).strip() == "none"
+
+    def test_a_branch_with_no_merge_queue_reads_as_an_empty_one(self):
+        assert _jq(_queue_filter(), {"data": {"repository": {"mergeQueue": None}}}).strip() == "none"
+
+
+def test_the_status_script_runs_from_any_directory():
+    script = (ROOT / "scripts" / "status.sh").read_text(encoding="utf-8")
+    ledger_read = script.rindex('"$LEDGER"')
+    move = script.index('cd "$(dirname "$0")/.."')
+    first_gh = script.index("gh pr list")
+    assert ledger_read < move < first_gh  # a ledger path relative to the caller still resolves

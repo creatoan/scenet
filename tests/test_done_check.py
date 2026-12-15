@@ -216,6 +216,11 @@ class TestVerdicts:
         assert rows(dc, f)["checks"].verdict == "BLOCK"
         assert "Lint" in rows(dc, f)["checks"].detail
 
+    def test_no_check_reported_yet_waits(self, dc: ModuleType):
+        result = rows(dc, facts(dc, checks=[]))
+        assert result["checks"].verdict == "WAIT"
+        assert dc.verdict(list(result.values())) == "WAITING"
+
     def test_a_running_check_waits(self, dc: ModuleType):
         f = facts(dc, checks=[dc.Check("Lint", "IN_PROGRESS", "")])
         result = rows(dc, f)
@@ -245,6 +250,29 @@ class TestVerdicts:
 
     def test_no_declared_files_flags_instead_of_guessing(self, dc: ModuleType):
         assert rows(dc, facts(dc), files=None)["declared files"].verdict == "FLAG"
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "Declared files: `src/scenet/cli.py`, `src/scenet/pipeline.py`",
+            "**Declared files:** src/scenet/cli.py src/scenet/pipeline.py",
+            "Declared files: src/scenet/*.py. Tests and docs are always allowed.",
+        ],
+    )
+    def test_the_declared_files_are_read_from_the_body_when_not_given(
+        self, dc: ModuleType, line: str
+    ):
+        files = ["src/scenet/cli.py", "src/scenet/pipeline.py", "CHANGELOG.md"]
+        f = facts(dc, files=files, body=f"{line}\nGoldens: 0\n\nRan prepush.py; nothing skipped.")
+        row = rows(dc, f, files=None)["declared files"]
+        assert row.verdict == "OK"
+        assert "body" in row.detail
+        outside = facts(dc, files=[*files, "src/scenet/core.py"], body=line)
+        assert rows(dc, outside, files=None)["declared files"].verdict == "BLOCK"
+
+    def test_given_files_win_over_the_body(self, dc: ModuleType):
+        f = facts(dc, body="Declared files: src/scenet/pipeline.py", files=["src/scenet/pipeline.py"])
+        assert rows(dc, f, files=["src/scenet/cli.py"])["declared files"].verdict == "BLOCK"
 
     def test_more_goldens_than_expected_are_flagged(self, dc: ModuleType):
         f = facts(dc, files=["tests/golden/core/a.json", "tests/golden/digests.json"])
@@ -286,11 +314,30 @@ class TestVerdicts:
             "+import a  # noqa: F401",
             "+    # pitfall-ok: rule",
             "+    continue-on-error: true",
+            "+    threshold = 0.8",
+            "+import a  # noqa",
+            "+x = f()  # noqa: E501",
+            "+x = f()  # type: ignore[arg-type]",
         ],
     )
     def test_a_line_that_weakens_a_gate_is_flagged(self, dc: ModuleType, line: str):
         diff = diff_of(CHANGELOG_md=["+- entry"], src__scenet__cli_py=[line])
         assert rows(dc, facts(dc, diff=diff))["gate touched"].verdict == "FLAG"
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "+x = f()  # type: ignore[arg-type]  # stubs lag",
+            "+x = f()  # pyright: ignore[reportPrivateUsage] -- the test reaches in",
+            "+done = run(cmd)  # noqa: S603 -- jq from PATH",
+            "+def f():  # noqa: PLR0911, PLR0912 -- one reason each",
+        ],
+    )
+    def test_an_ignore_that_names_its_rule_and_gives_a_reason_is_not_a_gate(
+        self, dc: ModuleType, line: str
+    ):
+        diff = diff_of(CHANGELOG_md=["+- entry"], src__scenet__cli_py=[line])
+        assert rows(dc, facts(dc, diff=diff))["gate touched"].verdict == "OK"
 
     def test_a_workflow_file_is_a_gate(self, dc: ModuleType):
         f = facts(dc, files=[".github/workflows/ci.yml", "CHANGELOG.md"])
@@ -365,6 +412,7 @@ class TestFetching:
             "state": "OPEN", "mergeable": "MERGEABLE", "isDraft": False, "body": "prepush",
             "headRefName": "claude/x", "headRefOid": "abc", "baseRefName": "main",
             "author": {"login": "someone"}, "statusCheckRollup": [],
+            "createdAt": "2026-12-05T09:00:00Z",
         }  # fmt: skip
 
         def gh(*args: str) -> str:
@@ -398,7 +446,17 @@ class TestFetching:
             "files" in str(c) and c[:2] == ("pr", "view") and "files," in str(c) for c in calls
         )
         assert got.behind == 2
-        assert got.comments is None
+
+    def test_without_since_comments_are_read_from_the_pull_requests_creation(
+        self, dc: ModuleType, monkeypatch: pytest.MonkeyPatch
+    ):
+        calls = self.fake(dc, monkeypatch)
+        got = dc.fetch(7, "o/r", None)
+        assert got.comments == ["https://x/1", "https://x/1"]
+        view = next(c for c in calls if c[:2] == ("pr", "view"))
+        assert "createdAt" in view[-1]
+        paged = [c for c in calls if "comments" in c[1]]
+        assert all("since=2026-12-05T09:00:00Z" in c[1] for c in paged)
 
     def test_comments_are_read_page_after_page_and_only_mine_kept(
         self, dc: ModuleType, monkeypatch: pytest.MonkeyPatch
