@@ -533,8 +533,8 @@ gallery are what guard them.
 
 | Leg | Files | Mutants | Survivors | Score | Threshold | Run |
 |---|---|---|---|---|---|---|
-| `solve/balloons` | `solve/balloons.py` | 1,371 | 16 | 98.8% | 98% | [`49390008537`](https://github.com/creatoan/scenet/actions/runs/49390008537) |
-| `solve/backdrop` | `solve/backdrop.py` | 1,060 | 8 | 99.2% | 99% | [`49390008537`](https://github.com/creatoan/scenet/actions/runs/49390008537) |
+| `solve/balloons` | `solve/balloons.py` | 1,351 | 16 | 98.8% | 98% | [`49476265604`](https://github.com/creatoan/scenet/actions/runs/49476265604) |
+| `solve/backdrop` | `solve/backdrop.py` | 1,060 | 8 | 99.2% | 99% | [`49476265604`](https://github.com/creatoan/scenet/actions/runs/49476265604) |
 | `solve/text` | `solve/text.py` | 839 | 86 | 89.7% | 89% | [`44108642164`](https://github.com/creatoan/scenet/actions/runs/44108642164) |
 | `solve/staging` | `solve/__init__.py`, `solve/camera.py`, `solve/choice.py`, `solve/figures.py`, `solve/speakers.py`, `solve/staging.py` | 448 | 11 | 97.5% | 97% | [`44108642164`](https://github.com/creatoan/scenet/actions/runs/44108642164) |
 | `solve/page` | `solve/describe.py`, `solve/lines.py`, `solve/page.py`, `solve/sfx.py` | 1,414 | 46 | 96.7% | 96% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
@@ -642,7 +642,7 @@ these 11 are accepted, numbered as in run `38642945474`:
 
 | Mutant | Change | Why it cannot change an output |
 |---|---|---|
-| `_place_off_panel` 96 | `speaker_face=None` dropped | `None` is the parameter's default. |
+| `_place_off_panel` 100 | `speaker_face=None` dropped | `None` is the parameter's default. |
 | `_edge_point` 29, 34 | the line out doubled to tripled | Any end past the rectangle crosses the outline at the same point. |
 | `_edge_point` 31 | `or centre.y` to `and centre.y` | For left and right the line's height is the centre's either way. For top and bottom the line collapses to a point, crosses nothing, and falls back to the rectangle's edge -- which is where it would have crossed, because a slant leans only the gutters: a panel's top and bottom stay level. |
 | `_edge_point` 47, 53, 54, 57, 60, 64, 66 | the handling of several crossings, or none | The line runs from the balloon, inside the outline, to beyond it, and a panel's outline is convex, so it crosses exactly once: a single point, which has `coords` and no `geoms`. |

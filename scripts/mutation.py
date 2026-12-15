@@ -73,8 +73,8 @@ def _in(directory: str, *names: str) -> tuple[str, ...]:
 #: and on mutmut's coverage, stats and clean runs; then a mutant takes from under a second
 #: to minutes, by how much of the suite reaches the function it changed.
 LEGS: tuple[Leg, ...] = (
-    Leg("solve/balloons", _in("solve/", "balloons.py"), 98, 98.8, 1371, 16, 49390008537),
-    Leg("solve/backdrop", _in("solve/", "backdrop.py"), 99, 99.2, 1060, 8, 49390008537),
+    Leg("solve/balloons", _in("solve/", "balloons.py"), 98, 98.8, 1351, 16, 49476265604),
+    Leg("solve/backdrop", _in("solve/", "backdrop.py"), 99, 99.2, 1060, 8, 49476265604),
     Leg("solve/text", _in("solve/", "text.py"), 89, 89.7, 839, 86, 44108642164),
     Leg(
         "solve/staging",
