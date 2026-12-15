@@ -2,14 +2,17 @@
 
 A panel that does not validate is reduced as a YAML panel is: each fault reported, then
 deleted from a copy, and what is left checked again, its names too. `build` and the
-library still refuse the first fault, with the message they always gave, and that first
-finding is the same one, word for word.
+library still refuse the first fault they meet, with the message they always gave, and
+that error is one of the findings, word for word -- not always the first in reading
+order, where two faults share a line or one comes before the line `build` meets first.
 """
 
 import re
+from typing import Any
 
 import pytest
 
+from scenet import diagnostics
 from scenet.diagnostics import diagnose_script
 from scenet.errors import ScriptSyntaxError
 from scenet.frontends.script_front import parse_script, parse_script_document
@@ -49,17 +52,32 @@ def test_a_fault_in_each_of_two_panels_is_two_findings() -> None:
         "---\ncast: {ANA: {figure: ana}}\n---\n"
         + "PANEL 1\n@cast: {ANA: {figure: ana, pose: pointing}}\nANA\nHi.\n\n"
         + "PANEL 2\n@cast: {ANA: {figure: ana, facing: up}}\nANA\nHey.\n",
+        # Two faults on one line, and a fault on a line before the one `build` meets first:
+        # its error is still among the findings, though not the first.
+        HEAD + "PANEL 1\n@cast: {ALICE: {pose: [x], expression: [y]}}\n\nALICE\nHi.\n",
+        HEAD + "PANEL 1\n@camera: {shot: 5, angle: 7}\n\nALICE\nHi.\n",
+        HEAD
+        + "PANEL 1\n@staging: [ALICE left_of BOB, BOB left_of ALICE]\n@cast: {BOB: {facing: up}}\n"
+        + "\nALICE\nHi.\n",
     ],
-    ids=["two-panels", "a-cycle", "a-member-not-a-mapping", "a-fault-normalising-finds"],
+    ids=[
+        "two-panels",
+        "a-cycle",
+        "a-member-not-a-mapping",
+        "a-fault-normalising-finds",
+        "two-faults-on-one-line",
+        "two-camera-faults",
+        "a-cycle-above-a-field-fault",
+    ],
 )
-def test_the_first_finding_is_the_fault_build_refuses_word_for_word(text: str) -> None:
+def test_the_error_build_raises_is_one_of_the_findings_word_for_word(text: str) -> None:
     with pytest.raises(ScriptSyntaxError) as refused:
         parse_script(text)
-    first = diagnose_script(text)[0]
-    assert first.message == refused.value.detail
-    assert first.region is not None
-    assert first.region.start.line == refused.value.line
-    assert first.path == ()
+    said = [
+        (item.message, item.region.start.line if item.region else 0, item.path)
+        for item in diagnose_script(text)
+    ]
+    assert (refused.value.detail, refused.value.line, ()) in said
 
 
 def test_a_field_fault_does_not_hide_an_unknown_actor_in_its_panel() -> None:
@@ -107,8 +125,9 @@ def test_a_fault_in_a_panel_does_not_hide_the_next_panel_s_unknown_puppet() -> N
     assert [rule for rule, _ in _found(text)] == ["invalid-field", "unknown-puppet"]
 
 
-def test_a_panel_left_with_a_fault_is_not_also_judged_by_its_names() -> None:
-    # The member's pose is cut: what is left, standing, is no fault of the author's.
+def test_a_reduced_panel_is_still_judged_by_the_names_left_in_it() -> None:
+    # The member's pose is cut, and standing is no fault of the author's; the expression
+    # left in it, which no puppet has, is.
     text = HEAD + "PANEL 1\n@cast: {ALICE: {pose: [x], expression: nope}}\n\nALICE\nHi.\n"
     assert [rule for rule, _ in _found(text)] == ["invalid-field", "unknown-expression"]
 
@@ -148,6 +167,29 @@ def test_a_stand_in_for_a_member_deleted_whole_is_not_judged_by_its_puppet() -> 
         ("unknown-puppet", ("cast", "ALICE", "reference")),
         ("invalid-field", ()),
     ]
+
+
+def test_the_front_matter_is_read_once_however_many_panels_do_not_validate(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Once a panel made a script of many refused panels quadratic in its size.
+    reads: list[str] = []
+    real = diagnostics._script_front_matter  # pyright: ignore[reportPrivateUsage] -- what is counted
+
+    def counted(text: str) -> tuple[str, dict[str, Any]]:
+        reads.append(text)
+        return real(text)
+
+    monkeypatch.setattr(diagnostics, "_script_front_matter", counted)
+    panel = "PANEL {}\n@cast: {{ALICE: {{pose: [x]}}}}\n\nALICE\nHi.\n\n"
+
+    def read(count: int) -> int:
+        reads.clear()
+        found = diagnose_script(HEAD + "".join(panel.format(n) for n in range(1, count + 1)))
+        assert len(found) == count
+        return len(reads)
+
+    assert read(40) == read(1)
 
 
 def test_the_document_the_library_reads_still_refuses_the_first_fault() -> None:

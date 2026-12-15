@@ -119,12 +119,13 @@ Nothing about documents or Core changes, and the same calls draw the same bytes.
   nobody casts is one finding naming both. A member reported for a fault of its own is still
   somebody: a line it speaks is not also an unknown actor's. The library still refuses the first,
   with the message it gave before.
-- **`scenet check` reports every fault of a comic script's panels in one run** (#369): a panel
-  that does not validate no longer hides its own other faults, the next panel's, or the names
-  left in it -- a puppet, pose or figure that does not exist. Each fault is said as `build` says
-  the first, at its line, and a fault in the front matter is said once, however many panels
-  inherit it. `speaker:` written for `by:` is one finding naming both. What stops a script being read at all, a bad heading or `@shot:`, still
-  stops the check, and `build` still refuses the first fault, word for word.
+- **`scenet check` reports every fault of a comic script's panels in one run** (#369, #368): a
+  panel that does not validate no longer hides its own other faults, the next panel's, or the
+  names left in it -- a puppet, pose or figure that does not exist. Each fault is said as `build`
+  says one, at its line, and a fault in the front matter is said once, however many panels
+  inherit it. `speaker:` written for `by:` is one finding naming both. What stops a script being
+  read at all, a bad heading or `@shot:`, still stops the check; `build` still refuses the first
+  fault it meets, and its error is one of the findings, word for word.
 - **Pictures in the documentation are larger, open at full size and keep their colours** (#393): a click opens any picture at its own size; wide strips keep a readable height and scroll sideways; pages are shown at the column's width, and so is the home page's picture; in dark mode a picture sits on white paper with a thin border instead of being dimmed; masks and depth maps say they are exact exports; the article column is wider; and on a narrow screen the version switcher moves into the menu, clear of the search button.
 - **The documentation's Gallery is a grid of thumbnails** (#394): each chapter shows its examples side by side, and an example opens on a page of its own with the whole picture, its source and the link that opens it in the playground. The page's sidebar is gone and its introduction is two sentences for authors.
 - **Gallery examples have stable ids.** `#example=` links in the playground, and the drafts it

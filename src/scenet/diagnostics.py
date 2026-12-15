@@ -2521,8 +2521,8 @@ def diagnose_script(
     error list to gather, so at most one finding of that kind is ever returned.
 
     Once it is read, each panel is validated as a YAML panel is, and one that does not
-    validate is reduced as one is: every fault reported, each in the words `build` uses
-    for the first, then deleted, and what is left checked again. A fault in the front
+    validate is reduced as one is: every fault reported, each in the words `build` would
+    use for it, then deleted, and what is left checked again. A fault in the front
     matter, which every panel inherits, is reported once. The result is the same
     `PanelIR` per panel that the YAML frontend produces -- the `cast:` block accepts
     `pose:` and `expression:` here too -- so it is resolved against the puppet library
@@ -2644,30 +2644,45 @@ def _diagnose_script(
     return _in_source_order(found)
 
 
+@dataclass(frozen=True, slots=True)
+class _Script:
+    """What every panel of a script is reduced against, read once for the whole script.
+
+    Read once, not once a panel: reading the front matter normalises the whole text, so
+    once a panel would make a script of many panels that do not validate quadratic.
+    """
+
+    document: ScriptDocument
+    #: The front matter, padded to the file's lines (`_script_front_matter`), and what it
+    #: declares.
+    front: str
+    declared: dict[str, Any]
+    #: The script's lines, normalised.
+    lines: list[str]
+
+
 class _ScriptReduced(_Reduced):
     """A script panel that did not validate, reduced as a YAML panel is.
 
-    Each fault is said as `build` says the first: at its line, in its PANEL, at the path
-    validation gives it -- word for word the error `build` raises for the one it meets
-    first. A fault in the front matter, which every panel inherits, is said once.
+    Each fault is said as `build` says one: at its line, in its PANEL, at the path
+    validation gives it -- so the error `build` raises is word for word one of them. A
+    fault in the front matter, which every panel inherits, is said once.
     """
 
     def __init__(
         self,
         name: str,
         written: PanelLines,
-        script: tuple[ScriptDocument, str, list[str]],
+        script: _Script,
         source: Path | None,
         said: set[tuple[str, str, str]],
     ) -> None:
-        document, text, lines = script
-        front, declared = _script_front_matter(text)
-        super().__init__((), front, source)
+        super().__init__((), script.front, source)
         self.name = name
         self.lines = written
-        self.page = lines
-        self.declared = declared
-        self.through = _written_through(document, name)
+        self.page = script.lines
+        self.declared = script.declared
+        self.through = _written_through(script.document, name)
         self.said = said
 
     def _finding(
@@ -2714,7 +2729,8 @@ def _salvaged(
     """
     if not refused:
         return [], document, {}
-    lines = normalise_text(text).split("\n")
+    front, declared = _script_front_matter(text)
+    script = _Script(document, front, declared, normalise_text(text).split("\n"))
     said: set[tuple[str, str, str]] = set()
     found: list[Diagnostic] = []
     reductions: dict[str, _Reduced] = {}
@@ -2723,7 +2739,7 @@ def _salvaged(
         if name in document.panels:
             panels[name] = document.panels[name]
             continue
-        reduced = _ScriptReduced(name, written, (document, text, lines), source, said)
+        reduced = _ScriptReduced(name, written, script, source, said)
         normalised = reduced.normalised(refused[name])
         panel = reduced.validated(normalised) if normalised is not None else None
         found += reduced.found
