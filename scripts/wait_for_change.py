@@ -120,7 +120,9 @@ def main(argv: "Sequence[str] | None" = None) -> int:
     if pid is not None:
         print(f"ALREADY ARMED: the {kind} waiter is pid {pid}; do not arm another")
         return 0
-    path.write_text(str(os.getpid()), encoding="utf-8")
+    # Not write_text(newline=...), which the system python3 (3.9) lacks.
+    with path.open("w", encoding="utf-8", newline="\n") as file:
+        file.write(str(os.getpid()))
     try:
         if end is None:
             print(watch(live_state, args.minutes, time.time, time.sleep))

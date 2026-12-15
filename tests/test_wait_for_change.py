@@ -108,6 +108,9 @@ class TestSleepingUntil:
 
 
 class TestOneWaiterOfEachKind:
+    @pytest.mark.skipif(
+        not (ROOT / ".git").exists(), reason="a copy of the tree without git, as mutmut's is"
+    )
     def test_the_lock_is_shared_by_every_worktree_of_the_clone(self, waiter: ModuleType):
         common = subprocess.run(
             ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],  # noqa: S607
