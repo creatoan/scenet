@@ -74,6 +74,16 @@ def test_speaker_written_for_by_is_one_finding_naming_both_keys() -> None:
     assert "by" in found[0]
 
 
+def test_two_keys_misspelt_in_one_mapping_are_not_paired_by_guess() -> None:
+    # Which of two unknown keys stands for the missing `by`, nobody can say: each is its own.
+    text = SPEAKER_FOR_BY.replace("{speaker: alice, text: Hello}", "{speaker: alice, txt: Hello}")
+    assert _found(text) == [
+        ("missing-field", ("script", 0, "say", "by")),
+        ("unknown-key", ("script", 0, "say", "speaker")),
+        ("unknown-key", ("script", 0, "say", "txt")),
+    ]
+
+
 def test_twelve_mistakes_give_twelve_findings_in_one_run() -> None:
     found = _errors(TWELVE_MISTAKES)
     assert len(found) == 12, found
