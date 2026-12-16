@@ -1449,10 +1449,7 @@ def shared_scenes(draw: st.DrawFn) -> str:
                     st.one_of(
                         st.none(),
                         _shared_member(),
-                        st.builds(
-                            lambda reference: {"reference": reference},
-                            st.sampled_from(_SHARED_REFERENCES),
-                        ),
+                        st.fixed_dictionaries({"reference": st.sampled_from(_SHARED_REFERENCES)}),
                     ),
                     max_size=3,
                 )
