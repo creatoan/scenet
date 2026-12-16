@@ -231,7 +231,7 @@ class TestTheFindingsAPI:
     @pytest.mark.parametrize("deep", [False, True], ids=["shallow", "deep"])
     def test_two_dropped_relations_of_one_panel_each_name_their_own_entry(self, deep: bool):
         """A relation the panel's `null` cast drops and one its off-panel speaker drops are
-        each at the index they have in the staging as written, so the two notes of one panel
+        each at the index they have in the staging as inherited, so the two notes of one panel
         are never one alert."""
         text = (
             "---\ncast:\n  ALICE: {reference: alice}\n  BOB: {reference: bob}\n"

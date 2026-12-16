@@ -2273,7 +2273,8 @@ def _off_panel(
         notes: Where a note is added for each relation dropped.
         source: The script's file, for a refusal.
         written: Where each relation of the settled staging stood in the staging as
-            written, so that a note names its entry and not its place in what is left.
+            inherited (after relations about cast members the panel does not draw were
+            removed), so that a note names its entry and not its place in what is left.
 
     Raises:
         ScriptSyntaxError: Rule `off-panel-speaker`, for a speaker the panel's own
@@ -2320,7 +2321,7 @@ def _off_panel(
     if isinstance(staging, list):
         kept = []
         for kept_at, relation in enumerate(staging):
-            index = written[kept_at] if kept_at < len(written) else kept_at
+            index = written[kept_at]
             named = next((speaker for speaker in leaving if names(relation, speaker)), None)
             if named is None or looks_toward(relation, named, leaving):
                 kept.append(relation)
@@ -2482,8 +2483,9 @@ def _validate(
         beneath = _keeping(front_matter, drawn[name])
         merged = merge(beneath, composed[name])
         settled, dropped = settle(merged, beneath=merge(beneath, standing[name]))
-        # Where each relation `settle` kept stood in the staging as written: a relation
-        # dropped after it is noted at that entry, not at its place in what is left.
+        # Where each relation `settle` kept stood in the staging as inherited, which is
+        # counted after relations about cast members the panel does not draw were removed:
+        # a relation dropped after it is noted at that entry, not at its place in what is left.
         gone = {item.index for item in dropped}
         staged = merged.get("staging")
         written = [
