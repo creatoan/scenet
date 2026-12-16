@@ -2251,6 +2251,8 @@ def _off_panel(
     draft: _PanelDraft,
     notes: list[ScriptNote],
     source: Path | None,
+    *,
+    written: Sequence[int],
 ) -> dict[str, Any]:
     """A panel with everybody who speaks from off panel in it left out of it.
 
@@ -2263,6 +2265,15 @@ def _off_panel(
     matter are merged, so a panel over this one does not inherit her absence. Where she
     was written to stand, `at: left_third` say, is the side her tail ends on, unless the
     cue named one.
+
+    Args:
+        document: The panel, settled.
+        name: The panel's name.
+        draft: The panel as drafted, for its lines.
+        notes: Where a note is added for each relation dropped.
+        source: The script's file, for a refusal.
+        written: Where each relation of the settled staging stood in the staging as
+            written, so that a note names its entry and not its place in what is left.
 
     Raises:
         ScriptSyntaxError: Rule `off-panel-speaker`, for a speaker the panel's own
@@ -2308,7 +2319,8 @@ def _off_panel(
     staging = document.get("staging")
     if isinstance(staging, list):
         kept = []
-        for index, relation in enumerate(staging):
+        for kept_at, relation in enumerate(staging):
+            index = written[kept_at] if kept_at < len(written) else kept_at
             named = next((speaker for speaker in leaving if names(relation, speaker)), None)
             if named is None or looks_toward(relation, named, leaving):
                 kept.append(relation)
@@ -2468,9 +2480,15 @@ def _validate(
     for name, draft in panels.items():
         # The front matter's cast is who may be drawn; a panel draws only some of them.
         beneath = _keeping(front_matter, drawn[name])
-        settled, dropped = settle(
-            merge(beneath, composed[name]), beneath=merge(beneath, standing[name])
-        )
+        merged = merge(beneath, composed[name])
+        settled, dropped = settle(merged, beneath=merge(beneath, standing[name]))
+        # Where each relation `settle` kept stood in the staging as written: a relation
+        # dropped after it is noted at that entry, not at its place in what is left.
+        gone = {item.index for item in dropped}
+        staged = merged.get("staging")
+        written = [
+            i for i in range(len(staged) if isinstance(staged, list) else 0) if i not in gone
+        ]
         line = draft.directive_lines.get(("cast",)) or draft.directive_lines.get((OVER_KEY,))
         line = line or draft.line
         notes.extend(
@@ -2485,7 +2503,7 @@ def _validate(
             )
             for item in dropped
         )
-        combined = _off_panel(settled, name, draft, notes, source)
+        combined = _off_panel(settled, name, draft, notes, source, written=written)
         try:
             result[name] = PanelIR.model_validate(normalise(combined))
         except PanelSyntaxError as exc:

@@ -177,6 +177,12 @@ Nothing about documents or Core changes, and the same calls draw the same bytes.
 
 ### Fixed
 
+- **Two relations a comic-script panel drops are two code-scanning alerts** (#366). A relation the
+  panel's `@cast:` leaves out was noted at its place in the staging as written, but one dropped
+  because its speaker is heard from off panel was numbered in what was left, so with
+  `CAROL left_of BOB, ALICE left_of BOB` both notes had the path `("1", "staging", 0)` and one
+  fingerprint. Each is now noted at its own entry in the staging as written.
+
 - **Two notes of one rule in a comic script are two code-scanning alerts** (#366). A note on a
   speaker's cue written outside any panel had the path `("outside", NAME)`, and a page's
   `panel-count` note `("page", LABEL)`, so two cues of one name, or two pages of one label --

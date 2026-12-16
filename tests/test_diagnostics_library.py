@@ -227,3 +227,20 @@ class TestTheFindingsAPI:
         noted = [item for item in diagnose_script(text) if item.rule == "panel-count"]
         assert [item.path for item in noted] == paths
         assert len({item.fingerprint() for item in noted}) == len(paths)
+
+    @pytest.mark.parametrize("deep", [False, True], ids=["shallow", "deep"])
+    def test_two_dropped_relations_of_one_panel_each_name_their_own_entry(self, deep: bool):
+        """A relation the panel's `null` cast drops and one its off-panel speaker drops are
+        each at the index they have in the staging as written, so the two notes of one panel
+        are never one alert."""
+        text = (
+            "---\ncast:\n  ALICE: {reference: alice}\n  BOB: {reference: bob}\n"
+            "  CAROL: {reference: alice}\n"
+            "staging: [CAROL left_of BOB, ALICE left_of BOB]\n---\n"
+            "PANEL 1\n@cast: {BOB: {}, CAROL: null}\nALICE (OP)\nHello.\n"
+        )
+        noted = [
+            item for item in diagnose_script(text, deep=deep) if item.rule == "dropped-relation"
+        ]
+        assert [item.path for item in noted] == [("1", "staging", 0), ("1", "staging", 1)]
+        assert len({item.fingerprint() for item in noted}) == 2
