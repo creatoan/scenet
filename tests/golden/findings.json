@@ -705,6 +705,314 @@
       "source": "tests/finding_corpus/a-cycle-after-a-chain.panel.yaml"
     }
   ],
+  "tests/finding_corpus/a-default-expression-two-references-lack.scene.yaml": [
+    {
+      "fingerprint": "8f192e0c0835f03a3dc274f6727e6eb9",
+      "level": "error",
+      "message": "puppet 'alice' has no expression 'nosuchface'; available: ['angry', 'bored', 'coy', 'happy', 'laughing', 'neutral', 'sad', 'scared', 'shouting', 'surprise']; in panel p2: puppet 'bob' has no expression 'nosuchface'; available: ['angry', 'bored', 'coy', 'happy', 'laughing', 'neutral', 'sad', 'scared', 'shouting', 'surprise']",
+      "path": [
+        "cast",
+        "alice",
+        "expression"
+      ],
+      "region": [
+        2,
+        41,
+        2,
+        51
+      ],
+      "rule": "unknown-expression",
+      "source": "tests/finding_corpus/a-default-expression-two-references-lack.scene.yaml"
+    }
+  ],
+  "tests/finding_corpus/a-default-expression-two-references-lack.scene.yaml --deep": [
+    {
+      "fingerprint": "8f192e0c0835f03a3dc274f6727e6eb9",
+      "level": "error",
+      "message": "puppet 'alice' has no expression 'nosuchface'; available: ['angry', 'bored', 'coy', 'happy', 'laughing', 'neutral', 'sad', 'scared', 'shouting', 'surprise']; in panel p2: puppet 'bob' has no expression 'nosuchface'; available: ['angry', 'bored', 'coy', 'happy', 'laughing', 'neutral', 'sad', 'scared', 'shouting', 'surprise']",
+      "path": [
+        "cast",
+        "alice",
+        "expression"
+      ],
+      "region": [
+        2,
+        41,
+        2,
+        51
+      ],
+      "rule": "unknown-expression",
+      "source": "tests/finding_corpus/a-default-expression-two-references-lack.scene.yaml"
+    }
+  ],
+  "tests/finding_corpus/a-default-figure-played-twice-two-panels.scene.yaml": [
+    {
+      "fingerprint": "23547a82a671b47672a26622d0685212",
+      "level": "error",
+      "message": "cast member 'c' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "path": [
+        "cast",
+        "c",
+        "figure"
+      ],
+      "region": [
+        2,
+        15,
+        2,
+        16
+      ],
+      "rule": "unknown-figure",
+      "source": "tests/finding_corpus/a-default-figure-played-twice-two-panels.scene.yaml"
+    },
+    {
+      "fingerprint": "41fba75fe996b1f53a76146084fd2c3f",
+      "level": "error",
+      "message": "figure 'G' is played by 'c' already; one figure the picture draws is one person",
+      "path": [
+        "cast",
+        "a",
+        "figure"
+      ],
+      "region": [
+        3,
+        15,
+        3,
+        16
+      ],
+      "rule": "conflicting-cast",
+      "source": "tests/finding_corpus/a-default-figure-played-twice-two-panels.scene.yaml"
+    },
+    {
+      "fingerprint": "ac813cbf2298f8d5a81c546dbe46e39a",
+      "level": "error",
+      "message": "cast member 'a' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "path": [
+        "cast",
+        "a",
+        "figure"
+      ],
+      "region": [
+        3,
+        15,
+        3,
+        16
+      ],
+      "rule": "unknown-figure",
+      "source": "tests/finding_corpus/a-default-figure-played-twice-two-panels.scene.yaml"
+    },
+    {
+      "fingerprint": "c41dfcc1d59ee0141269808d8639a9e5",
+      "level": "error",
+      "message": "figure 'G' is played by 'c' already; one figure the picture draws is one person; in panel p2: figure 'G' is played by 'a' already; one figure the picture draws is one person",
+      "path": [
+        "cast",
+        "b",
+        "figure"
+      ],
+      "region": [
+        4,
+        15,
+        4,
+        16
+      ],
+      "rule": "conflicting-cast",
+      "source": "tests/finding_corpus/a-default-figure-played-twice-two-panels.scene.yaml"
+    }
+  ],
+  "tests/finding_corpus/a-default-figure-played-twice-two-panels.scene.yaml --deep": [
+    {
+      "fingerprint": "23547a82a671b47672a26622d0685212",
+      "level": "error",
+      "message": "cast member 'c' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "path": [
+        "cast",
+        "c",
+        "figure"
+      ],
+      "region": [
+        2,
+        15,
+        2,
+        16
+      ],
+      "rule": "unknown-figure",
+      "source": "tests/finding_corpus/a-default-figure-played-twice-two-panels.scene.yaml"
+    },
+    {
+      "fingerprint": "41fba75fe996b1f53a76146084fd2c3f",
+      "level": "error",
+      "message": "figure 'G' is played by 'c' already; one figure the picture draws is one person",
+      "path": [
+        "cast",
+        "a",
+        "figure"
+      ],
+      "region": [
+        3,
+        15,
+        3,
+        16
+      ],
+      "rule": "conflicting-cast",
+      "source": "tests/finding_corpus/a-default-figure-played-twice-two-panels.scene.yaml"
+    },
+    {
+      "fingerprint": "ac813cbf2298f8d5a81c546dbe46e39a",
+      "level": "error",
+      "message": "cast member 'a' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "path": [
+        "cast",
+        "a",
+        "figure"
+      ],
+      "region": [
+        3,
+        15,
+        3,
+        16
+      ],
+      "rule": "unknown-figure",
+      "source": "tests/finding_corpus/a-default-figure-played-twice-two-panels.scene.yaml"
+    },
+    {
+      "fingerprint": "c41dfcc1d59ee0141269808d8639a9e5",
+      "level": "error",
+      "message": "figure 'G' is played by 'c' already; one figure the picture draws is one person; in panel p2: figure 'G' is played by 'a' already; one figure the picture draws is one person",
+      "path": [
+        "cast",
+        "b",
+        "figure"
+      ],
+      "region": [
+        4,
+        15,
+        4,
+        16
+      ],
+      "rule": "conflicting-cast",
+      "source": "tests/finding_corpus/a-default-figure-played-twice-two-panels.scene.yaml"
+    }
+  ],
+  "tests/finding_corpus/a-default-mixing-two-panels-figures.scene.yaml": [
+    {
+      "fingerprint": "2e464cdc57047a2170811edc8a6f666b",
+      "level": "error",
+      "message": "the cast mixes puppets (alice) with figures the picture draws (x); a panel's cast is all one or all the other, since staging would place a puppet over a painted face it cannot see; in panel p2: the cast mixes puppets (alice) with figures the picture draws (y); a panel's cast is all one or all the other, since staging would place a puppet over a painted face it cannot see",
+      "path": [
+        "cast",
+        "alice",
+        "reference"
+      ],
+      "region": [
+        2,
+        22,
+        2,
+        27
+      ],
+      "rule": "conflicting-cast",
+      "source": "tests/finding_corpus/a-default-mixing-two-panels-figures.scene.yaml"
+    },
+    {
+      "fingerprint": "a337ae5ccea37c34e997d954124fd361",
+      "level": "error",
+      "message": "cast member 'x' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "path": [
+        "panels",
+        "p1",
+        "cast",
+        "x",
+        "figure"
+      ],
+      "region": [
+        5,
+        24,
+        5,
+        25
+      ],
+      "rule": "unknown-figure",
+      "source": "tests/finding_corpus/a-default-mixing-two-panels-figures.scene.yaml"
+    },
+    {
+      "fingerprint": "97ced55e26e5c42997985a4cba8925af",
+      "level": "error",
+      "message": "cast member 'y' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "path": [
+        "panels",
+        "p2",
+        "cast",
+        "y",
+        "figure"
+      ],
+      "region": [
+        7,
+        24,
+        7,
+        25
+      ],
+      "rule": "unknown-figure",
+      "source": "tests/finding_corpus/a-default-mixing-two-panels-figures.scene.yaml"
+    }
+  ],
+  "tests/finding_corpus/a-default-mixing-two-panels-figures.scene.yaml --deep": [
+    {
+      "fingerprint": "2e464cdc57047a2170811edc8a6f666b",
+      "level": "error",
+      "message": "the cast mixes puppets (alice) with figures the picture draws (x); a panel's cast is all one or all the other, since staging would place a puppet over a painted face it cannot see; in panel p2: the cast mixes puppets (alice) with figures the picture draws (y); a panel's cast is all one or all the other, since staging would place a puppet over a painted face it cannot see",
+      "path": [
+        "cast",
+        "alice",
+        "reference"
+      ],
+      "region": [
+        2,
+        22,
+        2,
+        27
+      ],
+      "rule": "conflicting-cast",
+      "source": "tests/finding_corpus/a-default-mixing-two-panels-figures.scene.yaml"
+    },
+    {
+      "fingerprint": "a337ae5ccea37c34e997d954124fd361",
+      "level": "error",
+      "message": "cast member 'x' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "path": [
+        "panels",
+        "p1",
+        "cast",
+        "x",
+        "figure"
+      ],
+      "region": [
+        5,
+        24,
+        5,
+        25
+      ],
+      "rule": "unknown-figure",
+      "source": "tests/finding_corpus/a-default-mixing-two-panels-figures.scene.yaml"
+    },
+    {
+      "fingerprint": "97ced55e26e5c42997985a4cba8925af",
+      "level": "error",
+      "message": "cast member 'y' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "path": [
+        "panels",
+        "p2",
+        "cast",
+        "y",
+        "figure"
+      ],
+      "region": [
+        7,
+        24,
+        7,
+        25
+      ],
+      "rule": "unknown-figure",
+      "source": "tests/finding_corpus/a-default-mixing-two-panels-figures.scene.yaml"
+    }
+  ],
   "tests/finding_corpus/a-default-no-panel-overrides.scene.yaml": [
     {
       "fingerprint": "49a47d425ed4445215f678e8817725e0",
@@ -743,6 +1051,46 @@
       "source": "tests/finding_corpus/a-default-no-panel-overrides.scene.yaml"
     }
   ],
+  "tests/finding_corpus/a-default-pose-two-references-lack.scene.yaml": [
+    {
+      "fingerprint": "768b277b4c8d7bf0da09a9c0386a4ae7",
+      "level": "error",
+      "message": "puppet 'alice' has no pose 'nosuchpose'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']; in panel p2: puppet 'bob' has no pose 'nosuchpose'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']",
+      "path": [
+        "cast",
+        "alice",
+        "pose"
+      ],
+      "region": [
+        2,
+        35,
+        2,
+        45
+      ],
+      "rule": "unknown-pose",
+      "source": "tests/finding_corpus/a-default-pose-two-references-lack.scene.yaml"
+    }
+  ],
+  "tests/finding_corpus/a-default-pose-two-references-lack.scene.yaml --deep": [
+    {
+      "fingerprint": "768b277b4c8d7bf0da09a9c0386a4ae7",
+      "level": "error",
+      "message": "puppet 'alice' has no pose 'nosuchpose'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']; in panel p2: puppet 'bob' has no pose 'nosuchpose'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']",
+      "path": [
+        "cast",
+        "alice",
+        "pose"
+      ],
+      "region": [
+        2,
+        35,
+        2,
+        45
+      ],
+      "rule": "unknown-pose",
+      "source": "tests/finding_corpus/a-default-pose-two-references-lack.scene.yaml"
+    }
+  ],
   "tests/finding_corpus/a-default-script-every-panel-inherits.scene.yaml": [
     {
       "fingerprint": "1839da4d61e1bce2ee69cafd1c2d699e",
@@ -777,6 +1125,312 @@
       ],
       "rule": "unknown-key",
       "source": "tests/finding_corpus/a-default-script-every-panel-inherits.scene.yaml"
+    }
+  ],
+  "tests/finding_corpus/a-default-staging-naming-one-actor-two-panels-lack.scene.yaml": [
+    {
+      "fingerprint": "81658693608d15d8418aeda7c5d71a80",
+      "level": "error",
+      "message": "staging relation 'left_of' names unknown actor 'carol' as object; cast is ['alice', 'bob']; in panel p2: staging relation 'left_of' names unknown actor 'carol' as object; cast is ['alice', 'dave']",
+      "path": [
+        "staging",
+        0
+      ],
+      "region": [
+        2,
+        5,
+        2,
+        24
+      ],
+      "rule": "unknown-actor",
+      "source": "tests/finding_corpus/a-default-staging-naming-one-actor-two-panels-lack.scene.yaml"
+    }
+  ],
+  "tests/finding_corpus/a-default-staging-naming-one-actor-two-panels-lack.scene.yaml --deep": [
+    {
+      "fingerprint": "81658693608d15d8418aeda7c5d71a80",
+      "level": "error",
+      "message": "staging relation 'left_of' names unknown actor 'carol' as object; cast is ['alice', 'bob']; in panel p2: staging relation 'left_of' names unknown actor 'carol' as object; cast is ['alice', 'dave']",
+      "path": [
+        "staging",
+        0
+      ],
+      "region": [
+        2,
+        5,
+        2,
+        24
+      ],
+      "rule": "unknown-actor",
+      "source": "tests/finding_corpus/a-default-staging-naming-one-actor-two-panels-lack.scene.yaml"
+    }
+  ],
+  "tests/finding_corpus/a-default-staging-of-figures-two-panels-mix.scene.yaml": [
+    {
+      "fingerprint": "d935ac9a42e7f3077966b30c44a68873",
+      "level": "error",
+      "message": "staging relation 'left_of' names 'a', a figure the picture draws: the artist already placed and staged everyone in it; in panel p2: staging relation 'left_of' names 'b', a figure the picture draws: the artist already placed and staged everyone in it",
+      "path": [
+        "staging",
+        0
+      ],
+      "region": [
+        2,
+        5,
+        2,
+        16
+      ],
+      "rule": "figure-staging",
+      "source": "tests/finding_corpus/a-default-staging-of-figures-two-panels-mix.scene.yaml"
+    },
+    {
+      "fingerprint": "d213d12619edd4294ad4a7ee8481451e",
+      "level": "error",
+      "message": "cast member 'a' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "path": [
+        "panels",
+        "p1",
+        "cast",
+        "a",
+        "figure"
+      ],
+      "region": [
+        5,
+        24,
+        5,
+        25
+      ],
+      "rule": "unknown-figure",
+      "source": "tests/finding_corpus/a-default-staging-of-figures-two-panels-mix.scene.yaml"
+    },
+    {
+      "fingerprint": "e0e538e4b5ac4c314bb15d24d17bcb5a",
+      "level": "error",
+      "message": "the cast mixes puppets (a) with figures the picture draws (b); a panel's cast is all one or all the other, since staging would place a puppet over a painted face it cannot see",
+      "path": [
+        "panels",
+        "p2",
+        "cast",
+        "a",
+        "reference"
+      ],
+      "region": [
+        7,
+        27,
+        7,
+        32
+      ],
+      "rule": "conflicting-cast",
+      "source": "tests/finding_corpus/a-default-staging-of-figures-two-panels-mix.scene.yaml"
+    },
+    {
+      "fingerprint": "3c8fd0394368cf3518fddac8410c3463",
+      "level": "error",
+      "message": "cast member 'b' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "path": [
+        "panels",
+        "p2",
+        "cast",
+        "b",
+        "figure"
+      ],
+      "region": [
+        7,
+        47,
+        7,
+        48
+      ],
+      "rule": "unknown-figure",
+      "source": "tests/finding_corpus/a-default-staging-of-figures-two-panels-mix.scene.yaml"
+    }
+  ],
+  "tests/finding_corpus/a-default-staging-of-figures-two-panels-mix.scene.yaml --deep": [
+    {
+      "fingerprint": "d935ac9a42e7f3077966b30c44a68873",
+      "level": "error",
+      "message": "staging relation 'left_of' names 'a', a figure the picture draws: the artist already placed and staged everyone in it; in panel p2: staging relation 'left_of' names 'b', a figure the picture draws: the artist already placed and staged everyone in it",
+      "path": [
+        "staging",
+        0
+      ],
+      "region": [
+        2,
+        5,
+        2,
+        16
+      ],
+      "rule": "figure-staging",
+      "source": "tests/finding_corpus/a-default-staging-of-figures-two-panels-mix.scene.yaml"
+    },
+    {
+      "fingerprint": "d213d12619edd4294ad4a7ee8481451e",
+      "level": "error",
+      "message": "cast member 'a' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "path": [
+        "panels",
+        "p1",
+        "cast",
+        "a",
+        "figure"
+      ],
+      "region": [
+        5,
+        24,
+        5,
+        25
+      ],
+      "rule": "unknown-figure",
+      "source": "tests/finding_corpus/a-default-staging-of-figures-two-panels-mix.scene.yaml"
+    },
+    {
+      "fingerprint": "e0e538e4b5ac4c314bb15d24d17bcb5a",
+      "level": "error",
+      "message": "the cast mixes puppets (a) with figures the picture draws (b); a panel's cast is all one or all the other, since staging would place a puppet over a painted face it cannot see",
+      "path": [
+        "panels",
+        "p2",
+        "cast",
+        "a",
+        "reference"
+      ],
+      "region": [
+        7,
+        27,
+        7,
+        32
+      ],
+      "rule": "conflicting-cast",
+      "source": "tests/finding_corpus/a-default-staging-of-figures-two-panels-mix.scene.yaml"
+    },
+    {
+      "fingerprint": "3c8fd0394368cf3518fddac8410c3463",
+      "level": "error",
+      "message": "cast member 'b' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "path": [
+        "panels",
+        "p2",
+        "cast",
+        "b",
+        "figure"
+      ],
+      "region": [
+        7,
+        47,
+        7,
+        48
+      ],
+      "rule": "unknown-figure",
+      "source": "tests/finding_corpus/a-default-staging-of-figures-two-panels-mix.scene.yaml"
+    }
+  ],
+  "tests/finding_corpus/a-default-staging-two-panels-cast-differently.scene.yaml": [
+    {
+      "fingerprint": "0df17148c1779d906daec1258719a2bc",
+      "level": "error",
+      "message": "staging relation 'left_of' names unknown actor 'bob' as object; cast is ['alice']; in panel p2: staging relation 'left_of' names unknown actor 'alice' as subject; cast is ['bob']",
+      "path": [
+        "staging",
+        0
+      ],
+      "region": [
+        2,
+        5,
+        2,
+        22
+      ],
+      "rule": "unknown-actor",
+      "source": "tests/finding_corpus/a-default-staging-two-panels-cast-differently.scene.yaml"
+    }
+  ],
+  "tests/finding_corpus/a-default-staging-two-panels-cast-differently.scene.yaml --deep": [
+    {
+      "fingerprint": "0df17148c1779d906daec1258719a2bc",
+      "level": "error",
+      "message": "staging relation 'left_of' names unknown actor 'bob' as object; cast is ['alice']; in panel p2: staging relation 'left_of' names unknown actor 'alice' as subject; cast is ['bob']",
+      "path": [
+        "staging",
+        0
+      ],
+      "region": [
+        2,
+        5,
+        2,
+        22
+      ],
+      "rule": "unknown-actor",
+      "source": "tests/finding_corpus/a-default-staging-two-panels-cast-differently.scene.yaml"
+    }
+  ],
+  "tests/finding_corpus/a-default-staging-with-two-unknown-actors.scene.yaml": [
+    {
+      "fingerprint": "edf0a581156643aa0ed14b401ece9645",
+      "level": "error",
+      "message": "staging relation 'left_of' names unknown actor 'nobody' as object; cast is ['alice']; in panel p2: staging relation 'left_of' names unknown actor 'nobody' as object; cast is ['alice', 'z']",
+      "path": [
+        "staging",
+        0
+      ],
+      "region": [
+        2,
+        11,
+        2,
+        31
+      ],
+      "rule": "unknown-actor",
+      "source": "tests/finding_corpus/a-default-staging-with-two-unknown-actors.scene.yaml"
+    },
+    {
+      "fingerprint": "c0e614606aeac46b4e6c85f6d45f5875",
+      "level": "error",
+      "message": "staging relation 'left_of' names unknown actor 'nobody2' as subject; cast is ['alice']; in panel p2: staging relation 'left_of' names unknown actor 'nobody2' as subject; cast is ['alice', 'z']",
+      "path": [
+        "staging",
+        1
+      ],
+      "region": [
+        2,
+        33,
+        2,
+        54
+      ],
+      "rule": "unknown-actor",
+      "source": "tests/finding_corpus/a-default-staging-with-two-unknown-actors.scene.yaml"
+    }
+  ],
+  "tests/finding_corpus/a-default-staging-with-two-unknown-actors.scene.yaml --deep": [
+    {
+      "fingerprint": "edf0a581156643aa0ed14b401ece9645",
+      "level": "error",
+      "message": "staging relation 'left_of' names unknown actor 'nobody' as object; cast is ['alice']; in panel p2: staging relation 'left_of' names unknown actor 'nobody' as object; cast is ['alice', 'z']",
+      "path": [
+        "staging",
+        0
+      ],
+      "region": [
+        2,
+        11,
+        2,
+        31
+      ],
+      "rule": "unknown-actor",
+      "source": "tests/finding_corpus/a-default-staging-with-two-unknown-actors.scene.yaml"
+    },
+    {
+      "fingerprint": "c0e614606aeac46b4e6c85f6d45f5875",
+      "level": "error",
+      "message": "staging relation 'left_of' names unknown actor 'nobody2' as subject; cast is ['alice']; in panel p2: staging relation 'left_of' names unknown actor 'nobody2' as subject; cast is ['alice', 'z']",
+      "path": [
+        "staging",
+        1
+      ],
+      "region": [
+        2,
+        33,
+        2,
+        54
+      ],
+      "rule": "unknown-actor",
+      "source": "tests/finding_corpus/a-default-staging-with-two-unknown-actors.scene.yaml"
     }
   ],
   "tests/finding_corpus/a-description-beside-panels.scene.yaml": [
@@ -1883,6 +2537,194 @@
       "source": "tests/finding_corpus/a-front-matter-after-a-blank-line.script"
     }
   ],
+  "tests/finding_corpus/a-front-matter-expression-two-references-lack.script": [
+    {
+      "fingerprint": "4a429f09ea4a8492c474ac9756a58fce",
+      "level": "error",
+      "message": "puppet 'alice' has no expression 'nosuchface'; available: ['angry', 'bored', 'coy', 'happy', 'laughing', 'neutral', 'sad', 'scared', 'shouting', 'surprise']; in panel 2: puppet 'bob' has no expression 'nosuchface'; available: ['angry', 'bored', 'coy', 'happy', 'laughing', 'neutral', 'sad', 'scared', 'shouting', 'surprise']",
+      "path": [
+        "cast",
+        "ALICE",
+        "expression"
+      ],
+      "region": [
+        2,
+        46,
+        2,
+        56
+      ],
+      "rule": "unknown-expression",
+      "source": "tests/finding_corpus/a-front-matter-expression-two-references-lack.script"
+    }
+  ],
+  "tests/finding_corpus/a-front-matter-expression-two-references-lack.script --deep": [
+    {
+      "fingerprint": "4a429f09ea4a8492c474ac9756a58fce",
+      "level": "error",
+      "message": "puppet 'alice' has no expression 'nosuchface'; available: ['angry', 'bored', 'coy', 'happy', 'laughing', 'neutral', 'sad', 'scared', 'shouting', 'surprise']; in panel 2: puppet 'bob' has no expression 'nosuchface'; available: ['angry', 'bored', 'coy', 'happy', 'laughing', 'neutral', 'sad', 'scared', 'shouting', 'surprise']",
+      "path": [
+        "cast",
+        "ALICE",
+        "expression"
+      ],
+      "region": [
+        2,
+        46,
+        2,
+        56
+      ],
+      "rule": "unknown-expression",
+      "source": "tests/finding_corpus/a-front-matter-expression-two-references-lack.script"
+    }
+  ],
+  "tests/finding_corpus/a-front-matter-figure-played-twice-two-panels.script": [
+    {
+      "fingerprint": "577e403308c19ceff460d626f5423dc4",
+      "level": "error",
+      "message": "cast member 'ALICE' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "path": [
+        "cast",
+        "ALICE",
+        "figure"
+      ],
+      "region": [
+        2,
+        28,
+        2,
+        31
+      ],
+      "rule": "unknown-figure",
+      "source": "tests/finding_corpus/a-front-matter-figure-played-twice-two-panels.script"
+    },
+    {
+      "fingerprint": "25e6387565c909b5efd7338e982d95c6",
+      "level": "error",
+      "message": "cast member 'BOB' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "path": [
+        "cast",
+        "BOB",
+        "figure"
+      ],
+      "region": [
+        2,
+        52,
+        2,
+        55
+      ],
+      "rule": "unknown-figure",
+      "source": "tests/finding_corpus/a-front-matter-figure-played-twice-two-panels.script"
+    },
+    {
+      "fingerprint": "03a4c95aef8b796f3d255ae85d58d774",
+      "level": "error",
+      "message": "line 4: in PANEL 1, at cast.BOB.figure: figure 'F' is played by 'ALICE' already; one figure the picture draws is one person",
+      "path": [
+        "cast",
+        "BOB",
+        "figure"
+      ],
+      "region": [
+        4,
+        1,
+        4,
+        8
+      ],
+      "rule": "conflicting-cast",
+      "source": "tests/finding_corpus/a-front-matter-figure-played-twice-two-panels.script"
+    },
+    {
+      "fingerprint": "28990c0aa3cb5b7b660a2a0a4e633b39",
+      "level": "error",
+      "message": "line 4: in PANEL 1, at cast.CAROL.figure: figure 'F' is played by 'ALICE' already; one figure the picture draws is one person; in panel 2: line 8: in PANEL 2, at cast.CAROL.figure: figure 'F' is played by 'BOB' already; one figure the picture draws is one person",
+      "path": [
+        "cast",
+        "CAROL",
+        "figure"
+      ],
+      "region": [
+        4,
+        1,
+        4,
+        8
+      ],
+      "rule": "conflicting-cast",
+      "source": "tests/finding_corpus/a-front-matter-figure-played-twice-two-panels.script"
+    }
+  ],
+  "tests/finding_corpus/a-front-matter-figure-played-twice-two-panels.script --deep": [
+    {
+      "fingerprint": "577e403308c19ceff460d626f5423dc4",
+      "level": "error",
+      "message": "cast member 'ALICE' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "path": [
+        "cast",
+        "ALICE",
+        "figure"
+      ],
+      "region": [
+        2,
+        28,
+        2,
+        31
+      ],
+      "rule": "unknown-figure",
+      "source": "tests/finding_corpus/a-front-matter-figure-played-twice-two-panels.script"
+    },
+    {
+      "fingerprint": "25e6387565c909b5efd7338e982d95c6",
+      "level": "error",
+      "message": "cast member 'BOB' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "path": [
+        "cast",
+        "BOB",
+        "figure"
+      ],
+      "region": [
+        2,
+        52,
+        2,
+        55
+      ],
+      "rule": "unknown-figure",
+      "source": "tests/finding_corpus/a-front-matter-figure-played-twice-two-panels.script"
+    },
+    {
+      "fingerprint": "03a4c95aef8b796f3d255ae85d58d774",
+      "level": "error",
+      "message": "line 4: in PANEL 1, at cast.BOB.figure: figure 'F' is played by 'ALICE' already; one figure the picture draws is one person",
+      "path": [
+        "cast",
+        "BOB",
+        "figure"
+      ],
+      "region": [
+        4,
+        1,
+        4,
+        8
+      ],
+      "rule": "conflicting-cast",
+      "source": "tests/finding_corpus/a-front-matter-figure-played-twice-two-panels.script"
+    },
+    {
+      "fingerprint": "28990c0aa3cb5b7b660a2a0a4e633b39",
+      "level": "error",
+      "message": "line 4: in PANEL 1, at cast.CAROL.figure: figure 'F' is played by 'ALICE' already; one figure the picture draws is one person; in panel 2: line 8: in PANEL 2, at cast.CAROL.figure: figure 'F' is played by 'BOB' already; one figure the picture draws is one person",
+      "path": [
+        "cast",
+        "CAROL",
+        "figure"
+      ],
+      "region": [
+        4,
+        1,
+        4,
+        8
+      ],
+      "rule": "conflicting-cast",
+      "source": "tests/finding_corpus/a-front-matter-figure-played-twice-two-panels.script"
+    }
+  ],
   "tests/finding_corpus/a-front-matter-never-closed.script": [
     {
       "fingerprint": "e40643a471ab44c375f47297dc1bee48",
@@ -1925,6 +2767,232 @@
       ],
       "rule": "unknown-actor",
       "source": "tests/finding_corpus/a-front-matter-never-closed.script"
+    }
+  ],
+  "tests/finding_corpus/a-front-matter-pose-two-references-lack.script": [
+    {
+      "fingerprint": "61d8f7e8321255d2fba15911a2338c7f",
+      "level": "error",
+      "message": "puppet 'alice' has no pose 'nosuchpose'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']; in panel 2: puppet 'bob' has no pose 'nosuchpose'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']",
+      "path": [
+        "cast",
+        "ALICE",
+        "pose"
+      ],
+      "region": [
+        2,
+        40,
+        2,
+        50
+      ],
+      "rule": "unknown-pose",
+      "source": "tests/finding_corpus/a-front-matter-pose-two-references-lack.script"
+    }
+  ],
+  "tests/finding_corpus/a-front-matter-pose-two-references-lack.script --deep": [
+    {
+      "fingerprint": "61d8f7e8321255d2fba15911a2338c7f",
+      "level": "error",
+      "message": "puppet 'alice' has no pose 'nosuchpose'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']; in panel 2: puppet 'bob' has no pose 'nosuchpose'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']",
+      "path": [
+        "cast",
+        "ALICE",
+        "pose"
+      ],
+      "region": [
+        2,
+        40,
+        2,
+        50
+      ],
+      "rule": "unknown-pose",
+      "source": "tests/finding_corpus/a-front-matter-pose-two-references-lack.script"
+    }
+  ],
+  "tests/finding_corpus/a-front-matter-staging-of-figures-one-panel-poses.script": [
+    {
+      "fingerprint": "336b935965cf0d5506cd4189765e67e2",
+      "level": "error",
+      "message": "cast member 'A' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "path": [
+        "cast",
+        "A",
+        "figure"
+      ],
+      "region": [
+        2,
+        20,
+        2,
+        21
+      ],
+      "rule": "unknown-figure",
+      "source": "tests/finding_corpus/a-front-matter-staging-of-figures-one-panel-poses.script"
+    },
+    {
+      "fingerprint": "e0e50d86b5699b47ef3fb6e870696644",
+      "level": "error",
+      "message": "cast member 'B' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "path": [
+        "cast",
+        "B",
+        "figure"
+      ],
+      "region": [
+        2,
+        36,
+        2,
+        37
+      ],
+      "rule": "unknown-figure",
+      "source": "tests/finding_corpus/a-front-matter-staging-of-figures-one-panel-poses.script"
+    },
+    {
+      "fingerprint": "580af0d0185fba6ab563fa9fc3b87199",
+      "level": "error",
+      "message": "line 6: in PANEL 1, at staging.0: staging relation 'left_of' names 'A', a figure the picture draws: the artist already placed and staged everyone in it; in panel 2: line 13: in PANEL 2, at staging.0: staging relation 'left_of' names 'B', a figure the picture draws: the artist already placed and staged everyone in it",
+      "path": [
+        "staging",
+        0
+      ],
+      "region": [
+        6,
+        1,
+        6,
+        8
+      ],
+      "rule": "figure-staging",
+      "source": "tests/finding_corpus/a-front-matter-staging-of-figures-one-panel-poses.script"
+    },
+    {
+      "fingerprint": "0ef0d2d7dc54a844c86c6aa5db3769e6",
+      "level": "error",
+      "message": "line 14: in PANEL 2, at cast.A.reference: the cast mixes puppets (A) with figures the picture draws (B); a panel's cast is all one or all the other, since staging would place a puppet over a painted face it cannot see",
+      "path": [
+        "2",
+        "cast",
+        "A",
+        "reference"
+      ],
+      "region": [
+        14,
+        1,
+        14,
+        45
+      ],
+      "rule": "conflicting-cast",
+      "source": "tests/finding_corpus/a-front-matter-staging-of-figures-one-panel-poses.script"
+    }
+  ],
+  "tests/finding_corpus/a-front-matter-staging-of-figures-one-panel-poses.script --deep": [
+    {
+      "fingerprint": "336b935965cf0d5506cd4189765e67e2",
+      "level": "error",
+      "message": "cast member 'A' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "path": [
+        "cast",
+        "A",
+        "figure"
+      ],
+      "region": [
+        2,
+        20,
+        2,
+        21
+      ],
+      "rule": "unknown-figure",
+      "source": "tests/finding_corpus/a-front-matter-staging-of-figures-one-panel-poses.script"
+    },
+    {
+      "fingerprint": "e0e50d86b5699b47ef3fb6e870696644",
+      "level": "error",
+      "message": "cast member 'B' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "path": [
+        "cast",
+        "B",
+        "figure"
+      ],
+      "region": [
+        2,
+        36,
+        2,
+        37
+      ],
+      "rule": "unknown-figure",
+      "source": "tests/finding_corpus/a-front-matter-staging-of-figures-one-panel-poses.script"
+    },
+    {
+      "fingerprint": "580af0d0185fba6ab563fa9fc3b87199",
+      "level": "error",
+      "message": "line 6: in PANEL 1, at staging.0: staging relation 'left_of' names 'A', a figure the picture draws: the artist already placed and staged everyone in it; in panel 2: line 13: in PANEL 2, at staging.0: staging relation 'left_of' names 'B', a figure the picture draws: the artist already placed and staged everyone in it",
+      "path": [
+        "staging",
+        0
+      ],
+      "region": [
+        6,
+        1,
+        6,
+        8
+      ],
+      "rule": "figure-staging",
+      "source": "tests/finding_corpus/a-front-matter-staging-of-figures-one-panel-poses.script"
+    },
+    {
+      "fingerprint": "0ef0d2d7dc54a844c86c6aa5db3769e6",
+      "level": "error",
+      "message": "line 14: in PANEL 2, at cast.A.reference: the cast mixes puppets (A) with figures the picture draws (B); a panel's cast is all one or all the other, since staging would place a puppet over a painted face it cannot see",
+      "path": [
+        "2",
+        "cast",
+        "A",
+        "reference"
+      ],
+      "region": [
+        14,
+        1,
+        14,
+        45
+      ],
+      "rule": "conflicting-cast",
+      "source": "tests/finding_corpus/a-front-matter-staging-of-figures-one-panel-poses.script"
+    }
+  ],
+  "tests/finding_corpus/a-front-matter-staging-two-panels-lack-an-actor.script": [
+    {
+      "fingerprint": "95c17b746f6302e5673ec8c1b4dd8dee",
+      "level": "error",
+      "message": "line 6: in PANEL 1, at staging.0: staging relation 'left_of' names unknown actor 'CAROL' as object; cast is ['ALICE', 'BOB']; in panel 2: line 13: in PANEL 2, at staging.0: staging relation 'left_of' names unknown actor 'CAROL' as object; cast is ['ALICE', 'DAVE']",
+      "path": [
+        "staging",
+        0
+      ],
+      "region": [
+        6,
+        1,
+        6,
+        8
+      ],
+      "rule": "unknown-actor",
+      "source": "tests/finding_corpus/a-front-matter-staging-two-panels-lack-an-actor.script"
+    }
+  ],
+  "tests/finding_corpus/a-front-matter-staging-two-panels-lack-an-actor.script --deep": [
+    {
+      "fingerprint": "95c17b746f6302e5673ec8c1b4dd8dee",
+      "level": "error",
+      "message": "line 6: in PANEL 1, at staging.0: staging relation 'left_of' names unknown actor 'CAROL' as object; cast is ['ALICE', 'BOB']; in panel 2: line 13: in PANEL 2, at staging.0: staging relation 'left_of' names unknown actor 'CAROL' as object; cast is ['ALICE', 'DAVE']",
+      "path": [
+        "staging",
+        0
+      ],
+      "region": [
+        6,
+        1,
+        6,
+        8
+      ],
+      "rule": "unknown-actor",
+      "source": "tests/finding_corpus/a-front-matter-staging-two-panels-lack-an-actor.script"
     }
   ],
   "tests/finding_corpus/a-front-matter-with-a-key-twice.script": [

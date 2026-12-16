@@ -1,0 +1,7 @@
+staging:
+  - alice left_of bob
+panels:
+  p1:
+    cast: {alice: {reference: alice}}
+  p2:
+    cast: {bob: {reference: bob}}

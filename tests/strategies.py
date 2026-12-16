@@ -23,6 +23,7 @@ and such actor ids, on purpose.
 
 import copy
 import hashlib
+import json
 import math
 import string
 import unicodedata
@@ -1383,3 +1384,125 @@ def mutants(draw: st.DrawFn, of: st.SearchStrategy[Drawn | DrawnScene] | None = 
         draw(_mutation(document)) for _ in range(draw(st.integers(min_value=0, max_value=3)))
     )
     return Mutant(document, mutations)
+
+
+# --- documents that share structure -----------------------------------------------------
+#
+# What a scene's top-level `cast` and `staging`, or a script's front matter, say is read by
+# every panel, so a fault there is found by each of them. These draw documents full of such
+# faults -- a pose or an expression no puppet has, a ghost actor in `staging`, figures a
+# relation cannot name -- with panels that override, remove or inherit the members, so that
+# a test can ask whether two findings of one document ever share a fingerprint (#366).
+
+_SHARED_ACTORS = ["a", "b", "c", "d"]
+_SHARED_REFERENCES = ["alice", "bob"]
+_SCRIPT_ACTORS = ["ALICE", "BOB", "CAROL"]
+_LOOSE_SPEAKERS = ["STRANGER", "DAVE"]
+
+
+@st.composite
+def _shared_member(draw: st.DrawFn, *, figures: bool = True) -> dict[str, Any]:
+    if figures and draw(st.integers(0, 6)) == 0:
+        return {"figure": draw(st.sampled_from(["F", "G"]))}
+    member: dict[str, Any] = {"reference": draw(st.sampled_from(_SHARED_REFERENCES))}
+    if draw(st.booleans()):
+        member["pose"] = draw(st.sampled_from(["pointing", "nosuchpose"]))
+    if draw(st.booleans()):
+        member["expression"] = draw(st.sampled_from(["happy", "nosuchface"]))
+    return member
+
+
+def _shared_relation(names: list[str]) -> st.SearchStrategy[str]:
+    return (
+        st.tuples(
+            st.sampled_from(names),
+            st.sampled_from(["left_of", "looking_at", "in_front_of"]),
+            st.sampled_from(names),
+        )
+        .filter(lambda parts: parts[0] != parts[2])
+        .map(" ".join)
+    )
+
+
+@st.composite
+def shared_scenes(draw: st.DrawFn) -> str:
+    """A scene whose top-level cast and staging are inherited, and often faulty, as YAML."""
+    document: dict[str, Any] = {
+        "cast": draw(
+            st.dictionaries(
+                st.sampled_from(_SHARED_ACTORS), _shared_member(), min_size=1, max_size=3
+            )
+        )
+    }
+    staging = draw(st.lists(_shared_relation([*_SHARED_ACTORS, "ghost"]), max_size=3))
+    if staging:
+        document["staging"] = staging
+    panels: dict[str, Any] = {}
+    for index in range(draw(st.integers(2, 3))):
+        panel: dict[str, Any] = {}
+        if index and draw(st.booleans()):
+            panel["over"] = f"p{draw(st.integers(1, index))}"
+        if draw(st.booleans()):
+            own = draw(
+                st.dictionaries(
+                    st.sampled_from(_SHARED_ACTORS),
+                    st.one_of(
+                        st.none(),
+                        _shared_member(),
+                        st.builds(
+                            lambda reference: {"reference": reference},
+                            st.sampled_from(_SHARED_REFERENCES),
+                        ),
+                    ),
+                    max_size=3,
+                )
+            )
+            if own:
+                panel["cast"] = own
+        panels[f"p{index + 1}"] = panel
+    document["panels"] = panels
+    return yaml.safe_dump(document, sort_keys=False)
+
+
+@st.composite
+def shared_scripts(draw: st.DrawFn) -> str:
+    """A comic script whose front matter is inherited, and often faulty.
+
+    Its panels recast members, speak from off panel, and sit on pages that may share a label;
+    a cue may be loose, before any page or on one, and a page may announce the wrong number of
+    panels -- every place a note's path must tell two of one rule apart.
+    """
+    cast = {name: draw(_shared_member()) for name in _SCRIPT_ACTORS}
+    out = ["---", "cast: " + json.dumps(cast)]
+    staging = draw(st.lists(_shared_relation([*_SCRIPT_ACTORS, "GHOST"]), max_size=3))
+    if staging:
+        out.append("staging: " + json.dumps(staging))
+    out.append("---")
+    for _ in range(draw(st.integers(0, 2))):
+        out += [draw(st.sampled_from(_LOOSE_SPEAKERS)), "Hi.", ""]
+    pages = draw(st.integers(1, 2))
+    repeat_label = draw(st.booleans())
+    number = 0
+    for page in range(pages):
+        count = draw(st.integers(1, 2))
+        label = "1" if repeat_label else str(page + 1)
+        announced = count + draw(st.integers(0, 1))
+        out += [f"PAGE {label} ({announced} panels)", ""]
+        for _ in range(draw(st.integers(0, 2))):
+            out += [draw(st.sampled_from(_LOOSE_SPEAKERS)), "Hey.", ""]
+        for _ in range(count):
+            number += 1
+            out += [f"PANEL {number}"]
+            left_out = None
+            if draw(st.booleans()):
+                who = draw(st.sampled_from(_SCRIPT_ACTORS))
+                recast = draw(st.sampled_from([{"reference": "bob"}, None]))
+                left_out = who if recast is None else None
+                out += ["@cast: " + json.dumps({who: recast})]
+            speakers = [name for name in _SCRIPT_ACTORS if name != left_out]
+            for who in draw(
+                st.lists(st.sampled_from(speakers), min_size=1, max_size=2, unique=True)
+            ):
+                off_panel = " (OP)" if draw(st.integers(0, 4)) == 0 else ""
+                out += [who + off_panel, "Hello.", ""]
+    return "\n".join(out) + "\n"

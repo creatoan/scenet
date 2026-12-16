@@ -1,0 +1,5 @@
+cast: {alice: {reference: alice}}
+staging: [alice left_of nobody, nobody2 left_of alice]
+panels:
+  p1: {}
+  p2: {cast: {alice: {reference: alice}, z: {reference: bob}}}

@@ -1,0 +1,7 @@
+staging:
+  - a left_of b
+panels:
+  p1:
+    cast: {a: {figure: A}, b: {figure: B}}
+  p2:
+    cast: {a: {reference: alice}, b: {figure: B}}

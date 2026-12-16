@@ -1,0 +1,7 @@
+cast:
+  alice: {reference: alice}
+panels:
+  p1:
+    cast: {x: {figure: X}}
+  p2:
+    cast: {y: {figure: Y}}

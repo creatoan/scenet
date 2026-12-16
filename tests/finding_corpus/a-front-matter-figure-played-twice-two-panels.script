@@ -1,0 +1,10 @@
+---
+cast: {"ALICE": {"figure": "F"}, "BOB": {"figure": "F"}, "CAROL": {"figure": "F"}}
+---
+PANEL 1
+ALICE
+Hello.
+
+PANEL 2
+ALICE (OP)
+Hello.

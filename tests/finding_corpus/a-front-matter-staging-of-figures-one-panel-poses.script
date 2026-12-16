@@ -1,0 +1,19 @@
+---
+cast: {A: {figure: A}, B: {figure: B}, C: {reference: alice}}
+staging:
+  - A left_of B
+---
+PANEL 1
+A
+Hi.
+
+B
+Yo.
+
+PANEL 2
+@cast: {A: {reference: alice, figure: null}}
+A
+Hi.
+
+B
+Yo.

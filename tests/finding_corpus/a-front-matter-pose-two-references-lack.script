@@ -1,0 +1,11 @@
+---
+cast: {ALICE: {reference: alice, pose: nosuchpose}}
+---
+PANEL 1
+ALICE
+Hi.
+
+PANEL 2
+@cast: {ALICE: {reference: bob}}
+ALICE
+Hey.

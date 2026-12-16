@@ -1,0 +1,8 @@
+cast:
+  c: {figure: G}
+  a: {figure: G}
+  b: {figure: G}
+panels:
+  p1: {}
+  p2:
+    cast: {c: null}

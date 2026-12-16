@@ -1,0 +1,6 @@
+cast:
+  alice: {reference: alice, expression: nosuchface}
+panels:
+  p1: {}
+  p2:
+    cast: {alice: {reference: bob}}

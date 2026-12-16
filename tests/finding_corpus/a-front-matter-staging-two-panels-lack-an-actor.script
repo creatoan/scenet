@@ -1,0 +1,18 @@
+---
+cast: {ALICE: {reference: alice}, BOB: {reference: bob}, DAVE: {reference: bob}}
+staging:
+  - ALICE left_of CAROL
+---
+PANEL 1
+ALICE
+Hi.
+
+BOB
+Hello.
+
+PANEL 2
+ALICE
+Hi.
+
+DAVE
+Hey.
