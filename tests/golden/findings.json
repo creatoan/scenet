@@ -227,20 +227,20 @@
   ],
   "examples/gallery/56-a-relation-left-out.scene.yaml": [
     {
-      "fingerprint": "db682304d3ffd016b99a769ad74a71a2",
+      "fingerprint": "3dcb3e7cd24ff47c1a0bb419e129f735",
       "level": "note",
       "message": "'alice left_of bob' does not apply in this panel, which leaves bob out of it",
       "path": [
         "panels",
         1,
-        "cast",
+        "staging",
         0
       ],
       "region": [
-        36,
-        9,
-        36,
-        32
+        27,
+        5,
+        27,
+        22
       ],
       "rule": "dropped-relation",
       "source": "examples/gallery/56-a-relation-left-out.scene.yaml"
@@ -248,20 +248,20 @@
   ],
   "examples/gallery/56-a-relation-left-out.scene.yaml --deep": [
     {
-      "fingerprint": "db682304d3ffd016b99a769ad74a71a2",
+      "fingerprint": "3dcb3e7cd24ff47c1a0bb419e129f735",
       "level": "note",
       "message": "'alice left_of bob' does not apply in this panel, which leaves bob out of it",
       "path": [
         "panels",
         1,
-        "cast",
+        "staging",
         0
       ],
       "region": [
-        36,
-        9,
-        36,
-        32
+        27,
+        5,
+        27,
+        22
       ],
       "rule": "dropped-relation",
       "source": "examples/gallery/56-a-relation-left-out.scene.yaml"

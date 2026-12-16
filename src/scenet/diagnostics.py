@@ -1891,9 +1891,9 @@ def _diagnose_panel(
                 f"'{relation_text(item.relation)}' does not apply in this panel, which leaves "
                 f"{item.actor} out of it"
             ),
-            path=(*prefix, "cast", item.actor),
+            path=(*prefix, "staging", item.index),
             source=source,
-            region=locate(text, (*prefix, "cast", item.actor)) or DOCUMENT_START,
+            region=locate(text, (*prefix, "staging", item.index)) or DOCUMENT_START,
         )
         for item in dropped
     ]
@@ -2232,10 +2232,13 @@ def _diagnose_scene(
             item = _at_the_panels_masses(item, panels, name, text, source) or item  # noqa: PLW2901
             rest = item.path[len(prefix) :] if item.source == source else ()
             if rest and not has_path(document, rest) and has_path(defaults, rest):
+                # A dropped relation is about one panel: another panel may drop the same
+                # shared relation for another actor, so its path keeps the panel's name
+                # and only its region moves to where the relation is written.
                 item = Diagnostic(  # noqa: PLW2901 -- replaced, deliberately
                     rule=item.rule,
                     message=item.message,
-                    path=rest,
+                    path=item.path if item.rule == "dropped-relation" else rest,
                     source=source,
                     region=locate(text, rest) or DOCUMENT_START,
                 )

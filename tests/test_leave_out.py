@@ -92,7 +92,10 @@ class TestAScene:
     def test_check_notes_each_relation_dropped(self):
         found = diagnose_source(SCENE)
         assert {(item.rule, item.level) for item in found} == {("dropped-relation", "note")}
-        assert [item.path for item in found] == [("panels", "alone", "cast", "bob")] * 2
+        assert [item.path for item in found] == [
+            ("panels", "alone", "staging", 0),
+            ("panels", "alone", "staging", 1),
+        ]
         assert "alice looking_at bob" in found[1].message
 
     def test_a_panel_that_removes_him_alone_is_not_noted(self):
@@ -249,7 +252,7 @@ class TestHeardFromOffPanel:
     def test_only_what_cannot_hold_is_noted(self):
         found = diagnose_source(HEARD)
         assert [(item.rule, item.path) for item in found] == [
-            ("dropped-relation", ("panels", "heard", "cast", "carol"))
+            ("dropped-relation", ("panels", "heard", "staging", 1))
         ]
         assert "carol left_of bob" in found[0].message
 

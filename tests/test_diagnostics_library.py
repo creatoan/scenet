@@ -243,4 +243,20 @@ class TestTheFindingsAPI:
             item for item in diagnose_script(text, deep=deep) if item.rule == "dropped-relation"
         ]
         assert [item.path for item in noted] == [("1", "staging", 0), ("1", "staging", 1)]
+
+    @pytest.mark.parametrize("deep", [False, True], ids=["cheap", "deep"])
+    def test_two_relations_dropped_with_one_actor_are_two_notes_with_two_paths(self, deep: bool):
+        """A panel that leaves `c` out drops every relation naming `c`: each note's path
+        is its relation's entry in `staging`, not `c`'s cast entry, so two such notes
+        are never one alert."""
+        text = (
+            "panel: {size: [900, 600]}\n"
+            "cast: {a: {reference: plain}, b: {reference: plain}, c: null}\n"
+            "staging: [c left_of b, c right_of b]\n"
+            "script: [{say: {by: a, text: Hello.}}]\n"
+        )
+        noted = [
+            item for item in diagnose_source(text, deep=deep) if item.rule == "dropped-relation"
+        ]
+        assert [item.path for item in noted] == [("staging", 0), ("staging", 1)]
         assert len({item.fingerprint() for item in noted}) == 2
