@@ -9,6 +9,10 @@ Fill every `<...>`. Delete a variant section that does not apply. Keep the stand
 are: they are what `scenet-done-check` and the guard hook enforce, and an implementer that knows
 them in advance does not trip on them.
 
+Every new task goes to a fresh session, which pays for each line of the brief on every turn: keep
+the rest short. Point at the issue and the area cards rather than pasting them; the architect's
+design note is the one thing pasted whole.
+
 ```markdown
 # Task <short name> -- <issue(s)>
 

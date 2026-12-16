@@ -43,10 +43,10 @@ maintainer for what they already authorised, nor wait to be asked.
    that has auto-merge: `gh pr merge <N> --disable-auto`.
 4. A PR the queue dropped, or marked `CONFLICT`: find why, then the cause to its session; queue it
    again only once fixed. A red: the row to its session, unless that session is already working.
-5. A session stopped by a limit that has reset, or idle with work left: "continue where you
-   stopped: <what is left>".
-6. A freed slot (a merge, a session done): the next backlog task (`launching.md`), quota gate
-   first.
+5. A session stopped by a limit that has reset, or idle with work left on its own task or open
+   PR: "continue where you stopped: <what is left>". Never send an idle session a new task.
+6. A merged PR: archive its session (`launching.md`). A freed slot: the next backlog task in a
+   fresh session, quota gate first; a refused start becomes a card (`launching.md`).
 7. Ledger rows rewritten in place; waiters re-armed as above; the maintainer told only what the
    status format asks for.
 

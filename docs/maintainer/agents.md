@@ -57,6 +57,11 @@ works.
 
 **Not verified:**
 
+- **A card on such a turn.** Whether `start_session` with `initiation: own_initiative`, which only
+  proposes a card for the maintainer to start, is accepted on a turn the maintainer did not begin.
+  The orchestrator's fallback for a refused start relies on it, and falls back to the ledger and
+  its next report if the card is refused too.
+
 - **PR monitors.** `auto_fix` was off in 139 of 141 status reads, and no session ever received a
   monitor event; sessions watch their own checks instead (brief rule 7).
 - The `model:` line of the agents' own front matter. The call above named the model itself,
