@@ -236,9 +236,24 @@ class TestRunning:
         assert prepush.exit_code([result]) == 1
 
     def test_the_first_red_stops_the_rest(self, prepush: ModuleType, tmp_path: Path):
+        # `bad` fails only once `slow` is running: a worker that has not yet picked `slow` up
+        # when `bad` fails would leave it "not run", which is a different outcome.
+        started = (tmp_path / "slow-started").as_posix()
         steps = [
-            _step(prepush, "bad", "raise SystemExit(1)"),
-            _step(prepush, "slow", "import time; time.sleep(60)"),
+            _step(
+                prepush,
+                "bad",
+                "import os, time, sys\n"
+                f"end = time.monotonic() + 60\n"
+                f"while not os.path.exists({started!r}) and time.monotonic() < end:\n"
+                "    time.sleep(0.01)\n"
+                "sys.exit(1)",
+            ),
+            _step(
+                prepush,
+                "slow",
+                f"import time; open({started!r}, 'w').close(); time.sleep(60)",
+            ),
             _step(prepush, "later", "print('never')"),
         ]
         results = _run(prepush, tmp_path, steps, jobs=2)

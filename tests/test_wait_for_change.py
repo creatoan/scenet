@@ -7,6 +7,7 @@ on Windows, signal 0 is CTRL_C_EVENT.
 import importlib.util
 import subprocess
 import sys
+import time
 from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
@@ -116,6 +117,24 @@ class TestSleepingUntil:
             waiter.moment("2026-12-15T23:55:00")
 
 
+def await_command_line(waiter: ModuleType, pid: int, marker: str, timeout: float = 20.0) -> str:
+    """The command line of `pid` once it ends in `marker`, else a failure saying what it was.
+
+    A child that `Popen` has just returned for may not have its new command line yet: on Linux
+    the kernel wakes a vfork-ing parent before it has set the new image's arguments, so
+    /proc/<pid>/cmdline reads as empty or as the parent's for a moment.
+    """
+    deadline = time.monotonic() + timeout
+    while True:
+        line = waiter.command_line(pid)
+        if line.rstrip().endswith(marker) or time.monotonic() > deadline:
+            assert line.rstrip().endswith(marker), (
+                f"process {pid} never showed {marker!r}: {line!r}"
+            )
+            return line
+        time.sleep(0.01)
+
+
 class TestOneWaiterOfEachKind:
     @pytest.mark.skipif(
         not (ROOT / ".git").exists(), reason="a copy of the tree without git, as mutmut's is"
@@ -145,8 +164,13 @@ class TestOneWaiterOfEachKind:
         pid_file = tmp_path / "w.pid"
         pid_file.write_text(str(gone.pid), encoding="utf-8")
         assert waiter.holder(pid_file) is None
-        unrelated = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+        unrelated = subprocess.Popen(
+            [sys.executable, "-c", "import time; time.sleep(60)", "unrelated-end"]
+        )
         try:
+            # Until it has its own command line it still has the one of the process that started
+            # it, which names this very file: and would be taken for a waiter.
+            await_command_line(waiter, unrelated.pid, "unrelated-end")
             pid_file.write_text(str(unrelated.pid), encoding="utf-8")
             assert waiter.holder(pid_file) is None
         finally:
@@ -162,6 +186,7 @@ class TestOneWaiterOfEachKind:
         try:
             pid_file = tmp_path / "w.pid"
             pid_file.write_text(str(live.pid), encoding="utf-8")
+            await_command_line(waiter, live.pid, "wait_for_change")
             assert waiter.holder(pid_file) == live.pid
         finally:
             live.terminate()
@@ -172,11 +197,29 @@ class TestOneWaiterOfEachKind:
         code = "import time; time.sleep(60)  # " + "x" * 300
         live = subprocess.Popen([sys.executable, "-c", code, "the-end"])  # noqa: S603
         try:
-            assert waiter.command_line(live.pid).rstrip().endswith("x" * 300 + " the-end")
+            line = await_command_line(waiter, live.pid, "the-end")
+            assert line.rstrip().endswith("x" * 300 + " the-end")
         finally:
             live.terminate()
             live.wait()
         assert waiter.command_line(live.pid) == ""
+
+    def test_a_child_not_yet_showing_its_command_line_is_waited_for(
+        self, waiter: ModuleType, monkeypatch: pytest.MonkeyPatch
+    ):
+        seen = iter(["", "pytest", "python -c x the-end"])
+
+        def next_line(pid: int) -> str:
+            return next(seen)
+
+        def always_pytest(pid: int) -> str:
+            return "pytest"
+
+        monkeypatch.setattr(waiter, "command_line", next_line)
+        assert await_command_line(waiter, 1, "the-end") == "python -c x the-end"
+        monkeypatch.setattr(waiter, "command_line", always_pytest)
+        with pytest.raises(AssertionError, match="never showed"):
+            await_command_line(waiter, 1, "the-end", timeout=0.05)
 
     def _locks_in(self, waiter: ModuleType, monkeypatch: pytest.MonkeyPatch, folder: Path) -> None:
         def lock(kind: str) -> Path:
