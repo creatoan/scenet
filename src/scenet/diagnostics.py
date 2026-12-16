@@ -2240,8 +2240,61 @@ def _diagnose_scene(
         if key != "panels" and key not in NOT_DEFAULTS and key not in LAYOUT_KEYS
     }
     standing = resolve_beneath(panels)
-    # Each finding is a `(shared, owned)` pair when it is a fault in a default: `shared` is
-    # located at the default, `owned` at the same place under the panel that found it.
+    entries = _scene_entries(
+        composed,
+        panels,
+        defaults,
+        standing,
+        text,
+        source=source,
+        library=library,
+        deep=deep and not paged,
+        base=base,
+    )
+    for item in _settled(entries):
+        if item not in found:
+            found.append(item)
+    found.extend(_unread_defaults(defaults, found, text, source))
+
+    if deep and paged and not _errors(found):
+        try:
+            compile_text(text, syntax="yaml", source=source, base=base, library=library)
+        except ScenetError as exc:
+            # The panel the error names, and the place in it: compiled as a whole document,
+            # every error raised compiling one of its panels says which.
+            path = exc.loc or ("pages",)
+            found.append(
+                Diagnostic(
+                    rule=exc.rule,
+                    message=exc.detail,
+                    path=path,
+                    source=source,
+                    region=_nearest(text, path),
+                )
+            )
+    return found
+
+
+_Entry = Diagnostic | tuple[Diagnostic, Diagnostic]
+
+
+def _scene_entries(
+    composed: Mapping[str, dict[str, Any]],
+    panels: dict[str, Any],
+    defaults: dict[str, Any],
+    standing: Mapping[str, dict[str, Any]],
+    text: str,
+    *,
+    source: Path | None,
+    library: PuppetLibrary | None,
+    deep: bool,
+    base: Folder | None,
+) -> list[_Entry]:
+    """Every panel's findings, a fault in a default as a `(shared, owned)` pair.
+
+    `shared` is located at the default, `owned` at the same place under the panel that
+    found it; `_settled` picks one.
+    """
     entries: list[_Entry] = []
     for name, document in composed.items():
         merged = merge(defaults, document) if defaults else document
@@ -2253,7 +2306,7 @@ def _diagnose_scene(
             source,
             prefix=prefix,
             library=library,
-            deep=deep and not paged,
+            deep=deep,
             base=base,
             beneath=beneath,
         ):
@@ -2294,28 +2347,7 @@ def _diagnose_scene(
                     )
             else:
                 entries.append(item)
-    for item in _settled(entries):
-        if item not in found:
-            found.append(item)
-    found.extend(_unread_defaults(defaults, found, text, source))
-
-    if deep and paged and not _errors(found):
-        try:
-            compile_text(text, syntax="yaml", source=source, base=base, library=library)
-        except ScenetError as exc:
-            # The panel the error names, and the place in it: compiled as a whole document,
-            # every error raised compiling one of its panels says which.
-            path = exc.loc or ("pages",)
-            found.append(
-                Diagnostic(
-                    rule=exc.rule,
-                    message=exc.detail,
-                    path=path,
-                    source=source,
-                    region=_nearest(text, path),
-                )
-            )
-    return found
+    return entries
 
 
 def _unread_defaults(
@@ -2871,9 +2903,6 @@ def _written_through(document: ScriptDocument, name: str) -> dict[str, Any]:
     for written in reversed(chain):
         inherited = merge(inherited, written)
     return inherited
-
-
-_Entry = Diagnostic | tuple[Diagnostic, Diagnostic]
 
 
 def _settled(entries: list[_Entry]) -> list[Diagnostic]:
