@@ -177,6 +177,13 @@ Nothing about documents or Core changes, and the same calls draw the same bytes.
 
 ### Fixed
 
+- **Two notes of one rule in a comic script are two code-scanning alerts** (#366). A note on a
+  speaker's cue written outside any panel had the path `("outside", NAME)`, and a page's
+  `panel-count` note `("page", LABEL)`, so two cues of one name, or two pages of one label --
+  `PAGE ONE` and `PAGE 1` among them -- shared one fingerprint. A page's path is now
+  `("page", LABEL, k)`, k counting the pages of that label before it, and a loose cue's is its
+  page's, if any, then `("outside", NAME, k)`, k counting that name's cues there before it. A
+  page or a cue of the same label or name added earlier shifts those after it.
 - **A character the face has no glyph for is an error, where it was dropped in silence** (#457).
   A kanji or an emoji in a balloon was measured as a blank and drawn as nothing, and `check`
   said "ok". Now every balloon, caption and sound effect is read in the face that letters each

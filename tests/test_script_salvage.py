@@ -71,6 +71,8 @@ def test_a_fault_in_each_of_two_panels_is_two_findings() -> None:
     ],
 )
 def test_the_error_build_raises_is_one_of_the_findings_word_for_word(text: str) -> None:
+    """Its message and its line, word for word. The path is left out on purpose: `build`'s
+    error carries none, where `check`'s finding names its panel and the field."""
     with pytest.raises(ScriptSyntaxError) as refused:
         parse_script(text)
     said = [

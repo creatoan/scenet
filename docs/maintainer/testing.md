@@ -1256,7 +1256,9 @@ others.
 not below are killed by `TestWhereAnInheritedFaultIsReported` ([#357](https://github.com/creatoan/scenet/issues/357)). Batch B measured it again, by
 run `45907199603`, after batch F, which numbers the rows below: 2,088 mutants and 77 survivors, 96.3%
 killed; one
-of them is the batch's own, in its table.
+of them is the batch's own, in its table. The `Diagnostic.fingerprint` rows 3 and 24 are
+numbered by mutmut's own `mutate_file_contents` on the function as `scenetDiagnostic/v2`
+rewrote it ([#366](https://github.com/creatoan/scenet/issues/366)), not by a run.
 
 | Mutants | Change | Why it cannot change an output |
 |---|---|---|

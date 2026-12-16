@@ -845,6 +845,15 @@ class _Reader:
         self.writing: dict[str, Any] | None = None
         # A name in capitals outside any panel, which is a cue if a line follows it.
         self.loose_cue: tuple[str, int] | None = None
+        # The path of the stretch being read, for the notes said of it: `()` before any
+        # page, then `("page", label, k)`, k counting the pages of that label before it --
+        # labels may repeat, `PAGE ONE` and `PAGE 1` among them -- and how many pages of
+        # each label there have been.
+        self.stretch: tuple[str | int, ...] = ()
+        self.page_labels: dict[str, int] = {}
+        # How many cues of each name each stretch outside the panels has noted so far, so
+        # that each note has a path of its own.
+        self.loose_cues: dict[tuple[tuple[str | int, ...], str], int] = {}
         # The open PAGE heading, if it stated a count, and the panels under it so far.
         self.page_heading: tuple[int, _PageHeading] | None = None
         # Every page, in order, with the panels under its heading.
@@ -884,6 +893,9 @@ class _Reader:
             self.end_of_item()
             self.end_of_page()
             self.page = page.label
+            seen = self.page_labels.get(page.label, 0)
+            self.page_labels[page.label] = seen + 1
+            self.stretch = ("page", page.label, seen)
             self.pages.append(_PageDraft(label=page.label, line=number))
             self.current = None
             self.page_heading = (number, page) if page.count is not None else None
@@ -919,6 +931,12 @@ class _Reader:
         if self.loose_cue is not None:
             name, at = self.loose_cue
             self.loose_cue = None
+            # The path names the stretch the cue is in, then which of that name's cues
+            # there it is: the line is no part of it, so a line added above moves none.
+            # A cue of the same name added earlier in the same stretch shifts the ones
+            # after it, which no path that names no line can avoid.
+            seen = self.loose_cues.get((self.stretch, name), 0)
+            self.loose_cues[self.stretch, name] = seen + 1
             self.notes.append(
                 _Note(
                     "looks-like-dialogue",
@@ -926,7 +944,7 @@ class _Reader:
                     "nothing is spoken: it is read as prose. If it is a speaker, put it under "
                     "a PANEL heading",
                     at,
-                    tail=("outside", name),
+                    tail=(*self.stretch, "outside", name, seen),
                 )
             )
         if self.tiers(line, number):
@@ -1191,7 +1209,7 @@ class _Reader:
                 f"PAGE {page.written} says {page.count_text}, but {found} {follow} it. A "
                 "panel heading may have been missed, or read as prose",
                 line,
-                tail=("page", page.label),
+                tail=self.stretch,
             )
         )
 

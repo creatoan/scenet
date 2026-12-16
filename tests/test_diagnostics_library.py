@@ -157,3 +157,73 @@ class TestTheFindingsAPI:
         }
         assert sum(len(findings) for findings in held.values()) > 100
         assert shared == {}
+
+    @pytest.mark.parametrize(
+        ("text", "paths"),
+        [
+            (
+                "---\ncast: {ALICE: {reference: alice}}\n---\n"
+                "BOB\nhello there\n\nBOB\nagain\n\nPANEL 1\nALICE\nHi.\n",
+                [("outside", "BOB", 0), ("outside", "BOB", 1)],
+            ),
+            (
+                "---\ncast: {ALICE: {reference: alice}}\n---\n"
+                "BOB\nhello there\n\n"
+                "PAGE ONE\nBOB\nagain\n\nPANEL 1\nALICE\nHi.\n\n"
+                "PAGE TWO\nBOB\nonce more\n\nPANEL 1\nALICE\nHey.\n",
+                [
+                    ("outside", "BOB", 0),
+                    ("page", "1", 0, "outside", "BOB", 0),
+                    ("page", "2", 0, "outside", "BOB", 0),
+                ],
+            ),
+            (
+                "---\ncast: {ALICE: {reference: alice}}\n---\n"
+                "PAGE 1\nBOB\nhi\n\nPANEL 1\nALICE\nHi.\n\n"
+                "PAGE 1\nBOB\nho\n\nPANEL 2\nALICE\nHo.\n",
+                [
+                    ("page", "1", 0, "outside", "BOB", 0),
+                    ("page", "1", 1, "outside", "BOB", 0),
+                ],
+            ),
+        ],
+        ids=[
+            "twice-before-the-first-panel",
+            "before-the-first-panel-and-on-two-pages",
+            "on-two-pages-of-one-label",
+        ],
+    )
+    def test_a_loose_cue_s_note_names_the_stretch_it_is_in(
+        self, text: str, paths: list[tuple[str | int, ...]]
+    ):
+        """A cue outside any panel is noted at a path that names where it is -- before
+        any page, or on its page -- and which of that name's cues there it is: two such
+        notes are never one alert."""
+        noted = [item for item in diagnose_script(text) if item.rule == "looks-like-dialogue"]
+        assert [item.path for item in noted] == paths
+        assert len({item.fingerprint() for item in noted}) == len(paths)
+
+    @pytest.mark.parametrize(
+        ("text", "paths"),
+        [
+            (
+                "---\ncast: {ALICE: {reference: alice}}\n---\n"
+                "PAGE 1 (two panels)\n\nPAGE 1 (two panels)\nPANEL 1\nALICE\nHi.\n",
+                [("page", "1", 0), ("page", "1", 1)],
+            ),
+            (
+                "---\ncast: {ALICE: {reference: alice}}\n---\n"
+                "PAGE ONE (two panels)\n\nPAGE 1 (three panels)\nPANEL 1\nALICE\nHi.\n",
+                [("page", "1", 0), ("page", "1", 1)],
+            ),
+        ],
+        ids=["one-label-twice", "one-label-in-words-and-in-digits"],
+    )
+    def test_a_page_s_count_note_names_which_page_of_its_label_it_is(
+        self, text: str, paths: list[tuple[str | int, ...]]
+    ):
+        """Two pages may share a label: each one's `panel-count` note has its own path, the
+        label then which page of that label it is, so the two are never one alert."""
+        noted = [item for item in diagnose_script(text) if item.rule == "panel-count"]
+        assert [item.path for item in noted] == paths
+        assert len({item.fingerprint() for item in noted}) == len(paths)

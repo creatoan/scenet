@@ -147,12 +147,13 @@
   ],
   "examples/gallery/54-a-page-miscounted.script": [
     {
-      "fingerprint": "ce9599dfb9a32b0a4deb8c9e290a1df3",
+      "fingerprint": "dbec068519f992d14983b3f7bd7bbbff",
       "level": "note",
       "message": "line 25: PAGE ONE says three panels, but 2 panels follow it. A panel heading may have been missed, or read as prose",
       "path": [
         "page",
-        "1"
+        "1",
+        0
       ],
       "region": [
         25,
@@ -166,12 +167,13 @@
   ],
   "examples/gallery/54-a-page-miscounted.script --deep": [
     {
-      "fingerprint": "ce9599dfb9a32b0a4deb8c9e290a1df3",
+      "fingerprint": "dbec068519f992d14983b3f7bd7bbbff",
       "level": "note",
       "message": "line 25: PAGE ONE says three panels, but 2 panels follow it. A panel heading may have been missed, or read as prose",
       "path": [
         "page",
-        "1"
+        "1",
+        0
       ],
       "region": [
         25,
@@ -2291,12 +2293,16 @@
   ],
   "tests/finding_corpus/a-loose-cue-after-a-page-heading.script": [
     {
-      "fingerprint": "e5c84df0d8875e480759327c5bff7566",
+      "fingerprint": "26064597ea8735fc72d4a4659e33b16e",
       "level": "note",
       "message": "line 7: 'CAROL' is set as a speaker's cue, with a line under it, but between PAGE 1 and its first PANEL heading nothing is spoken: it is read as prose. If it is a speaker, put it under a PANEL heading",
       "path": [
+        "page",
+        "1",
+        0,
         "outside",
-        "CAROL"
+        "CAROL",
+        0
       ],
       "region": [
         7,
@@ -2310,12 +2316,16 @@
   ],
   "tests/finding_corpus/a-loose-cue-after-a-page-heading.script --deep": [
     {
-      "fingerprint": "e5c84df0d8875e480759327c5bff7566",
+      "fingerprint": "26064597ea8735fc72d4a4659e33b16e",
       "level": "note",
       "message": "line 7: 'CAROL' is set as a speaker's cue, with a line under it, but between PAGE 1 and its first PANEL heading nothing is spoken: it is read as prose. If it is a speaker, put it under a PANEL heading",
       "path": [
+        "page",
+        "1",
+        0,
         "outside",
-        "CAROL"
+        "CAROL",
+        0
       ],
       "region": [
         7,
@@ -5956,12 +5966,13 @@
   ],
   "tests/finding_corpus/pages-that-miscount-their-panels.script": [
     {
-      "fingerprint": "6575cebe19a3026f2a1da6f33b29e4f3",
+      "fingerprint": "ff3e31c522b45f9df15adea8db7a8605",
       "level": "note",
       "message": "line 4: PAGE ONE says two panels, but 1 panel follows it. A panel heading may have been missed, or read as prose",
       "path": [
         "page",
-        "1"
+        "1",
+        0
       ],
       "region": [
         4,
@@ -5973,12 +5984,13 @@
       "source": "tests/finding_corpus/pages-that-miscount-their-panels.script"
     },
     {
-      "fingerprint": "c58e2ea37352336c14d90e064935f7be",
+      "fingerprint": "02c36d40a5b2213c9c9ef1b06c59e322",
       "level": "note",
       "message": "line 10: PAGE TWO says one panel, but 2 panels follow it. A panel heading may have been missed, or read as prose",
       "path": [
         "page",
-        "2"
+        "2",
+        0
       ],
       "region": [
         10,
@@ -5992,12 +6004,13 @@
   ],
   "tests/finding_corpus/pages-that-miscount-their-panels.script --deep": [
     {
-      "fingerprint": "6575cebe19a3026f2a1da6f33b29e4f3",
+      "fingerprint": "ff3e31c522b45f9df15adea8db7a8605",
       "level": "note",
       "message": "line 4: PAGE ONE says two panels, but 1 panel follows it. A panel heading may have been missed, or read as prose",
       "path": [
         "page",
-        "1"
+        "1",
+        0
       ],
       "region": [
         4,
@@ -6009,12 +6022,13 @@
       "source": "tests/finding_corpus/pages-that-miscount-their-panels.script"
     },
     {
-      "fingerprint": "c58e2ea37352336c14d90e064935f7be",
+      "fingerprint": "02c36d40a5b2213c9c9ef1b06c59e322",
       "level": "note",
       "message": "line 10: PAGE TWO says one panel, but 2 panels follow it. A panel heading may have been missed, or read as prose",
       "path": [
         "page",
-        "2"
+        "2",
+        0
       ],
       "region": [
         10,
@@ -9216,12 +9230,13 @@
   ],
   "tests/rule_corpus/panel-count.script": [
     {
-      "fingerprint": "cfc8989a8781faeda48084e752cd9e39",
+      "fingerprint": "3948e9d8b9743d0d2bf1f06fa1b853ad",
       "level": "note",
       "message": "line 5: PAGE ONE says three panels, but 2 panels follow it. A panel heading may have been missed, or read as prose",
       "path": [
         "page",
-        "1"
+        "1",
+        0
       ],
       "region": [
         5,
@@ -9235,12 +9250,13 @@
   ],
   "tests/rule_corpus/panel-count.script --deep": [
     {
-      "fingerprint": "cfc8989a8781faeda48084e752cd9e39",
+      "fingerprint": "3948e9d8b9743d0d2bf1f06fa1b853ad",
       "level": "note",
       "message": "line 5: PAGE ONE says three panels, but 2 panels follow it. A panel heading may have been missed, or read as prose",
       "path": [
         "page",
-        "1"
+        "1",
+        0
       ],
       "region": [
         5,
