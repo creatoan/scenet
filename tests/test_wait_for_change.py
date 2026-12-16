@@ -1,6 +1,7 @@
 """`scripts/wait_for_change.py`: the orchestrator's waiter, whose exit is what wakes it.
 
-Every wait runs on a fake clock, so nothing here sleeps. Nothing here signals a process either:
+The waiter's own waits run on a fake clock, so they do not sleep; only the tests of a child
+process poll for it to have started. Nothing here signals a process either:
 on Windows, signal 0 is CTRL_C_EVENT.
 """
 
