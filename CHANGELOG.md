@@ -186,7 +186,8 @@ Nothing about documents or Core changes, and the same calls draw the same bytes.
 - **Two relations dropped with one actor are two code-scanning alerts** (#366). A scene's
   `dropped-relation` note had the path `(..., "cast", ACTOR)`, so two relations naming one
   left-out actor shared a path and a fingerprint. Its path is now `(..., "staging", k)`, the
-  relation's place in the panel's `staging`, and its region is that relation's.
+  relation's place in the panel's `staging`, and its region is that relation's. Where the `null` and the relation are both defaults, the note is no longer one for the
+  document but one per panel that drops it, on the same line and told apart by their `[panel p]`.
 - **Two notes of one rule in a comic script are two code-scanning alerts** (#366). A note on a
   speaker's cue written outside any panel had the path `("outside", NAME)`, and a page's
   `panel-count` note `("page", LABEL)`, so two cues of one name, or two pages of one label --

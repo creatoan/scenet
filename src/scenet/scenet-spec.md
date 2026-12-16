@@ -13334,7 +13334,7 @@ It gives the note `dropped-relation`: no fault, since a note never stops a docum
 # Everything beside `panels:` is a default every panel takes -- here Alice, Bob, and
 # `alice left_of bob`. The second panel leaves Bob out with `{id: bob, remove: true}`, and a
 # relation naming somebody who is not drawn cannot hold, so it goes with him. That changes
-# what the panel stages, so `scenet check` notes it where he is left out:
+# what the panel stages, so `scenet check` notes it on the relation's own line:
 # `dropped-relation`. Alice stands where her `at:` puts her, with nobody to be left of.
 #
 # The cast and the panels are written as lists, each item with its `id`, which no tool

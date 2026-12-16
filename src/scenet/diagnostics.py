@@ -2072,6 +2072,36 @@ def _at_the_panels_masses(
     return None
 
 
+def _at_the_relation_written(
+    item: Diagnostic,
+    panels: dict[str, Any],
+    name: str,
+    text: str,
+    source: Path | None,
+) -> Diagnostic | None:
+    """A dropped relation, with the region of the line that writes it.
+
+    The panel keeps the path, but the relation is written by the nearest panel up its
+    `over` chain that has a `staging` of its own; none does, and it is a default the
+    caller finds.
+    """
+    if item.rule != "dropped-relation" or item.source != source or not item.path:
+        return None
+    index = item.path[-1]
+    seen: set[str] = set()
+    current: object = name
+    while isinstance(current, str) and current not in seen and current in panels:
+        seen.add(current)
+        own = panels[current]
+        if not isinstance(own, dict):
+            return None
+        if isinstance(own.get("staging"), list):
+            where = locate(text, ("panels", current, "staging", index))
+            return dataclasses.replace(item, region=where) if where else None
+        current = own.get("over")
+    return None
+
+
 def _diagnose_scene(
     data: dict[str, Any],
     text: str,
@@ -2230,6 +2260,7 @@ def _diagnose_scene(
             # A finding located in another file -- an artwork contract -- has a path
             # inside that file, and is one fault however many panels read it.
             item = _at_the_panels_masses(item, panels, name, text, source) or item  # noqa: PLW2901
+            item = _at_the_relation_written(item, panels, name, text, source) or item  # noqa: PLW2901
             rest = item.path[len(prefix) :] if item.source == source else ()
             if rest and not has_path(document, rest) and has_path(defaults, rest):
                 # A dropped relation is about one panel: another panel may drop the same
