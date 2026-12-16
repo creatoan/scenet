@@ -177,6 +177,13 @@ Nothing about documents or Core changes, and the same calls draw the same bytes.
 
 ### Fixed
 
+- **Two faults of one shared default are two code-scanning alerts** (#366). A fault in what every
+  panel inherits -- a scene's top-level `staging` or `cast`, a script's front matter -- is found
+  once per panel and reported once, at the default's own path. But when panels found it with
+  different messages (`alice left_of bob` with one panel casting only `alice` and another only
+  `bob`; a pose that two panels' references both lack), the findings kept one path and one
+  fingerprint. They are now one alert per message, each at the default's path under the first
+  panel that finds it, and panels that find the same message still merge.
 - **Two relations a comic-script panel drops are two code-scanning alerts** (#366). A relation the
   panel's `@cast:` leaves out was noted at its place in the staging as inherited, but one dropped
   because its speaker is heard from off panel was numbered in what was left, so with

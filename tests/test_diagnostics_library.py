@@ -260,3 +260,85 @@ class TestTheFindingsAPI:
         ]
         assert [item.path for item in noted] == [("staging", 0), ("staging", 1)]
         assert len({item.fingerprint() for item in noted}) == 2
+
+    @pytest.mark.parametrize("deep", [False, True], ids=["cheap", "deep"])
+    def test_one_fault_of_a_shared_default_found_two_ways_is_two_alerts(self, deep: bool):
+        """`staging` is written once and each panel finds its own fault in it: panel one
+        casts only `alice`, so `bob` is unknown there; panel two, the other way round.
+        Two different faults are never one alert: each is at the default's path under the
+        panel that finds it."""
+        text = (
+            "panel: {size: [900, 600]}\n"
+            "staging: [alice left_of bob]\n"
+            "panels:\n"
+            "  p1: {cast: {alice: {reference: alice}}, script: [{say: {by: alice, text: Hi.}}]}\n"
+            "  p2: {cast: {bob: {reference: bob}}, script: [{say: {by: bob, text: Hi.}}]}\n"
+        )
+        noted = [item for item in diagnose_source(text, deep=deep) if item.rule == "unknown-actor"]
+        assert sorted(item.path for item in noted) == [
+            ("panels", "p1", "staging", 0),
+            ("panels", "p2", "staging", 0),
+        ]
+        assert len({item.fingerprint() for item in noted}) == 2
+
+    @pytest.mark.parametrize("deep", [False, True], ids=["cheap", "deep"])
+    def test_two_faults_of_one_default_in_two_inheriting_panels_are_two_alerts(self, deep: bool):
+        """A pose no puppet has is one fault of the default `alice`; panel two changes
+        the reference to `bob`, whose message then names `bob`. The two are two alerts."""
+        text = (
+            "panel: {size: [900, 600]}\n"
+            "cast: {alice: {reference: alice, pose: nosuchpose}}\n"
+            "panels:\n"
+            "  p1: {script: [{say: {by: alice, text: Hi.}}]}\n"
+            "  p2: {cast: {alice: {reference: bob}}, script: [{say: {by: alice, text: Hi.}}]}\n"
+        )
+        noted = [item for item in diagnose_source(text, deep=deep) if item.rule == "unknown-pose"]
+        assert sorted(item.path for item in noted) == [
+            ("panels", "p1", "cast", "alice", "pose"),
+            ("panels", "p2", "cast", "alice", "pose"),
+        ]
+        assert len({item.fingerprint() for item in noted}) == 2
+
+    @pytest.mark.parametrize("deep", [False, True], ids=["cheap", "deep"])
+    @pytest.mark.parametrize(
+        ("text", "rule", "paths"),
+        [
+            (
+                "---\ncast: {ALICE: {reference: alice, pose: nosuchpose}}\n---\n"
+                "PANEL 1\nALICE\nHi.\n\n"
+                "PANEL 2\n@cast: {ALICE: {reference: bob}}\nALICE\nHo.\n",
+                "unknown-pose",
+                [("1", "cast", "ALICE", "pose"), ("2", "cast", "ALICE", "pose")],
+            ),
+            (
+                "---\nstaging: [ALICE left_of BOB]\n---\n"
+                "PANEL 1\n@cast: {ALICE: {reference: alice}}\nALICE\nHi.\n\n"
+                "PANEL 2\n@cast: {BOB: {reference: bob}}\nBOB\nHo.\n",
+                "unknown-actor",
+                [("1", "staging", 0), ("2", "staging", 0)],
+            ),
+        ],
+        ids=["a-pose-two-references-name", "a-relation-two-panels-cast-differently"],
+    )
+    def test_a_script_s_default_fault_found_two_ways_is_two_alerts(
+        self, text: str, rule: str, paths: list[tuple[str | int, ...]], deep: bool
+    ):
+        """The same in a comic script: a fault in the front matter that panels find with
+        different messages is one alert per message, each under the first panel that finds
+        it."""
+        noted = [item for item in diagnose_script(text, deep=deep) if item.rule == rule]
+        assert sorted(item.path for item in noted) == paths
+        assert len({item.fingerprint() for item in noted}) == len(paths)
+
+    def test_one_fault_of_a_default_found_by_two_panels_is_still_one_alert(self):
+        """Two panels that read the same wrong default find the same fault: it is
+        reported once, at the default."""
+        text = (
+            "panel: {size: [900, 600]}\n"
+            "cast: {alice: {reference: alice, pose: nosuchpose}}\n"
+            "panels:\n"
+            "  p1: {script: [{say: {by: alice, text: Hi.}}]}\n"
+            "  p2: {script: [{say: {by: alice, text: Hi.}}]}\n"
+        )
+        noted = [item for item in diagnose_source(text) if item.rule == "unknown-pose"]
+        assert [item.path for item in noted] == [("cast", "alice", "pose")]

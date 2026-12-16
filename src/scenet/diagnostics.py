@@ -2240,6 +2240,9 @@ def _diagnose_scene(
         if key != "panels" and key not in NOT_DEFAULTS and key not in LAYOUT_KEYS
     }
     standing = resolve_beneath(panels)
+    # Each finding is a `(shared, owned)` pair when it is a fault in a default: `shared` is
+    # located at the default, `owned` at the same place under the panel that found it.
+    entries: list[_Entry] = []
     for name, document in composed.items():
         merged = merge(defaults, document) if defaults else document
         beneath = merge(defaults, standing[name]) if defaults else standing[name]
@@ -2263,18 +2266,37 @@ def _diagnose_scene(
             item = _at_the_relation_written(item, panels, name, text, source) or item  # noqa: PLW2901
             rest = item.path[len(prefix) :] if item.source == source else ()
             if rest and not has_path(document, rest) and has_path(defaults, rest):
-                # A dropped relation is about one panel: another panel may drop the same
-                # shared relation for another actor, so its path keeps the panel's name
-                # and only its region moves to where the relation is written.
-                item = Diagnostic(  # noqa: PLW2901 -- replaced, deliberately
+                region = locate(text, rest) or DOCUMENT_START
+                owned = Diagnostic(
                     rule=item.rule,
                     message=item.message,
-                    path=item.path if item.rule == "dropped-relation" else rest,
+                    path=item.path,
                     source=source,
-                    region=locate(text, rest) or DOCUMENT_START,
+                    region=region,
                 )
-            if item not in found:
-                found.append(item)
+                if item.rule == "dropped-relation":
+                    # A dropped relation is about one panel: another panel may drop the
+                    # same shared relation for another actor, so its path keeps the
+                    # panel's name and only its region moves to where it is written.
+                    entries.append(owned)
+                else:
+                    entries.append(
+                        (
+                            Diagnostic(
+                                rule=item.rule,
+                                message=item.message,
+                                path=rest,
+                                source=source,
+                                region=region,
+                            ),
+                            owned,
+                        )
+                    )
+            else:
+                entries.append(item)
+    for item in _settled(entries):
+        if item not in found:
+            found.append(item)
     found.extend(_unread_defaults(defaults, found, text, source))
 
     if deep and paged and not _errors(found):
@@ -2709,7 +2731,7 @@ class _ScriptReduced(_Reduced):
         written: PanelLines,
         script: _Script,
         source: Path | None,
-        said: set[tuple[str, str, str]],
+        said: dict[tuple[str, str, str], tuple[Diagnostic, Diagnostic]],
     ) -> None:
         super().__init__((), script.front, source)
         self.name = name
@@ -2726,13 +2748,8 @@ class _ScriptReduced(_Reduced):
         # The path names the panel, as every other finding in a panel's directives does;
         # a fault in the front matter is in no panel, and is said once for all of them.
         path: tuple[str | int, ...] = (self.name, *loc)
-        if _from_front_matter(loc, self.declared, self.through):
-            if (rule, where, message) in self.said:
-                return None
-            self.said.add((rule, where, message))
-            path = loc
         line = self.lines.line_of(loc)
-        return Diagnostic(
+        finding = Diagnostic(
             rule=rule,
             message=f"line {line}: in PANEL {self.name}, at {where}: {message}"
             if at
@@ -2741,6 +2758,14 @@ class _ScriptReduced(_Reduced):
             source=self.source,
             region=whole_line(self.page, line),
         )
+        if _from_front_matter(loc, self.declared, self.through):
+            if (rule, where, message) in self.said:
+                return None
+            # Under this panel for now: `_salvaged` moves it to the front matter's path
+            # when no panel says anything else there.
+            shared = dataclasses.replace(finding, path=loc)
+            self.said[(rule, where, message)] = (shared, finding)
+        return finding
 
     def _unusable(self, data: dict[str, Any]) -> list[Diagnostic]:
         del data  # a script's cast keys were read as names before any panel was
@@ -2770,7 +2795,7 @@ def _salvaged(
         return [], document, {}
     front, declared = _script_front_matter(text)
     script = _Script(document, front, declared, normalise_text(text).split("\n"))
-    said: set[tuple[str, str, str]] = set()
+    said: dict[tuple[str, str, str], tuple[Diagnostic, Diagnostic]] = {}
     found: list[Diagnostic] = []
     reductions: dict[str, _Reduced] = {}
     panels: dict[str, PanelIR] = {}
@@ -2785,6 +2810,18 @@ def _salvaged(
         reductions[name] = reduced
         if panel is not None:
             panels[name] = panel
+    # A fault in the front matter is one alert there when every panel that says it says the
+    # same; when panels say different ones at one place they are different faults, each
+    # under the first panel that says it (see `_settled`).
+    said_at: dict[tuple[str, str], int] = {}
+    for rule, where, _ in said:
+        said_at[(rule, where)] = said_at.get((rule, where), 0) + 1
+    shared_for = {
+        owned: shared
+        for (rule, where, _), (shared, owned) in said.items()
+        if said_at[(rule, where)] == 1
+    }
+    found = [shared_for.get(item, item) for item in found]
     return found, dataclasses.replace(document, panels=panels), reductions
 
 
@@ -2836,6 +2873,59 @@ def _written_through(document: ScriptDocument, name: str) -> dict[str, Any]:
     return inherited
 
 
+_Entry = Diagnostic | tuple[Diagnostic, Diagnostic]
+
+
+def _settled(entries: list[_Entry]) -> list[Diagnostic]:
+    """The findings of a document's panels, a default's fault once however many find it.
+
+    An entry is a finding, or a `(shared, owned)` pair for a fault in something every panel
+    inherits: `shared` is located at the default, `owned` at the same place under the panel
+    that found it. When every panel finds the same message at one place it is one fault and
+    one alert, at the default. When panels find different ones there -- an actor one of them
+    does not cast, a reference one of them changes -- they are different faults, and one
+    path cannot name two: each message is then reported under the first panel that finds it,
+    and panels that find that same message merge into it. Which panel is first is the
+    document's order, and no wording is in a path, so an alert keeps its identity when a
+    message is reworded.
+    """
+    messages: dict[tuple[str, tuple[str | int, ...]], set[str]] = {}
+    for entry in entries:
+        if isinstance(entry, tuple):
+            shared = entry[0]
+            messages.setdefault((shared.rule, shared.path), set()).add(shared.message)
+    reported: set[tuple[str, tuple[str | int, ...], str]] = set()
+    found: list[Diagnostic] = []
+    for entry in entries:
+        if isinstance(entry, tuple):
+            shared, owned = entry
+            if len(messages[(shared.rule, shared.path)]) == 1:
+                item = shared
+            else:
+                key = (shared.rule, shared.path, shared.message)
+                if key in reported:
+                    continue
+                reported.add(key)
+                item = owned
+        else:
+            item = entry
+        if item not in found:
+            found.append(item)
+    return found
+
+
+def _shared_with_owner(item: Diagnostic, name: str) -> tuple[Diagnostic, Diagnostic]:
+    """A script finding about the front matter, and the same under the panel `name`."""
+    owned = Diagnostic(
+        rule=item.rule,
+        message=item.message,
+        path=(name, *item.path),
+        source=item.source,
+        region=item.region,
+    )
+    return item, owned
+
+
 def _from_front_matter(
     path: tuple[str | int, ...], declared: dict[str, Any], written: dict[str, Any]
 ) -> bool:
@@ -2864,15 +2954,14 @@ def _diagnose_script_setting(
     """
     front, declared = _script_front_matter(text)
     lines = normalise_text(text).split("\n")
-    found: list[Diagnostic] = []
+    found: list[_Entry] = []
     for name, panel in document.panels.items():
         written = document.lines[name]
         for item in _kept(
             reduced, name, _diagnose_setting(panel, front, source, prefix=(), base=base)
         ):
             if _from_front_matter(item.path, declared, _written_through(document, name)):
-                if item not in found:
-                    found.append(item)
+                found.append(_shared_with_owner(item, name))
                 continue
             found.append(
                 Diagnostic(
@@ -2883,7 +2972,7 @@ def _diagnose_script_setting(
                     region=whole_line(lines, written.directives.get(("setting",), written.heading)),
                 )
             )
-    return found
+    return _settled(found)
 
 
 def _diagnose_script_figures(
@@ -2903,7 +2992,7 @@ def _diagnose_script_figures(
     """
     front, declared = _script_front_matter(text)
     lines = normalise_text(text).split("\n")
-    found: list[Diagnostic] = []
+    found: list[_Entry] = []
     for name, panel in document.panels.items():
         written = document.lines[name]
         if name in reduced and reduced[name].took(("setting",)):
@@ -2911,11 +3000,11 @@ def _diagnose_script_figures(
         for item in _kept(
             reduced, name, _diagnose_figures(panel, front, source, prefix=(), base=base)
         ):
-            if item.source != source or _from_front_matter(
-                item.path, declared, _written_through(document, name)
-            ):
-                if item not in found:
-                    found.append(item)
+            if item.source != source:
+                found.append(item)
+                continue
+            if _from_front_matter(item.path, declared, _written_through(document, name)):
+                found.append(_shared_with_owner(item, name))
                 continue
             head = item.path[0] if item.path else None
             if head == "script" and isinstance(item.path[1], int):
@@ -2933,7 +3022,7 @@ def _diagnose_script_figures(
                     region=whole_line(lines, line),
                 )
             )
-    return found
+    return _settled(found)
 
 
 def _diagnose_script_lettering(
@@ -2952,7 +3041,7 @@ def _diagnose_script_lettering(
     """
     front, declared = _script_front_matter(text)
     lines = normalise_text(text).split("\n")
-    found: list[Diagnostic] = []
+    found: list[_Entry] = []
     for name, panel in document.panels.items():
         written = document.lines[name]
         for item in _kept(
@@ -2961,8 +3050,7 @@ def _diagnose_script_lettering(
             _diagnose_lettering(panel, declared, front, source, prefix=(), base=base),
         ):
             if _from_front_matter(item.path, declared, _written_through(document, name)):
-                if item not in found:
-                    found.append(item)
+                found.append(_shared_with_owner(item, name))
             else:
                 found.append(
                     Diagnostic(
@@ -2975,7 +3063,7 @@ def _diagnose_script_lettering(
                         ),
                     )
                 )
-    return found
+    return _settled(found)
 
 
 def _diagnose_script_cast(
@@ -2999,7 +3087,7 @@ def _diagnose_script_cast(
     shared = cast if isinstance(cast, dict) else {}
 
     lines = normalise_text(text).split("\n")
-    found: list[Diagnostic] = []
+    found: list[_Entry] = []
     for name, panel in document.panels.items():
         written = document.lines[name]
         for item in _kept(
@@ -3008,13 +3096,11 @@ def _diagnose_script_cast(
             _diagnose_cast(panel, front, source, prefix=(), library=library, base=base),
         ):
             if item.source != source:
-                if item not in found:
-                    found.append(item)
+                found.append(item)
                 continue
             actor = item.path[1]
             if actor in shared and not has_path(_written_through(document, name), item.path):
-                if item not in found:
-                    found.append(item)
+                found.append(_shared_with_owner(item, name))
             else:
                 found.append(
                     Diagnostic(
@@ -3040,11 +3126,10 @@ def _diagnose_script_cast(
         try:
             alone = PanelIR.model_validate(normalise({"cast": unseen}))
         except (ValidationError, ScenetError):
-            return found  # a malformed member is reported where the panels are validated
-        for item in _diagnose_cast(alone, front, source, prefix=(), library=library, base=base):
-            if item not in found:
-                found.append(item)
-    return found
+            # a malformed member is reported where the panels are validated
+            return _settled(found)
+        found.extend(_diagnose_cast(alone, front, source, prefix=(), library=library, base=base))
+    return _settled(found)
 
 
 def diagnose_file(
