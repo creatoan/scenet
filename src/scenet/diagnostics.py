@@ -2922,6 +2922,9 @@ def _once_at_the_default(entries: Iterable[_Entry]) -> list[Diagnostic]:
     It assumes that panels finding one rule at one default's path are finding one fault in
     it, as they are when each reads the same inherited value; two faults a panel finds in one
     value would be merged the same way.
+    Nor does it merge a finding tied to no panel that comes before an identical single-message
+    panel finding of the same rule and path: that would be kept twice. No call site produces
+    that order.
     """
     first: dict[tuple[str, tuple[str | int, ...], Path | None], Diagnostic] = {}
     told: dict[tuple[str, tuple[str | int, ...], Path | None], list[tuple[str, str]]] = {}

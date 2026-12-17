@@ -186,7 +186,9 @@ Nothing about documents or Core changes, and the same calls draw the same bytes.
   distinct message with its panel, `in panel p1: ...; in panel p2: ...` (a message every panel
   agrees on is unchanged), so its fingerprint never depends on what the panels hold. A fault in
   a picture's contract is also one finding when a default relation is faulty: it was read back
-  at each panel's own path, as many alerts as panels. A property test draws scenes and scripts
+  at each panel's own path, as many alerts as panels; and a fault in a puppet file that a default
+  cast member reads is no longer dropped when a reduction runs (it gave no finding at all), but
+  reported once. A property test draws scenes and scripts
   with such defaults, files they name, pages, loose cues and dropped relations, and asks that no
   two findings of a document share a fingerprint.
 - **Two relations a comic-script panel drops are two code-scanning alerts** (#366). A relation the
