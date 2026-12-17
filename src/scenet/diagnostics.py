@@ -206,10 +206,10 @@ RULES: dict[str, Rule] = {
         description=(
             "The file could not be parsed at all, so nothing further could be checked. "
             "Usually an unclosed bracket or quote, or a line indented inconsistently "
-            "with the ones around it -- and a line that lines up with no line above it is "
-            "said to be, with how far in the line it likely goes with is. A tab where YAML "
-            "expects a space -- it never accepts one in indentation -- is said to be one, "
-            "and so is a key that is a list or a mapping rather than a name. A comic "
+            "with the ones around it -- and a line that matches none of the blocks still open "
+            "above it is said to be, with how far in the line it likely goes with is. A tab "
+            "where YAML expects a space -- it never accepts one in indentation -- is said to "
+            "be one, and so is a key that is a list or a mapping rather than a name. A comic "
             "script's front matter is YAML too, and is read the same way."
         ),
         help="Fix the reported position; YAML errors cascade, so re-check after each fix.",

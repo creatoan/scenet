@@ -6,6 +6,7 @@ been asked not to (yaml/pyyaml#41, still open). For a language that rejects ever
 silently losing a known one -- a whole panel, a cast member -- is the worst failure.
 """
 
+import gc
 import re
 import time
 from pathlib import Path
@@ -291,6 +292,11 @@ _COMPLAINTS: list[tuple[str, tuple[str, ...], tuple[str, ...]]] = [
         ("double it", "''", "closing quote"),
     ),
     ('text: "Hi." prefer: top\n', ("`prefer: top`",), ("double it", "''")),
+    # `word:` after a quote that is an apostrophe or an inner quote, not one that closed well.
+    ('text: "Read "Chapter: One" now"\n', (_QUOTE, "other kind of quote"), ("own line", "`,`")),
+    ("text: 'l'homme: oui'\n", (_QUOTE, "''"), ("own line", "`,`")),
+    ('a: {text: "Read "Chapter: One" now"}\n', (_QUOTE,), ("own line", "may be missing")),
+    ("a: {text: 'l'homme: oui'}\n", (_QUOTE, "''"), ("own line", "may be missing")),
     # A line with no key.
     ("a: b\nc\n", ("`key: value`", "line 2"), ()),
     ("a: b\nc d\n", ("`key: value`", "line 2"), ()),
@@ -339,7 +345,13 @@ class TestSyntaxErrorsInScenetsWords:
 
 
 class TestTimeOnUntrustedText:
-    """A message is made in time linear in the document, which may be 8 MiB of anything."""
+    """A message is made in time linear in the document, which may be 8 MiB of anything.
+
+    The garbage collector makes a run that allocates much superlinear in the heap it finds,
+    and a busy machine adds noise: so each run is timed with the collector off, the two sizes
+    are far apart (a linear scan takes 32 times as long on 32 times the text, a quadratic
+    one 1,024 times), and the bound sits well clear of both.
+    """
 
     @staticmethod
     def _seconds(kind: str, size: int) -> float:
@@ -349,16 +361,37 @@ class TestTimeOnUntrustedText:
         with pytest.raises(yaml.YAMLError) as caught:
             load(text)
         best = float("inf")
-        for _ in range(3):
-            start = time.perf_counter()
-            describe(caught.value)
-            best = min(best, time.perf_counter() - start)
+        gc.collect()
+        gc.disable()
+        try:
+            for _ in range(3):
+                start = time.perf_counter()
+                describe(caught.value)
+                best = min(best, time.perf_counter() - start)
+        finally:
+            gc.enable()
         return best
 
-    @pytest.mark.parametrize("tail", ["z: [b, }\n", "text: Wait: what?\n", "z: [1]]\n"])
+    @pytest.mark.parametrize("tail", ["z: [b, }\n", "z: [1]]\n", "text: Wait: what?\n"])
     def test_describing_scales_linearly(self, tail: str) -> None:
-        small, large = self._seconds(tail, 128_000), self._seconds(tail, 1_000_000)
-        # Eight times the text is eight times the work; quadratic would be sixty-four. The
-        # bound is three times the linear one, because a slow or instrumented run is noisy.
-        assert large < 24 * max(small, 0.005), (small, large)
+        small, large = self._seconds(tail, 32_000), self._seconds(tail, 1_000_000)
+        assert large < 180 * max(small, 0.005), (small, large)
         assert large < 5, large
+
+
+class TestAMessageEchoesLittle:
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "a: {text: " + "x" * 2_000_000 + ": y}\n",
+            "text: " + "x" * 2_000_000 + ": y\n",
+            'text: "' + "w" * 2_000_000 + '" prefer: top\n',
+            'a: {text: "ok" ' + "k" * 2_000_000 + ": top}\n",
+            "a: {reference: " + "bob " * 500_000 + "pose: x}\n",
+            "text: '" + "é" * 2_000_000 + "' é" * 3 + ": z\n",
+        ],
+    )
+    def test_a_long_value_is_not_repeated_in_full(self, text: str) -> None:
+        message = _said(text)
+        assert len(message) < 800, len(message)
+        message.encode("utf-8")

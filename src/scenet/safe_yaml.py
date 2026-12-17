@@ -883,14 +883,16 @@ def _after(mark: Mark | None, *, flow: bool) -> str | None:
     previous = _previous(mark)
     rest = _rest(mark)
     key = _KEY_AHEAD.match(rest)
-    if previous in ("'", '"') and key is not None:
-        word = key.group(0).rstrip(",}] \t").rstrip(":")
+    # The same quote again later on the line means the first one was a stray: an apostrophe,
+    # or a quote inside the text, which is the case for doubling it.
+    if previous in ("'", '"') and key is not None and previous not in rest:
+        word = _echo(key.group(0).rstrip(",}] \t").rstrip(":"))
         if flow:
             return (
                 f"a `,` may be missing before `{word}:`, or all of it is one piece of text: "
                 "add the comma, or put the whole value in one pair of quotes"
             )
-        line = rest.split("\n", 1)[0].rstrip()
+        line = _echo(rest.rstrip())
         return (
             f"more text follows the closing quote: put `{line}` on a line of its own, or put "
             "the whole value in one pair of quotes"
@@ -903,6 +905,15 @@ def _after(mark: Mark | None, *, flow: bool) -> str | None:
             "comma, or if it is all one piece of text put the whole value in quotes"
         )
     return None
+
+
+#: How much of the document a message repeats; a longer piece is cut and ends in `...`.
+_ECHO_LIMIT = 80
+
+
+def _echo(text: str) -> str:
+    """Document text for a message, cut to `_ECHO_LIMIT` characters (not bytes)."""
+    return text if len(text) <= _ECHO_LIMIT else text[:_ECHO_LIMIT] + "..."
 
 
 def _rest(mark: Mark | None) -> str:
@@ -1148,15 +1159,17 @@ def _colon_hint(mark: Mark | None) -> str | None:
     lines[mark.line] = line[:start] + quoted + line[start + len(value) :]
     if not _reads_past("\n".join(lines), mark.line):
         return None
+    # A rewrite too long to show whole is not shown; what is quoted is still said.
+    example = f": {key}: {quoted}" if len(key) + len(quoted) <= _ECHO_LIMIT else ""
     if flow and len(first.split()) > 1:
         # `{reference: bob pose: x}`: a `,` missing before `pose:` reads just as well.
         return (
-            f"a `,` may be missing before `{first.split()[-1]}:`, or the text holds a colon "
-            f"and needs quotes. Add the comma, or put the whole value in quotes: {key}: {quoted}"
+            f"a `,` may be missing before `{_echo(first.split()[-1])}:`, or the text holds a "
+            f"colon and needs quotes. Add the comma, or put the whole value in quotes{example}"
         )
     return (
         "a `:` followed by a space ends a key, so it cannot be part of unquoted text. "
-        f"Put the whole value in quotes: {key}: {quoted}"
+        f"Put the whole value in quotes{example}"
     )
 
 
@@ -1215,7 +1228,7 @@ def _reads_past(text: str, line: int) -> bool:
 
 
 def _indentation_hint(error: yaml.YAMLError) -> str | None:
-    r"""Where a line belongs, when the parser stopped at it and it lines up with nothing above.
+    r"""Where a line belongs, when the parser stopped at it and no open block above matches.
 
     A line indented a space too far or too short is the syntax error people make most by
     hand -- deleting the `#` of a commented line and leaving its space, say -- and PyYAML
