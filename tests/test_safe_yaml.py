@@ -549,6 +549,143 @@ class TestAQuoteThenAWordColon:
             assert word not in message, (text, word, message)
 
 
+_ENDINGS = {
+    "crlf": "\r\n",
+    "cr": "\r",
+    "nel": "\x85",
+    "ls": "\u2028",
+    "ps": "\u2029",
+}
+
+
+def _with_line_ends(text: str, ending: str) -> str:
+    return text.replace("\n", ending)
+
+
+def _mixed(text: str) -> str:
+    """Every second line end is a `\\r\\n`: a file edited on two systems."""
+    parts = text.split("\n")
+    return (
+        "".join(part + ("\r\n" if index % 2 else "\n") for index, part in enumerate(parts[:-1]))
+        + parts[-1]
+    )
+
+
+def _gallery_with_a_mistake() -> list[tuple[str, str]]:
+    """The smallest gallery files, each with one comma, bracket or quote broken."""
+    files = sorted(
+        (ROOT / "examples" / "gallery").glob("*.panel.yaml"), key=lambda p: p.stat().st_size
+    )
+    cases: list[tuple[str, str]] = []
+    for path in files[:3]:
+        text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+        lines = text.split("\n")
+        flow = [n for n, line in enumerate(lines) if "{" in line and ", " in line]
+        for n in flow[:3]:
+            broken = [*lines]
+            broken[n] = lines[n].replace(", ", " ", 1)
+            cases.append((f"{path.stem}: comma, line {n + 1}", "\n".join(broken)))
+        if "]" in text:
+            cases.append((f"{path.stem}: closer", text.replace("]", "", 1)))
+        if '"' in text:
+            first = text.index('"')
+            cases.append((f"{path.stem}: quote", text[: first + 2] + '"' + text[first + 2 :]))
+        cases.append((f"{path.stem}: colon", text.replace("text: ", "text: Wait: ", 1)))
+    return [case for case in cases if _does_not_parse(case[1])]
+
+
+def _does_not_parse(text: str) -> bool:
+    try:
+        load(text)
+    except yaml.YAMLError:
+        return True
+    return False
+
+
+#: Documents with a comment, a line-initial bracket, or a closer error after line 1: the places
+#: where a line end is read for something other than the end of the line.
+_LINE_END_ROWS = [
+    "x: 1\na: [1, }\n",
+    "# c\na: {reference: bob pose: x}\n",
+    "# one\n# two\n\ncast:\n  a: {b: c, d: e f: g}\n",
+    'a: "x\ny"\nb: [1, }\n',
+    "a: 1\n[b, }\n",
+    "a: 1\n  # a comment\n  b: {c: 1,, d: 2}\n",
+    "a: 1\nb:\n  - [x, y\n  - z\n",
+    "a: {b: 1,\n  c: 2 d: 3}\n",
+    "a: [1,\n  # note\n  2}\n",
+    "a: b\n# c\ntext: Wait: what?\n",
+    "a: b\n# c\ntext: 'It's: fine'\n",
+    "a: b\n# c\ntext: 'Hi.' prefer: 'top'\n",
+    "a: b\n# c\nc: {text: 'Hi.' prefer: 'top'}\n",
+    "a:\n  b: 1\n  c: 2\n d: 3\n",
+]
+
+
+class TestEveryLineEndReadsTheSame:
+    """A document says the same wherever its lines end, and points at the same place.
+
+    PyYAML counts `\\n`, `\\r\\n`, `\\r`, NEL, LS and PS as line ends, so a check that finds
+    a line from the text must too. Every table of this file is rendered with each of them.
+    """
+
+    @pytest.mark.parametrize("ending", [*_ENDINGS, "mixed"])
+    @pytest.mark.parametrize(
+        "text",
+        [
+            *[row[0] for row in _COMPLAINTS],
+            *[row[0] for row in _MUST_KEEP],
+            *_LINE_END_ROWS,
+            *[case[1] for case in _gallery_with_a_mistake()],
+        ],
+    )
+    def test_the_message_and_the_place_do_not_depend_on_it(self, text: str, ending: str) -> None:
+        with pytest.raises(yaml.YAMLError) as plain:
+            load(text)
+        rendered = _mixed(text) if ending == "mixed" else _with_line_ends(text, _ENDINGS[ending])
+        with pytest.raises(yaml.YAMLError) as other:
+            load(rendered)
+        mark, same = (
+            getattr(plain.value, "problem_mark", None),
+            getattr(other.value, "problem_mark", None),
+        )
+        if (
+            mark is not None
+            and same is not None
+            and (mark.line, mark.column) != (same.line, same.column)
+        ):
+            pytest.skip("the line end changed what the parser reads, not only where it ends")
+        assert describe(other.value) == describe(plain.value)
+
+    def test_no_check_finds_a_line_by_the_kind_of_end_it_expects(self) -> None:
+        """A new `split("\\n")`, `count("\\n")` or `splitlines()` in the module fails here.
+
+        The place to find a line is `_lines` or `_LINE_END`; the table above then shows the
+        check reads every kind of end the same, which the parser counts.
+        """
+        source = (ROOT / "src" / "scenet" / "safe_yaml.py").read_text(encoding="utf-8")
+        found = re.findall(
+            r"\.(?:split|rsplit|count|find|rfind|index|rindex|partition|rpartition)\(\s*[\"']\\n"
+            r"|\.splitlines\(",
+            source,
+        )
+        assert found == [], found
+
+    @pytest.mark.parametrize(
+        ("text", "says"),
+        [
+            ("x: 1\ra: [1, }\r", "line 2, column 4"),
+            ("x: 1\x85a: [1, }\x85", "line 2, column 4"),
+            ('a: "x\u2028y"\nb: [1, }\n', "line 3, column 4"),
+            ('a: "x\u2029y"\nb: [1, }\n', "line 3, column 4"),
+            ("# c\ra: {reference: bob pose: x}\r", "`,` may be missing before `pose:`"),
+            ("# c\ra: [1, }\r", "line 2, column 4"),
+        ],
+    )
+    def test_the_place_is_the_parsers(self, text: str, says: str) -> None:
+        assert says in _said(text)
+
+
 class TestAMessageEchoesLittle:
     @pytest.mark.parametrize(
         ("text", "cut"),

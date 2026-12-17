@@ -851,6 +851,10 @@ def _found(problem: str) -> str:
 #: What the parser counts as the end of a line: so does every place that finds a mark's line.
 _LINE_END = re.compile("\r\n|[\r\n\x85\u2028\u2029]")
 
+#: The characters that end a line, one at a time: what may come right before a token that
+#: starts a line.
+_BREAKS = ("\n", "\r", "\x85", "\u2028", "\u2029")
+
 
 def _lines(text: str) -> list[str]:
     r"""The lines of a document as the parser counts them, without their line ends.
@@ -1147,12 +1151,12 @@ def _open_bracket(mark: Mark | None) -> tuple[str, Mark] | None:
                     index += 1
                 else:
                     quote = ""
-        elif char in "'\"" and adjacent in ("", " ", "\t", "\n", "[", "{", ","):
+        elif char in "'\"" and adjacent in ("", " ", "\t", *_BREAKS, "[", "{", ","):
             quote = char
-        elif char == "#" and adjacent in ("", " ", "\t", "\n"):
-            newline = text.find("\n", index)
-            index = len(text) if newline < 0 else newline
-        elif char in "[{" and before in ("", "\n", ":", "-", ",", "[", "{", "?"):
+        elif char == "#" and adjacent in ("", " ", "\t", *_BREAKS):
+            newline = _LINE_END.search(text, index)
+            index = len(text) if newline is None else newline.start()
+        elif char in "[{" and before in ("", *_BREAKS, ":", "-", ",", "[", "{", "?"):
             stack.append(index)
         elif char in "]}" and stack:
             stack.pop()
@@ -1160,8 +1164,9 @@ def _open_bracket(mark: Mark | None) -> tuple[str, Mark] | None:
     if not stack:
         return None
     start = stack[-1]
-    line = text.count("\n", 0, start)
-    column = start - (text.rfind("\n", 0, start) + 1)
+    # The line and column are the parser's, which counts every kind of line end.
+    ends = [match.end() for match in _LINE_END.finditer(text, 0, start)]
+    line, column = len(ends), start - (ends[-1] if ends else 0)
     return text[start], Mark(mark.name, start, line, column, mark.buffer, mark.pointer)
 
 
@@ -1298,6 +1303,8 @@ def _colon_hint(mark: Mark | None) -> str | None:
     lines = _lines(text)
     line = lines[mark.line]
     lines[mark.line] = line[:start] + quoted + line[start + len(value) :]
+    # Rebuilt from lines that have lost their ends, so it is joined with one kind, and the
+    # parser counts the same lines in it.
     if not _reads_past("\n".join(lines), mark.line):
         return None
     # A rewrite too long to show whole is not shown; what is quoted is still said.
