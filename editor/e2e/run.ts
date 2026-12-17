@@ -20,6 +20,8 @@ import { join, resolve } from "node:path";
 
 import { downloadAndUnzipVSCode, runTests, runVSCodeCommand } from "@vscode/test-electron";
 
+import { withRetries } from "./retry";
+
 /** Pinned, so a release of it cannot change what this run means. */
 const YAML_EXTENSION = "redhat.vscode-yaml@1.25.0";
 
@@ -33,7 +35,13 @@ async function main(): Promise<void> {
 
   const executable = await downloadAndUnzipVSCode(version);
   // Into the run's own extensions directory, which is the one `runTests` launches with.
-  await runVSCodeCommand(["--install-extension", YAML_EXTENSION], { version });
+  // The Marketplace is outside our control and has answered "not found" for this pinned
+  // version once, so the install is retried; the pin itself is not loosened.
+  await withRetries(
+    `installing ${YAML_EXTENSION} from the Marketplace`,
+    () => runVSCodeCommand(["--install-extension", YAML_EXTENSION], { version }).then(() => undefined),
+    { attempts: 4, pauses: [5_000, 15_000, 45_000] },
+  );
 
   await runTests({
     vscodeExecutablePath: executable,
