@@ -883,9 +883,13 @@ def _after(mark: Mark | None, *, flow: bool) -> str | None:
     previous = _previous(mark)
     rest = _rest(mark)
     key = _KEY_AHEAD.match(rest)
-    # The same quote again later on the line means the first one was a stray: an apostrophe,
-    # or a quote inside the text, which is the case for doubling it.
-    if previous in ("'", '"') and key is not None and previous not in rest:
+    # The same quote again later on the line, in the code and not in a comment, means the
+    # first one was a stray: an apostrophe, or a quote inside the text, which is the case for
+    # doubling it -- unless that quote opens the value of the `word:` that follows, which is
+    # then a quoted value of its own.
+    code = re.split(r"\s#", rest, maxsplit=1)[0]
+    opens_a_value = re.match(r"[^\s,:{}\[\]'\"]+:\s+" + re.escape(previous), code) is not None
+    if previous in ("'", '"') and key is not None and (previous not in code or opens_a_value):
         word = _echo(key.group(0).rstrip(",}] \t").rstrip(":"))
         if flow:
             return (

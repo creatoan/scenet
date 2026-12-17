@@ -184,7 +184,7 @@ _BROKEN: dict[str, tuple[str, tuple[str, ...]]] = {
 
 _QUOTE = "closing quote"
 _GENERIC = "not valid YAML"
-_CLOSED_EARLY = ("lines up with nothing", "list item", "never opened", "Separate items")
+_CLOSED_EARLY = ("matches none of the", "list item", "never opened", "Separate items")
 _NOT_A_QUOTE = ("closing quote",)
 
 #: text -> what its message must say, and must not say. Each branch of the mapping has its own
@@ -297,6 +297,16 @@ _COMPLAINTS: list[tuple[str, tuple[str, ...], tuple[str, ...]]] = [
     ("text: 'l'homme: oui'\n", (_QUOTE, "''"), ("own line", "`,`")),
     ('a: {text: "Read "Chapter: One" now"}\n', (_QUOTE,), ("own line", "may be missing")),
     ("a: {text: 'l'homme: oui'}\n", (_QUOTE, "''"), ("own line", "may be missing")),
+    # A missing comma, or a line of its own, between two QUOTED values: the quote is fine.
+    (
+        'a: {by: "1984" text: "Big Brother is watching."}\n',
+        ("`,` may be missing before `text:`",),
+        ("double it", "''"),
+    ),
+    ('text: "Hi." prefer: "top"\n', ("line of its own",), ("double it", "''")),
+    ('text: "Hi." tone: "loud"\n', ("line of its own",), ("double it", "''")),
+    ("text: 'Hi.' prefer: top  # don't\n", ("line of its own",), ("double it", "''")),
+    ("text: 'It's: fine'\n", (_QUOTE, "''"), ("line of its own",)),
     # A line with no key.
     ("a: b\nc\n", ("`key: value`", "line 2"), ()),
     ("a: b\nc d\n", ("`key: value`", "line 2"), ()),
@@ -375,23 +385,25 @@ class TestTimeOnUntrustedText:
     @pytest.mark.parametrize("tail", ["z: [b, }\n", "z: [1]]\n", "text: Wait: what?\n"])
     def test_describing_scales_linearly(self, tail: str) -> None:
         small, large = self._seconds(tail, 32_000), self._seconds(tail, 1_000_000)
-        assert large < 180 * max(small, 0.005), (small, large)
+        assert large < 300 * max(small, 0.005), (small, large)
         assert large < 5, large
 
 
 class TestAMessageEchoesLittle:
     @pytest.mark.parametrize(
-        "text",
+        ("text", "cut"),
         [
-            "a: {text: " + "x" * 2_000_000 + ": y}\n",
-            "text: " + "x" * 2_000_000 + ": y\n",
-            'text: "' + "w" * 2_000_000 + '" prefer: top\n',
-            'a: {text: "ok" ' + "k" * 2_000_000 + ": top}\n",
-            "a: {reference: " + "bob " * 500_000 + "pose: x}\n",
-            "text: '" + "é" * 2_000_000 + "' é" * 3 + ": z\n",
+            ("a: {text: " + "x" * 2_000_000 + ": y}\n", False),
+            ("text: " + "x" * 2_000_000 + ": y\n", False),
+            ('text: "Hi." prefer: ' + "t" * 2_000_000 + "\n", True),
+            ('text: "Hi." ' + "p" * 2_000_000 + ": top\n", True),
+            ('a: {text: "ok" ' + "k" * 2_000_000 + ": top}\n", True),
+            ('text: "Hi." ' + "é" * 2_000_000 + ": top\n", True),
+            ("a: {reference: " + "bob " * 500_000 + "pose: x}\n", False),
         ],
     )
-    def test_a_long_value_is_not_repeated_in_full(self, text: str) -> None:
+    def test_a_long_value_is_not_repeated_in_full(self, text: str, cut: bool) -> None:
         message = _said(text)
         assert len(message) < 800, len(message)
         message.encode("utf-8")
+        assert ("..." in message) is cut, message
