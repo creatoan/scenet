@@ -7,6 +7,7 @@ silently losing a known one -- a whole panel, a cast member -- is the worst fail
 """
 
 import re
+import time
 from pathlib import Path
 
 import pytest
@@ -263,6 +264,33 @@ _COMPLAINTS: list[tuple[str, tuple[str, ...], tuple[str, ...]]] = [
     ("cast: @a\n", ("`@`",), ()),
     ("a: b\n@c\n", ("`@`",), ()),
     ("a: %b\n", ("`%`",), ()),
+    # The first child of a nested block starts its line: no indentation is blamed.
+    ("cast:\n  alice: 'It's'\n", (_QUOTE,), ("indented", *_CLOSED_EARLY)),
+    (
+        "script:\n  - say:\n      text: 'It's fine'\n      by: alice\n",
+        (_QUOTE,),
+        ("indented", *_CLOSED_EARLY),
+    ),
+    ("cast:\n  alice: [a, b] extra\n", ("more text follows the `]`",), ("indented",)),
+    ("panel:\n  size: [1, 2]]\n", ("never opened",), ("indented", "list items")),
+    ("cast:\n  alice: {x: 1}}\n", ("never opened",), ("indented", "list items")),
+    # A line that does start further in or out than the blocks that are still open.
+    ("a:\n  b: 1\n  c: 2\n d: 3\n", ("line 4 is indented 1 space", "none of the blocks"), ()),
+    # A deleted opener: the whole mapping is not a value to quote.
+    ("script:\n  - say: by: bob, text: hi}\n", (_GENERIC,), ("Put the whole value",)),
+    ("a: b: c, d: e]\n", (_GENERIC,), ("Put the whole value",)),
+    # A word, then `key:` inside braces: a missing comma or a colon in text; both are said.
+    (
+        "a: {reference: bob pose: x}\n",
+        ("`,` may be missing before `pose:`", "needs quotes", 'reference: "bob pose: x"'),
+        ("never closed",),
+    ),
+    (
+        'a: {text: "Hi." prefer: top}\n',
+        ("`,` may be missing before `prefer:`",),
+        ("double it", "''", "closing quote"),
+    ),
+    ('text: "Hi." prefer: top\n', ("`prefer: top`",), ("double it", "''")),
     # A line with no key.
     ("a: b\nc\n", ("`key: value`", "line 2"), ()),
     ("a: b\nc d\n", ("`key: value`", "line 2"), ()),
@@ -308,3 +336,29 @@ class TestSyntaxErrorsInScenetsWords:
     def test_a_trailing_comment_stays_out_of_the_quotes(self) -> None:
         assert 'text: "Wait: what?"' in _said("text: Wait: what? # note\n")
         assert "note" not in _said("text: Wait: what? # note\n")
+
+
+class TestTimeOnUntrustedText:
+    """A message is made in time linear in the document, which may be 8 MiB of anything."""
+
+    @staticmethod
+    def _seconds(kind: str, size: int) -> float:
+        line = '  k{}: {{by: alice, text: "Hello there", prefer: top_left}}\n'
+        count = size // len(line.format(0))
+        text = "cast:\n" + "".join(line.format(index) for index in range(count)) + kind
+        with pytest.raises(yaml.YAMLError) as caught:
+            load(text)
+        best = float("inf")
+        for _ in range(3):
+            start = time.perf_counter()
+            describe(caught.value)
+            best = min(best, time.perf_counter() - start)
+        return best
+
+    @pytest.mark.parametrize("tail", ["z: [b, }\n", "text: Wait: what?\n", "z: [1]]\n"])
+    def test_describing_scales_linearly(self, tail: str) -> None:
+        small, large = self._seconds(tail, 128_000), self._seconds(tail, 1_000_000)
+        # Eight times the text is eight times the work; quadratic would be sixty-four. The
+        # bound is three times the linear one, because a slow or instrumented run is noisy.
+        assert large < 24 * max(small, 0.005), (small, large)
+        assert large < 5, large

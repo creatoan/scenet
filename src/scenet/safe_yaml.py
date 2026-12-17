@@ -861,7 +861,7 @@ def _previous(mark: Mark | None) -> str:
 def _block_end_hint(found: str, mark: Mark | None) -> str:
     """A block that ends at a token that does not belong: said only for what the token is."""
     if found == "<scalar>":
-        return _after(_previous(mark)) or _GENERIC
+        return _after(mark, flow=False) or _GENERIC
     if found in ("]", "}"):
         return _never_opened(found)
     if found == "-":
@@ -871,8 +871,30 @@ def _block_end_hint(found: str, mark: Mark | None) -> str:
     return _GENERIC
 
 
-def _after(previous: str) -> str | None:
-    """What stray text means by the character just before it: a quote, or a finished bracket."""
+_KEY_AHEAD = re.compile(r"[^\s,:{}\[\]'\"]+:(\s|$|[,}\]])")
+
+
+def _after(mark: Mark | None, *, flow: bool) -> str | None:
+    """What stray text means by the character just before it: a quote, or a finished bracket.
+
+    Text that opens with `word:` after a quote that closed properly is not a quote to double:
+    in a flow mapping a `,` is missing before it, or all of it is one piece of text.
+    """
+    previous = _previous(mark)
+    rest = _rest(mark)
+    key = _KEY_AHEAD.match(rest)
+    if previous in ("'", '"') and key is not None:
+        word = key.group(0).rstrip(",}] \t").rstrip(":")
+        if flow:
+            return (
+                f"a `,` may be missing before `{word}:`, or all of it is one piece of text: "
+                "add the comma, or put the whole value in one pair of quotes"
+            )
+        line = rest.split("\n", 1)[0].rstrip()
+        return (
+            f"more text follows the closing quote: put `{line}` on a line of its own, or put "
+            "the whole value in one pair of quotes"
+        )
     if previous in ("'", '"'):
         return _QUOTE_CLOSED
     if previous in ("]", "}"):
@@ -881,6 +903,15 @@ def _after(previous: str) -> str | None:
             "comma, or if it is all one piece of text put the whole value in quotes"
         )
     return None
+
+
+def _rest(mark: Mark | None) -> str:
+    """The text from the mark to the end of its line."""
+    text = _document(mark)
+    if mark is None or text is None:
+        return ""
+    lines = text.split("\n")
+    return lines[mark.line][mark.column :] if mark.line < len(lines) else ""
 
 
 def _never_opened(closer: str) -> str:
@@ -898,7 +929,7 @@ def _flow_hint(context: str, found: str, mark: Mark | None, opened: Mark | None)
     if found in ("]", "}") and found != closer:
         return _wrong_closer(found, brace, opened)
     if found == "<scalar>":
-        return _after(_previous(mark)) or _generic(context, opened)
+        return _after(mark, flow=True) or _generic(context, opened)
     return _generic(context, opened)
 
 
@@ -956,10 +987,12 @@ def _open_bracket(mark: Mark | None) -> tuple[str, Mark] | None:
     stack: list[int] = []
     quote = ""
     index = 0
+    last = ""  # the last character that is not a space or a tab, kept as the loop goes
     end = min(mark.index, len(text))
     while index < end:
         char = text[index]
-        before = text[:index].rstrip(" \t")[-1:]
+        before = last
+        last = last if char in " \t" else char
         adjacent = text[index - 1 : index] if index else ""
         if quote:
             if char == "\\" and quote == '"':
@@ -1104,6 +1137,37 @@ def _colon_hint(mark: Mark | None) -> str | None:
     rewrite is shown only if the document, with it applied, reads at least past that line:
     otherwise the colon was not the whole trouble and the answer is `None`.
     """
+    parts = _colon_parts(mark)
+    text = _document(mark)
+    if parts is None or mark is None or text is None:
+        return None
+    key, first, start, value, flow = parts
+    quoted = "'" + value.replace("'", "''") + "'" if '"' in value else f'"{value}"'
+    lines = text.split("\n")
+    line = lines[mark.line]
+    lines[mark.line] = line[:start] + quoted + line[start + len(value) :]
+    if not _reads_past("\n".join(lines), mark.line):
+        return None
+    if flow and len(first.split()) > 1:
+        # `{reference: bob pose: x}`: a `,` missing before `pose:` reads just as well.
+        return (
+            f"a `,` may be missing before `{first.split()[-1]}:`, or the text holds a colon "
+            f"and needs quotes. Add the comma, or put the whole value in quotes: {key}: {quoted}"
+        )
+    return (
+        "a `:` followed by a space ends a key, so it cannot be part of unquoted text. "
+        f"Put the whole value in quotes: {key}: {quoted}"
+    )
+
+
+def _colon_parts(mark: Mark | None) -> tuple[str, str, int, str, bool] | None:
+    """The key, the text before the stray colon, where the value starts, the value, if in flow.
+
+    In a flow collection the value starts after the nearest `key: ` before the colon and runs
+    to the next `,` or closer; in a block it is the rest of the line after the key. `None`
+    when the line holds no plain `key: value` before the colon, or the value is itself a
+    piece of a mapping that quoting would swallow.
+    """
     text = _document(mark)
     if mark is None or text is None:
         return None
@@ -1112,8 +1176,6 @@ def _colon_hint(mark: Mark | None) -> str | None:
         return None
     line = lines[mark.line]
     before = line[: mark.column]
-    # In a flow collection the value starts after the nearest `key: ` before the colon and
-    # runs to the next `,` or closer; in a block it is the rest of the line after the key.
     cut = max(before.rfind(", "), before.rfind("{"), before.rfind("["))
     head = before[cut + 1 :].lstrip() if cut >= 0 else before.lstrip()
     after = line[mark.column + 1 :]
@@ -1124,13 +1186,21 @@ def _colon_hint(mark: Mark | None) -> str | None:
         return None
     start = mark.column - len(first)
     value = line[start : mark.column + 1 + len(tail)]
-    quoted = "'" + value.replace("'", "''") + "'" if '"' in value else f'"{value}"'
-    fixed = [*lines[: mark.line], line[:start] + quoted + line[start + len(value) :]]
-    if not _reads_past("\n".join([*fixed, *lines[mark.line + 1 :]]), mark.line):
+    if _holds_a_mapping(value):
         return None
+    return key, first, start, value, cut >= 0
+
+
+def _holds_a_mapping(value: str) -> bool:
+    """Whether a value reads as part of a mapping, not as text.
+
+    A closer with no opener, or another `key:` after a comma: quoting that would swallow the
+    structure around it.
+    """
     return (
-        "a `:` followed by a space ends a key, so it cannot be part of unquoted text. "
-        f"Put the whole value in quotes: {key}: {quoted}"
+        value.count("]") > value.count("[")
+        or value.count("}") > value.count("{")
+        or re.search(r",\s+[^\s:,]+:(\s|$)", value) is not None
     )
 
 
@@ -1177,6 +1247,8 @@ def _indentation_hint(error: yaml.YAMLError) -> str | None:
         return None
     here = lines[mark.line]
     indent = len(here) - len(here.lstrip(" "))
+    if mark.column != indent:
+        return None  # the fault is in the line, not at where it starts
     item = _is_item(here)
     # Each open block: how far in it is, whether it is a list item, and its line.
     levels: list[tuple[int, bool, int]] = []
@@ -1203,9 +1275,9 @@ def _indentation_hint(error: yaml.YAMLError) -> str | None:
     level, _, number = min(alike, key=lambda entry: abs(entry[0] - indent))
     where = "do not indent it" if level == 0 else f"indent it {level} {_spaces(level)}"
     return (
-        f"line {mark.line + 1} is indented {indent} {_spaces(indent)}, which lines up with no "
-        "line above it. YAML reads what belongs with what from indentation alone: if it goes "
-        f"with line {number}, {where}"
+        f"line {mark.line + 1} is indented {indent} {_spaces(indent)}, which matches none of the "
+        "blocks that are still open above it. YAML reads what belongs with what from "
+        f"indentation alone: if it goes with line {number}, {where}"
     )
 
 
