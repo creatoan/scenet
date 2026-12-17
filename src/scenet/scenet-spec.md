@@ -7250,14 +7250,7 @@ staging: [alice left_of bob
 `scenet check syntax.panel.yaml` says:
 
 ```text
-syntax.panel.yaml:3:28: syntax: invalid YAML: while parsing a flow sequence
-  in "<unicode string>", line 3, column 10:
-    staging: [alice left_of bob
-             ^
-expected ',' or ']', but got '<stream end>'
-  in "<unicode string>", line 4, column 1:
-    
-    ^
+syntax.panel.yaml:3:28: syntax: invalid YAML: the `[` opened at line 3, column 10 is never closed: add the matching `]`
 ```
 
 Fixed:

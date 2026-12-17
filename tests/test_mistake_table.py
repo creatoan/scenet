@@ -110,7 +110,23 @@ ROWS: dict[str, tuple[Mistake, bool]] = {
     ),
     "colon-in-unquoted-text": (
         Mistake(_doc(say="{by: alice, text: Wait: what?}"), "syntax", 6, 0, ("quote",)),
-        False,
+        True,
+    ),
+    "colon-in-unquoted-block-text": (
+        Mistake(
+            _doc().replace(
+                "{by: alice, text: Hello}", "\n      by: alice\n      text: Wait: what?"
+            ),
+            "syntax",
+            8,
+            0,
+            ('text: "wait: what?"',),
+        ),
+        True,
+    ),
+    "unclosed-flow-mapping": (
+        Mistake(_doc(say="{by: alice, text: Hi"), "syntax", 6, 0, ("never closed", "}")),
+        True,
     ),
     "shot-closeup": (
         Mistake(

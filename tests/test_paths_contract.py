@@ -463,7 +463,8 @@ class TestReadModel:
         fault = _puppet_fault("", {"p.puppet.yaml": b"name: kid\x07\n"})
         assert fault.region is None
         assert fault.args[0].startswith(
-            "puppet file 'p.puppet.yaml': it is not valid YAML: unacceptable character #x0007"
+            "puppet file 'p.puppet.yaml': it is not valid YAML: "
+            "the text holds a character a document may not hold (U+0007)"
         )
 
     def test_a_later_language(self, where: str, tmp_path: Path):

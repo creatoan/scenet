@@ -159,6 +159,7 @@ Nothing about documents or Core changes, and the same calls draw the same bytes.
   each line again for every word tried on it. The lines and widths they give are the same, to
   the bit. A benchmark test counts the work `scenet build` and `check --deep` do on a 400-word
   balloon, a 4,000-word one and a nine-panel script (#371).
+- **A YAML syntax error now says what to write** (#368): a `:` inside unquoted text (`text: Wait: what?`) says to quote the value and shows the line quoted, a bracket or quote never closed says where it was opened, and a stray character or a misplaced line says so, instead of PyYAML's text with its `<unicode string>` and stack-style dump.
 
 ### Removed
 

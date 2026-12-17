@@ -47,9 +47,9 @@ class TestTheHint:
         text = "cast:\n  a: {reference: alice}\n\n     # a comment\n   b: {reference: bob}\n"
         assert "if it goes with line 2, indent it 2 spaces" in said(text)
 
-    def test_parsers_own_words_are_kept(self):
+    def test_parsers_own_words_are_not_kept(self):
         text = "cast:\n  a: {reference: alice}\n   b: {reference: bob}\n"
-        assert "expected <block end>" in said(text)
+        assert "expected <block end>" not in said(text)
 
     @pytest.mark.parametrize(
         "text",

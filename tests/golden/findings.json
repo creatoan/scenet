@@ -6180,7 +6180,7 @@
     {
       "fingerprint": "b9d443f2620eb594d038c7e9c16177ea",
       "level": "error",
-      "message": "line 5: cannot read directive '@cast': while parsing a flow node\nexpected the node content, but found '<stream end>'\n  in \"<unicode string>\", line 1, column 10:\n    {ALICE: [\n             ^",
+      "message": "line 5: cannot read directive '@cast': this value is cut short, so a `[` or `{` before it is never completed",
       "path": [],
       "region": [
         5,
@@ -6196,7 +6196,7 @@
     {
       "fingerprint": "b9d443f2620eb594d038c7e9c16177ea",
       "level": "error",
-      "message": "line 5: cannot read directive '@cast': while parsing a flow node\nexpected the node content, but found '<stream end>'\n  in \"<unicode string>\", line 1, column 10:\n    {ALICE: [\n             ^",
+      "message": "line 5: cannot read directive '@cast': this value is cut short, so a `[` or `{` before it is never completed",
       "path": [],
       "region": [
         5,
@@ -6616,7 +6616,7 @@
     {
       "fingerprint": "bdf8653cea54f6e6095f01a63a8c2de0",
       "level": "error",
-      "message": "line 3: invalid front matter: while parsing a flow node\nexpected the node content, but found '<stream end>'\n  in \"<unicode string>\", line 3, column 16:\n    cast: {ALICE: [\n                   ^",
+      "message": "line 3: invalid front matter: this value is cut short, so a `[` or `{` before it is never completed",
       "path": [],
       "region": [
         3,
@@ -6632,7 +6632,7 @@
     {
       "fingerprint": "bdf8653cea54f6e6095f01a63a8c2de0",
       "level": "error",
-      "message": "line 3: invalid front matter: while parsing a flow node\nexpected the node content, but found '<stream end>'\n  in \"<unicode string>\", line 3, column 16:\n    cast: {ALICE: [\n                   ^",
+      "message": "line 3: invalid front matter: this value is cut short, so a `[` or `{` before it is never completed",
       "path": [],
       "region": [
         3,
@@ -10516,7 +10516,7 @@
     {
       "fingerprint": "dd247aff1f87704429f4d19ef948fc4d",
       "level": "error",
-      "message": "invalid YAML: while parsing a flow sequence\n  in \"<unicode string>\", line 3, column 10:\n    staging: [alice left_of bob\n             ^\nexpected ',' or ']', but got '<stream end>'\n  in \"<unicode string>\", line 4, column 1:\n    \n    ^",
+      "message": "invalid YAML: the `[` opened at line 3, column 10 is never closed: add the matching `]`",
       "path": [],
       "region": [
         3,
@@ -10532,7 +10532,7 @@
     {
       "fingerprint": "dd247aff1f87704429f4d19ef948fc4d",
       "level": "error",
-      "message": "invalid YAML: while parsing a flow sequence\n  in \"<unicode string>\", line 3, column 10:\n    staging: [alice left_of bob\n             ^\nexpected ',' or ']', but got '<stream end>'\n  in \"<unicode string>\", line 4, column 1:\n    \n    ^",
+      "message": "invalid YAML: the `[` opened at line 3, column 10 is never closed: add the matching `]`",
       "path": [],
       "region": [
         3,

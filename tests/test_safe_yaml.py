@@ -13,7 +13,7 @@ import yaml
 
 from scenet.assets.contract import load_puppet
 from scenet.errors import AssetError
-from scenet.safe_yaml import DuplicateKeyError, load
+from scenet.safe_yaml import DuplicateKeyError, describe, load
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -128,3 +128,78 @@ class TestNestingTooDeep:
         for _ in range(49):
             expected = [expected]
         assert load("a: " + "[" * 50 + "]" * 50) == {"a": expected}
+
+
+#: What a YAML syntax error must never say: the parser's own words, a Python repr (#368).
+_PARSER_WORDS = (
+    "<unicode string>",
+    "while parsing",
+    "while scanning",
+    "Extra inputs",
+    "expected <",
+    "but found",
+    "but got",
+    "mapping values are not allowed",
+    "'<",
+    "ScannerError",
+    "ParserError",
+)
+
+_HEAD = "panel: {size: [420, 560]}\ncast:\n  alice: {reference: alice}\n"
+
+#: name -> (text, what the message must say, case-folded)
+_BROKEN: dict[str, tuple[str, tuple[str, ...]]] = {
+    "colon-in-block-text": (
+        _HEAD + "script:\n  - say:\n      by: alice\n      text: Wait: what?\n",
+        ('text: "wait: what?"', "quote"),
+    ),
+    "colon-in-flow-text": (
+        _HEAD + "script:\n  - say: {by: alice, text: Wait: what?}\n",
+        ('text: "wait: what?"', "quote"),
+    ),
+    "unclosed-brace": (
+        _HEAD + "script:\n  - say: {by: alice, text: Hi\n",
+        ("{", "line 5", "never closed", "}"),
+    ),
+    "unclosed-bracket": (
+        "panel: {size: [420, 560]}\nstaging: [alice left_of bob\n",
+        ("[", "line 2", "never closed", "]"),
+    ),
+    "unclosed-quote": (
+        _HEAD + 'script:\n  - say: {by: alice, text: "Hi}\n',
+        ("quote", "line 5", "never closed"),
+    ),
+    "bad-indentation": (
+        "cast:\n  a: {x: 1}\n   b: {x: 2}\n",
+        ("indent it 2 spaces",),
+    ),
+    "alias": (_HEAD + "script:\n  - say: {by: alice, text: *told* you}\n", ("quote",)),
+    "stray-character": ("panel: {size: [1, 1]}\ncast: @alice\n", ("@", "quote")),
+    "a-tab": ("panel:\n\tsize: [1, 1]\n", ("tab", "spaces")),
+}
+
+
+def _said(text: str) -> str:
+    with pytest.raises(yaml.YAMLError) as caught:
+        load(text)
+    return describe(caught.value)
+
+
+class TestSyntaxErrorsInScenetsWords:
+    @pytest.mark.parametrize("name", list(_BROKEN))
+    def test_it_says_what_to_write(self, name: str) -> None:
+        text, says = _BROKEN[name]
+        message = _said(text).casefold()
+        for word in says:
+            assert word in message, (word, message)
+
+    @pytest.mark.parametrize("name", list(_BROKEN))
+    def test_it_carries_no_parser_wording(self, name: str) -> None:
+        message = _said(_BROKEN[name][0])
+        assert [word for word in _PARSER_WORDS if word in message] == []
+
+    def test_every_other_parser_complaint_is_still_ours(self) -> None:
+        for text in ("a: b: c\n", "- a\nb: 1\n", "a: [1, 2}\n", "a: 'x\n", 'a: "\\q"\n', "? [a\n"):
+            message = _said(text)
+            assert [word for word in _PARSER_WORDS if word in message] == [], (text, message)
+            assert message.strip()
