@@ -6,6 +6,7 @@ been asked not to (yaml/pyyaml#41, still open). For a language that rejects ever
 silently losing a known one -- a whole panel, a cast member -- is the worst failure.
 """
 
+import re
 from pathlib import Path
 
 import pytest
@@ -179,6 +180,95 @@ _BROKEN: dict[str, tuple[str, tuple[str, ...]]] = {
 }
 
 
+_QUOTE = "closing quote"
+_GENERIC = "not valid YAML"
+_CLOSED_EARLY = ("lines up with nothing", "list item", "never opened", "Separate items")
+_NOT_A_QUOTE = ("closing quote",)
+
+#: text -> what its message must say, and must not say. Each branch of the mapping has its own
+#: rows, and so do the inputs next to it that look alike but are another mistake (#368).
+_COMPLAINTS: list[tuple[str, tuple[str, ...], tuple[str, ...]]] = [
+    # A quote that closed early: the character before the stray text is a quote.
+    ("text: 'It's fine'\n", (_QUOTE, "''"), _CLOSED_EARLY),
+    ('text: "He said "no" twice"\n', (_QUOTE,), _CLOSED_EARLY),
+    ("script:\n  - say: {by: alice, text: 'It's fine'}\n", (_QUOTE, "''"), _CLOSED_EARLY),
+    ('script:\n  - say: {by: alice, text: "He said "no" twice"}\n', (_QUOTE,), _CLOSED_EARLY),
+    ("a: 'x' y\n", (_QUOTE,), _CLOSED_EARLY),
+    ('a: "x" y\n', (_QUOTE,), _CLOSED_EARLY),
+    ("a: 'x' 'y'\n", (_QUOTE,), _CLOSED_EARLY),
+    ("a: 'x'y\n", (_QUOTE,), _CLOSED_EARLY),
+    ("a: 'it''s' x\n", (_QUOTE,), _CLOSED_EARLY),
+    ("a: [a, 'b' c]\n", (_QUOTE,), _CLOSED_EARLY),
+    ('a: [a, "b" c]\n', (_QUOTE,), _CLOSED_EARLY),
+    ("a: {b: 'c' d}\n", (_QUOTE,), _CLOSED_EARLY),
+    # Text after a finished bracket: no quote is anywhere, so no quote is blamed.
+    ("staging: [a, b] extra\n", ("more text follows the `]`",), _NOT_A_QUOTE),
+    ("a: [b c] d\n", ("more text follows the `]`",), _NOT_A_QUOTE),
+    ("a: {b: 1} c\n", ("more text follows the `}`",), _NOT_A_QUOTE),
+    ("a: {b: 1} c: 2\n", ("more text follows the `}`",), _NOT_A_QUOTE),
+    ("a: [[1] 2]\n", ("more text follows the `]`",), _NOT_A_QUOTE),
+    ("a: [{b: 1} 2]\n", ("more text follows the `}`",), _NOT_A_QUOTE),
+    ("a: {b: [1] d}\n", ("more text follows the `]`",), _NOT_A_QUOTE),
+    # Text after something that is not a quote or a bracket: the generic sentence.
+    ("a: 1\n|\n", (_GENERIC,), (*_NOT_A_QUOTE, "more text follows")),
+    # A closer with nothing open.
+    ("a: [1]]\n", ("never opened",), ("list items", "`key: value`")),
+    ("staging: [a, b, ]]\n", ("never opened",), ("list items", "`key: value`")),
+    ("text: x\n]\n", ("never opened",), ("list items", "`key: value`")),
+    ("a: {}}\n", ("`}`", "never opened"), ("list items",)),
+    ("a: }\n", ("`}`", "never opened"), ("list items",)),
+    ("text: ]\n", ("`]`", "never opened"), ("never closed",)),
+    # Two kinds of block at one line-up.
+    ("- a\n- b\nc: d\n", ("`key: value` line follows",), ("never opened", "closing quote")),
+    ("script:\n  - a\n  b: 1\n", ("`key: value` line follows",), ("never opened",)),
+    ("a:\n  - b\n  c: d\n", ("`key: value` line follows",), ("never opened",)),
+    ("a: b\n- c\n", ("`- ` list item follows",), ("never opened",)),
+    ("a: 1\n- b\n", ("`- ` list item follows",), ("never opened",)),
+    ("- a: 1\n  - b\n", ("`- ` list item follows",), ("never opened",)),
+    ("a: b\n: c\n", (_GENERIC,), ("list item", "never opened")),
+    # The wrong closer for the bracket that is open.
+    ("a: [1, 2}\n", ("`}`", "`[`", "line 1, column 4", "`]`"), ("never opened",)),
+    ("a: {b: [1}\n", ("`}`", "`[`", "line 1, column 8"), ("never opened",)),
+    ("a: {b: [1, 2}}\n", ("`}`", "`[`", "line 1, column 8"), ("never opened",)),
+    ("a: [b, }\n", ("`}`", "`[`", "`]`", "line 1, column 4"), ("never opened",)),
+    ("a: {b: ]}\n", ("`]`", "`{`", "`}`", "line 1, column 4"), ("never opened",)),
+    ("a: {b: [c, d}]\n", ("`}`", "`[`"), ("never opened",)),
+    # A value missing, and a bracket never closed.
+    ("staging: [a, , b]\n", ("two commas",), ("never closed", "cut short")),
+    ("a: {b: 1,, c: 2}\n", ("two commas",), ("never closed",)),
+    ("a: [,]\n", ("two commas",), ("never closed",)),
+    ("a: {,}\n", ("two commas",), ("never closed",)),
+    ("a: [b, :]\n", ("a value is expected", "`:`"), ("two commas", "never closed")),
+    ("a: {: 1}\n", ("a value is expected", "`:`"), ("two commas",)),
+    ("a: [- b]\n", ("a value is expected", "`-`"), ("two commas",)),
+    ("a: [\n", ("never closed",), ("opened at",)),
+    ("a: {\n", ("never closed",), ()),
+    ("cast: {ALICE: [\n", ("never closed",), ()),
+    ("a: [b\n", ("`[`", "line 1, column 4", "never closed"), ()),
+    ("a: {b\n", ("`{`", "line 1, column 4", "never closed"), ()),
+    ("a: [1, 2\nb: 3\n", ("`[`", "line 1, column 4"), ("Put the whole value",)),
+    ("a: {b: 1\nc: 2\n", ("`{`", "line 1, column 4"), ("Put the whole value",)),
+    # A colon inside text, with a rewrite that parses.
+    ("text: Wait: what?\n", ('text: "Wait: what?"',), ("never closed",)),
+    ("a: {b: c: d}\n", ('b: "c: d"',), ()),
+    ("a: [a: b: c]\n", ('a: "b: c"',), ()),
+    # A colon that no rewrite would mend: the generic sentence.
+    ("a: b\n  c: d\n", (_GENERIC,), ("Put the whole value",)),
+    ("a:\n  - b\n    c: d\n", (_GENERIC,), ("Put the whole value",)),
+    # Quotes, escapes, stray characters.
+    ("a: 'x\n", ("single quote", "never closed", "line 1, column 4"), ()),
+    ('a: "x\n', ("double quote", "never closed"), ()),
+    ('a: "\\q"\n', ("backslash",), ()),
+    ("cast: `a`\n", ('"`"', "quotes"), ("```",)),
+    ("cast: @a\n", ("`@`",), ()),
+    ("a: b\n@c\n", ("`@`",), ()),
+    ("a: %b\n", ("`%`",), ()),
+    # A line with no key.
+    ("a: b\nc\n", ("`key: value`", "line 2"), ()),
+    ("a: b\nc d\n", ("`key: value`", "line 2"), ()),
+]
+
+
 def _said(text: str) -> str:
     with pytest.raises(yaml.YAMLError) as caught:
         load(text)
@@ -200,20 +290,9 @@ class TestSyntaxErrorsInScenetsWords:
 
     @pytest.mark.parametrize(
         ("text", "says", "never"),
-        [
-            ("text: 'It's fine'\n", ("closing quote", "''"), ("lines up with nothing",)),
-            ('text: "He said "no" twice"\n', ("closing quote",), ("lines up with nothing",)),
-            ("script:\n  - a\n  b: 1\n", ("`key: value`", "`- `"), ("lines up with nothing",)),
-            ("- a\nb: 1\n", ("`key: value`", "`- `"), ("lines up with nothing",)),
-            ("a: 1\n- b\n", ("`key: value`", "`- `"), ("lines up with nothing",)),
-            ("staging: [a, , b]\n", ("two commas",), ("never closed", "cut short")),
-            ("a: {b: 1,, c: 2}\n", ("two commas",), ("never closed", "cut short")),
-            ("text: ]\n", ("`]`", "never opened"), ("never closed", "cut short")),
-            ("cast: {ALICE: [\n", ("never closed",), ()),
-            ("a: 'x\n", ("single quote", "never closed"), ()),
-            ('a: "\\q"\n', ("backslash",), ()),
-            ("a: [1, 2}\n", ("`,`", "`]`"), ()),
-            ("cast: `a`\n", ('"`"', "quotes"), ("```",)),
+        [(row[0], row[1], row[2]) for row in _COMPLAINTS],
+        ids=[
+            f"{n:02}-{re.sub(r'\W+', '-', row[0]).strip('-')}" for n, row in enumerate(_COMPLAINTS)
         ],
     )
     def test_every_other_parser_complaint_says_what_it_is(
