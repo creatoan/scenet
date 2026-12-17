@@ -709,7 +709,7 @@
     {
       "fingerprint": "8f192e0c0835f03a3dc274f6727e6eb9",
       "level": "error",
-      "message": "puppet 'alice' has no expression 'nosuchface'; available: ['angry', 'bored', 'coy', 'happy', 'laughing', 'neutral', 'sad', 'scared', 'shouting', 'surprise']; in panel p2: puppet 'bob' has no expression 'nosuchface'; available: ['angry', 'bored', 'coy', 'happy', 'laughing', 'neutral', 'sad', 'scared', 'shouting', 'surprise']",
+      "message": "in panel p1: puppet 'alice' has no expression 'nosuchface'; available: ['angry', 'bored', 'coy', 'happy', 'laughing', 'neutral', 'sad', 'scared', 'shouting', 'surprise']; in panel p2: puppet 'bob' has no expression 'nosuchface'; available: ['angry', 'bored', 'coy', 'happy', 'laughing', 'neutral', 'sad', 'scared', 'shouting', 'surprise']",
       "path": [
         "cast",
         "alice",
@@ -729,7 +729,7 @@
     {
       "fingerprint": "8f192e0c0835f03a3dc274f6727e6eb9",
       "level": "error",
-      "message": "puppet 'alice' has no expression 'nosuchface'; available: ['angry', 'bored', 'coy', 'happy', 'laughing', 'neutral', 'sad', 'scared', 'shouting', 'surprise']; in panel p2: puppet 'bob' has no expression 'nosuchface'; available: ['angry', 'bored', 'coy', 'happy', 'laughing', 'neutral', 'sad', 'scared', 'shouting', 'surprise']",
+      "message": "in panel p1: puppet 'alice' has no expression 'nosuchface'; available: ['angry', 'bored', 'coy', 'happy', 'laughing', 'neutral', 'sad', 'scared', 'shouting', 'surprise']; in panel p2: puppet 'bob' has no expression 'nosuchface'; available: ['angry', 'bored', 'coy', 'happy', 'laughing', 'neutral', 'sad', 'scared', 'shouting', 'surprise']",
       "path": [
         "cast",
         "alice",
@@ -803,7 +803,7 @@
     {
       "fingerprint": "c41dfcc1d59ee0141269808d8639a9e5",
       "level": "error",
-      "message": "figure 'G' is played by 'c' already; one figure the picture draws is one person; in panel p2: figure 'G' is played by 'a' already; one figure the picture draws is one person",
+      "message": "in panel p1: figure 'G' is played by 'c' already; one figure the picture draws is one person; in panel p2: figure 'G' is played by 'a' already; one figure the picture draws is one person",
       "path": [
         "cast",
         "b",
@@ -877,7 +877,7 @@
     {
       "fingerprint": "c41dfcc1d59ee0141269808d8639a9e5",
       "level": "error",
-      "message": "figure 'G' is played by 'c' already; one figure the picture draws is one person; in panel p2: figure 'G' is played by 'a' already; one figure the picture draws is one person",
+      "message": "in panel p1: figure 'G' is played by 'c' already; one figure the picture draws is one person; in panel p2: figure 'G' is played by 'a' already; one figure the picture draws is one person",
       "path": [
         "cast",
         "b",
@@ -897,7 +897,7 @@
     {
       "fingerprint": "2e464cdc57047a2170811edc8a6f666b",
       "level": "error",
-      "message": "the cast mixes puppets (alice) with figures the picture draws (x); a panel's cast is all one or all the other, since staging would place a puppet over a painted face it cannot see; in panel p2: the cast mixes puppets (alice) with figures the picture draws (y); a panel's cast is all one or all the other, since staging would place a puppet over a painted face it cannot see",
+      "message": "in panel p1: the cast mixes puppets (alice) with figures the picture draws (x); a panel's cast is all one or all the other, since staging would place a puppet over a painted face it cannot see; in panel p2: the cast mixes puppets (alice) with figures the picture draws (y); a panel's cast is all one or all the other, since staging would place a puppet over a painted face it cannot see",
       "path": [
         "cast",
         "alice",
@@ -957,7 +957,7 @@
     {
       "fingerprint": "2e464cdc57047a2170811edc8a6f666b",
       "level": "error",
-      "message": "the cast mixes puppets (alice) with figures the picture draws (x); a panel's cast is all one or all the other, since staging would place a puppet over a painted face it cannot see; in panel p2: the cast mixes puppets (alice) with figures the picture draws (y); a panel's cast is all one or all the other, since staging would place a puppet over a painted face it cannot see",
+      "message": "in panel p1: the cast mixes puppets (alice) with figures the picture draws (x); a panel's cast is all one or all the other, since staging would place a puppet over a painted face it cannot see; in panel p2: the cast mixes puppets (alice) with figures the picture draws (y); a panel's cast is all one or all the other, since staging would place a puppet over a painted face it cannot see",
       "path": [
         "cast",
         "alice",
@@ -1055,7 +1055,7 @@
     {
       "fingerprint": "768b277b4c8d7bf0da09a9c0386a4ae7",
       "level": "error",
-      "message": "puppet 'alice' has no pose 'nosuchpose'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']; in panel p2: puppet 'bob' has no pose 'nosuchpose'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']",
+      "message": "in panel p1: puppet 'alice' has no pose 'nosuchpose'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']; in panel p2: puppet 'bob' has no pose 'nosuchpose'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']",
       "path": [
         "cast",
         "alice",
@@ -1075,7 +1075,7 @@
     {
       "fingerprint": "768b277b4c8d7bf0da09a9c0386a4ae7",
       "level": "error",
-      "message": "puppet 'alice' has no pose 'nosuchpose'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']; in panel p2: puppet 'bob' has no pose 'nosuchpose'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']",
+      "message": "in panel p1: puppet 'alice' has no pose 'nosuchpose'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']; in panel p2: puppet 'bob' has no pose 'nosuchpose'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']",
       "path": [
         "cast",
         "alice",
@@ -1131,7 +1131,7 @@
     {
       "fingerprint": "81658693608d15d8418aeda7c5d71a80",
       "level": "error",
-      "message": "staging relation 'left_of' names unknown actor 'carol' as object; cast is ['alice', 'bob']; in panel p2: staging relation 'left_of' names unknown actor 'carol' as object; cast is ['alice', 'dave']",
+      "message": "in panel p1: staging relation 'left_of' names unknown actor 'carol' as object; cast is ['alice', 'bob']; in panel p2: staging relation 'left_of' names unknown actor 'carol' as object; cast is ['alice', 'dave']",
       "path": [
         "staging",
         0
@@ -1150,7 +1150,7 @@
     {
       "fingerprint": "81658693608d15d8418aeda7c5d71a80",
       "level": "error",
-      "message": "staging relation 'left_of' names unknown actor 'carol' as object; cast is ['alice', 'bob']; in panel p2: staging relation 'left_of' names unknown actor 'carol' as object; cast is ['alice', 'dave']",
+      "message": "in panel p1: staging relation 'left_of' names unknown actor 'carol' as object; cast is ['alice', 'bob']; in panel p2: staging relation 'left_of' names unknown actor 'carol' as object; cast is ['alice', 'dave']",
       "path": [
         "staging",
         0
@@ -1169,7 +1169,7 @@
     {
       "fingerprint": "d935ac9a42e7f3077966b30c44a68873",
       "level": "error",
-      "message": "staging relation 'left_of' names 'a', a figure the picture draws: the artist already placed and staged everyone in it; in panel p2: staging relation 'left_of' names 'b', a figure the picture draws: the artist already placed and staged everyone in it",
+      "message": "in panel p1: staging relation 'left_of' names 'a', a figure the picture draws: the artist already placed and staged everyone in it; in panel p2: staging relation 'left_of' names 'b', a figure the picture draws: the artist already placed and staged everyone in it",
       "path": [
         "staging",
         0
@@ -1248,7 +1248,7 @@
     {
       "fingerprint": "d935ac9a42e7f3077966b30c44a68873",
       "level": "error",
-      "message": "staging relation 'left_of' names 'a', a figure the picture draws: the artist already placed and staged everyone in it; in panel p2: staging relation 'left_of' names 'b', a figure the picture draws: the artist already placed and staged everyone in it",
+      "message": "in panel p1: staging relation 'left_of' names 'a', a figure the picture draws: the artist already placed and staged everyone in it; in panel p2: staging relation 'left_of' names 'b', a figure the picture draws: the artist already placed and staged everyone in it",
       "path": [
         "staging",
         0
@@ -1327,7 +1327,7 @@
     {
       "fingerprint": "0df17148c1779d906daec1258719a2bc",
       "level": "error",
-      "message": "staging relation 'left_of' names unknown actor 'bob' as object; cast is ['alice']; in panel p2: staging relation 'left_of' names unknown actor 'alice' as subject; cast is ['bob']",
+      "message": "in panel p1: staging relation 'left_of' names unknown actor 'bob' as object; cast is ['alice']; in panel p2: staging relation 'left_of' names unknown actor 'alice' as subject; cast is ['bob']",
       "path": [
         "staging",
         0
@@ -1346,7 +1346,7 @@
     {
       "fingerprint": "0df17148c1779d906daec1258719a2bc",
       "level": "error",
-      "message": "staging relation 'left_of' names unknown actor 'bob' as object; cast is ['alice']; in panel p2: staging relation 'left_of' names unknown actor 'alice' as subject; cast is ['bob']",
+      "message": "in panel p1: staging relation 'left_of' names unknown actor 'bob' as object; cast is ['alice']; in panel p2: staging relation 'left_of' names unknown actor 'alice' as subject; cast is ['bob']",
       "path": [
         "staging",
         0
@@ -1365,7 +1365,7 @@
     {
       "fingerprint": "edf0a581156643aa0ed14b401ece9645",
       "level": "error",
-      "message": "staging relation 'left_of' names unknown actor 'nobody' as object; cast is ['alice']; in panel p2: staging relation 'left_of' names unknown actor 'nobody' as object; cast is ['alice', 'z']",
+      "message": "in panel p1: staging relation 'left_of' names unknown actor 'nobody' as object; cast is ['alice']; in panel p2: staging relation 'left_of' names unknown actor 'nobody' as object; cast is ['alice', 'z']",
       "path": [
         "staging",
         0
@@ -1382,7 +1382,7 @@
     {
       "fingerprint": "c0e614606aeac46b4e6c85f6d45f5875",
       "level": "error",
-      "message": "staging relation 'left_of' names unknown actor 'nobody2' as subject; cast is ['alice']; in panel p2: staging relation 'left_of' names unknown actor 'nobody2' as subject; cast is ['alice', 'z']",
+      "message": "in panel p1: staging relation 'left_of' names unknown actor 'nobody2' as subject; cast is ['alice']; in panel p2: staging relation 'left_of' names unknown actor 'nobody2' as subject; cast is ['alice', 'z']",
       "path": [
         "staging",
         1
@@ -1401,7 +1401,7 @@
     {
       "fingerprint": "edf0a581156643aa0ed14b401ece9645",
       "level": "error",
-      "message": "staging relation 'left_of' names unknown actor 'nobody' as object; cast is ['alice']; in panel p2: staging relation 'left_of' names unknown actor 'nobody' as object; cast is ['alice', 'z']",
+      "message": "in panel p1: staging relation 'left_of' names unknown actor 'nobody' as object; cast is ['alice']; in panel p2: staging relation 'left_of' names unknown actor 'nobody' as object; cast is ['alice', 'z']",
       "path": [
         "staging",
         0
@@ -1418,7 +1418,7 @@
     {
       "fingerprint": "c0e614606aeac46b4e6c85f6d45f5875",
       "level": "error",
-      "message": "staging relation 'left_of' names unknown actor 'nobody2' as subject; cast is ['alice']; in panel p2: staging relation 'left_of' names unknown actor 'nobody2' as subject; cast is ['alice', 'z']",
+      "message": "in panel p1: staging relation 'left_of' names unknown actor 'nobody2' as subject; cast is ['alice']; in panel p2: staging relation 'left_of' names unknown actor 'nobody2' as subject; cast is ['alice', 'z']",
       "path": [
         "staging",
         1
@@ -2541,7 +2541,7 @@
     {
       "fingerprint": "4a429f09ea4a8492c474ac9756a58fce",
       "level": "error",
-      "message": "puppet 'alice' has no expression 'nosuchface'; available: ['angry', 'bored', 'coy', 'happy', 'laughing', 'neutral', 'sad', 'scared', 'shouting', 'surprise']; in panel 2: puppet 'bob' has no expression 'nosuchface'; available: ['angry', 'bored', 'coy', 'happy', 'laughing', 'neutral', 'sad', 'scared', 'shouting', 'surprise']",
+      "message": "in panel 1: puppet 'alice' has no expression 'nosuchface'; available: ['angry', 'bored', 'coy', 'happy', 'laughing', 'neutral', 'sad', 'scared', 'shouting', 'surprise']; in panel 2: puppet 'bob' has no expression 'nosuchface'; available: ['angry', 'bored', 'coy', 'happy', 'laughing', 'neutral', 'sad', 'scared', 'shouting', 'surprise']",
       "path": [
         "cast",
         "ALICE",
@@ -2561,7 +2561,7 @@
     {
       "fingerprint": "4a429f09ea4a8492c474ac9756a58fce",
       "level": "error",
-      "message": "puppet 'alice' has no expression 'nosuchface'; available: ['angry', 'bored', 'coy', 'happy', 'laughing', 'neutral', 'sad', 'scared', 'shouting', 'surprise']; in panel 2: puppet 'bob' has no expression 'nosuchface'; available: ['angry', 'bored', 'coy', 'happy', 'laughing', 'neutral', 'sad', 'scared', 'shouting', 'surprise']",
+      "message": "in panel 1: puppet 'alice' has no expression 'nosuchface'; available: ['angry', 'bored', 'coy', 'happy', 'laughing', 'neutral', 'sad', 'scared', 'shouting', 'surprise']; in panel 2: puppet 'bob' has no expression 'nosuchface'; available: ['angry', 'bored', 'coy', 'happy', 'laughing', 'neutral', 'sad', 'scared', 'shouting', 'surprise']",
       "path": [
         "cast",
         "ALICE",
@@ -2615,12 +2615,12 @@
       "source": "tests/finding_corpus/a-front-matter-figure-played-twice-two-panels.script"
     },
     {
-      "fingerprint": "03a4c95aef8b796f3d255ae85d58d774",
+      "fingerprint": "28990c0aa3cb5b7b660a2a0a4e633b39",
       "level": "error",
-      "message": "line 4: in PANEL 1, at cast.BOB.figure: figure 'F' is played by 'ALICE' already; one figure the picture draws is one person",
+      "message": "in panel 1: figure 'F' is played by 'ALICE' already; one figure the picture draws is one person; in panel 2: figure 'F' is played by 'BOB' already; one figure the picture draws is one person",
       "path": [
         "cast",
-        "BOB",
+        "CAROL",
         "figure"
       ],
       "region": [
@@ -2633,12 +2633,12 @@
       "source": "tests/finding_corpus/a-front-matter-figure-played-twice-two-panels.script"
     },
     {
-      "fingerprint": "28990c0aa3cb5b7b660a2a0a4e633b39",
+      "fingerprint": "03a4c95aef8b796f3d255ae85d58d774",
       "level": "error",
-      "message": "line 4: in PANEL 1, at cast.CAROL.figure: figure 'F' is played by 'ALICE' already; one figure the picture draws is one person; in panel 2: line 8: in PANEL 2, at cast.CAROL.figure: figure 'F' is played by 'BOB' already; one figure the picture draws is one person",
+      "message": "line 4: in PANEL 1, at cast.BOB.figure: figure 'F' is played by 'ALICE' already; one figure the picture draws is one person",
       "path": [
         "cast",
-        "CAROL",
+        "BOB",
         "figure"
       ],
       "region": [
@@ -2689,12 +2689,12 @@
       "source": "tests/finding_corpus/a-front-matter-figure-played-twice-two-panels.script"
     },
     {
-      "fingerprint": "03a4c95aef8b796f3d255ae85d58d774",
+      "fingerprint": "28990c0aa3cb5b7b660a2a0a4e633b39",
       "level": "error",
-      "message": "line 4: in PANEL 1, at cast.BOB.figure: figure 'F' is played by 'ALICE' already; one figure the picture draws is one person",
+      "message": "in panel 1: figure 'F' is played by 'ALICE' already; one figure the picture draws is one person; in panel 2: figure 'F' is played by 'BOB' already; one figure the picture draws is one person",
       "path": [
         "cast",
-        "BOB",
+        "CAROL",
         "figure"
       ],
       "region": [
@@ -2707,12 +2707,12 @@
       "source": "tests/finding_corpus/a-front-matter-figure-played-twice-two-panels.script"
     },
     {
-      "fingerprint": "28990c0aa3cb5b7b660a2a0a4e633b39",
+      "fingerprint": "03a4c95aef8b796f3d255ae85d58d774",
       "level": "error",
-      "message": "line 4: in PANEL 1, at cast.CAROL.figure: figure 'F' is played by 'ALICE' already; one figure the picture draws is one person; in panel 2: line 8: in PANEL 2, at cast.CAROL.figure: figure 'F' is played by 'BOB' already; one figure the picture draws is one person",
+      "message": "line 4: in PANEL 1, at cast.BOB.figure: figure 'F' is played by 'ALICE' already; one figure the picture draws is one person",
       "path": [
         "cast",
-        "CAROL",
+        "BOB",
         "figure"
       ],
       "region": [
@@ -2773,7 +2773,7 @@
     {
       "fingerprint": "61d8f7e8321255d2fba15911a2338c7f",
       "level": "error",
-      "message": "puppet 'alice' has no pose 'nosuchpose'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']; in panel 2: puppet 'bob' has no pose 'nosuchpose'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']",
+      "message": "in panel 1: puppet 'alice' has no pose 'nosuchpose'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']; in panel 2: puppet 'bob' has no pose 'nosuchpose'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']",
       "path": [
         "cast",
         "ALICE",
@@ -2793,7 +2793,7 @@
     {
       "fingerprint": "61d8f7e8321255d2fba15911a2338c7f",
       "level": "error",
-      "message": "puppet 'alice' has no pose 'nosuchpose'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']; in panel 2: puppet 'bob' has no pose 'nosuchpose'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']",
+      "message": "in panel 1: puppet 'alice' has no pose 'nosuchpose'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']; in panel 2: puppet 'bob' has no pose 'nosuchpose'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']",
       "path": [
         "cast",
         "ALICE",
@@ -2849,7 +2849,7 @@
     {
       "fingerprint": "580af0d0185fba6ab563fa9fc3b87199",
       "level": "error",
-      "message": "line 6: in PANEL 1, at staging.0: staging relation 'left_of' names 'A', a figure the picture draws: the artist already placed and staged everyone in it; in panel 2: line 13: in PANEL 2, at staging.0: staging relation 'left_of' names 'B', a figure the picture draws: the artist already placed and staged everyone in it",
+      "message": "in panel 1: staging relation 'left_of' names 'A', a figure the picture draws: the artist already placed and staged everyone in it; in panel 2: staging relation 'left_of' names 'B', a figure the picture draws: the artist already placed and staged everyone in it",
       "path": [
         "staging",
         0
@@ -2923,7 +2923,7 @@
     {
       "fingerprint": "580af0d0185fba6ab563fa9fc3b87199",
       "level": "error",
-      "message": "line 6: in PANEL 1, at staging.0: staging relation 'left_of' names 'A', a figure the picture draws: the artist already placed and staged everyone in it; in panel 2: line 13: in PANEL 2, at staging.0: staging relation 'left_of' names 'B', a figure the picture draws: the artist already placed and staged everyone in it",
+      "message": "in panel 1: staging relation 'left_of' names 'A', a figure the picture draws: the artist already placed and staged everyone in it; in panel 2: staging relation 'left_of' names 'B', a figure the picture draws: the artist already placed and staged everyone in it",
       "path": [
         "staging",
         0
@@ -2961,7 +2961,7 @@
     {
       "fingerprint": "95c17b746f6302e5673ec8c1b4dd8dee",
       "level": "error",
-      "message": "line 6: in PANEL 1, at staging.0: staging relation 'left_of' names unknown actor 'CAROL' as object; cast is ['ALICE', 'BOB']; in panel 2: line 13: in PANEL 2, at staging.0: staging relation 'left_of' names unknown actor 'CAROL' as object; cast is ['ALICE', 'DAVE']",
+      "message": "in panel 1: staging relation 'left_of' names unknown actor 'CAROL' as object; cast is ['ALICE', 'BOB']; in panel 2: staging relation 'left_of' names unknown actor 'CAROL' as object; cast is ['ALICE', 'DAVE']",
       "path": [
         "staging",
         0
@@ -2980,7 +2980,7 @@
     {
       "fingerprint": "95c17b746f6302e5673ec8c1b4dd8dee",
       "level": "error",
-      "message": "line 6: in PANEL 1, at staging.0: staging relation 'left_of' names unknown actor 'CAROL' as object; cast is ['ALICE', 'BOB']; in panel 2: line 13: in PANEL 2, at staging.0: staging relation 'left_of' names unknown actor 'CAROL' as object; cast is ['ALICE', 'DAVE']",
+      "message": "in panel 1: staging relation 'left_of' names unknown actor 'CAROL' as object; cast is ['ALICE', 'BOB']; in panel 2: staging relation 'left_of' names unknown actor 'CAROL' as object; cast is ['ALICE', 'DAVE']",
       "path": [
         "staging",
         0

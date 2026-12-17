@@ -38,6 +38,7 @@ every unrelated edit.
 """
 
 import dataclasses
+import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -1829,6 +1830,11 @@ class _Reduced:
             return found
         kept: list[Diagnostic] = []
         for item in found:
+            if item.source != self.source:
+                # A finding in another file -- an artwork contract -- has a path inside that
+                # file, not under the panel: nothing to read back.
+                kept.append(item)
+                continue
             loc = self.back(item.path[len(self.prefix) :])
             if self._deleted(item.rule, loc):
                 continue
@@ -2894,6 +2900,11 @@ def _written_through(document: ScriptDocument, name: str) -> dict[str, Any]:
     return inherited
 
 
+def _without_panel(message: str, panel: str) -> str:
+    """A script panel's message without the `line N: in PANEL x, at loc:` it begins with."""
+    return re.sub(rf"^line \d+: in PANEL {re.escape(panel)}(?:, at [^:]+)?: ", "", message)
+
+
 def _once_at_the_default(entries: Iterable[_Entry]) -> list[Diagnostic]:
     """The findings of a document's panels, a fault in a default reported once.
 
@@ -2902,31 +2913,45 @@ def _once_at_the_default(entries: Iterable[_Entry]) -> list[Diagnostic]:
     `staging`, a script's front matter, a picture's contract -- is found by each panel that
     reads it, and is one fault where it is written: one finding at the default's own path,
     whatever the panels say. When the panels' messages differ -- an actor one of them does not
-    cast, a reference one of them changes -- the finding keeps the first message and appends
-    each other distinct one, `; in panel p2: ...`. So the fingerprint of the alert, which is
-    its rule, path and file, never depends on what the panels hold; and the order is the
-    document's. This is the only place such findings are merged.
+    cast, a reference one of them changes -- the finding says each distinct one, with the
+    panel that found it: `in panel p1: ...; in panel p2: ...`. A message every panel agrees on
+    is unchanged. So the fingerprint of the alert, which is its rule, path and file, never
+    depends on what the panels hold; and the order is the document's. This is the only place
+    such findings are merged.
+
+    It assumes that panels finding one rule at one default's path are finding one fault in
+    it, as they are when each reads the same inherited value; two faults a panel finds in one
+    value would be merged the same way.
     """
-    found: list[Diagnostic] = []
-    at: dict[tuple[str, tuple[str | int, ...], Path | None], int] = {}
-    told: dict[int, list[str]] = {}
+    first: dict[tuple[str, tuple[str | int, ...], Path | None], Diagnostic] = {}
+    told: dict[tuple[str, tuple[str | int, ...], Path | None], list[tuple[str, str]]] = {}
+    found: list[Diagnostic | tuple[str, tuple[str | int, ...], Path | None]] = []
     for item, panel in entries:
         if panel is None:
             if item not in found:
                 found.append(item)
             continue
         key = (item.rule, item.path, item.source)
-        if key not in at:
-            at[key] = len(found)
-            told[len(found)] = [item.message]
-            found.append(item)
-        elif item.message not in told[at[key]]:
-            told[at[key]].append(item.message)
-            first = found[at[key]]
-            found[at[key]] = dataclasses.replace(
-                first, message=f"{first.message}; in panel {panel}: {item.message}"
+        said = told.setdefault(key, [])
+        if not said:
+            first[key] = item
+            found.append(key)
+        message = _without_panel(item.message, panel)
+        if all(message != earlier for _, earlier in said):
+            said.append((panel, message))
+    merged: list[Diagnostic] = []
+    for entry in found:
+        if isinstance(entry, Diagnostic):
+            if entry not in merged:
+                merged.append(entry)
+            continue
+        item, said = first[entry], told[entry]
+        if len(said) > 1:
+            item = dataclasses.replace(
+                item, message="; ".join(f"in panel {panel}: {message}" for panel, message in said)
             )
-    return found
+        merged.append(item)
+    return merged
 
 
 def _from_front_matter(

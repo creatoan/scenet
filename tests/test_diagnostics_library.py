@@ -17,6 +17,7 @@ import pytest
 import scenet
 from scenet.assets.contract import PuppetLibrary, PuppetSpec
 from scenet.diagnostics import diagnose_file, diagnose_script, diagnose_source
+from tests.images import contract, png
 from tests.test_diagnostics import _FEATURELESS_PUPPET  # pyright: ignore[reportPrivateUsage]
 
 PANEL = """\
@@ -279,7 +280,7 @@ class TestTheFindingsAPI:
         )
         assert noted.path == ("staging", 0)
         assert "unknown actor 'bob'" in noted.message
-        assert "; in panel p2: " in noted.message
+        assert "in panel p2: " in noted.message
         assert "unknown actor 'alice'" in noted.message.split("; in panel p2: ")[1]
 
     @pytest.mark.parametrize("deep", [False, True], ids=["cheap", "deep"])
@@ -298,7 +299,7 @@ class TestTheFindingsAPI:
             item for item in diagnose_source(text, deep=deep) if item.rule == "unknown-pose"
         )
         assert noted.path == ("cast", "alice", "pose")
-        assert noted.message.startswith("puppet 'alice' has no pose")
+        assert noted.message.startswith("in panel p1: puppet 'alice' has no pose")
         assert "; in panel p2: puppet 'bob' has no pose" in noted.message
 
     def test_a_default_s_fingerprint_does_not_depend_on_what_the_panels_say(self):
@@ -340,7 +341,7 @@ class TestTheFindingsAPI:
                 "PANEL 2\n@cast: {BOB: {reference: bob}}\nBOB\nHo.\n",
                 "unknown-actor",
                 ("staging", 0),
-                "; in panel 2: line ",
+                "; in panel 2: staging relation 'left_of' names unknown actor 'ALICE'",
             ),
         ],
         ids=["a-pose-two-references-lack", "a-relation-two-panels-cast-differently"],
@@ -353,6 +354,31 @@ class TestTheFindingsAPI:
         (noted,) = (item for item in diagnose_script(text, deep=deep) if item.rule == rule)
         assert noted.path == path
         assert also in noted.message
+
+    @pytest.mark.parametrize("deep", [False, True], ids=["cheap", "deep"])
+    def test_a_fault_in_a_contract_is_one_alert_however_many_panels_read_it(
+        self, tmp_path: Path, deep: bool
+    ):
+        """A default picture's contract has one fault, and a default relation names an actor
+        no panel casts. Each panel's check rebases the findings it reads back onto the
+        panel, but not one in another file: that is at its own path in the contract, once."""
+        (tmp_path / "art").mkdir()
+        (tmp_path / "art" / "bad.png").write_bytes(png(300, 200))
+        (tmp_path / "art" / "bad.art.yaml").write_bytes(
+            contract((300, 200), {"ana": {"face": {"center": [10, 10], "radius": 0}}})
+        )
+        text = (
+            "setting: {image: art/bad.png}\n"
+            "cast: {a: {figure: ana}}\n"
+            "staging: [a looking_at ghost]\n"
+            "panels:\n  p1: {}\n  p2: {}\n"
+        )
+        document = tmp_path / "x.scene.yaml"
+        document.write_text(text, encoding="utf-8")
+        noted = [
+            item for item in diagnose_file(document, deep=deep) if item.rule == "artwork-contract"
+        ]
+        assert [item.path for item in noted] == [("figures", "ana", "face", "radius")]
 
     def test_one_fault_of_a_default_found_by_two_panels_is_still_one_alert(self):
         """Two panels that read the same wrong default find the same fault: it is

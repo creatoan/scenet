@@ -545,7 +545,7 @@ Nor is it derived from the message, whose wording is not a contract: a reworded 
 keeps its alert. `scenetDiagnostic/v1` hashed the message too; the change of key re-raised
 every alert once.
 
-There is one result per place, and a fault in a default -- the `cast` or `staging` every panel
+There is one result per rule and place, and a fault in a default -- the `cast` or `staging` every panel
 inherits, a script's front matter -- is reported once, at the default's own path, whatever the
 panels that find it say.
 

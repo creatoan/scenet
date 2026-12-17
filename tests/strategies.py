@@ -1400,10 +1400,23 @@ _SCRIPT_ACTORS = ["ALICE", "BOB", "CAROL"]
 _LOOSE_SPEAKERS = ["STRANGER", "DAVE"]
 
 
+SHARED_FILES: dict[str, bytes] = {
+    "art/bad.png": png(300, 200),
+    "art/bad.art.yaml": contract((300, 200), {"ana": {"face": {"center": [10, 10], "radius": 0}}}),
+    "puppets/broken.puppet.yaml": b"name: broken\n",
+}
+"""The files a shared-structure document names, beside it: a picture whose contract has one
+fault, and a puppet file that is no puppet. A test writes them to a folder and checks there."""
+
+_SHARED_PICTURE = {"image": "art/bad.png"}
+
+
 @st.composite
 def _shared_member(draw: st.DrawFn, *, figures: bool = True) -> dict[str, Any]:
     if figures and draw(st.integers(0, 6)) == 0:
-        return {"figure": draw(st.sampled_from(["F", "G"]))}
+        return {"figure": draw(st.sampled_from(["F", "G", "ana"]))}
+    if draw(st.integers(0, 12)) == 0:
+        return {"reference": "puppets/broken.puppet.yaml"}
     member: dict[str, Any] = {"reference": draw(st.sampled_from(_SHARED_REFERENCES))}
     if draw(st.booleans()):
         member["pose"] = draw(st.sampled_from(["pointing", "nosuchpose"]))
@@ -1437,6 +1450,8 @@ def shared_scenes(draw: st.DrawFn) -> str:
     staging = draw(st.lists(_shared_relation([*_SHARED_ACTORS, "ghost"]), max_size=3))
     if staging:
         document["staging"] = staging
+    if draw(st.booleans()):
+        document["setting"] = _SHARED_PICTURE
     panels: dict[str, Any] = {}
     for index in range(draw(st.integers(2, 3))):
         panel: dict[str, Any] = {}
@@ -1474,6 +1489,8 @@ def shared_scripts(draw: st.DrawFn) -> str:
     staging = draw(st.lists(_shared_relation([*_SCRIPT_ACTORS, "GHOST"]), max_size=3))
     if staging:
         out.append("staging: " + json.dumps(staging))
+    if draw(st.booleans()):
+        out.append("setting: " + json.dumps(_SHARED_PICTURE))
     out.append("---")
     for _ in range(draw(st.integers(0, 2))):
         out += [draw(st.sampled_from(_LOOSE_SPEAKERS)), "Hi.", ""]

@@ -182,10 +182,13 @@ Nothing about documents or Core changes, and the same calls draw the same bytes.
   matter, a picture's contract -- is found once per panel and was reported once, at the default,
   but only when the panels' messages were equal: an actor one panel does not cast, a reference
   another changes, a pose neither puppet has, a figure played twice, gave two findings with one
-  path and one fingerprint. It is now one finding at the default's own path, which keeps the first
-  message and appends each other with `; in panel p2: ...`, so its fingerprint never depends on
-  what the panels hold. A property test draws scenes and scripts with such defaults, and
-  pages, loose cues and dropped relations, and asks that no two findings of a document share one.
+  path and one fingerprint. It is now one finding at the default's own path, which says each
+  distinct message with its panel, `in panel p1: ...; in panel p2: ...` (a message every panel
+  agrees on is unchanged), so its fingerprint never depends on what the panels hold. A fault in
+  a picture's contract is also one finding when a default relation is faulty: it was read back
+  at each panel's own path, as many alerts as panels. A property test draws scenes and scripts
+  with such defaults, files they name, pages, loose cues and dropped relations, and asks that no
+  two findings of a document share a fingerprint.
 - **Two relations a comic-script panel drops are two code-scanning alerts** (#366). A relation the
   panel's `@cast:` leaves out was noted at its place in the staging as inherited, but one dropped
   because its speaker is heard from off panel was numbered in what was left, so with
