@@ -198,8 +198,34 @@ class TestSyntaxErrorsInScenetsWords:
         message = _said(_BROKEN[name][0])
         assert [word for word in _PARSER_WORDS if word in message] == []
 
-    def test_every_other_parser_complaint_is_still_ours(self) -> None:
-        for text in ("a: b: c\n", "- a\nb: 1\n", "a: [1, 2}\n", "a: 'x\n", 'a: "\\q"\n', "? [a\n"):
-            message = _said(text)
-            assert [word for word in _PARSER_WORDS if word in message] == [], (text, message)
-            assert message.strip()
+    @pytest.mark.parametrize(
+        ("text", "says", "never"),
+        [
+            ("text: 'It's fine'\n", ("closing quote", "''"), ("lines up with nothing",)),
+            ('text: "He said "no" twice"\n', ("closing quote",), ("lines up with nothing",)),
+            ("script:\n  - a\n  b: 1\n", ("`key: value`", "`- `"), ("lines up with nothing",)),
+            ("- a\nb: 1\n", ("`key: value`", "`- `"), ("lines up with nothing",)),
+            ("a: 1\n- b\n", ("`key: value`", "`- `"), ("lines up with nothing",)),
+            ("staging: [a, , b]\n", ("two commas",), ("never closed", "cut short")),
+            ("a: {b: 1,, c: 2}\n", ("two commas",), ("never closed", "cut short")),
+            ("text: ]\n", ("`]`", "never opened"), ("never closed", "cut short")),
+            ("cast: {ALICE: [\n", ("never closed",), ()),
+            ("a: 'x\n", ("single quote", "never closed"), ()),
+            ('a: "\\q"\n', ("backslash",), ()),
+            ("a: [1, 2}\n", ("`,`", "`]`"), ()),
+            ("cast: `a`\n", ('"`"', "quotes"), ("```",)),
+        ],
+    )
+    def test_every_other_parser_complaint_says_what_it_is(
+        self, text: str, says: tuple[str, ...], never: tuple[str, ...]
+    ) -> None:
+        message = _said(text)
+        assert [word for word in _PARSER_WORDS if word in message] == [], message
+        for word in says:
+            assert word in message, (word, message)
+        for word in never:
+            assert word not in message, (word, message)
+
+    def test_a_trailing_comment_stays_out_of_the_quotes(self) -> None:
+        assert 'text: "Wait: what?"' in _said("text: Wait: what? # note\n")
+        assert "note" not in _said("text: Wait: what? # note\n")

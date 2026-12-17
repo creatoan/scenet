@@ -6180,7 +6180,7 @@
     {
       "fingerprint": "b9d443f2620eb594d038c7e9c16177ea",
       "level": "error",
-      "message": "line 5: cannot read directive '@cast': this value is cut short, so a `[` or `{` before it is never completed",
+      "message": "line 5: cannot read directive '@cast': the text ends inside a `[` or `{` that is never closed: add the matching `]` or `}`",
       "path": [],
       "region": [
         5,
@@ -6196,7 +6196,7 @@
     {
       "fingerprint": "b9d443f2620eb594d038c7e9c16177ea",
       "level": "error",
-      "message": "line 5: cannot read directive '@cast': this value is cut short, so a `[` or `{` before it is never completed",
+      "message": "line 5: cannot read directive '@cast': the text ends inside a `[` or `{` that is never closed: add the matching `]` or `}`",
       "path": [],
       "region": [
         5,
@@ -6616,7 +6616,7 @@
     {
       "fingerprint": "bdf8653cea54f6e6095f01a63a8c2de0",
       "level": "error",
-      "message": "line 3: invalid front matter: this value is cut short, so a `[` or `{` before it is never completed",
+      "message": "line 3: invalid front matter: the text ends inside a `[` or `{` that is never closed: add the matching `]` or `}`",
       "path": [],
       "region": [
         3,
@@ -6632,7 +6632,7 @@
     {
       "fingerprint": "bdf8653cea54f6e6095f01a63a8c2de0",
       "level": "error",
-      "message": "line 3: invalid front matter: this value is cut short, so a `[` or `{` before it is never completed",
+      "message": "line 3: invalid front matter: the text ends inside a `[` or `{` that is never closed: add the matching `]` or `}`",
       "path": [],
       "region": [
         3,

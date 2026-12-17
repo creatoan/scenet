@@ -124,6 +124,30 @@ ROWS: dict[str, tuple[Mistake, bool]] = {
         ),
         True,
     ),
+    "apostrophe-in-single-quoted-text": (
+        Mistake(
+            _doc().replace(
+                "{by: alice, text: Hello}", "\n      by: alice\n      text: 'It's fine'"
+            ),
+            "syntax",
+            0,
+            0,
+            ("closing quote", "''", "other kind of quote"),
+        ),
+        True,
+    ),
+    "quotes-inside-double-quoted-text": (
+        Mistake(
+            _doc().replace(
+                "{by: alice, text: Hello}", '\n      by: alice\n      text: "He said "no" twice"'
+            ),
+            "syntax",
+            0,
+            0,
+            ("closing quote", "other kind of quote"),
+        ),
+        True,
+    ),
     "unclosed-flow-mapping": (
         Mistake(_doc(say="{by: alice, text: Hi"), "syntax", 6, 0, ("never closed", "}")),
         True,

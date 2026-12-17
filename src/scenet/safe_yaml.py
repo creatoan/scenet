@@ -794,12 +794,24 @@ def describe(error: yaml.YAMLError) -> str:
     if "scanning an alias" in context:
         return ALIAS_HINT
     if problem.startswith("expected <block end>"):
-        return _indentation_hint(error) or _LINE_UP
+        return _indentation_hint(error) or _block_hint(problem)
     if "mapping values are not allowed" in problem or (
         "flow mapping" in context and "but got ':'" in problem
     ):
         return _colon_hint(getattr(error, "problem_mark", None))
     return _bracket_hint(context, problem, opened) or _problem_hint(problem)
+
+
+def _block_hint(problem: str) -> str:
+    """A block that ends where the line does line up: a quote that closed early, or a mix.
+
+    `text: 'It's fine'` closes its quote at the apostrophe and finds text after it; and a
+    `key: value` line among `- ` items (or the reverse) at one indentation is two kinds of
+    block in one place. Neither is a line that lines up with nothing.
+    """
+    if "'<scalar>'" in problem:
+        return _QUOTE_CLOSED
+    return _MIXED
 
 
 def _not_the_parsers(error: yaml.YAMLError) -> str:
@@ -834,13 +846,30 @@ def _bracket_hint(context: str, problem: str, opened: Mark | None) -> str | None
     )
 
 
+def _missing_value(problem: str) -> str:
+    """A value that is not there: the text ended, a comma doubled, or a closer with no opener."""
+    if "stream end" in problem:
+        return "the text ends inside a `[` or `{` that is never closed: add the matching `]` or `}`"
+    if "found ','" in problem:
+        return (
+            "a value is missing before this `,`: two commas in a row, or one straight after "
+            "`[` or `{`"
+        )
+    closer = re.search(r"found '([\]}])'", problem)
+    if closer is not None:
+        return f"this `{closer.group(1)}` closes a bracket that was never opened: remove it"
+    return "a value is missing here: write one, or quote the text if it holds a `:` or a `,`"
+
+
 def _problem_hint(problem: str) -> str:
     """What the rest of the parser's complaints come to, and never its words."""
     found = re.match(r"found character '(.)' that cannot start any token", problem)
     if found is not None:
-        return f"`{found.group(1)}` cannot start an unquoted value. Put the whole value in quotes"
+        char = found.group(1)
+        shown = '"`"' if char == "`" else f"`{char}`"
+        return f"{shown} cannot start an unquoted value. Put the whole value in quotes"
     if problem.startswith("expected the node content"):
-        return "this value is cut short, so a `[` or `{` before it is never completed"
+        return _missing_value(problem)
     for start, said in _PROBLEMS:
         if problem.startswith(start):
             return said
@@ -868,9 +897,16 @@ _PROBLEMS = (
     ),
 )
 
-_LINE_UP = (
-    "this line lines up with nothing above it. YAML reads what belongs with what from the "
-    "spaces that start each line: start this one as far in as the line it belongs with"
+_QUOTE_CLOSED = (
+    "a quoted value ends at its closing quote, and more text follows it here. To keep a quote "
+    "inside the text, double it (`'It''s'` in single quotes) or wrap the value in the other "
+    'kind of quote (`"It\'s"`)'
+)
+
+_MIXED = (
+    "this line starts a different kind of thing from the lines it lines up with: a "
+    "`key: value` line cannot sit among `- ` list items, nor a `- ` item among keys. Start it "
+    "further in to put it inside the last one, or further out to leave that block"
 )
 
 _ESCAPE = (
@@ -920,6 +956,7 @@ def _colon_hint(mark: Mark | None) -> str:
     head = before[cut + 1 :].lstrip() if cut >= 0 else before.lstrip()
     after = line[column + 1 :]
     tail = re.split(r"[,}]", after, maxsplit=1)[0] if cut >= 0 else after
+    tail = re.split(r"\s#", tail, maxsplit=1)[0]
     key, separator, first = head.removeprefix("- ").lstrip().partition(": ")
     if not separator or not key or first[:1] in ("'", '"', "[", "{", "&", "!", "|", ">", "#"):
         return base
