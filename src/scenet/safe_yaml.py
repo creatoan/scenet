@@ -35,6 +35,7 @@ positions (`frontends/positions.py`).
 import importlib
 import math
 import re
+import unicodedata
 from collections.abc import Hashable
 from typing import IO, Any, ClassVar, cast
 
@@ -147,8 +148,9 @@ class DuplicateKeyError(ProfileError):
         self.key = key
         self.first_line = first.start_mark.line + 1
         line = second.start_mark.line + 1
+        shown = _echo(repr(key))
         summary = (
-            f"key {key!r} appears twice in one mapping, first on line {self.first_line} and "
+            f"key {shown} appears twice in one mapping, first on line {self.first_line} and "
             f"again on line {line}; {reader} would keep only the last"
         )
         super().__init__("duplicate-key", summary, second.start_mark, second.end_mark)
@@ -379,12 +381,13 @@ class _ProfileScanner(Reader, Scanner):
         token = super().scan_anchor(TokenClass)
         if TokenClass is AliasToken:
             summary = (
-                f"'*{token.value}' is a YAML alias, and {_WITHOUT} anchors or aliases: {ALIAS_HINT}"
+                f"'*{_echo(token.value)}' is a YAML alias, and {_WITHOUT} anchors or aliases: "
+                f"{ALIAS_HINT}"
             )
         else:
             summary = (
-                f"'&{token.value}' is a YAML anchor, and {_WITHOUT} anchors or aliases: write "
-                "the value out where it is used, or inherit it with `over:` or a scene's "
+                f"'&{_echo(token.value)}' is a YAML anchor, and {_WITHOUT} anchors or aliases: "
+                "write the value out where it is used, or inherit it with `over:` or a scene's "
                 "defaults"
             )
         raise ProfileError("yaml-anchor", summary, token.start_mark, token.end_mark)
@@ -393,8 +396,9 @@ class _ProfileScanner(Reader, Scanner):
         """Read a tag, then refuse it where it is written."""
         token = super().scan_tag()
         handle, suffix = token.value
+        shown = _echo((handle or "") + suffix)
         summary = (
-            f"'{handle or ''}{suffix}' is a YAML tag, and {_WITHOUT} tags: a value means what "
+            f"'{shown}' is a YAML tag, and {_WITHOUT} tags: a value means what "
             "it says. Delete the tag, and quote the value if it is text"
         )
         raise ProfileError("yaml-tag", summary, token.start_mark, token.end_mark)
@@ -871,6 +875,26 @@ def _block_end_hint(found: str, mark: Mark | None) -> str:
     return _GENERIC
 
 
+_QUOTED_VALUE = {
+    "'": r"'(?:[^']|'')*'",
+    '"': r'"(?:[^"\\]|\\.)*"',
+}
+
+
+def _quoted_value_follows(code: str, quote: str, *, flow: bool) -> bool:
+    """Whether `word: ` is followed by one whole quoted value, and then the end of the pair.
+
+    `prefer: 'top'` is: the quote after it opens a value of its own, and the text before it
+    is a line to put elsewhere. `homme: 'oui''` is not: that quote is one more stray inside
+    the same text, and the advice is still to double it.
+    """
+    if quote not in _QUOTED_VALUE:
+        return False
+    after = r"\s*(?:[,}\]].*)?$" if flow else r"\s*(?:\s#.*)?$"
+    pattern = r"[^\s,:{}\[\]'\"]+:\s+" + _QUOTED_VALUE[quote] + after
+    return re.match(pattern, code) is not None
+
+
 _KEY_AHEAD = re.compile(r"[^\s,:{}\[\]'\"]+:(\s|$|[,}\]])")
 
 
@@ -885,10 +909,14 @@ def _after(mark: Mark | None, *, flow: bool) -> str | None:
     key = _KEY_AHEAD.match(rest)
     # The same quote again later on the line, in the code and not in a comment, means the
     # first one was a stray: an apostrophe, or a quote inside the text, which is the case for
-    # doubling it -- unless that quote opens the value of the `word:` that follows, which is
-    # then a quoted value of its own.
-    code = re.split(r"\s#", rest, maxsplit=1)[0]
-    opens_a_value = re.match(r"[^\s,:{}\[\]'\"]+:\s+" + re.escape(previous), code) is not None
+    # doubling it -- unless that quote opens a quoted value of its own after the `word:` that
+    # follows. A line that ends with the quote has no comment to cut: ` #` is then text.
+    code = (
+        rest
+        if rest.rstrip().rstrip("]}, ").endswith(previous)
+        else re.split(r"\s#", rest, maxsplit=1)[0]
+    )
+    opens_a_value = _quoted_value_follows(code, previous, flow=flow)
     if previous in ("'", '"') and key is not None and (previous not in code or opens_a_value):
         word = _echo(key.group(0).rstrip(",}] \t").rstrip(":"))
         if flow:
@@ -916,8 +944,35 @@ _ECHO_LIMIT = 80
 
 
 def _echo(text: str) -> str:
-    """Document text for a message, cut to `_ECHO_LIMIT` characters (not bytes)."""
-    return text if len(text) <= _ECHO_LIMIT else text[:_ECHO_LIMIT] + "..."
+    """Document text for a message, cut to `_ECHO_LIMIT` characters (not bytes).
+
+    The cut never falls inside a character that is written as several: it backs up past a
+    combining mark, a joiner or a modifier, so `e` and its accent, or a family emoji, are
+    shown whole or not at all.
+    """
+    if len(text) <= _ECHO_LIMIT:
+        return text
+    cut = _ECHO_LIMIT
+    while cut > 0 and _continues(text, cut):
+        cut -= 1
+    # A run of nothing but marks has no place to cut cleanly: cut it where it is.
+    return text[: cut or _ECHO_LIMIT] + "..."
+
+
+def _continues(text: str, index: int) -> bool:
+    """Whether the character at `index` belongs to the one before it."""
+    char = text[index]
+    return (
+        unicodedata.combining(char) != 0
+        or unicodedata.category(char) in ("Mn", "Me", "Mc")
+        or char in _JOINERS
+        or "\U0001f3fb" <= char <= "\U0001f3ff"
+        or text[index - 1] == _ZWJ
+    )
+
+
+_ZWJ = "\u200d"
+_JOINERS = (_ZWJ, "\u200c")
 
 
 def _rest(mark: Mark | None) -> str:
@@ -1056,6 +1111,13 @@ def _problem_hint(problem: str, context: str, opened: Mark | None) -> str:
         shown = '"`"' if char == "`" else f"`{char}`"
         return f"{shown} cannot start unquoted text. Put the whole value in quotes"
     if problem.startswith("could not find expected ':'") and opened is not None:
+        if _character(opened):
+            return (
+                f"line {opened.line + 1} starts with a `{_character(opened)}`, which starts a "
+                "quoted key, and no `:` follows it: the quote was never closed, or does not "
+                'belong there. Remove it, or write `"key": value`; quote the whole text if '
+                "it is a value"
+            )
         return (
             f"line {opened.line + 1} has text with no `:` after it. Every line is a "
             "`key: value` pair, or a `- ` list item; quote any text that holds a `:`"
@@ -1171,9 +1233,13 @@ def _colon_hint(mark: Mark | None) -> str | None:
             f"a `,` may be missing before `{_echo(first.split()[-1])}:`, or the text holds a "
             f"colon and needs quotes. Add the comma, or put the whole value in quotes{example}"
         )
+    other = ""
+    if not flow and re.search(r",\s+[^\s:,]+:(\s|$)", value):
+        # `title: Staging, spelled: out` may be one text, or text and a key that lost its line.
+        other = ". If what follows the comma is another key, put it on a line of its own"
     return (
         "a `:` followed by a space ends a key, so it cannot be part of unquoted text. "
-        f"Put the whole value in quotes{example}"
+        f"Put the whole value in quotes{example}{other}"
     )
 
 
@@ -1193,7 +1259,9 @@ def _colon_parts(mark: Mark | None) -> tuple[str, str, int, str, bool] | None:
         return None
     line = lines[mark.line]
     before = line[: mark.column]
-    cut = max(before.rfind(", "), before.rfind("{"), before.rfind("["))
+    # Only inside a bracket is a `, ` or a `{` a separator; in a block it is text.
+    inside = _open_bracket(mark) is not None
+    cut = max(before.rfind(", "), before.rfind("{"), before.rfind("[")) if inside else -1
     head = before[cut + 1 :].lstrip() if cut >= 0 else before.lstrip()
     after = line[mark.column + 1 :]
     tail = re.split(r"[,}\]]", after, maxsplit=1)[0] if cut >= 0 else after
@@ -1203,21 +1271,22 @@ def _colon_parts(mark: Mark | None) -> tuple[str, str, int, str, bool] | None:
         return None
     start = mark.column - len(first)
     value = line[start : mark.column + 1 + len(tail)]
-    if _holds_a_mapping(value):
+    if _holds_a_mapping(value, flow=cut >= 0):
         return None
     return key, first, start, value, cut >= 0
 
 
-def _holds_a_mapping(value: str) -> bool:
+def _holds_a_mapping(value: str, *, flow: bool) -> bool:
     """Whether a value reads as part of a mapping, not as text.
 
-    A closer with no opener, or another `key:` after a comma: quoting that would swallow the
-    structure around it.
+    A closer with no opener, or in a flow collection another `key:` after a comma: quoting
+    that would swallow the structure around it. In a block a comma separates nothing, so
+    `Staging, spelled: out` is text with a colon in it.
     """
     return (
         value.count("]") > value.count("[")
         or value.count("}") > value.count("{")
-        or re.search(r",\s+[^\s:,]+:(\s|$)", value) is not None
+        or (flow and re.search(r",\s+[^\s:,]+:(\s|$)", value) is not None)
     )
 
 

@@ -886,10 +886,11 @@ def read_model[M: BaseModel](
     except yaml.YAMLError as exc:
         mark = getattr(exc, "problem_mark", None)
         region = _whole_line(mark.line + 1) if mark is not None else None
-        problem = getattr(exc, "problem", None) or describe(exc)
         written = carrier(text, as_json=is_json_file(declared))
         raise error(
-            f"it is not valid {written}: {problem}" if quoted else f"it is not valid {written}",
+            f"it is not valid {written}: {describe(exc)}"
+            if quoted
+            else f"it is not valid {written}",
             file=declared,
             region=region,
             loc=loc,

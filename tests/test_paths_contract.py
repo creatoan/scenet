@@ -454,9 +454,25 @@ class TestReadModel:
         assert fault.region == _whole_line(2)
         said = "puppet file 'p.puppet.yaml', line 2: it is not valid YAML"
         if where == "sent":
-            assert fault.args[0] == f"{said}: expected ',' or ']', but got '<stream end>'"
+            assert fault.args[0] == (
+                f"{said}: the `[` opened at line 1, column 7 is never closed: add the matching `]`"
+            )
         else:
             assert fault.args[0] == said
+
+    def test_a_colon_in_text_says_what_to_write_and_never_the_parsers_words(
+        self, where: str, tmp_path: Path
+    ):
+        fault = _puppet_fault("", _base(where, tmp_path, "name: kid\nnote: Wait: what?\n"))
+        assert fault.region == _whole_line(2)
+        said = "puppet file 'p.puppet.yaml', line 2: it is not valid YAML"
+        if where == "sent":
+            assert fault.args[0].startswith(f"{said}: a `:` followed by a space ends a key")
+            assert 'note: "Wait: what?"' in fault.args[0]
+        else:
+            assert fault.args[0] == said
+        for phrase in ("expected <block end>", "mapping values", "but found", "but got"):
+            assert phrase not in fault.args[0]
 
     def test_a_fault_yaml_gives_no_place_of(self):
         """The reader's own errors carry no problem and no mark: described whole."""

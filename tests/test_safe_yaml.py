@@ -16,7 +16,14 @@ import yaml
 
 from scenet.assets.contract import load_puppet
 from scenet.errors import AssetError
-from scenet.safe_yaml import DuplicateKeyError, describe, load
+from scenet.safe_yaml import (
+    _ECHO_LIMIT,
+    DuplicateKeyError,
+    ProfileError,
+    _echo,
+    describe,
+    load,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -307,6 +314,44 @@ _COMPLAINTS: list[tuple[str, tuple[str, ...], tuple[str, ...]]] = [
     ('text: "Hi." tone: "loud"\n', ("line of its own",), ("double it", "''")),
     ("text: 'Hi.' prefer: top  # don't\n", ("line of its own",), ("double it", "''")),
     ("text: 'It's: fine'\n", (_QUOTE, "''"), ("line of its own",)),
+    # A value that holds ` #` is not a comment: the quote still closed early (#368).
+    ("text: 'l'homme: le #1'\n", (_QUOTE, "''"), ("own line", "`,`")),
+    ("text: 'It's: number #1'\n", (_QUOTE, "''"), ("own line", "`,`")),
+    ("a: {text: 'l'homme: le #1'}\n", (_QUOTE, "''"), ("own line", "may be missing")),
+    ('text: "Say "Next: now" #1"\n', (_QUOTE,), ("own line", "`,`")),
+    ("text: 'Hi.' prefer: top  # it's\n", ("line of its own",), ("double it", "''")),
+    ("text: 'Hi.' prefer: top # 'a' #\n", ("line of its own",), ("double it", "''")),
+    ("text: 'a'b: c #d'\n", (_QUOTE,), ("own line",)),
+    ("a: 'x'y: 1 # 'z\n", ("line of its own",), ("double it",)),
+    ("a: {b: 'x' c: 'y'} # n\n", ("`,` may be missing",), ("double it",)),
+    # Quotes inside a value that holds a `word: `: still the quote that is wrong.
+    ("text: 'l'homme: 'oui''\n", (_QUOTE, "''"), ("own line", "`,`")),
+    ("text: 'It's: 'quoted' fine'\n", (_QUOTE, "''"), ("own line", "`,`")),
+    ('text: "Say "Next: "now"" ok"\n', (_QUOTE,), ("own line", "`,`")),
+    ("a: {text: 'l'homme: 'oui''}\n", (_QUOTE, "''"), ("own line", "may be missing")),
+    ("text: 'a'b: 'c' d'\n", (_QUOTE, "''"), ("own line",)),
+    # But a quoted value of its own after a quote that did close well is still fine.
+    ("text: 'Hi.' prefer: 'top'\n", ("line of its own",), ("double it", "''")),
+    ("text: 'Hi.' prefer: 'top' # n\n", ("line of its own",), ("double it", "''")),
+    ('text: "Hi." prefer: "top" # n\n', ("line of its own",), ("double it", "''")),
+    ("a: {by: 'x' text: 'y'}\n", ("`,` may be missing",), ("double it", "''")),
+    # A colon in text beside a comma: the value is text, and the message says so.
+    ("title: Staging, spelled: out\n", ('title: "Staging, spelled: out"', "quotes"), (_GENERIC,)),
+    (
+        "a:\n  b: One, two: three\n",
+        ('b: "One, two: three"', "line of its own"),
+        (_GENERIC,),
+    ),
+    ("title: Hi, there: you, now: go\n", ('"Hi, there: you, now: go"',), (_GENERIC,)),
+    ("a: {b: c, d: e: f}\n", ('d: "e: f"',), ()),
+    # A line that starts with a quote and has no key: the quote is blamed, not a `:`.
+    ('a: b\n"c d"\n', ("line 2", 'starts with a `"`', "no `:` follows"), ("no `:` after it",)),
+    ("a: b\n'c' d\n", ("line 2", "starts with a `'`"), ("no `:` after it",)),
+    ('a:\n  - x\n  "y"\n', ("line 3", 'starts with a `"`'), ("no `:` after it",)),
+    ('a: b\n"Hi" he said\nc: 1\n', ("line 2", "does not belong"), ("no `:` after it",)),
+    ("a: b\n'x' 'y'\n", ("line 2", "starts with a `'`"), ("no `:` after it",)),
+    # No quote there: the older message stands.
+    ("a: b\nc d\n", ("line 2", "no `:` after it"), ("starts with",)),
     # A line with no key.
     ("a: b\nc\n", ("`key: value`", "line 2"), ()),
     ("a: b\nc d\n", ("`key: value`", "line 2"), ()),
@@ -407,3 +452,62 @@ class TestAMessageEchoesLittle:
         assert len(message) < 800, len(message)
         message.encode("utf-8")
         assert ("..." in message) is cut, message
+
+
+class TestTheCutNeverSplitsACharacter:
+    """`_echo` cuts at a limit of characters, and never between a letter and its accent."""
+
+    @pytest.mark.parametrize(
+        "unit",
+        [
+            "e\u0301",  # e + combining acute
+            "\U0001f468\u200d\U0001f469\u200d\U0001f467",  # a joined family emoji
+            "\U0001f44b\U0001f3fd",  # a hand and its skin tone
+            "\u2764\ufe0f",  # a heart and its emoji selector
+        ],
+    )
+    @pytest.mark.parametrize("pad", range(_ECHO_LIMIT - 6, _ECHO_LIMIT + 1))
+    def test_a_cluster_is_whole_or_gone(self, unit: str, pad: int) -> None:
+        shown = _echo("x" * pad + unit * 8)
+        assert shown.endswith("...")
+        body = shown.removesuffix("...")
+        assert body.removeprefix("x" * pad) in {unit * count for count in range(9)}, repr(body)
+
+    def test_text_that_fits_is_not_touched(self) -> None:
+        assert _echo("e\u0301" * 10) == "e\u0301" * 10
+
+    def test_a_run_of_marks_is_still_cut(self) -> None:
+        shown = _echo("a" + "\u0301" * 500)
+        assert len(shown) < 200
+
+
+class TestEveryMessageThatEchoesTextIsCapped:
+    """A key, a tag or an anchor of 2 MB is not repeated whole (#368)."""
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            # A simple key is at most 1,024 characters; a `?` key has no limit.
+            "a: 1\n" + "k" * 1_000 + ": 1\n" + "k" * 1_000 + ": 2\n",
+            "? " + "k" * 2_000_000 + "\n: 1\n? " + "k" * 2_000_000 + "\n: 2\n",
+            "a: !" + "t" * 2_000_000 + " x\n",
+            "a: !<" + "t" * 2_000_000 + "> x\n",
+            "a: &" + "n" * 2_000_000 + " x\n",
+            "a: *" + "n" * 2_000_000 + "\n",
+        ],
+        ids=["repeated-key", "repeated-explicit-key", "tag", "verbatim-tag", "anchor", "alias"],
+    )
+    def test_the_message_is_short(self, text: str) -> None:
+        with pytest.raises(yaml.YAMLError) as caught:
+            load(text)
+        message = describe(caught.value)
+        assert len(message) < 800, len(message)
+        assert len(str(caught.value)) < 800
+        assert "..." in message, message
+        if isinstance(caught.value, ProfileError):
+            assert len(caught.value.summary) < 800
+
+    def test_a_short_key_is_whole(self) -> None:
+        with pytest.raises(DuplicateKeyError) as caught:
+            load("alice: 1\nalice: 2\n")
+        assert "key 'alice' appears twice" in caught.value.summary
