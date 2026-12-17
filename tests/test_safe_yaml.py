@@ -434,6 +434,92 @@ class TestTimeOnUntrustedText:
         assert large < 5, large
 
 
+# What a quote followed by `word:` is, said three ways: a stray quote inside the text (double
+# it), a quoted value followed by a pair that has its own line (block), or by one that lost
+# its comma (flow). Guessing which from one line was adjusted three times in review of
+# #628 and #629, each fix breaking a nearby family: so every input any review produced is a
+# row, and a change to the guess must keep them all.
+_STRAY = (("double it", "''"), ("line of its own", "may be missing"))
+_OWN_LINE = (("line of its own",), ("double it", "''", "may be missing"))
+_COMMA = (("`,` may be missing",), ("double it", "''", "line of its own"))
+
+_MUST_KEEP: list[tuple[str, tuple[tuple[str, ...], tuple[str, ...]]]] = [
+    # A ` #` inside the text is text, not a comment.
+    ("text: 'l'homme: le #1'\n", _STRAY),
+    ("text: 'It's: number #1'\n", _STRAY),
+    ("a: {text: 'l'homme: le #1'}\n", _STRAY),
+    ("a: [ 'l'homme: le #1' ]\n", _STRAY),
+    ('text: "Say "Next: now" #1"\n', _STRAY),
+    ("text: 'l'homme: le #1' \n", _STRAY),
+    ("text: 'l'homme: le #1',\n", _STRAY),
+    # A comment is a comment, whatever apostrophe it holds.
+    ("text: 'Hi.' prefer: top  # don't\n", _OWN_LINE),
+    ("text: 'Hi.' prefer: 'top' # c\n", _OWN_LINE),
+    ("a: {b: 'x' c: 'y'} # n\n", _COMMA),
+    # Quotes nested inside the text, with a value-looking `word: 'x'` in it.
+    ("text: 'l'homme: 'oui''\n", _STRAY),
+    ("text: 'It's: 'quoted' fine'\n", _STRAY),
+    ('text: "Say "Next: "now"" ok"\n', _STRAY),
+    ("a: {text: 'l'homme: 'oui''}\n", _STRAY),
+    ("text: 'a'b: 'c' d'\n", _STRAY),
+    ("text: 'l'homme: 'oui'' # c\n", _STRAY),
+    # An apostrophe, then a colon.
+    ("text: 'It's: fine'\n", _STRAY),
+    ("text: 'It's: fine' # note\n", _STRAY),
+    ('text: "Read "Chapter: One" now"\n', _STRAY),
+    ("text: 'l'homme: oui'\n", _STRAY),
+    ("a: {text: 'l'homme: oui'}\n", _STRAY),
+    # A quoted value, then a pair with its own line (block).
+    ("text: 'Hi.' prefer: 'top'\n", _OWN_LINE),
+    ("text: 'Hi.' prefer: 'top',\n", _OWN_LINE),
+    ("text: 'Hi' prefer: 'top' extra\n", _OWN_LINE),
+    ("text: 'Hi.' prefer: 'it''s'\n", (("line of its own",), ("double it", "may be missing"))),
+    ('text: "Hi." prefer: "a\\"b"\n', _OWN_LINE),
+    ('text: "Hi." prefer: "top" kind: "x"\n', _OWN_LINE),
+    ('text: "Hi." prefer: "top"\n', _OWN_LINE),
+    ('text: "Hi." tone: "loud"\n', _OWN_LINE),
+    ('text: "Hi." prefer: top\n', _OWN_LINE),
+    # A quoted value, then a pair that lost its comma (flow), once and more than once.
+    ('a: {by: "1984" text: "Big Brother is watching."}\n', _COMMA),
+    ('a: {by: "alice" text: "Hi" prefer: "top"}\n', _COMMA),
+    ('a: {reference: "alice" at: "center" facing: "left"}\n', _COMMA),
+    ('a: {by: "alice", text: "Hi" prefer: "top" kind: "x"}\n', _COMMA),
+    ('a: {by: "alice" text: "Hi", prefer: "top"}\n', _COMMA),
+    ("a: {b: 'x' c: 'y' d: 1}\n", _COMMA),
+    ("a: {b: 'x' c: 'y', d: 1}\n", _COMMA),
+    ('a: {text: "Hi" by: alice, note: "x"}\n', _COMMA),
+    ("a: {text: 'Hi' by: alice, kind: 'x'}\n", _COMMA),
+    ('a: {text: "Hi." prefer: top}\n', _COMMA),
+    ("a: {reference: bob pose: x}\n", (("`,` may be missing",), ("double it",))),
+    # Quoted items with no comma between them in a list.
+    ("a: ['x' 'y' 'z']\n", _COMMA),
+    ("a: [ 'x' 'y' ]\n", _COMMA),
+    ('a: ["x" "y"]\n', _COMMA),
+]
+
+#: Known limits, recorded so a change to them is a decision: a comment that ends in the quote
+#: the text opened with, and a quoted key with no colon.
+_KNOWN_LIMITS: list[tuple[str, tuple[tuple[str, ...], tuple[str, ...]]]] = [
+    ("text: 'Hi.' prefer: top # say 'x'\n", _STRAY),
+    ("text: 'It's: number #1' # note\n", _OWN_LINE),
+    ('a: {"b" c}\n', (("double it",), ())),
+]
+
+
+class TestAQuoteThenAWordColon:
+    @pytest.mark.parametrize(("text", "expected"), _MUST_KEEP + _KNOWN_LIMITS)
+    def test_each_input_that_a_review_produced_keeps_its_advice(
+        self, text: str, expected: tuple[tuple[str, ...], tuple[str, ...]]
+    ) -> None:
+        says, never = expected
+        message = _said(text)
+        assert [word for word in _PARSER_WORDS if word in message] == [], message
+        for word in says:
+            assert word in message, (text, word, message)
+        for word in never:
+            assert word not in message, (text, word, message)
+
+
 class TestAMessageEchoesLittle:
     @pytest.mark.parametrize(
         ("text", "cut"),
@@ -464,6 +550,9 @@ class TestTheCutNeverSplitsACharacter:
             "\U0001f468\u200d\U0001f469\u200d\U0001f467",  # a joined family emoji
             "\U0001f44b\U0001f3fd",  # a hand and its skin tone
             "\u2764\ufe0f",  # a heart and its emoji selector
+            "\U0001f1eb\U0001f1f7",  # a flag: two regional indicators
+            "\U0001f3f4\U000e0067\U000e0062\U000e0065\U000e006e\U000e0067\U000e007f",  # a tag flag
+            "\u1112\u1161\u11ab",  # a Hangul syllable written as jamo
         ],
     )
     @pytest.mark.parametrize("pad", range(_ECHO_LIMIT - 6, _ECHO_LIMIT + 1))
@@ -511,3 +600,19 @@ class TestEveryMessageThatEchoesTextIsCapped:
         with pytest.raises(DuplicateKeyError) as caught:
             load("alice: 1\nalice: 2\n")
         assert "key 'alice' appears twice" in caught.value.summary
+
+
+class TestAJsonErrorIsOneSentence:
+    """A JSON syntax error says what it found, and not where: the finding carries the place."""
+
+    @pytest.mark.parametrize(
+        "text",
+        ['{"name": "kid" "x": 1}', "{'name': 1}", '{"a": [1, 2}', '{"a": 1,}', '{"a": 1\n"b": 2}'],
+    )
+    def test_there_is_no_dump_of_the_line(self, text: str) -> None:
+        with pytest.raises(yaml.YAMLError) as caught:
+            load(text, as_json=True)
+        message = describe(caught.value)
+        for never in ("<json>", 'in "', "\n", "^"):
+            assert never not in message, message
+        assert message.startswith("expected"), message

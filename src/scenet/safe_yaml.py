@@ -803,7 +803,10 @@ def _not_the_parsers(error: yaml.YAMLError) -> str:
         if isinstance(error.character, int):
             return f"the text holds a character a document may not hold (U+{error.character:04X})"
         return "the text holds a character a document may not hold"
-    return str(error)
+    # JSON's own error: what it found, without the dump of the line and a caret that
+    # `str` adds, because the finding carries the place.
+    problem = getattr(error, "problem", None)
+    return problem if isinstance(problem, str) and problem else str(error)
 
 
 def _parser_message(error: yaml.YAMLError) -> str:
@@ -876,23 +879,58 @@ def _block_end_hint(found: str, mark: Mark | None) -> str:
 
 
 _QUOTED_VALUE = {
-    "'": r"'(?:[^']|'')*'",
-    '"': r'"(?:[^"\\]|\\.)*"',
+    "'": re.compile(r"'(?:[^']|'')*'"),
+    '"': re.compile(r'"(?:[^"\\]|\\.)*"'),
 }
 
+#: A `word:` that starts a pair, and a run of text with no space and none of one quote.
+_PAIR_KEY = re.compile(r"[^\s,:{}\[\]'\"]+:(?=\s|$)")
+_RUN = {"'": re.compile(r"[^\s']+"), '"': re.compile(r'[^\s"]+')}
 
-def _quoted_value_follows(code: str, quote: str, *, flow: bool) -> bool:
-    """Whether `word: ` is followed by one whole quoted value, and then the end of the pair.
 
-    `prefer: 'top'` is: the quote after it opens a value of its own, and the text before it
-    is a line to put elsewhere. `homme: 'oui''` is not: that quote is one more stray inside
-    the same text, and the advice is still to double it.
+def _quoted_value_end(text: str, start: int, quote: str) -> int | None:
+    """Where the quoted value that starts at `start` ends, or `None` if it is not one.
+
+    It is one only if it closes, and what follows is a space, a `,`, a closer or the end.
     """
-    if quote not in _QUOTED_VALUE:
-        return False
-    after = r"\s*(?:[,}\]].*)?$" if flow else r"\s*(?:\s#.*)?$"
-    pattern = r"[^\s,:{}\[\]'\"]+:\s+" + _QUOTED_VALUE[quote] + after
-    return re.match(pattern, code) is not None
+    found = _QUOTED_VALUE[quote].match(text, start)
+    if found is None or (found.end() < len(text) and text[found.end()] not in " \t,]}"):
+        return None
+    return found.end()
+
+
+def _stray_quote(rest: str, quote: str) -> bool:
+    """Whether the text after a closing quote holds another quote that is not a value's own.
+
+    A quote that opens a value after `word: ` and closes it again before a space, a `,` or a
+    closer is the next pair's. One anywhere else is part of the text the first quote cut
+    short -- `l'homme: 'oui''` -- so the first quote was the stray. A ` #` after the pairs
+    starts a comment, which holds what it likes -- unless the line ends with the quote, when
+    the ` #` is as likely text (`'l'homme: le #1'`).
+    """
+    comments = not rest.rstrip().rstrip("]}, ").endswith(quote)
+    run = _RUN[quote]
+    pos, end, value_start = 0, len(rest), False
+    while pos < end:
+        char = rest[pos]
+        if char in " \t":
+            pos += 1
+            if comments and rest[pos : pos + 1] == "#":
+                return False
+        elif char == quote:
+            closed = _quoted_value_end(rest, pos, quote) if value_start else None
+            if closed is None:
+                return True
+            pos, value_start = closed, False
+        else:
+            pair = _PAIR_KEY.match(rest, pos)
+            if pair is not None:
+                pos, value_start = pair.end(), True
+            else:
+                found = run.match(rest, pos)
+                pos = found.end() if found is not None else pos + 1
+                value_start = False
+    return False
 
 
 _KEY_AHEAD = re.compile(r"[^\s,:{}\[\]'\"]+:(\s|$|[,}\]])")
@@ -907,17 +945,11 @@ def _after(mark: Mark | None, *, flow: bool) -> str | None:
     previous = _previous(mark)
     rest = _rest(mark)
     key = _KEY_AHEAD.match(rest)
-    # The same quote again later on the line, in the code and not in a comment, means the
-    # first one was a stray: an apostrophe, or a quote inside the text, which is the case for
-    # doubling it -- unless that quote opens a quoted value of its own after the `word:` that
-    # follows. A line that ends with the quote has no comment to cut: ` #` is then text.
-    code = (
-        rest
-        if rest.rstrip().rstrip("]}, ").endswith(previous)
-        else re.split(r"\s#", rest, maxsplit=1)[0]
-    )
-    opens_a_value = _quoted_value_follows(code, previous, flow=flow)
-    if previous in ("'", '"') and key is not None and (previous not in code or opens_a_value):
+    # What follows is either more of the text that a stray quote cut short -- an apostrophe, or
+    # a quote inside the text, which is the case for doubling it -- or the next pair, which
+    # has its own line or lost its comma. A quote that is a quoted value of its own, after
+    # a `word:`, belongs to the pair; any other is one more stray (`_stray_quote`).
+    if previous in ("'", '"') and key is not None and not _stray_quote(rest, previous):
         word = _echo(key.group(0).rstrip(",}] \t").rstrip(":"))
         if flow:
             return (
@@ -928,6 +960,20 @@ def _after(mark: Mark | None, *, flow: bool) -> str | None:
         return (
             f"more text follows the closing quote: put `{line}` on a line of its own, or put "
             "the whole value in one pair of quotes"
+        )
+    item = _QUOTED_VALUE.get(previous)
+    if (
+        flow
+        and item is not None
+        and key is None
+        and _quoted_value_end(rest, 0, previous) is not None
+    ):
+        # `['x' 'y']`: a second quoted item, with no comma before it.
+        first = item.match(rest)
+        shown = _echo(first.group()) if first is not None else ""
+        return (
+            f"a `,` may be missing before `{shown}`, or all of it is one piece of text: add "
+            "the comma, or put the whole value in one pair of quotes"
         )
     if previous in ("'", '"'):
         return _QUOTE_CLOSED
@@ -960,15 +1006,30 @@ def _echo(text: str) -> str:
 
 
 def _continues(text: str, index: int) -> bool:
-    """Whether the character at `index` belongs to the one before it."""
+    """Whether the character at `index` belongs to the one before it.
+
+    A combining mark, a joiner or what a joiner joins, a modifier, the second half of a flag
+    (two regional indicators), a tag character of a flag of a region, and a Hangul jamo that
+    follows the one that starts its syllable.
+    """
     char = text[index]
-    return (
+    code = ord(char)
+    if (
         unicodedata.combining(char) != 0
         or unicodedata.category(char) in ("Mn", "Me", "Mc")
         or char in _JOINERS
-        or "\U0001f3fb" <= char <= "\U0001f3ff"
+        or 0x1F3FB <= code <= 0x1F3FF  # skin tone
+        or 0xE0020 <= code <= 0xE007F  # tags
+        or 0x1160 <= code <= 0x11FF  # Hangul medial and trailing jamo
         or text[index - 1] == _ZWJ
-    )
+    ):
+        return True
+    if 0x1F1E6 <= code <= 0x1F1FF:
+        run = 0
+        while index - run > 0 and 0x1F1E6 <= ord(text[index - run - 1]) <= 0x1F1FF:
+            run += 1
+        return run % 2 == 1
+    return False
 
 
 _ZWJ = "\u200d"

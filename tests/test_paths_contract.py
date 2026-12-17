@@ -474,6 +474,25 @@ class TestReadModel:
         for phrase in ("expected <block end>", "mapping values", "but found", "but got"):
             assert phrase not in fault.args[0]
 
+    @pytest.mark.parametrize("body", ['{"name": "kid" "x": 1}', "{'name': 1}"])
+    def test_a_json_puppet_says_what_it_found_and_dumps_nothing(
+        self, body: str, where: str, tmp_path: Path
+    ):
+        text = body
+        if where == "sent":
+            base: Folder = {"p.puppet.json": text.encode("utf-8")}
+        else:
+            (tmp_path / "p.puppet.json").write_text(text, encoding="utf-8", newline="\n")
+            base = tmp_path
+        with pytest.raises(PuppetFileError) as raised:
+            load_puppet_file("p.puppet.json", base, loc=LOC)
+        message = raised.value.args[0]
+        assert message.startswith("puppet file 'p.puppet.json', line 1: it is not valid JSON")
+        if where == "sent":
+            assert message.startswith("puppet file 'p.puppet.json', line 1: it is not valid JSON: ")
+        for never in ("<json>", 'in "', "\n", "^"):
+            assert never not in message, message
+
     def test_a_fault_yaml_gives_no_place_of(self):
         """The reader's own errors carry no problem and no mark: described whole."""
         fault = _puppet_fault("", {"p.puppet.yaml": b"name: kid\x07\n"})
