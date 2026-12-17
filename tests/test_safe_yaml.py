@@ -394,6 +394,22 @@ class TestSyntaxErrorsInScenetsWords:
         for word in never:
             assert word not in message, (word, message)
 
+    @pytest.mark.parametrize(
+        ("text", "says", "never"),
+        [(row[0], row[1], row[2]) for row in _COMPLAINTS],
+        ids=[f"{n:02}" for n, _ in enumerate(_COMPLAINTS)],
+    )
+    def test_every_complaint_is_the_same_with_windows_line_ends(
+        self, text: str, says: tuple[str, ...], never: tuple[str, ...]
+    ) -> None:
+        message = _said(text.replace("\n", "\r\n"))
+        assert "\r" not in message, repr(message)
+        for word in says:
+            if not re.fullmatch(r"line \d+, column \d+", word):
+                assert word in message, (word, message)
+        for word in never:
+            assert word not in message, (word, message)
+
     def test_a_trailing_comment_stays_out_of_the_quotes(self) -> None:
         assert 'text: "Wait: what?"' in _said("text: Wait: what? # note\n")
         assert "note" not in _said("text: Wait: what? # note\n")
@@ -491,6 +507,15 @@ _MUST_KEEP: list[tuple[str, tuple[tuple[str, ...], tuple[str, ...]]]] = [
     ("a: {text: 'Hi' by: alice, kind: 'x'}\n", _COMMA),
     ('a: {text: "Hi." prefer: top}\n', _COMMA),
     ("a: {reference: bob pose: x}\n", (("`,` may be missing",), ("double it",))),
+    # No space after the closing quote, an empty value, a later comma, a comment ending in a quote.
+    ("text: 'Hi.'prefer: top\n", _OWN_LINE),
+    ("text: 'a'b: 'c'\n", _OWN_LINE),
+    ("text: 'x' y: ''\n", (("line of its own",), ("double it", "may be missing"))),
+    ("a: {text: 'Hi.' prefer: 'top', by: bob}\n", _COMMA),
+    ('text: "Hi." prefer: "top" #"\n', _STRAY),
+    ("year: '1984' is: good # '\n", _STRAY),
+    ("text: 'Hi' x: 1 #'\n", _STRAY),
+    ("text: 'a' b: 'c' # 'd'\n", _STRAY),
     # Quoted items with no comma between them in a list.
     ("a: ['x' 'y' 'z']\n", _COMMA),
     ("a: [ 'x' 'y' ]\n", _COMMA),
@@ -507,12 +532,16 @@ _KNOWN_LIMITS: list[tuple[str, tuple[tuple[str, ...], tuple[str, ...]]]] = [
 
 
 class TestAQuoteThenAWordColon:
+    @pytest.mark.parametrize("newline", ["\n", "\r\n", "\r"], ids=["lf", "crlf", "cr"])
     @pytest.mark.parametrize(("text", "expected"), _MUST_KEEP + _KNOWN_LIMITS)
     def test_each_input_that_a_review_produced_keeps_its_advice(
-        self, text: str, expected: tuple[tuple[str, ...], tuple[str, ...]]
+        self, text: str, expected: tuple[tuple[str, ...], tuple[str, ...]], newline: str
     ) -> None:
+        """Windows checks files out with CRLF: a line end is never part of the advice."""
         says, never = expected
-        message = _said(text)
+        message = _said(text.replace("\n", newline))
+        assert "\r" not in message, repr(message)
+        assert "\n" not in message, repr(message)
         assert [word for word in _PARSER_WORDS if word in message] == [], message
         for word in says:
             assert word in message, (text, word, message)

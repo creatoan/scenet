@@ -848,6 +848,20 @@ def _found(problem: str) -> str:
     return match.group(1) if match else ""
 
 
+#: What the parser counts as the end of a line: so does every place that finds a mark's line.
+_LINE_END = re.compile("\r\n|[\r\n\x85\u2028\u2029]")
+
+
+def _lines(text: str) -> list[str]:
+    r"""The lines of a document as the parser counts them, without their line ends.
+
+    A document written on Windows ends its lines with `\r\n`, and a mark's line is the
+    parser's count: splitting on `\n` alone leaves a `\r` at the end of each line, which is
+    neither text nor a space to the checks that read the end of a line.
+    """
+    return _LINE_END.split(text)
+
+
 def _document(mark: Mark | None) -> str | None:
     """The document a mark points into, without the sentinel the reader appends."""
     buffer = getattr(mark, "buffer", None)
@@ -859,7 +873,7 @@ def _previous(mark: Mark | None) -> str:
     text = _document(mark)
     if mark is None or text is None:
         return ""
-    lines = text.split("\n")
+    lines = _lines(text)
     if mark.line >= len(lines):
         return ""
     return lines[mark.line][: mark.column].rstrip()[-1:]
@@ -1041,7 +1055,7 @@ def _rest(mark: Mark | None) -> str:
     text = _document(mark)
     if mark is None or text is None:
         return ""
-    lines = text.split("\n")
+    lines = _lines(text)
     return lines[mark.line][mark.column :] if mark.line < len(lines) else ""
 
 
@@ -1281,7 +1295,7 @@ def _colon_hint(mark: Mark | None) -> str | None:
         return None
     key, first, start, value, flow = parts
     quoted = "'" + value.replace("'", "''") + "'" if '"' in value else f'"{value}"'
-    lines = text.split("\n")
+    lines = _lines(text)
     line = lines[mark.line]
     lines[mark.line] = line[:start] + quoted + line[start + len(value) :]
     if not _reads_past("\n".join(lines), mark.line):
@@ -1315,7 +1329,7 @@ def _colon_parts(mark: Mark | None) -> tuple[str, str, int, str, bool] | None:
     text = _document(mark)
     if mark is None or text is None:
         return None
-    lines = text.split("\n")
+    lines = _lines(text)
     if mark.line >= len(lines):
         return None
     line = lines[mark.line]
@@ -1389,7 +1403,7 @@ def _indentation_hint(error: yaml.YAMLError) -> str | None:
         or not problem.startswith("expected <block end>")
     ):
         return None
-    lines = buffer.rstrip("\0").split("\n")
+    lines = _lines(buffer.rstrip("\0"))
     if mark.line >= len(lines):
         return None
     here = lines[mark.line]
