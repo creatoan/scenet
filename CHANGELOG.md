@@ -191,6 +191,12 @@ Nothing about documents or Core changes, and the same calls draw the same bytes.
   reported once. A property test draws scenes and scripts
   with such defaults, files they name, pages, loose cues and dropped relations, and asks that no
   two findings of a document share a fingerprint.
+- **A damaged PNG or JPEG is refused in print, not an internal error** (#615). A PNG whose `tRNS`
+  chunk is an odd size, or whose header chunk is under 13 bytes, and a JPEG whose frame header is
+  cut short each made `render_pdf` fail inside `struct` or an index; they now raise a
+  `RenderError` naming the picture. A `tRNS` chunk of the wrong even size, taken silently until now,
+  is refused too, and so is a header of more pixels than print can read, for a library caller who hands `render_pdf` its own `resources=`. A palette PNG print decodes (interlaced, or with transparency) takes the last
+  palette entry for a pixel past the palette, as PDF readers do for one it passes through.
 - **Two relations a comic-script panel drops are two code-scanning alerts** (#366). A relation the
   panel's `@cast:` leaves out was noted at its place in the staging as inherited, but one dropped
   because its speaker is heard from off panel was numbered in what was left, so with

@@ -496,3 +496,67 @@ class TestPaeth:
         assert paeth_predictor(30, 40, 50) == 30
         assert paeth_predictor(10, 12, 30) == 10
         assert paeth_predictor(20, 22, 21) == 21
+
+
+class TestWhatFuzzingFound:
+    """Pictures the weekly fuzz run, and the search for their siblings, put to print (#615).
+
+    Each is a refusal in the product's own words, never an error from `struct` or an index.
+    """
+
+    @pytest.mark.parametrize(
+        ("kind", "pixels", "key"),
+        [
+            (2, [[(1, 2, 3)]], bytes(5)),
+            (2, [[(1, 2, 3)]], bytes(59)),
+            (0, [[(1,)]], bytes(1)),
+            (2, [[(1, 2, 3)]], b"\x00\x01\x00\x02"),
+            (2, [[(1, 2, 3)]], b""),
+            (0, [[(1,)]], struct.pack(">HH", 1, 1)),
+        ],
+    )
+    def test_a_transparent_colour_of_the_wrong_size_is_refused(
+        self, kind: int, pixels: list[list[tuple[int, ...]]], key: bytes
+    ):
+        """An odd size crashed `struct`; an even one was taken silently. PNG fixes it at 2 or 6."""
+        data = _png(pixels, kind=kind, extra=chunk(b"tRNS", key))
+        with pytest.raises(ValueError, match=r"p\.png.*tRNS"):
+            embed(data, "image/png", "p.png")
+
+    @pytest.mark.parametrize("length", [0, 5, 12])
+    def test_a_header_shorter_than_thirteen_bytes_is_refused(self, length: int):
+        body = struct.pack(">II", 1, 1)[:length] if length < 8 else bytes(length)
+        data = PNG_SIGNATURE + chunk(b"IHDR", body) + chunk(b"IDAT", b"x") + bytes(8)
+        with pytest.raises(ValueError, match=r"p\.png.*header"):
+            embed(data, "image/png", "p.png")
+
+    @pytest.mark.parametrize("body", [b"", bytes([8, 0, 1]), bytes([8, 0, 1, 0, 1])])
+    def test_a_jpeg_frame_cut_short_is_refused(self, body: bytes):
+        data = bytes([0xFF, 0xD8, 0xFF, 0xC0]) + struct.pack(">H", len(body) + 2) + body
+        with pytest.raises(ValueError, match=r"p\.jpg.*frame header is cut short"):
+            embed(data + bytes([0xFF, 0xD9]), "image/jpeg", "p.jpg")
+
+    def test_a_jpeg_frame_short_of_its_components_is_refused(self):
+        body = struct.pack(">BHHB", 8, 2, 3, 3) + bytes(4)
+        data = bytes([0xFF, 0xD8, 0xFF, 0xC0]) + struct.pack(">H", len(body) + 2) + body
+        with pytest.raises(ValueError, match=r"p\.jpg.*frame header is cut short"):
+            embed(data + bytes([0xFF, 0xD9]), "image/jpeg", "p.jpg")
+
+    @pytest.mark.parametrize(
+        ("interlaced", "key"), [(True, None), (False, bytes([7])), (True, bytes([7]))]
+    )
+    def test_a_pixel_past_the_palette_takes_the_last_entry_however_it_is_stored(
+        self, interlaced: bool, key: bytes | None
+    ):
+        """Readers clamp the index of a picture passed through; so does print when it decodes."""
+        palette = bytes([10, 20, 30, 40, 50, 60])
+        extra = chunk(b"PLTE", palette) + (b"" if key is None else chunk(b"tRNS", key))
+        data = _png([[(0,), (9,)]], kind=3, interlaced=interlaced, extra=extra)
+        assert embed(data, "image/png", "p.png").data == bytes([10, 20, 30, 40, 50, 60])
+
+    @pytest.mark.parametrize("interlaced", [False, True])
+    def test_a_header_of_more_pixels_than_print_can_read_is_refused(self, interlaced: bool):
+        header = struct.pack(">IIBBBBB", 2**31 - 1, 2**31 - 1, 16, 6, 0, 0, int(interlaced))
+        data = PNG_SIGNATURE + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(b"x"))
+        with pytest.raises(ValueError, match=r"p\.png.*more than print can read"):
+            embed(data, "image/png", "p.png")

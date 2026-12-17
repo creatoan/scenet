@@ -103,11 +103,13 @@ def _jpeg(data: bytes, name: str) -> Embedded:
         if marker == 0xEE and body.startswith(b"Adobe"):
             adobe = True
         if marker in FRAMES:
-            if marker not in READABLE_FRAMES or not body or body[0] != 8:
+            if marker not in READABLE_FRAMES or (body and body[0] != 8):
                 raise RenderError(
                     f"{name} is a JPEG print cannot carry: only baseline, extended and "
                     "progressive 8-bit JPEGs are read by every PDF reader"
                 )
+            if len(body) < 6 or len(body) < 6 + 3 * body[5]:
+                raise RenderError(f"{name} is a JPEG whose frame header is cut short")
             height, width = struct.unpack(">HH", body[1:5])
             components = body[5]
             space = SPACES.get(components)
@@ -147,6 +149,10 @@ def _chunks(data: bytes, name: str) -> _Png:
         length, kind = struct.unpack(">I4s", data[offset : offset + 8])
         body = data[offset + 8 : offset + 8 + length]
         if kind == b"IHDR":
+            if len(body) < 13:
+                raise RenderError(
+                    f"{name} is a PNG whose header ends before it gives the picture's size"
+                )
             header = struct.unpack(">IIBBBBB", body[:13])
         elif kind == b"PLTE":
             palette = body
@@ -173,7 +179,7 @@ def _png(data: bytes, name: str) -> Embedded:
         raise RenderError(f"{name} is a palette PNG with no palette")
     alpha = png.kind in {GREY_ALPHA, RGBA} or (png.kind == PALETTE and png.transparency)
     if not png.interlaced and not alpha:
-        return Embedded(_passed(png), png.data)
+        return Embedded(_passed(png, name), png.data)
     return _decoded(png, name)
 
 
@@ -184,19 +190,24 @@ def _space(png: _Png) -> str:
     return "/DeviceGray" if png.kind in {GREY, GREY_ALPHA} else "/DeviceRGB"
 
 
-def _key(png: _Png) -> str:
+def _key(png: _Png, name: str) -> str:
     """A transparent colour, as the colour-key mask PDF shares with PNG's `tRNS`."""
     if png.transparency is None or png.kind == PALETTE:
         return ""
+    if len(png.transparency) != 2 * CHANNELS[png.kind]:
+        raise RenderError(
+            f"{name} is a PNG whose tRNS chunk is {len(png.transparency)} bytes, where a "
+            f"colour type {png.kind} picture has {2 * CHANNELS[png.kind]}"
+        )
     values = struct.unpack(f">{len(png.transparency) // 2}H", png.transparency)
     return f" /Mask [{' '.join(f'{value} {value}' for value in values)}]"
 
 
-def _passed(png: _Png) -> str:
+def _passed(png: _Png, name: str) -> str:
     colours = CHANNELS[png.kind]
     return (
         f"/Type /XObject /Subtype /Image /Width {png.width} /Height {png.height} "
-        f"/ColorSpace {_space(png)} /BitsPerComponent {png.depth}{_key(png)} "
+        f"/ColorSpace {_space(png)} /BitsPerComponent {png.depth}{_key(png, name)} "
         f"/Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors {colours} "
         f"/BitsPerComponent {png.depth} /Columns {png.width} >>"
     )
@@ -232,7 +243,7 @@ def _decoded(png: _Png, name: str) -> Embedded:
         f"/ColorSpace {_space(png)} /BitsPerComponent {depth}"
     )
     if colour == channels:
-        return Embedded(entries + _key(png), bytes(colour_bytes))
+        return Embedded(entries + _key(png, name), bytes(colour_bytes))
     return Embedded(entries, bytes(colour_bytes), _mask(png, depth, bytes(alpha_bytes)))
 
 
@@ -246,6 +257,10 @@ def _inflated(png: _Png, name: str) -> bytes:
     inflater = zlib.decompressobj()
     try:
         raw = inflater.decompress(png.data, size + 1)
+    except OverflowError as exc:
+        raise RenderError(
+            f"{name} is a PNG whose {png.width} by {png.height} pixels are more than print can read"
+        ) from exc
     except zlib.error as exc:
         raise RenderError(f"{name} is a PNG whose image data cannot be read: {exc}") from exc
     if len(raw) > size:
@@ -286,9 +301,10 @@ def _expanded(png: _Png, samples: list[list[int]]) -> Embedded:
     transparency = png.transparency or b""
     colour = bytearray()
     alpha = bytearray()
+    known = len(png.palette) // 3
     for row in samples:
         for index in row[: png.width]:
-            colour += png.palette[index * 3 : index * 3 + 3]
+            colour += png.palette[min(index, known - 1) * 3 :][:3]
             alpha.append(transparency[index] if index < len(transparency) else 255)
     entries = (
         f"/Type /XObject /Subtype /Image /Width {png.width} /Height {png.height} "

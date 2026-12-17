@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """The weekly coverage-guided run: Atheris against the shared oracle (#378).
 
 Atheris is libFuzzer for Python: it mutates its inputs towards the branches no input has
