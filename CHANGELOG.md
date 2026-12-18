@@ -12,6 +12,7 @@ below 1.0 means.
 
 - **A tutorial example sits beside its picture from 1,200 px** (#393): the document on the left, the picture it compiles to and the playground link on the right; below that they stack as before. The documentation's style sheet only; no output moves.
 - **`Diagnostic` can carry `allowed` and `suggestion`** (#368): the values that would have been taken where a fault is, and the one nearest what was written. SARIF says them under a result's `properties`, and MCP in a finding, only when set; nothing sets them yet, so no output moves.
+- **An unknown key is said in Scenet's own words, with the keys the mapping takes and the nearest, and is pointed at where it is written** (#368): `pos: pointing` on a cast member says `unknown key 'pos'; did you mean 'pose'?` instead of "Extra inputs are not permitted", and `x`, `y`, `position`, `width` or `height` on a cast member or a script entry says Scenet takes no coordinates and to use `at:` or `prefer:`, a `width` or `height` under `panel:` or `page:` says to write `size: [width, height]`. `scenet check`, `scenet build`, a comic script's front matter and MCP say the same, and an unknown key's line and column are now those of the key, not of its value. A finding's `allowed` and `suggestion` are set for it, in SARIF's `properties` and in MCP's findings, each cut to 80 characters. Fingerprints do not change.
 
 **Upgrading from 0.15.0: the Python API has one way in** (#437). Eight compile functions with
 three return types are replaced by two. Where you compiled a whole document -- a scene, a comic

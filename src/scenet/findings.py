@@ -17,6 +17,7 @@ from pathlib import Path, PurePosixPath
 from typing import Literal
 
 from scenet.frontends.positions import Region
+from scenet.safe_yaml import echo
 
 __all__ = ["Diagnostic"]
 
@@ -44,7 +45,8 @@ class Diagnostic:
             takes no keys at all. A set of more than 100 is stored as `None`: a list that
             long says nothing a reader could use. How a message words it is not part of
             this contract.
-        suggestion: The one of `allowed` nearest to what was written, if one is near.
+        suggestion: The one of `allowed` nearest to what was written, if one is near. When
+            `allowed` is set and does not hold it, it is not kept.
 
     Example:
         >>> import scenet
@@ -72,9 +74,11 @@ class Diagnostic:
     suggestion: str | None = field(default=None, compare=False)
 
     def __post_init__(self) -> None:
-        """Say no set longer than `MAX_ALLOWED`."""
+        """Say no set longer than `MAX_ALLOWED`, and no suggestion the set does not hold."""
         if self.allowed is not None and len(self.allowed) > MAX_ALLOWED:
             object.__setattr__(self, "allowed", None)
+        elif self.allowed is not None and self.suggestion not in {*self.allowed, None}:
+            object.__setattr__(self, "suggestion", None)
 
     @property
     def level(self) -> Literal["error", "note"]:
@@ -126,6 +130,20 @@ class Diagnostic:
             uri_for(self.source, root=root) if self.source else "",
         ]
         return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()[:32]
+
+
+def allowed_shown(item: Diagnostic) -> list[str] | None:
+    """What a finding says it allows, over MCP and in SARIF: each value cut as a message is.
+
+    A value may be text an author wrote, so none is said whole (:func:`echo
+    <scenet.safe_yaml.echo>`); `None` for no set.
+    """
+    return None if item.allowed is None else [echo(value) for value in item.allowed]
+
+
+def suggestion_shown(item: Diagnostic) -> str | None:
+    """What a finding says it suggests, cut as `allowed_shown` cuts each value."""
+    return None if item.suggestion is None else echo(item.suggestion)
 
 
 # Documented, and imported, from where `scenet check` is: this module is where it is defined

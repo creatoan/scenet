@@ -138,8 +138,8 @@ shape:
 | `where` | Path to the offending value, such as `script.0.say.by`; empty for the whole document |
 | `panel` | The panel it is in, by the name `compile` and `render` give it; `null` for the whole document, or the call |
 | `argument` | The tool's argument at fault, for a finding about the call rather than the document |
-| `allowed` | Every value that would have been taken, when there is a set of them |
-| `suggestion` | The allowed value nearest to what was sent, when one is near |
+| `allowed` | Every value that would have been taken, when there is a set of them: for an unknown key, each key the mapping takes, in the order the language declares them. Absent when the language has no closed set there, or one of more than a hundred; an empty list says the mapping takes no keys. Each value is cut to 80 characters |
+| `suggestion` | The one of `allowed` nearest to what was sent, when one is near; otherwise absent. Never a value `allowed` does not hold |
 | `line`, `column`, `end_line`, `end_column` | 1-based; `1` for a finding about the call |
 
 A document whose only findings are notes is `valid`: it compiles as it is. Weigh each note,

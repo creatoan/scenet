@@ -7426,7 +7426,7 @@ cast: {alice: {reference: alice}}
 `scenet check unknown-key.panel.yaml` says:
 
 ```text
-unknown-key.panel.yaml:2:9: unknown-key: Extra inputs are not permitted
+unknown-key.panel.yaml:2:1: unknown-key: unknown key 'cmaera'; did you mean 'camera'?
 ```
 
 Fixed:
