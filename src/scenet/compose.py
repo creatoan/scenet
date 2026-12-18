@@ -23,7 +23,7 @@ Taking something away is JSON Merge Patch's rule (RFC 7396): "If the value is nu
 remove". `cast: {bob: null}` leaves Bob out of a panel that would otherwise inherit him.
 """
 
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from functools import cache
 from types import UnionType
@@ -35,6 +35,7 @@ from scenet.errors import CompositionError
 from scenet.ir import (
     CaptionEvent,
     CastMember,
+    PageLayout,
     PanelIR,
     Predicate,
     SayEvent,
@@ -52,6 +53,7 @@ __all__ = [
     "FormFault",
     "Lowered",
     "as_lists",
+    "keys_at",
     "looks_toward",
     "lowered",
     "merge",
@@ -482,6 +484,95 @@ _WHAT = {"panels": "panel", "cast": "cast member"}
 
 #: A path in a document, in pydantic's `loc` form.
 Loc = tuple[str | int, ...]
+
+#: The keys a document is written with that are its own, which the frontend takes off before
+#: the models read it (`split_head`).
+_HEAD_KEYS = ("scenet", "$schema", "meta", "kind", "include", "defaults")
+
+#: The key a scene's panels are written under.
+_PANELS = "panels"
+
+
+def _declared(reader: Reader) -> dict[str, Reader] | None:
+    """The keys of a mapping in the order the language declares them.
+
+    Without a script event's `verb`, which tells the entry apart and is not written.
+    A model's fields come first, then the keys the frontend rewrites before the model reads
+    it. Never taken from a frozenset: a string hashes differently in each process.
+    """
+    keys = _keys_of(reader)
+    if keys is None or not isinstance(reader, type):
+        return keys
+    surface = _SURFACE_KEYS.get(reader, ())
+    fields = {key: value for key, value in keys.items() if key not in surface and key != "verb"}
+    return {**fields, **{key: keys[key] for key in surface}}
+
+
+def _members(collection: str | None, step: str | int, *, of_scene: bool) -> tuple[str, ...]:
+    """What a member of a keyed collection says beside what its model has fields for."""
+    listed = isinstance(step, int)
+    if collection == _PANELS and of_scene:
+        return (OVER_KEY, ID_KEY) if listed else (OVER_KEY,)
+    if collection == "cast" and listed:
+        return (ID_KEY, REMOVE_KEY)
+    return ()
+
+
+def keys_at(loc: Loc, root: Mapping[str, Any] | None = None) -> tuple[str, ...] | None:
+    """Every key a mapping at `loc` of a document may be written with.
+
+    In the order the language declares them -- never from a set, so the same in every
+    process -- and without the `verb` that tells one kind of script event from another.
+    `None` where the language has no closed set: a path it does not know, or a mapping
+    whose keys the author chooses, as a cast's.
+
+    Args:
+        loc: Where the mapping is, in pydantic's `loc` form, as `("panels", "a", "cast")`
+            without the member. A list form is stepped into by index, as it is written.
+        root: The document as written, which says whether it is a scene: one with `panels`,
+            `pages` or `page`. Without it, a panel.
+
+    Example:
+        >>> from scenet.compose import keys_at
+        >>> keys_at(("setting",))[-1]
+        'place'
+        >>> keys_at(("panels", "p1"), {"panels": {}})[-1]
+        'over'
+    """
+    top = dict(_declared(PanelIR) or {})
+    if isinstance(root, Mapping) and any(key in root for key in (_PANELS, "pages", "page")):
+        top = {key: value for key, value in top.items() if key not in NOT_DEFAULTS}
+        top.update(_declared(PageLayout) or {})
+        top[_PANELS] = _Each(PanelIR)
+    keys: dict[str, Reader] | None = top
+    extras: tuple[str, ...] = _HEAD_KEYS
+    via: str | None = None
+    collection: _Each | _Items | None = None
+    for depth, step in enumerate(loc):
+        if collection is not None:
+            if isinstance(step, int):
+                if not (isinstance(collection, _Items) or via in KEYED):
+                    return None
+            elif not isinstance(collection, _Each):
+                return None
+            keys = _declared(collection.model)
+            of_scene = via == _PANELS and depth == 1
+            if of_scene and keys is not None:
+                # A direction is the whole document's, never one panel's.
+                keys = {key: value for key, value in keys.items() if key != DIRECTION_KEY}
+            extras = _members(via, step, of_scene=of_scene)
+            collection = None
+            continue
+        if keys is None or not isinstance(step, str) or step not in keys:
+            return None
+        reader, via, extras = keys[step], step, ()
+        if isinstance(reader, (_Each, _Items)):
+            collection, keys = reader, None
+        else:
+            keys = _declared(reader)
+    if keys is None:
+        return None
+    return tuple(dict.fromkeys((*keys, *extras)))
 
 
 @dataclass(frozen=True, slots=True)

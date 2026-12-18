@@ -20,6 +20,9 @@ from scenet.frontends.positions import Region
 
 __all__ = ["Diagnostic"]
 
+#: The most values `Diagnostic.allowed` holds: a longer set is stored as `None`.
+MAX_ALLOWED = 100
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Diagnostic:
@@ -33,6 +36,15 @@ class Diagnostic:
             than positional, which is what lets a fingerprint survive an edit above it.
         source: File the finding is in, or `None` for a string compiled in memory.
         region: Where in the text it is, if that could be determined.
+        allowed: Every value that would have been taken where the fault is, when the
+            language has a closed set there. In the order the language declares them -- a
+            model's fields, then the keys written in a form the frontend rewrites, then
+            the document's own keys -- never from a set, so the order is the same in every
+            process. `None` means no closed set is known, an empty tuple that the mapping
+            takes no keys at all. A set of more than 100 is stored as `None`: a list that
+            long says nothing a reader could use. How a message words it is not part of
+            this contract.
+        suggestion: The one of `allowed` nearest to what was written, if one is near.
 
     Example:
         >>> import scenet
@@ -56,6 +68,13 @@ class Diagnostic:
     path: tuple[str | int, ...] = ()
     source: Path | None = None
     region: Region | None = field(default=None, compare=False)
+    allowed: tuple[str, ...] | None = field(default=None, compare=False)
+    suggestion: str | None = field(default=None, compare=False)
+
+    def __post_init__(self) -> None:
+        """Say no set longer than `MAX_ALLOWED`."""
+        if self.allowed is not None and len(self.allowed) > MAX_ALLOWED:
+            object.__setattr__(self, "allowed", None)
 
     @property
     def level(self) -> Literal["error", "note"]:

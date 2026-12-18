@@ -22,7 +22,9 @@ panel as written, before it inherits anything.
 
 import dataclasses
 import json
+import os
 import re
+import subprocess
 import sys
 from collections.abc import Callable, Collection
 from dataclasses import dataclass
@@ -35,7 +37,7 @@ from jsonschema import Draft202012Validator
 from jsonschema.protocols import Validator
 from pydantic import TypeAdapter, ValidationError
 
-from scenet.compose import as_lists
+from scenet.compose import as_lists, keys_at
 from scenet.diagnostics import RULES, diagnose_source
 from scenet.ir import (
     DESCRIPTION_PATTERN,
@@ -407,3 +409,128 @@ def test_a_list_form_panel_passes_its_schema_exactly_when_it_passes_check(mutant
 def test_a_list_form_scene_passes_its_schema_exactly_when_it_passes_check(mutant: Mutant):
     _count(mutant)
     _assert_agree(mutant.text, SCENE)
+
+
+# ---------------------------------------------------------------- the keys a mapping takes
+
+
+def _keys_by_the_schema(name: str) -> dict[tuple[str | int, ...], frozenset[str]]:
+    """Every closed mapping of the published schema, by where it is, with its keys.
+
+    A step by name is `"nm"`, a step into a list `0`. Where a place is one of several
+    shapes (`anyOf`) its keys are theirs together, and only if each is closed.
+    """
+    shipped = json.loads((SCHEMAS / f"{name}.schema.json").read_text(encoding="utf-8"))
+    definitions: dict[str, Any] = shipped["$defs"]
+    found: dict[tuple[str | int, ...], frozenset[str]] = {}
+
+    def resolved(node: dict[str, Any]) -> dict[str, Any]:
+        while "$ref" in node:
+            node = definitions[node["$ref"].rsplit("/", 1)[-1]]
+        return node
+
+    def shapes(node: dict[str, Any]) -> list[tuple[dict[str, Any], bool, list[dict[str, Any]]]]:
+        """Each way a node may be read: its keys, whether closed, what holds its values."""
+        node = resolved(node)
+        base: list[tuple[dict[str, Any], bool, list[dict[str, Any]]]] = [
+            (
+                dict(node.get("properties", {})),
+                node.get("additionalProperties") is False,
+                [node["additionalProperties"]]
+                if isinstance(node.get("additionalProperties"), dict)
+                else [],
+            )
+        ]
+        for part in node.get("allOf", []):
+            base = [
+                ({**keys, **more}, closed or more_closed, [*values, *more_values])
+                for keys, closed, values in base
+                for more, more_closed, more_values in shapes(part)
+            ]
+        for kind in ("anyOf", "oneOf"):
+            if kind in node:
+                base = [
+                    ({**keys, **more}, closed or more_closed, [*values, *more_values])
+                    for keys, closed, values in base
+                    for branch in node[kind]
+                    for more, more_closed, more_values in shapes(branch)
+                ]
+        return base
+
+    def visit(node: dict[str, Any], loc: tuple[str | int, ...], depth: int) -> None:
+        if depth > 14:
+            return
+        node = resolved(node)
+        options = shapes(node)
+        if any(keys for keys, _, _ in options) and all(
+            closed for keys, closed, _ in options if keys
+        ):
+            found[loc] = frozenset(
+                key for keys, _, _ in options for key in keys if not key.startswith("x-")
+            )
+        for keys, _, values in options:
+            for key, value in keys.items():
+                visit(value, (*loc, key), depth + 1)
+            for value in values:
+                visit(value, (*loc, "nm"), depth + 1)
+        items = node.get("items")
+        if isinstance(items, dict):
+            visit(items, (*loc, 0), depth + 1)
+        for kind in ("anyOf", "oneOf", "allOf"):
+            for branch in node.get(kind, []):
+                listed = resolved(branch).get("items")
+                if isinstance(listed, dict):
+                    visit(listed, (*loc, 0), depth + 1)
+
+    visit(shipped, (), 0)
+    return found
+
+
+_MAPPINGS = {name: _keys_by_the_schema(name) for name in ("panel", "scene")}
+
+
+class TestKeysAt:
+    """`keys_at` says what the schema says of each mapping a document has (#368)."""
+
+    @pytest.mark.parametrize("name", ["panel", "scene"])
+    def test_it_is_the_schemas_keys_at_every_closed_mapping(self, name: str):
+        root: dict[str, Any] = {"panels": {}} if name == "scene" else {}
+        wrong: list[str] = []
+        for loc, keys in _MAPPINGS[name].items():
+            said = keys_at(loc, root)
+            if said is None or frozenset(said) != keys:
+                wrong.append(f"{loc}: {said} against {sorted(keys)}")
+        assert wrong == []
+        assert len(_MAPPINGS[name]) > 10  # the walk found the schema's mappings
+
+    def test_it_names_no_key_twice(self):
+        for loc in _MAPPINGS["scene"]:
+            said = keys_at(loc, {"panels": {}})
+            assert said is not None
+            assert len(said) == len(set(said))
+
+    def test_it_knows_nothing_of_a_mapping_the_author_names_the_keys_of(self):
+        assert keys_at(("cast",)) is None
+        assert keys_at(("nowhere",)) is None
+        assert keys_at(("camera", "shot")) is None
+
+    def test_it_is_the_same_in_every_process(self):
+        script = (
+            "import json, sys\n"
+            "from scenet.compose import keys_at\n"
+            "locs = json.loads(sys.argv[1])\n"
+            "root = {'panels': {}}\n"
+            "print(json.dumps([keys_at(tuple(loc), root) for loc in locs]))\n"
+        )
+        locs = [list(loc) for loc in sorted(_MAPPINGS["scene"], key=repr)]
+        said = {
+            subprocess.run(  # noqa: S603 -- our own interpreter, running our own script
+                [sys.executable, "-c", script, json.dumps(locs)],
+                capture_output=True,
+                text=True,
+                check=True,
+                env={**os.environ, "PYTHONHASHSEED": seed},
+            ).stdout
+            for seed in ("0", "12345")
+        }
+        assert len(said) == 1

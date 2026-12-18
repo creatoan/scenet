@@ -10,6 +10,8 @@ below 1.0 means.
 
 ## [Unreleased]
 
+- **`Diagnostic` can carry `allowed` and `suggestion`** (#368): the values that would have been taken where a fault is, and the one nearest what was written. SARIF says them under a result's `properties`, and MCP in a finding, only when set; nothing sets them yet, so no output moves.
+
 **Upgrading from 0.15.0: the Python API has one way in** (#437). Eight compile functions with
 three return types are replaced by two. Where you compiled a whole document -- a scene, a comic
 script, a file of any kind -- call `scenet.compile(...)`, which returns a `Book` (its `.panels`
