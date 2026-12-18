@@ -763,6 +763,7 @@ def _name_what_replaced(errors: list[ErrorDetails]) -> list[ErrorDetails]:
     """
     dropped: set[int] = set()
     said: dict[int, ErrorDetails] = {}
+    replaced: dict[int, str] = {}
     for index, error in enumerate(errors):
         loc = tuple(error["loc"])
         if not loc or not isinstance(loc[-1], str):
@@ -775,6 +776,7 @@ def _name_what_replaced(errors: list[ErrorDetails]) -> list[ErrorDetails]:
             message = retired_key(within, loc[-1]) if isinstance(within, str) else None
             if message is not None:
                 instead = RETIRED_KEYS[str(within)][loc[-1]]
+                replaced[index] = instead
                 dropped |= {
                     other
                     for other, sibling in enumerate(errors)
@@ -784,12 +786,13 @@ def _name_what_replaced(errors: list[ErrorDetails]) -> list[ErrorDetails]:
         if message is not None:
             said[index] = {**error, "msg": message}
             context = error.get("ctx") or {}
-            if _ALLOWED in context:
+            if _ALLOWED in context and index in replaced:
                 # What replaced it is what to write, whatever is nearest in what it takes.
-                instead = RETIRED_KEYS[str(loc[-3])][loc[-1]]
                 said[index]["ctx"] = {
                     **context,
-                    _SUGGESTION: instead if instead in (context[_ALLOWED] or ()) else None,
+                    _SUGGESTION: replaced[index]
+                    if replaced[index] in (context[_ALLOWED] or ())
+                    else None,
                 }
     return [said.get(index, error) for index, error in enumerate(errors) if index not in dropped]
 
