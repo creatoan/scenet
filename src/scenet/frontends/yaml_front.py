@@ -177,7 +177,11 @@ def _as_written(
 
 
 def _validate_panel(
-    data: dict[str, Any], source: Path | None, *, beneath: dict[str, Any] | None = None
+    data: dict[str, Any],
+    source: Path | None,
+    *,
+    beneath: dict[str, Any] | None = None,
+    within: tuple[str | int, ...] = (),
 ) -> PanelIR:
     """Normalise a parsed mapping and validate it into IR.
 
@@ -185,6 +189,8 @@ def _validate_panel(
         data: A parsed top-level panel mapping.
         source: Path it came from, used only to prefix error messages.
         beneath: The same panel with no removal written, for `settle`.
+        within: Where the panel is in its document, for the keys it takes: `("panels", name)`
+            in a scene.
 
     Returns:
         The validated scene graph.
@@ -200,7 +206,11 @@ def _validate_panel(
         # and where it is, and `build` reports both just as `check` does.
         raise PanelSyntaxError(exc.detail, source=source, rule=exc.rule, loc=exc.loc) from exc
     except ValidationError as exc:
-        raise PanelSyntaxError(summarise(exc), source=source, findings=findings_of(exc)) from exc
+        raise PanelSyntaxError(
+            summarise(exc, model=PanelIR, within=within),
+            source=source,
+            findings=findings_of(exc, model=PanelIR, within=within),
+        ) from exc
 
 
 def parse_panel(text: str, *, source: Path | None = None) -> PanelIR:
@@ -407,7 +417,11 @@ def _validate_layout(data: dict[str, Any], source: Path | None) -> PageLayout:
     try:
         return PageLayout.model_validate(normalise_layout(_layout_without_nulls(data)))
     except ValidationError as exc:
-        raise PanelSyntaxError(summarise(exc), source=source, findings=findings_of(exc)) from exc
+        raise PanelSyntaxError(
+            summarise(exc, model=PageLayout),
+            source=source,
+            findings=findings_of(exc, model=PageLayout),
+        ) from exc
 
 
 def _refuse_too_many(panels: dict[str, Any], source: Path | None) -> None:
@@ -481,7 +495,7 @@ def _validate_panels(data: dict[str, Any], source: Path | None) -> dict[str, Pan
         merged = merge(defaults, document) if defaults else document
         beneath = merge(defaults, standing[name]) if defaults else standing[name]
         try:
-            result[name] = _validate_panel(merged, None, beneath=beneath)
+            result[name] = _validate_panel(merged, None, beneath=beneath, within=("panels", name))
         except PanelSyntaxError as exc:
             # Located from the top of the document, as every other fault in a scene is.
             # Each fault keeps its own message and is named by its panel apart, as `check`

@@ -162,6 +162,7 @@ from scenet.emit.page import render_page
 from scenet.emit.pdf import print_notes, printed_panels, render_pdf
 from scenet.emit.svg import render
 from scenet.errors import ScenetError
+from scenet.findings import allowed_shown, suggestion_shown
 from scenet.frontends.positions import DOCUMENT_START
 from scenet.frontends.registry import SYNTAXES, frontend_named
 from scenet.ir import IDENTIFIERS
@@ -2683,8 +2684,8 @@ def _finding(item: Diagnostic, mode: Mode = "text") -> Finding:
         column=region.start.column,
         end_line=region.end.line,
         end_column=region.end.column,
-        allowed=None if item.allowed is None else list(item.allowed),
-        suggestion=item.suggestion,
+        allowed=allowed_shown(item),
+        suggestion=suggestion_shown(item),
     )
 
 

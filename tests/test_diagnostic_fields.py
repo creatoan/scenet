@@ -6,13 +6,12 @@ and over MCP, only when set.
 
 import ast
 import dataclasses
-import json
 from pathlib import Path
 
 from scenet.diagnostics import Diagnostic, to_sarif
 from scenet.findings import MAX_ALLOWED
 from scenet.frontends.positions import Position, Region
-from scenet.mcp import _finding  # pyright: ignore[reportPrivateUsage]
+from scenet.mcp import _finding
 from tests.under_mutmut import reads_the_source
 
 SOURCE = Path(__file__).resolve().parents[1] / "src" / "scenet"
@@ -58,15 +57,34 @@ class TestSarif:
         assert "properties" not in result
 
     def test_a_result_is_as_it_was_for_a_finding_without_them(self):
-        assert (
-            to_sarif([_told()])["runs"][0]["results"][0]
-            != to_sarif([_plain()])["runs"][0]["results"][0]
-        )
-        plain = to_sarif([_plain()])
-        assert json.dumps(plain, sort_keys=True) == json.dumps(
-            to_sarif([dataclasses.replace(_told(), allowed=None, suggestion=None)]),
-            sort_keys=True,
-        )
+        assert to_sarif([_plain()])["runs"][0]["results"][0] == {
+            "ruleId": "scenet/unknown-key",
+            "ruleIndex": 0,
+            "level": "error",
+            "message": {"text": "no 'cmaera'"},
+            "locations": [
+                {
+                    "physicalLocation": {
+                        "artifactLocation": {"uri": "<string>"},
+                        "region": {
+                            "startLine": 2,
+                            "startColumn": 3,
+                            "endLine": 2,
+                            "endColumn": 8,
+                        },
+                    },
+                    "logicalLocations": [
+                        {"name": "a", "fullyQualifiedName": "panels.a", "kind": "object"}
+                    ],
+                }
+            ],
+            "partialFingerprints": {"scenetDiagnostic/v2": "9a684af7a3a239441c42ccf1f1b50579"},
+        }
+
+    def test_the_same_finding_with_them_adds_only_properties(self):
+        plain = to_sarif([_plain()])["runs"][0]["results"][0]
+        told = to_sarif([_told()])["runs"][0]["results"][0]
+        assert {key: value for key, value in told.items() if key != "properties"} == plain
 
     def test_both_are_said_when_set(self):
         result = to_sarif([_told()])["runs"][0]["results"][0]
@@ -91,26 +109,55 @@ class TestMcp:
         assert (said.allowed, said.suggestion) == (["camera", "cast"], "camera")
 
 
+#: What a finding is built from, by naming its fields, and that is not a finding.
+NOT_FINDINGS = frozenset({"fault", "note", "exc", "error"})
+
+
+def _copies(code: str) -> list[int]:
+    """The lines of `code` where a finding is built from another, by naming its fields.
+
+    A copy names the same object for its `rule=` and its `message=`, whatever it is called:
+    `Diagnostic(rule=x.rule, message=x.message, ...)`. One built from something that is not a
+    finding -- a form's `fault`, a script's `note`, an error -- is not one.
+    """
+    lines: list[int] = []
+    for node in ast.walk(ast.parse(code)):
+        if not (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "Diagnostic"
+        ):
+            continue
+        read = {
+            keyword.arg: (keyword.value.value.id, keyword.value.attr)
+            for keyword in node.keywords
+            if isinstance(keyword.value, ast.Attribute)
+            and isinstance(keyword.value.value, ast.Name)
+        }
+        rule, message = read.get("rule"), read.get("message")
+        if (
+            rule
+            and message
+            and rule == (message[0], "rule")
+            and message[1] == "message"
+            and rule[0] not in NOT_FINDINGS
+        ):
+            lines.append(node.lineno)
+    return lines
+
+
+def test_the_guard_finds_a_copy_under_any_name():
+    assert _copies("Diagnostic(rule=entry.rule, message=entry.message, path=())") == [1]
+    assert _copies("Diagnostic(rule=fault.rule, message=fault.message)") == []
+    assert _copies("Diagnostic(rule=a.rule, message=b.message)") == []
+
+
 @reads_the_source
 def test_no_finding_is_rebuilt_field_by_field():
     """A finding copied by naming its fields drops the ones added since: use `replace`."""
-    copies: list[str] = []
-    for path in sorted(SOURCE.rglob("*.py")):
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if not (
-                isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Name)
-                and node.func.id == "Diagnostic"
-            ):
-                continue
-            for keyword in node.keywords:
-                value = keyword.value
-                if (
-                    keyword.arg == "rule"
-                    and isinstance(value, ast.Attribute)
-                    and value.attr == "rule"
-                    and isinstance(value.value, ast.Name)
-                    and value.value.id in {"item", "finding", "found", "shared"}
-                ):
-                    copies.append(f"{path.name}:{node.lineno}")
+    copies = [
+        f"{path.name}:{line}"
+        for path in sorted(SOURCE.rglob("*.py"))
+        for line in _copies(path.read_text(encoding="utf-8"))
+    ]
     assert copies == []

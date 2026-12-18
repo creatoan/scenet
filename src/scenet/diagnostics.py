@@ -45,7 +45,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 from pydantic_core import ErrorDetails
 
 from scenet import __version__, limits
@@ -80,7 +80,7 @@ from scenet.errors import (
     UnknownPoseError,
     UnknownPuppetError,
 )
-from scenet.findings import Diagnostic
+from scenet.findings import Diagnostic, allowed_shown, suggestion_shown
 from scenet.findings import uri_for as _uri_for
 from scenet.frontends.common import (
     LANGUAGE_REFERENCE,
@@ -92,8 +92,10 @@ from scenet.frontends.common import (
     faults_of_defaults,
     normalise,
     normalise_layout,
+    pointed_at,
     pruned,
     rule_for_pydantic,
+    said_by,
     value_at,
 )
 from scenet.frontends.positions import (
@@ -1020,15 +1022,18 @@ def _from_validation_error(
     source: Path | None,
     *,
     prefix: tuple[str | int, ...] = (),
+    model: type[BaseModel] | None = None,
 ) -> list[Diagnostic]:
     """Turn pydantic's error list into findings, one per error.
 
     `prefix` places the finding within the whole document: pydantic validates one panel
     and reports paths relative to it, but a panel inside a `panels:` sequence needs its
-    own name in front of that, or every finding in a scene points at the top level.
+    own name in front of that, or every finding in a scene points at the top level. `model`
+    is what the document was read as, which says an unknown key in the language's words, as
+    `build` does, and is found at the key.
     """
     found: list[Diagnostic] = []
-    for rule, loc, message in _faults_of(exc):
+    for rule, loc, message, said in _faults_of(exc, model=model, within=prefix):
         path = prefix + loc
         found.append(
             Diagnostic(
@@ -1036,19 +1041,29 @@ def _from_validation_error(
                 message=message,
                 path=path,
                 source=source,
-                region=locate(text, path) or DOCUMENT_START,
+                region=locate(text, pointed_at(rule, path)) or DOCUMENT_START,
+                **said,
             )
         )
     return found
 
 
-def _faults_of(exc: ValidationError) -> list[tuple[str, tuple[str | int, ...], str]]:
-    """Each error pydantic found: its rule, where it points, and what it says."""
+def _faults_of(
+    exc: ValidationError,
+    *,
+    model: type[BaseModel] | None = None,
+    within: tuple[str | int, ...] = (),
+) -> list[tuple[str, tuple[str | int, ...], str, dict[str, Any]]]:
+    """Each error pydantic found: its rule, where it points, what it says, and what it allows."""
     return [
         # pydantic prefixes messages from custom validators with "Value error, ", which
         # is noise in a language diagnostic.
-        (*_rule_for_pydantic(error), str(error["msg"]).removeprefix("Value error, "))
-        for error in errors_of(exc)
+        (
+            *_rule_for_pydantic(error),
+            str(error["msg"]).removeprefix("Value error, "),
+            said_by(error),
+        )
+        for error in errors_of(exc, model=model, within=within)
     ]
 
 
@@ -1653,11 +1668,18 @@ class _Reduced:
             self.found.append(finding)
 
     def _finding(
-        self, rule: str, message: str, loc: tuple[str | int, ...], *, at: bool
+        self,
+        rule: str,
+        message: str,
+        loc: tuple[str | int, ...],
+        *,
+        at: bool,
+        said: dict[str, Any] | None = None,
     ) -> Diagnostic | None:
         """The finding for a fault at `loc`, as written; `at`: one validation found.
 
-        Located in the document; `None` for one already said.
+        Located in the document, at the key for an unknown one; `None` for one already said.
+        `said` is what it allows and suggests.
         """
         del at  # a YAML finding's path says where it is
         path = (*self.prefix, *loc)
@@ -1666,7 +1688,8 @@ class _Reduced:
             message=message,
             path=path,
             source=self.source,
-            region=locate(self.text, path) or DOCUMENT_START,
+            region=locate(self.text, pointed_at(rule, path)) or DOCUMENT_START,
+            **(said or {}),
         )
 
     def _unusable(self, data: dict[str, Any]) -> list[Diagnostic]:
@@ -1686,7 +1709,9 @@ class _Reduced:
         return [
             item
             for item in self.read_back(
-                _from_validation_error(exc, self.text, self.source, prefix=self.prefix)
+                _from_validation_error(
+                    exc, self.text, self.source, prefix=self.prefix, model=PanelIR
+                )
             )
             if (item.rule, item.path) not in said
         ]
@@ -2004,7 +2029,7 @@ def _not_defaults(data: dict[str, Any], text: str, source: Path | None) -> list[
             message=why,
             path=(key,),
             source=source,
-            region=locate(text, (key,)) or DOCUMENT_START,
+            region=locate(text, pointed_at("unknown-key", (key,))) or DOCUMENT_START,
         )
         for key, why in NOT_DEFAULTS.items()
         if key in data
@@ -2199,7 +2224,7 @@ def _diagnose_scene(
             message=own_document_key(key, "at the top of the document"),
             path=("panels", name, key),
             source=source,
-            region=locate(text, ("panels", name, key)) or DOCUMENT_START,
+            region=locate(text, pointed_at("unknown-key", ("panels", name, key))) or DOCUMENT_START,
         )
         for name, document in readable.items()
         for key in DOCUMENT_KEYS
@@ -2339,7 +2364,7 @@ def _scene_entries(
                         item,
                         path=rest,
                         source=source,
-                        region=locate(text, rest) or DOCUMENT_START,
+                        region=locate(text, pointed_at(item.rule, rest)) or DOCUMENT_START,
                     )
                     entries.append((shared, name))
             else:
@@ -2370,7 +2395,8 @@ def _unread_defaults(
                     message=str(error["msg"]),
                     path=path,
                     source=source,
-                    region=locate(text, path) or DOCUMENT_START,
+                    region=locate(text, pointed_at(rule, path)) or DOCUMENT_START,
+                    **said_by(error),
                 )
             )
     return unread
@@ -2403,7 +2429,7 @@ def _diagnose_layout(
     try:
         layout = PageLayout.model_validate(raw)
     except ValidationError as exc:
-        return _from_validation_error(exc, text, source), None
+        return _from_validation_error(exc, text, source, model=PageLayout), None
     if panels is None:
         return [], layout
     try:
@@ -2667,6 +2693,8 @@ def _diagnose_script(
                     start=Position(line=exc.line, column=exc.columns[0]),
                     end=Position(line=exc.line, column=exc.columns[1]),
                 ),
+                allowed=exc.findings[0].allowed,
+                suggestion=exc.findings[0].suggestion,
             )
         ]
     except ScenetError as exc:
@@ -2775,7 +2803,13 @@ class _ScriptReduced(_Reduced):
         self.shared: list[Diagnostic] = []
 
     def _finding(
-        self, rule: str, message: str, loc: tuple[str | int, ...], *, at: bool
+        self,
+        rule: str,
+        message: str,
+        loc: tuple[str | int, ...],
+        *,
+        at: bool,
+        said: dict[str, Any] | None = None,
     ) -> Diagnostic | None:
         where = ".".join(str(part) for part in loc) or "<root>"
         # The path names the panel, as every other finding in a panel's directives does;
@@ -2795,6 +2829,7 @@ class _ScriptReduced(_Reduced):
             path=loc if shared else (self.name, *loc),
             source=self.source,
             region=whole_line(self.page, line),
+            **(said or {}),
         )
         if shared:
             self.shared.append(finding)
@@ -2806,11 +2841,11 @@ class _ScriptReduced(_Reduced):
 
     def _first_validation(self, exc: ValidationError) -> list[Diagnostic]:
         found: list[Diagnostic] = []
-        for rule, loc, message in _faults_of(exc):
+        for rule, loc, message, said in _faults_of(exc, model=PanelIR):
             written = self.back(loc)
             if self._deleted(rule, written):
                 continue
-            finding = self._finding(rule, message, written, at=True)
+            finding = self._finding(rule, message, written, at=True, said=said)
             if finding is not None:
                 found.append(finding)
         return found
@@ -2923,8 +2958,16 @@ def _once_at_the_default(entries: Iterable[_Entry]) -> list[Diagnostic]:
     Nor does it merge a finding tied to no panel that comes before an identical single-message
     panel finding of the same rule and path: that would be kept twice. No call site produces
     that order.
+
+    The finding keeps what the first panel's said it allows and suggests only when every
+    panel's finding agrees on both, as they do when each reads the same inherited value; a
+    set the panels do not agree on is said by none, as no one of them is the document's.
     """
     first: dict[tuple[str, tuple[str | int, ...], Path | None], Diagnostic] = {}
+    said_by_all: dict[
+        tuple[str, tuple[str | int, ...], Path | None],
+        set[tuple[tuple[str, ...] | None, str | None]],
+    ] = {}
     told: dict[tuple[str, tuple[str | int, ...], Path | None], list[tuple[str, str]]] = {}
     found: list[Diagnostic | tuple[str, tuple[str | int, ...], Path | None]] = []
     for item, panel in entries:
@@ -2933,6 +2976,7 @@ def _once_at_the_default(entries: Iterable[_Entry]) -> list[Diagnostic]:
                 found.append(item)
             continue
         key = (item.rule, item.path, item.source)
+        said_by_all.setdefault(key, set()).add((item.allowed, item.suggestion))
         said = told.setdefault(key, [])
         if not said:
             first[key] = item
@@ -2947,6 +2991,8 @@ def _once_at_the_default(entries: Iterable[_Entry]) -> list[Diagnostic]:
                 merged.append(entry)
             continue
         item, said = first[entry], told[entry]
+        if len(said_by_all[entry]) > 1:
+            item = dataclasses.replace(item, allowed=None, suggestion=None)
         if len(said) > 1:
             item = dataclasses.replace(
                 item, message="; ".join(f"in panel {panel}: {message}" for panel, message in said)
@@ -3297,7 +3343,9 @@ def _findings_of(
             item,
             source=item.source or source,
             region=item.region
-            or (frontend.locate(text, item.path) if frontend.locate else None)
+            or (
+                frontend.locate(text, pointed_at(item.rule, item.path)) if frontend.locate else None
+            )
             or DOCUMENT_START,
         )
         for item in exc.findings
@@ -3391,13 +3439,15 @@ def to_sarif(found: list[Diagnostic], *, root: Path | None = None) -> dict[str, 
 def _properties(item: Diagnostic) -> dict[str, Any]:
     """A result's `properties`: the values that would have been taken, and the nearest.
 
-    Nothing at all for a finding that has neither, so a result is what it was before.
+    Nothing at all for a finding that has neither, so a result is what it was before. Each
+    value is cut as a message's echo of the document is.
     """
     extra: dict[str, Any] = {}
-    if item.allowed is not None:
-        extra["allowed"] = list(item.allowed)
-    if item.suggestion is not None:
-        extra["suggestion"] = item.suggestion
+    allowed, suggestion = allowed_shown(item), suggestion_shown(item)
+    if allowed is not None:
+        extra["allowed"] = allowed
+    if suggestion is not None:
+        extra["suggestion"] = suggestion
     return {"properties": extra} if extra else {}
 
 
