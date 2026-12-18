@@ -12,6 +12,7 @@ interesting part, and because a decision whose reasoning is lost gets reversed b
 | [Design decisions](design_decisions.md) | The load-bearing choices, by theme, and what each one costs |
 | [Security model](security_model.md) | What is safe with input from a stranger, what is not, and the test that holds each guarantee |
 | [Who owns what you build](licensing.md) | The pages you build are yours; the licences the package ships, in plain words |
+| [Lettering faces, side by side](lettering_faces.md) | The tour in three open-licence faces, mixed case and capitals, at page and thumbnail size, with licence and Latin coverage |
 | [Prior art](prior_art.md) | What already exists, what was taken from it, and what was deliberately not used |
 | [Design notes](design_notes/index.md) | Records of decisions being made, kept as they were |
 
@@ -64,6 +65,7 @@ whats_new
 design_decisions
 security_model
 licensing
+lettering_faces
 prior_art
 design_notes/index
 ```
