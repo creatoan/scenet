@@ -36,6 +36,16 @@ def diagnose_yaml(text: str) -> list[Diagnostic]:
     return diagnose(text, syntax="yaml")
 
 
+def _start(found: Diagnostic) -> tuple[int, int]:
+    assert found.region is not None
+    return (found.region.start.line, found.region.start.column)
+
+
+def _end(found: Diagnostic) -> tuple[int, int]:
+    assert found.region is not None
+    return (found.region.end.line, found.region.end.column)
+
+
 def _only(text: str, syntax: str = "yaml") -> Diagnostic:
     (found,) = diagnose(text, syntax=syntax)
     return found
@@ -130,8 +140,8 @@ class TestACoordinateHint:
 class TestAtTheKey:
     def test_the_region_starts_at_the_key_not_its_value(self):
         found = _only(_cast("pos: pointing"))
-        assert (found.region.start.line, found.region.start.column) == (3, 29)  # type: ignore[union-attr]  # set
-        assert found.region.end.column == 32  # type: ignore[union-attr]  # `pos`
+        assert _start(found) == (3, 29)
+        assert _end(found) == (3, 32)  # the end of `pos`
 
     def test_the_path_still_ends_at_the_key_never_after_it(self):
         found = _only(_cast("pos: pointing"))
@@ -140,12 +150,12 @@ class TestAtTheKey:
     def test_a_default_beside_panels_is_at_its_key(self):
         found = _only("script:\n  - say: {by: a, text: Hi}\npanels:\n  p: {}\n")
         assert found.rule == "unknown-key"
-        assert (found.region.start.line, found.region.start.column) == (1, 1)  # type: ignore[union-attr]  # set
+        assert _start(found) == (1, 1)
 
     def test_a_document_key_on_a_panel_is_at_its_key(self):
         found = _only("panels:\n  a: {scenet: '0.15'}\n")
         assert found.rule == "unknown-key"
-        assert (found.region.start.line, found.region.start.column) == (2, 7)  # type: ignore[union-attr]  # set
+        assert _start(found) == (2, 7)
 
     def test_a_script_front_matter_description_is_at_its_key(self):
         text = (
@@ -153,14 +163,14 @@ class TestAtTheKey:
         )
         found = _only(text, "script")
         assert found.rule == "unknown-key"
-        assert (found.region.start.line, found.region.start.column) == (2, 1)  # type: ignore[union-attr]  # set
+        assert _start(found) == (2, 1)
 
     def test_a_script_front_matter_cast_member_key_is_at_its_key(self):
         text = "---\ncast: {A: {reference: alice, pos: pointing}}\n---\nPANEL 1\n\nA\nHi.\n"
         found = _only(text, "script")
         assert found.rule == "unknown-key"
         assert found.message.endswith("unknown key 'pos'; did you mean 'pose'?")
-        assert found.region.start.column == 30  # type: ignore[union-attr]  # set
+        assert _start(found)[1] == 30
 
     def test_pointed_at_adds_the_key_for_an_unknown_key_only(self):
         assert pointed_at("unknown-key", ("cast", "a", "pos")) == ("cast", "a", "pos", KEY)
@@ -203,7 +213,7 @@ class TestWhatIsSaid:
         assert said.suggestion is not None
         assert len(said.suggestion) < 100
         assert all(len(entry) < 100 for entry in said.allowed or ())
-        assert said.suggestion in said.allowed
+        assert said.suggestion in (said.allowed or [])
         properties = to_sarif([found])["runs"][0]["results"][0]["properties"]
         assert properties["suggestion"] == said.suggestion
         assert properties["allowed"] == said.allowed
