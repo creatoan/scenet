@@ -2683,6 +2683,8 @@ def _finding(item: Diagnostic, mode: Mode = "text") -> Finding:
         column=region.start.column,
         end_line=region.end.line,
         end_column=region.end.column,
+        allowed=None if item.allowed is None else list(item.allowed),
+        suggestion=item.suggestion,
     )
 
 

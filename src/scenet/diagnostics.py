@@ -2067,9 +2067,8 @@ def _at_the_panels_masses(
                 return None
             if "masses" in setting:
                 path = ("panels", current, "setting", "masses")
-                return Diagnostic(
-                    rule=item.rule,
-                    message=item.message,
+                return dataclasses.replace(
+                    item,
                     path=path,
                     source=source,
                     region=locate(text, path) or DOCUMENT_START,
@@ -2336,9 +2335,8 @@ def _scene_entries(
                         )
                     )
                 else:
-                    shared = Diagnostic(
-                        rule=item.rule,
-                        message=item.message,
+                    shared = dataclasses.replace(
+                        item,
                         path=rest,
                         source=source,
                         region=locate(text, rest) or DOCUMENT_START,
@@ -2996,9 +2994,8 @@ def _diagnose_script_setting(
                 continue
             found.append(
                 (
-                    Diagnostic(
-                        rule=item.rule,
-                        message=item.message,
+                    dataclasses.replace(
+                        item,
                         path=(name, *item.path),
                         source=source,
                         region=whole_line(
@@ -3051,9 +3048,8 @@ def _diagnose_script_figures(
                 line = written.directives.get(("cast",), written.heading)
             found.append(
                 (
-                    Diagnostic(
-                        rule=item.rule,
-                        message=item.message,
+                    dataclasses.replace(
+                        item,
                         path=(name, *item.path),
                         source=source,
                         region=whole_line(lines, line),
@@ -3093,9 +3089,8 @@ def _diagnose_script_lettering(
             else:
                 found.append(
                     (
-                        Diagnostic(
-                            rule=item.rule,
-                            message=item.message,
+                        dataclasses.replace(
+                            item,
                             path=(name, *item.path),
                             source=source,
                             region=whole_line(
@@ -3146,9 +3141,8 @@ def _diagnose_script_cast(
             else:
                 found.append(
                     (
-                        Diagnostic(
-                            rule=item.rule,
-                            message=item.message,
+                        dataclasses.replace(
+                            item,
                             path=(name, *item.path),
                             source=source,
                             region=whole_line(
@@ -3366,6 +3360,7 @@ def to_sarif(found: list[Diagnostic], *, root: Path | None = None) -> dict[str, 
             "message": {"text": item.message},
             "locations": [_location(item, root)],
             "partialFingerprints": {FINGERPRINT_KEY: item.fingerprint(root=root)},
+            **_properties(item),
         }
         for item in found
     ]
@@ -3391,6 +3386,19 @@ def to_sarif(found: list[Diagnostic], *, root: Path | None = None) -> dict[str, 
             }
         ],
     }
+
+
+def _properties(item: Diagnostic) -> dict[str, Any]:
+    """A result's `properties`: the values that would have been taken, and the nearest.
+
+    Nothing at all for a finding that has neither, so a result is what it was before.
+    """
+    extra: dict[str, Any] = {}
+    if item.allowed is not None:
+        extra["allowed"] = list(item.allowed)
+    if item.suggestion is not None:
+        extra["suggestion"] = item.suggestion
+    return {"properties": extra} if extra else {}
 
 
 def _region_json(region: Region) -> dict[str, int]:

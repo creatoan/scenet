@@ -265,7 +265,7 @@ def goldens(written: dict[str, bytes]) -> tuple[dict[str, bytes], dict[str, str]
 
 def _finding(item: Diagnostic) -> dict[str, Any]:
     region = item.region
-    return {
+    found: dict[str, Any] = {
         "rule": item.rule,
         "level": item.level,
         "message": item.message,
@@ -276,6 +276,12 @@ def _finding(item: Diagnostic) -> dict[str, Any]:
         else [region.start.line, region.start.column, region.end.line, region.end.column],
         "fingerprint": item.fingerprint(root=ROOT),
     }
+    # Only when set, so a finding without them is written as it always was.
+    if item.allowed is not None:
+        found["allowed"] = list(item.allowed)
+    if item.suggestion is not None:
+        found["suggestion"] = item.suggestion
+    return found
 
 
 def finding_documents() -> list[Path]:
