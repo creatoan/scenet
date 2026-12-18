@@ -51,6 +51,10 @@ MAP_TAG = "tag:yaml.org,2002:map"
 #: JSON's white space: nothing else separates its tokens (RFC 8259, section 2).
 _SPACE = re.compile(r"[ \t\n\r]*")
 
+#: What ends a line in a JSON document, for the line and column of an error: LF, CRLF or CR,
+#: as an editor counts them. NEL, LS and PS are characters inside a string, not line ends.
+JSON_LINE_END = re.compile(r"\r\n|\r|\n")
+
 #: A string, a number and the three words, each as RFC 8259 writes it.
 _STRING = re.compile(r'"(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"')
 _NUMBER = re.compile(r"-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][-+]?[0-9]+)?")
@@ -88,10 +92,14 @@ class _Reader:
         if at < self._at:
             # Back to a string's opening quote, to say it is never closed: once, at a fault.
             self._at = self._line = self._line_start = 0
-        breaks = self.text.count("\n", self._at, at)
-        if breaks:
-            self._line += breaks
-            self._line_start = self.text.rfind("\n", self._at, at) + 1
+        begin = self._at
+        if begin > 0 and self.text.startswith("\n", begin) and self.text[begin - 1] == "\r":
+            # A CRLF cut in two by the last mark is one line end, already counted at its CR.
+            begin += 1
+            self._line_start = begin
+        for end in JSON_LINE_END.finditer(self.text, begin, at):
+            self._line += 1
+            self._line_start = end.end()
         self._at = at
         return Mark("<json>", at, self._line, at - self._line_start, self.text, at)
 

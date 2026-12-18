@@ -574,7 +574,9 @@ def _mixed(text: str) -> str:
 def _gallery_with_a_mistake() -> list[tuple[str, str]]:
     """The smallest gallery files, each with one comma, bracket or quote broken."""
     files = sorted(
-        (ROOT / "examples" / "gallery").glob("*.panel.yaml"), key=lambda p: p.stat().st_size
+        (ROOT / "examples" / "gallery").glob("*.panel.yaml"),
+        # By size with line ends normalised, so a checkout that converts them picks the same.
+        key=lambda p: (len(p.read_bytes().replace(b"\r\n", b"\n")), p.name),
     )
     cases: list[tuple[str, str]] = []
     for path in files[:3]:

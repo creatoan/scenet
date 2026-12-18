@@ -179,6 +179,10 @@ Nothing about documents or Core changes, and the same calls draw the same bytes.
 
 ### Fixed
 
+- **A JSON syntax error is placed by one rule for line ends** (#368). A line ends at LF, CRLF or
+  CR, as an editor counts it; a raw NEL, LS or PS inside a string is a character. A file with CR
+  line ends no longer reads as one line, and an error at the end of a document never points past
+  its last line.
 - **A fault in a default is one code-scanning alert, whatever the panels say** (#366). A fault in
   what every panel inherits -- a scene's top-level `cast` or `staging`, a comic script's front
   matter, a picture's contract -- is found once per panel and was reported once, at the default,
