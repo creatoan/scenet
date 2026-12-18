@@ -19,6 +19,7 @@ from dataclasses import dataclass
 
 import yaml
 
+from scenet.safe_json import JSON_LINE_END
 from scenet.safe_json import compose as compose_json
 from scenet.safe_yaml import is_json
 
@@ -284,7 +285,12 @@ def syntax_error_region(exc: yaml.YAMLError) -> Region:
     # the last line, where an editor can show it.
     buffer = getattr(mark, "buffer", None)
     if isinstance(buffer, str):
-        lines = buffer.rstrip("\0").splitlines()
+        text = buffer.rstrip("\0")
+        # Lines as the reader that made the mark counted them: JSON's are not YAML's.
+        is_json_mark = getattr(mark, "name", None) == "<json>"
+        lines = JSON_LINE_END.split(text) if is_json_mark else text.splitlines()
+        if is_json_mark and lines and lines[-1] == "":
+            lines.pop()
         if lines and start.line > len(lines):
             start = Position(line=len(lines), column=len(lines[-1]) + 1)
     return Region(start=start, end=Position(line=start.line, column=start.column + 1))
