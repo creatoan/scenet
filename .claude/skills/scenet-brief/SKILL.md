@@ -46,8 +46,9 @@ design note is the one thing pasted whole.
 7. After each push, arm a watch on your own PR, then end your turn: Bash with
    `run_in_background`, `sleep 60; gh pr checks <N> --watch --fail-fast --interval 60`. Its exit
    wakes you. Red: fix the cause; never re-run hoping for green. Green: report. A run you
-   dispatched: `gh run watch <id> --exit-status`, the same way. A wall-clock assertion that
-   flakes becomes a deterministic one.
+   dispatched: `gh run watch <id> --exit-status`, the same way. A timing assertion that
+   flakes (tight, or near the measured time) becomes a count or a structural check, or a wide cap
+   plus a same-process size ratio; never a rerun.
 8. Never: comment on issues or PRs, reply to anyone on GitHub, merge, enable auto-merge, tag,
    release, push `main`. Rebase and `git push --force-with-lease` on your own branch are fine.
    (The guard hook refuses the rest; draft any public text in your report.) Dispatching

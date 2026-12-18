@@ -31,6 +31,8 @@ gallery on each end of the ranges.
 
 ## Traps
 - A refactor that only reorders candidates still moves goldens.
-- Wall-clock limits in tests flake on CI runners. Assert on counts or structure, not seconds.
+- A tight wall-clock limit in a test flakes on CI runners. Assert on counts or structure when they
+  can express the property; otherwise use a wide cap plus a same-process size ratio, as in
+  `TestTimeOnUntrustedText` (`tests/test_safe_yaml.py`).
 - Line breaking is in `solve/text.py`; a caption that is quadratic or worse in its length is a
   bug the fuzz run finds.

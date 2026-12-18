@@ -35,4 +35,8 @@ do not change `mutation.yml` or `scripts/mutation.py` to make a run green.
 ## Other suite rules
 Tests first. Golden outputs, the reference as a contract, examples a reader can paste, and
 properties are separate layers (`docs/maintainer/testing.md`). A failing property prints its
-document; replay it as the guide says. No wall-clock assertions, no absolute paths.
+document; replay it as the guide says. No absolute paths. A timing assertion is allowed only to catch a blow-up
+(a quadratic loop): a wide absolute cap several times above the worst measured run, plus a ratio
+between two input sizes measured in the same process, gc off, its worst ratio proved under
+parallel load (`TestTimeOnUntrustedText` in `tests/test_safe_yaml.py`). A tight bound in seconds,
+or one near the measured time, is forbidden; so is any timing test that fails once then passes.
