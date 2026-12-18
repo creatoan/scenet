@@ -298,7 +298,7 @@ class TestOneMistakeInAScriptEntryIsOneFinding:
                 "unknown-key",
                 ("script", 0, "say", "tone"),
                 6,
-                "Extra inputs are not permitted",
+                "unknown key 'tone'; the keys here are by, text, prefer",
                 id="say-unknown-key",
             ),
         ],
