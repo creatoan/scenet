@@ -1031,8 +1031,14 @@ class TestOneBuildAtATime:
                     await client.call_tool("build", arguments)
 
                 group.start_soon(build)
-                while not writing.is_set():
-                    await anyio.sleep(0.01)
+                # Bounded: a build that fails before it writes must fail here, with a message,
+                # not hang until the job's timeout.
+                try:
+                    with anyio.fail_after(30):
+                        while not writing.is_set():
+                            await anyio.sleep(0.01)
+                except TimeoutError:
+                    pytest.fail("the build never reached _place within 30 s")
                 group.cancel_scope.cancel()
 
         try:
