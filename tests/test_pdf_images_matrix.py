@@ -181,3 +181,50 @@ def test_a_jpeg_with_any_segment_length_changed_embeds_or_is_refused_by_the_prod
             _refused_or_embedded(
                 whole[:start] + struct.pack(">H", wrong) + whole[start + 2 :], "image/jpeg"
             )
+
+
+#: The palette variants, by the length of their `PLTE` chunk.
+PALETTE_SIZES = (0, 1, 2, 3, 4, 300, 768)
+
+
+@pytest.mark.parametrize("interlaced", [False, True])
+@pytest.mark.parametrize("depth", [1, 2, 4, 8])
+@pytest.mark.parametrize("size", PALETTE_SIZES)
+def test_a_palette_is_carried_whole_or_refused_by_what_its_length_says(
+    size: int, depth: int, interlaced: bool
+):
+    """Each `PLTE` length of the matrix, compared with what print wrote (#624).
+
+    A palette of whole colours is the colour table the picture said; none, or a part of a
+    colour, is refused naming the chunk, and never written as `[/Indexed /DeviceRGB -1 <>]`.
+    """
+    data = _png(3, 2, depth, 3, interlaced=interlaced, extra=VARIANTS[f"palette-{size}"])
+    if size % 3 or size == 0:
+        expected = "no palette" if size == 0 else f"PLTE chunk is {size} bytes"
+        with pytest.raises(RenderError, match=expected):
+            embed(data, "image/png", "p.png")
+        return
+    picture = embed(data, "image/png", "p.png")
+    assert ("/Indexed" in picture.dictionary) is not interlaced
+    if not interlaced:
+        assert f"[/Indexed /DeviceRGB {size // 3 - 1} <" in picture.dictionary
+
+
+@pytest.mark.parametrize("interlaced", [False, True])
+@pytest.mark.parametrize("kind", [0, 2])
+@pytest.mark.parametrize("depth", DEPTHS)
+def test_a_colour_key_is_written_inside_the_depth_the_picture_is_written_at(
+    kind: int, depth: int, interlaced: bool
+):
+    """Whatever a key says, its mask is a sample the written picture can hold (#624)."""
+    if depth not in PNG_DEPTHS[kind]:
+        return
+    channels = CHANNELS[kind]
+    for value in (0, 1, (1 << depth) - 1, 0xFFFF):
+        key = chunk(b"tRNS", struct.pack(f">{channels}H", *[value] * channels))
+        data = _png(3, 2, depth, kind, interlaced=interlaced, extra=[key])
+        dictionary = embed(data, "image/png", "p.png").dictionary
+        written = int(dictionary.split("/BitsPerComponent ")[1].split()[0])
+        mask = dictionary.split("/Mask [")[1].split("]")[0].split()
+        assert len(mask) == 2 * channels
+        assert all(int(entry) < 1 << written for entry in mask), (value, dictionary)
