@@ -378,6 +378,10 @@ linkcheck_ignore = [
     # BlankComic, behind a firewall that blocks some clients and not others: 403 from
     # GitHub's runners on 2026-11-13, an hour after the same page answered 200 there.
     r"^https://blankcomic\.com/",
+    # Tilburg University's research portal, which holds Cohn & Campbell's paper: 403 Forbidden
+    # from GitHub's runners on 2026-12-15, though the page answers a browser. The paper's DOI
+    # goes to Wiley, which refuses the same way, so there is no other address to prefer.
+    r"^https://research\.tilburguniversity\.edu/",
 ]
 
 # A server's bad minute is not a dead link: blambot.com answered 500 once in eleven weeks.

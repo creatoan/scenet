@@ -102,6 +102,7 @@ def test_only_the_hosts_that_refuse_are_ignored():
         "pmc.ncbi.nlm.nih.gov",
         "gitlab.gnome.org",
         "blankcomic.com",
+        "research.tilburguniversity.edu",
     }
 
 
