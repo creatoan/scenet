@@ -11,6 +11,7 @@ of failing to read one is `image-file`, found by `scenet check` without the solv
 """
 
 import hashlib
+import struct
 from pathlib import Path
 
 import pytest
@@ -21,7 +22,7 @@ from scenet.errors import PanelSyntaxError
 from scenet.images import IMAGE_RULE, load_image, measure
 from scenet.paths import read_relative
 from tests.borrowed_faces import OTHER_REGULAR
-from tests.images import PROGRESSIVE, jpeg, png, segment, tiny_png
+from tests.images import PROGRESSIVE, chunk, jpeg, png, segment, tiny_png
 
 CAST = "cast: {alice: {reference: alice}}\n"
 
@@ -107,6 +108,24 @@ class TestRefused:
     def test_a_png_whose_first_chunk_is_not_its_header(self):
         data = png(10, 10)
         assert "size" in _refusal(data[:12] + b"IHDX" + data[16:])
+
+    @pytest.mark.parametrize("where", ["before the data", "after it"])
+    def test_a_png_with_a_second_header(self, where: str):
+        """Print keeps the last IHDR it meets, so the size measured here must be the only one."""
+        data = png(10, 10)
+        again = chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+        middle = chunk(b"IDAT", b"x")
+        body = again + middle if where == "before the data" else middle + again
+        message = _refusal(data[:-12] + body + data[-12:])
+        assert message == (
+            "image file 'art/x' is a PNG with an IHDR chunk that is not its first chunk, "
+            "where PNG has one, first"
+        )
+
+    def test_a_png_whose_second_header_comes_after_its_end_is_not_read(self):
+        data = png(10, 10)
+        again = chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+        assert measure(data + again) == ("image/png", 10, 10)
 
     @pytest.mark.parametrize("cut", [2, 3, 10, 30])
     def test_a_jpeg_cut_short(self, cut: int):

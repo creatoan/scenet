@@ -10,9 +10,18 @@ and, wherever PDF can read the file's own data, the file's own bytes:
 - a PNG that is not interlaced and has no alpha goes in as its image data, `FlateDecode`
   with the PNG predictors PDF shares with it -- a palette as `/Indexed`, a transparent
   colour as a colour-key `/Mask`;
-- anything else -- interlaced, alpha, a palette with transparency -- is decoded and its
-  samples stored uncompressed, alpha as a soft mask beside them. Never re-deflated: zlib
-  implementations differ from one platform to the next, and so would the bytes.
+- a PNG with alpha that is not interlaced is cut in two without being decoded: each row's
+  filtered bytes go to a colour stream and an alpha stream, which PDF reads with the same
+  predictors, the alpha as a soft mask beside the colour;
+- anything else -- interlaced, or a palette with transparency -- is decoded and its samples
+  stored uncompressed, alpha as a soft mask beside them.
+
+Neither is re-deflated: zlib implementations differ from one platform to the next, and so
+would the bytes. The streams of a picture that is cut in two are stored deflate blocks,
+written here. A picture print has to inflate is refused from its header, before it is
+inflated, past `INFLATED_BYTES`; and past `DECODED_BYTES` when it is one that
+Python decodes a row at a time, counted as it will be decoded. A row filtered by anything
+PNG does not define is refused.
 
 `gAMA`, `iCCP` and `sRGB` chunks, and a JPEG's own profile, are not carried over: an RGB
 picture is read as sRGB, as a browser reads an untagged one. A grey picture stays
@@ -21,6 +30,7 @@ picture is read as sRGB, as a browser reads an untagged one. A grey picture stay
 
 import struct
 import zlib
+from collections.abc import Iterator
 from dataclasses import dataclass
 from itertools import accumulate
 
@@ -38,6 +48,17 @@ DEPTHS = {
     GREY_ALPHA: frozenset({8, 16}),
     RGBA: frozenset({8, 16}),
 }
+
+#: The most a PNG's image data may inflate to, whatever print does with it: a page of A4 at
+#: 600 dpi, RGBA at 8 bits a channel, is 133 MiB.
+INFLATED_BYTES = 160 * 2**20
+#: The most one that print decodes in Python -- interlaced, or a palette with transparency --
+#: may come to once decoded, colour and alpha: a palette picture of one bit a pixel with
+#: transparency decodes to four bytes a pixel, so it reaches this with data a thirty-second as
+#: large. At the worst, every row of it Paeth, about two seconds.
+DECODED_BYTES = 16 * 2**20
+#: The most a stored deflate block holds.
+STORED_BLOCK = 0xFFFF
 
 #: JPEG start-of-frame markers PDF readers decode: baseline, extended and progressive.
 READABLE_FRAMES = {0xC0, 0xC1, 0xC2}
@@ -150,6 +171,11 @@ def _chunks(data: bytes, name: str) -> _Png:
         length, kind = struct.unpack(">I4s", data[offset : offset + 8])
         body = data[offset + 8 : offset + 8 + length]
         if kind == b"IHDR":
+            if offset != len(SIGNATURE):
+                raise RenderError(
+                    f"{name} is a PNG with an IHDR chunk that is not its first chunk, "
+                    "where PNG has one, first"
+                )
             if len(body) < 13:
                 raise RenderError(
                     f"{name} is a PNG whose header ends before it gives the picture's size"
@@ -236,7 +262,9 @@ def _decoded(png: _Png, name: str) -> Embedded:
     Whole rows at a time, as bytes: a picture of millions of samples is a few dozen slices
     and table lookups, not millions of trips through the interpreter.
     """
-    raw = _inflated(png, name)
+    if not png.interlaced and png.kind in {GREY_ALPHA, RGBA}:
+        return _split(png, name)
+    raw = _inflated(png, name, splitting=False)
     channels = CHANNELS[png.kind]
     if png.interlaced:
         grid = _deinterlaced(raw, png, channels)
@@ -273,27 +301,56 @@ def _decoded(png: _Png, name: str) -> Embedded:
     return Embedded(entries, bytes(colour_bytes), _mask(png, depth, bytes(alpha_bytes)))
 
 
-def _inflated(png: _Png, name: str) -> bytes:
+def _inflated(png: _Png, name: str, *, splitting: bool) -> bytes:
     """The image data inflated, to exactly the size its header gives, or refused.
 
     Never inflated further than that, and one byte: a few kilobytes of zeros can inflate to
-    gigabytes, and its header says how many bytes a picture of its size holds.
+    gigabytes, and its header says how many bytes a picture of its size holds. A header that
+    says more than print inflates, or decodes, is refused before zlib is asked for anything.
     """
     size = _data_size(png)
+    if size > INFLATED_BYTES:
+        raise _too_big(png, name, "inflates to", size, INFLATED_BYTES)
+    decoded = _decoded_size(png)
+    if not splitting and decoded > DECODED_BYTES:
+        raise _too_big(png, name, "would decode to", decoded, DECODED_BYTES)
     inflater = zlib.decompressobj()
     try:
         raw = inflater.decompress(png.data, size + 1)
-    except OverflowError as exc:
-        raise RenderError(
-            f"{name} is a PNG whose {png.width} by {png.height} pixels are more than print can read"
-        ) from exc
     except zlib.error as exc:
         raise RenderError(f"{name} is a PNG whose image data cannot be read: {exc}") from exc
     if len(raw) > size:
         raise _mismatch(png, name, "inflates past")
     if len(raw) < size:
         raise _mismatch(png, name, "falls short of")
+    offset = 0
+    for rows, stride in _layouts(png):
+        # Each row's filter byte, from the first row of the pass to the last.
+        end = offset + rows * (1 + stride)
+        unknown = max(raw[offset : end : 1 + stride], default=0)
+        if unknown > 4:
+            raise RenderError(
+                f"{name} is a PNG whose image data has a row filtered by {unknown}, "
+                "where PNG defines filters 0 to 4"
+            )
+        offset = end
     return raw
+
+
+def _too_big(png: _Png, name: str, said: str, size: int, ceiling: int) -> RenderError:
+    verb = "inflates" if said == "inflates to" else "decodes"
+    advice = "at fewer pixels"
+    if said != "inflates to":
+        # Only what print decodes itself reaches here: another way to save it is not decoded.
+        advice = "without interlacing" if png.interlaced else ""
+        if png.kind == PALETTE and png.transparency:
+            advice += ", " if advice else ""
+            advice += "with an alpha channel instead of a palette"
+    return RenderError(
+        f"{name} is a PNG whose {png.width} by {png.height} pixels are more than print can "
+        f"read: its image data {said} {-(-size // 2**20)} MiB, past the "
+        f"{ceiling // 2**20} MiB print {verb}; save it {advice}"
+    )
 
 
 def _mismatch(png: _Png, name: str, said: str) -> RenderError:
@@ -303,23 +360,41 @@ def _mismatch(png: _Png, name: str, said: str) -> RenderError:
     )
 
 
-def _data_size(png: _Png) -> int:
-    """How many bytes a PNG's image data inflates to.
+def _layouts(png: _Png) -> list[tuple[int, int]]:
+    """The rows of a PNG's image data, and how many bytes each holds, one entry a pass.
 
-    Each row is its filter byte and its samples, for the whole picture or, interlaced, for
-    each of Adam7's passes.
+    One for the whole picture or, interlaced, one for each of Adam7's passes that is not
+    empty; a row is its filter byte and then this many bytes of samples.
     """
     channels = CHANNELS[png.kind]
     if not png.interlaced:
-        return png.height * (1 + (png.width * channels * png.depth + 7) // 8)
-    size = 0
+        return [(png.height, (png.width * channels * png.depth + 7) // 8)]
+    layouts = []
     for x0, y0, dx, dy in ADAM7:
         # Nought for a pass that starts past the picture's edge: `x0` is less than `dx`.
         across = (png.width - x0 + dx - 1) // dx
         down = (png.height - y0 + dy - 1) // dy
         if across and down:
-            size += down * (1 + (across * channels * png.depth + 7) // 8)
-    return size
+            layouts.append((down, (across * channels * png.depth + 7) // 8))
+    return layouts
+
+
+def _data_size(png: _Png) -> int:
+    """How many bytes a PNG's image data inflates to."""
+    return sum(rows * (1 + stride) for rows, stride in _layouts(png))
+
+
+def _decoded_size(png: _Png) -> int:
+    """How many bytes print holds for a PNG once decoded: its colour and its alpha.
+
+    A palette becomes RGB, with a plane of alpha beside it when there is a `tRNS`; any other
+    picture keeps its channels, a byte each below 16 bits and two at 16.
+    """
+    if png.kind == PALETTE:
+        wide = 3 + (png.transparency is not None)
+    else:
+        wide = CHANNELS[png.kind] * (2 if png.depth == 16 else 1)
+    return png.width * png.height * wide
 
 
 def _expanded(png: _Png, indices: bytes) -> Embedded:
@@ -340,12 +415,100 @@ def _expanded(png: _Png, indices: bytes) -> Embedded:
     return Embedded(entries, bytes(colour), _mask(png, 8, indices.translate(alpha)))
 
 
-def _mask(png: _Png, depth: int, alpha: bytes) -> tuple[str, bytes]:
+def _mask(png: _Png, depth: int, alpha: bytes, filtered: str = "") -> tuple[str, bytes]:
     return (
         f"/Type /XObject /Subtype /Image /Width {png.width} /Height {png.height} "
-        f"/ColorSpace /DeviceGray /BitsPerComponent {depth}",
+        f"/ColorSpace /DeviceGray /BitsPerComponent {depth}{filtered}",
         alpha,
     )
+
+
+def _split(png: _Png, name: str) -> Embedded:
+    """A picture with alpha, not interlaced, as two streams of the file's own filtered rows.
+
+    PNG filters each byte against the same channel of the pixel before and of the row above,
+    so a row with some of its channels taken out is a filtered row of the picture without
+    them: its filter byte stays, and PDF's predictors undo it. Nothing is unfiltered here.
+    """
+    raw = _inflated(png, name, splitting=True)
+    width, height, depth = png.width, png.height, png.depth
+    sample = depth // 8
+    unit = CHANNELS[png.kind] * sample
+    colour = unit - sample
+    stride = width * unit
+    colour_row, alpha_row = 1 + width * colour, 1 + width * sample
+    colours = bytearray(height * colour_row)
+    alphas = bytearray(height * alpha_row)
+    colours[0::colour_row] = raw[0 :: 1 + stride]
+    alphas[0::alpha_row] = raw[0 :: 1 + stride]
+    for into, source in _lane_slices(width, height, unit, 0, colour):
+        colours[into] = raw[source]
+    for into, source in _lane_slices(width, height, unit, colour, sample):
+        alphas[into] = raw[source]
+    del raw
+    entries = (
+        f"/Type /XObject /Subtype /Image /Width {width} /Height {height} "
+        f"/ColorSpace {_space(png)} /BitsPerComponent {depth}"
+        f"{_predicted(width, colour // sample, depth)}"
+    )
+    picture = _stored(colours)
+    del colours
+    return Embedded(
+        entries, picture, _mask(png, depth, _stored(alphas), _predicted(width, 1, depth))
+    )
+
+
+def _lane_slices(
+    width: int, height: int, unit: int, first: int, count: int
+) -> Iterator[tuple[slice, slice]]:
+    """Where each of `count` bytes of a pixel, from byte `first` of its `unit`, goes and comes from.
+
+    The picture's rows are `1 + width * unit` bytes with their filter byte, and the stream
+    they are cut into has `1 + width * count`. One byte of every pixel of a row is a slice with
+    a step; across the rows, one byte of a pixel of a column is one too. The shorter way is
+    taken, so a picture one pixel wide and thirty million high is four slices, not
+    a hundred and twenty million.
+    """
+    row_in, row_out = 1 + width * unit, 1 + width * count
+    if height <= width:
+        for row in range(height):
+            for lane in range(count):
+                into = row * row_out + 1 + lane
+                source = row * row_in + 1 + first + lane
+                yield (
+                    slice(into, row * row_out + row_out, count),
+                    slice(source, row * row_in + row_in, unit),
+                )
+    else:
+        for column in range(width):
+            for lane in range(count):
+                yield (
+                    slice(1 + column * count + lane, None, row_out),
+                    slice(1 + column * unit + first + lane, None, row_in),
+                )
+
+
+def _predicted(width: int, colours: int, depth: int) -> str:
+    return (
+        " /Filter /FlateDecode /DecodeParms << /Predictor 15 "
+        f"/Colors {colours} /BitsPerComponent {depth} /Columns {width} >>"
+    )
+
+
+def _stored(data: bytes | bytearray) -> bytes:
+    """A zlib stream of `data` in stored blocks: the bytes themselves, framed.
+
+    Written here, not by zlib, so that the same picture is the same bytes on every platform.
+    """
+    view = memoryview(data)
+    parts: list[bytes | memoryview] = [b"\x78\x01"]
+    for start in range(0, max(len(data), 1), STORED_BLOCK):
+        block = view[start : start + STORED_BLOCK]
+        final = start + STORED_BLOCK >= len(data)
+        parts.append(struct.pack("<BHH", final, len(block), len(block) ^ 0xFFFF))
+        parts.append(block)
+    parts.append(struct.pack(">I", zlib.adler32(data)))
+    return b"".join(parts)
 
 
 def _stride(width: int, channels: int, depth: int) -> int:
