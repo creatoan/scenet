@@ -2,6 +2,9 @@
 
 # Scenet agent core
 
+> This project is deliberately AI-generated: the compiler, its documentation and this page are
+> almost entirely written by AI under human direction and review.
+
 Scenet compiles a *semantic* description of a comic panel — who is in it, how they stand,
 what they say — into SVG. It is deterministic: the same document gives the same bytes, and
 **no image model is involved**. You describe the panel and the compiler decides every
@@ -107,8 +110,8 @@ staging:
   - alice ground_shared_with bob
 
 script:
-  - say: {by: alice, text: "You forgot your umbrella!", prefer: top_left}
-  - say: {by: bob,   text: "I know."}
+  - say: {by: alice, text: "The 9:40 is late again.", prefer: top_left}
+  - say: {by: bob,   text: "It always is."}
 ```
 
 ## One scene
