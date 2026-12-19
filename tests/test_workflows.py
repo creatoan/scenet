@@ -158,6 +158,16 @@ class TestThePackageIsCheckedOnEveryPullRequest:
         assert "scripts/smoke_wheel.py" in steps
         assert "scripts/smoke_wheel.py" in released
 
+    def test_it_builds_twice_in_two_directories_and_compares_the_bytes(self, steps: str):
+        """The same bytes, wherever and whenever built (#400): `scripts/check_reproducible.py`."""
+        assert "scripts/check_reproducible.py" in steps
+
+    def test_the_reproducibility_check_needs_the_commit_time_and_no_credential(self):
+        job = _load("ci.yml")["jobs"]["package"]
+        checkout = next(s for s in job["steps"] if "actions/checkout" in str(s.get("uses", "")))
+        assert checkout["with"]["persist-credentials"] is False
+        assert "fetch-depth" not in checkout["with"], "the last commit's time is all it reads"
+
     def test_it_publishes_nothing(self):
         job = _load("ci.yml")["jobs"]["package"]
         assert "environment" not in job
