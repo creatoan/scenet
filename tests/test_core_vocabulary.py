@@ -17,7 +17,14 @@ from hypothesis import strategies as st
 from jsonschema import Draft202012Validator
 
 import scenet
-from scenet.assets.contract import CORE_EXPRESSIONS, CORE_POSES, PuppetSpec, default_library
+from scenet.assets.contract import (
+    CORE_EXPRESSIONS,
+    CORE_POSES,
+    DEFAULT_POSE,
+    BodyPlan,
+    PuppetSpec,
+    default_library,
+)
 from scenet.diagnostics import diagnose_source
 from scenet.safe_yaml import load
 from scenet.schema import panel_schema, puppet_schema, scene_schema, strict_schema
@@ -26,6 +33,7 @@ from tests.strategies import dump
 
 ROOT = Path(__file__).parent.parent
 PAGE = ROOT / "docs" / "reference" / "language" / "puppet.md"
+HUMAN = CORE_POSES[BodyPlan.HUMAN]
 
 
 def _errors(schema: dict[str, Any], document: Any) -> list[str]:
@@ -42,14 +50,14 @@ class TestEveryPuppet:
     @pytest.mark.parametrize("name", sorted(default_library().names()))
     def test_a_shipped_puppet_declares_it_all(self, name: str):
         puppet = default_library().get(name)
-        assert set(CORE_POSES) <= set(puppet.poses)
+        assert set(HUMAN) <= set(puppet.poses)
         assert set(CORE_EXPRESSIONS) <= set(puppet.expressions)
 
     def test_the_gallery_puppet_declares_it_all(self):
         puppet = PuppetSpec.model_validate(
             load((ROOT / "examples" / "gallery" / "puppets" / "pip.puppet.yaml").read_text())
         )
-        assert set(CORE_POSES) <= set(puppet.poses)
+        assert set(HUMAN) <= set(puppet.poses)
         assert set(CORE_EXPRESSIONS) <= set(puppet.expressions)
 
     @pytest.mark.parametrize(
@@ -87,7 +95,7 @@ def _puppets(draw: st.DrawFn) -> dict[str, Any]:
     puppet["poses"] = {
         name: {"elbow_l": draw(angle), "elbow_r": draw(angle)}
         for name in (
-            *CORE_POSES,
+            *HUMAN,
             *draw(st.lists(st.sampled_from(["jump", "duck", "spin"]), unique=True)),
         )
     }
@@ -98,7 +106,7 @@ def _puppets(draw: st.DrawFn) -> dict[str, Any]:
 @settings(max_examples=25, deadline=None)
 @given(
     puppet=_puppets(),
-    pose=st.sampled_from(CORE_POSES),
+    pose=st.sampled_from(HUMAN),
     expression=st.sampled_from(CORE_EXPRESSIONS),
 )
 def test_a_document_of_core_names_is_valid_with_any_conforming_puppet(
@@ -120,7 +128,7 @@ class TestTheSchema:
         assert _errors(scene_schema(), {**document, "panels": {"one": {}}})
 
     def test_it_takes_the_core_and_a_shipped_puppets_own(self):
-        for pose in CORE_POSES:
+        for pose in HUMAN:
             assert (
                 _errors(panel_schema(), {"cast": {"a": {"reference": "bob", "pose": pose}}}) == []
             )
@@ -131,20 +139,26 @@ class TestTheSchema:
 
     def test_it_offers_the_core_vocabulary(self):
         member = panel_schema()["$defs"]["CastMember"]["properties"]
-        assert member["pose"]["anyOf"][0]["enum"] == list(CORE_POSES)
+        offered = [branch["enum"] for branch in member["pose"]["anyOf"][: len(BodyPlan)]]
+        assert offered == [list(CORE_POSES[plan]) for plan in BodyPlan]
         assert member["expression"]["anyOf"][0]["enum"] == list(CORE_EXPRESSIONS)
 
     def test_the_puppet_schema_states_the_obligation(self):
         schema = puppet_schema()
         assert "poses" in schema["required"]
-        assert schema["properties"]["poses"]["required"] == list(CORE_POSES)
         assert schema["properties"]["expressions"]["required"] == list(CORE_EXPRESSIONS)
+        for plan in BodyPlan:
+            assert {"properties": {"poses": {"required": list(CORE_POSES[plan])}}} in [
+                {"properties": {"poses": rule["then"]["properties"]["poses"]}}
+                for rule in schema["allOf"]
+                if "poses" in rule.get("then", {}).get("properties", {})
+            ]
         assert "Every puppet declares" in schema["properties"]["poses"]["description"]
         assert _errors(schema, {**_kid(), "poses": {"standing_neutral": {}}})
 
     def test_the_strict_schema_offers_it_too(self):
         member = strict_schema()["$defs"]["CastEntry"]["properties"]
-        assert {"enum": list(CORE_POSES)} in [
+        assert {"enum": list(HUMAN)} in [
             {k: v for k, v in branch.items() if k == "enum"} for branch in member["pose"]["anyOf"]
         ]
 
@@ -153,6 +167,55 @@ class TestTheReference:
     def test_it_lists_the_vocabulary_in_one_table(self):
         text = PAGE.read_text(encoding="utf-8")
         section = text[text.index("## The core vocabulary") :]
-        rows = dict(re.findall(r"^\| (Poses|Expressions) \| (.+) \|$", section, flags=re.MULTILINE))
-        assert re.findall(r"`([a-z_]+)`", rows["Poses"]) == list(CORE_POSES)
+        rows = dict(
+            re.findall(
+                r"^\| (Poses of a `[a-z]+`|Expressions) \| (.+) \|$", section, flags=re.MULTILINE
+            )
+        )
+        for plan in BodyPlan:
+            listed = re.findall(r"`([a-z_]+)`", rows[f"Poses of a `{plan.value}`"])
+            assert listed == list(CORE_POSES[plan])
         assert re.findall(r"`([a-z_]+)`", rows["Expressions"]) == list(CORE_EXPRESSIONS)
+        assert len(rows) == len(BodyPlan) + 1
+
+
+class TestEachPlanHasItsOwnCore:
+    """Decided in #462: the core vocabulary is stated per body plan."""
+
+    def test_every_plan_has_the_default_pose(self):
+        for plan in BodyPlan:
+            assert CORE_POSES[plan][0] == DEFAULT_POSE
+
+    def test_the_human_core_is_what_it_was(self):
+        assert HUMAN == ("standing_neutral", "arms_crossed", "hands_on_hips", "pointing")
+
+    def test_a_quadrupeds_is_its_own(self):
+        assert CORE_POSES[BodyPlan.QUADRUPED] == ("standing_neutral", "sitting", "lying", "running")
+
+    def test_a_quadruped_without_sitting_is_refused_at_its_poses(self):
+        dog = load(_rex_text())
+        assert isinstance(dog, dict)
+        del dog["poses"]["sitting"]
+        files = {"puppets/rex.puppet.yaml": dump(dog).encode()}
+        (found,) = diagnose_source("cast: {a: {reference: puppets/rex.puppet.yaml}}\n", base=files)
+        assert found.rule == "puppet-file"
+        assert "'sitting'" in found.message
+        assert "every quadruped declares" in found.message
+
+    def test_a_quadruped_need_not_point(self):
+        dog = load(_rex_text())
+        assert isinstance(dog, dict)
+        assert "pointing" not in dog["poses"]
+        files = {"puppets/rex.puppet.yaml": _rex_text().encode()}
+        assert diagnose_source("cast: {a: {reference: puppets/rex.puppet.yaml}}\n", base=files) == []
+
+    def test_a_file_without_a_plan_is_a_human(self):
+        assert "body_plan" not in KID
+        assert PuppetSpec.model_validate(_kid()).body_plan is BodyPlan.HUMAN
+
+
+def _rex_text() -> str:
+    source = (ROOT / "docs" / "reference" / "asset_contract.md").read_text(encoding="utf-8")
+    block = re.search(r"```\{code-block\} yaml\n:caption: rex\.puppet\.yaml\n\n(.*?)```", source, re.DOTALL)
+    assert block is not None
+    return block.group(1)

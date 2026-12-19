@@ -21,6 +21,8 @@ from scenet.assets.contract import (
     CORE_POSES,
     DEFAULT_LIBRARY_PATH,
     DEFAULT_POSE,
+    REQUIRED_LANDMARKS,
+    BodyPlan,
     BrowState,
     EyeState,
     Feature,
@@ -422,17 +424,29 @@ class TestPuppetSchema:
         for member in enum:
             assert f'"{member.value}"' in document, f"{enum.__name__}.{member.name} is missing"
 
-    def test_every_landmark_is_required(self):
-        """Mirrors `check_landmarks_complete_and_ordered`: any shot may crop at any of them."""
-        landmarks = puppet_schema()["properties"]["landmarks"]
-        assert landmarks["required"] == [landmark.value for landmark in Landmark]
+    def test_every_landmark_of_its_plan_is_required(self):
+        """Mirrors `check_landmarks_complete_and_ordered`: a human's nine, a quadruped's four."""
+        schema = puppet_schema()
+        common = [
+            landmark.value
+            for landmark in Landmark
+            if all(landmark in REQUIRED_LANDMARKS[plan] for plan in BodyPlan)
+        ]
+        assert schema["properties"]["landmarks"]["required"] == common
+        rules = [
+            rule["then"]["properties"]["landmarks"]["required"]
+            for rule in schema["allOf"]
+            if "landmarks" in rule.get("then", {}).get("properties", {})
+        ]
+        assert rules == [[landmark.value for landmark in REQUIRED_LANDMARKS[plan]] for plan in BodyPlan]
+        assert rules[0] == [landmark.value for landmark in Landmark]
 
     def test_the_default_pose_is_required(self):
         """Mirrors `check_default_pose`: a member that names no pose gets this one."""
         schema = puppet_schema()
         assert "poses" in schema["required"]
-        assert schema["properties"]["poses"]["required"] == list(CORE_POSES)
-        assert DEFAULT_POSE in CORE_POSES
+        assert schema["properties"]["poses"]["required"] == [DEFAULT_POSE]
+        assert all(DEFAULT_POSE in CORE_POSES[plan] for plan in BodyPlan)
 
     PIP = (REPO / "examples" / "gallery" / "puppets" / "pip.puppet.yaml").read_text(
         encoding="utf-8"

@@ -103,6 +103,92 @@ A part's keys say which kind it is: `from` and `to` make a bone, `at` makes a bl
 checked only as the kind it is written as, and one that uses the keys of both kinds, or of
 neither, is a single error saying so.
 
+## Body plans
+
+A puppet says what kind of body it has with `body_plan`: `human`, the default, or `quadruped`. The
+plan decides two things, and nothing else: which [landmarks](#landmark-requirements) the puppet must
+declare, and which [core poses](language/puppet.md#the-core-vocabulary) it must have. Shots still
+frame it by a crop landmark and a headroom in head heights, exactly as they frame a person, and the
+solver sees the same contract: a hull, anchors, a face disc and a gaze.
+
+A dog, seen from the side. Its back runs along the `shoulders` line, which it declares so that a
+`close_up` stops there; it declares no `chest`, `waist`, `mid_thigh` or `knees`, which a dog does not
+have in any sense a shot could use.
+
+```{code-block} yaml
+:caption: rex.puppet.yaml
+
+name: rex
+body_plan: quadruped
+units_per_head: 100
+
+landmarks:          # a quadruped declares head_top, eyes, chin and feet; others if it likes
+  head_top: 0
+  eyes: 40
+  chin: 100
+  shoulders: 140    # the line of the back, where the root sits
+  feet: 320
+root_landmark: shoulders
+
+joints:
+  root:   {parent: null, offset: [0, 0]}
+  neck:   {parent: root, offset: [90, -20]}
+  head:   {parent: neck, offset: [40, -70]}
+  hip:    {parent: root, offset: [-100, 0]}
+  fore_l: {parent: neck, offset: [-10, 200]}
+  fore_r: {parent: neck, offset: [10, 200]}
+  hind_l: {parent: hip, offset: [-10, 180]}
+  hind_r: {parent: hip, offset: [10, 180]}
+  tail:   {parent: hip, offset: [-60, -50]}
+
+parts:
+  - {from: hip, to: tail, width: 16}
+  - {from: hip, to: hind_r, width: 26}
+  - {from: neck, to: fore_r, width: 24}
+  - {from: hip, to: neck, width: 80}
+  - {from: hip, to: hind_l, width: 26}
+  - {from: neck, to: fore_l, width: 24}
+  - {from: neck, to: head, width: 40}
+  - {at: head, radius: 50}
+
+anchors:
+  head_top: {joint: head, offset: [0, -50]}
+  eyes:     {joint: head, offset: [20, -12]}
+  mouth:    {joint: head, offset: [36, 24]}
+  feet:     {joint: root, offset: [0, 180]}
+
+face:
+  joint: head
+  radius: 55
+  view: profile             # one eye and one brow, seen from the side
+  features:
+    brow_r: {offset: [20, -26], size: 10}
+    eye_r:  {offset: [20, -12], size: 8}
+    nose:   {offset: [44, 4], size: 10}
+    mouth:  {offset: [36, 24], size: 10}
+
+poses:                      # the core four of a quadruped
+  standing_neutral: {}
+  sitting: {hip: -40, hind_l: 60, hind_r: 60}
+  lying: {fore_l: -70, fore_r: -70, hind_l: 70, hind_r: 70}
+  running: {fore_l: -35, fore_r: 25, hind_l: 35, hind_r: -25}
+
+expressions:
+  neutral: {}
+  happy: {mouth: smile}
+  sad: {brow: angled_out, eyes: half, mouth: frown}
+  angry: {brow: angled_in, eyes: narrowed, mouth: frown}
+  surprise: {brow: raised, eyes: wide, mouth: open}
+  scared: {brow: angled_out, eyes: wide, mouth: open}
+  bored: {brow: lowered, eyes: half, mouth: flat}
+  coy: {brow: raised, eyes: narrowed, mouth: small}
+  laughing: {brow: raised, eyes: closed, mouth: grin}
+  shouting: {brow: angled_in, eyes: wide, mouth: open}
+```
+
+A puppet file with no `body_plan` is a `human`, so every puppet written before body plans existed
+means what it meant.
+
 ## Faces
 
 An **expression** is to features what a pose is to joints: a named record the panel selects by name.
@@ -127,13 +213,94 @@ them would erode the rule the whole tier exists to enforce.
 | `nose` | Length of the nose |
 | `mouth` | Half-width of the mouth |
 
-Features are optional, individually — a stylised character genuinely may have no eyebrows — but the
-paired ones must come in pairs, because a face with one eyebrow is a typo far more often than it is a
-character.
+Features are optional, individually — a stylised character genuinely may have no eyebrows — but in
+a face seen from the front the paired ones must come in pairs, because a face with one eyebrow is a
+typo far more often than it is a character.
 
 **Pupils are derived, not declared.** They are offset inside the eye along the direction of whatever
 the character is `looking_at`, so authoring them would mean authoring something the compiler already
 knows.
+
+### Profile faces
+
+A face seen from the side says so: `view: profile`. The default is `front`. A profile face may
+declare one eye and one brow, or any features at all; the pair rule is only for a face seen from
+the front. Which of `_l` and `_r` it declares is the author's choice, since only one side shows.
+
+What changes in the drawing is the brow. In a front face, a brow's inner end is the one toward the
+centre of the face; in a profile, it is the one toward the side the figure faces, the side the
+nose's hook points to in either view. It follows `facing`, so an angry brow stays angry when the
+figure turns round.
+
+```{code-block} yaml
+:caption: side.puppet.yaml
+
+name: side
+units_per_head: 100
+
+landmarks:
+  head_top: 0
+  eyes: 40
+  chin: 100
+  shoulders: 130
+  chest: 200
+  waist: 330
+  mid_thigh: 470
+  knees: 560
+  feet: 750
+
+joints:
+  root:     {parent: null, offset: [0, 0]}
+  spine:    {parent: root, offset: [0, -130]}
+  neck:     {parent: spine, offset: [0, -68]}
+  head:     {parent: neck, offset: [0, -82]}
+  shoulder: {parent: neck, offset: [0, 6]}
+  elbow:    {parent: shoulder, offset: [0, 95]}
+  hip:      {parent: root, offset: [0, 8]}
+  knee:     {parent: hip, offset: [0, 220]}
+  ankle:    {parent: knee, offset: [0, 192]}
+
+parts:
+  - {from: hip, to: knee, width: 34}
+  - {from: knee, to: ankle, width: 28}
+  - {from: neck, to: root, width: 60}
+  - {from: shoulder, to: elbow, width: 24}
+  - {at: head, radius: 50}
+
+anchors:
+  head_top: {joint: head, offset: [0, -50]}
+  eyes:     {joint: head, offset: [22, -12]}
+  mouth:    {joint: head, offset: [34, 25]}
+  feet:     {joint: root, offset: [0, 420]}
+
+face:
+  joint: head
+  radius: 62
+  view: profile
+  features:
+    brow_r: {offset: [24, -27], size: 12}
+    eye_r:  {offset: [24, -12], size: 9}
+    nose:   {offset: [46, 4], size: 14}
+    mouth:  {offset: [34, 25], size: 10}
+
+poses:
+  standing_neutral: {elbow: -5}
+  arms_crossed: {elbow: -40}
+  hands_on_hips: {elbow: 25}
+  pointing: {elbow: -85}
+
+expressions:
+  neutral: {}
+  happy: {mouth: smile}
+  sad: {brow: angled_out, eyes: half, mouth: frown}
+  angry: {brow: angled_in, eyes: narrowed, mouth: frown}
+  surprise: {brow: raised, eyes: wide, mouth: open}
+  scared: {brow: angled_out, eyes: wide, mouth: open}
+  bored: {brow: lowered, eyes: half, mouth: flat}
+  coy: {brow: raised, eyes: narrowed, mouth: small}
+  laughing: {brow: raised, eyes: closed, mouth: grin}
+  shouting: {brow: angled_in, eyes: wide, mouth: open}
+```
 
 ### The names come from MPEG-4's groups, not its point set
 
@@ -312,6 +479,32 @@ drawn face pushing balloons further away would be a bug rather than a refinement
 
 ## Landmark requirements
 
-Every landmark named in [the shot table](shot_types.md) must be present and monotonically increasing
-from `head_top` to `feet`. A puppet missing a landmark cannot be framed with the shot type that
-crops there, and validation rejects it rather than guessing.
+Which landmarks a puppet must declare depends on its [body plan](#body-plans):
+
+| Body plan | Must declare |
+|---|---|
+| `human` | `head_top`, `eyes`, `chin`, `shoulders`, `chest`, `waist`, `mid_thigh`, `knees`, `feet` |
+| `quadruped` | `head_top`, `eyes`, `chin`, `feet` |
+
+A human must declare all nine, because any shot may crop at any of them and a person has every one;
+validation rejects a human missing one rather than guessing. A quadruped may declare the others too.
+Whatever a puppet declares must increase downward from `head_top`, which is `0`, to `feet`, in the
+order above, and its `root_landmark` must be one it declares.
+
+A shot that names a landmark the puppet does not declare crops at the next one it does declare
+below it, so the shot shows more of the body, never less, and is still a crop line plus a headroom
+in head heights. For a quadruped that declares only the four:
+
+| Shot | Names | Crops a quadruped with only the four at |
+|---|---|---|
+| `long_shot` | `feet` | `feet` |
+| `full_shot` | `feet` | `feet` |
+| `medium_full_shot` | `knees` | `feet` |
+| `cowboy_shot` | `mid_thigh` | `feet` |
+| `medium_shot` | `waist` | `feet` |
+| `medium_close_up` | `chest` | `feet` |
+| `close_up` | `shoulders` | `feet` |
+| `big_close_up` | `chin` | `chin` |
+| `extreme_close_up` | `eyes` | `eyes` |
+
+Rex, [above](#body-plans), declares `shoulders` as well, so its `close_up` stops at its back.
