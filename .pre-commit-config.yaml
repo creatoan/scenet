@@ -1,0 +1,23 @@
+# Optional: `CONTRIBUTING.md` says how to turn it on. CI runs the same two commands (`ruff
+# format --check .` and `ruff check .`), and the gates it requires do not depend on this file.
+#
+# Every hook is local and runs through `uv`, so that the ruff that runs is the one `uv.lock`
+# pins -- no hook repository, and no version of a tool that nothing else in the project
+# pins. `--frozen` keeps a commit from rewriting `uv.lock` (#342). There is no TypeScript
+# formatter to run: `playground/` and `editor/` are held by `tsc`, and `npm run typecheck`
+# is not a thing for a commit hook to repeat on every file.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: ruff format
+        entry: uv run --frozen ruff format .
+        language: system
+        types_or: [python, pyi]
+        pass_filenames: false
+      - id: ruff-check
+        name: ruff check
+        entry: uv run --frozen ruff check --fix .
+        language: system
+        types_or: [python, pyi]
+        pass_filenames: false
