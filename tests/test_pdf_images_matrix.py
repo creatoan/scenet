@@ -181,3 +181,81 @@ def test_a_jpeg_with_any_segment_length_changed_embeds_or_is_refused_by_the_prod
             _refused_or_embedded(
                 whole[:start] + struct.pack(">H", wrong) + whole[start + 2 :], "image/jpeg"
             )
+
+
+#: The palette variants, by the length of their `PLTE` chunk.
+PALETTE_SIZES = (0, 1, 2, 3, 4, 300, 768, 771, 3000)
+
+
+@pytest.mark.parametrize("interlaced", [False, True])
+@pytest.mark.parametrize("depth", [1, 2, 4, 8])
+@pytest.mark.parametrize("size", PALETTE_SIZES)
+def test_a_palette_is_carried_whole_or_refused_by_what_its_length_says(
+    size: int, depth: int, interlaced: bool
+):
+    """Each `PLTE` length of the matrix, compared with what print wrote (#624).
+
+    A palette of whole colours is the colour table the picture said; none, or a part of a
+    colour, is refused naming the chunk, and never written as `[/Indexed /DeviceRGB -1 <>]`.
+    """
+    data = _png(3, 2, depth, 3, interlaced=interlaced, extra=[_palette(size)])
+    if size % 3 or size == 0 or size > 768:
+        expected = {
+            0: "no palette",
+            771: "holds 257 colours, where PNG allows 256 at most",
+            3000: "holds 1000 colours, where PNG allows 256 at most",
+        }.get(size, f"PLTE chunk is {size} bytes, where each of its colours is 3 bytes")
+        with pytest.raises(RenderError, match=expected):
+            embed(data, "image/png", "p.png")
+        return
+    picture = embed(data, "image/png", "p.png")
+    assert ("/Indexed" in picture.dictionary) is not interlaced
+    if not interlaced:
+        assert f"[/Indexed /DeviceRGB {size // 3 - 1} <" in picture.dictionary
+
+
+KEY_CASES = [
+    (kind, depth, interlaced)
+    for kind in (0, 2)
+    for depth in sorted(PNG_DEPTHS[kind])
+    for interlaced in (False, True)
+]
+
+
+@pytest.mark.parametrize(("kind", "depth", "interlaced"), KEY_CASES)
+def test_a_colour_key_is_written_exactly_as_the_picture_is(kind: int, depth: int, interlaced: bool):
+    """The mask is the key's low bits, times what print widened the samples by (#624)."""
+    channels = CHANNELS[kind]
+    widened = interlaced and depth < 8
+    scale = 255 // ((1 << depth) - 1) if widened else 1
+    written = 8 if widened else depth
+    for value in (0, 1, (1 << depth) - 1, 0xFFFF):
+        key = chunk(b"tRNS", struct.pack(f">{channels}H", *[value] * channels))
+        data = _png(3, 2, depth, kind, interlaced=interlaced, extra=[key])
+        dictionary = embed(data, "image/png", "p.png").dictionary
+        assert f"/BitsPerComponent {written} " in dictionary + " "
+        expected = (value & ((1 << depth) - 1)) * scale
+        mask = " ".join([f"{expected} {expected}"] * channels)
+        assert f"/Mask [{mask}]" in dictionary, (value, dictionary)
+
+
+@pytest.mark.parametrize("depth", [1, 2, 4])
+def test_a_pixel_equal_to_an_interlaced_greys_key_is_written_as_the_masked_value(depth: int):
+    """Data that holds the key, not zeros: the sample and the mask say the same number."""
+    top = (1 << depth) - 1
+    # One pixel of the key's value, the rest not: every pass sees its own pixels.
+    shape = _Png(3, 2, depth, 0, True, b"", None, b"")
+    raw = bytearray(_data_size(shape))
+    raw[1] = top << (8 - depth)  # the first pass: one pixel, one filter byte
+    key = chunk(b"tRNS", struct.pack(">H", top))
+    header = struct.pack(">IIBBBBB", 3, 2, depth, 0, 0, 0, 1)
+    data = (
+        PNG_SIGNATURE
+        + chunk(b"IHDR", header)
+        + key
+        + chunk(b"IDAT", zlib.compress(bytes(raw)))
+        + chunk(b"IEND", b"")
+    )
+    picture = embed(data, "image/png", "p.png")
+    assert picture.data[0] == 255
+    assert picture.dictionary.endswith("/Mask [255 255]")
