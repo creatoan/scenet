@@ -388,6 +388,13 @@ jobs:
           uv build --wheel dist/*.tar.gz --out-dir "$RUNNER_TEMP/from-sdist"
           diff <(unzip -Z1 dist/*.whl | sort) <(unzip -Z1 "$RUNNER_TEMP"/from-sdist/*.whl | sort)
 
+      # Determinism is a rule for what the compiler writes; this holds the artefacts to it
+      # (#400). The tree is built in two directories of different names, with
+      # SOURCE_DATE_EPOCH from the commit, and the sdist and the wheel are compared byte for
+      # byte -- what PyPI serves can then be checked against a rebuild.
+      - name: Build twice, in two directories, and compare the bytes
+        run: uv run --no-project python scripts/check_reproducible.py
+
   typescript:
     name: TypeScript
     runs-on: ubuntu-26.04
