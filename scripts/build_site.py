@@ -15,6 +15,7 @@ Each version's site is:
     schemas/*.json            the JSON Schemas, at stable URLs
     images/                   the documentation's pictures, where the spec pack links them
     scenet-spec.md            the spec pack: the whole language, in one file for a model
+    scenet-core.md            the agent core: what a model reads first, under 6,000 tokens
     llms.txt                  an index for retrieval systems, per llmstxt.org
 
 A release's site is built once, by the release, and attached to it; this downloads those

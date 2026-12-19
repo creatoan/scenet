@@ -13,7 +13,7 @@ here cannot go stale.
 
 The pack is split into named parts, each opened by a marker comment, so a client that
 can ask for one part at a time -- a tool call, an agent skill -- need not pay for the
-other seven::
+others::
 
     <!-- scenet-spec:part=language -->
 """
@@ -26,9 +26,9 @@ __all__ = ["MARKER", "SPEC_PARTS", "part", "spec_pack_text"]
 #: Every part of the pack, in order, with what it is for. The descriptions are what a
 #: model sees when choosing which part to read, so they say what is *in* each one.
 SPEC_PARTS: dict[str, str] = {
-    "preamble": (
-        "Start here: what Scenet is, the two ways to write a panel, the check-and-fix "
-        "loop, and the mistakes generators make most"
+    "core": (
+        "Start here, under 6,000 tokens: the loop, the finding format, every enumeration and "
+        "key, one panel, one scene, one script, the puppets, and what cannot be drawn"
     ),
     "language": "The language reference: every block and key of a panel or scene document",
     "shot-types": "Normative: what each camera shot frames, in head-heights",

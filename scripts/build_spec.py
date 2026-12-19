@@ -1,15 +1,17 @@
 """Generate everything that tells a model how to write Scenet.
 
-One generator, three destinations, all from the same sources:
+One generator, several destinations, all from the same sources:
 
     src/scenet/scenet-spec.md     the spec pack, packaged for the MCP server's get_spec
     skills/scenet/references/     the same parts as separate files, for an agent skill
     skills/scenet/assets/gallery/ the gallery, byte for byte
     docs/gallery.md               the gallery drawn, as a page of the documentation
+    docs/reference/agent_core.md  the agent core, which the suite compiles the examples of
     site/scenet-spec.md           the spec pack, at a stable URL         (site build only)
+    site/scenet-core.md           the agent core, under 6,000 tokens     (site build only)
     site/llms.txt                 an index for retrieval, per llmstxt.org (site build only)
 
-The first four are committed: neither an installed wheel nor a copied skill folder can
+The first five are committed: neither an installed wheel nor a copied skill folder can
 read `docs/`, and the Gallery page is Markdown that GitHub renders, as every page of the
 documentation is. Its pictures are copies of golden outputs, which `scripts/update_golden.py`
 writes. `tests/test_spec_pack.py` regenerates them and fails on any difference, so a
@@ -41,7 +43,9 @@ from scenet import CastMember, default_library
 from scenet.assets.artwork import CONTRACT_SUFFIX
 from scenet.assets.contract import PUPPET_SUFFIX
 from scenet.diagnostics import RULE_NAMESPACE
-from scenet.schema import IDENTIFIER, panel_schema
+from scenet.limits import LIMITS
+from scenet.mcp import Finding, ValidationReport
+from scenet.schema import IDENTIFIER, panel_schema, scene_schema
 from scenet.spec_pack import MARKER, RESOURCE, SPEC_PARTS
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -68,9 +72,9 @@ DOCUMENT_PARTS = {
     "comic-script": "howto/write_a_comic_script.md",
 }
 
-#: Parts the skill carries as reference files. The preamble is what SKILL.md itself
-#: says, the schema is for tools rather than for reading, and the gallery is an asset.
-SKILL_REFERENCES = ("language", "shot-types", "comic-script", "characters", "diagnostics")
+#: Parts the skill carries as reference files. The core is what SKILL.md points to first, the
+#: schema is for tools rather than for reading, and the gallery is an asset.
+SKILL_REFERENCES = ("core", "language", "shot-types", "comic-script", "characters", "diagnostics")
 
 #: The documentation pages `llms.txt` lists, with what each is for. The titles are read
 #: from the pages themselves, so a renamed page cannot leave a stale title behind.
@@ -310,84 +314,526 @@ def _named_files(entry: dict[str, Any]) -> list[str]:
     return list(entry.get("files", []))
 
 
-def _preamble() -> str:
-    puppets = ", ".join(f"`{name}`" for name in default_library().names())
-    contents = "\n".join(f"- `{name}` — {description}" for name, description in SPEC_PARTS.items())
+#: The most tokens the agent core may take (#374). The full spec pack is about 120,000 tokens;
+#: this is what a model reads before it writes, so a first valid panel costs thousands of
+#: tokens of reading rather than a context window of it.
+AGENT_CORE_TOKEN_BUDGET = 6_000
+
+#: How tokens are counted, as a count and not a tokenizer: the core's UTF-8 bytes over this,
+#: rounded up. It is pessimistic on purpose. English prose runs near four bytes a token, but
+#: the core is mostly tables of identifiers (`ground_shared_with`, `top_left`), which a
+#: tokenizer splits finely: OpenAI's `o200k_base` gave this document 3.4 bytes a token when
+#: it was measured, and a Claude tokenizer is no coarser. Counting three keeps a core that
+#: passes under 6,000 by any of them. It names no tokenizer because none is a dependency and no
+#: model has to be asked: the number is the same on every machine, which is what a test needs.
+BYTES_PER_TOKEN = 3
+
+
+def token_estimate(text: str) -> int:
+    """The tokens a text is estimated at: its UTF-8 bytes over `BYTES_PER_TOKEN`, rounded up."""
+    return -(-len(text.encode("utf-8")) // BYTES_PER_TOKEN)
+
+
+def over_budget(text: str) -> bool:
+    """Whether a text is longer than the agent core may be."""
+    return token_estimate(text) > AGENT_CORE_TOKEN_BUDGET
+
+
+#: The agent core as a page of the documentation: committed, so GitHub renders it, and so the
+#: suite compiles its examples as it compiles every other page's.
+CORE_PAGE = DOCS / "reference" / "agent_core.md"
+
+#: Where the site serves the core, beside the spec pack: the first link of `llms.txt`.
+CORE_FILE = "scenet-core.md"
+
+#: The first thing an agent reads. It is built from the schema, the puppet library and the
+#: finding model, so that what it lists is what the compiler accepts; only the prose, the three
+#: examples and the table of what cannot be drawn are written here.
+PANEL_EXAMPLE = """\
+panel:
+  size: [1000, 800]
+
+camera:
+  shot: medium_full_shot
+
+cast:
+  alice: {reference: alice, pose: pointing,     at: left_third}
+  bob:   {reference: bob,   pose: arms_crossed, at: right_third, facing: left}
+
+staging:
+  - alice left_of bob
+  - alice looking_at bob
+  - alice ground_shared_with bob
+
+script:
+  - say: {by: alice, text: "You forgot your umbrella!", prefer: top_left}
+  - say: {by: bob,   text: "I know."}
+"""
+
+SCENE_EXAMPLE = """\
+kind: scene
+
+panel: {size: [700, 560]}
+setting: {place: street, time: night, weather: rain}
+
+cast:
+  alice: {reference: alice, pose: pointing,     at: left_third}
+  bob:   {reference: bob,   pose: arms_crossed, at: right_third, facing: left}
+
+staging:
+  - alice left_of bob
+  - alice ground_shared_with bob
+
+panels:
+  establishing:
+    camera: {shot: long_shot}
+    script:
+      - caption: {text: "Midnight. The corner of Fifth.", kind: locale}
+      - say: {by: alice, text: "We need to talk."}
+
+  reaction:
+    over: establishing
+    camera: {shot: full_shot}
+    script:
+      - say: {by: bob, text: "Do we.", kind: whisper}
+
+  closer:
+    over: reaction
+    camera: {shot: medium_full_shot, angle: low}
+    cast:
+      bob: {pose: hands_on_hips}
+    script:
+      - say: {by: bob, text: "Fine. Talk.", kind: shout}
+
+page: {size: [1500, 1200], margin: 75, gutter: 30}
+pages:
+  - tiers:
+      - panels: [establishing, reaction]
+      - panels: [closer]
+"""
+
+SCRIPT_EXAMPLE = """\
+---
+panel:
+  size: [900, 640]
+cast:
+  ALICE: {reference: alice, pose: pointing,     at: left_third}
+  BOB:   {reference: bob,   pose: arms_crossed, at: right_third, facing: left}
+staging:
+  - ALICE left_of BOB
+  - ALICE looking_at BOB
+---
+
+PAGE ONE
+
+PANEL 1
+@shot: full_shot
+@setting: {place: street, weather: rain}
+CAPTION: Midnight. The corner of Fifth.
+Alice and Bob face each other. She is exasperated.
+
+ALICE
+You forgot your umbrella!
+
+BOB
+I know.
+
+PANEL 2
+@shot: medium_full_shot
+Closer now. Bob will not meet her eye.
+
+BOB (whisper)
+I left it on purpose.
+
+ALICE (shouting)
+You what?!
+
+SFX: SLAM
+"""
+
+#: Where each block of the schemas is written in a document, in the order the core lists them.
+#: A block the schemas hold that is not here stops the build, so a new one is placed on
+#: purpose rather than left out of what an agent reads. `Partial...` is a scene's copy of the
+#: block, which says the same keys.
+BLOCK_PATHS = {
+    "(document)": "",
+    "PanelSpec": "panel",
+    "CameraSpec": "camera",
+    "SettingSpec": "setting",
+    "Mass": "setting.masses[]",
+    "LetteringSpec": "lettering",
+    "FontSpec": "lettering.font",
+    "CastMember": "cast.<id>",
+    "CastEntry": "cast[] (list form)",
+    "Relation": "staging[] (mapping form)",
+    "SayEvent": "script[].say",
+    "CaptionEvent": "script[].caption",
+    "SfxEvent": "script[].sfx",
+    "PanelEntry": "panels.<name>",
+    "PageFormat": "page",
+    "PageSpec": "pages[]",
+    "Tier": "pages[].tiers[]",
+    "Column": "tiers[].columns[]",
+    "PanelPlacement": "tiers[].panels[] (mapping form)",
+    "StackedPanel": "columns[].panels[] (mapping form)",
+    "Inset": "insets[]",
+}
+
+#: What each staging predicate does, in a clause. The schema has the words; these are the
+#: meanings, and the build stops if one is missing or left over.
+PREDICATES = {
+    "left_of": "subject stands left of object: fixes the order across the panel",
+    "right_of": "the same, said the other way round",
+    "in_front_of": "subject is drawn nearer, covering object where they overlap",
+    "behind": "the same, said the other way round",
+    "looking_at": "subject's gaze turns to object, who may be a voice from off panel",
+    "ground_shared_with": "both stand on one ground line, so short and tall share a floor",
+}
+
+#: What cannot be drawn today (#373): each row is a thing a brief asks for, what becomes of it,
+#: and what to write instead. A test holds the first row to the schema.
+CANNOT_BE_DRAWN = (
+    (
+        "A prop, a vehicle, a building, an animal: a bus, a mug, a door, a cat",
+        "Not drawn, and no key for it. A mention in `description` or in script prose is kept "
+        "for the reader and the artist, and is never drawn",
+        "Say it in a `say` or `caption`; a `setting` place or masses for the backdrop; a "
+        "picture of your own in `setting.image`; a puppet file of your own for a character",
+    ),
+    (
+        "An action or a state: running, a bus pulling away, an open window",
+        "Not drawn. A figure takes one `pose` its puppet declares and nothing moves",
+        "The nearest `pose`, `marks` or an `sfx`; a caption saying it",
+    ),
+    (
+        "Detail of the backdrop: a sign, a skyline, a lit lamp",
+        "A backdrop is tonal masses of the kinds listed above, in a `place`, a time and "
+        "the weather, never detail",
+        "Choose the nearest `place`, or supply a picture",
+    ),
+    (
+        "A look of a character: hair, clothes, colour",
+        "A cast member has only the keys listed above, and a puppet's art is its own",
+        "Another puppet, or a puppet file of your own",
+    ),
+    (
+        "A position, a size, a balloon's place, a free colour",
+        "No coordinate or colour is written anywhere; unknown keys are errors",
+        "`at`, `staging`, `camera.shot`, `prefer` and `palette`",
+    ),
+    (
+        "A camera move: a pan, a zoom, a cut inside one panel",
+        "One panel is one still frame",
+        "One panel for each frame, in a scene",
+    ),
+)
+
+
+def _walk_properties(node: object) -> dict[str, dict[str, Any]]:
+    """Every key a schema block takes, wherever it sits in its `anyOf`s, less the kept ones.
+
+    A key whose description says the language keeps it for a later version, and refuses it
+    today, is not one an agent should spend a token on. Conditions (`if`, `then`, `not`,
+    `allOf`) restate keys they do not add.
+    """
+    found: dict[str, dict[str, Any]] = {}
+    if isinstance(node, dict):
+        for key, spec in node.get("properties", {}).items():
+            if not spec.get("description", "").startswith(KEPT_FOR_LATER):
+                found.setdefault(key, spec)
+        for name, child in node.items():
+            if name not in ("properties", "$defs", "if", "then", "else", "not", "allOf"):
+                for key, spec in _walk_properties(child).items():
+                    found.setdefault(key, spec)
+    elif isinstance(node, list):
+        for child in node:
+            for key, spec in _walk_properties(child).items():
+                found.setdefault(key, spec)
+    return found
+
+
+#: A key's description starts with this when the language keeps it for later and refuses it.
+KEPT_FOR_LATER = "Kept for a later version"
+
+
+def _references(node: object) -> set[str]:
+    """The definitions a schema node refers to, not counting those of a block nested in it."""
+    if isinstance(node, dict):
+        found = {node["$ref"].rsplit("/", 1)[-1]} if "$ref" in node else set()
+        for name, child in node.items():
+            if name != "properties":
+                found |= _references(child)
+        return found
+    if isinstance(node, list):
+        return set().union(*(_references(child) for child in node)) if node else set()
+    return set()
+
+
+def _schema_blocks() -> dict[str, dict[str, Any]]:
+    """Every block of the panel and scene schemas that takes keys, by its path in a document.
+
+    The scene schema holds the panel's blocks and its own, so the two are read as one. A block's
+    keys are those of its definition and of its `Partial` copy, which a scene's defaults use.
+    """
+    definitions = {**panel_schema()["$defs"], **scene_schema()["$defs"]}
+    document = scene_schema()
+    blocks: dict[str, dict[str, dict[str, Any]]] = {"(document)": _walk_properties(document)}
+    for name, definition in definitions.items():
+        properties = _walk_properties(definition)
+        if not properties:
+            continue
+        base = name.removeprefix("Partial")
+        if base not in BLOCK_PATHS:
+            raise ValueError(
+                f"the schemas have a block {name!r} that scripts/build_spec.py does not place "
+                "in a document: add it to BLOCK_PATHS, so the agent core lists its keys"
+            )
+        for key, spec in properties.items():
+            blocks.setdefault(base, {}).setdefault(key, spec)
+    return {BLOCK_PATHS[name]: blocks[name] for name in BLOCK_PATHS if name in blocks}
+
+
+def _enumerations() -> list[tuple[str, list[str]]]:
+    """Every enumeration of the schemas, with the keys it is written at, in a document's order.
+
+    Returns:
+        `(written at, values)` pairs: `camera.shot` and the nine shots. One enumeration written
+        at several keys, as the nine zones are, is one row naming them all. A key a block says
+        in two forms, a cast member's list form or a panel's own `palette`, is named once.
+    """
+    definitions = {**panel_schema()["$defs"], **scene_schema()["$defs"]}
+    blocks: dict[str, dict[str, Any]] = {"(document)": scene_schema()}
+    for name in BLOCK_PATHS:
+        if name in definitions:
+            blocks[name] = definitions[name]
+    written: dict[str, list[str]] = {}
+    seen: set[tuple[str, str]] = set()
+    for owner, definition in blocks.items():
+        partial = definitions.get(f"Partial{owner}", {})
+        for key in {**_walk_properties(definition), **_walk_properties(partial)}:
+            spec = _walk_properties(definition).get(key) or _walk_properties(partial)[key]
+            for name in sorted(_references(spec)):
+                if not definitions.get(name, {}).get("enum") or (name, key) in seen:
+                    continue
+                seen.add((name, key))
+                path = re.sub(r" \(.*\)", "", BLOCK_PATHS[owner])
+                written.setdefault(name, []).append(f"{path}.{key}" if path else key)
+    rows = []
+    for name, definition in definitions.items():
+        if definition.get("enum") and name not in written:
+            raise ValueError(
+                f"the enumeration {name!r} is written at no key the generator can find: "
+                "the agent core would list it with nowhere to write it"
+            )
+    for name, paths in written.items():
+        rows.append((", ".join(f"`{path}`" for path in paths), definitions[name]["enum"]))
+    return rows
+
+
+def _table(header: tuple[str, ...], rows: list[tuple[str, ...]]) -> str:
+    """A Markdown table."""
+    lines = [
+        "| " + " | ".join(header) + " |",
+        "|" + "---|" * len(header),
+        *("| " + " | ".join(row) + " |" for row in rows),
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def _enumeration_table() -> str:
+    rows = [
+        (paths, ", ".join(f"`{value}`" for value in values)) for paths, values in _enumerations()
+    ]
+    return _table(("Written at", "Values"), rows)
+
+
+def _key_table() -> str:
+    rows = [
+        (f"`{path}`" if path else "(top level)", ", ".join(f"`{key}`" for key in keys))
+        for path, keys in _schema_blocks().items()
+    ]
+    return _table(("Block", "Keys"), rows)
+
+
+def _predicate_table() -> str:
+    predicates = panel_schema()["$defs"]["Predicate"]["enum"]
+    if sorted(predicates) != sorted(PREDICATES):
+        raise ValueError(
+            f"the staging predicates are {predicates}, and PREDICATES in scripts/build_spec.py "
+            f"says what {sorted(PREDICATES)} do: say what each one does"
+        )
+    return _table(("Predicate", "Means"), [(f"`{name}`", PREDICATES[name]) for name in predicates])
+
+
+def _puppet_table() -> str:
+    library = default_library()
+    rows = []
+    for name in library.names():
+        puppet = library.get(name)
+        poses = ", ".join(f"`{pose}`" for pose in sorted(puppet.poses))
+        expressions = ", ".join(f"`{expression}`" for expression in sorted(puppet.expressions))
+        rows.append((f"`{name}`", poses, expressions))
+    return _table(("Puppet", "Poses", "Expressions"), rows)
+
+
+def _finding_table() -> str:
+    rows = [
+        (f"`{name}`", " ".join(str(field.description).split()).replace("|", "\\|"))
+        for model in (ValidationReport, Finding)
+        for name, field in model.model_fields.items()
+    ]
+    return _table(("Field", "Means"), rows)
+
+
+def _cannot_be_drawn() -> str:
+    return _table(("You want", "What becomes of it", "Write instead"), list(CANNOT_BE_DRAWN))
+
+
+def _core() -> str:
+    """The agent core: what a model reads first, under `AGENT_CORE_TOKEN_BUDGET` tokens."""
+    contents = "\n".join(
+        f"- `{name}` — {description}" for name, description in SPEC_PARTS.items() if name != "core"
+    )
+    limits = LIMITS
+    bounds = (
+        f"{limits.actors_per_panel} cast members and {limits.events_per_panel} script events "
+        f"to a panel, {limits.characters_per_text:,} characters to a text, "
+        f"{int(limits.panel_side):,} units to a side"
+    )
     return f"""\
-# Scenet specification pack
+# Scenet agent core
 
-Everything needed to write a Scenet panel, in one file. Published at
-<{SITE}/scenet-spec.md> and regenerated from the project's own sources on every build,
-so it describes the language the compiler actually accepts.
+Scenet compiles a *semantic* description of a comic panel — who is in it, how they stand,
+what they say — into SVG. It is deterministic: the same document gives the same bytes, and
+**no image model is involved**. You describe the panel and the compiler decides every
+coordinate. **Never write a coordinate**, a pixel size or a balloon position: the language has
+nowhere to put one, and an unknown key is an error, not ignored.
 
-> This project is deliberately AI-generated: the compiler, its documentation and this
-> file are almost entirely written by AI under human direction and review. Treat it as
-> an experiment first and a tool second.
-
-## What Scenet is
-
-Scenet compiles a *semantic* description of a comic panel — who is in it, how they
-relate, what they say — into SVG. It is a deterministic compiler built on constraint
-solving and geometry. **No generative image model is involved.** The same document
-always produces the same picture, byte for byte.
-
-You describe the panel; the compiler decides every coordinate. **Never write
-coordinates**, pixel positions for figures, or balloon placements: the language has
-nowhere to put them, and unknown keys are rejected.
-
-## Two ways to write a panel
-
-1. **YAML** — `*.panel.yaml` for one panel, `*.scene.yaml` for a sequence. The whole
-   language; see the `language` part.
-2. **Comic script** — `*.script`. The format comic writers already use: `PANEL 1`,
-   `@shot:`, a character cue, the dialogue under it, with a short YAML front matter
-   declaring the cast. Dark Horse's published layout is read as written, and so are
-   French scripts; each PAGE heading is a page. See the `comic-script` part.
-
-**If you cannot run code** — a chat app, NotebookLM — write a comic script. It is the
-closest thing to what you would write anyway, and the person you are helping compiles
-it with one command: `scenet build panel.script`.
+This page is all you need to write a first valid panel, in under {AGENT_CORE_TOKEN_BUDGET:,}
+tokens. Do not read the rest of the specification in full: its other parts, listed at the end,
+are reference to look things up in, one part, one heading or one search at a time.
 
 ## The loop
 
-1. Write the document.
-2. Run `scenet check FILE`. It reports every fault at once, each with a rule id such as
-   `{RULE_NAMESPACE}/unknown-actor`, a line and column, and what to do about it. Add
-   `--format sarif` for a machine-readable report.
-3. Fix what it reports and check again, until it prints `ok`.
-4. Run `scenet build FILE` to write the SVG.
+1. **Write** a document. YAML: `name.panel.yaml` for one panel, `name.scene.yaml` for a
+   sequence or pages. Or a comic script, `name.script`. **If you cannot run code** (a chat
+   app), write a comic script: it is what you would write anyway, and the person you are
+   helping compiles it with `scenet build name.script`.
+2. **Check**: `scenet check FILE`, or the MCP tool `validate`. Add `--deep`, or `deep: true`,
+   to compile it too: clean with deep is clean when built.
+3. **Read every finding, fix it, and check again** until it prints `FILE: ok`. A later stage
+   runs only once the earlier ones pass, so one run can show only the faults of the first
+   stage that fails. A *note* never fails a document; weigh it.
+4. **Build**: `scenet build FILE` writes the SVG (`--core` the resolved layout as JSON,
+   `--pdf` a print file). MCP: `render` returns the SVG, `compile` says where everything went.
 
-With the Scenet MCP server connected, the `validate`, `compile` and `render` tools do
-the same without a shell.
+No Scenet installed: `pip install scenet`, or `uvx scenet check FILE`. MCP tools:
+`get_spec`, `list_puppets`, `validate`, `compile`, `render`.
 
-**A schema-valid document is not yet a valid one.** No JSON Schema can catch the faults
-that matter most — an actor id that is not in `cast`, a `left_of` ordering that loops —
-so always check.
+**A schema-valid document is not a valid one.** No JSON Schema can catch an actor id missing
+from `cast`, or a `left_of` ordering that loops. Always check.
 
-## The mistakes generators make most
+## A finding
+
+```text
+FILE:LINE:COLUMN: RULE: MESSAGE
+FILE:LINE:COLUMN: note: RULE: MESSAGE
+```
+
+`RULE` is the bare id, `unknown-actor`; SARIF (`--format sarif`) and MCP write
+`{RULE_NAMESPACE}/unknown-actor`. A finding in one panel of a scene has its panel after the
+rule, `[panel name]`. Exit status: 0 no error, 1 an error, 2 a usage error. Every rule is
+explained, with a fix and a document, in the `diagnostics` part, and at its `help_uri`.
+
+Over MCP, `validate` returns `valid` and `findings`, and a failed call returns findings in the
+same shape. Read `fix`, `allowed` and `suggestion` first:
+
+{_finding_table()}
+## Mistakes generators make most
 
 - **Every actor id used in `staging` or `script` must be a key of `cast`.** Ids are
-  case-sensitive.
-- **`reference` names a puppet in the library, or a puppet file of the document's own by
-  its path, `reference: puppets/pip.puppet.yaml`.** The shipped puppets are {puppets}.
-  `pose` and `expression` must be names that puppet declares; see the `characters`
-  part. Do not invent them.
-- **Say who stands left of whom.** `a left_of b` in `staging` fixes it. Where staging
-  says nothing, figures stand in the order of their `at:` anchors, and two at the same
-  anchor by actor id, in code-point order: the same on every run, but seldom what was
-  meant. State the order. There is no unordered "beside".
-- **Script order is reading order.** A balloon may never sit above-and-left of the one
-  before it (above-and-right in a manga, `direction: rtl`), so write the lines in the order
-  they are read.
-- **Shots are named** — `medium_shot`, `close_up` — never a percentage of the panel.
-- **Write Scenet YAML** (the `language` part's first page). A line such as `No`, `1984` or
-  `12:30` needs no quotes: it is lettered as written. A yes-or-no is `true` or `false`, never
-  `yes` or `on`; a number is decimal, as JSON writes it, never `0x400`, `01750` or `1_0`. No
-  tags, anchors, aliases or merge keys.
-- **Prose in a comic script is kept and never interpreted.** Staging that matters goes
-  in the front matter.
+  case-sensitive. `by:` names who speaks.
+- **`reference` names a puppet below, or a puppet file of the document's own by its path**,
+  `reference: puppets/pip.puppet.yaml`. `pose` and `expression` are names that puppet declares.
+  Do not invent them.
+- **Say who stands left of whom**: `alice left_of bob` in `staging`. Without it figures stand
+  in the order of their `at:` anchors, ties by actor id: the same every run, seldom what was
+  meant. There is no "beside".
+- **Script order is reading order.** A balloon may never sit above-and-left of the one before
+  it (above-and-right when `direction: rtl`), so write the lines in the order they are read.
+- **Shots are named**, never a percentage: `medium_shot`, `close_up`.
+- **Write Scenet YAML.** `No`, `1984` and `12:30` need no quotes and are lettered as written;
+  a yes-or-no is `true` or `false`, never `yes` or `on`; numbers are decimal. No tags,
+  anchors, aliases or merge keys.
+- **Prose in a comic script, and `description`, are kept and never drawn.** What matters goes
+  in the front matter or in a key.
+- **Everything has a bound**, and past it a `limit` finding: {bounds}.
 
-## Contents
+## One panel
+
+`name.panel.yaml`: any of the blocks listed under *Every key*, in any order.
+
+```yaml
+{PANEL_EXAMPLE.rstrip()}
+```
+
+## One scene
+
+`name.scene.yaml`. Keys beside `panels:` are defaults every panel inherits; `over:` names a
+parent and states only the difference (mappings merge, lists replace); `pages:` lays panels out
+in tiers, read left to right and top to bottom. Without `page` and `pages`, the panels are a
+sequence.
+
+```yaml
+{SCENE_EXAMPLE.rstrip()}
+```
+
+## One comic script
+
+`name.script`: front matter for what a script cannot say, then the script a writer writes.
+Dark Horse's layout is read as written, and French scripts too (`PLANCHE 1`, `CASE 2`).
+
+```scenet-script
+{SCRIPT_EXAMPLE.rstrip()}
+```
+
+`PAGE ONE` and `PANEL 1` open a page and a panel. `@shot:`, `@angle:`, `@setting:`,
+`@cast:` and `@staging:` set that panel's keys. A cue in capitals alone, `ALICE`, opens a
+speech; `ALICE: Hello.` is one line. A parenthetical sets the balloon: `(whisper)`,
+`(shouting)`, `(thought)`, `(small)`, `(V.O.)` for a voice over, `(OP)` for off panel.
+`CAPTION:` is a caption and `SFX:` a sound. Anything else is prose: kept, never drawn.
+
+## Every enumeration
+
+The values of every named choice, as the compiler accepts them and no others.
+
+{_enumeration_table()}
+## Every key
+
+Each block's keys, from the schema. `scenet schema` prints it whole; the `language` part gives
+each key's type, default and an example.
+
+{_key_table()}
+## Staging
+
+A sentence, `subject predicate object`, or `{{subject: alice, predicate: left_of, object: bob}}`.
+
+{_predicate_table()}
+## Puppets
+
+`reference` names one; `pose` defaults to `{_default("pose")}` and `expression` to
+`{_default("expression")}`. `list_puppets` names them over MCP, with a puppet file of your own.
+
+{_puppet_table()}
+## What cannot be drawn
+
+A brief often asks for more than the language draws. Asking is no error: what has no key is
+kept as words and not drawn. Draw what is drawn, and put the rest in words.
+
+{_cannot_be_drawn()}
+## Reading more
+
+Ask for a part, a heading of it or a search, not the whole:
 
 {contents}
 """
@@ -485,7 +931,7 @@ def _schema() -> str:
         "people write, including staging sentences such as `alice left_of bob`. Four are "
         f"published:\n\n{published}\n\n"
         "The panel schema follows, its `Identifier` pattern shortened. Conforming to a schema "
-        "is necessary, not sufficient: see the note on schema validity in the preamble.\n\n"
+        "is necessary, not sufficient: see the note on schema validity in the core.\n\n"
         + _fence(document, "json")
     )
 
@@ -703,7 +1149,7 @@ def parts(site: str = SITE) -> dict[str, str]:
             release, or one version's own, `<root>/dev` or `<root>/v0.12`.
     """
     built = {
-        "preamble": _preamble(),
+        "core": _core(),
         "language": _language(),
         **{
             name: _plain_captions(
@@ -732,6 +1178,21 @@ def spec_pack(site: str = SITE) -> str:
     return GENERATED_NOTICE.format(source="docs/, examples/gallery/ and the package") + body
 
 
+def core_file(site: str = SITE) -> str:
+    """The agent core as a file: what the site serves, and what the documentation page holds.
+
+    Args:
+        site: The version of the site it links, as for :func:`parts`.
+
+    Returns:
+        The core, under a notice that it is generated. The budget counts all of it.
+    """
+    return (
+        GENERATED_NOTICE.format(source="the schemas, the puppet library and the finding model")
+        + (parts(site)["core"])
+    )
+
+
 def llms_txt(site: str = SITE) -> str:
     """An index of the documentation, in the shape https://llmstxt.org proposes.
 
@@ -752,6 +1213,15 @@ def llms_txt(site: str = SITE) -> str:
         for name, what in SCHEMAS.items()
     )
 
+    core = (
+        f"- [Agent core]({site}/{CORE_FILE}): read this first, "
+        f"under {AGENT_CORE_TOKEN_BUDGET:,} tokens"
+    )
+    pack = (
+        f"- [Spec pack]({site}/scenet-spec.md): the whole reference, to search and not to read: "
+        "the language, scripts, diagnostics and gallery"
+    )
+
     return f"""\
 # Scenet
 
@@ -761,12 +1231,15 @@ def llms_txt(site: str = SITE) -> str:
 
 This file follows llms.txt, a community convention with no standards body behind it;
 it is a distribution format, not a protocol. The project is deliberately AI-generated.
-To write a panel, read the spec pack: it holds the language, the comic-script format,
-the characters, the diagnostics, the JSON Schema and every example in one file.
+To write a panel, read the agent core first: one document, under {AGENT_CORE_TOKEN_BUDGET:,}
+tokens, with the loop, every enumeration, a panel, a scene, a script, the finding format and
+what cannot be drawn. The spec pack is the whole reference, over 100,000 tokens: search it
+or fetch one part of it, do not read it in full.
 
 ## Specification
 
-- [Spec pack]({site}/scenet-spec.md): everything needed to write a panel, in one file
+{core}
+{pack}
 {schemas}
 
 ## Documentation
@@ -785,6 +1258,7 @@ def skill_files() -> dict[Path, bytes]:
     """The generated half of the skill folder. `SKILL.md` itself is written by hand."""
     built = parts()
     sources = {
+        "core": "the schemas, the puppet library and the finding model",
         "language": f"docs/{LANGUAGE}/",
         **{name: f"docs/{page}" for name, page in DOCUMENT_PARTS.items()},
         "characters": "the shipped puppet library",
@@ -810,6 +1284,7 @@ def committed_files() -> dict[Path, bytes]:
     """Every generated file that lives in the repository, with its expected content."""
     return {
         PACKAGED: spec_pack().encode("utf-8"),
+        CORE_PAGE: core_file().encode("utf-8"),
         GALLERY_PAGE: gallery_page().encode("utf-8"),
         **{
             EXAMPLE_PAGES / f"{entry['id']}.md": example_page(entry).encode("utf-8")
@@ -830,6 +1305,7 @@ def write_site_files(site: Path, base: str = SITE) -> None:
     """
     site.mkdir(parents=True, exist_ok=True)
     (site / "scenet-spec.md").write_text(spec_pack(base), encoding="utf-8", newline="\n")
+    (site / CORE_FILE).write_text(core_file(base), encoding="utf-8", newline="\n")
     (site / "llms.txt").write_text(llms_txt(base), encoding="utf-8", newline="\n")
 
 

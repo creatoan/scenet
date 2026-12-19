@@ -64,9 +64,26 @@ Nothing about documents or Core changes, and the same calls draw the same bytes.
   `ScenetError.findings` hold `Diagnostic`s, each placed by a `Region` from one `Position` (a
   line and a column) to another, and `Limits` is what `limits=` takes. Import them from
   `scenet`.
+- **An agent core: one document under 6,000 tokens that is enough to write a first valid panel**
+  (#374). It holds the loop, the finding format, every enumeration and every key of the
+  schemas, one panel, one scene, one comic script, the shipped puppets and a table of what
+  cannot be drawn. It is generated from the schemas, the puppet library and the finding model, so
+  it cannot name a value the compiler refuses or leave one out; a test fails when a new
+  enumeration value or key is missing from it, when it passes its budget (counted as UTF-8
+  bytes over three), or when an example in it does not compile. It is the first part of the
+  spec pack, what the MCP server's `get_spec` returns with no argument, the skill's
+  `references/core.md`, the documentation page Agent core, and the first link of
+  `llms.txt`, at `scenet-core.md` beside `scenet-spec.md`, which `llms.txt` now describes as
+  reference to search rather than to read. What it says of `scenet check` is corrected: a
+  finding in text is `FILE:LINE:COLUMN: RULE: MESSAGE`, with `note:` before the rule for a note,
+  the rule's id bare, and one run does not promise every fault, since a later stage runs only
+  once the earlier ones pass.
 
 ### Changed (breaking)
 
+- **The first part of the spec pack, `preamble`, is `core`** (#374): `get_spec`'s `section`
+  takes `core` where it took `preamble`, and the part is the whole agent core and not only the
+  essentials.
 - **`render_page`, `render_pages` and `render_pdf` take a Book Core** (#436), in place of the
   pages and a mapping of panel Cores: `render_pages(book.core)`, `render_pdf(book.core)` and
   `render_page(book.core, index)`, the page counted from 0, with the same keyword arguments. An
