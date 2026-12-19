@@ -10,6 +10,7 @@ below 1.0 means.
 
 ## [Unreleased]
 
+- **A tutorial example sits beside its picture from 1,200 px** (#393): the document on the left, the picture it compiles to and the playground link on the right; below that they stack as before. The documentation's style sheet only; no output moves.
 - **`Diagnostic` can carry `allowed` and `suggestion`** (#368): the values that would have been taken where a fault is, and the one nearest what was written. SARIF says them under a result's `properties`, and MCP in a finding, only when set; nothing sets them yet, so no output moves.
 
 **Upgrading from 0.15.0: the Python API has one way in** (#437). Eight compile functions with

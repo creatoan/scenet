@@ -255,3 +255,23 @@ html[data-theme=dark] .bd-article img.scenet-output {
     display: none;
   }
 }
+
+/* A document and the picture it compiles to, side by side from 1,200 px: the source on the
+   left, the picture and the playground link on the right (#393). Below that they stack. */
+@media (min-width: 1200px) {
+  .bd-article .scenet-example:has(> .scenet-example-picture) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 1.5rem;
+    align-items: start;
+  }
+
+  .bd-article .scenet-example:has(> .scenet-example-picture) > :first-child {
+    grid-row: 1 / span 2;
+  }
+
+  .bd-article .scenet-example:has(> .scenet-example-picture) .scenet-example-picture img {
+    max-width: none;
+    width: 100%;
+  }
+}

@@ -176,6 +176,38 @@ class TestTheStylesheetNeverRecolours:
         assert any(head.endswith(".scenet-caption") for head, _ in _blocks())
 
 
+def _split_media(css: str, query: str) -> tuple[str, str]:
+    """The body of the `@media` block with this query, and the stylesheet without it."""
+    start = css.index(query)
+    open_at = css.index("{", start)
+    depth = 0
+    for index in range(open_at, len(css)):
+        depth += {"{": 1, "}": -1}.get(css[index], 0)
+        if depth == 0:
+            return css[open_at + 1 : index], css[:start] + css[index + 1 :]
+    raise AssertionError(query)
+
+
+class TestSourceBesideItsPicture:
+    """From 1,200 px a document and the picture it compiles to sit side by side (#393)."""
+
+    WIDE = "@media (min-width: 1200px)"
+
+    def test_a_wide_screen_lays_a_document_and_its_picture_in_two_columns(self):
+        wide, _ = _split_media(CSS, self.WIDE)
+        assert ".scenet-example:has(> .scenet-example-picture)" in wide
+        assert "display: grid" in wide
+        assert re.search(r"grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1fr\)", wide)
+
+    def test_the_picture_gets_the_columns_width_not_a_narrow_cap(self):
+        wide, _ = _split_media(CSS, self.WIDE)
+        assert "max-width: none" in wide
+
+    def test_a_narrow_screen_keeps_one_column(self):
+        _, outside = _split_media(CSS, self.WIDE)
+        assert "scenet-example:has" not in outside
+
+
 class TestTheConfiguration:
     def test_the_extension_is_loaded(self):
         assert '"picture_links"' in CONF
