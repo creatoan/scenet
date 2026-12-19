@@ -276,7 +276,7 @@ each key's type, default and an example.
 | `columns[].panels[] (mapping form)` | `use`, `height`, `insets`, `bleed` |
 | `insets[]` | `use`, `at`, `scale`, `read` |
 
-## Staging
+## Staging predicates
 
 A sentence, `subject predicate object`, or `{subject: alice, predicate: left_of, object: bob}`.
 

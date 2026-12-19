@@ -77,6 +77,11 @@ def _keys() -> list[tuple[str, str]]:
     return sorted(found)
 
 
+def _section(core: str, heading: str) -> str:
+    """The text of one `##` section of the core, to the next."""
+    return core.split(f"\n## {heading}\n", 1)[1].split("\n## ", 1)[0]
+
+
 @pytest.fixture(scope="module")
 def core() -> str:
     """The core, as the spec pack's first part and the MCP server's `get_spec()` serve it."""
@@ -109,15 +114,10 @@ class TestTheBudgetIsACount:
         assert build_spec.over_budget(over)
         assert not build_spec.over_budget(over[:-1])
 
-    @pytest.mark.parametrize("site", ["root", "dev", "release"])
-    def test_every_copy_is_under_the_budget(self, site: str):
-        """The copy a version of the site serves names its own address, which is longer."""
-        base = {
-            "root": build_spec.SITE,
-            "dev": f"{build_spec.SITE}/dev",
-            "release": f"{build_spec.SITE}/v0.15",
-        }[site]
-        text = build_spec.core_file(base)
+    def test_the_served_file_is_under_the_budget(self):
+        """The core links no address of its own, so every version's copy is the same size."""
+        text = build_spec.core_file(build_spec.SITE)
+        assert text == build_spec.core_file(f"{build_spec.SITE}/dev")
         tokens = build_spec.token_estimate(text)
         assert tokens <= build_spec.AGENT_CORE_TOKEN_BUDGET, (
             f"the agent core is about {tokens} tokens; the budget is "
@@ -140,11 +140,15 @@ class TestTheBudgetIsACount:
 class TestNothingTheSchemaAcceptsIsLeftOut:
     @pytest.mark.parametrize(("definition", "value"), _enumerations())
     def test_every_enumeration_value_is_listed(self, core: str, definition: str, value: str):
-        assert f"`{value}`" in core, f"{definition}: `{value}` is in the schema, not the core"
+        assert f"`{value}`" in _section(core, "Every enumeration"), (
+            f"{definition}: `{value}` is in the schema, not the core"
+        )
 
     @pytest.mark.parametrize(("block", "key"), _keys())
     def test_every_key_is_listed(self, core: str, block: str, key: str):
-        assert f"`{key}`" in core, f"{block}: `{key}` is in the schema, not the core"
+        assert f"`{key}`" in _section(core, "Every key"), (
+            f"{block}: `{key}` is in the schema, not the core"
+        )
 
     def test_every_puppet_pose_and_expression_is_listed(self, core: str):
         library = default_library()
@@ -296,15 +300,6 @@ class TestLlmsTxtListsItFirst:
         written = (tmp_path / "scenet-core.md").read_text(encoding="utf-8")
         assert written == build_spec.core_file(build_spec.SITE)
 
-    def test_a_versions_core_links_that_version(self, tmp_path: Path):
-        base = f"{build_spec.SITE}/dev"
-        build_spec.write_site_files(tmp_path, base=base)
-        served = (tmp_path / "scenet-core.md").read_text(encoding="utf-8")
-        ours = [url for url in re.findall(r"\]\((\S+?)\)", served) if url.startswith("https://")]
-        assert [url for url in ours if url.startswith(build_spec.SITE)] == [
-            url for url in ours if url.startswith(base)
-        ]
-
 
 # --- The skill and the MCP server point at it ----------------------------------------------
 
@@ -332,3 +327,19 @@ class TestWhoPointsAtTheCore:
     def test_the_page_is_the_part(self):
         page = CORE_PAGE.read_text(encoding="utf-8")
         assert part("core").strip() in page
+
+
+class TestAHeadingWithNoSectionIsTheLanguages:
+    """The core names what the other parts define, so it is looked in last (#374)."""
+
+    def test_staging_is_the_language_parts(self):
+        text = get_spec(heading="staging")
+        assert text == get_spec(section="language", heading="staging")
+
+    def test_the_cores_own_headings_still_answer(self):
+        assert "## Staging predicates" in get_spec(heading="Staging predicates")
+        assert "unknown-actor" in get_spec(heading="A finding")
+
+    def test_a_search_lists_the_core_after_the_language(self):
+        found = get_spec(search="bold_italic")
+        assert found.index("`language`") < found.index("`core`")

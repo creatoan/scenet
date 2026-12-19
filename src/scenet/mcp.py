@@ -700,9 +700,20 @@ def _plain(heading: str) -> str:
     return " ".join(heading.replace("`", "").replace("#", " ").split()).casefold()
 
 
+def _parts_to_look_in(section: str | None) -> list[str]:
+    """The part asked for, or every part with the core last.
+
+    The core names what the others define, so a heading both hold, such as `staging`, is the
+    language part's.
+    """
+    if section is not None:
+        return [section]
+    return [*(name for name in SPEC_PARTS if name != "core"), "core"]
+
+
 def _heading(wanted: str, section: str | None) -> str:
     """The text under one heading, from its line to the next heading of its level or above."""
-    names = [section] if section is not None else list(SPEC_PARTS)
+    names = _parts_to_look_in(section)
     for name in names:
         for heading in _headings(name):
             if _plain(heading.text) == _plain(wanted):
@@ -734,7 +745,7 @@ def _search(wanted: str, section: str | None) -> str:
             [_refusal("bad-argument", "search is empty", "Search for a word.", argument="search")]
         )
     matches: list[tuple[str, str, str]] = []
-    for name in [section] if section is not None else list(SPEC_PARTS):
+    for name in _parts_to_look_in(section):
         headings = _headings(name)
         for number, line in enumerate(part(name).split("\n")):
             if needle not in line.casefold():

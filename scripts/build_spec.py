@@ -817,7 +817,7 @@ Each block's keys, from the schema. `scenet schema` prints it whole; the `langua
 each key's type, default and an example.
 
 {_key_table()}
-## Staging
+## Staging predicates
 
 A sentence, `subject predicate object`, or `{{subject: alice, predicate: left_of, object: bob}}`.
 
