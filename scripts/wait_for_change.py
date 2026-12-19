@@ -49,8 +49,8 @@ def holder(path: Path) -> "int | None":
 def command_line(pid: int) -> str:
     """The command line of a running process, whole; "" if there is no such process.
 
-    Linux has it in /proc. Elsewhere `ps`, told not to cut it: procps' `ps` stops at 80 columns
-    when it does not print to a terminal, which would cut off the script's name.
+    Linux has it in /proc, which is never cut. Elsewhere `ps`, whose BSD and macOS builds print a
+    piped line whole; procps' `ps`, which would cut it at 80 columns, is only ever on Linux.
     """
     proc = Path("/proc") / str(pid) / "cmdline"
     if Path("/proc/self/cmdline").exists():
@@ -59,7 +59,7 @@ def command_line(pid: int) -> str:
         except OSError:  # the process is gone
             return ""
     ps = subprocess.run(  # noqa: S603 -- ps, found on PATH, asked about one pid
-        ["ps", "-ww", "-p", str(pid), "-o", "command="],  # noqa: S607
+        ["ps", "-p", str(pid), "-o", "command="],  # noqa: S607
         capture_output=True,
         text=True,
         check=False,
