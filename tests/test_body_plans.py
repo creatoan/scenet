@@ -25,12 +25,13 @@ from scenet.assets.contract import (
     BodyPlan,
     FaceView,
     Landmark,
+    PuppetFileError,
     PuppetSpec,
     default_library,
     load_puppet,
+    load_puppet_file,
 )
-from scenet.core import PanelCore
-from scenet.errors import RuleViolationError
+from scenet.core import FaceStroke, PanelCore
 from scenet.ir import ShotType
 from scenet.safe_yaml import load
 from scenet.schema import puppet_schema
@@ -75,18 +76,22 @@ def _compile(path: str, text: str, member: str, *, panel: str = "") -> PanelCore
     return scenet.compile_panel(source, base={path: text.encode()}).core
 
 
-def _refusal(data: dict[str, Any]) -> RuleViolationError:
-    with pytest.raises(RuleViolationError) as caught:
-        PuppetSpec.model_validate(data)
+def _refusal(data: dict[str, Any]) -> PuppetFileError:
+    """The fault a puppet file of this data is, located at its key in the file."""
+    with pytest.raises(PuppetFileError) as caught:
+        load_puppet_file(REX_PATH, {REX_PATH: dump(data).encode()})
     return caught.value
 
 
 def _committed_puppet_files() -> list[str]:
     return sorted(
-        str(path.relative_to(ROOT).as_posix())
+        path.relative_to(ROOT).as_posix()
         for pattern in ("*.puppet.yaml", "*.puppet.json")
         for path in ROOT.rglob(pattern)
-        if not any(part.startswith(".") or part in {"node_modules", "_build"} for part in path.parts)
+        if not any(
+            part.startswith(".") or part in {"node_modules", "_build"}
+            for part in path.relative_to(ROOT).parts
+        )
     )
 
 
@@ -133,7 +138,7 @@ class TestLandmarksByPlan:
         del human["body_plan"]
         fault = _refusal(human)
         assert "missing landmarks" in str(fault)
-        assert fault.loc == ("landmarks",)
+        assert fault.inner == ("landmarks",)
 
     def test_a_quadruped_needs_its_four(self):
         dog = _rex()
@@ -141,21 +146,21 @@ class TestLandmarksByPlan:
         fault = _refusal(dog)
         assert "missing landmarks ['chin']" in str(fault)
         assert "a quadruped declares head_top, eyes, chin and feet" in str(fault)
-        assert fault.loc == ("landmarks",)
+        assert fault.inner == ("landmarks",)
 
     def test_what_it_declares_still_increases_downward(self):
         dog = _rex()
         dog["landmarks"]["shoulders"] = 90
         fault = _refusal(dog)
         assert "must increase downward" in str(fault)
-        assert fault.loc == ("landmarks", "shoulders")
+        assert fault.inner == ("landmarks", "shoulders")
 
     def test_its_root_sits_at_a_landmark_it_declares(self):
         dog = _rex()
         del dog["root_landmark"]
         fault = _refusal(dog)
         assert "root_landmark 'waist'" in str(fault)
-        assert fault.loc == ("root_landmark",)
+        assert fault.inner == ("root_landmark",)
 
     def test_an_unknown_plan_is_refused(self):
         with pytest.raises(ValueError, match="body_plan"):
@@ -198,7 +203,7 @@ class TestAShotCropsAtTheNextLandmarkBelow:
 
 
 def _inside(core: PanelCore, x: float, y: float) -> bool:
-    return 0 <= x <= core.panel.width and 0 <= y <= core.panel.height
+    return 0 <= x <= core.width and 0 <= y <= core.height
 
 
 class TestAQuadrupedCompiles:
@@ -216,9 +221,7 @@ class TestAQuadrupedCompiles:
     @pytest.mark.parametrize("pose", CORE_POSES[BodyPlan.QUADRUPED])
     @pytest.mark.parametrize("facing", ["left", "right"])
     def test_in_every_core_pose_either_way(self, pose: str, facing: str):
-        core = _compile(
-            REX_PATH, _example("rex.puppet.yaml"), f"pose: {pose}, facing: {facing}"
-        )
+        core = _compile(REX_PATH, _example("rex.puppet.yaml"), f"pose: {pose}, facing: {facing}")
         assert core.actor("a").pose == pose
 
     def test_a_wide_one_at_full_shot_stays_inside_a_narrow_panel(self):
@@ -235,9 +238,9 @@ class TestAQuadrupedCompiles:
         xs = [x for x, _ in core.actor("a").hull]
         ys = [y for _, y in core.actor("a").hull]
         assert min(xs) >= 0
-        assert max(xs) <= core.panel.width
+        assert max(xs) <= core.width
         assert min(ys) >= 0
-        assert max(ys) <= core.panel.height
+        assert max(ys) <= core.height
 
 
 class TestProfileFaces:
@@ -253,7 +256,11 @@ class TestProfileFaces:
             f"expression: angry, facing: {facing}",
             panel="camera: {shot: close_up}\n",
         )
-        (brow,) = [mark for mark in drawn(core.actor("a")).face_marks if mark.id == "brow_r"]
+        (brow,) = [
+            mark
+            for mark in drawn(core.actor("a")).face_marks
+            if mark.id == "brow_r" and isinstance(mark, FaceStroke)
+        ]
         inner, *_, outer = brow.points
         assert sign * (inner[0] - outer[0]) > 0
 
@@ -264,7 +271,11 @@ class TestProfileFaces:
             f"cast: {{a: {{reference: alice, expression: angry, facing: {facing}}}}}\n"
         ).core
         face = core.actor("a").face_exclusion
-        brows = [mark for mark in drawn(core.actor("a")).face_marks if mark.id.startswith("brow")]
+        brows = [
+            mark
+            for mark in drawn(core.actor("a")).face_marks
+            if mark.id.startswith("brow") and isinstance(mark, FaceStroke)
+        ]
         for brow in brows:
             inner, *_, outer = brow.points
             toward_centre = 1 if outer[0] < face.cx else -1

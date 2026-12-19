@@ -13,6 +13,7 @@ from collections.abc import Mapping
 from enum import StrEnum
 from itertools import pairwise
 from pathlib import Path
+from types import MappingProxyType
 from typing import Annotated, Self
 
 import yaml
@@ -49,13 +50,16 @@ __all__ = [
     "JSON_PUPPET_SUFFIX",
     "PUPPET_RULE",
     "PUPPET_SUFFIX",
+    "REQUIRED_LANDMARKS",
     "AnchorSpec",
     "BlobPart",
+    "BodyPlan",
     "BonePart",
     "BrowState",
     "ExpressionSpec",
     "EyeState",
     "FaceSpec",
+    "FaceView",
     "Feature",
     "FeatureSpec",
     "GazeSpec",
@@ -83,10 +87,30 @@ JSON_PUPPET_SUFFIX = ".puppet.json"
 #: The pose a cast member gets when it does not ask for one, which every puppet declares.
 DEFAULT_POSE = "standing_neutral"
 
-#: The poses every puppet declares, shipped or supplied: a document that names only these
-#: is valid with any puppet, so a model that keeps to them cannot invent one. A puppet may
-#: declare more, which are its own. Normative: `docs/reference/language/puppet.md`.
-CORE_POSES: tuple[str, ...] = (DEFAULT_POSE, "arms_crossed", "hands_on_hips", "pointing")
+
+class BodyPlan(StrEnum):
+    """What kind of body a puppet has: which landmarks it declares, and which core poses.
+
+    A plan changes nothing the solver sees. Shots still frame a quadruped by a crop landmark
+    and a headroom in head heights, and staging still reads a hull, anchors, a face disc and
+    a gaze. A later plan, a bird say, adds a row to each table here and touches no file
+    written for the others.
+    """
+
+    HUMAN = "human"
+    QUADRUPED = "quadruped"
+
+
+#: The poses every puppet of a plan declares, shipped or supplied: a document that names only
+#: these is valid with any puppet of that plan, so a model that keeps to them cannot invent
+#: one. A puppet may declare more, which are its own. `standing_neutral`, what a member gets
+#: unasked, is first in every plan. Normative: `docs/reference/language/puppet.md`.
+CORE_POSES: Mapping[BodyPlan, tuple[str, ...]] = MappingProxyType(
+    {
+        BodyPlan.HUMAN: (DEFAULT_POSE, "arms_crossed", "hands_on_hips", "pointing"),
+        BodyPlan.QUADRUPED: (DEFAULT_POSE, "sitting", "lying", "running"),
+    }
+)
 
 #: The expressions every puppet declares, the first the one a member gets unasked.
 CORE_EXPRESSIONS: tuple[str, ...] = (
@@ -104,6 +128,12 @@ CORE_EXPRESSIONS: tuple[str, ...] = (
 
 #: The rule every fault in a puppet file a document names is reported under.
 PUPPET_RULE = "puppet-file"
+
+
+def _listed(landmarks: tuple["Landmark", ...]) -> str:
+    """Landmarks as a sentence lists them: `head_top, eyes, chin and feet`."""
+    names = [landmark.value for landmark in landmarks]
+    return f"{', '.join(names[:-1])} and {names[-1]}"
 
 
 def _fault(message: str, *loc: str | int) -> RuleViolationError:
@@ -141,6 +171,19 @@ class Landmark(StrEnum):
     MID_THIGH = "mid_thigh"
     KNEES = "knees"
     FEET = "feet"
+
+
+#: The landmarks a puppet of each plan must declare, head to foot. A person has every one, and
+#: any shot may crop at any of them. A quadruped has a head, eyes, a chin and feet in the sense
+#: a shot means; it may declare the others too. A shot that names one a puppet leaves out crops
+#: at the next it declares below: `PuppetSpec.crop_landmark`. Normative:
+#: `docs/reference/asset_contract.md`.
+REQUIRED_LANDMARKS: Mapping[BodyPlan, tuple[Landmark, ...]] = MappingProxyType(
+    {
+        BodyPlan.HUMAN: tuple(Landmark),
+        BodyPlan.QUADRUPED: (Landmark.HEAD_TOP, Landmark.EYES, Landmark.CHIN, Landmark.FEET),
+    }
+)
 
 
 class Strict(BaseModel):
@@ -376,6 +419,19 @@ class ExpressionSpec(Strict):
     """The mouth's state."""
 
 
+class FaceView(StrEnum):
+    """How a face is seen: from the front, or from the side.
+
+    A front face's paired features come in pairs, and a brow's inner end is the one toward the
+    face's centre. A profile may declare one eye and one brow, and a brow's inner end is the
+    one toward the side the figure faces. Nothing else differs: the face is the same disc to
+    the solver either way.
+    """
+
+    FRONT = "front"
+    PROFILE = "profile"
+
+
 class FaceSpec(Strict):
     """The region a balloon may never cover, and what is drawn inside it.
 
@@ -397,6 +453,8 @@ class FaceSpec(Strict):
     """Where the face's centre is from that joint, in the puppet's own units."""
     features: dict[Feature, FeatureSpec] = Field(default_factory=dict)
     """What is drawn inside the face, by feature. Empty for a plain round head."""
+    view: FaceView = FaceView.FRONT
+    """How the face is seen: `front`, whose paired features come in pairs, or `profile`."""
 
 
 class GazeSpec(Strict):
@@ -433,6 +491,8 @@ class PuppetSpec(Strict):
     """The name a cast member's `reference` uses."""
     units_per_head: StrictFloat = Field(gt=0)
     """How many of the puppet's own units one head height is."""
+    body_plan: BodyPlan = BodyPlan.HUMAN
+    """What kind of body it has, which decides the landmarks and core poses it declares."""
     landmarks: dict[Landmark, StrictFloat]
     """Each vertical body landmark, as a distance down from the top of the head, in head
     units: the crop lines a shot type names.
@@ -462,24 +522,32 @@ class PuppetSpec(Strict):
 
     @model_validator(mode="after")
     def check_landmarks_complete_and_ordered(self) -> Self:
-        """Require every landmark, in head-to-foot order.
+        """Require every landmark of the puppet's plan, and all it declares in head-to-foot order.
 
         Returns:
             The validated puppet.
 
         Raises:
-            ValueError: A landmark is missing, `head_top` is not zero, or the values do
-                not increase downward.
+            ValueError: A landmark its plan requires is missing, `head_top` is not zero, the
+                values do not increase downward, or the root sits at a landmark it does not
+                declare.
 
-        All nine landmarks are required rather than optional-with-defaults because any
-        shot type may crop at any of them, so a puppet missing one is a puppet that
-        cannot be framed at some perfectly ordinary shot.
+        A human's nine are required rather than optional-with-defaults because any shot
+        type may crop at any of them, so a person missing one is a puppet that cannot be
+        framed at some perfectly ordinary shot. A quadruped's four are what a shot means on
+        any body; one it leaves out is cropped at the next one below it.
         """
-        missing = [landmark for landmark in Landmark if landmark not in self.landmarks]
+        required = REQUIRED_LANDMARKS[self.body_plan]
+        missing = [landmark for landmark in required if landmark not in self.landmarks]
         if missing:
+            why = (
+                "every landmark is required because any shot type may crop there"
+                if self.body_plan is BodyPlan.HUMAN
+                else f"a {self.body_plan.value} declares {_listed(required)}, and a shot that "
+                "crops at another it leaves out crops at the next one below"
+            )
             raise _fault(
-                f"puppet '{self.name}' is missing landmarks {[m.value for m in missing]}; "
-                "every landmark is required because any shot type may crop there",
+                f"puppet '{self.name}' is missing landmarks {[m.value for m in missing]}; {why}",
                 "landmarks",
             )
         if self.landmarks[Landmark.HEAD_TOP] != 0:
@@ -489,7 +557,8 @@ class PuppetSpec(Strict):
                 Landmark.HEAD_TOP.value,
             )
 
-        for earlier, later in pairwise(Landmark):
+        declared = [landmark for landmark in Landmark if landmark in self.landmarks]
+        for earlier, later in pairwise(declared):
             if self.landmarks[later] <= self.landmarks[earlier]:
                 raise _fault(
                     f"puppet '{self.name}': landmarks must increase downward from head_top "
@@ -497,6 +566,12 @@ class PuppetSpec(Strict):
                     "landmarks",
                     later.value,
                 )
+        if self.root_landmark not in self.landmarks:
+            raise _fault(
+                f"puppet '{self.name}': root_landmark '{self.root_landmark.value}' is not one "
+                "of its landmarks; declare it, or set `root_landmark` to one it declares",
+                "root_landmark",
+            )
         return self
 
     @model_validator(mode="after")
@@ -615,9 +690,11 @@ class PuppetSpec(Strict):
         `neutral`, so a puppet that declares expressions without one fails on every
         panel that does not name an expression explicitly -- which is most of them.
         """
+        # Seen from the side, one eye is all there is to see.
+        paired = self.face.view is FaceView.FRONT
         for feature in self.face.features:
             twin = feature.twin
-            if twin is not None and twin not in self.face.features:
+            if paired and twin is not None and twin not in self.face.features:
                 raise _fault(
                     f"puppet '{self.name}': face feature '{feature.value}' is declared "
                     f"without its pair '{twin.value}'; a face with one eyebrow is a "
@@ -637,7 +714,7 @@ class PuppetSpec(Strict):
 
     @model_validator(mode="after")
     def check_default_pose(self) -> Self:
-        """Require the core vocabulary: every core pose, and every core expression of a face.
+        """Require the core vocabulary: each core pose of its plan, each core expression of a face.
 
         Returns:
             The validated puppet.
@@ -654,20 +731,63 @@ class PuppetSpec(Strict):
         # A puppet with no face has nothing for an expression to move: it draws every one
         # alike, and so takes every core expression without declaring any.
         faced = bool(self.face.features)
-        for declared, core, what in (
-            (self.poses, CORE_POSES, "poses"),
-            (self.expressions, CORE_EXPRESSIONS if faced else (), "expressions"),
+        # Said as it always was of a person: the human core is the one most puppets keep.
+        every = "every puppet" if self.body_plan is BodyPlan.HUMAN else f"every {self.body_plan}"
+        for declared, core, what, whose in (
+            (self.poses, CORE_POSES[self.body_plan], "poses", every),
+            (self.expressions, CORE_EXPRESSIONS if faced else (), "expressions", "every puppet"),
         ):
             missing = [name for name in core if name not in declared]
             if missing:
                 listed = ", ".join(f"'{name}'" for name in missing)
                 raise _fault(
-                    f"puppet '{self.name}' declares no {listed} of the {what} every puppet "
+                    f"puppet '{self.name}' declares no {listed} of the {what} {whose} "
                     f"declares: {', '.join(core)}. Add {'it' if len(missing) == 1 else 'them'}; "
                     f"a puppet may declare more {what} of its own",
                     what,
                 )
         return self
+
+    def crop_landmark(self, landmark: Landmark) -> Landmark:
+        """The landmark a shot that crops at `landmark` crops this puppet at.
+
+        The landmark itself if the puppet declares it, or else the next one it declares
+        below it: the shot shows more of the body, never less. A person declares every one,
+        so a shot crops a person where it says.
+
+        Args:
+            landmark: The landmark a shot type names.
+
+        Returns:
+            One the puppet declares, at or below `landmark`. `feet` at the lowest, which every
+            plan requires.
+
+        Example:
+            >>> from scenet import Landmark, default_library
+            >>> default_library().get("alice").crop_landmark(Landmark.WAIST).value
+            'waist'
+        """
+        order = list(Landmark)
+        below = order[order.index(landmark) :]
+        return next((each for each in below if each in self.landmarks), Landmark.FEET)
+
+    def crop_line(self, landmark: Landmark) -> float:
+        """How far below the top of the head a shot that crops at `landmark` cuts, in head units.
+
+        Args:
+            landmark: The landmark a shot type names.
+
+        Returns:
+            The distance of :meth:`crop_landmark
+            <scenet.assets.contract.PuppetSpec.crop_landmark>` below `head_top`.
+
+        Example:
+            >>> from scenet import Landmark, default_library
+            >>> alice = default_library().get("alice")
+            >>> alice.crop_line(Landmark.CHIN) == alice.landmarks[Landmark.CHIN]
+            True
+        """
+        return self.landmarks[self.crop_landmark(landmark)]
 
     @property
     def total_height(self) -> float:

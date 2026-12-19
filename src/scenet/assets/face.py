@@ -18,7 +18,14 @@ is what a cartoonist does too.
 import math
 from dataclasses import dataclass
 
-from scenet.assets.contract import BrowState, ExpressionSpec, EyeState, Feature, MouthState
+from scenet.assets.contract import (
+    BrowState,
+    ExpressionSpec,
+    EyeState,
+    FaceView,
+    Feature,
+    MouthState,
+)
 from scenet.assets.kinematics import ResolvedFeature, ResolvedPuppet
 from scenet.geom import Point, Vector
 
@@ -69,7 +76,11 @@ FaceMark = ResolvedStroke | ResolvedDisc
 
 
 def build_face(
-    puppet: ResolvedPuppet, states: ExpressionSpec, aim: Vector | None = None
+    puppet: ResolvedPuppet,
+    states: ExpressionSpec,
+    aim: Vector | None = None,
+    *,
+    view: FaceView = FaceView.FRONT,
 ) -> tuple[FaceMark, ...]:
     """Draw one face.
 
@@ -79,6 +90,8 @@ def build_face(
         aim: Unit vector from the eyes toward whatever the character is looking at, or
             None when they are looking at nobody in particular. Pupils are offset along
             it, which is the only thing that makes a gaze relation visible on the page.
+        view: How the face is seen. A profile's brows have their inner end on the side
+            the figure faces; a front face's, toward its centre.
 
     Returns:
         Marks in a fixed order -- brows, eyes, pupils, nose, mouth -- so that the same
@@ -102,7 +115,14 @@ def build_face(
     for feature in (Feature.BROW_L, Feature.BROW_R):
         point = puppet.features.get(feature)
         if point is not None:
-            marks.append(_brow(feature, point, states.brow, puppet.face.cx, width))
+            # Seen from the side, the inner end is the one nearer the nose, wherever the
+            # brow sits; from the front, the one nearer the face's centre.
+            inward = (
+                side
+                if view is FaceView.PROFILE
+                else (-1.0 if point.centre.x > puppet.face.cx else 1.0)
+            )
+            marks.append(_brow(feature, point, states.brow, inward, width))
 
     for feature in (Feature.EYE_L, Feature.EYE_R):
         point = puppet.features.get(feature)
@@ -133,16 +153,17 @@ _BROWS: dict[BrowState, tuple[float, float, float, float]] = {
 
 
 def _brow(
-    feature: Feature, point: ResolvedFeature, state: BrowState, face_cx: float, width: float
+    feature: Feature, point: ResolvedFeature, state: BrowState, inward: float, width: float
 ) -> ResolvedStroke:
-    """One eyebrow, as a three-point line.
+    """One eyebrow, as a three-point line, its inner end first.
 
-    Inner and outer are resolved against the face centre rather than against the
-    screen, so an angry brow stays angry when the figure is mirrored.
+    `inward` is the screen direction of the inner end: `1.0` to the right, `-1.0` to the
+    left. It is resolved against the face rather than the screen -- its centre from the
+    front, the side it faces in profile -- so an angry brow stays angry when the figure
+    is mirrored.
     """
     shift, inner_dy, outer_dy, arch = _BROWS[state]
     half = point.size
-    inward = -1.0 if point.centre.x > face_cx else 1.0
     base_y = point.centre.y + shift * half
 
     inner = Point(point.centre.x + inward * half, base_y + inner_dy * half)

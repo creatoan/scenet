@@ -831,7 +831,10 @@ def _compile_ir(
     )
     faces = {
         actor: build_face(
-            posed[actor], spec.expression_states(posed[actor].expression), aims.get(actor)
+            posed[actor],
+            spec.expression_states(posed[actor].expression),
+            aims.get(actor),
+            view=spec.face.view,
         )
         if spec.expressions
         else ()

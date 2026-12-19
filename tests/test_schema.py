@@ -438,7 +438,9 @@ class TestPuppetSchema:
             for rule in schema["allOf"]
             if "landmarks" in rule.get("then", {}).get("properties", {})
         ]
-        assert rules == [[landmark.value for landmark in REQUIRED_LANDMARKS[plan]] for plan in BodyPlan]
+        assert rules == [
+            [landmark.value for landmark in REQUIRED_LANDMARKS[plan]] for plan in BodyPlan
+        ]
         assert rules[0] == [landmark.value for landmark in Landmark]
 
     def test_the_default_pose_is_required(self):

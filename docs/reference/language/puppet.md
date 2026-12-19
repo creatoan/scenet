@@ -35,23 +35,28 @@ staging: [alice ground_shared_with pip]
 
 ## The core vocabulary
 
-**Normative.** Every puppet, shipped or supplied, declares every pose of the core vocabulary, and
-every puppet with a face every expression of it; a puppet with no face features has nothing for an
-expression to move, and takes every one, drawn alike. So a document that keeps to the core is valid
-with any puppet: a model that writes only
-these cannot name a pose the puppet lacks. A puppet may declare more poses and expressions, which
-are its own, Pip's `waving` and `arms_up` say; a document that names one works with that puppet.
+**Normative.** Every puppet, shipped or supplied, declares every pose of the core vocabulary of its
+[body plan](#body_plan), and every puppet with a face every expression of it, whatever its plan; a
+puppet with no face features has nothing for an expression to move, and takes every one, drawn
+alike. So a document that keeps to the core is valid with any puppet of that plan: a model that
+writes only these cannot name a pose the puppet lacks. A puppet may declare more poses and
+expressions, which are its own, Pip's `waving` and `arms_up` say; a document that names one works
+with that puppet.
 
 | | The core vocabulary |
 |---|---|
-| Poses | `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing` |
+| Poses of a `human` | `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing` |
+| Poses of a `quadruped` | `standing_neutral`, `sitting`, `lying`, `running` |
 | Expressions | `neutral`, `happy`, `sad`, `angry`, `surprise`, `scared`, `bored`, `coy`, `laughing`, `shouting` |
+
+A later plan adds a row of its own and changes none above it.
 
 `standing_neutral` and `neutral` are what a cast member gets when it names no pose or expression. A
 puppet file that leaves out one of them is a `puppet-file` finding, in the puppet file, at its
 `poses` or `expressions`. The JSON Schema offers the core names for every cast member's `pose` and
-`expression`, and for one whose `reference` names a shipped puppet, that puppet's names only; a
-supplied puppet's own names are checked by `scenet check`, which reads the file.
+`expression` -- the poses of a `human`, the plan a puppet has unless it says otherwise -- and for
+one whose `reference` names a shipped puppet, that puppet's names only; a supplied puppet's own
+names, a quadruped's core among them, are checked by `scenet check`, which reads the file.
 
 ## `name`
 
@@ -91,6 +96,29 @@ widths and radii are in the puppet's units; landmarks are in heads. A figure is 
 `feet` landmark says, in heads -- Pip is five, Alice seven and a half. See
 [the example](#a-puppet-file).
 
+## `body_plan`
+
+<!-- facts: body_plan -->
+What kind of body it has, which decides the landmarks and core poses it declares.
+
+| | |
+|---|---|
+| Where | A puppet file, a `.puppet.yaml`. Not in a comic script |
+| Type | a name |
+| Values | `human`, `quadruped` |
+| Default | `human` |
+| Since | 0.16 |
+| Diagnostics | [`puppet-file`](../diagnostics.md#puppet-file) |
+<!-- /facts -->
+
+What kind of body the puppet has: `human`, the default, or `quadruped`. The plan decides which
+[landmarks](#landmarks) the puppet must declare and which poses of [the core
+vocabulary](#the-core-vocabulary) it must have, and nothing else: shots frame a quadruped by a crop
+landmark and a headroom in head heights, as they frame a person. A puppet file that leaves it out
+is a human, so every file written before body plans means what it meant. See
+[the example](#a-puppet-file), and a quadruped in the
+[asset contract](../asset_contract.md#body-plans).
+
 ## `landmarks`
 
 <!-- facts: landmarks -->
@@ -106,9 +134,13 @@ Each vertical body landmark, as a distance down from the top of the head, in hea
 <!-- /facts -->
 
 The nine crop lines a shot names, each as a distance down from the top of the head, in heads:
-`head_top`, `eyes`, `chin`, `shoulders`, `chest`, `waist`, `mid_thigh`, `knees` and `feet`. All nine
-are required, because any shot may crop at any of them, and they must increase downward. What each
-shot does with them is in [Shot types](../shot_types.md). See [the example](#a-puppet-file).
+`head_top`, `eyes`, `chin`, `shoulders`, `chest`, `waist`, `mid_thigh`, `knees` and `feet`. A
+`human` declares all nine, because any shot may crop at any of them; a `quadruped` declares
+`head_top`, `eyes`, `chin` and `feet`, and any of the others it likes. Whatever is declared must
+increase downward. A shot that names a landmark the puppet leaves out crops at the next one it
+declares below, so it shows more, never less: the
+[landmark requirements](../asset_contract.md#landmark-requirements) give the table. What each shot
+does with them is in [Shot types](../shot_types.md). See [the example](#a-puppet-file).
 
 ## `landmarks.head_top`
 
@@ -473,8 +505,9 @@ What is drawn inside the face, by feature. Empty for a plain round head.
 
 What is drawn inside the face, by feature: `brow_l`, `brow_r`, `eye_l`, `eye_r`, `nose` and
 `mouth`, named after MPEG-4's facial feature groups. Each is optional -- a stylised character may
-have no eyebrows -- but a pair comes in pairs, since a face with one eyebrow is a typo far more often
-than it is a character. Pupils are not declared: they are placed inside each eye toward whoever the
+have no eyebrows -- but in a face seen from the front a pair comes in pairs, since a face with one
+eyebrow is a typo far more often than it is a character; a [profile](#faceview) may declare one of
+each. Pupils are not declared: they are placed inside each eye toward whoever the
 character is looking at. A puppet with no features is drawn as it was before faces existed, a
 filled circle, and may declare no expressions. See [the example](#a-puppet-file).
 
@@ -530,6 +563,28 @@ How big the feature is drawn, in the puppet's own units: an eye's radius, a brow
 What the number means depends on the feature: an eye's radius, a brow's or a mouth's half-width, a
 nose's length. Zero draws the feature as a bare point. See [the example](#a-puppet-file).
 
+## `face.view`
+
+<!-- facts: face.view -->
+How the face is seen: `front`, whose paired features come in pairs, or `profile`.
+
+| | |
+|---|---|
+| Where | A puppet file, a `.puppet.yaml`. Not in a comic script |
+| Type | a name |
+| Values | `front`, `profile` |
+| Default | `front` |
+| Since | 0.16 |
+| Diagnostics | [`puppet-file`](../diagnostics.md#puppet-file) |
+<!-- /facts -->
+
+How the face is seen: `front`, the default, or `profile`. A front face's paired features come in
+pairs, and a brow's inner end is the one toward the face's centre. A profile may declare one eye and
+one brow, and a brow's inner end is the one toward the side the figure faces, so an angry brow
+stays angry when the figure turns round. To the solver the face is the same disc either way. See
+[the example](#a-puppet-file), and a profile in the
+[asset contract](../asset_contract.md#profile-faces).
+
 ## `gaze`
 
 <!-- facts: gaze -->
@@ -567,7 +622,7 @@ The anchor the line of sight starts at, which must be one of the puppet's [ancho
 ## `poses`
 
 <!-- facts: poses -->
-Named poses, each a set of joint angles. Every puppet declares the core poses: `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`; it may declare more of its own.
+Named poses, each a set of joint angles. Every puppet declares the core poses of its body plan: a human, `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`; a quadruped, `standing_neutral`, `sitting`, `lying`, `running`; it may declare more of its own.
 
 | | |
 |---|---|

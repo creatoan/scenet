@@ -139,8 +139,9 @@ class TestTheSchema:
 
     def test_it_offers_the_core_vocabulary(self):
         member = panel_schema()["$defs"]["CastMember"]["properties"]
-        offered = [branch["enum"] for branch in member["pose"]["anyOf"][: len(BodyPlan)]]
-        assert offered == [list(CORE_POSES[plan]) for plan in BodyPlan]
+        # The human core: a member's puppet file is not read by a schema, so its plan is not
+        # known, and a puppet is a human unless it says otherwise.
+        assert member["pose"]["anyOf"][0]["enum"] == list(HUMAN)
         assert member["expression"]["anyOf"][0]["enum"] == list(CORE_EXPRESSIONS)
 
     def test_the_puppet_schema_states_the_obligation(self):
@@ -207,7 +208,9 @@ class TestEachPlanHasItsOwnCore:
         assert isinstance(dog, dict)
         assert "pointing" not in dog["poses"]
         files = {"puppets/rex.puppet.yaml": _rex_text().encode()}
-        assert diagnose_source("cast: {a: {reference: puppets/rex.puppet.yaml}}\n", base=files) == []
+        assert (
+            diagnose_source("cast: {a: {reference: puppets/rex.puppet.yaml}}\n", base=files) == []
+        )
 
     def test_a_file_without_a_plan_is_a_human(self):
         assert "body_plan" not in KID
@@ -216,6 +219,8 @@ class TestEachPlanHasItsOwnCore:
 
 def _rex_text() -> str:
     source = (ROOT / "docs" / "reference" / "asset_contract.md").read_text(encoding="utf-8")
-    block = re.search(r"```\{code-block\} yaml\n:caption: rex\.puppet\.yaml\n\n(.*?)```", source, re.DOTALL)
+    block = re.search(
+        r"```\{code-block\} yaml\n:caption: rex\.puppet\.yaml\n\n(.*?)```", source, re.DOTALL
+    )
     assert block is not None
     return block.group(1)

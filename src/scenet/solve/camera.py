@@ -238,9 +238,13 @@ def headroom_for(shot: ShotType, angle: CameraAngle) -> float:
 
 
 def visible_height(puppet: PuppetSpec, shot: ShotType) -> float:
-    """Native height of the portion of the body the frame will show."""
+    """Native height of the portion of the body the frame will show.
+
+    Down to the shot's crop landmark, or to the next one below it that the puppet declares:
+    a quadruped has no waist, and a medium shot of one shows more of it, never less.
+    """
     spec = SHOT_TABLE[shot]
-    return puppet.landmarks[spec.crop] - puppet.landmarks[Landmark.HEAD_TOP]
+    return puppet.crop_line(spec.crop) - puppet.landmarks[Landmark.HEAD_TOP]
 
 
 def solve_camera(
