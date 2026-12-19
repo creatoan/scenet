@@ -243,6 +243,24 @@ class TestAQuadrupedCompiles:
         assert max(ys) <= core.height
 
 
+class TestALoneFigureAShotFramesWhole:
+    """A shot that crops a figure at its feet shows all of it, so a lone one is fitted."""
+
+    @pytest.mark.parametrize(("shot", "fitted"), [("full_shot", True), ("close_up", False)])
+    def test_a_person_wider_than_a_narrow_panel(self, shot: str, fitted: bool):
+        result = scenet.compile_panel(
+            "panel: {size: [150, 600]}\n"
+            f"camera: {{shot: {shot}}}\n"
+            "cast: {a: {reference: alice, pose: pointing}}\n"
+        )
+        xs = [x for x, _ in result.core.actors[0].hull]
+        assert (min(xs) >= 0 and max(xs) <= result.core.width) is fitted
+        camera = result.core.camera
+        assert camera is not None
+        assert (camera.pullback < 1) is fitted
+        assert any("camera retreated" in note for note in result.notes) is fitted
+
+
 class TestProfileFaces:
     def test_the_example_compiles(self):
         core = _compile(SIDE_PATH, _example("side.puppet.yaml"), "expression: angry")

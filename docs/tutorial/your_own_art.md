@@ -414,6 +414,17 @@ A puppet file is the character's geometric contract, nothing more:
 
 Pip's are its own: it waves and throws its arms up, where Alice points.
 
+A character that is not a person says so with its
+[`body_plan`](../reference/language/puppet.md#body_plan). A dog declares four landmarks where a
+person declares nine, and sits, lies and runs where a person crosses its arms and points; the
+[asset contract](../reference/asset_contract.md#body-plans) has one whole.
+
+```{code-block} yaml
+:caption: Part of rex.puppet.yaml
+
+body_plan: quadruped
+```
+
 ```{code-block} yaml
 :caption: docks.scene.yaml
 

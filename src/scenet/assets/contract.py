@@ -778,8 +778,7 @@ class PuppetSpec(Strict):
             landmark: The landmark a shot type names.
 
         Returns:
-            The distance of :meth:`crop_landmark
-            <scenet.assets.contract.PuppetSpec.crop_landmark>` below `head_top`.
+            How far below `head_top` the landmark `crop_landmark` gives for it lies.
 
         Example:
             >>> from scenet import Landmark, default_library
