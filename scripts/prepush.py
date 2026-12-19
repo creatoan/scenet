@@ -389,6 +389,7 @@ STEPS: tuple[Step, ...] = (
             'uv run --no-project --with "$GITHUB_WORKSPACE"/dist/*.whl python '
             '"$GITHUB_WORKSPACE/scripts/smoke_wheel.py"',
             'uv build --wheel dist/*.tar.gz --out-dir "$RUNNER_TEMP/from-sdist"',
+            "uv run --no-project python scripts/check_reproducible.py",
         ),
     ),
     Step(
