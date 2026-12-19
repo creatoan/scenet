@@ -66,9 +66,10 @@ identical call changes nothing. `render` never writes, with or without `--output
   is what makes it a scene, so there is no third value — or `script` for a comic script.
 
 `section`
-: One of `preamble`, `language`, `shot-types`, `comic-script`, `characters`, `diagnostics`,
-  `schema`, `gallery`. Omitted, `get_spec` returns the preamble — what Scenet is, the
-  check-and-fix loop, the mistakes generators make most — and a list of the other parts.
+: One of `core`, `language`, `shot-types`, `comic-script`, `characters`, `diagnostics`,
+  `schema`, `gallery`. Omitted, `get_spec` returns [the agent core](agent_core.md), under 6,000
+  tokens — the check-and-fix loop, the finding format, every enumeration and key, one panel, one
+  scene, one script, the puppets and what cannot be drawn — and a list of the other parts.
 
 `heading`
 : Only on `get_spec`: the text under one heading, from its line down to the next heading of its

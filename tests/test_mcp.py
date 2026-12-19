@@ -202,12 +202,13 @@ class TestDiscovery:
 
 
 class TestGetSpec:
-    def test_with_no_section_it_is_the_preamble_and_a_table_of_contents(self):
+    def test_with_no_section_it_is_the_agent_core_and_a_table_of_contents(self):
         result = call("get_spec")
         body = text_of(result)
-        assert part("preamble").strip() in body
+        assert part("core").strip() in body
         for name in SPEC_PARTS:
-            assert f"`{name}`" in body
+            if name != "core":
+                assert f"`{name}`" in body
 
     @pytest.mark.parametrize("section", list(SPEC_PARTS))
     def test_each_section_is_that_part_of_the_pack(self, section: str):

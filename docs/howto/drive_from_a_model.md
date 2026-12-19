@@ -24,9 +24,18 @@ NotebookLM, the Gemini app, ChatGPT without tools: anything you can give a docum
 cannot call out. This is where most people actually work, so it is the path most likely to be
 used.
 
-**The spec pack** is everything needed to write a panel, in one file — the language reference,
-the comic-script format, the shipped characters, every diagnostic rule, the JSON Schema and the
-whole gallery:
+**The agent core** is enough to write a first valid panel, in under 6,000 tokens — the loop,
+the finding format, every enumeration and key, one panel, one scene, one script, the shipped
+characters and what cannot be drawn. Give a model this first:
+
+```
+https://creatoan.github.io/scenet/scenet-core.md
+```
+
+**The spec pack** is everything, in one file — the language reference, the comic-script
+format, the shipped characters, every diagnostic rule, the JSON Schema and the whole gallery —
+and over 100,000 tokens: reference to search, not to give a chat app to read through. Use it
+when the core is not enough:
 
 ```
 https://creatoan.github.io/scenet/scenet-spec.md
@@ -36,7 +45,8 @@ It is generated from the compiler's own sources, so it describes the language th
 actually accepts — the latest release's, at that address. If you have an earlier release
 installed, take its own from under its minor version, as in
 `https://creatoan.github.io/scenet/v0.11/scenet-spec.md`; the one at `/dev/` describes `main`.
-The copy inside the package, which `scenet mcp` serves, is always the installed version's.
+The same goes for `scenet-core.md`. The copy inside the package, which `scenet mcp` serves, is
+always the installed version's.
 
 **Ask for a comic script, not YAML.** A `.script` is the format comic writers already use —
 `PANEL 1`, `@shot:`, a character cue, the dialogue under it — which is far closer to what a model
@@ -87,7 +97,8 @@ The same works in any chat app that accepts an uploaded file.
 ### Discovery, for crawlers
 
 [`llms.txt`](https://creatoan.github.io/scenet/llms.txt) at the site root indexes the
-documentation for retrieval systems, and points them at the spec pack.
+documentation for retrieval systems. It lists the agent core first, and describes the spec pack
+as reference to search.
 [llms.txt](https://llmstxt.org/) is a community convention, not a standard with a body behind
 it, so treat it as a distribution format rather than a protocol.
 
@@ -100,9 +111,10 @@ Code, Codex, GitHub Copilot, Cursor, Antigravity CLI and more. A skill is a fold
 repository.
 
 Only the skill's name and description are loaded up front; the rest is read when the skill is
-used, so it costs almost nothing to have installed. `SKILL.md` holds the loop and the rules
-generators break most often. The language reference, the characters and the diagnostic rules are
-in `references/`, and the whole gallery is in `assets/`, read only when needed.
+used, so it costs almost nothing to have installed. `SKILL.md` sends the agent to
+`references/core.md`, the agent core, first. The language reference, the characters and the
+diagnostic rules are in `references/` beside it, and the whole gallery is in `assets/`, read only
+when needed.
 
 Copy the folder into wherever your agent reads skills from. For Claude Code that is
 `~/.claude/skills/` for every project or `.claude/skills/` for one:

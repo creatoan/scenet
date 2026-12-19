@@ -141,7 +141,7 @@ undone. Decide once, deliberately, rather than discovering it mid-release.
 ## The site attached to each release
 
 Every release carries its documentation site, built by the `site` job: the documentation,
-the playground running the very wheel PyPI gets, the JSON Schemas, the spec pack and
+the playground running the very wheel PyPI gets, the JSON Schemas, the spec pack, the agent core and
 `llms.txt`, as `scenet-X.Y.Z-site.zip` on the GitHub Release. It is built before anything
 is published, so a documentation build that fails (`sphinx -W`) stops the release while
 nothing is out yet.
@@ -155,7 +155,7 @@ offline; the playground in it needs a local web server, not `file://`.
 
 | Path | What |
 |---|---|
-| `/scenet/` | The latest release: documentation, playground, `schemas/`, `scenet-spec.md`, `llms.txt` |
+| `/scenet/` | The latest release: documentation, playground, `schemas/`, `scenet-spec.md`, `scenet-core.md`, `llms.txt` |
 | `/scenet/dev/` | `main`, rebuilt on every push |
 | `/scenet/vX.Y/` | Each released minor version, its highest patch, from 0.8 |
 | `/scenet/switcher.json` | The version switcher's data, which every version reads |

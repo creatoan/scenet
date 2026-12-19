@@ -29,14 +29,21 @@ bundled puppets, backdrops and fonts carry no restriction on a comic made with t
 licences the package ships are listed at
 https://creatoan.github.io/scenet/explanation/licensing.html.
 
-## Choose a format
+## Start here
 
-- **YAML** — `name.panel.yaml`, or `name.scene.yaml` for several panels — when you need
-  the whole language: camera angles, settings, captions, gaze, placement hints.
-  Reference: `references/language.md`.
-- **Comic script** — `name.script` — when the user thinks in script form or the story
-  comes first. Dark Horse's published layout is read as written, and so are French
-  scripts (`PLANCHE 1`, `CASE 2`). Reference: `references/comic-script.md`.
+**Read `references/core.md` first**, and only that to begin with: under 6,000 tokens, it is
+the loop, the finding format, every enumeration and key, one panel, one scene, one comic
+script, the shipped puppets and what cannot be drawn. It is enough to write a first valid
+panel. The other references are large; read one heading of them when the core is not enough,
+and search them rather than reading them through:
+
+| When you need | Read |
+|---|---|
+| What a key means, its type and default | `references/language.md`, the heading of the key |
+| What the camera frames | `references/shot-types.md` |
+| The comic-script format, French scripts, pages | `references/comic-script.md` |
+| What a rule means, and its fix | `references/diagnostics.md`, the heading of the rule |
+| Which poses and expressions a puppet has | `references/characters.md` |
 
 Start from the closest worked example in `assets/gallery/` rather than from nothing;
 `assets/gallery/manifest.yaml` lists them by theme, with a one-sentence summary each. Every
@@ -45,11 +52,12 @@ those grouped under "What Scenet tells you" give theirs on purpose, so start fro
 
 ## The loop
 
-1. Write the document.
-2. Run `scenet check FILE`. It reports every fault at once, as
-   `FILE:LINE:COLUMN: RULE: MESSAGE`; add `--format sarif` for JSON.
-3. Fix every finding and check again, until it prints `FILE: ok`. What each rule means,
-   and its fix: `references/diagnostics.md`.
+1. Write the document: YAML (`name.panel.yaml`, or `name.scene.yaml` for several panels) for
+   the whole language, or a comic script (`name.script`) when the story comes first.
+2. Run `scenet check FILE`. Each finding is `FILE:LINE:COLUMN: RULE: MESSAGE`, or
+   `FILE:LINE:COLUMN: note: RULE: MESSAGE` for a note; add `--format sarif` for JSON.
+3. Fix the findings and check again, until it prints `FILE: ok`. A later stage runs only
+   when the earlier ones pass, so one run may not show every fault.
 4. Run `scenet build FILE` to write the SVG. `--core` also writes the resolved layout as
    JSON; `--debug` writes an overlay showing why things went where they did; `--pdf` writes a
    print PDF, lettering on the black plate.
@@ -59,30 +67,10 @@ failures the cheap check cannot see.
 
 When the Scenet MCP tools are connected — `get_spec`, `list_puppets`, `validate`,
 `compile`, `render` — use them instead of the shell. They run the same checks, on text
-rather than files.
+rather than files, and `get_spec` with no argument returns the core.
 
 If `scenet` is not installed: `pip install scenet`, or run it once with
 `uvx scenet check FILE`.
-
-## Rules generators break
-
-- **Every actor id in `staging` and `script` must be a key of `cast`.** Ids are
-  case-sensitive.
-- **`reference` must be a shipped puppet, or a puppet file beside the document named by
-  its path (`reference: puppets/pip.puppet.yaml`), and `pose` and `expression` must be
-  names it declares.** The shipped ones are listed in `references/characters.md`, with
-  how to cast your own. Do not invent them.
-- **Say who stands left of whom**, with `a left_of b` in `staging`. Without it, figures
-  stand in the order of their `at:` (`left_edge`, `left_third`, `center`, `right_third`,
-  `right_edge`), and two at the same anchor by actor id, which is seldom what was meant.
-  There is no "beside".
-- **Script order is reading order.** A balloon can never sit above-and-left of the one
-  before it (above-and-right in a manga, `direction: rtl`), so write lines in the order they
-  are read.
-- **Shots are named, never percentages**: `references/shot-types.md`.
-- **Unknown keys are errors**, not ignored.
-- **In a comic script, prose lines are kept and never interpreted.** Who stands where,
-  and who looks at whom, goes in the front matter.
 
 ## A minimal panel
 
