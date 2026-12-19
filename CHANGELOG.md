@@ -77,13 +77,11 @@ Nothing about documents or Core changes, and the same calls draw the same bytes.
   reference to search rather than to read. What it says of `scenet check` is corrected: a
   finding in text is `FILE:LINE:COLUMN: RULE: MESSAGE`, with `note:` before the rule for a note,
   the rule's id bare, and one run does not promise every fault, since a later stage runs only
-  once the earlier ones pass.
+  once the earlier ones pass. The spec pack's first part, `preamble`, is now `core`, so
+  `get_spec`'s `section` takes `core` where it took `preamble`.
 
 ### Changed (breaking)
 
-- **The first part of the spec pack, `preamble`, is `core`** (#374): `get_spec`'s `section`
-  takes `core` where it took `preamble`, and the part is the whole agent core and not only the
-  essentials.
 - **`render_page`, `render_pages` and `render_pdf` take a Book Core** (#436), in place of the
   pages and a mapping of panel Cores: `render_pages(book.core)`, `render_pdf(book.core)` and
   `render_page(book.core, index)`, the page counted from 0, with the same keyword arguments. An
