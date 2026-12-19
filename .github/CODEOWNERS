@@ -1,0 +1,5 @@
+# Who owns what. The maintainer account owns the whole tree, and is asked to review a change
+# to any of it. GitHub reads this file from `.github/`; it is also what OpenSSF Scorecard's
+# Code-Review check looks for. Scenet is maintained by "Scenet contributors"; the account
+# below is the repository's own, the one `pyproject.toml` links to.
+*  @creatoan

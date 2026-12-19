@@ -10,6 +10,7 @@ below 1.0 means.
 
 ## [Unreleased]
 
+- **A pre-commit configuration, a CODEOWNERS file, and a check that the sdist and the wheel are the same bytes wherever they are built** (#400): `scripts/check_reproducible.py` builds both twice in two directories, with `SOURCE_DATE_EPOCH` set from the last commit, and compares them; `scripts/prepush.py` runs it in the *Package* step. Nothing the package ships changes.
 - **`Diagnostic` can carry `allowed` and `suggestion`** (#368): the values that would have been taken where a fault is, and the one nearest what was written. SARIF says them under a result's `properties`, and MCP in a finding, only when set; nothing sets them yet, so no output moves.
 
 **Upgrading from 0.15.0: the Python API has one way in** (#437). Eight compile functions with

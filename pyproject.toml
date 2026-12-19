@@ -298,6 +298,7 @@ also_copy = [
     ".gitattributes",
     ".github/",
     ".gitignore",
+    ".pre-commit-config.yaml",
     ".python-version",
     "CHANGELOG.md",
     "CLAUDE.md",
