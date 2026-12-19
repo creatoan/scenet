@@ -1,5 +1,7 @@
 """Set the tour in three open-licence faces, for the lettering comparison page (#389).
 
+The faces are Source Sans Pro (the default), Comic Neue Regular and Comic Neue Bold.
+
 Writes `docs/images/lettering/<face>-<case>.svg`, six pictures of the gallery's tour
 (`examples/gallery/38-tour.scene.yaml`): three faces, each in mixed case and in capitals.
 The page `docs/explanation/lettering_faces.md` shows them at full size and at thumbnail size.
@@ -21,14 +23,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 GALLERY = ROOT / "examples" / "gallery"
-VENDORED = ROOT / "src" / "scenet" / "fonts"
 OUT = ROOT / "docs" / "images" / "lettering"
 
 #: Face name -> the `lettering:` block to add (None: the tour as it ships, in the default).
 FACES: dict[str, str | None] = {
     "source-sans": None,
     "comic-neue-bold": "lettering: {font: fonts/ComicNeue-Bold.ttf}\n",
-    "bangers": "lettering: {font: fonts/Bangers-Regular.ttf}\n",
+    "comic-neue-regular": "lettering: {font: fonts/ComicNeue-Regular.ttf}\n",
 }
 
 TEXT = re.compile(r'(\btext: ")([^"]*)(")')
@@ -51,7 +52,6 @@ def _build(face: str, block: str | None, capitals: bool) -> Path:
         (work / "fonts").mkdir()
         for font in (GALLERY / "fonts").glob("*.ttf"):
             shutil.copy(font, work / "fonts" / font.name)
-        shutil.copy(VENDORED / "bangers" / "Bangers-Regular.ttf", work / "fonts")
         (work / "tour.scene.yaml").write_text(source, encoding="utf-8", newline="\n")
         subprocess.run(
             [
