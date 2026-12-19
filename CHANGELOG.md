@@ -10,6 +10,7 @@ below 1.0 means.
 
 ## [Unreleased]
 
+- **Print decodes a picture it must expand in a fraction of the time** (#627). A PNG that is interlaced, or has a palette with transparency, was decoded sample by sample in pure Python: a 4 KB interlaced RGBA picture of 1000 by 1000 pixels took 7.6 s, and a 36 KB one of 3000 by 3000 would take minutes. It is now decoded a row at a time as bytes, about a hundred times faster (0.1 s for that one), and writes the same bytes as before.
 - **Print no longer draws two PNG kinds wrongly without saying so** (#624). An interlaced grey picture below 8 bits with a transparent colour was widened to 8 bits but masked at its own depth, so nothing was transparent; the mask is now written at the 8 bits the picture is. A palette PNG whose `PLTE` chunk is not a whole number of colours, which became a broken colour space, is refused with a `RenderError` naming the picture. A transparent colour is now kept to the bits its picture's depth has, as PNG says, where a stray high bit wrote a mask PDF cannot hold.
 - **`Diagnostic` can carry `allowed` and `suggestion`** (#368): the values that would have been taken where a fault is, and the one nearest what was written. SARIF says them under a result's `properties`, and MCP in a finding, only when set; nothing sets them yet, so no output moves.
 

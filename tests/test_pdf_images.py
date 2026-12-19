@@ -634,3 +634,110 @@ class TestWhatReviewingTheMatrixFound:
         """PNG lets an RGB picture suggest one: whatever its length, print never looks at it."""
         data = _png(RGB_PIXELS, kind=2, extra=chunk(b"PLTE", bytes(2)))
         assert embed(data, "image/png", "p.png").data == _idat(_png(RGB_PIXELS, kind=2))
+
+
+def _decoded_model(
+    pixels: Sequence[Sequence[tuple[int, ...]]], kind: int, depth: int
+) -> tuple[bytes, bytes | None]:
+    """What a picture's samples must come out as: its colour bytes, and its alpha if it has one."""
+    wide = 8 if depth < 8 else depth
+    scale = 255 // ((1 << depth) - 1) if depth < 8 else 1
+    flat = [[value * scale for value in pixel] for row in pixels for pixel in row]
+
+    def pack(values: list[int]) -> bytes:
+        return b"".join(value.to_bytes(wide // 8, "big") for value in values)
+
+    if kind in {4, 6}:
+        return (
+            pack([v for pixel in flat for v in pixel[:-1]]),
+            pack([pixel[-1] for pixel in flat]),
+        )
+    return pack([v for pixel in flat for v in pixel]), None
+
+
+class TestEveryKindDecodesToItsPixels:
+    """Each colour type, depth and layout that print decodes, compared with what was encoded.
+
+    The decoder is a byte-level one (#627): the same bytes as the pixel-by-pixel decoder it
+    replaced, for every row filter, for widths that leave padding bits in a row, and for
+    pictures too small to have every Adam7 pass.
+    """
+
+    CASES = [
+        (kind, depth, interlaced)
+        for kind, depths in ((0, (1, 2, 4, 8, 16)), (2, (8, 16)), (4, (8, 16)), (6, (8, 16)))
+        for depth in depths
+        for interlaced in (False, True)
+        if interlaced or kind in {4, 6}
+    ]
+
+    @pytest.mark.parametrize(("width", "height"), [(1, 1), (3, 2), (9, 5), (17, 12)])
+    @pytest.mark.parametrize(("kind", "depth", "interlaced"), CASES)
+    def test_it_comes_back_as_it_went_in(
+        self, kind: int, depth: int, interlaced: bool, width: int, height: int
+    ):
+        pixels = _noise(
+            width, height, {0: 1, 2: 3, 4: 2, 6: 4}[kind], seed=f"{kind}-{depth}", depth=depth
+        )
+        picture = embed(
+            _png(pixels, kind=kind, depth=depth, interlaced=interlaced), "image/png", "p.png"
+        )
+        colour, alpha = _decoded_model(pixels, kind, depth)
+        assert picture.data == colour
+        assert (picture.mask[1] if picture.mask else None) == alpha
+        wide = 8 if depth < 8 else depth
+        assert f"/BitsPerComponent {wide}" in picture.dictionary
+        if picture.mask:
+            assert f"/BitsPerComponent {wide}" in picture.mask[0]
+
+    @pytest.mark.parametrize(("width", "height"), [(1, 1), (3, 2), (9, 5), (17, 12)])
+    @pytest.mark.parametrize("depth", [1, 2, 4, 8])
+    @pytest.mark.parametrize("interlaced", [False, True])
+    def test_a_palette_with_transparency_is_looked_up_entry_by_entry(
+        self, depth: int, interlaced: bool, width: int, height: int
+    ):
+        palette = bytes((index * 37 + shade * 11) % 256 for index in range(5) for shade in range(3))
+        transparency = bytes([0, 128, 7])
+        pixels = _noise(width, height, 1, seed=f"palette-{depth}", depth=depth)
+        extra = chunk(b"PLTE", palette) + chunk(b"tRNS", transparency)
+        picture = embed(
+            _png(pixels, kind=3, depth=depth, interlaced=interlaced, extra=extra),
+            "image/png",
+            "p.png",
+        )
+        indices = [pixel[0] for row in pixels for pixel in row]
+        assert picture.data == b"".join(
+            palette[min(index, 4) * 3 : min(index, 4) * 3 + 3] for index in indices
+        )
+        assert picture.mask is not None
+        assert picture.mask[1] == bytes(
+            transparency[index] if index < len(transparency) else 255 for index in indices
+        )
+
+    @pytest.mark.parametrize("kind", range(5))
+    def test_each_filter_alone_undoes_itself_on_a_wide_picture(self, kind: int):
+        """Every row of the picture is one filter, at four channels of sixteen bits."""
+        pixels = _noise(33, 7, 4, seed="wide", depth=16)
+        distance = 8
+        packed = [_pack([v for pixel in row for v in pixel], 16) for row in pixels]
+        out, previous = bytearray(), bytes(len(packed[0]))
+        for row in packed:
+            line = bytearray()
+            for index, value in enumerate(row):
+                left = row[index - distance] if index >= distance else 0
+                up = previous[index]
+                corner = previous[index - distance] if index >= distance else 0
+                predicted = (0, left, up, (left + up) // 2, _paeth(left, up, corner))[kind]
+                line.append((value - predicted) & 0xFF)
+            out += bytes([kind]) + line
+            previous = row
+        header = struct.pack(">IIBBBBB", 33, 7, 16, 6, 0, 0, 0)
+        data = (
+            PNG_SIGNATURE
+            + chunk(b"IHDR", header)
+            + chunk(b"IDAT", zlib.compress(bytes(out)))
+            + chunk(b"IEND", b"")
+        )
+        picture = embed(data, "image/png", "p.png")
+        colour, alpha = _decoded_model(pixels, 6, 16)
+        assert (picture.data, picture.mask[1] if picture.mask else None) == (colour, alpha)
