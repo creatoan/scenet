@@ -20,8 +20,8 @@ from scenet.safe_yaml import (
     _ECHO_LIMIT,
     DuplicateKeyError,
     ProfileError,
-    _echo,
     describe,
+    echo,
     load,
 )
 
@@ -709,7 +709,7 @@ class TestAMessageEchoesLittle:
 
 
 class TestTheCutNeverSplitsACharacter:
-    """`_echo` cuts at a limit of characters, and never between a letter and its accent."""
+    """`echo` cuts at a limit of characters, and never between a letter and its accent."""
 
     @pytest.mark.parametrize(
         "unit",
@@ -725,16 +725,16 @@ class TestTheCutNeverSplitsACharacter:
     )
     @pytest.mark.parametrize("pad", range(_ECHO_LIMIT - 6, _ECHO_LIMIT + 1))
     def test_a_cluster_is_whole_or_gone(self, unit: str, pad: int) -> None:
-        shown = _echo("x" * pad + unit * 8)
+        shown = echo("x" * pad + unit * 8)
         assert shown.endswith("...")
         body = shown.removesuffix("...")
         assert body.removeprefix("x" * pad) in {unit * count for count in range(9)}, repr(body)
 
     def test_text_that_fits_is_not_touched(self) -> None:
-        assert _echo("e\u0301" * 10) == "e\u0301" * 10
+        assert echo("e\u0301" * 10) == "e\u0301" * 10
 
     def test_a_run_of_marks_is_still_cut(self) -> None:
-        shown = _echo("a" + "\u0301" * 500)
+        shown = echo("a" + "\u0301" * 500)
         assert len(shown) < 200
 
 

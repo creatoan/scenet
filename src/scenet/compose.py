@@ -54,6 +54,7 @@ __all__ = [
     "Lowered",
     "as_lists",
     "keys_at",
+    "keys_in",
     "looks_toward",
     "lowered",
     "merge",
@@ -544,8 +545,28 @@ def keys_at(loc: Loc, root: Mapping[str, Any] | None = None) -> tuple[str, ...] 
         top = {key: value for key, value in top.items() if key not in NOT_DEFAULTS}
         top.update(_declared(PageLayout) or {})
         top[_PANELS] = _Each(PanelIR)
+    return _walk(top, _HEAD_KEYS, loc)
+
+
+def keys_in(model: type[BaseModel], loc: Loc = ()) -> tuple[str, ...] | None:
+    """Every key a mapping at `loc` of a mapping read as `model` may be written with.
+
+    As :func:`keys_at`, for a part of a document a model reads on its own -- its pages, its
+    head -- where `loc` is as pydantic reports it, from that model.
+
+    Example:
+        >>> from scenet import PageLayout
+        >>> from scenet.compose import keys_in
+        >>> keys_in(PageLayout, ("pages", 0))[-1]
+        'tiers'
+    """
+    return _walk(dict(_declared(model) or {}), (), loc)
+
+
+def _walk(top: dict[str, Reader], head: tuple[str, ...], loc: Loc) -> tuple[str, ...] | None:
+    """The keys of the mapping at `loc` beneath one whose keys are `top`, and `head` more."""
     keys: dict[str, Reader] | None = top
-    extras: tuple[str, ...] = _HEAD_KEYS
+    extras: tuple[str, ...] = head
     via: str | None = None
     collection: _Each | _Items | None = None
     for depth, step in enumerate(loc):

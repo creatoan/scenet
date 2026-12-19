@@ -26,6 +26,7 @@ from scenet.core import PanelCore
 from scenet.diagnostics import Diagnostic, diagnose_file, named_file_finding, to_sarif
 from scenet.emit.pdf import print_notes, printed_panels, render_pdf
 from scenet.errors import ScenetError
+from scenet.frontends.common import pointed_at
 from scenet.frontends.positions import DOCUMENT_START
 from scenet.frontends.registry import extensions, frontend_for
 from scenet.paths import read_document, within
@@ -602,7 +603,7 @@ def _placed(finding: Diagnostic, source: Path | None) -> Diagnostic | None:
         frontend = frontend_for(source)
         if frontend.locate is None:
             return None
-        region = frontend.locate(read_document(source), finding.path)
+        region = frontend.locate(read_document(source), pointed_at(finding.rule, finding.path))
     except (OSError, ScenetError):
         return None
     return replace(finding, region=region or DOCUMENT_START)

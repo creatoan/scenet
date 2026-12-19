@@ -1,10 +1,10 @@
 """The nearest word to a misspelt one, for a message that says what to write instead (#368)."""
 
 import random
-import time
 
 import pytest
 
+from scenet import nearest as nearest_module
 from scenet.nearest import nearest
 
 
@@ -52,8 +52,17 @@ def test_a_nearer_word_beats_a_word_that_sorts_first():
     assert nearest("camra", ["camer", "camera"]) == "camera"
 
 
-def test_a_huge_key_is_not_measured():
-    start = time.monotonic()
+def test_a_huge_key_is_not_measured(monkeypatch: pytest.MonkeyPatch):
+    measured: list[tuple[int, int]] = []
+    real = nearest_module._distance  # pyright: ignore[reportPrivateUsage]
+
+    def counting(left: str, right: str, limit: int) -> int | None:
+        measured.append((len(left), len(right)))
+        return real(left, right, limit)
+
+    monkeypatch.setattr(nearest_module, "_distance", counting)
     assert nearest("k" * 1_000_000, ["camera", "cast"]) is None
     assert nearest("camera", ["k" * 1_000_000]) is None
-    assert time.monotonic() - start < 30  # a bound far above any honest run
+    assert measured == []  # words too far apart in length are never compared
+    assert nearest("camera", ["camra"]) == "camra"
+    assert measured == [(6, 5)]  # and the counter does count a comparison
