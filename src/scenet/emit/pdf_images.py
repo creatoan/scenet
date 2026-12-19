@@ -175,8 +175,14 @@ def _chunks(data: bytes, name: str) -> _Png:
 
 def _png(data: bytes, name: str) -> Embedded:
     png = _chunks(data, name)
-    if png.kind == PALETTE and not png.palette:
-        raise RenderError(f"{name} is a palette PNG with no palette")
+    if png.kind == PALETTE:
+        if not png.palette:
+            raise RenderError(f"{name} is a palette PNG with no palette")
+        if len(png.palette) % 3:
+            raise RenderError(
+                f"{name} is a palette PNG whose PLTE chunk is {len(png.palette)} bytes, "
+                "where each of its colours is 3"
+            )
     alpha = png.kind in {GREY_ALPHA, RGBA} or (png.kind == PALETTE and png.transparency)
     if not png.interlaced and not alpha:
         return Embedded(_passed(png, name), png.data)
@@ -190,8 +196,12 @@ def _space(png: _Png) -> str:
     return "/DeviceGray" if png.kind in {GREY, GREY_ALPHA} else "/DeviceRGB"
 
 
-def _key(png: _Png, name: str) -> str:
-    """A transparent colour, as the colour-key mask PDF shares with PNG's `tRNS`."""
+def _key(png: _Png, name: str, scale: int = 1) -> str:
+    """A transparent colour, as the colour-key mask PDF shares with PNG's `tRNS`.
+
+    PNG keeps a key in the low bits of two bytes, whatever the depth, and PDF reads a mask in
+    the samples it is given: the bits the depth has, times `scale` where print widened them.
+    """
     if png.transparency is None or png.kind == PALETTE:
         return ""
     if len(png.transparency) != 2 * CHANNELS[png.kind]:
@@ -200,7 +210,8 @@ def _key(png: _Png, name: str) -> str:
             f"colour type {png.kind} picture has {2 * CHANNELS[png.kind]}"
         )
     values = struct.unpack(f">{len(png.transparency) // 2}H", png.transparency)
-    return f" /Mask [{' '.join(f'{value} {value}' for value in values)}]"
+    keys = [(value & ((1 << png.depth) - 1)) * scale for value in values]
+    return f" /Mask [{' '.join(f'{key} {key}' for key in keys)}]"
 
 
 def _passed(png: _Png, name: str) -> str:
@@ -226,8 +237,8 @@ def _decoded(png: _Png, name: str) -> Embedded:
     if png.kind == PALETTE:
         return _expanded(png, samples)
     depth = png.depth if png.depth in {8, 16} else 8
+    scale = 255 // ((1 << png.depth) - 1) if png.depth < 8 else 1
     if png.depth < 8:
-        scale = 255 // ((1 << png.depth) - 1)
         samples = [[value * scale for value in row] for row in samples]
     colour = channels - 1 if png.kind in {GREY_ALPHA, RGBA} else channels
     colour_bytes = bytearray()
@@ -243,7 +254,7 @@ def _decoded(png: _Png, name: str) -> Embedded:
         f"/ColorSpace {_space(png)} /BitsPerComponent {depth}"
     )
     if colour == channels:
-        return Embedded(entries + _key(png, name), bytes(colour_bytes))
+        return Embedded(entries + _key(png, name, scale), bytes(colour_bytes))
     return Embedded(entries, bytes(colour_bytes), _mask(png, depth, bytes(alpha_bytes)))
 
 
