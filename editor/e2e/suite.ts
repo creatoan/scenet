@@ -87,6 +87,12 @@ check("the extension activates on a panel document", async () => {
   await until(() => extension.isActive, "the extension is active");
 });
 
+check("the pinned YAML extension is not auto-updated", async () => {
+  const extensions = vscode.workspace.getConfiguration("extensions");
+  assert.equal(extensions.get("autoUpdate"), false);
+  assert.equal(extensions.get("autoCheckUpdates"), false);
+});
+
 for (const expected of CORPUS) {
   check(`${expected.file}: ${expected.rule} where it is`, async () => {
     const uri = corpus(expected.file);
