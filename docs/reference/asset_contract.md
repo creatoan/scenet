@@ -146,11 +146,11 @@ joints:
 
 parts:
   - {from: hip, to: tail, width: 16}
-  - {from: hip, to: hind_r, width: 26}
-  - {from: neck, to: fore_r, width: 24}
+  - {from: hip, to: hind_r, width: 22}
+  - {from: neck, to: fore_r, width: 22}
   - {from: hip, to: neck, width: 80}
-  - {from: hip, to: hind_l, width: 26}
-  - {from: neck, to: fore_l, width: 24}
+  - {from: hip, to: hind_l, width: 22}
+  - {from: neck, to: fore_l, width: 22}
   - {from: neck, to: head, width: 40}
   - {at: head, radius: 50}
 
@@ -520,3 +520,9 @@ or above that line in the pose it takes: framing works from landmarks, never fro
 pose that swings part of the body below the feet line -- a sitting dog's rump sunk under the ground
 -- puts that part outside the rule. Rex's `sitting` keeps its rump above the line and folds its
 hind legs under it.
+
+The footroom keeps a round cap below the feet line in the panel only while the cap fits within it:
+0.04 of the panel's height at `full_shot`. A low angle leaves the footroom as it is but draws the
+figure larger, its headroom being smaller, and the cap with it. So a puppet whose legs are thick for
+its height must keep its caps inside that band: Rex's legs, 22 units wide on a figure 3.2 heads
+tall, take about 0.034 of the panel at every angle, where 26 would overflow at a low one.

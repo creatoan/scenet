@@ -5568,7 +5568,11 @@ headroom as it scales a shot's own. So down the ladder a quadruped's scale never
 every shot that crops it at its feet the whole of it is in the panel, provided its drawing in that
 pose stays at or above its feet line, the round caps of its legs aside. Framing works from
 landmarks, not from the drawing: a pose that swings part of the body below the feet line -- a rump
-sunk under the ground -- falls outside this rule, and that part can leave the panel.
+sunk under the ground -- falls outside this rule, and that part can leave the panel. The round caps
+are kept in only while they fit within the footroom, 0.04 of the panel at `full_shot`; a low angle
+draws the figure larger, and the caps with it, in the same footroom. A puppet whose legs are thick
+for its height must keep that in mind: the
+[landmark requirements](https://creatoan.github.io/scenet/reference/asset_contract.html#landmark-requirements) give Rex's numbers.
 
 A lone figure at a shot that shows all of it, crop line at its feet, is also fitted across the
 panel: wider than the panel -- a dog, or a person pointing in a narrow panel -- the camera retreats
