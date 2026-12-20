@@ -961,6 +961,22 @@ class TestWhatPrintMayInflate:
                 "would decode to 35 MiB, past the 16 MiB print decodes; "
                 "save it without interlacing, with an alpha channel instead of a palette",
             ),
+            (
+                _sized(10000, 10000, kind=3, depth=1, extra=PALETTE_AND_KEY, header_only=True),
+                "would decode to 382 MiB, past the 16 MiB print decodes; save it at fewer pixels",
+            ),
+            (
+                _sized(
+                    10000,
+                    10000,
+                    kind=3,
+                    depth=1,
+                    interlaced=True,
+                    extra=PALETTE_AND_KEY,
+                    header_only=True,
+                ),
+                "would decode to 382 MiB, past the 16 MiB print decodes; save it at fewer pixels",
+            ),
         ],
         ids=[
             "split",
@@ -969,6 +985,8 @@ class TestWhatPrintMayInflate:
             "interlaced",
             "palette-with-transparency",
             "interlaced-palette-with-transparency",
+            "palette-with-transparency-whose-rgba-is-too-big",
+            "interlaced-palette-whose-rgba-is-too-big",
         ],
     )
     def test_a_header_past_a_ceiling_is_refused_before_anything_is_inflated(
@@ -1007,6 +1025,7 @@ class TestWhatPrintMayInflate:
         bytes_a_pixel: int,
     ):
         """A pixel of one bit inflates to an eighth of a byte, and decodes to a byte or four."""
+        monkeypatch.setattr(pdf_images, "ROW_BYTES", 0)
         picture = _sized(9, 7, depth=depth, kind=kind, interlaced=interlaced, extra=extra)
         monkeypatch.setattr(pdf_images, "DECODED_BYTES", 9 * 7 * bytes_a_pixel)
         embed(picture, "image/png", "p.png")
@@ -1077,6 +1096,7 @@ class TestWhatPrintMayInflate:
         self, monkeypatch: pytest.MonkeyPatch
     ):
         """A picture print splits is no matter of it; one print decodes answers to both."""
+        monkeypatch.setattr(pdf_images, "ROW_BYTES", 0)
         monkeypatch.setattr(pdf_images, "DECODED_BYTES", 1)
         embed(_sized(5, 4, kind=6), "image/png", "p.png")
         monkeypatch.setattr(pdf_images, "DECODED_BYTES", 16 * MIB)
@@ -1403,3 +1423,93 @@ class TestAKeyOfTheWrongSize:
             ),
         ):
             embed(data, "image/png", "art/g.png")
+
+
+class TestWhatARowCosts:
+    """A row print decodes is a Python step, so the decoded ceiling weighs it (#627).
+
+    An interlaced grey picture one pixel wide and 16 million rows high decodes to exactly
+    16 MiB, and took some eight seconds: a row is Python steps, worth several bytes of the worst
+    filter. Each is counted as `ROW_BYTES` against the ceiling, by counting, not timing.
+    """
+
+    @staticmethod
+    def _rows(picture: bytes) -> int:
+        return sum(rows for rows, _ in pdf_images._layouts(pdf_images._chunks(picture, "p.png")))
+
+    def test_the_weight_is_what_the_reference_says(self):
+        assert pdf_images.ROW_BYTES == 6
+        text = GUARANTEES.read_text(encoding="utf-8")
+        assert "each row counted as six bytes" in text
+
+    @pytest.mark.parametrize(
+        ("interlaced", "kind", "extra", "bytes_a_pixel"),
+        [(True, 0, b"", 1), (False, 3, PALETTE_AND_KEY, 4), (True, 3, PALETTE_AND_KEY, 4)],
+        ids=["grey-interlaced", "palette-key", "palette-key-interlaced"],
+    )
+    def test_a_picture_is_accepted_up_to_its_bytes_and_its_rows_and_no_further(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        interlaced: bool,
+        kind: int,
+        extra: bytes,
+        bytes_a_pixel: int,
+    ):
+        picture = _sized(1, 1000, kind=kind, interlaced=interlaced, extra=extra)
+        rows = self._rows(picture)
+        assert rows >= 1000
+        cost = 1000 * bytes_a_pixel + pdf_images.ROW_BYTES * rows
+        monkeypatch.setattr(pdf_images, "DECODED_BYTES", cost)
+        embed(picture, "image/png", "p.png")
+        monkeypatch.setattr(pdf_images, "DECODED_BYTES", cost - 1)
+        _never_inflated(monkeypatch)
+        with pytest.raises(
+            RenderError,
+            match=(
+                rf"^p\.png is a PNG whose 1 by 1000 pixels are more than print can read: its image "
+                rf"data would take {rows} rows to decode, each counted as 6 bytes of the 0 MiB "
+                r"print decodes; save it "
+            ),
+        ):
+            embed(picture, "image/png", "p.png")
+
+    def test_a_grey_picture_of_sixteen_million_rows_is_refused_before_it_is_inflated(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        _never_inflated(monkeypatch)
+        picture = _sized(1, 16 * MIB, kind=0, interlaced=True, header_only=True)
+        assert pdf_images._decoded_size(pdf_images._chunks(picture, "p.png")) == 16 * MIB
+        with pytest.raises(RenderError, match=r"would take \d+ rows to decode, each counted as 6"):
+            embed(picture, "image/png", "p.png")
+
+    def test_what_the_ceiling_weighs_is_the_rows_the_decoder_steps_through(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        heights: list[int] = []
+        real = pdf_images._unfiltered
+
+        def counted(raw: bytes, width: int, height: int, channels: int, depth: int) -> bytes:
+            heights.append(height)
+            return real(raw, width, height, channels, depth)
+
+        monkeypatch.setattr(pdf_images, "_unfiltered", counted)
+        picture = _sized(1, 1000, kind=0, interlaced=True)
+        embed(picture, "image/png", "p.png")
+        assert sum(heights) == self._rows(picture)
+
+    def test_the_decoded_size_alone_still_says_what_it_decodes_to(self):
+        """A picture of few rows is refused for its bytes, in the words it always was."""
+        with pytest.raises(RenderError, match=r"would decode to 35 MiB, past the 16 MiB"):
+            embed(
+                _sized(3000, 3000, kind=6, interlaced=True, header_only=True),
+                "image/png",
+                "p.png",
+            )
+
+
+class TestASecondHeaderAfterTheEnd:
+    def test_it_is_not_read_by_print_any_more_than_by_the_loader(self):
+        pixels = _noise(3, 2, 4, seed="after-the-end")
+        data = _png(pixels, kind=6)
+        later = chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 0, 8, 6, 0, 0, 0))
+        assert embed(data + later, "image/png", "p.png") == embed(data, "image/png", "p.png")

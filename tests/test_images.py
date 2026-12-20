@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 
 import scenet
+from scenet import images
 from scenet.diagnostics import diagnose_file, diagnose_script, diagnose_source
 from scenet.errors import PanelSyntaxError
 from scenet.images import IMAGE_RULE, load_image, measure
@@ -121,6 +122,35 @@ class TestRefused:
             "image file 'art/x' is a PNG with an IHDR chunk that is not its first chunk, "
             "where PNG has one, first"
         )
+
+    def test_a_file_of_empty_chunks_is_walked_once(self, monkeypatch: pytest.MonkeyPatch):
+        """The header, the orientation and a second header are all found in one pass."""
+        calls: list[int] = []
+        real = struct.unpack
+
+        class Counted:
+            def __getattr__(self, name: str) -> object:
+                return getattr(struct, name)
+
+            @staticmethod
+            def unpack(fmt: str, data: bytes) -> tuple[int, ...]:
+                calls.append(len(data))
+                return real(fmt, data)
+
+        monkeypatch.setattr(images, "struct", Counted())
+        data = png(10, 10)
+        many = data[:-12] + chunk(b"tEXt", b"") * 500 + chunk(b"IDAT", b"x") + data[-12:]
+        assert measure(many) == ("image/png", 10, 10)
+        # One read of the size, then one for each chunk: the IHDR, 500, the IDAT and the IEND.
+        # Two walks made about 1,000.
+        assert len(calls) == 1 + 1 + 500 + 1 + 1
+
+    def test_a_second_header_is_refused_before_the_size_is_judged(self):
+        """The chunks are walked first: a picture of no size and two headers is refused for them."""
+        data = png(0, 10)
+        again = chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+        assert "IHDR chunk that is not its first" in _refusal(data[:-12] + again + data[-12:])
+        assert "width or height" in _refusal(data)
 
     def test_a_png_whose_second_header_comes_after_its_end_is_not_read(self):
         data = png(10, 10)

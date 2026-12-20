@@ -53,10 +53,18 @@ DEPTHS = {
 #: 600 dpi, RGBA at 8 bits a channel, is 133 MiB.
 INFLATED_BYTES = 160 * 2**20
 #: The most one that print decodes in Python -- interlaced, or a palette with transparency --
-#: may come to once decoded, colour and alpha: a palette picture of one bit a pixel with
-#: transparency decodes to four bytes a pixel, so it reaches this with data a thirty-second as
-#: large. At the worst, every row of it Paeth, about two seconds.
+#: may come to once decoded, colour and alpha, with each row of it counted as `ROW_BYTES`: a
+#: palette picture of one bit a pixel with transparency decodes to four bytes a pixel, so it
+#: reaches this with data a thirty-second as large. Measured at the ceiling, a picture takes
+#: from 0.7 to 2.0 s: a wide one of Paeth rows 1.0 s, and the slowest shape there is, one pixel
+#: wide with RGBA at 16 bits and Paeth rows, 1.2 million rows, 2.0 s.
 DECODED_BYTES = 16 * 2**20
+#: What a row of a picture print decodes weighs against `DECODED_BYTES`, in bytes. A row is
+#: Python steps whatever its width -- about 0.4 us for one pixel of grey, 1.6 us for one of
+#: RGBA at 16 bits, whose filters loop over each of its eight lanes -- against 0.06 us for a
+#: byte of Paeth in a wide row. Six bytes keeps the slowest narrow picture to about 2 s; at four
+#: it was 2.3 s. Counted, never timed, in the tests.
+ROW_BYTES = 6
 #: The most a stored deflate block holds.
 STORED_BLOCK = 0xFFFF
 
@@ -311,9 +319,13 @@ def _inflated(png: _Png, name: str, *, splitting: bool) -> bytes:
     size = _data_size(png)
     if size > INFLATED_BYTES:
         raise _too_big(png, name, "inflates to", size, INFLATED_BYTES)
-    decoded = _decoded_size(png)
-    if not splitting and decoded > DECODED_BYTES:
-        raise _too_big(png, name, "would decode to", decoded, DECODED_BYTES)
+    if not splitting:
+        decoded = _decoded_size(png)
+        if decoded > DECODED_BYTES:
+            raise _too_big(png, name, "would decode to", decoded, DECODED_BYTES)
+        rows = sum(rows for rows, _ in _layouts(png))
+        if decoded + ROW_BYTES * rows > DECODED_BYTES:
+            raise _too_many_rows(png, name, rows)
     inflater = zlib.decompressobj()
     try:
         raw = inflater.decompress(png.data, size + 1)
@@ -339,18 +351,46 @@ def _inflated(png: _Png, name: str, *, splitting: bool) -> bytes:
 
 def _too_big(png: _Png, name: str, said: str, size: int, ceiling: int) -> RenderError:
     verb = "inflates" if said == "inflates to" else "decodes"
-    advice = "at fewer pixels"
-    if said != "inflates to":
-        # Only what print decodes itself reaches here: another way to save it is not decoded.
-        advice = "without interlacing" if png.interlaced else ""
-        if png.kind == PALETTE and png.transparency:
-            advice += ", " if advice else ""
-            advice += "with an alpha channel instead of a palette"
+    advice = "at fewer pixels" if said == "inflates to" else _advice(png)
     return RenderError(
         f"{name} is a PNG whose {png.width} by {png.height} pixels are more than print can "
         f"read: its image data {said} {-(-size // 2**20)} MiB, past the "
         f"{ceiling // 2**20} MiB print {verb}; save it {advice}"
     )
+
+
+def _too_many_rows(png: _Png, name: str, rows: int) -> RenderError:
+    return RenderError(
+        f"{name} is a PNG whose {png.width} by {png.height} pixels are more than print can "
+        f"read: its image data would take {rows} rows to decode, each counted as {ROW_BYTES} "
+        f"bytes of the {DECODED_BYTES // 2**20} MiB print decodes; save it {_advice(png)}"
+    )
+
+
+def _advice(png: _Png) -> str:
+    """How to save a picture print decodes so that it is not: another way to carry it.
+
+    Not interlaced, it is carried as it is (or, with alpha, split); a palette with
+    transparency is split as RGBA. Where that picture would itself be past what print
+    inflates, only fewer pixels will do.
+    """
+    if _saved_size(png) > INFLATED_BYTES:
+        return "at fewer pixels"
+    ways = []
+    if png.interlaced:
+        ways.append("without interlacing")
+    if png.kind == PALETTE and png.transparency is not None:
+        ways.append("with an alpha channel instead of a palette")
+    return ", ".join(ways) or "at fewer pixels"
+
+
+def _saved_size(png: _Png) -> int:
+    """What the picture's image data would inflate to, saved with alpha and not interlaced."""
+    if png.kind == PALETTE and png.transparency is not None:
+        return png.height * (1 + 4 * png.width)
+    if png.kind in {GREY_ALPHA, RGBA}:
+        return png.height * (1 + png.width * CHANNELS[png.kind] * png.depth // 8)
+    return 0
 
 
 def _mismatch(png: _Png, name: str, said: str) -> RenderError:
