@@ -484,6 +484,45 @@ class TestJpegHeaders:
             embed(bytes([0xFF, 0xD8]) + app, "image/jpeg", "p.jpg")
 
 
+class TestWhatTheJpegMutantsAskedFor:
+    """Tests for survivors of the weekly mutation run that were not equivalent (#627)."""
+
+    @staticmethod
+    def _frame(body: bytes) -> bytes:
+        return bytes([0xFF, 0xC0]) + struct.pack(">H", len(body) + 2) + body
+
+    def test_a_byte_that_is_not_a_marker_ends_the_search_for_the_frame(self):
+        """Not a marker where one must be: the data ends before a frame, and print says so."""
+        data = _jpeg()
+        app = bytes([0xFF, 0xE0]) + struct.pack(">H", 4) + bytes(2)
+        garbled = data[:2] + app + bytes(4) + data[2:]
+        with pytest.raises(
+            ValueError, match=r"^p\.jpg is a JPEG whose data ends before its frame$"
+        ):
+            embed(garbled, "image/jpeg", "p.jpg")
+
+    @pytest.mark.parametrize("marker", [0x01, 0xD0, 0xD3, 0xD7])
+    def test_a_marker_with_no_length_is_stepped_over_by_exactly_its_two_bytes(self, marker: int):
+        data = _jpeg()
+        with_marker = data[:2] + bytes([0xFF, marker]) + data[2:]
+        picture = embed(with_marker, "image/jpeg", "p.jpg")
+        assert "/Width 3 /Height 2 " in picture.dictionary
+
+    def test_a_frame_header_of_six_bytes_is_read_and_has_no_colour_components(self):
+        body = struct.pack(">BHHB", 8, 2, 3, 0)
+        assert len(body) == 6
+        data = bytes([0xFF, 0xD8]) + self._frame(body) + bytes([0xFF, 0xD9])
+        with pytest.raises(ValueError, match=r"^p\.jpg is a JPEG with 0 colour components$"):
+            embed(data, "image/jpeg", "p.jpg")
+
+    @pytest.mark.parametrize("length", [0, 5])
+    def test_a_frame_header_shorter_than_six_bytes_is_cut_short(self, length: int):
+        body = struct.pack(">BHHB", 8, 2, 3, 0)[:length]
+        data = bytes([0xFF, 0xD8]) + self._frame(body) + bytes([0xFF, 0xD9])
+        with pytest.raises(ValueError, match=r"^p\.jpg is a JPEG whose frame header is cut short$"):
+            embed(data, "image/jpeg", "p.jpg")
+
+
 class TestPaeth:
     """PNG's Paeth predictor, at each of the ties its specification breaks in order."""
 
