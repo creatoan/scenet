@@ -1013,27 +1013,45 @@ def echo(text: str) -> str:
     The one cut every message that repeats what an author wrote goes through: a YAML error, an
     unknown key, an entry of `Diagnostic.allowed` over MCP and SARIF.
 
-    A control character, and a line or paragraph separator, is written out (`\n`, `\x1b`,
-    `\u2028`), so that what an author wrote can never end a line of a message, and so forge
-    the line of another finding, or move a terminal's cursor.
+    A control character, a line or paragraph separator and a bidirectional control are written
+    out (`\n`, `\x1b`, `\u2028`, `\u202e`), so that what an author wrote can never end a
+    line of a message, forge the line of another finding, move a terminal's cursor or reorder
+    how a line reads. Other format characters, such as the joiner of an emoji, are left as
+    they are. What is written out counts for its length, and the cut never falls inside it.
 
     The cut never falls inside a character that is written as several: it backs up past a
     combining mark, a joiner or a modifier, so `e` and its accent, or a family emoji, are
     shown whole or not at all.
     """
-    text = "".join(
-        char.encode("unicode_escape").decode("ascii")
-        if unicodedata.category(char) in {"Cc", "Zl", "Zp"}
-        else char
-        for char in text
-    )
-    if len(text) <= _ECHO_LIMIT:
-        return text
+    units: list[str] = []
+    starts: set[int] = set()
+    length = 0
+    for char in text:
+        starts.add(length)
+        unit = _written_out(char)
+        units.append(unit)
+        length += len(unit)
+        if length > _ECHO_LIMIT:
+            break
+    else:
+        return "".join(units)
+    shown = "".join(units)
     cut = _ECHO_LIMIT
-    while cut > 0 and _continues(text, cut):
+    while cut > 0 and (cut not in starts or _continues(shown, cut)):
         cut -= 1
     # A run of nothing but marks has no place to cut cleanly: cut it where it is.
-    return text[: cut or _ECHO_LIMIT] + "..."
+    return shown[: cut or max(start for start in starts if start <= _ECHO_LIMIT)] + "..."
+
+
+#: The bidirectional controls, which reorder how a line of text reads.
+_BIDI = frozenset("\u200e\u200f\u061c\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
+
+
+def _written_out(char: str) -> str:
+    """The character, or the escape that writes it out if it is not safe to print."""
+    if char in _BIDI or unicodedata.category(char) in {"Cc", "Zl", "Zp"}:
+        return char.encode("unicode_escape").decode("ascii")
+    return char
 
 
 def _continues(text: str, index: int) -> bool:
