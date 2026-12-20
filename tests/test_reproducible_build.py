@@ -171,15 +171,20 @@ class TestTheCheck:
         assert len(findings) == 2
         assert all("nothing to compare" in finding for finding in findings)
 
-    @pytest.mark.parametrize("only", ["p-1.0-py3-none-any.whl", "p-1.0.tar.gz"])
-    def test_both_distributions_are_needed(self, check: ModuleType, repository: Path, only: str):
-        """Two builds that both leave out the sdist agree, and prove nothing about it."""
+    @pytest.mark.parametrize(
+        ("only", "missing"),
+        [("p-1.0-py3-none-any.whl", "sdist"), ("p-1.0.tar.gz", "wheel")],
+    )
+    def test_both_distributions_are_needed(
+        self, check: ModuleType, repository: Path, only: str, missing: str
+    ):
+        """Two builds that both leave out one agree, and prove nothing about it."""
 
         def build(source: Path, out: Path, epoch: str) -> None:
             (out / only).write_bytes(b"same")
 
         (finding,) = check.check(repository, build)
-        assert "sdist" in finding or "wheel" in finding
+        assert finding.startswith(f"{missing}: a build wrote no {missing}")
 
     def test_the_digest_is_of_the_bytes(self, check: ModuleType, tmp_path: Path):
         (tmp_path / "x.whl").write_bytes(b"abc")

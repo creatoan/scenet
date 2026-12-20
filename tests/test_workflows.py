@@ -167,6 +167,9 @@ class TestThePackageIsCheckedOnEveryPullRequest:
         (step,) = (s for s in job["steps"] if "check_reproducible.py" in str(s.get("run", "")))
         assert "continue-on-error" not in step
         assert "if" not in step
+        # Nor the job around it: a skipped or tolerated job runs nothing.
+        assert "continue-on-error" not in job
+        assert "if" not in job
 
     def test_it_publishes_nothing(self):
         job = _load("ci.yml")["jobs"]["package"]
