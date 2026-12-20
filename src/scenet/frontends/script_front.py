@@ -41,7 +41,7 @@ import copy
 import re
 import unicodedata
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -71,7 +71,9 @@ from scenet.frontends.common import (
     errors_of,
     normalise,
     normalise_layout,
+    pointed_at,
     rule_for_pydantic,
+    said_by,
     summarise,
 )
 from scenet.frontends.positions import DOCUMENT_START, KEY, Region, locate, whole_line
@@ -1941,8 +1943,9 @@ def _check_front_matter_cast(cast: object, text: str, offset: int, source: Path 
         try:
             CastMember.model_validate(member)
         except ValidationError as exc:
-            rule, loc = rule_for_pydantic(errors_of(exc)[0])
-            message = str(errors_of(exc)[0]["msg"]).removeprefix("Value error, ")
+            first = errors_of(exc, model=CastMember, within=("cast", actor))[0]
+            rule, loc = rule_for_pydantic(first)
+            message = str(first["msg"]).removeprefix("Value error, ")
             where = ".".join(str(step) for step in ("cast", actor, *loc))
             raise _front_matter_fault(
                 f"in the front matter, at {where}: {message}",
@@ -1951,6 +1954,7 @@ def _check_front_matter_cast(cast: object, text: str, offset: int, source: Path 
                 ("cast", actor, *loc),
                 rule=rule,
                 source=source,
+                said=said_by(first),
             ) from exc
 
 
@@ -1962,11 +1966,15 @@ def _front_matter_fault(
     *,
     rule: str,
     source: Path | None,
+    said: dict[str, Any] | None = None,
 ) -> ScriptSyntaxError:
-    """A fault of the front matter, at the key or the value `path` names, as its line says."""
-    region = _front_matter_region(text, offset, path)
+    """A fault of the front matter, at the key or the value `path` names, as its line says.
+
+    `said` is what its finding allows and suggests, which the error's finding carries.
+    """
+    region = _front_matter_region(text, offset, pointed_at(rule, path))
     line = region.start.line
-    return ScriptSyntaxError(
+    fault = ScriptSyntaxError(
         f"line {line}: {message}",
         source=source,
         line=line,
@@ -1978,6 +1986,9 @@ def _front_matter_fault(
             else None
         ),
     )
+    if said:
+        fault.findings = tuple(replace(item, **said) for item in fault.findings)
+    return fault
 
 
 def _check_direction(value: object, text: str, offset: int, source: Path | None) -> None:
@@ -2541,12 +2552,12 @@ def _first_fault(
     fixing it shows the next.
     """
     faults: list[tuple[int, str, tuple[str | int, ...], str]] = []
-    for error in errors_of(exc):
+    for error in errors_of(exc, model=PanelIR):
         rule, loc = rule_for_pydantic(error)
         message = str(error["msg"]).removeprefix("Value error, ")
         faults.append((draft.line_of(loc), rule, loc, message))
     if not faults:  # pragma: no cover -- pydantic raises with at least one error
-        return ScriptSyntaxError(f"in PANEL {name}: {summarise(exc)}", source=source)
+        return ScriptSyntaxError(f"in PANEL {name}: {summarise(exc, model=PanelIR)}", source=source)
     line, rule, loc, message = min(faults, key=lambda fault: fault[0])
     where = ".".join(str(part) for part in loc) or "<root>"
     return ScriptSyntaxError(

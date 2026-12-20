@@ -20,8 +20,8 @@ from scenet.safe_yaml import (
     _ECHO_LIMIT,
     DuplicateKeyError,
     ProfileError,
-    _echo,
     describe,
+    echo,
     load,
 )
 
@@ -709,7 +709,7 @@ class TestAMessageEchoesLittle:
 
 
 class TestTheCutNeverSplitsACharacter:
-    """`_echo` cuts at a limit of characters, and never between a letter and its accent."""
+    """`echo` cuts at a limit of characters, and never between a letter and its accent."""
 
     @pytest.mark.parametrize(
         "unit",
@@ -725,17 +725,43 @@ class TestTheCutNeverSplitsACharacter:
     )
     @pytest.mark.parametrize("pad", range(_ECHO_LIMIT - 6, _ECHO_LIMIT + 1))
     def test_a_cluster_is_whole_or_gone(self, unit: str, pad: int) -> None:
-        shown = _echo("x" * pad + unit * 8)
+        shown = echo("x" * pad + unit * 8)
         assert shown.endswith("...")
         body = shown.removesuffix("...")
         assert body.removeprefix("x" * pad) in {unit * count for count in range(9)}, repr(body)
 
     def test_text_that_fits_is_not_touched(self) -> None:
-        assert _echo("e\u0301" * 10) == "e\u0301" * 10
+        assert echo("e\u0301" * 10) == "e\u0301" * 10
 
     def test_a_run_of_marks_is_still_cut(self) -> None:
-        shown = _echo("a" + "\u0301" * 500)
+        shown = echo("a" + "\u0301" * 500)
         assert len(shown) < 200
+
+    @pytest.mark.parametrize("pad", range(_ECHO_LIMIT - 7, _ECHO_LIMIT + 1))
+    @pytest.mark.parametrize("written", ["\x1b", "\n", "\u2028", "\u202e"])
+    def test_an_escape_is_whole_or_gone(self, written: str, pad: int) -> None:
+        shown = echo("a" * pad + written * 3 + "tail")
+        body = shown.removesuffix("...").removeprefix("a" * pad)
+        escaped = written.encode("unicode_escape").decode("ascii")
+        whole = {escaped * count + "tail"[:more] for count in range(4) for more in range(5)}
+        assert body in whole, repr(shown)
+
+    def test_a_cut_just_inside_an_escape_backs_up_to_its_start(self) -> None:
+        assert echo("a" * 79 + "\x1b..") == "a" * 79 + "..."
+
+    @pytest.mark.parametrize(
+        "char",
+        [*"\u200e\u200f\u061c\u202a\u202b\u202c\u202d\u202e", *"\u2066\u2067\u2068\u2069"],
+    )
+    def test_a_bidirectional_control_is_written_out(self, char: str) -> None:
+        assert echo(f"a{char}b") == "a" + char.encode("unicode_escape").decode("ascii") + "b"
+
+    def test_a_right_to_left_override_cannot_reorder_a_line(self) -> None:
+        assert echo("fake\u202eevil") == "fake\\u202eevil"
+
+    @pytest.mark.parametrize("kept", ["\u200d", "\u200c", "\ufe0f", "\U0001f468\u200d\U0001f469"])
+    def test_other_format_characters_are_left_alone(self, kept: str) -> None:
+        assert echo(f"a{kept}b") == f"a{kept}b"
 
 
 class TestEveryMessageThatEchoesTextIsCapped:

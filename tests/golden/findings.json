@@ -1101,9 +1101,9 @@
       ],
       "region": [
         3,
-        9,
+        1,
         3,
-        44
+        7
       ],
       "rule": "unknown-key",
       "source": "tests/finding_corpus/a-default-script-every-panel-inherits.scene.yaml"
@@ -1119,9 +1119,9 @@
       ],
       "region": [
         3,
-        9,
+        1,
         3,
-        44
+        7
       ],
       "rule": "unknown-key",
       "source": "tests/finding_corpus/a-default-script-every-panel-inherits.scene.yaml"
@@ -1443,9 +1443,9 @@
       ],
       "region": [
         2,
-        14,
+        1,
         2,
-        32
+        12
       ],
       "rule": "unknown-key",
       "source": "tests/finding_corpus/a-description-beside-panels.scene.yaml"
@@ -1461,9 +1461,9 @@
       ],
       "region": [
         2,
-        14,
+        1,
         2,
-        32
+        12
       ],
       "rule": "unknown-key",
       "source": "tests/finding_corpus/a-description-beside-panels.scene.yaml"
@@ -2191,9 +2191,9 @@
       "path": [],
       "region": [
         2,
-        15,
         2,
-        24
+        2,
+        13
       ],
       "rule": "unknown-key",
       "source": "tests/finding_corpus/a-flow-style-front-matter-with-a-description.script"
@@ -2207,9 +2207,9 @@
       "path": [],
       "region": [
         2,
-        15,
         2,
-        24
+        2,
+        13
       ],
       "rule": "unknown-key",
       "source": "tests/finding_corpus/a-flow-style-front-matter-with-a-description.script"
@@ -2513,9 +2513,9 @@
       "path": [],
       "region": [
         5,
-        14,
+        1,
         5,
-        23
+        12
       ],
       "rule": "unknown-key",
       "source": "tests/finding_corpus/a-front-matter-after-a-blank-line.script"
@@ -2529,9 +2529,9 @@
       "path": [],
       "region": [
         5,
-        14,
+        1,
         5,
-        23
+        12
       ],
       "rule": "unknown-key",
       "source": "tests/finding_corpus/a-front-matter-after-a-blank-line.script"
@@ -3523,9 +3523,18 @@
   ],
   "tests/finding_corpus/a-misspelling-before-a-missing-member.panel.yaml": [
     {
+      "allowed": [
+        "reference",
+        "pose",
+        "expression",
+        "marks",
+        "at",
+        "facing",
+        "figure"
+      ],
       "fingerprint": "a35b2991f58dcb066361e72cda1883d3",
       "level": "error",
-      "message": "Extra inputs are not permitted; did you mean 'reference'?",
+      "message": "unknown key 'refrence'; did you mean 'reference'?",
       "path": [
         "cast",
         "a",
@@ -3533,12 +3542,13 @@
       ],
       "region": [
         2,
-        22,
+        12,
         2,
-        27
+        20
       ],
       "rule": "unknown-key",
-      "source": "tests/finding_corpus/a-misspelling-before-a-missing-member.panel.yaml"
+      "source": "tests/finding_corpus/a-misspelling-before-a-missing-member.panel.yaml",
+      "suggestion": "reference"
     },
     {
       "fingerprint": "372e11b037a175e4e879cdb8662aa1a4",
@@ -3561,9 +3571,18 @@
   ],
   "tests/finding_corpus/a-misspelling-before-a-missing-member.panel.yaml --deep": [
     {
+      "allowed": [
+        "reference",
+        "pose",
+        "expression",
+        "marks",
+        "at",
+        "facing",
+        "figure"
+      ],
       "fingerprint": "a35b2991f58dcb066361e72cda1883d3",
       "level": "error",
-      "message": "Extra inputs are not permitted; did you mean 'reference'?",
+      "message": "unknown key 'refrence'; did you mean 'reference'?",
       "path": [
         "cast",
         "a",
@@ -3571,12 +3590,13 @@
       ],
       "region": [
         2,
-        22,
+        12,
         2,
-        27
+        20
       ],
       "rule": "unknown-key",
-      "source": "tests/finding_corpus/a-misspelling-before-a-missing-member.panel.yaml"
+      "source": "tests/finding_corpus/a-misspelling-before-a-missing-member.panel.yaml",
+      "suggestion": "reference"
     },
     {
       "fingerprint": "372e11b037a175e4e879cdb8662aa1a4",
@@ -3617,9 +3637,18 @@
       "source": "tests/finding_corpus/a-misspelling-beside-a-missing-member.panel.yaml"
     },
     {
+      "allowed": [
+        "reference",
+        "pose",
+        "expression",
+        "marks",
+        "at",
+        "facing",
+        "figure"
+      ],
       "fingerprint": "5d0a395c1be7b94ee255d6d10a73c1e4",
       "level": "error",
-      "message": "Extra inputs are not permitted; did you mean 'reference'?",
+      "message": "unknown key 'refrence'; did you mean 'reference'?",
       "path": [
         "cast",
         "b",
@@ -3627,12 +3656,13 @@
       ],
       "region": [
         2,
-        29,
+        19,
         2,
-        32
+        27
       ],
       "rule": "unknown-key",
-      "source": "tests/finding_corpus/a-misspelling-beside-a-missing-member.panel.yaml"
+      "source": "tests/finding_corpus/a-misspelling-beside-a-missing-member.panel.yaml",
+      "suggestion": "reference"
     }
   ],
   "tests/finding_corpus/a-misspelling-beside-a-missing-member.panel.yaml --deep": [
@@ -3655,9 +3685,18 @@
       "source": "tests/finding_corpus/a-misspelling-beside-a-missing-member.panel.yaml"
     },
     {
+      "allowed": [
+        "reference",
+        "pose",
+        "expression",
+        "marks",
+        "at",
+        "facing",
+        "figure"
+      ],
       "fingerprint": "5d0a395c1be7b94ee255d6d10a73c1e4",
       "level": "error",
-      "message": "Extra inputs are not permitted; did you mean 'reference'?",
+      "message": "unknown key 'refrence'; did you mean 'reference'?",
       "path": [
         "cast",
         "b",
@@ -3665,19 +3704,29 @@
       ],
       "region": [
         2,
-        29,
+        19,
         2,
-        32
+        27
       ],
       "rule": "unknown-key",
-      "source": "tests/finding_corpus/a-misspelling-beside-a-missing-member.panel.yaml"
+      "source": "tests/finding_corpus/a-misspelling-beside-a-missing-member.panel.yaml",
+      "suggestion": "reference"
     }
   ],
   "tests/finding_corpus/a-misspelling-then-a-fault.panel.yaml": [
     {
+      "allowed": [
+        "reference",
+        "pose",
+        "expression",
+        "marks",
+        "at",
+        "facing",
+        "figure"
+      ],
       "fingerprint": "f8b8a6db6b685d83d92d9840ece73299",
       "level": "error",
-      "message": "Extra inputs are not permitted; did you mean 'reference'?",
+      "message": "unknown key 'referenc'; did you mean 'reference'?",
       "path": [
         "cast",
         "a",
@@ -3685,12 +3734,13 @@
       ],
       "region": [
         2,
-        22,
+        12,
         2,
-        27
+        20
       ],
       "rule": "unknown-key",
-      "source": "tests/finding_corpus/a-misspelling-then-a-fault.panel.yaml"
+      "source": "tests/finding_corpus/a-misspelling-then-a-fault.panel.yaml",
+      "suggestion": "reference"
     },
     {
       "fingerprint": "2ef5677b0b3c3a60373028c352bd4ef4",
@@ -3713,9 +3763,18 @@
   ],
   "tests/finding_corpus/a-misspelling-then-a-fault.panel.yaml --deep": [
     {
+      "allowed": [
+        "reference",
+        "pose",
+        "expression",
+        "marks",
+        "at",
+        "facing",
+        "figure"
+      ],
       "fingerprint": "f8b8a6db6b685d83d92d9840ece73299",
       "level": "error",
-      "message": "Extra inputs are not permitted; did you mean 'reference'?",
+      "message": "unknown key 'referenc'; did you mean 'reference'?",
       "path": [
         "cast",
         "a",
@@ -3723,12 +3782,13 @@
       ],
       "region": [
         2,
-        22,
+        12,
         2,
-        27
+        20
       ],
       "rule": "unknown-key",
-      "source": "tests/finding_corpus/a-misspelling-then-a-fault.panel.yaml"
+      "source": "tests/finding_corpus/a-misspelling-then-a-fault.panel.yaml",
+      "suggestion": "reference"
     },
     {
       "fingerprint": "2ef5677b0b3c3a60373028c352bd4ef4",
@@ -3769,9 +3829,18 @@
       "source": "tests/finding_corpus/a-near-miss-of-a-key.panel.yaml"
     },
     {
+      "allowed": [
+        "reference",
+        "pose",
+        "expression",
+        "marks",
+        "at",
+        "facing",
+        "figure"
+      ],
       "fingerprint": "7232d1de98b26f504b35af8f37949b91",
       "level": "error",
-      "message": "Extra inputs are not permitted",
+      "message": "unknown key 'refer'; the keys here are reference, pose, expression, marks, at, facing, figure",
       "path": [
         "cast",
         "a",
@@ -3779,9 +3848,9 @@
       ],
       "region": [
         2,
-        19,
+        12,
         2,
-        24
+        17
       ],
       "rule": "unknown-key",
       "source": "tests/finding_corpus/a-near-miss-of-a-key.panel.yaml"
@@ -3807,9 +3876,18 @@
       "source": "tests/finding_corpus/a-near-miss-of-a-key.panel.yaml"
     },
     {
+      "allowed": [
+        "reference",
+        "pose",
+        "expression",
+        "marks",
+        "at",
+        "facing",
+        "figure"
+      ],
       "fingerprint": "7232d1de98b26f504b35af8f37949b91",
       "level": "error",
-      "message": "Extra inputs are not permitted",
+      "message": "unknown key 'refer'; the keys here are reference, pose, expression, marks, at, facing, figure",
       "path": [
         "cast",
         "a",
@@ -3817,9 +3895,9 @@
       ],
       "region": [
         2,
-        19,
+        12,
         2,
-        24
+        17
       ],
       "rule": "unknown-key",
       "source": "tests/finding_corpus/a-near-miss-of-a-key.panel.yaml"
@@ -5540,9 +5618,9 @@
       ],
       "region": [
         4,
-        33,
+        25,
         4,
-        34
+        31
       ],
       "rule": "unknown-key",
       "source": "tests/finding_corpus/a-version-in-a-panel.scene.yaml"
@@ -5560,9 +5638,9 @@
       ],
       "region": [
         4,
-        33,
+        25,
         4,
-        34
+        31
       ],
       "rule": "unknown-key",
       "source": "tests/finding_corpus/a-version-in-a-panel.scene.yaml"
@@ -5646,17 +5724,35 @@
   ],
   "tests/finding_corpus/an-extension-key-in-capitals.panel.yaml": [
     {
+      "allowed": [
+        "panel",
+        "camera",
+        "setting",
+        "lettering",
+        "cast",
+        "staging",
+        "script",
+        "description",
+        "direction",
+        "palette",
+        "scenet",
+        "$schema",
+        "meta",
+        "kind",
+        "include",
+        "defaults"
+      ],
       "fingerprint": "953c3d9b6ecfae9a0f8be05f7f73e039",
       "level": "error",
-      "message": "Extra inputs are not permitted",
+      "message": "unknown key 'X-generator'; the keys here are panel, camera, setting, lettering, cast, staging, script, description, direction, palette, scenet, $schema, meta, kind, include, defaults",
       "path": [
         "X-generator"
       ],
       "region": [
         2,
-        14,
+        1,
         2,
-        20
+        12
       ],
       "rule": "unknown-key",
       "source": "tests/finding_corpus/an-extension-key-in-capitals.panel.yaml"
@@ -5664,17 +5760,35 @@
   ],
   "tests/finding_corpus/an-extension-key-in-capitals.panel.yaml --deep": [
     {
+      "allowed": [
+        "panel",
+        "camera",
+        "setting",
+        "lettering",
+        "cast",
+        "staging",
+        "script",
+        "description",
+        "direction",
+        "palette",
+        "scenet",
+        "$schema",
+        "meta",
+        "kind",
+        "include",
+        "defaults"
+      ],
       "fingerprint": "953c3d9b6ecfae9a0f8be05f7f73e039",
       "level": "error",
-      "message": "Extra inputs are not permitted",
+      "message": "unknown key 'X-generator'; the keys here are panel, camera, setting, lettering, cast, staging, script, description, direction, palette, scenet, $schema, meta, kind, include, defaults",
       "path": [
         "X-generator"
       ],
       "region": [
         2,
-        14,
+        1,
         2,
-        20
+        12
       ],
       "rule": "unknown-key",
       "source": "tests/finding_corpus/an-extension-key-in-capitals.panel.yaml"
@@ -5714,6 +5828,12 @@
   ],
   "tests/finding_corpus/an-inset-with-a-size.scene.yaml": [
     {
+      "allowed": [
+        "use",
+        "at",
+        "scale",
+        "read"
+      ],
       "fingerprint": "3d39696bf270586198e0943e57fb9740",
       "level": "error",
       "message": "an inset's 'size' is now its 'scale': write 'scale', a fraction of its parent",
@@ -5730,16 +5850,23 @@
       ],
       "region": [
         9,
-        55,
+        49,
         9,
-        58
+        53
       ],
       "rule": "unknown-key",
-      "source": "tests/finding_corpus/an-inset-with-a-size.scene.yaml"
+      "source": "tests/finding_corpus/an-inset-with-a-size.scene.yaml",
+      "suggestion": "scale"
     }
   ],
   "tests/finding_corpus/an-inset-with-a-size.scene.yaml --deep": [
     {
+      "allowed": [
+        "use",
+        "at",
+        "scale",
+        "read"
+      ],
       "fingerprint": "3d39696bf270586198e0943e57fb9740",
       "level": "error",
       "message": "an inset's 'size' is now its 'scale': write 'scale', a fraction of its parent",
@@ -5756,12 +5883,13 @@
       ],
       "region": [
         9,
-        55,
+        49,
         9,
-        58
+        53
       ],
       "rule": "unknown-key",
-      "source": "tests/finding_corpus/an-inset-with-a-size.scene.yaml"
+      "source": "tests/finding_corpus/an-inset-with-a-size.scene.yaml",
+      "suggestion": "scale"
     }
   ],
   "tests/finding_corpus/an-inset-with-no-room-on-page-two.scene.yaml": [
@@ -6332,9 +6460,9 @@
       "path": [],
       "region": [
         4,
-        14,
+        1,
         4,
-        23
+        12
       ],
       "rule": "unknown-key",
       "source": "tests/finding_corpus/front-matter-description.script"
@@ -6348,9 +6476,9 @@
       "path": [],
       "region": [
         4,
-        14,
+        1,
         4,
-        23
+        12
       ],
       "rule": "unknown-key",
       "source": "tests/finding_corpus/front-matter-description.script"
@@ -6556,9 +6684,9 @@
       "path": [],
       "region": [
         4,
-        9,
+        1,
         4,
-        43
+        7
       ],
       "rule": "unknown-key",
       "source": "tests/finding_corpus/front-matter-script.script"
@@ -6572,9 +6700,9 @@
       "path": [],
       "region": [
         4,
-        9,
+        1,
         4,
-        43
+        7
       ],
       "rule": "unknown-key",
       "source": "tests/finding_corpus/front-matter-script.script"
@@ -10710,38 +10838,76 @@
   ],
   "tests/rule_corpus/unknown-key.panel.yaml": [
     {
+      "allowed": [
+        "panel",
+        "camera",
+        "setting",
+        "lettering",
+        "cast",
+        "staging",
+        "script",
+        "description",
+        "direction",
+        "palette",
+        "scenet",
+        "$schema",
+        "meta",
+        "kind",
+        "include",
+        "defaults"
+      ],
       "fingerprint": "80e46c28264f995e38c988cc69117760",
       "level": "error",
-      "message": "Extra inputs are not permitted",
+      "message": "unknown key 'cmaera'; did you mean 'camera'?",
       "path": [
         "cmaera"
       ],
       "region": [
         2,
-        9,
+        1,
         2,
-        25
+        7
       ],
       "rule": "unknown-key",
-      "source": "tests/rule_corpus/unknown-key.panel.yaml"
+      "source": "tests/rule_corpus/unknown-key.panel.yaml",
+      "suggestion": "camera"
     }
   ],
   "tests/rule_corpus/unknown-key.panel.yaml --deep": [
     {
+      "allowed": [
+        "panel",
+        "camera",
+        "setting",
+        "lettering",
+        "cast",
+        "staging",
+        "script",
+        "description",
+        "direction",
+        "palette",
+        "scenet",
+        "$schema",
+        "meta",
+        "kind",
+        "include",
+        "defaults"
+      ],
       "fingerprint": "80e46c28264f995e38c988cc69117760",
       "level": "error",
-      "message": "Extra inputs are not permitted",
+      "message": "unknown key 'cmaera'; did you mean 'camera'?",
       "path": [
         "cmaera"
       ],
       "region": [
         2,
-        9,
+        1,
         2,
-        25
+        7
       ],
       "rule": "unknown-key",
-      "source": "tests/rule_corpus/unknown-key.panel.yaml"
+      "source": "tests/rule_corpus/unknown-key.panel.yaml",
+      "suggestion": "camera"
     }
   ],
   "tests/rule_corpus/unknown-place.panel.yaml": [

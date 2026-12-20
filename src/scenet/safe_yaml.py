@@ -148,7 +148,7 @@ class DuplicateKeyError(ProfileError):
         self.key = key
         self.first_line = first.start_mark.line + 1
         line = second.start_mark.line + 1
-        shown = _echo(repr(key))
+        shown = echo(repr(key))
         summary = (
             f"key {shown} appears twice in one mapping, first on line {self.first_line} and "
             f"again on line {line}; {reader} would keep only the last"
@@ -381,12 +381,12 @@ class _ProfileScanner(Reader, Scanner):
         token = super().scan_anchor(TokenClass)
         if TokenClass is AliasToken:
             summary = (
-                f"'*{_echo(token.value)}' is a YAML alias, and {_WITHOUT} anchors or aliases: "
+                f"'*{echo(token.value)}' is a YAML alias, and {_WITHOUT} anchors or aliases: "
                 f"{ALIAS_HINT}"
             )
         else:
             summary = (
-                f"'&{_echo(token.value)}' is a YAML anchor, and {_WITHOUT} anchors or aliases: "
+                f"'&{echo(token.value)}' is a YAML anchor, and {_WITHOUT} anchors or aliases: "
                 "write the value out where it is used, or inherit it with `over:` or a scene's "
                 "defaults"
             )
@@ -396,7 +396,7 @@ class _ProfileScanner(Reader, Scanner):
         """Read a tag, then refuse it where it is written."""
         token = super().scan_tag()
         handle, suffix = token.value
-        shown = _echo((handle or "") + suffix)
+        shown = echo((handle or "") + suffix)
         summary = (
             f"'{shown}' is a YAML tag, and {_WITHOUT} tags: a value means what "
             "it says. Delete the tag, and quote the value if it is text"
@@ -968,13 +968,13 @@ def _after(mark: Mark | None, *, flow: bool) -> str | None:
     # has its own line or lost its comma. A quote that is a quoted value of its own, after
     # a `word:`, belongs to the pair; any other is one more stray (`_stray_quote`).
     if previous in ("'", '"') and key is not None and not _stray_quote(rest, previous):
-        word = _echo(key.group(0).rstrip(",}] \t").rstrip(":"))
+        word = echo(key.group(0).rstrip(",}] \t").rstrip(":"))
         if flow:
             return (
                 f"a `,` may be missing before `{word}:`, or all of it is one piece of text: "
                 "add the comma, or put the whole value in one pair of quotes"
             )
-        line = _echo(rest.rstrip())
+        line = echo(rest.rstrip())
         return (
             f"more text follows the closing quote: put `{line}` on a line of its own, or put "
             "the whole value in one pair of quotes"
@@ -988,7 +988,7 @@ def _after(mark: Mark | None, *, flow: bool) -> str | None:
     ):
         # `['x' 'y']`: a second quoted item, with no comma before it.
         first = item.match(rest)
-        shown = _echo(first.group()) if first is not None else ""
+        shown = echo(first.group()) if first is not None else ""
         return (
             f"a `,` may be missing before `{shown}`, or all of it is one piece of text: add "
             "the comma, or put the whole value in one pair of quotes"
@@ -1007,20 +1007,51 @@ def _after(mark: Mark | None, *, flow: bool) -> str | None:
 _ECHO_LIMIT = 80
 
 
-def _echo(text: str) -> str:
-    """Document text for a message, cut to `_ECHO_LIMIT` characters (not bytes).
+def echo(text: str) -> str:
+    r"""Document text for a message, cut to `_ECHO_LIMIT` characters (not bytes).
+
+    The one cut every message that repeats what an author wrote goes through: a YAML error, an
+    unknown key, an entry of `Diagnostic.allowed` over MCP and SARIF.
+
+    A control character, a line or paragraph separator and a bidirectional control are written
+    out (`\n`, `\x1b`, `\u2028`, `\u202e`), so that what an author wrote can never end a
+    line of a message, forge the line of another finding, move a terminal's cursor or reorder
+    how a line reads. Other format characters, such as the joiner of an emoji, are left as
+    they are. What is written out counts for its length, and the cut never falls inside it.
 
     The cut never falls inside a character that is written as several: it backs up past a
     combining mark, a joiner or a modifier, so `e` and its accent, or a family emoji, are
     shown whole or not at all.
     """
-    if len(text) <= _ECHO_LIMIT:
-        return text
+    units: list[str] = []
+    starts: set[int] = set()
+    length = 0
+    for char in text:
+        starts.add(length)
+        unit = _written_out(char)
+        units.append(unit)
+        length += len(unit)
+        if length > _ECHO_LIMIT:
+            break
+    else:
+        return "".join(units)
+    shown = "".join(units)
     cut = _ECHO_LIMIT
-    while cut > 0 and _continues(text, cut):
+    while cut > 0 and (cut not in starts or _continues(shown, cut)):
         cut -= 1
     # A run of nothing but marks has no place to cut cleanly: cut it where it is.
-    return text[: cut or _ECHO_LIMIT] + "..."
+    return shown[: cut or max(start for start in starts if start <= _ECHO_LIMIT)] + "..."
+
+
+#: The bidirectional controls, which reorder how a line of text reads.
+_BIDI = frozenset("\u200e\u200f\u061c\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
+
+
+def _written_out(char: str) -> str:
+    """The character, or the escape that writes it out if it is not safe to print."""
+    if char in _BIDI or unicodedata.category(char) in {"Cc", "Zl", "Zp"}:
+        return char.encode("unicode_escape").decode("ascii")
+    return char
 
 
 def _continues(text: str, index: int) -> bool:
@@ -1312,7 +1343,7 @@ def _colon_hint(mark: Mark | None) -> str | None:
     if flow and len(first.split()) > 1:
         # `{reference: bob pose: x}`: a `,` missing before `pose:` reads just as well.
         return (
-            f"a `,` may be missing before `{_echo(first.split()[-1])}:`, or the text holds a "
+            f"a `,` may be missing before `{echo(first.split()[-1])}:`, or the text holds a "
             f"colon and needs quotes. Add the comma, or put the whole value in quotes{example}"
         )
     other = ""

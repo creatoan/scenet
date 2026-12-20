@@ -56,37 +56,37 @@ ROWS: dict[str, tuple[Mistake, bool]] = {
     # name: (the mistake, whether it already passes)
     "misspelt-top-level-key": (
         Mistake(_doc(head="camra: {shot: close_up}\n"), "unknown-key", 2, 1, ("camra", "camera")),
-        False,
+        True,
     ),
     "pos-for-pose": (
         Mistake(
             _doc(cast="cast:\n  alice: {reference: alice, pos: pointing}\n"),
             "unknown-key",
             3,
-            32,
+            29,
             ("pos", "pose"),
         ),
-        False,
+        True,
     ),
     "x-on-an-actor": (
         Mistake(
             _doc(cast="cast:\n  alice: {reference: alice, x: 10}\n"),
             "unknown-key",
             3,
-            32,
+            29,
             ("'x'", "no coordinates", "at:", "prefer:"),
         ),
-        False,
+        True,
     ),
     "position-on-an-actor": (
         Mistake(
             _doc(cast="cast:\n  alice: {reference: alice, position: left}\n"),
             "unknown-key",
             3,
-            32,
+            29,
             ("position", "no coordinates", "at:"),
         ),
-        False,
+        True,
     ),
     "say-without-by": (
         Mistake(_doc(say="{text: Hello}"), "missing-field", 0, 0, ("by", "say")),

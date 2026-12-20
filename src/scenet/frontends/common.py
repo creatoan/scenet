@@ -13,16 +13,18 @@ does.
 
 import difflib
 import re
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 from pydantic_core import ErrorDetails
 
-from scenet.compose import settle
+from scenet.compose import keys_at, keys_in, settle
 from scenet.errors import PanelSyntaxError, RuleViolationError
 from scenet.findings import Diagnostic
+from scenet.frontends.positions import KEY
 from scenet.ir import (
     PUPPET_KEYS,
     RETIRED_KEYS,
@@ -33,8 +35,9 @@ from scenet.ir import (
     retired_value,
 )
 from scenet.limits import LIMIT_RULE, LIMITS, past
+from scenet.nearest import nearest
 from scenet.places import PLACES, Place
-from scenet.safe_yaml import mistyped
+from scenet.safe_yaml import echo, mistyped
 
 __all__ = [
     "LANGUAGE_REFERENCE",
@@ -46,7 +49,9 @@ __all__ = [
     "normalise",
     "normalise_layout",
     "parse_relation",
+    "pointed_at",
     "pruned",
+    "said_by",
     "summarise",
     "value_at",
 ]
@@ -519,7 +524,13 @@ def _one_font_file(lettering: object) -> object:
     return lettering
 
 
-def errors_of(exc: ValidationError) -> list[ErrorDetails]:
+def errors_of(
+    exc: ValidationError,
+    *,
+    model: type[BaseModel] | None = None,
+    within: Loc = (),
+    inherited: Collection[str] = (),
+) -> list[ErrorDetails]:
     """Pydantic's error list, without the echoes of a fault already reported.
 
     Two echoes are dropped:
@@ -534,8 +545,21 @@ def errors_of(exc: ValidationError) -> list[ErrorDetails]:
       a required one missing from the same mapping, the two become one finding about the
       unknown key, which says what it was meant to be.
 
+    Given the `model` the document was read as, a key it does not have is said in the
+    language's own words, as the one place every report of it comes from: what was written,
+    the nearest key the mapping takes, or else which keys it takes. The keys, and the
+    nearest, travel in the error's `ctx` (:func:`said_by`). A key may be one of the
+    document's own, which `within` places: where the model's mapping is in the whole
+    document, as `("cast", "alice")` for a cast member read on its own. Without a `model` the
+    error is pydantic's, as for what is read from disk.
+
     Args:
         exc: The validation error pydantic raised.
+        model: What the document was read as, to say its unknown keys; none leaves them.
+        within: Where the model's mapping is in the whole document, if not at its top.
+        inherited: The keys at the top of the mapping that a scene writes once, beside its
+            `panels:`, for each panel to inherit: a key of these is judged against what a
+            scene's top takes, not a panel.
 
     Returns:
         Its errors, in pydantic's order, less the echoes.
@@ -551,7 +575,163 @@ def errors_of(exc: ValidationError) -> list[ErrorDetails]:
             for other in errors
         )
     ]
+    if model is not None:
+        errors = _say_unknown_keys(errors, model, within, inherited)
     return _merge_misspellings(_name_the_limit(_name_what_replaced(_say_what_to_write(errors))))
+
+
+#: Where in an error's `ctx` the keys a mapping takes, and the one nearest what was written, are
+#: carried: under Scenet's own names, which no library uses.
+_ALLOWED = "scenet_allowed"
+_SUGGESTION = "scenet_suggestion"
+
+#: How many of the keys a mapping takes a message lists.
+_LISTED = 20
+
+#: Keys an author writes to put something at a place, which the language has no way to say.
+COORDINATES = frozenset({"x", "y", "position", "width", "height"})
+
+#: Why a coordinate is refused where something is placed.
+NO_COORDINATES = "Scenet takes no coordinates; use `at:` or `prefer:`"
+
+#: What to write for a width or a height of a panel or a page.
+SIZE_INSTEAD = "write the size as `size: [width, height]`"
+
+
+def unknown_key(key: str, allowed: tuple[str, ...] | None, suggestion: str | None) -> str:
+    """What a finding says of a key the language does not have there.
+
+    What was written, cut as every message repeating the document is, then the nearest key
+    the mapping takes if one is near, or else which keys it takes, as many as twenty.
+
+    Example:
+        >>> from scenet.frontends.common import unknown_key
+        >>> unknown_key("pos", ("pose", "at"), "pose")
+        "unknown key 'pos'; did you mean 'pose'?"
+        >>> unknown_key("colour", ("pose", "at"), None)
+        "unknown key 'colour'; the keys here are pose, at"
+    """
+    said = f"unknown key '{echo(key)}'"
+    # What it asks about is one the mapping takes: the message and the fields never differ.
+    if suggestion is not None and (allowed is None or suggestion in allowed):
+        return f"{said}; did you mean '{suggestion}'?"
+    if allowed is None:
+        return said
+    if not allowed:
+        return f"{said}; nothing is written here as a key"
+    more = f", and {len(allowed) - _LISTED} more" if len(allowed) > _LISTED else ""
+    return f"{said}; the keys here are {', '.join(allowed[:_LISTED])}{more}"
+
+
+def _keys_here(
+    model: type[BaseModel], within: Loc, stem: Loc, *, scene_top: bool
+) -> tuple[str, ...] | None:
+    """The keys the mapping at `stem` takes, `stem` being where pydantic says it is.
+
+    `scene_top`: it is a panel's, but written once beside a scene's `panels:`, for each panel
+    to inherit: there it is the scene's top, which takes `page`, `panels` and `direction`, and
+    not `over`.
+    """
+    if scene_top:
+        return keys_at((), {"panels": {}})
+    if within:
+        # A scene's panel is one that may be drawn `over` another, which no panel read alone is.
+        return keys_at((*within, *stem), {"panels": {}} if within[0] == "panels" else None)
+    return keys_at(stem) if model is PanelIR else keys_in(model, stem)
+
+
+def _says_the_place(key: str, where: Loc) -> str | None:
+    """Why a key is wrong where something is placed or sized, if it is a coordinate or a size."""
+    if key in {"width", "height"} and where[-1:] in {("panel",), ("page",)}:
+        return f"unknown key '{key}': {SIZE_INSTEAD}"
+    on_a_member = len(where) >= 2 and where[-2] == "cast"
+    on_an_entry = len(where) >= 3 and where[-3] == "script" and isinstance(where[-2], int)
+    if key in COORDINATES and (on_a_member or on_an_entry):
+        return f"unknown key '{key}': {NO_COORDINATES}"
+    return None
+
+
+def _say_unknown_keys(
+    errors: list[ErrorDetails], model: type[BaseModel], within: Loc, inherited: Collection[str]
+) -> list[ErrorDetails]:
+    """Each key the language does not have, said in its own words, with the nearest key.
+
+    A key near one the same mapping needs and lacks is that one misspelt, and the two
+    errors are one: the lacking one is dropped. Else the nearest of what the mapping takes.
+    """
+    lacking = {
+        index: error
+        for index, error in enumerate(errors)
+        if error["type"] == "missing" and error["loc"] and isinstance(error["loc"][-1], str)
+    }
+    dropped: set[int] = set()
+    said: list[ErrorDetails] = []
+    for error in errors:
+        loc = tuple(error["loc"])
+        if error["type"] != "extra_forbidden" or not loc or not isinstance(loc[-1], str):
+            said.append(error)
+            continue
+        key, stem = loc[-1], loc[:-1]
+        allowed = _keys_here(model, within, stem, scene_top=not stem and key in inherited)
+        needed = {
+            str(other["loc"][-1]): index
+            for index, other in lacking.items()
+            if index not in dropped and tuple(other["loc"][:-1]) == stem
+        }
+        meant = nearest(key, list(needed)) or (
+            _WRITTEN_FOR[key] if _WRITTEN_FOR.get(key) in needed else None
+        )
+        place = _says_the_place(key, (*within, *stem))
+        if meant is not None and (
+            place is not None or (allowed is not None and meant not in allowed)
+        ):
+            meant = None
+        if meant is not None:
+            dropped.add(needed[meant])
+        suggestion = (
+            None
+            if place is not None
+            else meant or (nearest(key, allowed) if allowed is not None else None)
+        )
+        context = {**(error.get("ctx") or {}), _ALLOWED: allowed, _SUGGESTION: suggestion}
+        said.append(
+            {**error, "msg": place or unknown_key(key, allowed, suggestion), "ctx": context}
+        )
+    return [error for index, error in enumerate(said) if index not in dropped]
+
+
+def said_by(error: ErrorDetails) -> dict[str, Any]:
+    """The `allowed` and the `suggestion` of the finding an error becomes, if it carries them.
+
+    What :func:`errors_of` puts in an unknown key's `ctx`, as the keywords of a
+    :class:`Diagnostic <scenet.diagnostics.Diagnostic>`: nothing for any other error.
+    """
+    context = error.get("ctx") or {}
+    found: dict[str, Any] = {}
+    if context.get(_ALLOWED) is not None:
+        found["allowed"] = tuple(context[_ALLOWED])
+    if context.get(_SUGGESTION) is not None:
+        found["suggestion"] = context[_SUGGESTION]
+    return found
+
+
+def pointed_at(rule: str, path: Loc) -> Loc:
+    """Where in the text a finding is written: its path, or for an unknown key, the key.
+
+    The path of a finding is what says what is wrong and where, and a fingerprint is made of
+    it: it never changes. Only where it is looked for does. An unknown key is the key, not its
+    value, which may be a mapping of keys that are all right.
+
+    Example:
+        >>> from scenet.frontends.common import pointed_at
+        >>> pointed_at("unknown-key", ("cast", "alice", "pos"))
+        ('cast', 'alice', 'pos', '[key]')
+        >>> pointed_at("invalid-field", ("cast", "alice", "pos"))
+        ('cast', 'alice', 'pos')
+    """
+    if rule == "unknown-key" and path and isinstance(path[-1], str) and path[-1] != KEY:
+        return (*path, KEY)
+    return path
 
 
 #: pydantic's errors for a bound, and the context key that holds the bound.
@@ -605,6 +785,7 @@ def _name_what_replaced(errors: list[ErrorDetails]) -> list[ErrorDetails]:
     """
     dropped: set[int] = set()
     said: dict[int, ErrorDetails] = {}
+    replaced: dict[int, str] = {}
     for index, error in enumerate(errors):
         loc = tuple(error["loc"])
         if not loc or not isinstance(loc[-1], str):
@@ -617,6 +798,7 @@ def _name_what_replaced(errors: list[ErrorDetails]) -> list[ErrorDetails]:
             message = retired_key(within, loc[-1]) if isinstance(within, str) else None
             if message is not None:
                 instead = RETIRED_KEYS[str(within)][loc[-1]]
+                replaced[index] = instead
                 dropped |= {
                     other
                     for other, sibling in enumerate(errors)
@@ -625,6 +807,15 @@ def _name_what_replaced(errors: list[ErrorDetails]) -> list[ErrorDetails]:
                 }
         if message is not None:
             said[index] = {**error, "msg": message}
+            context = error.get("ctx") or {}
+            if _ALLOWED in context and index in replaced:
+                # What replaced it is what to write, whatever is nearest in what it takes.
+                said[index]["ctx"] = {
+                    **context,
+                    _SUGGESTION: replaced[index]
+                    if replaced[index] in (context[_ALLOWED] or ())
+                    else None,
+                }
     return [said.get(index, error) for index, error in enumerate(errors) if index not in dropped]
 
 
@@ -700,6 +891,9 @@ def _merge_misspellings(errors: list[ErrorDetails]) -> list[ErrorDetails]:
     merged: list[ErrorDetails] = []
     for error in errors:
         key = error["loc"][-1] if error["loc"] else None
+        if _ALLOWED in (error.get("ctx") or {}):
+            merged.append(error)  # said already, and merged with what it was meant for
+            continue
         if error["type"] == "extra_forbidden" and isinstance(key, str):
             candidates = {
                 str(other["loc"][-1]): index
@@ -757,12 +951,19 @@ def rule_for_pydantic(error: ErrorDetails) -> tuple[str, tuple[str | int, ...]]:
     return PYDANTIC_RULES.get(str(error["type"]), "invalid-field"), tuple(error["loc"])
 
 
-def findings_of(exc: ValidationError) -> tuple[Diagnostic, ...]:
+def findings_of(
+    exc: ValidationError,
+    *,
+    model: type[BaseModel] | None = None,
+    within: Loc = (),
+    inherited: Collection[str] = (),
+) -> tuple[Diagnostic, ...]:
     """Every fault pydantic found, as the findings `scenet check` reports.
 
     What a :exc:`PanelSyntaxError <scenet.errors.PanelSyntaxError>` built from a failed
     validation carries as its `findings`, so a caller has each fault as data, and not only
-    the first.
+    the first. `model` and `within` are those of :func:`errors_of`, and say an unknown key
+    in the language's words, with the keys the mapping takes and the nearest.
 
     Example:
         >>> from pydantic import ValidationError
@@ -775,12 +976,12 @@ def findings_of(exc: ValidationError) -> tuple[Diagnostic, ...]:
         [('panel-geometry', ('panel',)), ('unknown-key', ('cmaera',))]
     """
     found: list[Diagnostic] = []
-    for error in errors_of(exc):
+    for error in errors_of(exc, model=model, within=within, inherited=inherited):
         rule, loc = rule_for_pydantic(error)
         # pydantic prefixes a message from a validator with "Value error, ", which is noise
         # in a language's finding.
         message = str(error["msg"]).removeprefix("Value error, ")
-        found.append(Diagnostic(rule=rule, message=message, path=loc))
+        found.append(Diagnostic(rule=rule, message=message, path=loc, **said_by(error)))
     return tuple(found)
 
 
@@ -835,7 +1036,11 @@ def faults_of_defaults(defaults: dict[str, Any]) -> list[ErrorDetails]:
         # it finds in a panel that inherits the default, as it always has.
         return []
     except ValidationError as exc:
-        return [error for error in errors_of(exc) if error["type"] not in _NEEDS_THE_PANEL]
+        return [
+            error
+            for error in errors_of(exc, model=PanelIR, inherited=defaults)
+            if error["type"] not in _NEEDS_THE_PANEL
+        ]
     return []
 
 
@@ -853,7 +1058,14 @@ def check_defaults(defaults: dict[str, Any], source: Path | None) -> None:
         )
 
 
-def summarise(exc: ValidationError, *, what: str = "panel") -> str:
+def summarise(
+    exc: ValidationError,
+    *,
+    what: str = "panel",
+    model: type[BaseModel] | None = None,
+    within: Loc = (),
+    inherited: Collection[str] = (),
+) -> str:
     """Flatten pydantic's error list into something a human can act on.
 
     pydantic's default rendering is accurate but verbose; for a language error the useful
@@ -862,11 +1074,14 @@ def summarise(exc: ValidationError, *, what: str = "panel") -> str:
     Args:
         exc: The validation error pydantic raised.
         what: What failed to validate, for the first line: `panel`, or `Panel Core`.
+        model: What it was read as, to say an unknown key as :func:`errors_of` does.
+        within: Where the model's mapping is in the whole document, if not at its top.
+        inherited: The keys a scene writes beside its `panels:`, as :func:`errors_of` takes them.
 
     Returns:
         A multi-line diagnostic, one line per problem, each naming where it is.
     """
-    return _summary(errors_of(exc), what)
+    return _summary(errors_of(exc, model=model, within=within, inherited=inherited), what)
 
 
 def _summary(errors: list[ErrorDetails], what: str) -> str:

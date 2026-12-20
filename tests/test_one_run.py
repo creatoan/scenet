@@ -94,7 +94,7 @@ def test_speaker_stands_for_by_only_where_by_is_missing(
     text = SPEAKER_FOR_BY.replace("{speaker: alice, text: Hello}", say)
     assert _found(text) == found
     messages = [item.message for item in diagnose_source(text)]
-    assert ("did you mean 'by' for 'speaker'?" in messages[0]) is (len(found) == 2)
+    assert ("did you mean 'by'?" in messages[0]) is (len(found) == 2)
 
 
 def test_twelve_mistakes_give_twelve_findings_in_one_run() -> None:
