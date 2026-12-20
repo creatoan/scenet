@@ -9,6 +9,7 @@ byte for byte -- with nothing else to hand over but the files it names.
 import importlib.util
 import io
 import json
+import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -50,8 +51,6 @@ def _stem(path: Path) -> str:
     raise AssertionError(path)
 
 
-_BUILDS: dict[tuple[Path, tuple[str, ...]], Path] = {}
-
 # How a build may draw, each as its flags and what a renderer is passed for them.
 DRAWN: dict[str, tuple[tuple[str, ...], dict[str, bool]]] = {
     "plain": ((), {}),
@@ -60,17 +59,23 @@ DRAWN: dict[str, tuple[tuple[str, ...], dict[str, bool]]] = {
 }
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def built(tmp_path_factory: pytest.TempPathFactory) -> "Callable[..., Path]":
-    """`scenet build --core --pdf` of a gallery document, once per document and flags in a run."""
+    """`scenet build --core --pdf` of a gallery document, once per document and flags in a run.
+
+    The folders are the session's, so the cache that names them is its too: held by a module,
+    it outlived the session when mutmut ran pytest again in the same process, and named
+    folders pytest had deleted since.
+    """
+    builds: dict[tuple[Path, tuple[str, ...]], Path] = {}
 
     def build(path: Path, flags: tuple[str, ...] = ()) -> Path:
-        if (path, flags) not in _BUILDS:
+        if (path, flags) not in builds:
             folder = tmp_path_factory.mktemp(path.name.split(".")[0])
             argv = ["build", str(path), "-o", f"{folder}/", "--core", "--pdf", "--quiet", *flags]
             assert main(argv) == 0
-            _BUILDS[path, flags] = folder
-        return _BUILDS[path, flags]
+            builds[path, flags] = folder
+        return builds[path, flags]
 
     return build
 
@@ -266,3 +271,64 @@ class TestTheSchema:
         build_site.publish_schemas(tmp_path, "https://creatoan.github.io/scenet/dev")
         served = tmp_path / "schemas" / "core" / "2.0" / "book.schema.json"
         assert json.loads(served.read_text(encoding="utf-8"))["title"] == "Scenet Book Core"
+
+
+#: A test module asking for `built`, as the tests above do; run in two sessions by the test below.
+_ASKS_FOR_A_BUILD = """
+from pathlib import Path
+
+from tests.test_book_render import GALLERY, built  # noqa: F401
+
+
+def test_a_build_is_there(built):
+    folder = built(GALLERY / "01-two-characters.panel.yaml")
+    assert (folder / "01-two-characters.svg").is_file()
+"""
+
+#: What mutmut does, and nothing else does: one process, one pytest session after another,
+#: each with a basetemp of its own, and the earlier one deleted by then.
+_TWO_SESSIONS = """
+import shutil
+import sys
+from pathlib import Path
+
+import pytest
+
+root, work = Path(sys.argv[1]), Path(sys.argv[2])
+sys.path.insert(0, str(root))
+codes = []
+for number in (1, 2):
+    basetemp = work / f"basetemp-{number}"
+    codes.append(
+        int(
+            pytest.main(
+                [str(work / "test_asks_for_a_build.py"), "-q", "-o", "addopts=",
+                 "-p", "no:cacheprovider", "--rootdir", str(work), "--basetemp", str(basetemp)]
+            )
+        )
+    )
+    shutil.rmtree(basetemp, ignore_errors=True)
+print(codes)
+sys.exit(max(codes))
+"""
+
+
+class TestTheBuildsLiveAsLongAsTheSessionThatMadeThem:
+    def test_a_second_session_in_the_same_process_builds_its_own(self, tmp_path: Path):
+        """mutmut runs pytest in one process for its stats, its clean run and its mutants.
+
+        Another run's pytest then deletes the numbered temporary folders of those sessions
+        that ended, so a cache outliving its session handed a later one a folder that was
+        gone: `FileNotFoundError` in mutation shard 3's clean run, which passed alone.
+        """
+        (tmp_path / "test_asks_for_a_build.py").write_text(_ASKS_FOR_A_BUILD, encoding="utf-8")
+        driver = tmp_path / "two_sessions.py"
+        driver.write_text(_TWO_SESSIONS, encoding="utf-8")
+        run = subprocess.run(  # noqa: S603 -- this interpreter, running a literal script
+            [sys.executable, str(driver), str(ROOT), str(tmp_path)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert run.returncode == 0, run.stdout + run.stderr
+        assert run.stdout.strip().endswith("[0, 0]")
