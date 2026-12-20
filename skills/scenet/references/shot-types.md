@@ -136,11 +136,13 @@ frames the cast the same in front of either.
 A shot sets the figure's size; it does not shrink a lone figure to fit the panel's width unless
 the shot shows all of it (`long_shot` and `full_shot`, which crop at the feet). Below those, a
 figure wider than the panel is framed tightly and runs off the edges, which is what a close-up
-is. **Its face never does.** The face *as drawn* — its disc cut to the silhouette's own left
-and right extent — is held inside the panel's usable width, inside its margin, above the
-figure's own bounds and below only non-overlap. Where that drawn width is itself wider than the
-usable width, its middle is held on the middle of the panel instead. So an arm pointing far to
-one side runs off the frame, and the head stays in it.
+is. Its face is kept in as far as the panel allows. The face *as drawn* — its disc cut to the
+silhouette's own left and right extent — is held inside the panel's usable width, inside its
+margin, above the figure's own bounds and below only non-overlap. So an arm pointing far to one
+side runs off the frame, and the head stays in it. Where that drawn width is itself wider than
+the usable width, it cannot stay in: it is centred, its middle on the middle of the panel, and
+runs off both edges by the same amount. Alice's face at `close_up` in a 420-wide panel spans
+−8.57 to 428.57, and at `extreme_close_up` −221.2 to 641.2.
 
 This holds for every body plan, and only decides anything where the figure cannot fit: a
 figure whose silhouette fits inside the panel sits on its anchor as before, because a face

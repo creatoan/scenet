@@ -4655,10 +4655,10 @@ What kind of body it has, which decides the landmarks and core poses it declares
 
 What kind of body the puppet has: `human`, the default, or `quadruped`. The plan decides which
 [landmarks](#landmarks) the puppet must declare and which poses of [the core
-vocabulary](#the-core-vocabulary) it must have. It also holds an animal's face centre inside the
-panel, since a dog's head is at one end of its body and a close shot that centres the body would
-put the head past the edge. Shots frame a quadruped by a crop landmark and a headroom in head
-heights, as they frame a person. A puppet file that leaves it out
+vocabulary](#the-core-vocabulary) it must have. It decides nothing in placement: every
+figure's face is held in the panel by one rule, whatever its plan (see [A figure wider than its
+panel](https://creatoan.github.io/scenet/reference/shot_types.html#a-figure-wider-than-its-panel)). Shots frame a quadruped by a crop
+landmark and a headroom in head heights, as they frame a person. A puppet file that leaves it out
 is a human, so every file written before body plans means what it meant. See
 [the example](#a-puppet-file), and a quadruped in the
 [asset contract](https://creatoan.github.io/scenet/reference/asset_contract.html#body-plans).
@@ -5640,11 +5640,13 @@ frames the cast the same in front of either.
 A shot sets the figure's size; it does not shrink a lone figure to fit the panel's width unless
 the shot shows all of it (`long_shot` and `full_shot`, which crop at the feet). Below those, a
 figure wider than the panel is framed tightly and runs off the edges, which is what a close-up
-is. **Its face never does.** The face *as drawn* — its disc cut to the silhouette's own left
-and right extent — is held inside the panel's usable width, inside its margin, above the
-figure's own bounds and below only non-overlap. Where that drawn width is itself wider than the
-usable width, its middle is held on the middle of the panel instead. So an arm pointing far to
-one side runs off the frame, and the head stays in it.
+is. Its face is kept in as far as the panel allows. The face *as drawn* — its disc cut to the
+silhouette's own left and right extent — is held inside the panel's usable width, inside its
+margin, above the figure's own bounds and below only non-overlap. So an arm pointing far to one
+side runs off the frame, and the head stays in it. Where that drawn width is itself wider than
+the usable width, it cannot stay in: it is centred, its middle on the middle of the panel, and
+runs off both edges by the same amount. Alice's face at `close_up` in a 420-wide panel spans
+−8.57 to 428.57, and at `extreme_close_up` −221.2 to 641.2.
 
 This holds for every body plan, and only decides anything where the figure cannot fit: a
 figure whose silhouette fits inside the panel sits on its anchor as before, because a face

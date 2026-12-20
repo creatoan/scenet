@@ -4329,10 +4329,10 @@ What kind of body it has, which decides the landmarks and core poses it declares
 
 What kind of body the puppet has: `human`, the default, or `quadruped`. The plan decides which
 [landmarks](#landmarks) the puppet must declare and which poses of [the core
-vocabulary](#the-core-vocabulary) it must have. It also holds an animal's face centre inside the
-panel, since a dog's head is at one end of its body and a close shot that centres the body would
-put the head past the edge. Shots frame a quadruped by a crop landmark and a headroom in head
-heights, as they frame a person. A puppet file that leaves it out
+vocabulary](#the-core-vocabulary) it must have. It decides nothing in placement: every
+figure's face is held in the panel by one rule, whatever its plan (see [A figure wider than its
+panel](https://creatoan.github.io/scenet/reference/shot_types.html#a-figure-wider-than-its-panel)). Shots frame a quadruped by a crop
+landmark and a headroom in head heights, as they frame a person. A puppet file that leaves it out
 is a human, so every file written before body plans means what it meant. See
 [the example](#a-puppet-file), and a quadruped in the
 [asset contract](https://creatoan.github.io/scenet/reference/asset_contract.html#body-plans).

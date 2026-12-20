@@ -10,11 +10,13 @@ A hull that already fits is placed exactly as before: the hold is implied by the
 """
 
 import pytest
+from kiwisolver import Constraint, Solver
 
 from scenet.assets.contract import PuppetLibrary, default_library
 from scenet.assets.kinematics import resolve
 from scenet.frontends.yaml_front import parse_panel
 from scenet.ir import AnchorX, ShotType
+from scenet.solve import staging
 from scenet.solve.staging import ANCHOR_FRACTIONS, Placement, solve_staging
 
 # Solved positions are snapped to a millionth; this is well above that and far below a pixel.
@@ -55,6 +57,14 @@ def _lone(
     )
     (placement,), _ = solve_staging(parse_panel(source), library)
     return placement
+
+
+class _SolverWithoutTheHold(Solver):
+    """Staging's solver, minus every constraint at `FRAMING`: the solve as it was before."""
+
+    def addConstraint(self, constraint: Constraint) -> None:  # noqa: N802 -- kiwisolver's name
+        if constraint.strength() != staging.FRAMING:
+            super().addConstraint(constraint)
 
 
 def _drawn_face(placement: Placement, library: PuppetLibrary) -> tuple[float, float]:
@@ -159,3 +169,53 @@ class TestAHullThatFitsIsPlacedAsBefore:
         assert right <= 1200.0
         target = 1200.0 * ANCHOR_FRACTIONS[AnchorX(at)]
         assert (left + right) / 2 == pytest.approx(target, abs=EPS)
+
+    @pytest.mark.parametrize("margin", [0.0, 20.0])
+    @pytest.mark.parametrize("at", ["left_edge", "right_edge"])
+    @pytest.mark.parametrize(
+        "shot",
+        [ShotType.FULL_SHOT, ShotType.MEDIUM_FULL_SHOT, ShotType.COWBOY_SHOT, ShotType.MEDIUM_SHOT],
+    )
+    def test_where_its_anchor_pushes_it_against_an_edge(
+        self,
+        library: PuppetLibrary,
+        monkeypatch: pytest.MonkeyPatch,
+        shot: ShotType,
+        at: str,
+        margin: float,
+    ):
+        # An edge anchor asks for more room than the panel has on that side, so the strong
+        # bound binds and the figure sits flush with the margin. The hold must not move it.
+        placement = _lone(library, shot=shot, at=at, margin=margin, width=600.0)
+        left, right = _hull_x(placement, library)
+        assert left >= margin - EPS
+        assert right <= 600.0 - margin + EPS
+        flush = left == pytest.approx(margin, abs=EPS) or right == pytest.approx(
+            600.0 - margin, abs=EPS
+        )
+        assert flush, "the anchor does not push this figure against an edge"
+
+        monkeypatch.setattr(staging, "Solver", _SolverWithoutTheHold)
+        before = _lone(library, shot=shot, at=at, margin=margin, width=600.0)
+        assert placement == before
+
+    def test_where_a_neighbour_pushes_it_against_an_edge(
+        self, library: PuppetLibrary, monkeypatch: pytest.MonkeyPatch
+    ):
+        source = (
+            "panel: {size: [600, 560], margin: 20}\n"
+            "camera: {shot: medium_shot}\n"
+            "cast:\n"
+            "  alice: {reference: alice, pose: pointing, at: right_edge}\n"
+            "  bob: {reference: bob, at: right_edge}\n"
+            "staging:\n"
+            "  - alice left_of bob\n"
+        )
+        placements, _ = solve_staging(parse_panel(source), library)
+        hulls = [_hull_x(placement, library) for placement in placements]
+        assert all(left >= 20 - EPS and right <= 580 + EPS for left, right in hulls)
+        assert max(right for _, right in hulls) == pytest.approx(580, abs=EPS)
+
+        monkeypatch.setattr(staging, "Solver", _SolverWithoutTheHold)
+        before, _ = solve_staging(parse_panel(source), library)
+        assert placements == before
