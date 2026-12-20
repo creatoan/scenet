@@ -30,6 +30,9 @@ available_height      = panel_height * (1 - headroom - footroom)
 scale                 = available_height / visible_height_native
 ```
 
+`landmark[crop]` is the shot's crop landmark when the puppet declares it; a puppet that leaves it
+out is cropped as [the next section](#a-landmark-the-puppet-leaves-out) says.
+
 The scaled figure is then anchored so its crop line meets the bottom of the available area.
 `footroom` is the shot's own, from the [table](#table): `0.0` unless the shot lists one. No key
 sets it; a panel chooses it by choosing the shot.
@@ -42,6 +45,35 @@ and eyebrows instead. Headroom cannot fix this -- it shifts the figure down and 
 exactly the same amount, so the crop line stays pinned to `panel_height * (1 - footroom)`
 regardless of headroom. Footroom is the only lever that moves a crop line up from the bottom edge,
 which is why `extreme_close_up` is the one shot in the table that needs it despite showing no feet.
+
+## A landmark the puppet leaves out
+
+A person declares every landmark, so a shot crops a person where the table says. A quadruped
+declares only `head_top`, `eyes`, `chin` and `feet`, and any others it likes; it has no waist in
+any sense a shot could use. A shot whose crop landmark the puppet leaves out crops it at the next
+landmark it declares below, so the shot shows more of it, never less, and is still a crop line plus
+a headroom in head heights. The
+[landmark requirements](https://creatoan.github.io/scenet/reference/asset_contract.html#landmark-requirements) give the rule and the table.
+
+Such a shot also takes its **headroom and footroom** from the tightest shot in the table that crops
+at that landmark, not its own. A `medium_shot` of a dog cropped at its feet is framed as a
+`full_shot`, 0.05 above and 0.04 below, because what it shows is a full shot: with the
+`medium_shot`'s own 0.10 above and nothing below, its paws would run off the bottom edge, where the
+shin's round cap continues past the `feet` landmark. The [angle](#angle) scales the borrowed
+headroom as it scales a shot's own. So down the ladder a quadruped's scale never decreases, and at
+every shot that crops it at its feet the whole of it is in the panel, provided its drawing in that
+pose stays at or above its feet line, the round caps of its legs aside. Framing works from
+landmarks, not from the drawing: a pose that swings part of the body below the feet line -- a rump
+sunk under the ground -- falls outside this rule, and that part can leave the panel. The round caps
+are kept in only while they fit within the footroom, 0.04 of the panel at `full_shot`; a low angle
+draws the figure larger, and the caps with it, in the same footroom. A puppet whose legs are thick
+for its height must keep that in mind: the
+[landmark requirements](https://creatoan.github.io/scenet/reference/asset_contract.html#landmark-requirements) give Rex's numbers.
+
+A lone figure at a shot that shows all of it, crop line at its feet, is also fitted across the
+panel: wider than the panel -- a dog, or a person pointing in a narrow panel -- the camera retreats
+until it fits, with a [`camera-retreated`](https://creatoan.github.io/scenet/reference/diagnostics.html#camera-retreated) note. At a tighter shot
+a lone figure wider than the panel runs off the edges, which is what a close-up is.
 
 ## Table
 

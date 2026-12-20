@@ -32,7 +32,7 @@ import scenet.diagnostics
 import scenet.mcp
 from scenet import mcp as scenet_mcp
 from scenet import render, render_conditioning
-from scenet.assets.contract import CORE_EXPRESSIONS, CORE_POSES
+from scenet.assets.contract import CORE_EXPRESSIONS, CORE_POSES, BodyPlan
 from scenet.cli import main
 from scenet.diagnostics import RULES
 from scenet.limits import Limits, past
@@ -965,7 +965,7 @@ class TestAPuppetOfYourOwn:
         assert puppets[-1] == {
             "name": KID_PATH,
             "heads_tall": 5.0,
-            "poses": sorted(["cartwheel", *CORE_POSES]),
+            "poses": sorted(["cartwheel", *CORE_POSES[BodyPlan.HUMAN]]),
             "expressions": sorted(["dizzy", *CORE_EXPRESSIONS]),
         }
 

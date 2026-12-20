@@ -19,6 +19,7 @@ from pydantic import ValidationError
 import scenet
 from scenet.assets.contract import (
     CORE_POSES,
+    BodyPlan,
     ExpressionSpec,
     Feature,
     PuppetLibrary,
@@ -454,8 +455,8 @@ def _minimal(
         "joints": {"root": {"parent": None}, "head": {"parent": "root", "offset": [0, -300]}},
         "anchors": {"eyes": {"joint": "head", "offset": [0, -10]}},
         "face": face,
-        # The core poses every puppet declares, at rest: a pose need move no joint.
-        "poses": {name: {} for name in CORE_POSES},
+        # The core poses every person declares, at rest: a pose need move no joint.
+        "poses": {name: {} for name in CORE_POSES[BodyPlan.HUMAN]},
     }
     if expressions is not None:
         document["expressions"] = expressions

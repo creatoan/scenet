@@ -1128,6 +1128,8 @@ cast does not fit across the panel at that framing, the camera moves back just f
 it to: everyone is drawn smaller, by one factor, and more of each body comes into view.
 `scenet build` says so in a `camera-retreated` note, and Panel Core records the factor as the
 camera's `pullback`. Non-overlap is required and the shot is not, so the shot is what gives way.
+A lone figure retreats too when the shot shows all of it, crop line at its feet, and it is wider
+than the panel; at a tighter shot it runs off the edges, as a close-up should.
 
 ![Four characters asked for in a close-up, the camera stepped back so that all four fit](https://creatoan.github.io/scenet/images/gallery/10-crowd-pullback.svg)
 
@@ -4533,7 +4535,7 @@ poses:
     elbow_r: -155
     wrist_r: 20
 
-  # The core poses every puppet declares, so a document that keeps to them works with pip:
+  # The core poses every person declares, so a document that keeps to them works with pip:
   # the same joints as the shipped puppets, so the same angles.
   arms_crossed:
     elbow_l: -25
@@ -4575,23 +4577,28 @@ staging: [alice ground_shared_with pip]
 
 ### The core vocabulary
 
-**Normative.** Every puppet, shipped or supplied, declares every pose of the core vocabulary, and
-every puppet with a face every expression of it; a puppet with no face features has nothing for an
-expression to move, and takes every one, drawn alike. So a document that keeps to the core is valid
-with any puppet: a model that writes only
-these cannot name a pose the puppet lacks. A puppet may declare more poses and expressions, which
-are its own, Pip's `waving` and `arms_up` say; a document that names one works with that puppet.
+**Normative.** Every puppet, shipped or supplied, declares every pose of the core vocabulary of its
+[body plan](#body_plan), and every puppet with a face every expression of it, whatever its plan; a
+puppet with no face features has nothing for an expression to move, and takes every one, drawn
+alike. So a document that keeps to the core is valid with any puppet of that plan: a model that
+writes only these cannot name a pose the puppet lacks. A puppet may declare more poses and
+expressions, which are its own, Pip's `waving` and `arms_up` say; a document that names one works
+with that puppet.
 
 | | The core vocabulary |
 |---|---|
-| Poses | `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing` |
+| Poses of a `human` | `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing` |
+| Poses of a `quadruped` | `standing_neutral`, `sitting`, `lying`, `running` |
 | Expressions | `neutral`, `happy`, `sad`, `angry`, `surprise`, `scared`, `bored`, `coy`, `laughing`, `shouting` |
+
+A later plan adds a row of its own and changes none above it.
 
 `standing_neutral` and `neutral` are what a cast member gets when it names no pose or expression. A
 puppet file that leaves out one of them is a `puppet-file` finding, in the puppet file, at its
 `poses` or `expressions`. The JSON Schema offers the core names for every cast member's `pose` and
-`expression`, and for one whose `reference` names a shipped puppet, that puppet's names only; a
-supplied puppet's own names are checked by `scenet check`, which reads the file.
+`expression` -- the poses of a `human`, the plan a puppet has unless it says otherwise -- and for
+one whose `reference` names a shipped puppet, that puppet's names only; a supplied puppet's own
+names, a quadruped's core among them, are checked by `scenet check`, which reads the file.
 
 ### `name`
 
@@ -4631,6 +4638,31 @@ widths and radii are in the puppet's units; landmarks are in heads. A figure is 
 `feet` landmark says, in heads -- Pip is five, Alice seven and a half. See
 [the example](#a-puppet-file).
 
+### `body_plan`
+
+<!-- facts: body_plan -->
+What kind of body it has, which decides the landmarks and core poses it declares.
+
+| | |
+|---|---|
+| Where | A puppet file, a `.puppet.yaml`. Not in a comic script |
+| Type | a name |
+| Values | `human`, `quadruped` |
+| Default | `human` |
+| Since | 0.16 |
+| Diagnostics | [`puppet-file`](https://creatoan.github.io/scenet/reference/diagnostics.html#puppet-file) |
+<!-- /facts -->
+
+What kind of body the puppet has: `human`, the default, or `quadruped`. The plan decides which
+[landmarks](#landmarks) the puppet must declare and which poses of [the core
+vocabulary](#the-core-vocabulary) it must have. It also holds an animal's face centre inside the
+panel, since a dog's head is at one end of its body and a close shot that centres the body would
+put the head past the edge. Shots frame a quadruped by a crop landmark and a headroom in head
+heights, as they frame a person. A puppet file that leaves it out
+is a human, so every file written before body plans means what it meant. See
+[the example](#a-puppet-file), and a quadruped in the
+[asset contract](https://creatoan.github.io/scenet/reference/asset_contract.html#body-plans).
+
 ### `landmarks`
 
 <!-- facts: landmarks -->
@@ -4646,9 +4678,13 @@ Each vertical body landmark, as a distance down from the top of the head, in hea
 <!-- /facts -->
 
 The nine crop lines a shot names, each as a distance down from the top of the head, in heads:
-`head_top`, `eyes`, `chin`, `shoulders`, `chest`, `waist`, `mid_thigh`, `knees` and `feet`. All nine
-are required, because any shot may crop at any of them, and they must increase downward. What each
-shot does with them is in [Shot types](https://creatoan.github.io/scenet/reference/shot_types.html). See [the example](#a-puppet-file).
+`head_top`, `eyes`, `chin`, `shoulders`, `chest`, `waist`, `mid_thigh`, `knees` and `feet`. A
+`human` declares all nine, because any shot may crop at any of them; a `quadruped` declares
+`head_top`, `eyes`, `chin` and `feet`, and any of the others it likes. Whatever is declared must
+increase downward. A shot that names a landmark the puppet leaves out crops at the next one it
+declares below, so it shows more, never less: the
+[landmark requirements](https://creatoan.github.io/scenet/reference/asset_contract.html#landmark-requirements) give the table. What each shot
+does with them is in [Shot types](https://creatoan.github.io/scenet/reference/shot_types.html). See [the example](#a-puppet-file).
 
 ### `landmarks.head_top`
 
@@ -5013,8 +5049,9 @@ What is drawn inside the face, by feature. Empty for a plain round head.
 
 What is drawn inside the face, by feature: `brow_l`, `brow_r`, `eye_l`, `eye_r`, `nose` and
 `mouth`, named after MPEG-4's facial feature groups. Each is optional -- a stylised character may
-have no eyebrows -- but a pair comes in pairs, since a face with one eyebrow is a typo far more often
-than it is a character. Pupils are not declared: they are placed inside each eye toward whoever the
+have no eyebrows -- but in a face seen from the front a pair comes in pairs, since a face with one
+eyebrow is a typo far more often than it is a character; a [profile](#faceview) may declare one of
+each. Pupils are not declared: they are placed inside each eye toward whoever the
 character is looking at. A puppet with no features is drawn as it was before faces existed, a
 filled circle, and may declare no expressions. See [the example](#a-puppet-file).
 
@@ -5070,6 +5107,28 @@ How big the feature is drawn, in the puppet's own units: an eye's radius, a brow
 What the number means depends on the feature: an eye's radius, a brow's or a mouth's half-width, a
 nose's length. Zero draws the feature as a bare point. See [the example](#a-puppet-file).
 
+### `face.view`
+
+<!-- facts: face.view -->
+How the face is seen: `front`, whose paired features come in pairs, or `profile`.
+
+| | |
+|---|---|
+| Where | A puppet file, a `.puppet.yaml`. Not in a comic script |
+| Type | a name |
+| Values | `front`, `profile` |
+| Default | `front` |
+| Since | 0.16 |
+| Diagnostics | [`puppet-file`](https://creatoan.github.io/scenet/reference/diagnostics.html#puppet-file) |
+<!-- /facts -->
+
+How the face is seen: `front`, the default, or `profile`. A front face's paired features come in
+pairs, and a brow's inner end is the one toward the face's centre. A profile may declare one eye and
+one brow, and a brow's inner end is the one toward the side the figure faces, so an angry brow
+stays angry when the figure turns round. To the solver the face is the same disc either way. See
+[the example](#a-puppet-file), and a profile in the
+[asset contract](https://creatoan.github.io/scenet/reference/asset_contract.html#profile-faces).
+
 ### `gaze`
 
 <!-- facts: gaze -->
@@ -5107,7 +5166,7 @@ The anchor the line of sight starts at, which must be one of the puppet's [ancho
 ### `poses`
 
 <!-- facts: poses -->
-Named poses, each a set of joint angles. Every puppet declares the core poses: `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`; it may declare more of its own.
+Named poses, each a set of joint angles. Every puppet declares the core poses of its body plan: a human, `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`; a quadruped, `standing_neutral`, `sitting`, `lying`, `running`; it may declare more of its own.
 
 | | |
 |---|---|
@@ -5475,6 +5534,9 @@ available_height      = panel_height * (1 - headroom - footroom)
 scale                 = available_height / visible_height_native
 ```
 
+`landmark[crop]` is the shot's crop landmark when the puppet declares it; a puppet that leaves it
+out is cropped as [the next section](#a-landmark-the-puppet-leaves-out) says.
+
 The scaled figure is then anchored so its crop line meets the bottom of the available area.
 `footroom` is the shot's own, from the [table](#table): `0.0` unless the shot lists one. No key
 sets it; a panel chooses it by choosing the shot.
@@ -5487,6 +5549,35 @@ and eyebrows instead. Headroom cannot fix this -- it shifts the figure down and 
 exactly the same amount, so the crop line stays pinned to `panel_height * (1 - footroom)`
 regardless of headroom. Footroom is the only lever that moves a crop line up from the bottom edge,
 which is why `extreme_close_up` is the one shot in the table that needs it despite showing no feet.
+
+## A landmark the puppet leaves out
+
+A person declares every landmark, so a shot crops a person where the table says. A quadruped
+declares only `head_top`, `eyes`, `chin` and `feet`, and any others it likes; it has no waist in
+any sense a shot could use. A shot whose crop landmark the puppet leaves out crops it at the next
+landmark it declares below, so the shot shows more of it, never less, and is still a crop line plus
+a headroom in head heights. The
+[landmark requirements](https://creatoan.github.io/scenet/reference/asset_contract.html#landmark-requirements) give the rule and the table.
+
+Such a shot also takes its **headroom and footroom** from the tightest shot in the table that crops
+at that landmark, not its own. A `medium_shot` of a dog cropped at its feet is framed as a
+`full_shot`, 0.05 above and 0.04 below, because what it shows is a full shot: with the
+`medium_shot`'s own 0.10 above and nothing below, its paws would run off the bottom edge, where the
+shin's round cap continues past the `feet` landmark. The [angle](#angle) scales the borrowed
+headroom as it scales a shot's own. So down the ladder a quadruped's scale never decreases, and at
+every shot that crops it at its feet the whole of it is in the panel, provided its drawing in that
+pose stays at or above its feet line, the round caps of its legs aside. Framing works from
+landmarks, not from the drawing: a pose that swings part of the body below the feet line -- a rump
+sunk under the ground -- falls outside this rule, and that part can leave the panel. The round caps
+are kept in only while they fit within the footroom, 0.04 of the panel at `full_shot`; a low angle
+draws the figure larger, and the caps with it, in the same footroom. A puppet whose legs are thick
+for its height must keep that in mind: the
+[landmark requirements](https://creatoan.github.io/scenet/reference/asset_contract.html#landmark-requirements) give Rex's numbers.
+
+A lone figure at a shot that shows all of it, crop line at its feet, is also fitted across the
+panel: wider than the panel -- a dog, or a person pointing in a narrow panel -- the camera retreats
+until it fits, with a [`camera-retreated`](https://creatoan.github.io/scenet/reference/diagnostics.html#camera-retreated) note. At a tighter shot
+a lone figure wider than the panel runs off the edges, which is what a close-up is.
 
 ## Table
 
@@ -8160,7 +8251,7 @@ script:
 | Since | 0.1 |
 | In the gallery | [Two characters](https://creatoan.github.io/scenet/gallery.html#two-characters), [Depth and overlap](https://creatoan.github.io/scenet/gallery.html#depth-and-overlap), [The camera retreats](https://creatoan.github.io/scenet/gallery.html#the-camera-retreats), [A sequence](https://creatoan.github.io/scenet/gallery.html#a-sequence), [A comic script](https://creatoan.github.io/scenet/gallery.html#a-comic-script), [Ten expressions](https://creatoan.github.io/scenet/gallery.html#ten-expressions), [Insets](https://creatoan.github.io/scenet/gallery.html#insets), [A Dark Horse script](https://creatoan.github.io/scenet/gallery.html#a-dark-horse-script), [A French script](https://creatoan.github.io/scenet/gallery.html#a-french-script), [A complete panel](https://creatoan.github.io/scenet/gallery.html#a-complete-panel) |
 
-**Why it happens.** A shot type is a crop landmark and a headroom, in head-heights, so a close-up of one person is a fixed scale. Two people side by side at that scale can be wider than the panel. Rather than crop somebody out, the camera retreats -- keeps the shot's crop line and headroom, at a smaller scale -- and the note says by how much, as a share of the framing that was asked for.
+**Why it happens.** A shot type is a crop landmark and a headroom, in head-heights, so a close-up of one person is a fixed scale. Two people side by side at that scale can be wider than the panel. So can one figure at a shot that crops it at its feet -- a person pointing in a narrow panel, a dog -- which a close-up would let run off the edges. Rather than crop somebody out, the camera retreats -- keeps the shot's crop line and headroom, at a smaller scale -- and the note says by how much, as a share of the framing that was asked for.
 
 **How to fix it.** Widen the panel, ask for a looser shot, or stage fewer people in it; or accept it, if a slightly looser shot is fine.
 
@@ -8931,7 +9022,7 @@ The panel schema follows, its `Identifier` pattern shortened. Conforming to a sc
             "expression": {
               "anyOf": [
                 {
-                  "description": "A expression every puppet declares.",
+                  "description": "An expression every puppet with a face declares.",
                   "enum": [
                     "neutral",
                     "happy",
@@ -9014,7 +9105,7 @@ The panel schema follows, its `Identifier` pattern shortened. Conforming to a sc
             "pose": {
               "anyOf": [
                 {
-                  "description": "A pose every puppet declares.",
+                  "description": "A core pose: every person declares these; a quadruped declares standing_neutral, sitting, lying and running.",
                   "enum": [
                     "standing_neutral",
                     "arms_crossed",
@@ -9347,7 +9438,7 @@ The panel schema follows, its `Identifier` pattern shortened. Conforming to a sc
         "expression": {
           "anyOf": [
             {
-              "description": "A expression every puppet declares.",
+              "description": "An expression every puppet with a face declares.",
               "enum": [
                 "neutral",
                 "happy",
@@ -9426,7 +9517,7 @@ The panel schema follows, its `Identifier` pattern shortened. Conforming to a sc
         "pose": {
           "anyOf": [
             {
-              "description": "A pose every puppet declares.",
+              "description": "A core pose: every person declares these; a quadruped declares standing_neutral, sitting, lying and running.",
               "enum": [
                 "standing_neutral",
                 "arms_crossed",
@@ -14572,7 +14663,7 @@ poses:
     elbow_r: -155
     wrist_r: 20
 
-  # The core poses every puppet declares, so a document that keeps to them works with pip:
+  # The core poses every person declares, so a document that keeps to them works with pip:
   # the same joints as the shipped puppets, so the same angles.
   arms_crossed:
     elbow_l: -25

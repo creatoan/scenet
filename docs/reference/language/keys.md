@@ -11,6 +11,7 @@ in. A name in angle brackets is the author's: `cast.<id>.pose` is `pose` under a
 | [`anchors`](puppet.md#anchors) | puppet | Named attachment points, such as `mouth` and `eyes`, each on a joint. | 0.13 |
 | [`anchors.<anchor>.joint`](puppet.md#anchorsanchorjoint) | puppet | The joint it rides along with. | 0.13 |
 | [`anchors.<anchor>.offset`](puppet.md#anchorsanchoroffset) | puppet | Where it is from that joint, in the puppet's own units, before posing. | 0.13 |
+| [`body_plan`](puppet.md#body_plan) | puppet | What kind of body it has, which decides the landmarks and core poses it declares. | 0.16 |
 | [`camera`](camera.md#camera) | panel, scene | How the cast is framed: the shot, and the camera's height. | 0.1 |
 | [`camera.angle`](camera.md#cameraangle) | panel, scene | The camera's height: `low` looks up, leaving little air above the head; `high` looks down, leaving more. | 0.1 |
 | [`camera.shot`](camera.md#camerashot) | panel, scene | How tightly the camera frames the cast, named by where the frame cuts the body, from `long_shot` to `extreme_close_up`. The tightest it may go: the camera steps back when the cast does not fit. | 0.1 |
@@ -48,6 +49,7 @@ in. A name in angle brackets is the author's: `cast.<id>.pose` is `pose` under a
 | [`face.joint`](puppet.md#facejoint) | puppet | The joint the face is centred on: the head, unless the puppet says otherwise. | 0.13 |
 | [`face.offset`](puppet.md#faceoffset) | puppet | Where the face's centre is from that joint, in the puppet's own units. | 0.13 |
 | [`face.radius`](puppet.md#faceradius) | puppet | The face's radius, in the puppet's own units: the circle no balloon covers. | 0.13 |
+| [`face.view`](puppet.md#faceview) | puppet | How the face is seen: `front`, whose paired features come in pairs, or `profile`. | 0.16 |
 | [`figures`](artwork.md#figures) | artwork contract | Each figure the picture draws, by the name a cast member's `figure` gives it. Every face here is kept clear of lettering, cast or not. | 0.12 |
 | [`figures.<name>.body`](artwork.md#figuresnamebody) | artwork contract | The figure's silhouette, a polygon in pixels, which a balloon pays to cover: half as much over its own speaker. | 0.12 |
 | [`figures.<name>.face`](artwork.md#figuresnameface) | artwork contract | The figure's face: a disc no balloon, caption or sound effect may cover. | 0.12 |
@@ -103,7 +105,7 @@ in. A name in angle brackets is the author's: `cast.<id>.pose` is `pose` under a
 | [`parts[].radius`](puppet.md#partsradius) | puppet | Its radius, in the puppet's own units. | 0.13 |
 | [`parts[].to`](puppet.md#partsto) | puppet | The joint the bone ends at. | 0.13 |
 | [`parts[].width`](puppet.md#partswidth) | puppet | How thick it is drawn, in the puppet's own units. | 0.13 |
-| [`poses`](puppet.md#poses) | puppet | Named poses, each a set of joint angles. Every puppet declares the core poses: `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`; it may declare more of its own. | 0.13 |
+| [`poses`](puppet.md#poses) | puppet | Named poses, each a set of joint angles. Every puppet declares the core poses of its body plan: a human, `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`; a quadruped, `standing_neutral`, `sitting`, `lying`, `running`; it may declare more of its own. | 0.13 |
 | [`root`](puppet.md#root) | puppet | The joint every other one hangs from. | 0.13 |
 | [`root_landmark`](puppet.md#root_landmark) | puppet | The landmark the root joint sits at. | 0.13 |
 | [`say`](script.md#say) | panel, scene | A line of dialogue, in a balloon whose tail points at the speaker. | 0.1 |

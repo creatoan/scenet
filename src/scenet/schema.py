@@ -34,12 +34,17 @@ Example:
 import inspect
 import json
 import re
+from collections.abc import Mapping
 from typing import Any
 
 from scenet.assets.artwork import ArtworkContract
 from scenet.assets.contract import (
     CORE_EXPRESSIONS,
     CORE_POSES,
+    REQUIRED_LANDMARKS,
+    BodyPlan,
+    FaceView,
+    Feature,
     Landmark,
     PuppetSpec,
     default_library,
@@ -320,6 +325,7 @@ def puppet_schema() -> dict[str, Any]:
     _with_head(schema, AssetHead, schema.setdefault("$defs", {}))
     _every_landmark(schema)
     _default_pose(schema)
+    _paired_features(schema["$defs"])
     _accept_extensions(schema)
     _summaries(schema)
     _for_authors(schema)
@@ -662,61 +668,150 @@ def _puppet_or_figure(definitions: dict[str, Any]) -> None:
         properties[key] = _removable(properties[key])
 
 
-def _every_landmark(schema: dict[str, Any]) -> None:
-    """Mirror `check_landmarks_complete_and_ordered`: all nine landmarks, from a zero top.
+def _of_plan(plan: BodyPlan) -> dict[str, Any]:
+    """The condition that a puppet has this body plan: said, or the default left unsaid."""
+    said = {"properties": {"body_plan": {"const": plan.value}}}
+    # `properties` holds of a puppet that leaves `body_plan` out, which is a human.
+    return said if plan is BodyPlan.HUMAN else {"required": ["body_plan"], **said}
 
-    Any shot may crop at any of them, so one left out is a puppet some ordinary shot
-    cannot frame. Listed in `Landmark`'s head-to-foot order, the order they are written
-    in. `head_top` is the origin the others are measured down from, so it is zero.
+
+def _of_every_plan[T](table: Mapping[BodyPlan, tuple[T, ...]]) -> list[T]:
+    """What every plan's row of a table holds, in the first row's order."""
+    first, *rest = table.values()
+    return [each for each in first if all(each in row for row in rest)]
+
+
+def _every_landmark(schema: dict[str, Any]) -> None:
+    """Mirror `check_landmarks_complete_and_ordered`: every landmark of the plan, from a zero top.
+
+    A human declares all nine, since any shot may crop at any of them; a quadruped four. The
+    landmarks every plan requires are required of the mapping itself, so an editor offers
+    them; the rest under the condition of the plan, and the one `root_landmark` names under
+    the condition of that name. Listed in `Landmark`'s head-to-foot order, the order they are
+    written in. `head_top` is the origin the others are measured down from, so it is zero.
     """
     landmarks: dict[str, Any] = schema["properties"]["landmarks"]
-    landmarks["required"] = [landmark.value for landmark in Landmark]
+    landmarks["required"] = [landmark.value for landmark in _of_every_plan(REQUIRED_LANDMARKS)]
     landmarks["properties"] = {
         Landmark.HEAD_TOP.value: {
             "const": 0,
             "description": "The origin every other landmark is measured down from.",
         }
     }
+    schema.setdefault("allOf", []).extend(
+        {
+            "if": _of_plan(plan),
+            "then": {
+                "properties": {"landmarks": {"required": [landmark.value for landmark in required]}}
+            },
+        }
+        for plan, required in REQUIRED_LANDMARKS.items()
+    )
+    # The root sits at a landmark the puppet declares. `properties` holds of a puppet that
+    # leaves `root_landmark` out, whose root is at the default.
+    default = PuppetSpec.model_fields["root_landmark"].default
+    schema["allOf"].extend(
+        {
+            "if": {
+                "properties": {"root_landmark": {"const": landmark.value}},
+                **({} if landmark is default else {"required": ["root_landmark"]}),
+            },
+            "then": {"properties": {"landmarks": {"required": [landmark.value]}}},
+        }
+        for landmark in Landmark
+    )
+
+
+def _paired_features(definitions: dict[str, Any]) -> None:
+    """Mirror `check_face_is_drawable`: a face seen from the front has its features in pairs.
+
+    A profile may declare one eye and one brow; a front face, the default, declares both of
+    each pair or neither.
+    """
+    face: dict[str, Any] = definitions["FaceSpec"]
+    face["if"] = {
+        "required": ["view"],
+        "properties": {"view": {"const": FaceView.PROFILE.value}},
+    }
+    face["else"] = {
+        "properties": {
+            "features": {
+                "dependentRequired": {
+                    feature.value: [twin.value]
+                    for feature in Feature
+                    if (twin := feature.twin) is not None
+                }
+            }
+        }
+    }
 
 
 def _default_pose(schema: dict[str, Any]) -> None:
-    """Mirror `check_default_pose`: every puppet declares the core vocabulary.
+    """Mirror `check_default_pose`: every puppet declares the core vocabulary of its plan.
 
     The model gives `poses` and `expressions` defaults, so they are not required there;
-    the validator makes them so, and every core pose and expression in them: a document
-    that keeps to those is valid with any puppet.
+    the validator makes them so, and every core pose of the puppet's plan and every core
+    expression in them: a document that keeps to those is valid with any puppet of that
+    plan. The poses every plan's core holds are required of the mapping itself.
     """
     schema["required"].append("poses")
+    rules: list[dict[str, Any]] = schema.setdefault("allOf", [])
     # A face with features to move declares the core expressions; one without, none.
-    schema.setdefault("allOf", []).append(
+    rules.append(
         {
             "if": {"required": ["face"], "properties": {"face": {"required": ["features"]}}},
             "then": {"required": ["expressions"]},
         }
     )
-    for key, core in (("poses", CORE_POSES), ("expressions", CORE_EXPRESSIONS)):
-        declared: dict[str, Any] = schema["properties"][key]
-        declared["required"] = list(core)
-        declared["description"] = (
-            f"{declared['description']} Every puppet declares the core {key}: "
-            f"{', '.join(f'`{name}`' for name in core)}; it may declare more of its own."
-        )
+    rules.extend(
+        {"if": _of_plan(plan), "then": {"properties": {"poses": {"required": list(core)}}}}
+        for plan, core in CORE_POSES.items()
+    )
+    poses: dict[str, Any] = schema["properties"]["poses"]
+    poses["required"] = _of_every_plan(CORE_POSES)
+    each = "; ".join(
+        f"a {plan.value}, {', '.join(f'`{name}`' for name in core)}"
+        for plan, core in CORE_POSES.items()
+    )
+    poses["description"] = (
+        f"{poses['description']} Every puppet declares the core poses of its body plan: "
+        f"{each}; it may declare more of its own."
+    )
+    expressions: dict[str, Any] = schema["properties"]["expressions"]
+    expressions["required"] = list(CORE_EXPRESSIONS)
+    expressions["description"] = (
+        f"{expressions['description']} Every puppet declares the core expressions: "
+        f"{', '.join(f'`{name}`' for name in CORE_EXPRESSIONS)}; it may declare more of its own."
+    )
 
 
 def _core_vocabulary(definitions: dict[str, Any]) -> None:
     """Mirror `scenet check` on a cast member's pose and expression, as far as a schema can.
 
-    Each offers the core vocabulary, which every puppet declares, so an editor and a model
-    are shown it; any other name stays allowed, since a supplied puppet may declare more,
-    and the compiler checks it. A member whose `reference` names a shipped puppet takes
-    that puppet's own names only.
+    Each offers the core vocabulary -- the poses every person declares, and the expressions
+    every puppet with a face declares -- so an editor and a model are shown it; any other
+    name stays allowed, since a supplied puppet may declare more, and the compiler checks
+    it. A member whose `reference` names a shipped puppet takes that puppet's own names
+    only.
     """
     member: dict[str, Any] = definitions["CastMember"]
     properties: dict[str, Any] = member["properties"]
-    for key, core in (("pose", CORE_POSES), ("expression", CORE_EXPRESSIONS)):
+    # The human core, the plan a puppet has unless it says otherwise: a member's puppet file
+    # is not read here, so its plan is not known, and a quadruped's own core is a name the
+    # branches below allow and `scenet check` checks against the file.
+    human = CORE_POSES[BodyPlan.HUMAN]
+    quadruped = CORE_POSES[BodyPlan.QUADRUPED]
+    said = {
+        "pose": (
+            "A core pose: every person declares these; a quadruped declares "
+            f"{', '.join(quadruped[:-1])} and {quadruped[-1]}."
+        ),
+        "expression": "An expression every puppet with a face declares.",
+    }
+    for key, core in (("pose", human), ("expression", CORE_EXPRESSIONS)):
         node = properties[key]
         branches = node.get("anyOf", [{k: v for k, v in node.items() if k not in _OUTER}])
-        offered = {"enum": list(core), "description": f"A {key} every puppet declares."}
+        offered = {"enum": list(core), "description": said[key]}
         outer = {k: v for k, v in node.items() if k in _OUTER}
         properties[key] = {**outer, "anyOf": [offered, *branches]}
     library = default_library()

@@ -363,7 +363,7 @@ poses:
     elbow_r: -155
     wrist_r: 20
 
-  # The core poses every puppet declares, so a document that keeps to them works with pip:
+  # The core poses every person declares, so a document that keeps to them works with pip:
   # the same joints as the shipped puppets, so the same angles.
   arms_crossed:
     elbow_l: -25
@@ -413,6 +413,17 @@ A puppet file is the character's geometric contract, nothing more:
   [`expressions`](../reference/language/puppet.md#expressions) it can take, by name.
 
 Pip's are its own: it waves and throws its arms up, where Alice points.
+
+A character that is not a person says so with its
+[`body_plan`](../reference/language/puppet.md#body_plan). A dog declares four landmarks where a
+person declares nine, and sits, lies and runs where a person crosses its arms and points; the
+[asset contract](../reference/asset_contract.md#body-plans) has one whole.
+
+```{code-block} yaml
+:caption: Part of rex.puppet.yaml
+
+body_plan: quadruped
+```
 
 ```{code-block} yaml
 :caption: docks.scene.yaml

@@ -9,12 +9,14 @@ by hand it becomes an ever-growing cascade of special cases.
 Priorities used::
 
   required  actors never overlap, and keep their declared left-to-right order
+  framing   a quadruped's face's centre stays inside the panel
   strong    actors stay inside the panel
   weak      actors sit on their requested anchor
 
 Bounds are deliberately *strong* rather than required. Letting a figure bleed past the
 panel edge is ordinary comics practice, and far better than refusing to compile a
-crowded panel.
+crowded panel. A quadruped's face is held in above them: a close shot of a dog wider than
+the panel lets its body run off an edge, never its head.
 """
 
 from dataclasses import dataclass
@@ -22,12 +24,12 @@ from itertools import pairwise
 
 from kiwisolver import Solver, UnsatisfiableConstraint, Variable, strength
 
-from scenet.assets.contract import PuppetLibrary, PuppetSpec
+from scenet.assets.contract import BodyPlan, Landmark, PuppetLibrary, PuppetSpec
 from scenet.assets.kinematics import ResolvedPuppet, resolve
 from scenet.errors import LayoutError
 from scenet.geom import Point
 from scenet.ir import AnchorX, Facing, PanelIR, Predicate, Side
-from scenet.solve.camera import CameraSolution, solve_camera
+from scenet.solve.camera import SHOT_TABLE, CameraSolution, solve_camera
 
 # Where each anchor sits, as a fraction of panel width. The edge anchors are inset
 # rather than flush so that "left_edge" still leaves a sliver of margin, which reads
@@ -57,6 +59,14 @@ FIT_SLACK = 0.96
 # the output can show, so both answers snap to the same number.
 SOLVED_PLACES = 6
 
+# Above `strong`, so that a face's centre stays inside the panel when the figure's bounds
+# cannot: a dog's head is at one end of its body, and centring the body at a close shot
+# puts the head past the edge. Below `required`, which only non-overlap is. Held for every
+# plan but `human` for now: a person pointing at a close shot has the same fault (#651),
+# and holding a person's face in moves what the gallery already draws; the fix for #651
+# removes the gate.
+FRAMING = strength.create(10.0, 0.0, 0.0)
+
 
 @dataclass(frozen=True, slots=True)
 class Placement:
@@ -80,10 +90,11 @@ class Placement:
 
 @dataclass(frozen=True, slots=True)
 class _Extent:
-    """How far an actor's silhouette reaches either side of its root joint."""
+    """How far an actor's silhouette, and its face's centre, are from its root joint."""
 
     left: float
     right: float
+    face: float
 
     @property
     def centre_offset(self) -> float:
@@ -92,7 +103,9 @@ class _Extent:
 
 def _extent_of(posed: ResolvedPuppet, origin: Point) -> _Extent:
     bounds = posed.bounds
-    return _Extent(left=bounds.x - origin.x, right=bounds.right - origin.x)
+    return _Extent(
+        left=bounds.x - origin.x, right=bounds.right - origin.x, face=posed.face.cx - origin.x
+    )
 
 
 def horizontal_order(panel: PanelIR) -> tuple[str, ...]:
@@ -203,20 +216,24 @@ def _fit_cast_across_frame(
     `CameraSolution.pulled_back_to` for why loosening the shot is the correct
     reading rather than a violation of it.
 
-    **Only applied to two or more actors.** The problem it solves is a non-overlap
-    problem, and one actor cannot overlap anybody. A lone figure that is wider than the
-    panel is simply framed tightly, which is what a close-up *is*: the head fills the
-    frame and the shoulders run off both edges. Retreating there would make
-    `close_up`, `big_close_up` and `extreme_close_up` all come out at roughly the same
-    apparent size, which is the opposite of what the shot ladder means -- and it would
-    contradict the rule that panel bounds are strong rather than required precisely so
-    that figures may bleed off the edge.
+    **A lone figure is fitted only when the shot frames all of it.** The problem this
+    solves for a cast is a non-overlap problem, and one actor cannot overlap anybody. A
+    lone figure that is wider than the panel is simply framed tightly, which is what a
+    close-up *is*: the head fills the frame and the shoulders run off both edges.
+    Retreating there would make `close_up`, `big_close_up` and `extreme_close_up` all
+    come out at roughly the same apparent size, which is the opposite of what the shot
+    ladder means -- and it would contradict the rule that panel bounds are strong rather
+    than required precisely so that figures may bleed off the edge. A shot that crops it
+    at its feet, though, is one that shows the whole figure, and a quadruped wider than a
+    narrow panel would otherwise lose its head and tail to a full shot.
 
     Silhouette widths scale linearly, so they are measured once at unit scale and the
     fitting scale follows directly. No search required.
     """
     if len(panel.cast) < 2:
-        return camera
+        (actor,) = panel.cast
+        if puppets[actor].crop_landmark(SHOT_TABLE[camera.shot].crop) is not Landmark.FEET:
+            return camera
 
     native_total = 0.0
     for actor, member in panel.cast.items():
@@ -316,6 +333,10 @@ def solve_staging(
         extent = extents[actor]
         solver.addConstraint((variable + extent.left >= margin) | strength.strong)
         solver.addConstraint((variable + extent.right <= width - margin) | strength.strong)
+
+        if puppets[actor].body_plan is not BodyPlan.HUMAN:
+            solver.addConstraint((variable + extent.face >= margin) | FRAMING)
+            solver.addConstraint((variable + extent.face <= width - margin) | FRAMING)
 
         target = width * ANCHOR_FRACTIONS[panel.cast[actor].at]
         solver.addConstraint((variable + extent.centre_offset == target) | strength.weak)

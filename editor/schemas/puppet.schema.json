@@ -95,6 +95,15 @@
       "title": "BlobPart",
       "type": "object"
     },
+    "BodyPlan": {
+      "description": "What kind of body a puppet has: which landmarks it declares, and which core poses.",
+      "enum": [
+        "human",
+        "quadruped"
+      ],
+      "title": "BodyPlan",
+      "type": "string"
+    },
     "BonePart": {
       "additionalProperties": false,
       "description": "A limb segment drawn as a capsule between two joints.",
@@ -192,6 +201,36 @@
     "FaceSpec": {
       "additionalProperties": false,
       "description": "The region a balloon may never cover, and what is drawn inside it.",
+      "else": {
+        "properties": {
+          "features": {
+            "dependentRequired": {
+              "brow_l": [
+                "brow_r"
+              ],
+              "brow_r": [
+                "brow_l"
+              ],
+              "eye_l": [
+                "eye_r"
+              ],
+              "eye_r": [
+                "eye_l"
+              ]
+            }
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "view": {
+            "const": "profile"
+          }
+        },
+        "required": [
+          "view"
+        ]
+      },
       "patternProperties": {
         "^x-": {
           "description": "An extension: a key a tool writes, which Scenet ignores."
@@ -255,6 +294,11 @@
           "exclusiveMinimum": 0,
           "title": "Radius",
           "type": "number"
+        },
+        "view": {
+          "$ref": "#/$defs/FaceView",
+          "default": "front",
+          "description": "How the face is seen: `front`, whose paired features come in pairs, or `profile`."
         }
       },
       "required": [
@@ -262,6 +306,15 @@
       ],
       "title": "FaceSpec",
       "type": "object"
+    },
+    "FaceView": {
+      "description": "How a face is seen: from the front, or from the side.",
+      "enum": [
+        "front",
+        "profile"
+      ],
+      "title": "FaceView",
+      "type": "string"
     },
     "Feature": {
       "description": "The points on a face that an expression can move.",
@@ -434,6 +487,242 @@
     {
       "if": {
         "properties": {
+          "body_plan": {
+            "const": "human"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "landmarks": {
+            "required": [
+              "head_top",
+              "eyes",
+              "chin",
+              "shoulders",
+              "chest",
+              "waist",
+              "mid_thigh",
+              "knees",
+              "feet"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "body_plan": {
+            "const": "quadruped"
+          }
+        },
+        "required": [
+          "body_plan"
+        ]
+      },
+      "then": {
+        "properties": {
+          "landmarks": {
+            "required": [
+              "head_top",
+              "eyes",
+              "chin",
+              "feet"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "root_landmark": {
+            "const": "head_top"
+          }
+        },
+        "required": [
+          "root_landmark"
+        ]
+      },
+      "then": {
+        "properties": {
+          "landmarks": {
+            "required": [
+              "head_top"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "root_landmark": {
+            "const": "eyes"
+          }
+        },
+        "required": [
+          "root_landmark"
+        ]
+      },
+      "then": {
+        "properties": {
+          "landmarks": {
+            "required": [
+              "eyes"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "root_landmark": {
+            "const": "chin"
+          }
+        },
+        "required": [
+          "root_landmark"
+        ]
+      },
+      "then": {
+        "properties": {
+          "landmarks": {
+            "required": [
+              "chin"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "root_landmark": {
+            "const": "shoulders"
+          }
+        },
+        "required": [
+          "root_landmark"
+        ]
+      },
+      "then": {
+        "properties": {
+          "landmarks": {
+            "required": [
+              "shoulders"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "root_landmark": {
+            "const": "chest"
+          }
+        },
+        "required": [
+          "root_landmark"
+        ]
+      },
+      "then": {
+        "properties": {
+          "landmarks": {
+            "required": [
+              "chest"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "root_landmark": {
+            "const": "waist"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "landmarks": {
+            "required": [
+              "waist"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "root_landmark": {
+            "const": "mid_thigh"
+          }
+        },
+        "required": [
+          "root_landmark"
+        ]
+      },
+      "then": {
+        "properties": {
+          "landmarks": {
+            "required": [
+              "mid_thigh"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "root_landmark": {
+            "const": "knees"
+          }
+        },
+        "required": [
+          "root_landmark"
+        ]
+      },
+      "then": {
+        "properties": {
+          "landmarks": {
+            "required": [
+              "knees"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "root_landmark": {
+            "const": "feet"
+          }
+        },
+        "required": [
+          "root_landmark"
+        ]
+      },
+      "then": {
+        "properties": {
+          "landmarks": {
+            "required": [
+              "feet"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
           "face": {
             "required": [
               "features"
@@ -448,6 +737,51 @@
         "required": [
           "expressions"
         ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "body_plan": {
+            "const": "human"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "poses": {
+            "required": [
+              "standing_neutral",
+              "arms_crossed",
+              "hands_on_hips",
+              "pointing"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "body_plan": {
+            "const": "quadruped"
+          }
+        },
+        "required": [
+          "body_plan"
+        ]
+      },
+      "then": {
+        "properties": {
+          "poses": {
+            "required": [
+              "standing_neutral",
+              "sitting",
+              "lying",
+              "running"
+            ]
+          }
+        }
       }
     }
   ],
@@ -487,6 +821,11 @@
       },
       "title": "Anchors",
       "type": "object"
+    },
+    "body_plan": {
+      "$ref": "#/$defs/BodyPlan",
+      "default": "human",
+      "description": "What kind of body it has, which decides the landmarks and core poses it declares."
     },
     "expressions": {
       "additionalProperties": {
@@ -567,11 +906,6 @@
         "head_top",
         "eyes",
         "chin",
-        "shoulders",
-        "chest",
-        "waist",
-        "mid_thigh",
-        "knees",
         "feet"
       ],
       "title": "Landmarks",
@@ -633,17 +967,14 @@
         },
         "type": "object"
       },
-      "description": "Named poses, each a set of joint angles. Every puppet declares the core poses: `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`; it may declare more of its own.",
+      "description": "Named poses, each a set of joint angles. Every puppet declares the core poses of its body plan: a human, `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`; a quadruped, `standing_neutral`, `sitting`, `lying`, `running`; it may declare more of its own.",
       "patternProperties": {
         "^x-": {
           "description": "An extension: a key a tool writes, which Scenet ignores."
         }
       },
       "required": [
-        "standing_neutral",
-        "arms_crossed",
-        "hands_on_hips",
-        "pointing"
+        "standing_neutral"
       ],
       "title": "Poses",
       "type": "object"
