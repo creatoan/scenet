@@ -179,7 +179,7 @@ What has passed every other check and failed only on Windows:
 | `Dependency licenses` | Yes | The runtime dependencies against `.github/allowed-licenses.txt` |
 | `Strict type check` | Yes | `basedpyright` |
 | `Gallery diagnostics` | No | `check_gallery.py`, uploaded to code scanning |
-| `Package` | No | The sdist and wheel, `twine check --strict`, the wheel smoke test |
+| `Package` | No | The sdist and wheel, `twine check --strict`, the wheel smoke test, the same bytes from two builds in two directories (`scripts/check_reproducible.py`) |
 | `Goldens on the lowest dependencies` | No | The gallery compiled on each runtime dependency's floor, on Python 3.12, compared with every golden |
 | `Goldens on the latest dependencies` | No | The same on the newest version under each ceiling, on Python 3.14 |
 | `TypeScript` | Yes | The playground and the editor extension: typecheck, tests, build, `vsce package`; the goldens under Pyodide |

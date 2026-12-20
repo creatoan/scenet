@@ -389,6 +389,7 @@ STEPS: tuple[Step, ...] = (
             'uv run --no-project --with "$GITHUB_WORKSPACE"/dist/*.whl python '
             '"$GITHUB_WORKSPACE/scripts/smoke_wheel.py"',
             'uv build --wheel dist/*.tar.gz --out-dir "$RUNNER_TEMP/from-sdist"',
+            "uv run --no-project python scripts/check_reproducible.py",
         ),
     ),
     Step(
@@ -1107,7 +1108,8 @@ def distributions(folder: Path) -> list[Path]:
 def package() -> int:
     """`Package`: build, `twine check`, the smoke test, the wheel again, the bytes twice.
 
-    The last is `scripts/check_reproducible.py`: the same bytes from two builds in two directories.
+    The last is `scripts/check_reproducible.py`: the same bytes from two
+    builds in two directories, as CI's job runs it.
     """
     with tempfile.TemporaryDirectory(prefix="prepush-package-") as temporary:
         dist = Path(temporary) / "dist"

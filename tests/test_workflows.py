@@ -158,6 +158,19 @@ class TestThePackageIsCheckedOnEveryPullRequest:
         assert "scripts/smoke_wheel.py" in steps
         assert "scripts/smoke_wheel.py" in released
 
+    def test_it_builds_twice_in_two_directories_and_compares_the_bytes(self, steps: str):
+        """The same bytes, wherever and whenever built (#400): `scripts/check_reproducible.py`."""
+        assert "scripts/check_reproducible.py" in steps
+
+    def test_the_reproducibility_check_can_neither_be_skipped_nor_ignored(self):
+        job = _load("ci.yml")["jobs"]["package"]
+        (step,) = (s for s in job["steps"] if "check_reproducible.py" in str(s.get("run", "")))
+        assert "continue-on-error" not in step
+        assert "if" not in step
+        # Nor the job around it: a skipped or tolerated job runs nothing.
+        assert "continue-on-error" not in job
+        assert "if" not in job
+
     def test_it_publishes_nothing(self):
         job = _load("ci.yml")["jobs"]["package"]
         assert "environment" not in job
