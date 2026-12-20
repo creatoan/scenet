@@ -543,7 +543,7 @@ gallery are what guard them.
 | `solve/staging` | `solve/__init__.py`, `solve/camera.py`, `solve/choice.py`, `solve/figures.py`, `solve/speakers.py`, `solve/staging.py` | 448 | 11 | 97.5% | 97% | [`44108642164`](https://github.com/creatoan/scenet/actions/runs/44108642164) |
 | `solve/page` | `solve/describe.py`, `solve/lines.py`, `solve/page.py`, `solve/sfx.py` | 1,414 | 46 | 96.7% | 96% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
 | `emit/pdf` | `emit/pdf.py` | 1,388 | 32 | 97.7% | 97% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
-| `emit/pdf parts` | `emit/pdf_fonts.py`, `emit/pdf_images.py` | 979 | 47 | 95.2% | 95% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
+| `emit/pdf parts` | `emit/pdf_fonts.py`, `emit/pdf_images.py` | 1,243 | 37 | 97.0% | 95% | [`50622571920`](https://github.com/creatoan/scenet/actions/runs/50622571920) |
 | `emit/svg` | `emit/faces.py`, `emit/marks.py`, `emit/svg.py` | 1,370 | 16 | 98.8% | 98% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
 | `emit/drawing` | `emit/debug_svg.py`, `emit/geometry.py`, `emit/page.py`, `emit/strip.py` | 1,093 | 12 | 98.9% | 98% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
 | `emit/other` | `emit/__init__.py`, `emit/boxes.py`, `emit/cmyk.py`, `emit/conditioning.py`, `emit/depth.py`, `emit/export.py`, `emit/mask.py`, `emit/pose.py`, `emit/preview.py`, `emit/semantics.py`, `emit/turbulence.py` | 1,006 | 43 | 95.7% | 95% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
@@ -1052,14 +1052,13 @@ Accepted, by what makes them equivalent:
 | `pdf.py` `_path` 23, `_Document.write` 126 | `closed=None`, a content stream's entries `None` | Both are read as false, as `False` and `""` are. |
 | `pdf.py` `_linear` 5, `ink` 7 | `<=` to `<` at the sRGB knee and at L 0.10 | Both sides of the knee give the same value there, and no `#rrggbb` grey has an OKLab L of exactly 0.10. |
 | `pdf.py` `_embedded` 6 | 13 digits of the digest in the message | A message, which says the same thing. |
-| `pdf_images.py` `_jpeg` 3, `_chunks` 5 | `False` to `None`, `b""` to `None` | Read only for truth, and `None` is false as they are. |
-| `pdf_images.py` `_jpeg` 6, 7, 42; `_chunks` 10, 11, 38 | a loop's bound or a slice one byte wider | A frame, a chunk header and an IHDR body are longer than the slack, so each still ends where the format says. |
-| `pdf_images.py` `_chunks` 18, 37 | unsigned fields read as signed | No chunk is 2 GB, and no width, depth or type in a header reaches a sign bit. |
-| `pdf_images.py` `_decoded` 41, 44, 45, 75; `_expanded` 3 | bit-depth tests moved by one, or a default that is never read | At depth 8 the scale is 1 and the sub-byte path packs one sample a byte; alpha is only written when there is a mask; a palette with no `tRNS` writes no mask. |
-| `pdf_images.py` `_packed` 8, `_samples` 2, 9, 22, `_repacked` 2, 11 | `"big"` left out, depth 8 to 9, a longer range | Python's default byte order is big-endian; depth 8 takes the one-sample-a-byte path either way; samples past a row's count are never read. |
-| `pdf_images.py` `_unfiltered` 30 | a row one byte longer | The extra byte is past every index a filter reads. |
+| `pdf_images.py` `_jpeg` 3 | `False` to `None` | Read only for truth, and `None` is false as it is. |
+| `pdf_images.py` `_jpeg` 6, 7 | a loop's bound one byte wider | A frame is longer than the slack, so it still ends where the format says. |
+| `pdf_images.py` `_decoded` 52, 64, 65, 68, 80; `_unpacked` 1, 2, 29; `_inflated` 10 | a bit-depth test moved by one, the widening test `> 1` to `> 2`, the widening table's padding, a whole-grid return turned into a row-by-row cut, one byte more asked of the inflater | At depth 8 the scale is 1 and nothing is widened or unpacked; a scale is 1 or at least 17, never 2; the table's entries past `1 << depth` are never looked up; the row-by-row cut takes the same bytes; any inflated length past the declared one is refused with the same message. |
+| `pdf_images.py` `_unfiltered` 21, 30, 75, 81, 96 | `"big"` left out of `int.from_bytes` and `to_bytes` | Python's default byte order is big-endian. |
+| `pdf_images.py` `_unfiltered` 130, 156 | a lane's first left and corner start at 1, a row's slice one row wider | Paeth with left equal to corner returns the byte above, whatever they are; the wider slice replaces the next row's empty slot too, and the next row writes over it, so the rows come out the same. |
 | `pdf_images.py` `_paeth` 12 | `<=` to `<` between left and up | They tie only when they are equal, so which is returned cannot be told apart. |
-| `pdf_images.py` `_deinterlaced` 4, 11, 17, 21, 27 | the grid's fill, or a pass's empty test changed | Every cell is written by some pass, and a pass that starts past the edge counts 0 either way. |
+| `pdf_images.py` `_deinterlaced` 19, 25, 29, 35 | a pass's empty test made always true, or `>` to `>=` | A pass that starts past the edge counts 0 either way. |
 
 The print follow-ups ([#280](https://github.com/creatoan/scenet/issues/280)–[#284](https://github.com/creatoan/scenet/issues/284)) added `emit/pdf_fonts.py` and `emit/turbulence.py`, changed
 `emit/pdf.py` and `emit/geometry.py`, and made `solve/page.py` bleed. Each file was run on its own
