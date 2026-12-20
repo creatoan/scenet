@@ -15,13 +15,19 @@
  * isolated: VS Code, its settings and its extensions live in `.vscode-test/`.
  */
 
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { downloadAndUnzipVSCode, runTests, runVSCodeCommand } from "@vscode/test-electron";
 
 import { withRetries } from "./retry";
-import { writeEditorSettings } from "./settings";
+import {
+  USER_DATA_PREFIX,
+  assertSocketPathFits,
+  chooseUserDataParent,
+  writeEditorSettings,
+} from "./settings";
 
 /** Pinned, so a release of it cannot change what this run means. */
 const YAML_EXTENSION = "redhat.vscode-yaml@1.25.0";
@@ -38,14 +44,32 @@ async function main(): Promise<void> {
   // The directory `@vscode/test-electron` launches with, written first so the install
   // below and the run both see the settings. See `settings.ts`: without them the pinned
   // YAML extension is auto-updated while the suite runs.
-  const userData = join(editor, ".vscode-test", "user-data");
+  // It lives in a fresh short directory outside the repository: VS Code puts its IPC socket
+  // there, and a socket path over 103 bytes crashes it at start (a worktree path is long
+  // enough to do that). Fresh also means no stale `1.10-main.sock` from an earlier run.
+  const userData = mkdtempSync(join(chooseUserDataParent(tmpdir(), process.platform), USER_DATA_PREFIX));
+  try {
+    assertSocketPathFits(userData);
+    await run(userData, executable, editor, repository, version);
+  } finally {
+    rmSync(userData, { recursive: true, force: true });
+  }
+}
+
+async function run(
+  userData: string,
+  executable: string,
+  editor: string,
+  repository: string,
+  version: string,
+): Promise<void> {
   writeEditorSettings(userData);
   // Into the run's own extensions directory, which is the one `runTests` launches with.
   // The Marketplace is outside our control and has answered "not found" for this pinned
   // version once, so the install is retried; the pin itself is not loosened.
   await withRetries(
     `installing ${YAML_EXTENSION} from the Marketplace`,
-    () => runVSCodeCommand(["--install-extension", YAML_EXTENSION], { version }).then(() => undefined),
+    () => runVSCodeCommand(["--install-extension", YAML_EXTENSION, `--user-data-dir=${userData}`], { version }).then(() => undefined),
     { attempts: 4, pauses: [5_000, 15_000, 45_000] },
   );
 

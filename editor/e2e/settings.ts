@@ -22,3 +22,36 @@ export function writeEditorSettings(userDataDir: string): void {
   mkdirSync(directory, { recursive: true });
   writeFileSync(join(directory, "settings.json"), `${JSON.stringify(EDITOR_SETTINGS, null, 2)}\n`);
 }
+
+/** The longest a Unix socket path may be, in bytes: `sun_path` is 104 with its NUL. */
+export const SOCKET_PATH_LIMIT = 103;
+/** The socket VS Code creates in its user-data directory (`<version>-main.sock`). */
+export const SOCKET_NAME = "1.10-main.sock";
+/** The prefix of the run's directory; `mkdtemp` adds six characters. */
+export const USER_DATA_PREFIX = "scenet-vsc-";
+
+export function socketPathFor(userDataDir: string): string {
+  return `${userDataDir}/${SOCKET_NAME}`;
+}
+
+/** Fail before VS Code starts, with a message, rather than let it crash at launch. */
+export function assertSocketPathFits(userDataDir: string): void {
+  const path = socketPathFor(userDataDir);
+  const length = Buffer.byteLength(path);
+  if (length > SOCKET_PATH_LIMIT) {
+    throw new Error(
+      `VS Code's IPC socket path would be ${length} bytes, over the ${SOCKET_PATH_LIMIT}-byte ` +
+        `Unix socket limit, and VS Code would crash at start: ${path}`,
+    );
+  }
+}
+
+/**
+ * The directory to create the run's user-data directory in: the OS temp directory, or
+ * `/tmp` on POSIX when that one is too long (macOS temp directories can be).
+ */
+export function chooseUserDataParent(temp: string, platform: string): string {
+  if (platform === "win32") return temp;
+  const created = `${temp}/${USER_DATA_PREFIX}${"x".repeat(6)}`;
+  return Buffer.byteLength(socketPathFor(created)) <= SOCKET_PATH_LIMIT ? temp : "/tmp";
+}
