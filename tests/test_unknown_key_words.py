@@ -16,13 +16,14 @@ from scenet.cli import main
 from scenet.compose import keys_at
 from scenet.diagnostics import (
     Diagnostic,
-    _once_at_the_default,  # pyright: ignore[reportPrivateUsage]
+    _once_at_the_default,
     diagnose,
     to_sarif,
 )
 from scenet.frontends.common import errors_of, pointed_at, unknown_key
 from scenet.frontends.positions import KEY
-from scenet.mcp import _finding  # pyright: ignore[reportPrivateUsage]
+from scenet.mcp import _finding
+from scenet.safe_yaml import echo
 
 HEAD = "panel: {size: [420, 560]}\n"
 
@@ -234,6 +235,7 @@ class TestOneRuleEverywhere:
             ("a.panel.yaml", "camra: {shot: close_up}\n"),
             ("a.scene.yaml", "panels:\n  one: {camra: {shot: close_up}}\n"),
             ("a.scene.yaml", "camra: {shot: close_up}\npanels: {one: {}, two: {}}\n"),
+            ("a.scene.yaml", "pagee: {size: [100, 100]}\npanels: {one: {}, two: {}}\n"),
             ("a.json", json.dumps({"camra": {}})),
         ],
     )
@@ -246,6 +248,7 @@ class TestOneRuleEverywhere:
         checked = capsys.readouterr().err.splitlines()
         assert main(["build", str(path), "-o", f"{tmp_path}/out/"]) == 1
         built = capsys.readouterr().err.splitlines()
+        assert built
         assert [line.removeprefix("scenet: ") for line in built] == [
             line for line in checked if line in {entry.removeprefix("scenet: ") for entry in built}
         ]
@@ -271,10 +274,86 @@ class TestOneRuleEverywhere:
 class TestWhatIsLeftAlone:
     def test_without_a_model_the_message_is_the_librarys(self):
         # What is read from disk -- an asset, a Core file -- is never worded from the keys.
-        try:
+        with pytest.raises(ValidationError) as caught:
             PanelIR.model_validate({"cmaera": {}})
-        except ValidationError as exc:
-            (error,) = errors_of(exc)
-            assert error["msg"] == "Extra inputs are not permitted"
-            (worded,) = errors_of(exc, model=PanelIR)
-            assert worded["msg"].startswith("unknown key 'cmaera'")
+        (error,) = errors_of(caught.value)
+        assert error["msg"] == "Extra inputs are not permitted"
+        (worded,) = errors_of(caught.value, model=PanelIR)
+        assert worded["msg"].startswith("unknown key 'cmaera'")
+
+
+class TestTheTopOfAScene:
+    """A key beside `panels:` is judged against what a scene's top takes, not a panel's."""
+
+    SCENE = "panels: {one: {}, two: {}}\n"
+
+    def _top(self, key: str) -> Diagnostic:
+        (found,) = [
+            item for item in diagnose_yaml(f"{key}: 1\n{self.SCENE}") if item.rule == "unknown-key"
+        ]
+        return found
+
+    def test_a_misspelt_page_is_page_not_panel(self):
+        found = _only(f"pagee: {{size: [100, 100]}}\n{self.SCENE}")
+        assert found.suggestion == "page"
+        assert found.message == "unknown key 'pagee'; did you mean 'page'?"
+
+    def test_a_misspelt_direction_is_direction(self):
+        assert self._top("directon").suggestion == "direction"
+
+    def test_a_misspelt_defaults_is_defaults(self):
+        assert self._top("defualts").suggestion == "defaults"
+
+    @pytest.mark.parametrize("key", ["direction", "page", "pages", "panels", "scenet", "defaults"])
+    def test_what_a_scene_takes_is_allowed(self, key: str):
+        assert key in (self._top("colour").allowed or ())
+
+    @pytest.mark.parametrize("key", ["script", "description", "over"])
+    def test_what_only_a_panel_takes_is_not(self, key: str):
+        assert key not in (self._top("colour").allowed or ())
+
+    def test_over_beside_panels_is_not_a_key_here(self):
+        found = self._top("over")
+        assert "over" not in (found.allowed or ())
+        assert found.message.startswith("unknown key 'over'; the keys here are ")
+
+    def test_a_misspelt_over_is_not_over(self):
+        assert self._top("ovr").suggestion is None
+
+    def test_a_default_every_panel_overrides_is_judged_the_same(self):
+        text = "directon: rtl\npanels: {one: {directon: ltr}, two: {directon: ltr}}\n"
+        at_the_top = [item for item in diagnose_yaml(text) if item.path == ("directon",)]
+        assert [item.suggestion for item in at_the_top] == ["direction"]
+
+    def test_a_panels_own_key_is_still_a_panels(self):
+        found = _only("panels:\n  one: {ovre: two}\n  two: {}\n")
+        assert found.suggestion == "over"
+        assert found.path == ("panels", "one", "ovre")
+
+
+class TestAKeyThatForgesAFinding:
+    FORGED = "\nx.panel.yaml:9:9: fake: forged"
+
+    def test_the_message_is_one_line(self):
+        found = _only(_cast(f"{json.dumps(self.FORGED)}: 1"))
+        assert "\n" not in found.message
+        assert "x.panel.yaml:9:9" in found.message  # said, but as text, on the one line
+
+    def test_what_is_echoed_has_no_control_character(self):
+        assert echo("a\nb\x1b[31m\u2028c") == "a\\nb\\x1b[31m\\u2028c"
+
+    def test_the_cut_counts_what_is_shown(self):
+        assert len(echo("\n" * 500)) <= 83
+
+    def test_build_prints_one_line_for_it(self, tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+        path = tmp_path / "a.panel.yaml"
+        path.write_text(_cast(f"{json.dumps(self.FORGED)}: 1"), encoding="utf-8")
+        assert main(["build", str(path), "-o", f"{tmp_path}/out/"]) == 1
+        assert len(capsys.readouterr().err.splitlines()) == 1
+
+
+class TestTheMessageAndTheFieldsAgree:
+    def test_a_suggestion_the_set_does_not_hold_is_not_asked_about(self):
+        assert unknown_key("pos", ("at", "facing"), "pose") == (
+            "unknown key 'pos'; the keys here are at, facing"
+        )

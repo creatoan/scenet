@@ -39,7 +39,7 @@ every unrelated edit.
 
 import dataclasses
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -1023,6 +1023,7 @@ def _from_validation_error(
     *,
     prefix: tuple[str | int, ...] = (),
     model: type[BaseModel] | None = None,
+    inherited: Collection[str] = (),
 ) -> list[Diagnostic]:
     """Turn pydantic's error list into findings, one per error.
 
@@ -1033,7 +1034,9 @@ def _from_validation_error(
     `build` does, and is found at the key.
     """
     found: list[Diagnostic] = []
-    for rule, loc, message, said in _faults_of(exc, model=model, within=prefix):
+    for rule, loc, message, said in _faults_of(
+        exc, model=model, within=prefix, inherited=inherited
+    ):
         path = prefix + loc
         found.append(
             Diagnostic(
@@ -1053,6 +1056,7 @@ def _faults_of(
     *,
     model: type[BaseModel] | None = None,
     within: tuple[str | int, ...] = (),
+    inherited: Collection[str] = (),
 ) -> list[tuple[str, tuple[str | int, ...], str, dict[str, Any]]]:
     """Each error pydantic found: its rule, where it points, what it says, and what it allows."""
     return [
@@ -1063,7 +1067,7 @@ def _faults_of(
             str(error["msg"]).removeprefix("Value error, "),
             said_by(error),
         )
-        for error in errors_of(exc, model=model, within=within)
+        for error in errors_of(exc, model=model, within=within, inherited=inherited)
     ]
 
 
@@ -1580,8 +1584,15 @@ class _Reduced:
     say of a place a fault was deleted from is not said: it would be the deletion's doing.
     """
 
-    def __init__(self, prefix: tuple[str | int, ...], text: str, source: Path | None) -> None:
+    def __init__(
+        self,
+        prefix: tuple[str | int, ...],
+        text: str,
+        source: Path | None,
+        inherited: Collection[str] = (),
+    ) -> None:
         self.prefix = prefix
+        self.inherited = inherited
         self.text = text
         self.source = source
         self.found: list[Diagnostic] = []
@@ -1710,7 +1721,12 @@ class _Reduced:
             item
             for item in self.read_back(
                 _from_validation_error(
-                    exc, self.text, self.source, prefix=self.prefix, model=PanelIR
+                    exc,
+                    self.text,
+                    self.source,
+                    prefix=self.prefix,
+                    model=PanelIR,
+                    inherited=self.inherited,
                 )
             )
             if (item.rule, item.path) not in said
@@ -1884,6 +1900,7 @@ def _diagnose_panel(
     deep: bool = False,
     base: Folder | None = None,
     beneath: dict[str, Any] | None = None,
+    inherited: Collection[str] = (),
 ) -> list[Diagnostic]:
     """Validate one panel mapping and report everything that is wrong with it, in one run.
 
@@ -1910,6 +1927,7 @@ def _diagnose_panel(
             produce because they only surface once the solver runs.
         base: The document's folder, which declared font files are read from.
         beneath: The same panel with no removal written, for `settle`.
+        inherited: The keys it takes from what its scene writes beside `panels:`.
 
     Returns:
         Findings, unsorted.
@@ -1928,7 +1946,7 @@ def _diagnose_panel(
         )
         for item in dropped
     ]
-    reduced = _Reduced(prefix, text, source)
+    reduced = _Reduced(prefix, text, source, inherited)
     normalised = reduced.normalised(data)
     panel = reduced.validated(normalised) if normalised is not None else None
     if panel is None:
@@ -2339,6 +2357,7 @@ def _scene_entries(
             deep=deep,
             base=base,
             beneath=beneath,
+            inherited=defaults.keys() - document.keys(),
         ):
             # A fault in a default is inherited by every panel that does not override
             # it, so checking panel by panel finds it once per panel, located at the

@@ -5,6 +5,7 @@ same IR. Keeping parsing separate from the IR is what makes that possible withou
 touching anything downstream.
 """
 
+from collections.abc import Collection
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -182,6 +183,7 @@ def _validate_panel(
     *,
     beneath: dict[str, Any] | None = None,
     within: tuple[str | int, ...] = (),
+    inherited: Collection[str] = (),
 ) -> PanelIR:
     """Normalise a parsed mapping and validate it into IR.
 
@@ -191,6 +193,7 @@ def _validate_panel(
         beneath: The same panel with no removal written, for `settle`.
         within: Where the panel is in its document, for the keys it takes: `("panels", name)`
             in a scene.
+        inherited: The keys it takes from what its scene writes beside `panels:`.
 
     Returns:
         The validated scene graph.
@@ -207,9 +210,9 @@ def _validate_panel(
         raise PanelSyntaxError(exc.detail, source=source, rule=exc.rule, loc=exc.loc) from exc
     except ValidationError as exc:
         raise PanelSyntaxError(
-            summarise(exc, model=PanelIR, within=within),
+            summarise(exc, model=PanelIR, within=within, inherited=inherited),
             source=source,
-            findings=findings_of(exc, model=PanelIR, within=within),
+            findings=findings_of(exc, model=PanelIR, within=within, inherited=inherited),
         ) from exc
 
 
@@ -495,7 +498,14 @@ def _validate_panels(data: dict[str, Any], source: Path | None) -> dict[str, Pan
         merged = merge(defaults, document) if defaults else document
         beneath = merge(defaults, standing[name]) if defaults else standing[name]
         try:
-            result[name] = _validate_panel(merged, None, beneath=beneath, within=("panels", name))
+            result[name] = _validate_panel(
+                merged,
+                None,
+                beneath=beneath,
+                within=("panels", name),
+                # What the panel does not write itself, it takes from what is beside `panels:`.
+                inherited=defaults.keys() - document.keys(),
+            )
         except PanelSyntaxError as exc:
             # Located from the top of the document, as every other fault in a scene is.
             # Each fault keeps its own message and is named by its panel apart, as `check`

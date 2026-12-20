@@ -1008,15 +1008,25 @@ _ECHO_LIMIT = 80
 
 
 def echo(text: str) -> str:
-    """Document text for a message, cut to `_ECHO_LIMIT` characters (not bytes).
+    r"""Document text for a message, cut to `_ECHO_LIMIT` characters (not bytes).
 
     The one cut every message that repeats what an author wrote goes through: a YAML error, an
     unknown key, an entry of `Diagnostic.allowed` over MCP and SARIF.
+
+    A control character, and a line or paragraph separator, is written out (`\n`, `\x1b`,
+    `\u2028`), so that what an author wrote can never end a line of a message, and so forge
+    the line of another finding, or move a terminal's cursor.
 
     The cut never falls inside a character that is written as several: it backs up past a
     combining mark, a joiner or a modifier, so `e` and its accent, or a family emoji, are
     shown whole or not at all.
     """
+    text = "".join(
+        char.encode("unicode_escape").decode("ascii")
+        if unicodedata.category(char) in {"Cc", "Zl", "Zp"}
+        else char
+        for char in text
+    )
     if len(text) <= _ECHO_LIMIT:
         return text
     cut = _ECHO_LIMIT

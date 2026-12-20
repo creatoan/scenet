@@ -54,7 +54,7 @@ def test_a_nearer_word_beats_a_word_that_sorts_first():
 
 def test_a_huge_key_is_not_measured(monkeypatch: pytest.MonkeyPatch):
     measured: list[tuple[int, int]] = []
-    real = nearest_module._distance  # pyright: ignore[reportPrivateUsage]
+    real = nearest_module._distance
 
     def counting(left: str, right: str, limit: int) -> int | None:
         measured.append((len(left), len(right)))
