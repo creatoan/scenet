@@ -253,6 +253,12 @@ request, so on a single-maintainer repository requiring even one approval would 
 `main` permanently unmergeable. The status checks are the gate; the pull request is the
 record. Add a review requirement the day a second person has commit rights.
 
+**There is no `CODEOWNERS` file yet.** GitHub accepts only a user or a team with write access
+as an owner, and the repository belongs to an organization with no team: naming the
+organization is rejected as an unknown owner, and a personal handle does not belong in a
+committed file. The file waits for a team (an owner step, [#400](https://github.com/creatoan/scenet/issues/400)); the ruleset does not
+require a code-owner review, so nothing depends on it.
+
 Tags matching `v*` are protected too: they cannot be deleted, moved or force-pushed. A
 released version number is a promise, and PyPI enforces the same thing from the other
 side — a version can never be re-uploaded.

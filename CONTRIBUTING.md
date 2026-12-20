@@ -59,6 +59,19 @@ verdict and names the tests that failed. It needs [`gh`](https://cli.github.com)
 What usually breaks only there is listed under
 [Windows pitfalls](docs/maintainer/index.md#windows-pitfalls).
 
+## Formatting before each commit (optional)
+
+[`.pre-commit-config.yaml`](.pre-commit-config.yaml) runs `ruff format .` and
+`ruff check --fix .` before a commit, the two commands CI runs, through `uv run --frozen`: the
+ruff that runs is the one `uv.lock` pins, and no hook repository brings a tool of its own.
+You need not turn it on, and CI does not depend on it. The playground and the editor have no
+formatter to run. [pre-commit](https://pre-commit.com) itself is yours to install:
+
+```bash
+uvx pre-commit install
+uvx pre-commit run --all-files
+```
+
 ## Before opening a pull request
 
 Run what CI runs:

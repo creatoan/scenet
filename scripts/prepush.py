@@ -374,8 +374,14 @@ STEPS: tuple[Step, ...] = (
         checks=("Package",),
         commands=(_stand_in("uv run python scripts/prepush.py package"),),
         modes=THOROUGH,
-        what="the sdist and the wheel: twine, the smoke test, the wheel again from the sdist",
-        triggers=("pyproject.toml", "README.md", "scripts/smoke_wheel.py", "src/scenet/fonts/"),
+        what="the sdist and the wheel: twine, the smoke test, the wheel again, the bytes twice",
+        triggers=(
+            "pyproject.toml",
+            "README.md",
+            "scripts/smoke_wheel.py",
+            "scripts/check_reproducible.py",
+            "src/scenet/fonts/",
+        ),
         trigger_modes=_modes("fast"),
         also_replays=(
             "uv build",
@@ -1099,7 +1105,10 @@ def distributions(folder: Path) -> list[Path]:
 
 
 def package() -> int:
-    """`Package`: build, `twine check`, the smoke test, and the wheel again from the sdist."""
+    """`Package`: build, `twine check`, the smoke test, the wheel again, the bytes twice.
+
+    The last is `scripts/check_reproducible.py`: the same bytes from two builds in two directories.
+    """
     with tempfile.TemporaryDirectory(prefix="prepush-package-") as temporary:
         dist = Path(temporary) / "dist"
         status = _run(["uv", "build", "--out-dir", str(dist)])
@@ -1134,6 +1143,7 @@ def package() -> int:
                 cwd=smoke,
             ),
             lambda: _run(["uv", "build", "--wheel", str(sdist), "--out-dir", str(again)]),
+            lambda: _run([sys.executable, str(ROOT / "scripts" / "check_reproducible.py")]),
         )
         if status:
             return status
