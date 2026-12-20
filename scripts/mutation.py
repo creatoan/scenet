@@ -107,10 +107,10 @@ LEGS: tuple[Leg, ...] = (
         "emit/pdf parts",
         _in("emit/", "pdf_fonts.py", "pdf_images.py"),
         95,
-        95.2,
-        979,
-        47,
-        43410981157,
+        97.0,
+        1243,
+        37,
+        50622571920,
     ),
     Leg(
         "emit/svg", _in("emit/", "faces.py", "marks.py", "svg.py"), 98, 98.8, 1370, 16, 43410981157
