@@ -8,7 +8,7 @@ orphan: true
 
 Every shot type from long shot to extreme close-up, each defined by where it crops the body and how much headroom it leaves.
 
-![A strip of 9 panels. Long shot. Alice, centre, pointing. Full shot. Alice, centre, pointing. Medium full shot. Alice, left, pointing. Cowboy shot. Alice, left, pointing. Medium shot. Alice, left, pointing. Medium close-up. Alice, left, pointing. Close-up. Alice, left, pointing. Big close-up. Alice, left, pointing. Extreme close-up. Alice, left, pointing.](../images/gallery/02-shot-ladder.strip.svg)
+![A strip of 9 panels. Long shot. Alice, centre, pointing. Full shot. Alice, centre, pointing. Medium full shot. Alice, left, pointing. Cowboy shot. Alice, left, pointing. Medium shot. Alice, left, pointing. Medium close-up. Alice, left, pointing. Close-up. Alice, centre, pointing. Big close-up. Alice, centre, pointing. Extreme close-up. Alice, centre, pointing.](../images/gallery/02-shot-ladder.strip.svg)
 
 [Open in the playground](https://creatoan.github.io/scenet/playground/#example=shot-ladder) · [Read about it](../reference/shot_types.md) · [All examples](../gallery.md#the-shot-ladder)
 

@@ -131,6 +131,21 @@ frames the figure at roughly two thirds the size a full shot does. The environme
 a [supplied picture](https://creatoan.github.io/scenet/reference/language/setting.html#settingimage): the camera reads neither, so a shot
 frames the cast the same in front of either.
 
+## A figure wider than its panel
+
+A shot sets the figure's size; it does not shrink a lone figure to fit the panel's width unless
+the shot shows all of it (`long_shot` and `full_shot`, which crop at the feet). Below those, a
+figure wider than the panel is framed tightly and runs off the edges, which is what a close-up
+is. **Its face never does.** The face *as drawn* — its disc cut to the silhouette's own left
+and right extent — is held inside the panel's usable width, inside its margin, above the
+figure's own bounds and below only non-overlap. Where that drawn width is itself wider than the
+usable width, its middle is held on the middle of the panel instead. So an arm pointing far to
+one side runs off the frame, and the head stays in it.
+
+This holds for every body plan, and only decides anything where the figure cannot fit: a
+figure whose silhouette fits inside the panel sits on its anchor as before, because a face
+inside that silhouette is then inside the panel too.
+
 ## A panel with nobody in it
 
 A shot is a crop landmark on a head, so a panel with no cast -- an establishing shot of a place,

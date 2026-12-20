@@ -217,6 +217,14 @@ Nothing about documents or Core changes, and the same calls draw the same bytes.
 
 ### Fixed
 
+- **A close shot keeps the face in the panel** (#651). A lone figure wider than its panel, such
+  as Alice pointing at a close-up, was placed by its whole silhouette, so the outstretched arm
+  dragged the face off the frame: in the shot ladder it was past the left edge from
+  `medium_close_up` down. The face as drawn is now held inside the panel, for every body plan,
+  and centred where it is wider than the panel; the arm runs off the edge instead. A figure
+  that fits its panel is placed as before. In the gallery, `02-shot-ladder` from `medium_shot`
+  to `extreme_close_up`, `66-french-shots-in-full` panels 5 to 8, and the answer panel of
+  `74-a-panel-with-nobody-in-it` move.
 - **A JSON syntax error is placed by one rule for line ends** (#368). A line ends at LF, CRLF or
   CR, as an editor counts it; a raw NEL, LS or PS inside a string is a character. A file with CR
   line ends no longer reads as one line, and an error at the end of a document never points past
