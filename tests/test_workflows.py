@@ -162,11 +162,11 @@ class TestThePackageIsCheckedOnEveryPullRequest:
         """The same bytes, wherever and whenever built (#400): `scripts/check_reproducible.py`."""
         assert "scripts/check_reproducible.py" in steps
 
-    def test_the_reproducibility_check_needs_the_commit_time_and_no_credential(self):
+    def test_the_reproducibility_check_can_neither_be_skipped_nor_ignored(self):
         job = _load("ci.yml")["jobs"]["package"]
-        checkout = next(s for s in job["steps"] if "actions/checkout" in str(s.get("uses", "")))
-        assert checkout["with"]["persist-credentials"] is False
-        assert "fetch-depth" not in checkout["with"], "the last commit's time is all it reads"
+        (step,) = (s for s in job["steps"] if "check_reproducible.py" in str(s.get("run", "")))
+        assert "continue-on-error" not in step
+        assert "if" not in step
 
     def test_it_publishes_nothing(self):
         job = _load("ci.yml")["jobs"]["package"]

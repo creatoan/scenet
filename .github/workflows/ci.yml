@@ -389,9 +389,10 @@ jobs:
           diff <(unzip -Z1 dist/*.whl | sort) <(unzip -Z1 "$RUNNER_TEMP"/from-sdist/*.whl | sort)
 
       # Determinism is a rule for what the compiler writes; this holds the artefacts to it
-      # (#400). The tree is built in two directories of different names, with
-      # SOURCE_DATE_EPOCH from the commit, and the sdist and the wheel are compared byte for
-      # byte -- what PyPI serves can then be checked against a rebuild.
+      # (#400). The tree is copied into two directories of different names, at different
+      # times, and built in each with SOURCE_DATE_EPOCH from the commit; the sdist and the
+      # wheel must be the same bytes. It proves the build does not depend on the folder or
+      # the copy time. There is no skip: a build that cannot run fails the job.
       - name: Build twice, in two directories, and compare the bytes
         run: uv run --no-project python scripts/check_reproducible.py
 

@@ -1108,7 +1108,8 @@ def distributions(folder: Path) -> list[Path]:
 def package() -> int:
     """`Package`: build, `twine check`, the smoke test, the wheel again, the bytes twice.
 
-    The last is `scripts/check_reproducible.py`: the same bytes from two builds in two directories.
+    The last is `scripts/check_reproducible.py`: the same bytes from two
+    builds in two directories, as CI's job runs it.
     """
     with tempfile.TemporaryDirectory(prefix="prepush-package-") as temporary:
         dist = Path(temporary) / "dist"
