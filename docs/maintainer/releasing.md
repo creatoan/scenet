@@ -116,6 +116,20 @@ You will get an email when the run reaches `publish`. Open it, click **Review
 deployments**, tick `pypi`, **Approve and deploy**. That click is the last gate between a
 tag and PyPI.
 
+### Why the click is kept
+
+The required reviewer on the `pypi` environment is kept **on purpose** for 1.0.0 (maintainer
+decision, 2026-12-17). A tag alone never publishes: a mistaken tag, or a stolen
+low-privilege token that can push one, stops at the approval and never reaches PyPI.
+
+Removing the click would first need all three of these to be true:
+
+- tag creation is restricted to the maintainer role by the tag ruleset;
+- `release.yml` checks that the tag's commit is on `main` ([#399](https://github.com/creatoan/scenet/issues/399));
+- the `pypi` environment is restricted to `v*` tags.
+
+Until then, leave it as it is.
+
 ### Removing that gate
 
 The approval is a **required reviewer** on the `pypi` GitHub Environment, not anything in
