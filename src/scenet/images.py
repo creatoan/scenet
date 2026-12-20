@@ -161,19 +161,22 @@ def _png(data: bytes) -> tuple[int, int]:
     """Width and height from the IHDR chunk, which the PNG specification puts first."""
     if len(data) < 24 or data[12:16] != b"IHDR":
         raise _UnmeasurableError("is a PNG whose header ends before it gives the picture's size")
-    _one_header(data)
+    exif = _png_chunks(data)
     width, height = struct.unpack(">II", data[16:24])
     _sized(width, height)
-    _upright(_png_exif(data))
+    _upright(exif)
     return width, height
 
 
-def _one_header(data: bytes) -> None:
-    """Refuse a PNG with a second IHDR before its end, as print does (see `emit.pdf_images`).
+def _png_chunks(data: bytes) -> bytes | None:
+    """The eXIf chunk, which comes before the image data if there is one; the chunks walked once.
 
-    PNG has one, first. Print draws the picture at the size of the last it meets, so the size
-    checked here is the size drawn only if there is no other.
+    The walk runs to the IEND, as print's does, and refuses a second IHDR on the way: print
+    draws the picture at the size of the last it meets, so the size checked here is the size
+    drawn only if there is no other.
     """
+    exif = None
+    in_front = True
     offset = 8
     while offset + 8 <= len(data):
         length, kind = struct.unpack(">I4s", data[offset : offset + 8])
@@ -182,21 +185,13 @@ def _one_header(data: bytes) -> None:
                 "is a PNG with an IHDR chunk that is not its first chunk, where PNG has one, first"
             )
         if kind == b"IEND":
-            return
+            break
+        if kind == b"IDAT":
+            in_front = False
+        elif kind == b"eXIf" and in_front and exif is None:
+            exif = data[offset + 8 : offset + 8 + length]
         offset += 12 + length
-
-
-def _png_exif(data: bytes) -> bytes | None:
-    """The eXIf chunk, which comes before the image data if there is one."""
-    offset = 8
-    while offset + 8 <= len(data):
-        length, kind = struct.unpack(">I4s", data[offset : offset + 8])
-        if kind in (b"IDAT", b"IEND"):
-            return None
-        if kind == b"eXIf":
-            return data[offset + 8 : offset + 8 + length]
-        offset += 12 + length
-    return None
+    return exif
 
 
 def _jpeg(data: bytes) -> tuple[int, int]:
