@@ -161,10 +161,29 @@ def _png(data: bytes) -> tuple[int, int]:
     """Width and height from the IHDR chunk, which the PNG specification puts first."""
     if len(data) < 24 or data[12:16] != b"IHDR":
         raise _UnmeasurableError("is a PNG whose header ends before it gives the picture's size")
+    _one_header(data)
     width, height = struct.unpack(">II", data[16:24])
     _sized(width, height)
     _upright(_png_exif(data))
     return width, height
+
+
+def _one_header(data: bytes) -> None:
+    """Refuse a PNG with a second IHDR before its end, as print does (see `emit.pdf_images`).
+
+    PNG has one, first. Print draws the picture at the size of the last it meets, so the size
+    checked here is the size drawn only if there is no other.
+    """
+    offset = 8
+    while offset + 8 <= len(data):
+        length, kind = struct.unpack(">I4s", data[offset : offset + 8])
+        if kind == b"IHDR" and offset != 8:
+            raise _UnmeasurableError(
+                "is a PNG with an IHDR chunk that is not its first chunk, where PNG has one, first"
+            )
+        if kind == b"IEND":
+            return
+        offset += 12 + length
 
 
 def _png_exif(data: bytes) -> bytes | None:

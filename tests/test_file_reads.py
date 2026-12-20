@@ -262,8 +262,8 @@ def _png(width: int, height: int, colour: int, raw: bytes, *, depth: int = 8) ->
 
 
 class TestADecompressionBomb:
-    """A PNG with alpha is decoded for print; its data inflates to exactly what its header
-    says, or the print is refused, and no more than that is ever inflated."""
+    """A PNG with alpha is split for print, not decoded; its data inflates to exactly what its
+    header says, or the print is refused, and no more than that is ever inflated."""
 
     def test_no_more_than_the_header_s_size_is_ever_held(self):
         """Refused after inflating 32 MiB would still be refused; it would not be bounded."""
