@@ -47,8 +47,10 @@ Nothing about documents or Core changes, and the same calls draw the same bytes.
   `body_plan: quadruped`: it then declares the landmarks `head_top`, `eyes`, `chin` and `feet`,
   and others if it likes, and the core poses `standing_neutral`, `sitting`, `lying` and
   `running`. A shot that names a landmark a puppet leaves out crops at the next one it declares
-  below, so it shows more, never less, and a quadruped's face is kept inside the panel at a close
-  shot. A face may say `view: profile`: it may then declare one eye and one brow, and a brow's
+  below, so it shows more, never less, and takes the headroom and footroom of the tightest shot
+  that crops where it lands: a `medium_shot` of a dog cropped at its feet is framed as a
+  `full_shot`, which keeps its paws in the panel. A quadruped's face is kept inside the panel at a
+  close shot. A face may say `view: profile`: it may then declare one eye and one brow, and a brow's
   inner end turns the way the figure faces. A puppet file with neither key means what it meant.
   `scenet schema --puppet` states each plan's landmarks and poses, and the pair rule for a front
   face.

@@ -260,8 +260,21 @@ class TestAQuadrupedCompiles:
         assert _inside(core, face.cx, face.cy)
 
     @pytest.mark.parametrize("shot", AT_FEET)
-    def test_whole_at_every_shot_that_crops_it_at_its_feet(self, shot: ShotType):
-        core = _rex_at(shot)
+    @pytest.mark.parametrize("pose", CORE_POSES[BodyPlan.QUADRUPED])
+    @pytest.mark.parametrize("angle", ["low", "eye_level", "high"])
+    @pytest.mark.parametrize("size", [(1000, 1000), (1200, 300), (300, 1200)])
+    @pytest.mark.parametrize("facing", ["left", "right"])
+    def test_whole_at_every_shot_that_crops_it_at_its_feet(
+        self, shot: ShotType, pose: str, angle: str, size: tuple[int, int], facing: str
+    ):
+        """Every core pose keeps the drawing at or above the feet line, so all of it is in."""
+        core = _compile(
+            REX_PATH,
+            _example("rex.puppet.yaml"),
+            f"pose: {pose}, facing: {facing}",
+            panel=f"panel: {{size: [{size[0]}, {size[1]}]}}\n"
+            f"camera: {{shot: {shot.value}, angle: {angle}}}\n",
+        )
         assert all(_inside(core, x, y) for x, y in core.actor("a").hull)
 
     def test_those_shots_are_the_ones_the_table_says(self):

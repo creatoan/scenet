@@ -5565,7 +5565,10 @@ at that landmark, not its own. A `medium_shot` of a dog cropped at its feet is f
 `medium_shot`'s own 0.10 above and nothing below, its paws would run off the bottom edge, where the
 shin's round cap continues past the `feet` landmark. The [angle](#angle) scales the borrowed
 headroom as it scales a shot's own. So down the ladder a quadruped's scale never decreases, and at
-every shot that crops it at its feet the whole of it is in the panel.
+every shot that crops it at its feet the whole of it is in the panel, provided its drawing in that
+pose stays at or above its feet line, the round caps of its legs aside. Framing works from
+landmarks, not from the drawing: a pose that swings part of the body below the feet line -- a rump
+sunk under the ground -- falls outside this rule, and that part can leave the panel.
 
 A lone figure at a shot that shows all of it, crop line at its feet, is also fitted across the
 panel: wider than the panel -- a dog, or a person pointing in a narrow panel -- the camera retreats
@@ -8244,7 +8247,7 @@ script:
 | Since | 0.1 |
 | In the gallery | [Two characters](https://creatoan.github.io/scenet/gallery.html#two-characters), [Depth and overlap](https://creatoan.github.io/scenet/gallery.html#depth-and-overlap), [The camera retreats](https://creatoan.github.io/scenet/gallery.html#the-camera-retreats), [A sequence](https://creatoan.github.io/scenet/gallery.html#a-sequence), [A comic script](https://creatoan.github.io/scenet/gallery.html#a-comic-script), [Ten expressions](https://creatoan.github.io/scenet/gallery.html#ten-expressions), [Insets](https://creatoan.github.io/scenet/gallery.html#insets), [A Dark Horse script](https://creatoan.github.io/scenet/gallery.html#a-dark-horse-script), [A French script](https://creatoan.github.io/scenet/gallery.html#a-french-script), [A complete panel](https://creatoan.github.io/scenet/gallery.html#a-complete-panel) |
 
-**Why it happens.** A shot type is a crop landmark and a headroom, in head-heights, so a close-up of one person is a fixed scale. Two people side by side at that scale can be wider than the panel. So can one figure at a shot that shows all of it, `full_shot` or `long_shot` -- a person pointing in a narrow panel, a dog -- which a close-up would let run off the edges. Rather than crop somebody out, the camera retreats -- keeps the shot's crop line and headroom, at a smaller scale -- and the note says by how much, as a share of the framing that was asked for.
+**Why it happens.** A shot type is a crop landmark and a headroom, in head-heights, so a close-up of one person is a fixed scale. Two people side by side at that scale can be wider than the panel. So can one figure at a shot that crops it at its feet -- a person pointing in a narrow panel, a dog -- which a close-up would let run off the edges. Rather than crop somebody out, the camera retreats -- keeps the shot's crop line and headroom, at a smaller scale -- and the note says by how much, as a share of the framing that was asked for.
 
 **How to fix it.** Widen the panel, ask for a looser shot, or stage fewer people in it; or accept it, if a slightly looser shot is fine.
 

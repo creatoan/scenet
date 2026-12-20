@@ -61,14 +61,24 @@ class TestEveryPuppet:
         assert set(CORE_EXPRESSIONS) <= set(puppet.expressions)
 
     @pytest.mark.parametrize(
-        ("old", "missing"),
+        ("old", "missing", "whose"),
         [
-            ("  pointing: {elbow_l: -8, elbow_r: -85}\n", "'pointing'"),
-            ("  coy: {eyes: narrowed, mouth: small}\n", "'coy'"),
+            (
+                "  pointing: {elbow_l: -8, elbow_r: -85}\n",
+                "'pointing'",
+                "of the poses every person declares",
+            ),
+            (
+                "  coy: {eyes: narrowed, mouth: small}\n",
+                "'coy'",
+                "of the expressions every puppet with a face declares",
+            ),
         ],
         ids=["a-pose", "an-expression"],
     )
-    def test_a_puppet_that_leaves_one_out_is_a_finding_in_its_file(self, old: str, missing: str):
+    def test_a_puppet_that_leaves_one_out_is_a_finding_in_its_file(
+        self, old: str, missing: str, whose: str
+    ):
         assert old in KID
         files = {KID_PATH: KID.replace(old, "").encode()}
         (found,) = diagnose_source(f"cast: {{a: {{reference: {KID_PATH}}}}}\n", base=files)
@@ -78,7 +88,7 @@ class TestEveryPuppet:
         assert found.message.startswith(f"puppet file '{KID_PATH}', line ")
         assert found.path == ("cast", "a", "reference")
         assert missing in found.message
-        assert "every puppet declares" in found.message
+        assert whose in found.message
 
     def test_a_puppet_may_declare_more(self):
         assert "cartwheel" in KID

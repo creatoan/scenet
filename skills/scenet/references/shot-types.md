@@ -61,7 +61,10 @@ at that landmark, not its own. A `medium_shot` of a dog cropped at its feet is f
 `medium_shot`'s own 0.10 above and nothing below, its paws would run off the bottom edge, where the
 shin's round cap continues past the `feet` landmark. The [angle](#angle) scales the borrowed
 headroom as it scales a shot's own. So down the ladder a quadruped's scale never decreases, and at
-every shot that crops it at its feet the whole of it is in the panel.
+every shot that crops it at its feet the whole of it is in the panel, provided its drawing in that
+pose stays at or above its feet line, the round caps of its legs aside. Framing works from
+landmarks, not from the drawing: a pose that swings part of the body below the feet line -- a rump
+sunk under the ground -- falls outside this rule, and that part can leave the panel.
 
 A lone figure at a shot that shows all of it, crop line at its feet, is also fitted across the
 panel: wider than the panel -- a dog, or a person pointing in a narrow panel -- the camera retreats

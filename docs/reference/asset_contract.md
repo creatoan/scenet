@@ -172,7 +172,7 @@ face:
 
 poses:                      # the core four of a quadruped
   standing_neutral: {}
-  sitting: {hip: -40, hind_l: 60, hind_r: 60}
+  sitting: {hip: -40, hind_l: -20, hind_r: -20}   # rump down, hind legs folded under
   lying: {fore_l: -70, fore_r: -70, hind_l: 70, hind_r: 70}
   running: {fore_l: -35, fore_r: 25, hind_l: 35, hind_r: -25}
 
@@ -513,3 +513,10 @@ only the four:
 | `extreme_close_up` | `eyes` | `eyes` |
 
 Rex, [above](#body-plans), declares `shoulders` as well, so its `close_up` stops at its back.
+
+`feet` is the ground line. A shot that crops at it leaves a footroom below for the round caps of the
+legs, which continue past the landmark, and frames the whole figure only while the drawing stays at
+or above that line in the pose it takes: framing works from landmarks, never from the drawing, so a
+pose that swings part of the body below the feet line -- a sitting dog's rump sunk under the ground
+-- puts that part outside the rule. Rex's `sitting` keeps its rump above the line and folds its
+hind legs under it.

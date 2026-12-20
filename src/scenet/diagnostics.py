@@ -879,9 +879,9 @@ COMPILE_NOTES: dict[CompileNoteRule, Rule] = {
         description=(
             "A shot type is a crop landmark and a headroom, in head-heights, so a close-up "
             "of one person is a fixed scale. Two people side by side at that scale can be "
-            "wider than the panel. So can one figure at a shot that shows all of it, "
-            "`full_shot` or `long_shot` -- a person pointing in a narrow panel, a dog -- "
-            "which a close-up would let run off the edges. Rather than crop somebody out, "
+            "wider than the panel. So can one figure at a shot that crops it at its feet "
+            "-- a person pointing in a narrow panel, a dog -- which a close-up would let "
+            "run off the edges. Rather than crop somebody out, "
             "the camera retreats -- keeps the shot's crop line and headroom, at a smaller "
             "scale -- and the note says by how much, as a share of the framing that was "
             "asked for."

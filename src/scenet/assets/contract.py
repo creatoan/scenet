@@ -734,11 +734,17 @@ class PuppetSpec(Strict):
         # A puppet with no face has nothing for an expression to move: it draws every one
         # alike, and so takes every core expression without declaring any.
         faced = bool(self.face.features)
-        # Said as it always was of a person: the human core is the one most puppets keep.
-        every = "every puppet" if self.body_plan is BodyPlan.HUMAN else f"every {self.body_plan}"
+        # Each plan has its own core poses, so the message names whose; the core
+        # expressions are every faced puppet's, whatever its plan.
+        every = "every person" if self.body_plan is BodyPlan.HUMAN else f"every {self.body_plan}"
         for declared, core, what, whose in (
             (self.poses, CORE_POSES[self.body_plan], "poses", every),
-            (self.expressions, CORE_EXPRESSIONS if faced else (), "expressions", "every puppet"),
+            (
+                self.expressions,
+                CORE_EXPRESSIONS if faced else (),
+                "expressions",
+                "every puppet with a face",
+            ),
         ):
             missing = [name for name in core if name not in declared]
             if missing:

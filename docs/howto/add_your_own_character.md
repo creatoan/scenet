@@ -199,7 +199,7 @@ wrong produces a figure that is subtly wrong with nothing to point at:
 | A joint cycle | "sits in a cycle" |
 | A part, anchor, feature or pose naming a joint that does not exist | "references unknown joint" |
 | `gaze.origin` not among the anchors | "is not a declared anchor" |
-| A core pose or expression missing | "declares no 'pointing' of the poses every puppet declares" |
+| A core pose or expression missing | "declares no 'pointing' of the poses every person declares" |
 | One of a pair of features without the other | "is declared without its pair" |
 | Expressions with no features to move | "declares expressions but no face features" |
 

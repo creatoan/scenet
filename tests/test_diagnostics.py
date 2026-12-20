@@ -100,7 +100,7 @@ _FEATURELESS_PUPPET: dict[str, Any] = {
     "joints": {"root": {"parent": None}, "head": {"parent": "root", "offset": [0, -300]}},
     "anchors": {"eyes": {"joint": "head", "offset": [0, -10]}},
     "face": {"joint": "head", "radius": 60},
-    # The core poses every puppet declares, at rest: a pose need move no joint.
+    # The core poses every person declares, at rest: a pose need move no joint.
     "poses": {name: {} for name in CORE_POSES[BodyPlan.HUMAN]},
 }
 
