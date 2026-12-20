@@ -35,7 +35,7 @@ from scenet.core import FaceStroke, PanelCore
 from scenet.ir import ShotType
 from scenet.safe_yaml import load
 from scenet.schema import puppet_schema
-from scenet.solve.camera import SHOT_TABLE, visible_height
+from scenet.solve.camera import SHOT_TABLE, framed_as, visible_height
 from tests.cores import drawn
 from tests.strategies import dump
 
@@ -175,6 +175,34 @@ def _fallback_table() -> dict[ShotType, tuple[Landmark, Landmark]]:
 
 
 class TestAShotCropsAtTheNextLandmarkBelow:
+    @pytest.mark.parametrize("name", sorted(default_library().names()))
+    def test_a_person_is_framed_by_the_shot_asked_for(self, name: str):
+        puppet = default_library().get(name)
+        assert [framed_as(puppet, shot) for shot in ShotType] == list(ShotType)
+
+    def test_a_fallback_borrows_the_air_of_the_tightest_shot_cropping_there(self):
+        rex = PuppetSpec.model_validate(_rex())
+        assert framed_as(rex, ShotType.MEDIUM_SHOT) is ShotType.FULL_SHOT
+        assert framed_as(rex, ShotType.LONG_SHOT) is ShotType.LONG_SHOT
+        assert framed_as(rex, ShotType.CLOSE_UP) is ShotType.CLOSE_UP
+        four = _rex()
+        del four["landmarks"]["shoulders"]
+        four["root_landmark"] = "chin"
+        assert framed_as(PuppetSpec.model_validate(four), ShotType.CLOSE_UP) is ShotType.FULL_SHOT
+
+    @pytest.mark.parametrize("angle", ["low", "eye_level", "high"])
+    def test_the_angle_scales_the_borrowed_headroom(self, angle: str):
+        borrowed = _rex_at(ShotType.MEDIUM_SHOT, angle).camera
+        own = _rex_at(ShotType.FULL_SHOT, angle).camera
+        assert borrowed is not None
+        assert own is not None
+        assert (borrowed.headroom, borrowed.footroom, borrowed.scale) == (
+            own.headroom,
+            own.footroom,
+            own.scale,
+        )
+        assert borrowed.shot == "medium_shot"
+
     def test_the_reference_table_is_what_a_quadruped_of_four_gets(self):
         four = _rex()
         del four["landmarks"]["shoulders"]
@@ -206,17 +234,49 @@ def _inside(core: PanelCore, x: float, y: float) -> bool:
     return 0 <= x <= core.width and 0 <= y <= core.height
 
 
+def _rex_at(shot: ShotType, angle: str = "eye_level") -> PanelCore:
+    return _compile(
+        REX_PATH,
+        _example("rex.puppet.yaml"),
+        "expression: happy",
+        panel=f"camera: {{shot: {shot.value}, angle: {angle}}}\n",
+    )
+
+
+#: The shots that crop Rex at its feet: those that name `feet`, and those that name a
+#: landmark it leaves out above them.
+AT_FEET = [
+    shot
+    for shot in ShotType
+    if PuppetSpec.model_validate(_rex()).crop_landmark(SHOT_TABLE[shot].crop) is Landmark.FEET
+]
+
+
 class TestAQuadrupedCompiles:
     @pytest.mark.parametrize("shot", list(ShotType))
-    def test_at_every_shot_with_its_face_in_the_panel(self, shot: ShotType):
-        core = _compile(
-            REX_PATH,
-            _example("rex.puppet.yaml"),
-            "expression: happy",
-            panel=f"camera: {{shot: {shot.value}}}\n",
-        )
+    def test_at_every_shot_with_its_face_centre_in_the_panel(self, shot: ShotType):
+        core = _rex_at(shot)
         face = core.actor("a").face_exclusion
         assert _inside(core, face.cx, face.cy)
+
+    @pytest.mark.parametrize("shot", AT_FEET)
+    def test_whole_at_every_shot_that_crops_it_at_its_feet(self, shot: ShotType):
+        core = _rex_at(shot)
+        assert all(_inside(core, x, y) for x, y in core.actor("a").hull)
+
+    def test_those_shots_are_the_ones_the_table_says(self):
+        assert AT_FEET == [
+            ShotType.LONG_SHOT,
+            ShotType.FULL_SHOT,
+            ShotType.MEDIUM_FULL_SHOT,
+            ShotType.COWBOY_SHOT,
+            ShotType.MEDIUM_SHOT,
+            ShotType.MEDIUM_CLOSE_UP,
+        ]
+
+    def test_its_scale_never_decreases_down_the_ladder(self):
+        scales = [_rex_at(shot).actor("a").transform.scale for shot in ShotType]
+        assert scales == sorted(scales)
 
     @pytest.mark.parametrize("pose", CORE_POSES[BodyPlan.QUADRUPED])
     @pytest.mark.parametrize("facing", ["left", "right"])

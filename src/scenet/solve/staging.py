@@ -62,9 +62,9 @@ SOLVED_PLACES = 6
 # Above `strong`, so that a face's centre stays inside the panel when the figure's bounds
 # cannot: a dog's head is at one end of its body, and centring the body at a close shot
 # puts the head past the edge. Below `required`, which only non-overlap is. Held for every
-# plan but `human` for now: a person pointing at a close shot has the same fault, and
-# holding a person's face in moves what the gallery already draws, which is a change of
-# its own.
+# plan but `human` for now: a person pointing at a close shot has the same fault (#651),
+# and holding a person's face in moves what the gallery already draws; the fix for #651
+# removes the gate.
 FRAMING = strength.create(10.0, 0.0, 0.0)
 
 

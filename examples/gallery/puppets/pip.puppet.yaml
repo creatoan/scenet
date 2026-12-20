@@ -103,7 +103,7 @@ poses:
     elbow_r: -155
     wrist_r: 20
 
-  # The core poses every puppet declares, so a document that keeps to them works with pip:
+  # The core poses every person declares, so a document that keeps to them works with pip:
   # the same joints as the shipped puppets, so the same angles.
   arms_crossed:
     elbow_l: -25

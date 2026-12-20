@@ -106,10 +106,13 @@ neither, is a single error saying so.
 ## Body plans
 
 A puppet says what kind of body it has with `body_plan`: `human`, the default, or `quadruped`. The
-plan decides two things, and nothing else: which [landmarks](#landmark-requirements) the puppet must
-declare, and which [core poses](language/puppet.md#the-core-vocabulary) it must have. Shots still
-frame it by a crop landmark and a headroom in head heights, exactly as they frame a person, and the
-solver sees the same contract: a hull, anchors, a face disc and a gaze.
+plan decides which [landmarks](#landmark-requirements) the puppet must declare, and which
+[core poses](language/puppet.md#the-core-vocabulary) it must have. It also decides one thing in
+placement: an animal's face centre is held inside the panel. A dog's head is at one end of its
+body, so centring the body at a close shot would put the head past the edge; a person's face sits
+above the middle of their silhouette, which keeps it in. Shots still frame a quadruped by a crop
+landmark and a headroom in head heights, exactly as they frame a person, and the solver sees the
+same contract: a hull, anchors, a face disc and a gaze.
 
 A dog, seen from the side. Its back runs along the `shoulders` line, which it declares so that a
 `close_up` stops there; it declares no `chest`, `waist`, `mid_thigh` or `knees`, which a dog does not
@@ -493,7 +496,9 @@ order above, and its `root_landmark` must be one it declares.
 
 A shot that names a landmark the puppet does not declare crops at the next one it does declare
 below it, so the shot shows more of the body, never less, and is still a crop line plus a headroom
-in head heights. For a quadruped that declares only the four:
+in head heights; it takes its headroom and footroom from the tightest shot that crops there, as
+[Shot types](shot_types.md#a-landmark-the-puppet-leaves-out) says. For a quadruped that declares
+only the four:
 
 | Shot | Names | Crops a quadruped with only the four at |
 |---|---|---|

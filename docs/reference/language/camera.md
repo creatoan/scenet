@@ -55,6 +55,8 @@ cast does not fit across the panel at that framing, the camera moves back just f
 it to: everyone is drawn smaller, by one factor, and more of each body comes into view.
 `scenet build` says so in a `camera-retreated` note, and Panel Core records the factor as the
 camera's `pullback`. Non-overlap is required and the shot is not, so the shot is what gives way.
+A lone figure retreats too when the shot shows all of it, crop line at its feet, and it is wider
+than the panel; at a tighter shot it runs off the edges, as a close-up should.
 
 ![Four characters asked for in a close-up, the camera stepped back so that all four fit](../../images/gallery/10-crowd-pullback.svg)
 

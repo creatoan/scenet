@@ -1128,6 +1128,8 @@ cast does not fit across the panel at that framing, the camera moves back just f
 it to: everyone is drawn smaller, by one factor, and more of each body comes into view.
 `scenet build` says so in a `camera-retreated` note, and Panel Core records the factor as the
 camera's `pullback`. Non-overlap is required and the shot is not, so the shot is what gives way.
+A lone figure retreats too when the shot shows all of it, crop line at its feet, and it is wider
+than the panel; at a tighter shot it runs off the edges, as a close-up should.
 
 ![Four characters asked for in a close-up, the camera stepped back so that all four fit](https://creatoan.github.io/scenet/images/gallery/10-crowd-pullback.svg)
 
@@ -4533,7 +4535,7 @@ poses:
     elbow_r: -155
     wrist_r: 20
 
-  # The core poses every puppet declares, so a document that keeps to them works with pip:
+  # The core poses every person declares, so a document that keeps to them works with pip:
   # the same joints as the shipped puppets, so the same angles.
   arms_crossed:
     elbow_l: -25
@@ -4653,8 +4655,10 @@ What kind of body it has, which decides the landmarks and core poses it declares
 
 What kind of body the puppet has: `human`, the default, or `quadruped`. The plan decides which
 [landmarks](#landmarks) the puppet must declare and which poses of [the core
-vocabulary](#the-core-vocabulary) it must have, and nothing else: shots frame a quadruped by a crop
-landmark and a headroom in head heights, as they frame a person. A puppet file that leaves it out
+vocabulary](#the-core-vocabulary) it must have. It also holds an animal's face centre inside the
+panel, since a dog's head is at one end of its body and a close shot that centres the body would
+put the head past the edge. Shots frame a quadruped by a crop landmark and a headroom in head
+heights, as they frame a person. A puppet file that leaves it out
 is a human, so every file written before body plans means what it meant. See
 [the example](#a-puppet-file), and a quadruped in the
 [asset contract](https://creatoan.github.io/scenet/reference/asset_contract.html#body-plans).
@@ -5530,10 +5534,8 @@ available_height      = panel_height * (1 - headroom - footroom)
 scale                 = available_height / visible_height_native
 ```
 
-`landmark[crop]` is the shot's crop landmark when the puppet declares it. A puppet that leaves it
-out -- a quadruped has no waist -- is cropped at the next landmark it declares below, so the shot
-shows more of it, never less; the [landmark requirements](https://creatoan.github.io/scenet/reference/asset_contract.html#landmark-requirements)
-give the rule and the table.
+`landmark[crop]` is the shot's crop landmark when the puppet declares it; a puppet that leaves it
+out is cropped as [the next section](#a-landmark-the-puppet-leaves-out) says.
 
 The scaled figure is then anchored so its crop line meets the bottom of the available area.
 `footroom` is the shot's own, from the [table](#table): `0.0` unless the shot lists one. No key
@@ -5547,6 +5549,28 @@ and eyebrows instead. Headroom cannot fix this -- it shifts the figure down and 
 exactly the same amount, so the crop line stays pinned to `panel_height * (1 - footroom)`
 regardless of headroom. Footroom is the only lever that moves a crop line up from the bottom edge,
 which is why `extreme_close_up` is the one shot in the table that needs it despite showing no feet.
+
+## A landmark the puppet leaves out
+
+A person declares every landmark, so a shot crops a person where the table says. A quadruped
+declares only `head_top`, `eyes`, `chin` and `feet`, and any others it likes; it has no waist in
+any sense a shot could use. A shot whose crop landmark the puppet leaves out crops it at the next
+landmark it declares below, so the shot shows more of it, never less, and is still a crop line plus
+a headroom in head heights. The
+[landmark requirements](https://creatoan.github.io/scenet/reference/asset_contract.html#landmark-requirements) give the rule and the table.
+
+Such a shot also takes its **headroom and footroom** from the tightest shot in the table that crops
+at that landmark, not its own. A `medium_shot` of a dog cropped at its feet is framed as a
+`full_shot`, 0.05 above and 0.04 below, because what it shows is a full shot: with the
+`medium_shot`'s own 0.10 above and nothing below, its paws would run off the bottom edge, where the
+shin's round cap continues past the `feet` landmark. The [angle](#angle) scales the borrowed
+headroom as it scales a shot's own. So down the ladder a quadruped's scale never decreases, and at
+every shot that crops it at its feet the whole of it is in the panel.
+
+A lone figure at a shot that shows all of it, crop line at its feet, is also fitted across the
+panel: wider than the panel -- a dog, or a person pointing in a narrow panel -- the camera retreats
+until it fits, with a [`camera-retreated`](https://creatoan.github.io/scenet/reference/diagnostics.html#camera-retreated) note. At a tighter shot
+a lone figure wider than the panel runs off the edges, which is what a close-up is.
 
 ## Table
 
@@ -8220,7 +8244,7 @@ script:
 | Since | 0.1 |
 | In the gallery | [Two characters](https://creatoan.github.io/scenet/gallery.html#two-characters), [Depth and overlap](https://creatoan.github.io/scenet/gallery.html#depth-and-overlap), [The camera retreats](https://creatoan.github.io/scenet/gallery.html#the-camera-retreats), [A sequence](https://creatoan.github.io/scenet/gallery.html#a-sequence), [A comic script](https://creatoan.github.io/scenet/gallery.html#a-comic-script), [Ten expressions](https://creatoan.github.io/scenet/gallery.html#ten-expressions), [Insets](https://creatoan.github.io/scenet/gallery.html#insets), [A Dark Horse script](https://creatoan.github.io/scenet/gallery.html#a-dark-horse-script), [A French script](https://creatoan.github.io/scenet/gallery.html#a-french-script), [A complete panel](https://creatoan.github.io/scenet/gallery.html#a-complete-panel) |
 
-**Why it happens.** A shot type is a crop landmark and a headroom, in head-heights, so a close-up of one person is a fixed scale. Two people side by side at that scale can be wider than the panel. Rather than crop somebody out, the camera retreats -- keeps the shot's crop line and headroom, at a smaller scale -- and the note says by how much, as a share of the framing that was asked for.
+**Why it happens.** A shot type is a crop landmark and a headroom, in head-heights, so a close-up of one person is a fixed scale. Two people side by side at that scale can be wider than the panel. So can one figure at a shot that shows all of it, `full_shot` or `long_shot` -- a person pointing in a narrow panel, a dog -- which a close-up would let run off the edges. Rather than crop somebody out, the camera retreats -- keeps the shot's crop line and headroom, at a smaller scale -- and the note says by how much, as a share of the framing that was asked for.
 
 **How to fix it.** Widen the panel, ask for a looser shot, or stage fewer people in it; or accept it, if a slightly looser shot is fine.
 
@@ -8991,7 +9015,7 @@ The panel schema follows, its `Identifier` pattern shortened. Conforming to a sc
             "expression": {
               "anyOf": [
                 {
-                  "description": "A expression every puppet declares.",
+                  "description": "An expression every puppet with a face declares.",
                   "enum": [
                     "neutral",
                     "happy",
@@ -9074,7 +9098,7 @@ The panel schema follows, its `Identifier` pattern shortened. Conforming to a sc
             "pose": {
               "anyOf": [
                 {
-                  "description": "A pose every puppet declares.",
+                  "description": "A core pose: every person declares these; a quadruped declares standing_neutral, sitting, lying and running.",
                   "enum": [
                     "standing_neutral",
                     "arms_crossed",
@@ -9407,7 +9431,7 @@ The panel schema follows, its `Identifier` pattern shortened. Conforming to a sc
         "expression": {
           "anyOf": [
             {
-              "description": "A expression every puppet declares.",
+              "description": "An expression every puppet with a face declares.",
               "enum": [
                 "neutral",
                 "happy",
@@ -9486,7 +9510,7 @@ The panel schema follows, its `Identifier` pattern shortened. Conforming to a sc
         "pose": {
           "anyOf": [
             {
-              "description": "A pose every puppet declares.",
+              "description": "A core pose: every person declares these; a quadruped declares standing_neutral, sitting, lying and running.",
               "enum": [
                 "standing_neutral",
                 "arms_crossed",
@@ -14632,7 +14656,7 @@ poses:
     elbow_r: -155
     wrist_r: 20
 
-  # The core poses every puppet declares, so a document that keeps to them works with pip:
+  # The core poses every person declares, so a document that keeps to them works with pip:
   # the same joints as the shipped puppets, so the same angles.
   arms_crossed:
     elbow_l: -25

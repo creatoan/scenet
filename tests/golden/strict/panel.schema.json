@@ -163,7 +163,7 @@
         "expression": {
           "anyOf": [
             {
-              "description": "A expression every puppet declares.",
+              "description": "An expression every puppet with a face declares.",
               "enum": [
                 "neutral",
                 "happy",
@@ -233,7 +233,7 @@
         "pose": {
           "anyOf": [
             {
-              "description": "A pose every puppet declares.",
+              "description": "A core pose: every person declares these; a quadruped declares standing_neutral, sitting, lying and running.",
               "enum": [
                 "standing_neutral",
                 "arms_crossed",

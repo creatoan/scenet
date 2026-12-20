@@ -237,6 +237,37 @@ def headroom_for(shot: ShotType, angle: CameraAngle) -> float:
     return max(scaled, MINIMUM_ANGLE_HEADROOM)
 
 
+def framed_as(puppet: PuppetSpec, shot: ShotType) -> ShotType:
+    """The shot whose headroom and footroom frame this puppet at `shot`.
+
+    `shot` itself when the puppet declares its crop landmark, which a person always does.
+    Otherwise the shot crops at the next landmark the puppet declares below, and takes the
+    air of the tightest shot in the table that crops there: a quadruped with no shoulders
+    at `close_up` is cropped at its feet and framed as at `full_shot`, whose footroom keeps
+    its paws in the panel. The camera angle scales the borrowed headroom as it would the
+    shot's own.
+
+    Args:
+        puppet: The puppet the shot is composed on.
+        shot: The shot the panel asks for.
+
+    Returns:
+        The shot to take headroom and footroom from.
+
+    Example:
+        >>> from scenet import ShotType, default_library
+        >>> from scenet.solve.camera import framed_as
+        >>> framed_as(default_library().get("alice"), ShotType.CLOSE_UP).value
+        'close_up'
+    """
+    crop = SHOT_TABLE[shot].crop
+    if crop in puppet.landmarks:
+        return shot
+    fallback = puppet.crop_landmark(crop)
+    # The table runs from the widest shot to the tightest, so the last that crops there.
+    return [each for each, spec in SHOT_TABLE.items() if spec.crop is fallback][-1]
+
+
 def visible_height(puppet: PuppetSpec, shot: ShotType) -> float:
     """Native height of the portion of the body the frame will show.
 
@@ -263,9 +294,12 @@ def solve_camera(
     author wrote first and therefore the one the panel is about. `named` is how the cast
     names its puppet, which the solution records; left out, the puppet's own name.
     """
-    headroom = headroom_for(shot, angle)
+    # A shot cropping at a landmark the reference leaves out frames it as the shot that
+    # crops where it is cropped instead. `shot` stays the one asked for, which notes name.
+    framed = framed_as(reference, shot)
+    headroom = headroom_for(framed, angle)
     # The shot decides its own footroom unless a caller overrides it.
-    footroom = SHOT_TABLE[shot].footroom if footroom is None else footroom
+    footroom = SHOT_TABLE[framed].footroom if footroom is None else footroom
     if headroom + footroom >= 1.0:
         raise ValueError(
             f"headroom {headroom:.2f} plus footroom {footroom:.2f} leaves no room for the figure"

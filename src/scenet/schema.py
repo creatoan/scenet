@@ -788,10 +788,11 @@ def _default_pose(schema: dict[str, Any]) -> None:
 def _core_vocabulary(definitions: dict[str, Any]) -> None:
     """Mirror `scenet check` on a cast member's pose and expression, as far as a schema can.
 
-    Each offers the core vocabulary, which every puppet declares, so an editor and a model
-    are shown it; any other name stays allowed, since a supplied puppet may declare more,
-    and the compiler checks it. A member whose `reference` names a shipped puppet takes
-    that puppet's own names only.
+    Each offers the core vocabulary -- the poses every person declares, and the expressions
+    every puppet with a face declares -- so an editor and a model are shown it; any other
+    name stays allowed, since a supplied puppet may declare more, and the compiler checks
+    it. A member whose `reference` names a shipped puppet takes that puppet's own names
+    only.
     """
     member: dict[str, Any] = definitions["CastMember"]
     properties: dict[str, Any] = member["properties"]
@@ -799,10 +800,18 @@ def _core_vocabulary(definitions: dict[str, Any]) -> None:
     # is not read here, so its plan is not known, and a quadruped's own core is a name the
     # branches below allow and `scenet check` checks against the file.
     human = CORE_POSES[BodyPlan.HUMAN]
+    quadruped = CORE_POSES[BodyPlan.QUADRUPED]
+    said = {
+        "pose": (
+            "A core pose: every person declares these; a quadruped declares "
+            f"{', '.join(quadruped[:-1])} and {quadruped[-1]}."
+        ),
+        "expression": "An expression every puppet with a face declares.",
+    }
     for key, core in (("pose", human), ("expression", CORE_EXPRESSIONS)):
         node = properties[key]
         branches = node.get("anyOf", [{k: v for k, v in node.items() if k not in _OUTER}])
-        offered = {"enum": list(core), "description": f"A {key} every puppet declares."}
+        offered = {"enum": list(core), "description": said[key]}
         outer = {k: v for k, v in node.items() if k in _OUTER}
         properties[key] = {**outer, "anyOf": [offered, *branches]}
     library = default_library()

@@ -802,6 +802,8 @@ cast does not fit across the panel at that framing, the camera moves back just f
 it to: everyone is drawn smaller, by one factor, and more of each body comes into view.
 `scenet build` says so in a `camera-retreated` note, and Panel Core records the factor as the
 camera's `pullback`. Non-overlap is required and the shot is not, so the shot is what gives way.
+A lone figure retreats too when the shot shows all of it, crop line at its feet, and it is wider
+than the panel; at a tighter shot it runs off the edges, as a close-up should.
 
 ![Four characters asked for in a close-up, the camera stepped back so that all four fit](https://creatoan.github.io/scenet/images/gallery/10-crowd-pullback.svg)
 
@@ -4207,7 +4209,7 @@ poses:
     elbow_r: -155
     wrist_r: 20
 
-  # The core poses every puppet declares, so a document that keeps to them works with pip:
+  # The core poses every person declares, so a document that keeps to them works with pip:
   # the same joints as the shipped puppets, so the same angles.
   arms_crossed:
     elbow_l: -25
@@ -4327,8 +4329,10 @@ What kind of body it has, which decides the landmarks and core poses it declares
 
 What kind of body the puppet has: `human`, the default, or `quadruped`. The plan decides which
 [landmarks](#landmarks) the puppet must declare and which poses of [the core
-vocabulary](#the-core-vocabulary) it must have, and nothing else: shots frame a quadruped by a crop
-landmark and a headroom in head heights, as they frame a person. A puppet file that leaves it out
+vocabulary](#the-core-vocabulary) it must have. It also holds an animal's face centre inside the
+panel, since a dog's head is at one end of its body and a close shot that centres the body would
+put the head past the edge. Shots frame a quadruped by a crop landmark and a headroom in head
+heights, as they frame a person. A puppet file that leaves it out
 is a human, so every file written before body plans means what it meant. See
 [the example](#a-puppet-file), and a quadruped in the
 [asset contract](https://creatoan.github.io/scenet/reference/asset_contract.html#body-plans).

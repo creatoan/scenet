@@ -91,9 +91,11 @@ DEFAULT_POSE = "standing_neutral"
 class BodyPlan(StrEnum):
     """What kind of body a puppet has: which landmarks it declares, and which core poses.
 
-    A plan changes nothing the solver sees. Shots still frame a quadruped by a crop landmark
-    and a headroom in head heights, and staging still reads a hull, anchors, a face disc and
-    a gaze. A later plan, a bird say, adds a row to each table here and touches no file
+    The solver still sees a hull, anchors, a face disc and a gaze, and shots still frame a
+    quadruped by a crop landmark and a headroom in head heights. A plan also decides one
+    thing in placement: an animal's face centre is held inside the panel, since its head is
+    at one end of its body and centring the body at a close shot would put the head past the
+    edge. A later plan, a bird say, adds a row to each table here and touches no file
     written for the others.
     """
 
