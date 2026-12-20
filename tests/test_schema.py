@@ -437,6 +437,7 @@ class TestPuppetSchema:
             rule["then"]["properties"]["landmarks"]["required"]
             for rule in schema["allOf"]
             if "landmarks" in rule.get("then", {}).get("properties", {})
+            and "body_plan" in rule["if"]["properties"]
         ]
         assert rules == [
             [landmark.value for landmark in REQUIRED_LANDMARKS[plan]] for plan in BodyPlan

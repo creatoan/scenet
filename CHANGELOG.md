@@ -50,10 +50,8 @@ Nothing about documents or Core changes, and the same calls draw the same bytes.
   below, so it shows more, never less, and a quadruped's face is kept inside the panel at a close
   shot. A face may say `view: profile`: it may then declare one eye and one brow, and a brow's
   inner end turns the way the figure faces. A puppet file with neither key means what it meant.
-  One change reaches people too: a lone figure at a shot that frames all of it, `full_shot` or
-  `long_shot`, wider than a narrow panel, is now fitted across it, with the note that the camera
-  retreated, where it used to run off both sides; no gallery panel moves. `scenet schema --puppet`
-  states each plan's landmarks and poses, and the pair rule for a front face.
+  `scenet schema --puppet` states each plan's landmarks and poses, and the pair rule for a front
+  face.
 - **`scenet.compile` and `scenet.compile_panel`** (#437): `scenet.compile(source, *, syntax=,
   path=, base=, root=, library=, font=, limits=, dependencies=)` compiles any document,
   written in any syntax, from text or from a file, and returns a `Book`; `compile_panel` takes the
@@ -138,6 +136,11 @@ Nothing about documents or Core changes, and the same calls draw the same bytes.
 
 ### Changed
 
+- **A lone figure that a shot frames whole is fitted across the panel** (#462): at `full_shot`
+  or `long_shot`, a figure wider than the panel -- a person pointing in a narrow panel, say --
+  now makes the camera retreat until it fits, with the note that it retreated, where it used to
+  run off both sides. A shot that crops a figure above its feet still lets it bleed, as a close-up
+  should. No gallery panel moves.
 - **A finding's SARIF fingerprint no longer hashes its message** (#366): it is made of the rule,
   the path and the file, under the new key `scenetDiagnostic/v2`, so rewording a message keeps
   its code-scanning alert. Every existing alert is raised again once, under the new key. A fault

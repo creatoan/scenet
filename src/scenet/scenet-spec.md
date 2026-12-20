@@ -5530,6 +5530,11 @@ available_height      = panel_height * (1 - headroom - footroom)
 scale                 = available_height / visible_height_native
 ```
 
+`landmark[crop]` is the shot's crop landmark when the puppet declares it. A puppet that leaves it
+out -- a quadruped has no waist -- is cropped at the next landmark it declares below, so the shot
+shows more of it, never less; the [landmark requirements](https://creatoan.github.io/scenet/reference/asset_contract.html#landmark-requirements)
+give the rule and the table.
+
 The scaled figure is then anchored so its crop line meets the bottom of the available area.
 `footroom` is the shot's own, from the [table](#table): `0.0` unless the shot lists one. No key
 sets it; a panel chooses it by choosing the shot.

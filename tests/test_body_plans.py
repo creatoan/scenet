@@ -311,9 +311,28 @@ class TestProfileFaces:
         with pytest.raises(ValueError, match="without its pair"):
             PuppetSpec.model_validate(front)
 
+    def test_its_refusal_names_the_way_out(self):
+        front = _side()
+        del front["face"]["view"]
+        fault = _refusal(front)
+        assert "without its pair" in str(fault)
+        assert "`face: {view: profile}`" in str(fault)
+        assert fault.inner == ("face", "features", "brow_r")
+
 
 def _errors(schema: dict[str, Any], document: Any) -> list[str]:
     return [error.message for error in Draft202012Validator(schema).iter_errors(document)]
+
+
+def _missing_landmarks(document: Any) -> list[str]:
+    """The landmarks the puppet schema says this puppet leaves out, each once."""
+    return sorted(
+        {
+            error.message
+            for error in Draft202012Validator(puppet_schema()).iter_errors(document)
+            if tuple(error.absolute_path) == ("landmarks",) and error.validator == "required"
+        }
+    )
 
 
 class TestTheSchema:
@@ -329,12 +348,29 @@ class TestTheSchema:
         assert _errors(puppet_schema(), front)
 
     def test_it_requires_each_plans_landmarks(self):
+        assert _missing_landmarks(_rex()) == []
         dog = _rex()
         del dog["landmarks"]["chin"]
-        assert _errors(puppet_schema(), dog)
+        assert _missing_landmarks(dog) == ["'chin' is a required property"]
         human = _rex()
         del human["body_plan"]
-        assert _errors(puppet_schema(), human)
+        human["landmarks"] = {**human["landmarks"], "chest": 160, "waist": 200}
+        assert _missing_landmarks(human) == [
+            "'knees' is a required property",
+            "'mid_thigh' is a required property",
+        ]
+
+    def test_its_root_sits_at_a_landmark_it_declares(self):
+        """Mirrors the validator: rex leaves out `waist`, the default root landmark."""
+        dog = _rex()
+        dog["root_landmark"] = "waist"
+        assert _missing_landmarks(dog) == ["'waist' is a required property"]
+        del dog["root_landmark"]
+        assert _missing_landmarks(dog) == ["'waist' is a required property"]
+        dog["root_landmark"] = "chin"
+        assert _missing_landmarks(dog) == []
+        dog["root_landmark"] = "knees"
+        assert _missing_landmarks(dog) == ["'knees' is a required property"]
 
     def test_it_requires_each_plans_core_poses(self):
         dog = _rex()

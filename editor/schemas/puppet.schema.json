@@ -537,6 +537,192 @@
     {
       "if": {
         "properties": {
+          "root_landmark": {
+            "const": "head_top"
+          }
+        },
+        "required": [
+          "root_landmark"
+        ]
+      },
+      "then": {
+        "properties": {
+          "landmarks": {
+            "required": [
+              "head_top"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "root_landmark": {
+            "const": "eyes"
+          }
+        },
+        "required": [
+          "root_landmark"
+        ]
+      },
+      "then": {
+        "properties": {
+          "landmarks": {
+            "required": [
+              "eyes"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "root_landmark": {
+            "const": "chin"
+          }
+        },
+        "required": [
+          "root_landmark"
+        ]
+      },
+      "then": {
+        "properties": {
+          "landmarks": {
+            "required": [
+              "chin"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "root_landmark": {
+            "const": "shoulders"
+          }
+        },
+        "required": [
+          "root_landmark"
+        ]
+      },
+      "then": {
+        "properties": {
+          "landmarks": {
+            "required": [
+              "shoulders"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "root_landmark": {
+            "const": "chest"
+          }
+        },
+        "required": [
+          "root_landmark"
+        ]
+      },
+      "then": {
+        "properties": {
+          "landmarks": {
+            "required": [
+              "chest"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "root_landmark": {
+            "const": "waist"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "landmarks": {
+            "required": [
+              "waist"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "root_landmark": {
+            "const": "mid_thigh"
+          }
+        },
+        "required": [
+          "root_landmark"
+        ]
+      },
+      "then": {
+        "properties": {
+          "landmarks": {
+            "required": [
+              "mid_thigh"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "root_landmark": {
+            "const": "knees"
+          }
+        },
+        "required": [
+          "root_landmark"
+        ]
+      },
+      "then": {
+        "properties": {
+          "landmarks": {
+            "required": [
+              "knees"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "root_landmark": {
+            "const": "feet"
+          }
+        },
+        "required": [
+          "root_landmark"
+        ]
+      },
+      "then": {
+        "properties": {
+          "landmarks": {
+            "required": [
+              "feet"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
           "face": {
             "required": [
               "features"

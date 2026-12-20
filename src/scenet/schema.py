@@ -686,9 +686,9 @@ def _every_landmark(schema: dict[str, Any]) -> None:
 
     A human declares all nine, since any shot may crop at any of them; a quadruped four. The
     landmarks every plan requires are required of the mapping itself, so an editor offers
-    them; the rest under the condition of the plan. Listed in `Landmark`'s head-to-foot
-    order, the order they are written in. `head_top` is the origin the others are measured
-    down from, so it is zero.
+    them; the rest under the condition of the plan, and the one `root_landmark` names under
+    the condition of that name. Listed in `Landmark`'s head-to-foot order, the order they are
+    written in. `head_top` is the origin the others are measured down from, so it is zero.
     """
     landmarks: dict[str, Any] = schema["properties"]["landmarks"]
     landmarks["required"] = [landmark.value for landmark in _of_every_plan(REQUIRED_LANDMARKS)]
@@ -706,6 +706,19 @@ def _every_landmark(schema: dict[str, Any]) -> None:
             },
         }
         for plan, required in REQUIRED_LANDMARKS.items()
+    )
+    # The root sits at a landmark the puppet declares. `properties` holds of a puppet that
+    # leaves `root_landmark` out, whose root is at the default.
+    default = PuppetSpec.model_fields["root_landmark"].default
+    schema["allOf"].extend(
+        {
+            "if": {
+                "properties": {"root_landmark": {"const": landmark.value}},
+                **({} if landmark is default else {"required": ["root_landmark"]}),
+            },
+            "then": {"properties": {"landmarks": {"required": [landmark.value]}}},
+        }
+        for landmark in Landmark
     )
 
 

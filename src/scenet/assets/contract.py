@@ -698,7 +698,8 @@ class PuppetSpec(Strict):
                 raise _fault(
                     f"puppet '{self.name}': face feature '{feature.value}' is declared "
                     f"without its pair '{twin.value}'; a face with one eyebrow is a "
-                    "typo far more often than it is a character",
+                    "typo far more often than it is a character. A face seen from the side "
+                    "says `face: {view: profile}`, and may then declare one",
                     "face",
                     "features",
                     feature.value,
