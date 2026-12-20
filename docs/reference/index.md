@@ -25,6 +25,7 @@ The language specification is what a second implementation would target, and it 
 | [Command line](cli.md) | Every command and flag |
 | [Diagnostics](diagnostics.md) | Every rule `scenet check` reports and every note the compiler gives, each with a document that gives it and the same document fixed |
 | [MCP server](mcp.md) | The tools `scenet mcp` serves to a model |
+| [Agent core](agent_core.md) | What a model reads first, under 6,000 tokens: the loop, every enumeration, a panel, a scene, a script. It is what `get_spec` returns with no argument |
 
 ## Versions
 
@@ -44,4 +45,5 @@ asset_contract
 cli
 diagnostics
 mcp
+agent_core
 ```

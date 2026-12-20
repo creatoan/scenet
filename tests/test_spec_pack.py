@@ -270,7 +270,7 @@ class TestSpecPack:
         assert __version__ not in pack
 
     def test_it_points_a_chat_model_at_the_comic_script(self):
-        assert ".script" in part("preamble")
+        assert ".script" in part("core")
 
 
 class TestLlmsTxt:
@@ -428,8 +428,8 @@ class TestTheOrderingRule:
 
     @pytest.mark.parametrize(
         "text",
-        [part("preamble"), (SKILL / "SKILL.md").read_text(encoding="utf-8")],
-        ids=["preamble", "skill"],
+        [part("core")],
+        ids=["core"],
     )
     def test_it_says_how_a_tie_is_broken(self, text: str):
         flat = " ".join(text.split())

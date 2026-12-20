@@ -235,9 +235,10 @@ Scenet compiles a semantic description of a comic panel -- who is in it, how the
 relate, what they say -- into SVG, deterministically. There is no image model, and you \
 never write coordinates: the compiler decides every one.
 
-Before writing a document, call get_spec with no arguments for the essentials and the \
-mistakes to avoid; call it with a section for the full language, the comic-script \
-format or worked examples. list_puppets names the characters you can cast.
+Before writing a document, call get_spec with no arguments: it returns the agent core, \
+enough to write a first valid panel; call it with a section, a heading or a search for the \
+full language, the comic-script format or worked examples. list_puppets names the \
+characters you can cast.
 
 Then validate the document, fix every finding -- each names its rule, line and fix -- \
 and validate again until it is clean. Before rendering, validate with deep: true, which \
@@ -284,7 +285,7 @@ WRITES = ToolAnnotations(
 #: The parts of the spec pack, as the tool schema offers them. Spelled out because a
 #: `Literal` must be; `tests/test_mcp.py` checks it against `SPEC_PARTS`.
 Section = Literal[
-    "preamble",
+    "core",
     "language",
     "shot-types",
     "comic-script",
@@ -627,9 +628,10 @@ def get_spec(
 ) -> str:
     """Read the Scenet language specification, one part, one heading or one search at a time.
 
-    With no argument: what Scenet is, the two ways to write a panel, the check-and-fix
-    loop, the mistakes generators make most, and what every other part holds. Read it
-    first. With a section: that part in full -- `language` for every construct,
+    With no argument: the agent core, under 6,000 tokens -- the check-and-fix loop, the
+    finding format, every enumeration and key, one panel, one scene and one script, the
+    puppets, what cannot be drawn, and what every other part holds. Read it first.
+    With a section: that part in full -- `language` for every construct,
     `comic-script` for the script format, `gallery` for worked examples that are known
     to compile. `language` and `gallery` are long: read one `heading` of them, or `search`
     them, rather than the whole part.
@@ -653,8 +655,8 @@ def get_spec(
     if heading is not None:
         return _heading(heading, section)
     if section is None:
-        preamble = part("preamble").rstrip("\n")
-        return f"{preamble}\n\nCall get_spec with a section to read any of these.\n"
+        core = part("core").rstrip("\n")
+        return f"{core}\n\nCall get_spec with a section to read any of these.\n"
     return part(section)
 
 
@@ -699,9 +701,20 @@ def _plain(heading: str) -> str:
     return " ".join(heading.replace("`", "").replace("#", " ").split()).casefold()
 
 
+def _parts_to_look_in(section: str | None) -> list[str]:
+    """The part asked for, or every part with the core last.
+
+    The core names what the others define, so a heading both hold, such as `staging`, is the
+    language part's.
+    """
+    if section is not None:
+        return [section]
+    return [*(name for name in SPEC_PARTS if name != "core"), "core"]
+
+
 def _heading(wanted: str, section: str | None) -> str:
     """The text under one heading, from its line to the next heading of its level or above."""
-    names = [section] if section is not None else list(SPEC_PARTS)
+    names = _parts_to_look_in(section)
     for name in names:
         for heading in _headings(name):
             if _plain(heading.text) == _plain(wanted):
@@ -733,7 +746,7 @@ def _search(wanted: str, section: str | None) -> str:
             [_refusal("bad-argument", "search is empty", "Search for a word.", argument="search")]
         )
     matches: list[tuple[str, str, str]] = []
-    for name in [section] if section is not None else list(SPEC_PARTS):
+    for name in _parts_to_look_in(section):
         headings = _headings(name)
         for number, line in enumerate(part(name).split("\n")):
             if needle not in line.casefold():

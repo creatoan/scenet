@@ -70,6 +70,20 @@ Nothing about documents or Core changes, and the same calls draw the same bytes.
 
 ### Changed (breaking)
 
+- **`get_spec`'s `section` value `preamble` is now `core`, and the part is an agent core: one
+  document under 6,000 tokens that is enough to write a first valid panel** (#374). A client
+  sending `preamble` is refused; send `core`, or nothing, which returns it. It holds the loop,
+  the finding format, every enumeration and every key of the schemas, one panel, one scene, one
+  comic script, the shipped puppets and a table of what cannot be drawn. It is generated from
+  the schemas, the puppet library and the finding model, so it cannot name a value the compiler
+  refuses or leave one out; a test fails when it passes its budget (UTF-8 bytes over three),
+  omits a value or key of the schemas, or holds an example that does not compile. It is also the
+  skill's `references/core.md` and the documentation page Agent core. The first link of
+  `llms.txt` is `scenet-core.md`, and `llms.txt` now describes the spec pack as a reference to
+  search rather than to read. What it says of `scenet check` is corrected: a finding in text is
+  `FILE:LINE:COLUMN: RULE: MESSAGE`, with `note:` before the rule for a note and the rule's id
+  bare, and one run does not promise every fault, since a later stage runs only once the earlier
+  ones pass. A heading looked up with no section is searched in the core last.
 - **`render_page`, `render_pages` and `render_pdf` take a Book Core** (#436), in place of the
   pages and a mapping of panel Cores: `render_pages(book.core)`, `render_pdf(book.core)` and
   `render_page(book.core, index)`, the page counted from 0, with the same keyword arguments. An
