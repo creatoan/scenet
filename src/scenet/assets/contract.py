@@ -92,11 +92,10 @@ class BodyPlan(StrEnum):
     """What kind of body a puppet has: which landmarks it declares, and which core poses.
 
     The solver still sees a hull, anchors, a face disc and a gaze, and shots still frame a
-    quadruped by a crop landmark and a headroom in head heights. A plan also decides one
-    thing in placement: an animal's face centre is held inside the panel, since its head is
-    at one end of its body and centring the body at a close shot would put the head past the
-    edge. A later plan, a bird say, adds a row to each table here and touches no file
-    written for the others.
+    quadruped by a crop landmark and a headroom in head heights. A plan decides nothing in
+    placement: every figure's face is held in the panel by one rule, whatever its plan
+    (`docs/reference/shot_types.md`, "A figure wider than its panel"). A later plan, a bird
+    say, adds a row to each table here and touches no file written for the others.
     """
 
     HUMAN = "human"

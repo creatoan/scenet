@@ -38,7 +38,7 @@ Learn it in the tour: [Camera and staging](tutorial/camera_and_staging.md).
 
 ### The shot ladder
 
-[![A strip of 9 panels. Long shot. Alice, centre, pointing. Full shot. Alice, centre, pointing. Medium full shot. Alice, left, pointing. Cowboy shot. Alice, left, pointing. Medium shot. Alice, left, pointing. Medium close-up. Alice, left, pointing. Close-up. Alice, left, pointing. Big close-up. Alice, left, pointing. Extreme close-up. Alice, left, pointing.](images/gallery/02-shot-ladder.strip.svg)](gallery/shot-ladder.md)
+[![A strip of 9 panels. Long shot. Alice, centre, pointing. Full shot. Alice, centre, pointing. Medium full shot. Alice, left, pointing. Cowboy shot. Alice, left, pointing. Medium shot. Alice, left, pointing. Medium close-up. Alice, left, pointing. Close-up. Alice, centre, pointing. Big close-up. Alice, centre, pointing. Extreme close-up. Alice, centre, pointing.](images/gallery/02-shot-ladder.strip.svg)](gallery/shot-ladder.md)
 
 Every shot type from long shot to extreme close-up, each defined by where it crops the body and how much headroom it leaves.
 

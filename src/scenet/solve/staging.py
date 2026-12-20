@@ -9,14 +9,14 @@ by hand it becomes an ever-growing cascade of special cases.
 Priorities used::
 
   required  actors never overlap, and keep their declared left-to-right order
-  framing   a quadruped's face's centre stays inside the panel
+  framing   each actor's face, as drawn, stays inside the panel
   strong    actors stay inside the panel
   weak      actors sit on their requested anchor
 
 Bounds are deliberately *strong* rather than required. Letting a figure bleed past the
 panel edge is ordinary comics practice, and far better than refusing to compile a
-crowded panel. A quadruped's face is held in above them: a close shot of a dog wider than
-the panel lets its body run off an edge, never its head.
+crowded panel. A face is held in above them: a close shot of a figure wider than the panel
+lets its body, a pointing arm or a dog's tail run off an edge, never its head.
 """
 
 from dataclasses import dataclass
@@ -24,7 +24,7 @@ from itertools import pairwise
 
 from kiwisolver import Solver, UnsatisfiableConstraint, Variable, strength
 
-from scenet.assets.contract import BodyPlan, Landmark, PuppetLibrary, PuppetSpec
+from scenet.assets.contract import Landmark, PuppetLibrary, PuppetSpec
 from scenet.assets.kinematics import ResolvedPuppet, resolve
 from scenet.errors import LayoutError
 from scenet.geom import Point
@@ -59,12 +59,12 @@ FIT_SLACK = 0.96
 # the output can show, so both answers snap to the same number.
 SOLVED_PLACES = 6
 
-# Above `strong`, so that a face's centre stays inside the panel when the figure's bounds
-# cannot: a dog's head is at one end of its body, and centring the body at a close shot
-# puts the head past the edge. Below `required`, which only non-overlap is. Held for every
-# plan but `human` for now: a person pointing at a close shot has the same fault (#651),
-# and holding a person's face in moves what the gallery already draws; the fix for #651
-# removes the gate.
+# Above `strong`, so that a face stays inside the panel when the figure's bounds cannot: a
+# dog's head is at one end of its body, and a person pointing at a close shot reaches far to
+# one side, so centring the hull puts the head past the edge. Below `required`, which only
+# non-overlap is. What is held is the face as drawn -- its disc cut to the silhouette's own
+# left and right -- and nothing wider, so a hull that fits is placed exactly as before: the
+# hold is implied by the bounds then (#651).
 FRAMING = strength.create(10.0, 0.0, 0.0)
 
 
@@ -90,21 +90,44 @@ class Placement:
 
 @dataclass(frozen=True, slots=True)
 class _Extent:
-    """How far an actor's silhouette, and its face's centre, are from its root joint."""
+    """How far an actor's silhouette, and its face as drawn, are from its root joint.
+
+    The face as drawn is its disc cut to the silhouette's own left and right: a disc that
+    reaches past the outline is not drawn there, and holding that part in the panel would
+    move a figure whose drawing already fits.
+    """
 
     left: float
     right: float
-    face: float
+    face_left: float
+    face_right: float
 
     @property
     def centre_offset(self) -> float:
         return (self.left + self.right) / 2
 
+    @property
+    def face_centre(self) -> float:
+        return (self.face_left + self.face_right) / 2
+
+    def face_half_width(self, usable: float) -> float:
+        """Half the face's drawn width, but never more than half the usable width.
+
+        A face drawn wider than the panel cannot be held inside it; capping the half width
+        at half the room turns the two framing bounds into one point, the middle of the
+        panel, so that face is centred rather than pushed to whichever edge wins.
+        """
+        return min((self.face_right - self.face_left) / 2, usable / 2)
+
 
 def _extent_of(posed: ResolvedPuppet, origin: Point) -> _Extent:
     bounds = posed.bounds
+    face = posed.face
     return _Extent(
-        left=bounds.x - origin.x, right=bounds.right - origin.x, face=posed.face.cx - origin.x
+        left=bounds.x - origin.x,
+        right=bounds.right - origin.x,
+        face_left=max(face.cx - face.r, bounds.x) - origin.x,
+        face_right=min(face.cx + face.r, bounds.right) - origin.x,
     )
 
 
@@ -334,9 +357,9 @@ def solve_staging(
         solver.addConstraint((variable + extent.left >= margin) | strength.strong)
         solver.addConstraint((variable + extent.right <= width - margin) | strength.strong)
 
-        if puppets[actor].body_plan is not BodyPlan.HUMAN:
-            solver.addConstraint((variable + extent.face >= margin) | FRAMING)
-            solver.addConstraint((variable + extent.face <= width - margin) | FRAMING)
+        half = extent.face_half_width(width - 2 * margin)
+        solver.addConstraint((variable + extent.face_centre - half >= margin) | FRAMING)
+        solver.addConstraint((variable + extent.face_centre + half <= width - margin) | FRAMING)
 
         target = width * ANCHOR_FRACTIONS[panel.cast[actor].at]
         solver.addConstraint((variable + extent.centre_offset == target) | strength.weak)

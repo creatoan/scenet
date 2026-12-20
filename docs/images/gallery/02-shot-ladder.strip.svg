@@ -165,33 +165,33 @@
   <rect x="0" y="0" width="420" height="560" fill="#ffffff"/>
   <g stroke="#111111" stroke-linecap="round" stroke-linejoin="round">
     <g id="p5-actor-alice" fill="#e8e6e1" stroke-width="3">
-      <path d="M73.9 257.6 L73.9 560" fill="none" stroke="#111111" stroke-width="109.96"/>
-      <path d="M73.9 257.6 L73.9 560" fill="none" stroke="#e8e6e1" stroke-width="103.96"/>
-      <path d="M21.98 266.76 L42.17 410.44" fill="none" stroke="#111111" stroke-width="39.71"/>
-      <path d="M21.98 266.76 L42.17 410.44" fill="none" stroke="#e8e6e1" stroke-width="33.71"/>
-      <path d="M42.17 410.44 L60.87 543.53" fill="none" stroke="#111111" stroke-width="33.6"/>
-      <path d="M42.17 410.44 L60.87 543.53" fill="none" stroke="#e8e6e1" stroke-width="27.6"/>
-      <path d="M125.83 266.76 L270.37 279.41" fill="none" stroke="#111111" stroke-width="39.71"/>
-      <path d="M125.83 266.76 L270.37 279.41" fill="none" stroke="#e8e6e1" stroke-width="33.71"/>
-      <path d="M270.37 279.41 L404.26 291.12" fill="none" stroke="#111111" stroke-width="33.6"/>
-      <path d="M270.37 279.41 L404.26 291.12" fill="none" stroke="#e8e6e1" stroke-width="27.6"/>
-      <path d="M28.09 575.27 L28.09 911.27" fill="none" stroke="#111111" stroke-width="51.93"/>
-      <path d="M28.09 575.27 L28.09 911.27" fill="none" stroke="#e8e6e1" stroke-width="45.93"/>
-      <path d="M28.09 911.27 L28.09 1201.45" fill="none" stroke="#111111" stroke-width="42.76"/>
-      <path d="M28.09 911.27 L28.09 1201.45" fill="none" stroke="#e8e6e1" stroke-width="36.76"/>
-      <path d="M119.72 575.27 L119.72 911.27" fill="none" stroke="#111111" stroke-width="51.93"/>
-      <path d="M119.72 575.27 L119.72 911.27" fill="none" stroke="#e8e6e1" stroke-width="45.93"/>
-      <path d="M119.72 911.27 L119.72 1201.45" fill="none" stroke="#111111" stroke-width="42.76"/>
-      <path d="M119.72 911.27 L119.72 1201.45" fill="none" stroke="#e8e6e1" stroke-width="36.76"/>
-      <circle cx="73.9" cy="132.36" r="76.36" fill="#e8e6e1" stroke="#111111" stroke-width="3"/>
-      <polyline id="p5-face-alice-brow_l" points="61.69,91.13 43.36,87.83 25.03,91.13" fill="none" stroke="#111111" stroke-width="5.21"/>
-      <polyline id="p5-face-alice-brow_r" points="86.12,91.13 104.45,87.83 122.78,91.13" fill="none" stroke="#111111" stroke-width="5.21"/>
-      <circle id="p5-face-alice-eye_l" cx="43.36" cy="114.04" r="13.75" fill="#ffffff" stroke="#111111" stroke-width="5.21"/>
-      <circle id="p5-face-alice-pupil_l" cx="43.36" cy="114.04" r="4.67" fill="#111111" stroke="none" stroke-width="0"/>
-      <circle id="p5-face-alice-eye_r" cx="104.45" cy="114.04" r="13.75" fill="#ffffff" stroke="#111111" stroke-width="5.21"/>
-      <circle id="p5-face-alice-pupil_r" cx="104.45" cy="114.04" r="4.67" fill="#111111" stroke="none" stroke-width="0"/>
-      <polyline id="p5-face-alice-nose" points="73.9,131.6 73.9,143.05 78.49,145.35" fill="none" stroke="#111111" stroke-width="5.21"/>
-      <polyline id="p5-face-alice-mouth" points="61.69,170.55 64.13,171.07 66.57,171.48 69.02,171.78 71.46,171.95 73.9,172.01 76.35,171.95 78.79,171.78 81.24,171.48 83.68,171.07 86.12,170.55" fill="none" stroke="#111111" stroke-width="5.21"/>
+      <path d="M76.36 257.6 L76.36 560" fill="none" stroke="#111111" stroke-width="109.96"/>
+      <path d="M76.36 257.6 L76.36 560" fill="none" stroke="#e8e6e1" stroke-width="103.96"/>
+      <path d="M24.44 266.76 L44.63 410.44" fill="none" stroke="#111111" stroke-width="39.71"/>
+      <path d="M24.44 266.76 L44.63 410.44" fill="none" stroke="#e8e6e1" stroke-width="33.71"/>
+      <path d="M44.63 410.44 L63.33 543.53" fill="none" stroke="#111111" stroke-width="33.6"/>
+      <path d="M44.63 410.44 L63.33 543.53" fill="none" stroke="#e8e6e1" stroke-width="27.6"/>
+      <path d="M128.29 266.76 L272.83 279.41" fill="none" stroke="#111111" stroke-width="39.71"/>
+      <path d="M128.29 266.76 L272.83 279.41" fill="none" stroke="#e8e6e1" stroke-width="33.71"/>
+      <path d="M272.83 279.41 L406.72 291.12" fill="none" stroke="#111111" stroke-width="33.6"/>
+      <path d="M272.83 279.41 L406.72 291.12" fill="none" stroke="#e8e6e1" stroke-width="27.6"/>
+      <path d="M30.55 575.27 L30.55 911.27" fill="none" stroke="#111111" stroke-width="51.93"/>
+      <path d="M30.55 575.27 L30.55 911.27" fill="none" stroke="#e8e6e1" stroke-width="45.93"/>
+      <path d="M30.55 911.27 L30.55 1201.45" fill="none" stroke="#111111" stroke-width="42.76"/>
+      <path d="M30.55 911.27 L30.55 1201.45" fill="none" stroke="#e8e6e1" stroke-width="36.76"/>
+      <path d="M122.18 575.27 L122.18 911.27" fill="none" stroke="#111111" stroke-width="51.93"/>
+      <path d="M122.18 575.27 L122.18 911.27" fill="none" stroke="#e8e6e1" stroke-width="45.93"/>
+      <path d="M122.18 911.27 L122.18 1201.45" fill="none" stroke="#111111" stroke-width="42.76"/>
+      <path d="M122.18 911.27 L122.18 1201.45" fill="none" stroke="#e8e6e1" stroke-width="36.76"/>
+      <circle cx="76.36" cy="132.36" r="76.36" fill="#e8e6e1" stroke="#111111" stroke-width="3"/>
+      <polyline id="p5-face-alice-brow_l" points="64.15,91.13 45.82,87.83 27.49,91.13" fill="none" stroke="#111111" stroke-width="5.21"/>
+      <polyline id="p5-face-alice-brow_r" points="88.58,91.13 106.91,87.83 125.24,91.13" fill="none" stroke="#111111" stroke-width="5.21"/>
+      <circle id="p5-face-alice-eye_l" cx="45.82" cy="114.04" r="13.75" fill="#ffffff" stroke="#111111" stroke-width="5.21"/>
+      <circle id="p5-face-alice-pupil_l" cx="45.82" cy="114.04" r="4.67" fill="#111111" stroke="none" stroke-width="0"/>
+      <circle id="p5-face-alice-eye_r" cx="106.91" cy="114.04" r="13.75" fill="#ffffff" stroke="#111111" stroke-width="5.21"/>
+      <circle id="p5-face-alice-pupil_r" cx="106.91" cy="114.04" r="4.67" fill="#111111" stroke="none" stroke-width="0"/>
+      <polyline id="p5-face-alice-nose" points="76.36,131.6 76.36,143.05 80.95,145.35" fill="none" stroke="#111111" stroke-width="5.21"/>
+      <polyline id="p5-face-alice-mouth" points="64.15,170.55 66.59,171.07 69.03,171.48 71.48,171.78 73.92,171.95 76.36,172.01 78.81,171.95 81.25,171.78 83.69,171.48 86.14,171.07 88.58,170.55" fill="none" stroke="#111111" stroke-width="5.21"/>
     </g>
   </g>
   <rect x="0" y="0" width="420" height="560" fill="none" stroke="#111111" stroke-width="6"/>
@@ -204,150 +204,150 @@
   <rect x="0" y="0" width="420" height="560" fill="#ffffff"/>
   <g stroke="#111111" stroke-linecap="round" stroke-linejoin="round">
     <g id="p6-actor-alice" fill="#e8e6e1" stroke-width="3">
-      <path d="M-14.56 388.64 L-14.56 887.6" fill="none" stroke="#111111" stroke-width="181.44"/>
-      <path d="M-14.56 388.64 L-14.56 887.6" fill="none" stroke="#e8e6e1" stroke-width="175.44"/>
-      <path d="M-100.24 403.76 L-66.92 640.83" fill="none" stroke="#111111" stroke-width="65.52"/>
-      <path d="M-100.24 403.76 L-66.92 640.83" fill="none" stroke="#e8e6e1" stroke-width="59.52"/>
-      <path d="M-66.92 640.83 L-36.06 860.43" fill="none" stroke="#111111" stroke-width="55.44"/>
-      <path d="M-66.92 640.83 L-36.06 860.43" fill="none" stroke="#e8e6e1" stroke-width="49.44"/>
-      <path d="M71.12 403.76 L309.61 424.63" fill="none" stroke="#111111" stroke-width="65.52"/>
-      <path d="M71.12 403.76 L309.61 424.63" fill="none" stroke="#e8e6e1" stroke-width="59.52"/>
-      <path d="M309.61 424.63 L530.53 443.95" fill="none" stroke="#111111" stroke-width="55.44"/>
-      <path d="M309.61 424.63 L530.53 443.95" fill="none" stroke="#e8e6e1" stroke-width="49.44"/>
-      <path d="M-90.16 912.8 L-90.16 1467.2" fill="none" stroke="#111111" stroke-width="85.68"/>
-      <path d="M-90.16 912.8 L-90.16 1467.2" fill="none" stroke="#e8e6e1" stroke-width="79.68"/>
-      <path d="M-90.16 1467.2 L-90.16 1946" fill="none" stroke="#111111" stroke-width="70.56"/>
-      <path d="M-90.16 1467.2 L-90.16 1946" fill="none" stroke="#e8e6e1" stroke-width="64.56"/>
-      <path d="M61.04 912.8 L61.04 1467.2" fill="none" stroke="#111111" stroke-width="85.68"/>
-      <path d="M61.04 912.8 L61.04 1467.2" fill="none" stroke="#e8e6e1" stroke-width="79.68"/>
-      <path d="M61.04 1467.2 L61.04 1946" fill="none" stroke="#111111" stroke-width="70.56"/>
-      <path d="M61.04 1467.2 L61.04 1946" fill="none" stroke="#e8e6e1" stroke-width="64.56"/>
-      <circle cx="-14.56" cy="182" r="126" fill="#e8e6e1" stroke="#111111" stroke-width="3"/>
-      <polyline id="p6-face-alice-brow_l" points="-34.72,113.96 -64.96,108.52 -95.2,113.96" fill="none" stroke="#111111" stroke-width="8.59"/>
-      <polyline id="p6-face-alice-brow_r" points="5.6,113.96 35.84,108.52 66.08,113.96" fill="none" stroke="#111111" stroke-width="8.59"/>
-      <circle id="p6-face-alice-eye_l" cx="-64.96" cy="151.76" r="22.68" fill="#ffffff" stroke="#111111" stroke-width="8.59"/>
-      <circle id="p6-face-alice-pupil_l" cx="-64.96" cy="151.76" r="7.71" fill="#111111" stroke="none" stroke-width="0"/>
-      <circle id="p6-face-alice-eye_r" cx="35.84" cy="151.76" r="22.68" fill="#ffffff" stroke="#111111" stroke-width="8.59"/>
-      <circle id="p6-face-alice-pupil_r" cx="35.84" cy="151.76" r="7.71" fill="#111111" stroke="none" stroke-width="0"/>
-      <polyline id="p6-face-alice-nose" points="-14.56,180.74 -14.56,199.64 -7,203.42" fill="none" stroke="#111111" stroke-width="8.59"/>
-      <polyline id="p6-face-alice-mouth" points="-34.72,245 -30.69,245.87 -26.65,246.55 -22.62,247.03 -18.59,247.32 -14.56,247.42 -10.53,247.32 -6.49,247.03 -2.46,246.55 1.57,245.87 5.6,245" fill="none" stroke="#111111" stroke-width="8.59"/>
+      <path d="M126 388.64 L126 887.6" fill="none" stroke="#111111" stroke-width="181.44"/>
+      <path d="M126 388.64 L126 887.6" fill="none" stroke="#e8e6e1" stroke-width="175.44"/>
+      <path d="M40.32 403.76 L73.64 640.83" fill="none" stroke="#111111" stroke-width="65.52"/>
+      <path d="M40.32 403.76 L73.64 640.83" fill="none" stroke="#e8e6e1" stroke-width="59.52"/>
+      <path d="M73.64 640.83 L104.5 860.43" fill="none" stroke="#111111" stroke-width="55.44"/>
+      <path d="M73.64 640.83 L104.5 860.43" fill="none" stroke="#e8e6e1" stroke-width="49.44"/>
+      <path d="M211.68 403.76 L450.17 424.63" fill="none" stroke="#111111" stroke-width="65.52"/>
+      <path d="M211.68 403.76 L450.17 424.63" fill="none" stroke="#e8e6e1" stroke-width="59.52"/>
+      <path d="M450.17 424.63 L671.09 443.95" fill="none" stroke="#111111" stroke-width="55.44"/>
+      <path d="M450.17 424.63 L671.09 443.95" fill="none" stroke="#e8e6e1" stroke-width="49.44"/>
+      <path d="M50.4 912.8 L50.4 1467.2" fill="none" stroke="#111111" stroke-width="85.68"/>
+      <path d="M50.4 912.8 L50.4 1467.2" fill="none" stroke="#e8e6e1" stroke-width="79.68"/>
+      <path d="M50.4 1467.2 L50.4 1946" fill="none" stroke="#111111" stroke-width="70.56"/>
+      <path d="M50.4 1467.2 L50.4 1946" fill="none" stroke="#e8e6e1" stroke-width="64.56"/>
+      <path d="M201.6 912.8 L201.6 1467.2" fill="none" stroke="#111111" stroke-width="85.68"/>
+      <path d="M201.6 912.8 L201.6 1467.2" fill="none" stroke="#e8e6e1" stroke-width="79.68"/>
+      <path d="M201.6 1467.2 L201.6 1946" fill="none" stroke="#111111" stroke-width="70.56"/>
+      <path d="M201.6 1467.2 L201.6 1946" fill="none" stroke="#e8e6e1" stroke-width="64.56"/>
+      <circle cx="126" cy="182" r="126" fill="#e8e6e1" stroke="#111111" stroke-width="3"/>
+      <polyline id="p6-face-alice-brow_l" points="105.84,113.96 75.6,108.52 45.36,113.96" fill="none" stroke="#111111" stroke-width="8.59"/>
+      <polyline id="p6-face-alice-brow_r" points="146.16,113.96 176.4,108.52 206.64,113.96" fill="none" stroke="#111111" stroke-width="8.59"/>
+      <circle id="p6-face-alice-eye_l" cx="75.6" cy="151.76" r="22.68" fill="#ffffff" stroke="#111111" stroke-width="8.59"/>
+      <circle id="p6-face-alice-pupil_l" cx="75.6" cy="151.76" r="7.71" fill="#111111" stroke="none" stroke-width="0"/>
+      <circle id="p6-face-alice-eye_r" cx="176.4" cy="151.76" r="22.68" fill="#ffffff" stroke="#111111" stroke-width="8.59"/>
+      <circle id="p6-face-alice-pupil_r" cx="176.4" cy="151.76" r="7.71" fill="#111111" stroke="none" stroke-width="0"/>
+      <polyline id="p6-face-alice-nose" points="126,180.74 126,199.64 133.56,203.42" fill="none" stroke="#111111" stroke-width="8.59"/>
+      <polyline id="p6-face-alice-mouth" points="105.84,245 109.87,245.87 113.9,246.55 117.94,247.03 121.97,247.32 126,247.42 130.03,247.32 134.06,247.03 138.1,246.55 142.13,245.87 146.16,245" fill="none" stroke="#111111" stroke-width="8.59"/>
     </g>
   </g>
   <rect x="0" y="0" width="420" height="560" fill="none" stroke="#111111" stroke-width="6"/>
   </g>
   </g>
   <g id="panel-close_up" transform="translate(2671.2 16.8)" role="img">
-  <title>Close-up. Alice, left, pointing.</title>
+  <title>Close-up. Alice, centre, pointing.</title>
   <clipPath id="p7-frame"><rect x="0" y="0" width="420" height="560"/></clipPath>
   <g clip-path="url(#p7-frame)">
   <rect x="0" y="0" width="420" height="560" fill="#ffffff"/>
   <g stroke="#111111" stroke-linecap="round" stroke-linejoin="round">
     <g id="p7-actor-alice" fill="#e8e6e1" stroke-width="3">
-      <path d="M-137.8 560 L-137.8 1332.8" fill="none" stroke="#111111" stroke-width="281.02"/>
-      <path d="M-137.8 560 L-137.8 1332.8" fill="none" stroke="#e8e6e1" stroke-width="275.02"/>
-      <path d="M-270.5 583.42 L-218.9 950.6" fill="none" stroke="#111111" stroke-width="101.48"/>
-      <path d="M-270.5 583.42 L-218.9 950.6" fill="none" stroke="#e8e6e1" stroke-width="95.48"/>
-      <path d="M-218.9 950.6 L-171.1 1290.72" fill="none" stroke="#111111" stroke-width="85.87"/>
-      <path d="M-218.9 950.6 L-171.1 1290.72" fill="none" stroke="#e8e6e1" stroke-width="79.87"/>
-      <path d="M-5.1 583.42 L364.28 615.73" fill="none" stroke="#111111" stroke-width="101.48"/>
-      <path d="M-5.1 583.42 L364.28 615.73" fill="none" stroke="#e8e6e1" stroke-width="95.48"/>
-      <path d="M364.28 615.73 L706.44 645.67" fill="none" stroke="#111111" stroke-width="85.87"/>
-      <path d="M364.28 615.73 L706.44 645.67" fill="none" stroke="#e8e6e1" stroke-width="79.87"/>
-      <path d="M-254.89 1371.83 L-254.89 2230.5" fill="none" stroke="#111111" stroke-width="132.7"/>
-      <path d="M-254.89 1371.83 L-254.89 2230.5" fill="none" stroke="#e8e6e1" stroke-width="126.7"/>
-      <path d="M-254.89 2230.5 L-254.89 2972.07" fill="none" stroke="#111111" stroke-width="109.28"/>
-      <path d="M-254.89 2230.5 L-254.89 2972.07" fill="none" stroke="#e8e6e1" stroke-width="103.28"/>
-      <path d="M-20.71 1371.83 L-20.71 2230.5" fill="none" stroke="#111111" stroke-width="132.7"/>
-      <path d="M-20.71 1371.83 L-20.71 2230.5" fill="none" stroke="#e8e6e1" stroke-width="126.7"/>
-      <path d="M-20.71 2230.5 L-20.71 2972.07" fill="none" stroke="#111111" stroke-width="109.28"/>
-      <path d="M-20.71 2230.5 L-20.71 2972.07" fill="none" stroke="#e8e6e1" stroke-width="103.28"/>
-      <circle cx="-137.8" cy="239.95" r="195.15" fill="#e8e6e1" stroke="#111111" stroke-width="3"/>
-      <polyline id="p7-face-alice-brow_l" points="-169.02,134.57 -215.86,126.14 -262.7,134.57" fill="none" stroke="#111111" stroke-width="13.31"/>
-      <polyline id="p7-face-alice-brow_r" points="-106.58,134.57 -59.74,126.14 -12.9,134.57" fill="none" stroke="#111111" stroke-width="13.31"/>
-      <circle id="p7-face-alice-eye_l" cx="-215.86" cy="193.12" r="35.13" fill="#ffffff" stroke="#111111" stroke-width="13.31"/>
-      <circle id="p7-face-alice-pupil_l" cx="-215.86" cy="193.12" r="11.94" fill="#111111" stroke="none" stroke-width="0"/>
-      <circle id="p7-face-alice-eye_r" cx="-59.74" cy="193.12" r="35.13" fill="#ffffff" stroke="#111111" stroke-width="13.31"/>
-      <circle id="p7-face-alice-pupil_r" cx="-59.74" cy="193.12" r="11.94" fill="#111111" stroke="none" stroke-width="0"/>
-      <polyline id="p7-face-alice-nose" points="-137.8,238 -137.8,267.27 -126.09,273.13" fill="none" stroke="#111111" stroke-width="13.31"/>
-      <polyline id="p7-face-alice-mouth" points="-169.02,337.53 -162.78,338.88 -156.53,339.93 -150.29,340.67 -144.04,341.12 -137.8,341.27 -131.56,341.12 -125.31,340.67 -119.07,339.93 -112.82,338.88 -106.58,337.53" fill="none" stroke="#111111" stroke-width="13.31"/>
+      <path d="M186.58 560 L186.58 1332.8" fill="none" stroke="#111111" stroke-width="281.02"/>
+      <path d="M186.58 560 L186.58 1332.8" fill="none" stroke="#e8e6e1" stroke-width="275.02"/>
+      <path d="M53.88 583.42 L105.48 950.6" fill="none" stroke="#111111" stroke-width="101.48"/>
+      <path d="M53.88 583.42 L105.48 950.6" fill="none" stroke="#e8e6e1" stroke-width="95.48"/>
+      <path d="M105.48 950.6 L153.28 1290.72" fill="none" stroke="#111111" stroke-width="85.87"/>
+      <path d="M105.48 950.6 L153.28 1290.72" fill="none" stroke="#e8e6e1" stroke-width="79.87"/>
+      <path d="M319.28 583.42 L688.66 615.73" fill="none" stroke="#111111" stroke-width="101.48"/>
+      <path d="M319.28 583.42 L688.66 615.73" fill="none" stroke="#e8e6e1" stroke-width="95.48"/>
+      <path d="M688.66 615.73 L1030.82 645.67" fill="none" stroke="#111111" stroke-width="85.87"/>
+      <path d="M688.66 615.73 L1030.82 645.67" fill="none" stroke="#e8e6e1" stroke-width="79.87"/>
+      <path d="M69.49 1371.83 L69.49 2230.5" fill="none" stroke="#111111" stroke-width="132.7"/>
+      <path d="M69.49 1371.83 L69.49 2230.5" fill="none" stroke="#e8e6e1" stroke-width="126.7"/>
+      <path d="M69.49 2230.5 L69.49 2972.07" fill="none" stroke="#111111" stroke-width="109.28"/>
+      <path d="M69.49 2230.5 L69.49 2972.07" fill="none" stroke="#e8e6e1" stroke-width="103.28"/>
+      <path d="M303.67 1371.83 L303.67 2230.5" fill="none" stroke="#111111" stroke-width="132.7"/>
+      <path d="M303.67 1371.83 L303.67 2230.5" fill="none" stroke="#e8e6e1" stroke-width="126.7"/>
+      <path d="M303.67 2230.5 L303.67 2972.07" fill="none" stroke="#111111" stroke-width="109.28"/>
+      <path d="M303.67 2230.5 L303.67 2972.07" fill="none" stroke="#e8e6e1" stroke-width="103.28"/>
+      <circle cx="186.58" cy="239.95" r="195.15" fill="#e8e6e1" stroke="#111111" stroke-width="3"/>
+      <polyline id="p7-face-alice-brow_l" points="155.36,134.57 108.52,126.14 61.68,134.57" fill="none" stroke="#111111" stroke-width="13.31"/>
+      <polyline id="p7-face-alice-brow_r" points="217.81,134.57 264.64,126.14 311.48,134.57" fill="none" stroke="#111111" stroke-width="13.31"/>
+      <circle id="p7-face-alice-eye_l" cx="108.52" cy="193.12" r="35.13" fill="#ffffff" stroke="#111111" stroke-width="13.31"/>
+      <circle id="p7-face-alice-pupil_l" cx="108.52" cy="193.12" r="11.94" fill="#111111" stroke="none" stroke-width="0"/>
+      <circle id="p7-face-alice-eye_r" cx="264.64" cy="193.12" r="35.13" fill="#ffffff" stroke="#111111" stroke-width="13.31"/>
+      <circle id="p7-face-alice-pupil_r" cx="264.64" cy="193.12" r="11.94" fill="#111111" stroke="none" stroke-width="0"/>
+      <polyline id="p7-face-alice-nose" points="186.58,238 186.58,267.27 198.29,273.13" fill="none" stroke="#111111" stroke-width="13.31"/>
+      <polyline id="p7-face-alice-mouth" points="155.36,337.53 161.6,338.88 167.85,339.93 174.09,340.67 180.34,341.12 186.58,341.27 192.83,341.12 199.07,340.67 205.32,339.93 211.56,338.88 217.81,337.53" fill="none" stroke="#111111" stroke-width="13.31"/>
     </g>
   </g>
   <rect x="0" y="0" width="420" height="560" fill="none" stroke="#111111" stroke-width="6"/>
   </g>
   </g>
   <g id="panel-big_close_up" transform="translate(3113.6 16.8)" role="img">
-  <title>Big close-up. Alice, left, pointing.</title>
+  <title>Big close-up. Alice, centre, pointing.</title>
   <clipPath id="p8-frame"><rect x="0" y="0" width="420" height="560"/></clipPath>
   <g clip-path="url(#p8-frame)">
   <rect x="0" y="0" width="420" height="560" fill="#ffffff"/>
   <g stroke="#111111" stroke-linecap="round" stroke-linejoin="round">
     <g id="p8-actor-alice" fill="#e8e6e1" stroke-width="3">
-      <path d="M-264.07 730.24 L-264.07 1783.6" fill="none" stroke="#111111" stroke-width="383.04"/>
-      <path d="M-264.07 730.24 L-264.07 1783.6" fill="none" stroke="#e8e6e1" stroke-width="377.04"/>
-      <path d="M-444.95 762.16 L-374.61 1262.64" fill="none" stroke="#111111" stroke-width="138.32"/>
-      <path d="M-444.95 762.16 L-374.61 1262.64" fill="none" stroke="#e8e6e1" stroke-width="132.32"/>
-      <path d="M-374.61 1262.64 L-309.45 1726.25" fill="none" stroke="#111111" stroke-width="117.04"/>
-      <path d="M-374.61 1262.64 L-309.45 1726.25" fill="none" stroke="#e8e6e1" stroke-width="111.04"/>
-      <path d="M-83.19 762.16 L420.29 806.21" fill="none" stroke="#111111" stroke-width="138.32"/>
-      <path d="M-83.19 762.16 L420.29 806.21" fill="none" stroke="#e8e6e1" stroke-width="132.32"/>
-      <path d="M420.29 806.21 L886.67 847.01" fill="none" stroke="#111111" stroke-width="117.04"/>
-      <path d="M420.29 806.21 L886.67 847.01" fill="none" stroke="#e8e6e1" stroke-width="111.04"/>
-      <path d="M-423.67 1836.8 L-423.67 3007.2" fill="none" stroke="#111111" stroke-width="180.88"/>
-      <path d="M-423.67 1836.8 L-423.67 3007.2" fill="none" stroke="#e8e6e1" stroke-width="174.88"/>
-      <path d="M-423.67 3007.2 L-423.67 4018" fill="none" stroke="#111111" stroke-width="148.96"/>
-      <path d="M-423.67 3007.2 L-423.67 4018" fill="none" stroke="#e8e6e1" stroke-width="142.96"/>
-      <path d="M-104.47 1836.8 L-104.47 3007.2" fill="none" stroke="#111111" stroke-width="180.88"/>
-      <path d="M-104.47 1836.8 L-104.47 3007.2" fill="none" stroke="#e8e6e1" stroke-width="174.88"/>
-      <path d="M-104.47 3007.2 L-104.47 4018" fill="none" stroke="#111111" stroke-width="148.96"/>
-      <path d="M-104.47 3007.2 L-104.47 4018" fill="none" stroke="#e8e6e1" stroke-width="142.96"/>
-      <circle cx="-264.07" cy="294" r="266" fill="#e8e6e1" stroke="#111111" stroke-width="3"/>
-      <polyline id="p8-face-alice-brow_l" points="-306.63,150.36 -370.47,138.87 -434.31,150.36" fill="none" stroke="#111111" stroke-width="18.14"/>
-      <polyline id="p8-face-alice-brow_r" points="-221.51,150.36 -157.67,138.87 -93.83,150.36" fill="none" stroke="#111111" stroke-width="18.14"/>
-      <circle id="p8-face-alice-eye_l" cx="-370.47" cy="230.16" r="47.88" fill="#ffffff" stroke="#111111" stroke-width="18.14"/>
-      <circle id="p8-face-alice-pupil_l" cx="-370.47" cy="230.16" r="16.28" fill="#111111" stroke="none" stroke-width="0"/>
-      <circle id="p8-face-alice-eye_r" cx="-157.67" cy="230.16" r="47.88" fill="#ffffff" stroke="#111111" stroke-width="18.14"/>
-      <circle id="p8-face-alice-pupil_r" cx="-157.67" cy="230.16" r="16.28" fill="#111111" stroke="none" stroke-width="0"/>
-      <polyline id="p8-face-alice-nose" points="-264.07,291.34 -264.07,331.24 -248.11,339.22" fill="none" stroke="#111111" stroke-width="18.14"/>
-      <polyline id="p8-face-alice-mouth" points="-306.63,427 -298.11,428.84 -289.6,430.27 -281.09,431.29 -272.58,431.9 -264.07,432.11 -255.55,431.9 -247.04,431.29 -238.53,430.27 -230.02,428.84 -221.51,427" fill="none" stroke="#111111" stroke-width="18.14"/>
+      <path d="M178.08 730.24 L178.08 1783.6" fill="none" stroke="#111111" stroke-width="383.04"/>
+      <path d="M178.08 730.24 L178.08 1783.6" fill="none" stroke="#e8e6e1" stroke-width="377.04"/>
+      <path d="M-2.8 762.16 L67.54 1262.64" fill="none" stroke="#111111" stroke-width="138.32"/>
+      <path d="M-2.8 762.16 L67.54 1262.64" fill="none" stroke="#e8e6e1" stroke-width="132.32"/>
+      <path d="M67.54 1262.64 L132.69 1726.25" fill="none" stroke="#111111" stroke-width="117.04"/>
+      <path d="M67.54 1262.64 L132.69 1726.25" fill="none" stroke="#e8e6e1" stroke-width="111.04"/>
+      <path d="M358.96 762.16 L862.44 806.21" fill="none" stroke="#111111" stroke-width="138.32"/>
+      <path d="M358.96 762.16 L862.44 806.21" fill="none" stroke="#e8e6e1" stroke-width="132.32"/>
+      <path d="M862.44 806.21 L1328.82 847.01" fill="none" stroke="#111111" stroke-width="117.04"/>
+      <path d="M862.44 806.21 L1328.82 847.01" fill="none" stroke="#e8e6e1" stroke-width="111.04"/>
+      <path d="M18.48 1836.8 L18.48 3007.2" fill="none" stroke="#111111" stroke-width="180.88"/>
+      <path d="M18.48 1836.8 L18.48 3007.2" fill="none" stroke="#e8e6e1" stroke-width="174.88"/>
+      <path d="M18.48 3007.2 L18.48 4018" fill="none" stroke="#111111" stroke-width="148.96"/>
+      <path d="M18.48 3007.2 L18.48 4018" fill="none" stroke="#e8e6e1" stroke-width="142.96"/>
+      <path d="M337.68 1836.8 L337.68 3007.2" fill="none" stroke="#111111" stroke-width="180.88"/>
+      <path d="M337.68 1836.8 L337.68 3007.2" fill="none" stroke="#e8e6e1" stroke-width="174.88"/>
+      <path d="M337.68 3007.2 L337.68 4018" fill="none" stroke="#111111" stroke-width="148.96"/>
+      <path d="M337.68 3007.2 L337.68 4018" fill="none" stroke="#e8e6e1" stroke-width="142.96"/>
+      <circle cx="178.08" cy="294" r="266" fill="#e8e6e1" stroke="#111111" stroke-width="3"/>
+      <polyline id="p8-face-alice-brow_l" points="135.52,150.36 71.68,138.87 7.84,150.36" fill="none" stroke="#111111" stroke-width="18.14"/>
+      <polyline id="p8-face-alice-brow_r" points="220.64,150.36 284.48,138.87 348.32,150.36" fill="none" stroke="#111111" stroke-width="18.14"/>
+      <circle id="p8-face-alice-eye_l" cx="71.68" cy="230.16" r="47.88" fill="#ffffff" stroke="#111111" stroke-width="18.14"/>
+      <circle id="p8-face-alice-pupil_l" cx="71.68" cy="230.16" r="16.28" fill="#111111" stroke="none" stroke-width="0"/>
+      <circle id="p8-face-alice-eye_r" cx="284.48" cy="230.16" r="47.88" fill="#ffffff" stroke="#111111" stroke-width="18.14"/>
+      <circle id="p8-face-alice-pupil_r" cx="284.48" cy="230.16" r="16.28" fill="#111111" stroke="none" stroke-width="0"/>
+      <polyline id="p8-face-alice-nose" points="178.08,291.34 178.08,331.24 194.04,339.22" fill="none" stroke="#111111" stroke-width="18.14"/>
+      <polyline id="p8-face-alice-mouth" points="135.52,427 144.03,428.84 152.54,430.27 161.06,431.29 169.57,431.9 178.08,432.11 186.59,431.9 195.1,431.29 203.62,430.27 212.13,428.84 220.64,427" fill="none" stroke="#111111" stroke-width="18.14"/>
     </g>
   </g>
   <rect x="0" y="0" width="420" height="560" fill="none" stroke="#111111" stroke-width="6"/>
   </g>
   </g>
   <g id="panel-extreme_close_up" transform="translate(3556 16.8)" role="img">
-  <title>Extreme close-up. Alice, left, pointing.</title>
+  <title>Extreme close-up. Alice, centre, pointing.</title>
   <clipPath id="p9-frame"><rect x="0" y="0" width="420" height="560"/></clipPath>
   <g clip-path="url(#p9-frame)">
   <rect x="0" y="0" width="420" height="560" fill="#ffffff"/>
   <g stroke="#111111" stroke-linecap="round" stroke-linejoin="round">
     <g id="p9-actor-alice" fill="#e8e6e1" stroke-width="3">
-      <path d="M-476.15 1016.4 L-476.15 2541" fill="none" stroke="#111111" stroke-width="554.4"/>
-      <path d="M-476.15 1016.4 L-476.15 2541" fill="none" stroke="#e8e6e1" stroke-width="548.4"/>
-      <path d="M-737.95 1062.6 L-636.14 1786.98" fill="none" stroke="#111111" stroke-width="200.2"/>
-      <path d="M-737.95 1062.6 L-636.14 1786.98" fill="none" stroke="#e8e6e1" stroke-width="194.2"/>
-      <path d="M-636.14 1786.98 L-541.84 2457.99" fill="none" stroke="#111111" stroke-width="169.4"/>
-      <path d="M-636.14 1786.98 L-541.84 2457.99" fill="none" stroke="#e8e6e1" stroke-width="163.4"/>
-      <path d="M-214.35 1062.6 L514.37 1126.35" fill="none" stroke="#111111" stroke-width="200.2"/>
-      <path d="M-214.35 1062.6 L514.37 1126.35" fill="none" stroke="#e8e6e1" stroke-width="194.2"/>
-      <path d="M514.37 1126.35 L1189.39 1185.41" fill="none" stroke="#111111" stroke-width="169.4"/>
-      <path d="M514.37 1126.35 L1189.39 1185.41" fill="none" stroke="#e8e6e1" stroke-width="163.4"/>
-      <path d="M-707.15 2618 L-707.15 4312" fill="none" stroke="#111111" stroke-width="261.8"/>
-      <path d="M-707.15 2618 L-707.15 4312" fill="none" stroke="#e8e6e1" stroke-width="255.8"/>
-      <path d="M-707.15 4312 L-707.15 5775" fill="none" stroke="#111111" stroke-width="215.6"/>
-      <path d="M-707.15 4312 L-707.15 5775" fill="none" stroke="#e8e6e1" stroke-width="209.6"/>
-      <path d="M-245.15 2618 L-245.15 4312" fill="none" stroke="#111111" stroke-width="261.8"/>
-      <path d="M-245.15 2618 L-245.15 4312" fill="none" stroke="#e8e6e1" stroke-width="255.8"/>
-      <path d="M-245.15 4312 L-245.15 5775" fill="none" stroke="#111111" stroke-width="215.6"/>
-      <path d="M-245.15 4312 L-245.15 5775" fill="none" stroke="#e8e6e1" stroke-width="209.6"/>
-      <circle cx="-476.15" cy="385" r="385" fill="#e8e6e1" stroke="#111111" stroke-width="3"/>
-      <polyline id="p9-face-alice-brow_l" points="-537.75,177.1 -630.15,160.47 -722.55,177.1" fill="none" stroke="#111111" stroke-width="26.26"/>
-      <polyline id="p9-face-alice-brow_r" points="-414.55,177.1 -322.15,160.47 -229.75,177.1" fill="none" stroke="#111111" stroke-width="26.26"/>
-      <circle id="p9-face-alice-eye_l" cx="-630.15" cy="292.6" r="69.3" fill="#ffffff" stroke="#111111" stroke-width="26.26"/>
-      <circle id="p9-face-alice-pupil_l" cx="-630.15" cy="292.6" r="23.56" fill="#111111" stroke="none" stroke-width="0"/>
-      <circle id="p9-face-alice-eye_r" cx="-322.15" cy="292.6" r="69.3" fill="#ffffff" stroke="#111111" stroke-width="26.26"/>
-      <circle id="p9-face-alice-pupil_r" cx="-322.15" cy="292.6" r="23.56" fill="#111111" stroke="none" stroke-width="0"/>
-      <polyline id="p9-face-alice-nose" points="-476.15,381.15 -476.15,438.9 -453.05,450.45" fill="none" stroke="#111111" stroke-width="26.26"/>
-      <polyline id="p9-face-alice-mouth" points="-537.75,577.5 -525.43,580.16 -513.11,582.23 -500.79,583.71 -488.47,584.6 -476.15,584.89 -463.83,584.6 -451.51,583.71 -439.19,582.23 -426.87,580.16 -414.55,577.5" fill="none" stroke="#111111" stroke-width="26.26"/>
+      <path d="M163.8 1016.4 L163.8 2541" fill="none" stroke="#111111" stroke-width="554.4"/>
+      <path d="M163.8 1016.4 L163.8 2541" fill="none" stroke="#e8e6e1" stroke-width="548.4"/>
+      <path d="M-98 1062.6 L3.81 1786.98" fill="none" stroke="#111111" stroke-width="200.2"/>
+      <path d="M-98 1062.6 L3.81 1786.98" fill="none" stroke="#e8e6e1" stroke-width="194.2"/>
+      <path d="M3.81 1786.98 L98.11 2457.99" fill="none" stroke="#111111" stroke-width="169.4"/>
+      <path d="M3.81 1786.98 L98.11 2457.99" fill="none" stroke="#e8e6e1" stroke-width="163.4"/>
+      <path d="M425.6 1062.6 L1154.32 1126.35" fill="none" stroke="#111111" stroke-width="200.2"/>
+      <path d="M425.6 1062.6 L1154.32 1126.35" fill="none" stroke="#e8e6e1" stroke-width="194.2"/>
+      <path d="M1154.32 1126.35 L1829.34 1185.41" fill="none" stroke="#111111" stroke-width="169.4"/>
+      <path d="M1154.32 1126.35 L1829.34 1185.41" fill="none" stroke="#e8e6e1" stroke-width="163.4"/>
+      <path d="M-67.2 2618 L-67.2 4312" fill="none" stroke="#111111" stroke-width="261.8"/>
+      <path d="M-67.2 2618 L-67.2 4312" fill="none" stroke="#e8e6e1" stroke-width="255.8"/>
+      <path d="M-67.2 4312 L-67.2 5775" fill="none" stroke="#111111" stroke-width="215.6"/>
+      <path d="M-67.2 4312 L-67.2 5775" fill="none" stroke="#e8e6e1" stroke-width="209.6"/>
+      <path d="M394.8 2618 L394.8 4312" fill="none" stroke="#111111" stroke-width="261.8"/>
+      <path d="M394.8 2618 L394.8 4312" fill="none" stroke="#e8e6e1" stroke-width="255.8"/>
+      <path d="M394.8 4312 L394.8 5775" fill="none" stroke="#111111" stroke-width="215.6"/>
+      <path d="M394.8 4312 L394.8 5775" fill="none" stroke="#e8e6e1" stroke-width="209.6"/>
+      <circle cx="163.8" cy="385" r="385" fill="#e8e6e1" stroke="#111111" stroke-width="3"/>
+      <polyline id="p9-face-alice-brow_l" points="102.2,177.1 9.8,160.47 -82.6,177.1" fill="none" stroke="#111111" stroke-width="26.26"/>
+      <polyline id="p9-face-alice-brow_r" points="225.4,177.1 317.8,160.47 410.2,177.1" fill="none" stroke="#111111" stroke-width="26.26"/>
+      <circle id="p9-face-alice-eye_l" cx="9.8" cy="292.6" r="69.3" fill="#ffffff" stroke="#111111" stroke-width="26.26"/>
+      <circle id="p9-face-alice-pupil_l" cx="9.8" cy="292.6" r="23.56" fill="#111111" stroke="none" stroke-width="0"/>
+      <circle id="p9-face-alice-eye_r" cx="317.8" cy="292.6" r="69.3" fill="#ffffff" stroke="#111111" stroke-width="26.26"/>
+      <circle id="p9-face-alice-pupil_r" cx="317.8" cy="292.6" r="23.56" fill="#111111" stroke="none" stroke-width="0"/>
+      <polyline id="p9-face-alice-nose" points="163.8,381.15 163.8,438.9 186.9,450.45" fill="none" stroke="#111111" stroke-width="26.26"/>
+      <polyline id="p9-face-alice-mouth" points="102.2,577.5 114.52,580.16 126.84,582.23 139.16,583.71 151.48,584.6 163.8,584.89 176.12,584.6 188.44,583.71 200.76,582.23 213.08,580.16 225.4,577.5" fill="none" stroke="#111111" stroke-width="26.26"/>
     </g>
   </g>
   <rect x="0" y="0" width="420" height="560" fill="none" stroke="#111111" stroke-width="6"/>

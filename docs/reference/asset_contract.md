@@ -107,12 +107,11 @@ neither, is a single error saying so.
 
 A puppet says what kind of body it has with `body_plan`: `human`, the default, or `quadruped`. The
 plan decides which [landmarks](#landmark-requirements) the puppet must declare, and which
-[core poses](language/puppet.md#the-core-vocabulary) it must have. It also decides one thing in
-placement: an animal's face centre is held inside the panel. A dog's head is at one end of its
-body, so centring the body at a close shot would put the head past the edge; a person's face sits
-above the middle of their silhouette, which keeps it in. Shots still frame a quadruped by a crop
-landmark and a headroom in head heights, exactly as they frame a person, and the solver sees the
-same contract: a hull, anchors, a face disc and a gaze.
+[core poses](language/puppet.md#the-core-vocabulary) it must have, and nothing in placement:
+every figure's face is held in the panel by the same rule, whatever its plan, which
+[A figure wider than its panel](shot_types.md#a-figure-wider-than-its-panel) states. Shots
+still frame a quadruped by a crop landmark and a headroom in head heights, exactly as they frame
+a person, and the solver sees the same contract: a hull, anchors, a face disc and a gaze.
 
 A dog, seen from the side. Its back runs along the `shoulders` line, which it declares so that a
 `close_up` stops there; it declares no `chest`, `waist`, `mid_thigh` or `knees`, which a dog does not
