@@ -75,8 +75,8 @@ Nothing about documents or Core changes, and the same calls draw the same bytes.
   the schemas, the puppet library and the finding model, so it cannot name a value the compiler
   refuses or leave one out; a test fails when it passes its budget (UTF-8 bytes over three),
   omits a value or key of the schemas, or holds an example that does not compile. It is also the
-  skill's `references/core.md`, the documentation page Agent core, and the first link of
-  `llms.txt`, at `scenet-core.md`, which `llms.txt` now describes the spec pack as reference to
+  skill's `references/core.md` and the documentation page Agent core. The first link of
+  `llms.txt` is `scenet-core.md`, and `llms.txt` now describes the spec pack as a reference to
   search rather than to read. What it says of `scenet check` is corrected: a finding in text is
   `FILE:LINE:COLUMN: RULE: MESSAGE`, with `note:` before the rule for a note and the rule's id
   bare, and one run does not promise every fault, since a later stage runs only once the earlier

@@ -75,12 +75,12 @@ identical call changes nothing. `render` never writes, with or without `--output
 : Only on `get_spec`: the text under one heading, from its line down to the next heading of its
   level or above, such as `` `camera` `` in `language`. It is matched without its backticks, its
   spacing or its case; a `#` line inside a code block is no heading. Without `section`, every part
-  is looked in, in order. A heading that is not there is a `bad-argument` finding whose `allowed`
+  is looked in, in order, with the core last. A heading that is not there is a `bad-argument` finding whose `allowed`
   lists the part's headings down to the third level, with the nearest as `suggestion`.
 
 `search`
 : Only on `get_spec`: every line that holds the text, ignoring case, each under its part and its
-  heading, in the pack's order: at most 50, and the first line says how many there were and
+  heading, in the pack's order with the core last: at most 50, and the first line says how many there were and
   that the rest were left out. With `section`, only that part. `heading` and `search` are not
   given together. `language` is about 240,000 characters and `gallery` 130,000: a model reads a
   heading of them, or searches them, rather than the whole part.
