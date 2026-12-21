@@ -32,6 +32,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          version: "0.13.10"
           enable-cache: true
 
       - name: Apply the dev suffix
@@ -74,6 +75,8 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.10"
 
       # TestPyPI does not mirror the real index, so dependencies have to come from
       # PyPI proper. This is the shape of command a user would run, not a special case

@@ -143,6 +143,13 @@ requires = ["uv_build>=0.12.5,<0.14.0"]
 build-backend = "uv_build"
 
 # ---------------------------------------------------------------- ruff
+[tool.uv]
+# One uv release, locally and in CI: every `astral-sh/setup-uv` step in .github/workflows
+# installs this same version (tests/test_uv_pin.py holds them together). A uv of another
+# release once rewrote uv.lock's `revision` line and broke a release (#342). Bump this, the
+# workflows and uv.lock together, in one change.
+required-version = "==0.13.10"
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"

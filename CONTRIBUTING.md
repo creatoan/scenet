@@ -19,6 +19,15 @@ uv sync --all-groups
 The floor is Python 3.12: CI runs the suite on 3.12, 3.13 and 3.14, and on Windows. `uv`
 develops on the version `.python-version` names, the newest.
 
+`uv` itself is pinned: `[tool.uv] required-version` in `pyproject.toml` names one release, a
+local `uv` of another release refuses to run, and every `astral-sh/setup-uv` step in
+`.github/workflows` installs that same release (`tests/test_uv_pin.py` fails if one differs).
+A newer `uv` once rewrote `uv.lock`'s `revision` line and broke a release ([#342](https://github.com/creatoan/scenet/issues/342)). Install the
+pinned release (`uv self update 0.13.10`, or your package manager's equivalent). To move the
+pin, change the pyproject line and every workflow together, and run `uv lock` with the new
+release in the same change. Dependabot's `github-actions` entry bumps only the action's commit
+SHA, never the `version:` input, so it cannot fight the pin.
+
 ## Before you push
 
 One command replays what CI requires of a pull request, in parallel, and ends with a table
