@@ -307,4 +307,5 @@ dependencies
 testing
 gallery_pictures
 agents
+best_practices
 ```
