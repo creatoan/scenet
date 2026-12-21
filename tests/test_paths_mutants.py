@@ -69,10 +69,10 @@ class TestFontFromBytes:
         with pytest.raises(MalformedAssetError) as raised:
             Font.from_bytes(b"not a font")
         assert raised.value.rule == "font-file"
-        assert "these bytes are not a font that can be measured: a TrueType or OpenType " in str(
-            raised.value
+        assert str(raised.value) == (
+            "these bytes are not a font that can be measured: a TrueType or OpenType "
+            "file with a Unicode character map is needed"
         )
-        assert "file with a Unicode character map is needed" in str(raised.value)
 
     def test_a_font_built_by_hand_cannot_be_measured_and_says_why(self):
         by_hand = Font(family="X", style="Y", sha256="0" * 64)
