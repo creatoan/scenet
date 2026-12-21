@@ -21,14 +21,14 @@ The documentation site is <https://creatoan.github.io/scenet/>.
 ## Where it stands
 
 Of the criteria below, **one is Unmet** and several need the owner's confirmation (marked **Owner to confirm**); every
-other one is Met or N/A, with the evidence named. The Unmet one and what would close it:
+other one is Met or N/A, with the evidence named. The Unmet one, and why:
 
-| Criterion | What is missing |
+| Criterion | Why |
 |---|---|
-| `vulnerability_report_response` | [SECURITY.md](https://github.com/creatoan/scenet/blob/main/SECURITY.md) promises no answer to a report, by any date. The criterion is N/A if no report arrived in the last six months (**Owner to confirm** in the repository's Security tab); if one did and was answered within 14 days, it is Met by that fact. If the answer is no, the page must commit to a first response within 14 days. |
+| `vulnerability_report_response` | The project makes no commitment to a response time, by decision (2026-12-21): it answers reports as best it can, with no promised delay, and studies outside contributions within the maintainer's availability. The criterion is **Unmet by decision**, and N/A while no report arrived in the last six months (**Owner to confirm** in the repository's Security tab). [SECURITY.md](https://github.com/creatoan/scenet/blob/main/SECURITY.md) says the same. |
 
-The owner decides whether to make that commitment: it is a promise about their time, and
-SECURITY.md says plainly that none is made today.
+This is a decision, not an oversight: no response time is promised, and the page does not
+ask the project to promise one.
 
 ## Basics
 
@@ -73,7 +73,7 @@ SECURITY.md says plainly that none is made today.
 | `report_archive` | Met | [github.com/creatoan/scenet/issues](https://github.com/creatoan/scenet/issues), public and searchable. |
 | `vulnerability_report_process` | Met | [SECURITY.md](https://github.com/creatoan/scenet/blob/main/SECURITY.md), which GitHub shows on the repository's Security tab. |
 | `vulnerability_report_private` | Met | The same file: GitHub private vulnerability reporting. **Owner to confirm** the setting is on. |
-| `vulnerability_report_response` | **Unmet**, or N/A | See the table at the top. |
+| `vulnerability_report_response` | **Unmet by decision**, or N/A | See the table at the top. |
 
 ## Quality
 
