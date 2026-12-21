@@ -71,10 +71,16 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          version: "0.13.10"
           enable-cache: true
 
-      # --frozen fails if uv.lock is out of date with pyproject.toml, so a stale
-      # lockfile is caught here rather than surfacing as a mystery later.
+      # --frozen installs exactly what uv.lock says without looking at pyproject.toml, so it
+      # does not notice a stale lock. This does: it fails when uv.lock is not what the
+      # pinned uv would write for pyproject.toml.
+      - name: Check the lockfile is current
+        if: matrix.python == '3.14'
+        run: uv lock --check
+
       - name: Sync dependencies
         run: uv sync --frozen --all-groups --python ${{ matrix.python }}
 
@@ -133,6 +139,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          version: "0.13.10"
           enable-cache: true
 
       - run: uv sync --frozen --all-groups
@@ -156,6 +163,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          version: "0.13.10"
           enable-cache: true
 
       - run: uv sync --frozen --group docs
@@ -184,6 +192,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          version: "0.13.10"
           enable-cache: true
 
       # Runtime dependencies only: these are what ship to users. Dev tooling is
@@ -234,6 +243,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          version: "0.13.10"
           enable-cache: true
 
       - name: Sync dependencies
@@ -263,6 +273,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          version: "0.13.10"
           enable-cache: true
       - run: uv sync --frozen --all-groups
       - run: uv run basedpyright
@@ -285,6 +296,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          version: "0.13.10"
           enable-cache: true
       - run: uv sync --frozen
 
@@ -342,6 +354,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          version: "0.13.10"
           enable-cache: true
       - run: uv sync --frozen
       - name: Compile the gallery and compare it with the goldens
@@ -363,6 +376,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          version: "0.13.10"
           enable-cache: true
 
       - name: Build sdist and wheel
@@ -412,6 +426,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          version: "0.13.10"
           enable-cache: true
 
       # Built as well as typechecked. The worker imports are `?worker` deep paths, which
@@ -481,6 +496,7 @@ jobs:
           node-version: "24"
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          version: "0.13.10"
           enable-cache: true
 
       # The suite sets the extension to `uv run scenet`, run from the repository.
