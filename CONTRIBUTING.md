@@ -19,14 +19,23 @@ uv sync --all-groups
 The floor is Python 3.12: CI runs the suite on 3.12, 3.13 and 3.14, and on Windows. `uv`
 develops on the version `.python-version` names, the newest.
 
-`uv` itself is pinned: `[tool.uv] required-version` in `pyproject.toml` names one release, a
-local `uv` of another release refuses to run, and every `astral-sh/setup-uv` step in
-`.github/workflows` installs that same release (`tests/test_uv_pin.py` fails if one differs).
-A newer `uv` once rewrote `uv.lock`'s `revision` line and broke a release ([#342](https://github.com/creatoan/scenet/issues/342)). Install the
-pinned release (`uv self update 0.13.10`, or your package manager's equivalent). To move the
-pin, change the pyproject line and every workflow together, and run `uv lock` with the new
-release in the same change. Dependabot's `github-actions` entry bumps only the action's commit
-SHA, never the `version:` input, so it cannot fight the pin.
+CI pins `uv`: every `astral-sh/setup-uv` step in `.github/workflows` installs the same exact
+release (its `version:` input; `tests/test_uv_pin.py` fails if one differs), and the first job
+runs `uv lock --check`, which fails when `uv.lock` is not current. A different `uv` once
+rewrote `uv.lock`'s `revision` line and broke a release
+([#342](https://github.com/creatoan/scenet/issues/342)). `pyproject.toml` holds only a floor,
+`[tool.uv] required-version = ">=0.13"`: an exact pin there would make Dependabot, which runs
+its own `uv`, refuse the project. So Dependabot's `uv` has to satisfy that floor; keep it in
+step if you raise it. Locally, any `uv` at or above the floor works, but do not commit a
+`uv.lock` your `uv` rewrote without meaning to: if `git diff uv.lock` shows a changed
+`revision` line, use the CI release. Homebrew has no older formula and no `uv self update`;
+install a fixed release with the standalone installer
+(`curl -LsSf https://astral.sh/uv/0.13.10/install.sh | sh`, with the version from the
+workflows) or `pipx install uv==0.13.10`.
+
+To move the pin, change the `version:` input in every workflow in one change, and run `uv lock`
+with that release. Dependabot's `github-actions` entry bumps only the action's commit SHA,
+never the `version:` input.
 
 ## Before you push
 
