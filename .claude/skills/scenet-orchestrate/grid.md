@@ -22,6 +22,17 @@ eat into what they asked to keep, launch fewer sessions and say so. No per-sessi
 sessions run in parallel, so one session's cost cannot be measured. With the 5-hour window at
 85 % or more, launch nothing new: the reset waiter wakes you.
 
+Both windows count: the rolling 5-hour one and the weekly one. Quota left unused at a reset is
+lost, so keep the pipeline full:
+
+- When a session ends, the next ready task starts at once (quota gate first).
+- Before a 5-hour reset with room left, start work that will land before the weekly allowance
+  runs out; never launch what cannot, and finish in-flight work first.
+- Before a window runs out, arm the reset waiter (`waking.md`) for a few minutes after the reset;
+  on that wake, nudge every session the limit stopped, then continue the plan.
+- Throughput never replaces a gate: tests, QA, verification, reviews and conventions are kept
+  whatever the quota.
+
 Near the weekly reset, unused quota is lost, so spend it on purpose:
 
 - Read usage at every wake.
