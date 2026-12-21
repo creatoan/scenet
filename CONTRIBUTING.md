@@ -3,6 +3,9 @@
 Thanks for looking. Please read the [AI disclosure](README.md) first — it explains what this
 project is for.
 
+Contributions are welcome and studied with interest. They are answered on a best-effort basis,
+within the maintainer's availability, and no response time is promised.
+
 This page is what a pull request needs. [The maintainer guide](docs/maintainer/index.md) is
 the rest: why each gate exists, every check CI runs, [how the suite is built](docs/maintainer/testing.md),
 and [how a release is cut](docs/maintainer/releasing.md).

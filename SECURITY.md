@@ -20,6 +20,10 @@ Scenet makes no commitment about security: not to answer a report, by any date o
 not to fix what one shows, and not to publish a release that does. A report is read when its
 maintainers can, and what comes of it is up to them.
 
+Reports are welcome and studied with interest. They are answered on a best-effort basis,
+within the maintainer's availability, and no response time is promised; the
+[README](README.md) says what this project is.
+
 ## Scope
 
 Scenet is a compiler. It executes no code a document supplies, and the compiler itself never
