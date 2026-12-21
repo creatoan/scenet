@@ -10,6 +10,8 @@ below 1.0 means.
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-22
+
 - **CI pins `uv` to one release and checks the lockfile** (#400): every workflow installs `uv` 0.13.10, `pyproject.toml` asks for 0.13 or later, a lockfile that is out of date with `pyproject.toml` fails CI (`uv lock --check`), and so does a changed `revision` line in `uv.lock`, the change a different `uv` once made unnoticed. Nothing the package ships changes.
 - **Instructions for coding agents now live in `AGENTS.md`**, which most agents read; `CLAUDE.md` imports it for Claude Code, and the source distribution ships both. The rules are unchanged.
 - **A tutorial example sits beside its picture from 1,200 px** (#393): the document on the left, the picture it compiles to and the playground link on the right; below that they stack as before. The documentation's style sheet only; no output moves.
@@ -2926,7 +2928,8 @@ or has drifted out of step with the code fails the build.
 - `long_shot` and `full_shot` crop at the same landmark, so with no environment to show
   they can differ only by headroom.
 
-[Unreleased]: https://github.com/creatoan/scenet/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/creatoan/scenet/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/creatoan/scenet/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/creatoan/scenet/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/creatoan/scenet/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/creatoan/scenet/compare/v0.12.0...v0.13.0
