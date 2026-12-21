@@ -555,7 +555,7 @@ gallery are what guard them.
 | `identifiers` | `identifiers.py` | 46 | 0 | 100.0% | 100% | [`44802722199`](https://github.com/creatoan/scenet/actions/runs/44802722199) |
 | `namespace` | `namespace.py` | 96 | 0 | 100.0% | 100% | [`44802728686`](https://github.com/creatoan/scenet/actions/runs/44802728686) |
 | `diagnostics` | `diagnostics.py` | 2,088 | 77 | 96.3% | 96% | [`45907199603`](https://github.com/creatoan/scenet/actions/runs/45907199603) |
-| `compose` | `compose.py` | 582 | 6 | 99.0% | 98% | [`45503879757`](https://github.com/creatoan/scenet/actions/runs/45503879757) |
+| `compose` | `compose.py` | 682 | 8 | 98.8% | 98% | [`50905478683`](https://github.com/creatoan/scenet/actions/runs/50905478683) |
 | `limits` | `limits.py` | 139 | 0 | 100.0% | 100% | [`45907199603`](https://github.com/creatoan/scenet/actions/runs/45907199603) |
 | `safe_json` | `safe_json.py` | 475 | 9 | 98.1% | 98% | [`45525866827`](https://github.com/creatoan/scenet/actions/runs/45525866827) |
 | `schema` | `schema.py` | 2,002 | 193 | 90.4% | 90% | [`46090729513`](https://github.com/creatoan/scenet/actions/runs/46090729513) |
@@ -1344,6 +1344,18 @@ survivors, 97.6% killed; five of them are the batch's own, in its table.
 | `_composed` 37 | the branch with no line | Every `@over:` has a line. |
 | `_first_fault` 18, 20 | `min` without its key | The faults are tuples that start with their line, so the first line is the least either way. |
 | `_first_fault` 28, 29 | the branch with no path | Every fault of a panel's IR names a field. |
+
+#### `compose.py` (#579)
+
+682 mutants and 8 survivors, 98.8% killed, after `tests/test_compose_mutants.py` killed nine of the sixteen the weekly run of 2026-12-21 left.
+
+| Mutants | Change | Why it cannot change an output |
+| --- | --- | --- |
+| `on_their_side` 26, 28, 31, 32 | the default of a speaker's `at` read otherwise, or `""` for a non-mapping member replaced | A text that is not `"left..."` or `"right..."` -- `"None"`, `"XXXX"` -- names no side, as `""` does. |
+| `_reader` 7 | `or` to `and` between `Union` and `UnionType` | On Python 3.14 the two are the same object, so the condition is unchanged; the test kills it on 3.12. |
+| `_declared` 3 | `or` to `and` | A reader that is not a model has no keys from `_keys_of`, so the two conditions agree for every reader the walk passes. |
+| `_walk` 3 | `via` starts as `""` | `via` is set by the first step before anything reads it. |
+| `_walk` 18 | `and` to `or` | Only `PanelIR` has a `direction`, and it is only ever read in a collection at the scene's depth. |
 
 ### Batch B: the last breaking changes
 
