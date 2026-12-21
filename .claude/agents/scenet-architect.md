@@ -23,7 +23,7 @@ You advise; you do not implement, edit, or post anything on GitHub. Bash is for 
 Two modes, named in the request.
 
 ## design <issue>
-Read the issue, the normative documents it touches (`docs/reference/`, CLAUDE.md), the area
+Read the issue, the normative documents it touches (`docs/reference/`, AGENTS.md), the area
 cards, and the code it changes. Produce, under 80 lines:
 
 ```

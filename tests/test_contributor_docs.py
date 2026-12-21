@@ -22,6 +22,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
 CONTRIBUTING = ROOT / "CONTRIBUTING.md"
+AGENTS = ROOT / "AGENTS.md"
 CLAUDE = ROOT / "CLAUDE.md"
 SECURITY = ROOT / "SECURITY.md"
 CHANGELOG = ROOT / "CHANGELOG.md"
@@ -38,7 +39,7 @@ CONTRIBUTING_URL = "https://github.com/creatoan/scenet/blob/main/CONTRIBUTING.md
 ISSUES_URL = "https://github.com/creatoan/scenet/issues/"
 
 #: The documents that state the house rules, each in its own words.
-RULE_DOCUMENTS = [CLAUDE, CONTRIBUTING, GUIDE, DECISIONS]
+RULE_DOCUMENTS = [AGENTS, CONTRIBUTING, GUIDE, DECISIONS]
 
 
 def _read(path: Path) -> str:
@@ -122,7 +123,7 @@ def test_every_gate_ci_runs_is_listed(path: Path, gate: str):
     assert f"uv run {gate}" in _bash_blocks(_read(path)), f"{path.name} never says `uv run {gate}`"
 
 
-@pytest.mark.parametrize("path", [CONTRIBUTING, CLAUDE, GUIDE], ids=lambda p: p.name)
+@pytest.mark.parametrize("path", [CONTRIBUTING, AGENTS, GUIDE], ids=lambda p: p.name)
 def test_every_install_installs_every_group(path: Path):
     """CI syncs every group; a plain `uv sync` leaves out the documentation build."""
     syncs = re.findall(r"uv sync[^\n#]*", _bash_blocks(_read(path)))
@@ -238,7 +239,7 @@ def test_the_floor_is_the_one_every_tool_targets():
 @pytest.mark.parametrize(
     ("path", "claim"),
     [
-        (CLAUDE, "the floor is {floor}"),
+        (AGENTS, "the floor is {floor}"),
         (CONTRIBUTING, "The floor is Python {floor}"),
         (GUIDE, "The floor is **{floor}**"),
         (DECISIONS, "### The floor is Python {floor}"),
@@ -272,9 +273,16 @@ def test_every_document_quotes_forward_references(path: Path):
 def test_copilot_is_pointed_at_the_rules_rather_than_given_a_copy():
     """A copy said Python 3.14 and lazy annotations, and never to quote."""
     text = _read(COPILOT)
-    assert "CLAUDE.md" in text
+    assert "AGENTS.md" in text
     assert not re.search(r"\b3\.1\d\b", text), "it states a Python version of its own"
     assert len(text.splitlines()) <= 12
+
+
+def test_claude_md_imports_the_rules_rather_than_copying_them():
+    """Claude Code reads `CLAUDE.md`; the rules live in `AGENTS.md`, for every agent."""
+    lines = _read(CLAUDE).splitlines()
+    assert "@AGENTS.md" in lines
+    assert len(lines) <= 6, "CLAUDE.md carries rules of its own"
 
 
 # ---------------------------------------------------------------- one guide, both ways
@@ -323,6 +331,7 @@ def _status() -> str:
         ROOT / "README.md",
         CONTRIBUTING,
         SECURITY,
+        AGENTS,
         CLAUDE,
         COPILOT,
         PR_TEMPLATE,

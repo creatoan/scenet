@@ -1,6 +1,6 @@
 # Card: solver
 
-**Normative:** CLAUDE.md ("Design constraints worth knowing"), `docs/reference/shot_types.md`,
+**Normative:** AGENTS.md ("Design constraints worth knowing"), `docs/reference/shot_types.md`,
 `docs/explanation/prior_art.md`.
 **Files:** `src/scenet/solve/`, `src/scenet/compose.py`, `src/scenet/geom.py`, and the property
 tests in `tests/properties/`.
