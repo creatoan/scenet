@@ -1345,7 +1345,7 @@ survivors, 97.6% killed; five of them are the batch's own, in its table.
 | `_first_fault` 18, 20 | `min` without its key | The faults are tuples that start with their line, so the first line is the least either way. |
 | `_first_fault` 28, 29 | the branch with no path | Every fault of a panel's IR names a field. |
 
-#### `compose.py` (#579)
+#### `compose.py` ([#579](https://github.com/creatoan/scenet/issues/579))
 
 682 mutants and 8 survivors, 98.8% killed, after `tests/test_compose_mutants.py` killed nine of the sixteen the weekly run of 2026-12-21 left.
 
