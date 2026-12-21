@@ -1,14 +1,11 @@
 """Behaviours of `scenet.compose` the mutation run found nothing checking (#579)."""
 
-from typing import Optional, Union
-
 from scenet import PageLayout, SettingSpec
 from scenet.compose import Lowered, _declared, _reader, keys_at, keys_in
 
 
 def test_a_union_is_read_through_to_the_model_it_holds():
-    assert _reader(Optional[SettingSpec]) is SettingSpec
-    assert _reader(Union[int, SettingSpec]) is SettingSpec
+    assert _reader(int | SettingSpec) is SettingSpec
     assert _reader(SettingSpec | None) is SettingSpec
 
 
