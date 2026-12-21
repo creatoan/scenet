@@ -19,6 +19,7 @@ subagent costs what any run of the same model costs.
 | `scenet-done-check` | skill and script | `done_check.py <PR>` decides from facts whether a pull request is done: checks (each judged by its latest run), scope, CHANGELOG, prepush, goldens, gates touched, risky areas, outside branches, public comments. |
 | `scenet-orchestrate` | skill | The playbook of the session that coordinates several others: model and effort per task, launching, what wakes it between messages, ledger, handoff, status. It reads the maintainer's own preferences from their own memory, never from the repository. |
 | `scenet-reviewer`, `scenet-architect` | subagents | Read-only Opus advisors: an independent review of a risky pull request, and design advice before architecture or Core-format work. |
+| `scenet-performance` | subagent | A read-only Opus Python performance engineer: it profiles the gallery, the CLI, the MCP tools and the import time with `cProfile`, `tracemalloc` and `-X importtime`, in scratch space only, and returns a ranked, measured table of optimisations that keep the output byte-identical, with public API changes kept apart and the three to five best pull requests briefed. |
 | `scenet-areas` | skill | Short cards for the Core format, the solver, and testing and mutation: files, invariants, what to regenerate, traps. |
 | `scripts/status.sh` | script | Live pull request state (conflicts included), the merge queue and, if given, the orchestrator's ledger; no model involved; runs from any directory. |
 | `scripts/wait_for_change.py` | script | The orchestrator's waiter. It runs `status.sh` every two minutes and exits, which wakes the orchestrator, when its output changes, at a 60-minute heartbeat, or at a 5-hour reset. One waiter of each kind runs per clone; `--armed` says which are alive. |
@@ -128,7 +129,7 @@ A command that runs in a worktree is guarded from anywhere: in the main checkout
 .claude/worktrees/x tag v1` is refused and `git worktree remove .claude/worktrees/x && gh pr merge
 --auto` is not, because only the first runs inside a worktree.
 
-**The advisors.** `scenet-reviewer` and `scenet-architect` cannot edit files, but they have
+**The advisors.** `scenet-reviewer`, `scenet-architect` and `scenet-performance` cannot edit files, but they have
 `Bash`, which they need for `gh pr view` and `git log`. What keeps them from posting is the
 guard, which they start with `--always` (see above for what is not verified), and their prompt.
 

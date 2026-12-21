@@ -507,7 +507,7 @@ class TestTheLauncher:
 
 
 class TestRegistered:
-    @pytest.mark.parametrize("name", ["scenet-reviewer", "scenet-architect"])
+    @pytest.mark.parametrize("name", ["scenet-reviewer", "scenet-architect", "scenet-performance"])
     def test_the_advisors_run_the_guard_wherever_they_start(self, name: str):
         text = (ROOT / ".claude" / "agents" / f"{name}.md").read_text(encoding="utf-8")
         assert "guard_public_actions.py" in text
