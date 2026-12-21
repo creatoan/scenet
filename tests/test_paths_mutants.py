@@ -61,7 +61,8 @@ class TestFontFromBytes:
         assert measured(Font.from_bytes(data)) is measured(Font.from_bytes(data))
 
     def test_bytes_handed_over_are_named_by_their_face_not_a_path(self):
-        metrics = measured(Font.from_bytes(NEUE.read_bytes()))
+        # Trailing bytes give it a digest no other test has parsed under a document's path.
+        metrics = measured(Font.from_bytes(NEUE.read_bytes() + b"\0paths-mutants"))
         assert metrics.path == Path(f"{metrics.family} {metrics.style}")
 
     def test_bytes_that_are_no_font_are_said_so_in_full(self):
