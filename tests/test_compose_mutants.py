@@ -13,7 +13,7 @@ def test_a_surface_key_comes_last_among_a_models_declared_keys():
     declared = _declared(SettingSpec)
     assert declared is not None
     assert list(declared)[-1] == "place"
-    assert keys_at(("setting",))[-1] == "place"
+    assert (keys_at(("setting",)) or ())[-1] == "place"
 
 
 def test_a_value_with_no_reader_has_no_declared_keys():
