@@ -549,7 +549,7 @@ gallery are what guard them.
 | `emit/other` | `emit/__init__.py`, `emit/boxes.py`, `emit/cmyk.py`, `emit/conditioning.py`, `emit/depth.py`, `emit/export.py`, `emit/mask.py`, `emit/pose.py`, `emit/preview.py`, `emit/semantics.py`, `emit/turbulence.py` | 1,006 | 43 | 95.7% | 95% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
 | `frontends/script` | `frontends/script_front.py` | 2,568 | 63 | 97.5% | 97% | [`49129804051`](https://github.com/creatoan/scenet/actions/runs/49129804051) |
 | `frontends/common` | `frontends/__init__.py`, `frontends/common.py`, `frontends/registry.py` | 822 | 7 | 99.1% | 99% | [`48151568615`](https://github.com/creatoan/scenet/actions/runs/48151568615) |
-| `frontends/yaml` | `frontends/positions.py`, `frontends/yaml_front.py` | 641 | 6 | 99.1% | 99% | [`49129804051`](https://github.com/creatoan/scenet/actions/runs/49129804051) |
+| `frontends/yaml` | `frontends/positions.py`, `frontends/yaml_front.py` | 736 | 0 | 100.0% | 99% | [`50900474308`](https://github.com/creatoan/scenet/actions/runs/50900474308) |
 | `core` | `core.py` | 911 | 31 | 96.6% | 96% | [`47449621112`](https://github.com/creatoan/scenet/actions/runs/47449621112) |
 | `ir` | `ir.py` | 812 | 16 | 98.0% | 98% | [`45425131503`](https://github.com/creatoan/scenet/actions/runs/45425131503) |
 | `identifiers` | `identifiers.py` | 46 | 0 | 100.0% | 100% | [`44802722199`](https://github.com/creatoan/scenet/actions/runs/44802722199) |
@@ -1299,6 +1299,8 @@ rewrote it ([#366](https://github.com/creatoan/scenet/issues/366)), not by a run
 
 #### `frontends/`
 
+After the diagnostics work of December ([#368](https://github.com/creatoan/scenet/issues/368), [#462](https://github.com/creatoan/scenet/issues/462), [#651](https://github.com/creatoan/scenet/issues/651)) `frontends/yaml` measured 98.4%, under its 99% ([#579](https://github.com/creatoan/scenet/issues/579), run `50801750862`). `tests/test_yaml_leg_mutants.py` kills its survivors: a list form's named items, an index one past the end of a list, a mark with no buffer or no name, a mark past the end of a document that ends in an `X`, a fault a scene's panel writes over a default, a fault in `page:`, and the rule and place of a panel's fault. Run `50900474308` measured it at 736 mutants and 0 survivors; the rows below that name `_as_written` 7, `locate` 5 and `syntax_error_region` 24 and 30 are gone, since a test kills each. `_validate_panels` 93 and 100 (`if defaults` always true) stay accepted. Two more survived a local run and are accepted: `_validate_panels` 120 and 125 (`rule=exc.rule` left out) and 132 (`source` passed as `None`), since a `PanelSyntaxError` takes its rule from its first finding and its file from its own `source`.
+
 `frontends/common`: 760 mutants and 7 survivors, 99.1% killed. `frontends/yaml`: 539 mutants and 5 survivors, 99.1% killed.
 Both measured by batch B's run `45503879757`, which numbers their rows; batch B's own are in its table.
 `frontends/yaml` and `frontends/script` were measured again by run `49129804051`, which numbers the rows below: 641 mutants and 6 survivors, 99.1% killed, and 2,568 mutants and 63 survivors, 97.5% killed.
@@ -1310,11 +1312,7 @@ survivors, 97.6% killed; five of them are the batch's own, in its table.
 | Mutants | Change | Why it cannot change an output |
 |---|---|---|
 | `_merge_misspellings` 53, 56 | `n=1` left out, or 2 | Only the first match is read, and `get_close_matches` puts the best first. |
-| `_as_written` 7 | `or` to `and` in the guard before the rebuild | Only exactly `PanelSyntaxError` and `CompositionError` are rebuilt; the one subclass, `ScriptSyntaxError`, never reaches here, and no raise in those blocks passes a rule or place with findings, so what differs is only the exception's chaining. |
 | `_validate_panels` 93, 100 | `if defaults` always true | Merging no defaults into a panel gives the panel. |
-| `locate` 5 | the key before the first step `""`, not `None` | A path's first step is a field, never the key step, which only follows one. |
-| `syntax_error_region` 24 | `getattr(mark, "buffer")` without its default | Every PyYAML mark has a `buffer`, `None` when it holds no text. |
-| `syntax_error_region` 30 | `rstrip("\0")` to `rstrip("XX\0XX")` | An `X` goes too only off a buffer whose last line has no newline, and the mark of an error at its end is then on that line, so the count of lines is never read. |
 | `_PanelDraft.line_of` 5, 6, 7, 15 | a fault's event index read otherwise | No fault of a script panel is at `("script",)`, at `("script", i)` or past its last event. |
 | `_PanelDraft.line_of` 19, 21 | `max(..., key=len)` without its key | The directives a fault falls under are prefixes of its path, so the longest is also the greatest. |
 | `_split_front_matter` 7, 19 | `count("\n", 0, ...)` from `None` | Counting from `None` is counting from the start. |
