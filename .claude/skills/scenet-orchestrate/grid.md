@@ -10,6 +10,8 @@ one for a first attempt on a well-specified task, and the dearer one when the ca
 | A local feature or fix with a clear spec and tests | Sonnet / high |
 | Mechanical edits, documentation, chores, release prep, review follow-ups | Sonnet / medium (low if trivial) |
 | Independent review of a risky PR, design advice | `scenet-reviewer`, `scenet-architect` (Opus / high, read-only) |
+| Performance audit (CPU, memory, import time) | `scenet-performance` (Opus / high, read-only) |
+| Implementing an optimisation the audit found | Sonnet / high; Opus / high for the solver or text measurement |
 
 The reviewer runs per risky PR, not per session: one review costs far less than a late red or a
 wrong merge, and a second review of the same unchanged diff costs the same again for nothing.
