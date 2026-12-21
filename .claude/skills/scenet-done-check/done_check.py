@@ -362,19 +362,28 @@ def nonempty_lines(text: str) -> "list[str]":
     return [line for line in text.splitlines() if line]
 
 
-def posted_by_me(repo: str, since: str) -> "list[str]":
-    """Links to the comments the signed-in account wrote since `since`, every page of them."""
+def threads_of(pr: int, body: str) -> "set[int]":
+    """The pull request's number and the issues its body references (`#12`): its own threads."""
+    return {pr, *(int(n) for n in re.findall(r"(?<![\w/])#(\d+)", body))}
+
+
+def posted_by_me(repo: str, since: str, threads: "set[int]") -> "list[str]":
+    """Links to the comments the signed-in account wrote since `since` on `threads`, every page.
+
+    Comments on other issues are not the pull request's doing (the orchestrator writes there).
+    """
     me = gh("api", "user", "--jq", ".login").strip()
     found: list[str] = []
     when = urllib.parse.quote(since, safe=":")  # a `+` in a query string is a space
     for kind in ("issues/comments", "pulls/comments"):
         pages = gh(
             "api", f"repos/{repo}/{kind}?since={when}&per_page=100", "--paginate",
-            "--jq", r'.[] | "\(.user.login)\t\(.html_url)"',
+            "--jq", r'.[] | "\(.user.login)\t\(.html_url)\t\(.issue_url // .pull_request_url)"',
         )  # fmt: skip
         for line in nonempty_lines(pages):
-            login, _, url = line.partition("\t")
-            if login == me:
+            login, url, thread = line.split("\t")
+            number = thread.rsplit("/", 1)[-1]
+            if login == me and number.isdigit() and int(number) in threads:
                 found.append(url)
     return found
 
@@ -413,7 +422,7 @@ def fetch(pr: int, repo: str, since: "str | None") -> Facts:
         diff=_diff(pr, repo),
         behind=int(compare.get("behind_by", 0)),
         branch=data["headRefName"],
-        comments=posted_by_me(repo, since) if since else None,
+        comments=posted_by_me(repo, since, threads_of(pr, data["body"] or "")) if since else None,
     )
 
 

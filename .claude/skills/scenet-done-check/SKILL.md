@@ -35,7 +35,7 @@ Without `--since`, comments are read from the pull request's creation.
 | `gate touched` | FLAG | Read the lines. A threshold lowered, a test skipped, an ignore added, a workflow changed is **the maintainer's decision**: ask in one plain sentence with your recommendation. A gate *raised*, or a `pitfall-ok` that carries its reason, is fine. An ignore that names its rule and gives a reason (AGENTS.md) is not flagged at all. |
 | `diff` | FLAG | GitHub would not send a diff this large (over 300 files or 20,000 lines), so the CHANGELOG, gate and golden lines were not read: review the file list by hand. |
 | `mergeable` | WAIT | GitHub is still computing it after a push: ask again on the next wake. |
-| `public comments` | BLOCK | The signed-in account (agents and the maintainer share it) posted since `--since`. Read the links; pass the maintainer's own with `--allow-comment <url>...`. |
+| `public comments` | BLOCK | The signed-in account (agents and the maintainer share it) posted since `--since` on the pull request or on an issue its body references (`#N`); comments on other issues are ignored. Read the links; pass the maintainer's own with `--allow-comment <url>...`. |
 | `declared files` | FLAG (no `--files`, and no `Declared files:` line in the body) | Rerun with the ledger's list. |
 | `prepush` | BLOCK | The body never says the replay ran. Ask the author to run it and say which steps it skipped. |
 
