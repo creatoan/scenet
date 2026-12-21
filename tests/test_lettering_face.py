@@ -1,6 +1,6 @@
 """An author's lettering face: font files the document declares, read beside it.
 
-The rule is CLAUDE.md's: a font is a **declared file, never a system lookup**, so the
+The rule is AGENTS.md's: a font is a **declared file, never a system lookup**, so the
 same document letters the same way on every machine. Until now only a library caller
 could swap the face; an author could not, captions always used the shipped italic, and
 `--live-text` named Source Sans Pro whatever was measured.

@@ -14,8 +14,21 @@ one for a first attempt on a well-specified task, and the dearer one when the ca
 The reviewer runs per risky PR, not per session: one review costs far less than a late red or a
 wrong merge, and a second review of the same unchanged diff costs the same again for nothing.
 
-Quota: keep the weekly reserve from the maintainer's preferences (default 5 %). Before launching a
-wave, read the current figures; if the wave's work would eat into the reserve, launch fewer
-sessions and say so. No per-session cost log: sessions run in parallel, so one session's cost
-cannot be measured. With the 5-hour window at 85 % or more, launch nothing new: the reset waiter
-wakes you.
+Quota: any weekly reserve is the maintainer's own figure, from their preferences; assume none
+where they give none. Before launching a wave, read the current figures; if the wave's work would
+eat into what they asked to keep, launch fewer sessions and say so. No per-session cost log:
+sessions run in parallel, so one session's cost cannot be measured. With the 5-hour window at
+85 % or more, launch nothing new: the reset waiter wakes you.
+
+Near the weekly reset, unused quota is lost, so spend it on purpose:
+
+- Read usage at every wake.
+- Spend in this order: in-flight PRs to merge first (review fixes, reds, rebases); then small
+  tasks that land in one PR; then larger work cut into one-PR pieces, smallest first, so each
+  piece merges on its own.
+- Never start what cannot land before the quota runs out (format work, multi-PR features):
+  prepare its brief in the ledger and launch it in the first hours after the reset.
+- Cheapest checks first: read a small text or tests diff yourself; a reviewer only where the
+  rules require one.
+- The orchestrator is a cost too: its context is re-sent on every wake. Hand off to a fresh
+  orchestrator above about half its context or after a long idle, at the next maintainer turn.

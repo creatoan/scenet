@@ -1,7 +1,7 @@
 # Launching, handing off and resuming
 
 ## Launching a session
-1. Quota gate (`grid.md`): is the weekly reserve safe after this wave?
+1. Quota gate (`grid.md`): is the maintainer's weekly reserve (if any) safe after this wave, and near the reset, can it all land?
 2. Start a **fresh** session with a trivial prompt, in its own worktree, from `main`, pulled at
    this wake (the start takes a local branch only; the session rebases onto `origin/main` first).
    Never an idle one instead: its cache is gone, and new work is never a follow-up on its PR.

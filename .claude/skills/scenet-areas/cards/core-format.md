@@ -1,6 +1,6 @@
 # Card: Core format
 
-**Normative:** `docs/reference/panel_core.md`, CLAUDE.md ("Pipeline"), the published schema.
+**Normative:** `docs/reference/panel_core.md`, AGENTS.md ("Pipeline"), the published schema.
 **Files:** `src/scenet/core.py`, `src/scenet/schema.py`, `src/scenet/emit/` (the consumers),
 `tests/golden/core/` (every gallery Core), `tests/test_core_format.py`,
 `tests/test_core_schema.py`, `tests/test_core_upgrade.py`, `tests/test_core_hostile.py`.

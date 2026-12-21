@@ -12,7 +12,7 @@ write code in the repository.
 
 **Read the maintainer's own preferences first**, from their user memory and their own CLAUDE.md,
 not from this repository: the language to answer in, how much weekly allowance to keep in
-reserve (default 5 %, configurable), and what they have authorised without asking (auto-merge,
+reserve and how they want the end of the week spent (`grid.md` has the method), and what they have authorised without asking (auto-merge,
 for one). Where they say nothing, ask once in a plain sentence; assume no
 authorisation. Technical terms stay in English whatever the language. Code, briefs, commits and
 pull requests are in English.

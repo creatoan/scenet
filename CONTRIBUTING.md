@@ -164,7 +164,7 @@ understands: the notes are the CHANGELOG, verbatim.
 
 ## House rules
 
-[`CLAUDE.md`](CLAUDE.md) states them for an agent, and they bind people just the same.
+[`AGENTS.md`](AGENTS.md) states them for an agent, and they bind people just the same.
 
 - **Everything is typed.** `ruff`'s `ANN` rules are on, and `ty` and `basedpyright` both run as
   blocking gates. A bare `# type: ignore` is rejected (`PGH003`) — use a specific error code and

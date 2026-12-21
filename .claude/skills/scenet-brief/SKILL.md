@@ -69,7 +69,7 @@ design note is the one thing pasted whole.
   `pitfall-ok`, a workflow, a required check;
 - goldens move outside the expected set;
 - two attempts at a red failed and the cause is still unknown;
-- the acceptance criteria conflict with each other or with CLAUDE.md;
+- the acceptance criteria conflict with each other or with AGENTS.md;
 - anything would need a public action;
 - the work is growing past one reviewable PR (then propose the split).
 ```

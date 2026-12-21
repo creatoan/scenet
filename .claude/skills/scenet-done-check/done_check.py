@@ -67,7 +67,7 @@ GATE_LINES = re.compile(
     r"continue-on-error"
 )
 
-#: An ignore that names its rule and gives a reason, as CLAUDE.md asks: not a gate change.
+#: An ignore that names its rule and gives a reason, as AGENTS.md asks: not a gate change.
 EXPLAINED_IGNORE = re.compile(
     r"#\s*(type|pyright|ty):\s*ignore\[[^\]]+\]\s*(#|--)\s*\S.*$"
     r"|#\s*noqa:\s*[A-Z]+\d+(\s*,\s*[A-Z]+\d+)*\s*(--|#)\s*\S.*$"
