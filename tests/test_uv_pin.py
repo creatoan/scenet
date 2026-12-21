@@ -39,17 +39,22 @@ def _steps(document: Any) -> list[dict[str, Any]]:
     return found
 
 
+def pins_in(document: Any) -> list[str | None]:
+    """The `with.version` input of each `astral-sh/setup-uv` step of one parsed document."""
+    out: list[str | None] = []
+    for step in _steps(document):
+        if str(step.get("uses", "")).startswith("astral-sh/setup-uv@"):
+            version = (step.get("with") or {}).get("version")
+            out.append(None if version is None else str(version))
+    return out
+
+
 def setup_uv_steps() -> list[tuple[str, str | None]]:
     """(where, the `with.version` input) of each `astral-sh/setup-uv` step."""
     out: list[tuple[str, str | None]] = []
     for path in FILES:
         document = yaml.safe_load(path.read_text(encoding="utf-8"))
-        for number, step in enumerate(_steps(document), start=1):
-            if str(step.get("uses", "")).startswith("astral-sh/setup-uv@"):
-                version = (step.get("with") or {}).get("version")
-                out.append(
-                    (f"{path.name} step {number}", None if version is None else str(version))
-                )
+        out.extend((path.name, version) for version in pins_in(document))
     return out
 
 
@@ -83,16 +88,39 @@ def test_the_pin_satisfies_the_floor_in_pyproject():
 
 
 def test_a_version_in_env_does_not_count():
-    # The reader this test replaces took any `version:` line; only `with.version` pins.
+    # Only `with.version` pins; the same key under `env:` must read as unpinned.
     document = yaml.safe_load(
         "jobs:\n  a:\n    steps:\n      - uses: astral-sh/setup-uv@abc\n"
         "        env:\n          version: '0.13.10'\n"
     )
-    (step,) = _steps(document)
-    assert (step.get("with") or {}).get("version") is None
+    assert pins_in(document) == [None]
+
+
+def test_a_version_under_with_counts():
+    document = yaml.safe_load(
+        "jobs:\n  a:\n    steps:\n      - uses: astral-sh/setup-uv@abc\n"
+        "        with:\n          version: '0.13.10'\n"
+    )
+    assert pins_in(document) == ["0.13.10"]
 
 
 def test_ci_checks_the_lockfile_is_current():
     ci = yaml.safe_load((GITHUB / "workflows" / "ci.yml").read_text(encoding="utf-8"))
-    runs = [str(s.get("run", "")) for s in _steps(ci)]
-    assert any("uv lock --check" in r for r in runs)
+    checks = [s for s in _steps(ci) if str(s.get("run", "")).strip() == "uv lock --check"]
+    assert len(checks) == 1
+    # It runs once, like Format and Lint: on one leg of the matrix, and on no other condition.
+    assert checks[0].get("if") == "matrix.python == '3.14'"
+
+
+# The `revision` line of uv.lock is what a different uv rewrote in #342, and `uv lock --check`
+# does not notice it. The value the pinned uv writes sits here; Dependabot's uv (0.13.7 when
+# this was written) writes the same one. Bump it together with the pin, when a uv release
+# changes it.
+LOCK_REVISION = 5
+
+
+def test_the_lockfile_revision_is_the_one_the_pinned_uv_writes():
+    lock = (ROOT / "uv.lock").read_text(encoding="utf-8")
+    match = re.search(r"^revision = (\d+)$", lock, re.MULTILINE)
+    assert match, "uv.lock has no revision line"
+    assert int(match.group(1)) == LOCK_REVISION

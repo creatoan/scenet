@@ -78,6 +78,7 @@ jobs:
       # does not notice a stale lock. This does: it fails when uv.lock is not what the
       # pinned uv would write for pyproject.toml.
       - name: Check the lockfile is current
+        if: matrix.python == '3.14'
         run: uv lock --check
 
       - name: Sync dependencies
