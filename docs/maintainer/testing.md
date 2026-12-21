@@ -548,7 +548,7 @@ gallery are what guard them.
 | `emit/drawing` | `emit/debug_svg.py`, `emit/geometry.py`, `emit/page.py`, `emit/strip.py` | 1,093 | 12 | 98.9% | 98% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
 | `emit/other` | `emit/__init__.py`, `emit/boxes.py`, `emit/cmyk.py`, `emit/conditioning.py`, `emit/depth.py`, `emit/export.py`, `emit/mask.py`, `emit/pose.py`, `emit/preview.py`, `emit/semantics.py`, `emit/turbulence.py` | 1,006 | 43 | 95.7% | 95% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
 | `frontends/script` | `frontends/script_front.py` | 2,568 | 63 | 97.5% | 97% | [`49129804051`](https://github.com/creatoan/scenet/actions/runs/49129804051) |
-| `frontends/common` | `frontends/__init__.py`, `frontends/common.py`, `frontends/registry.py` | 822 | 7 | 99.1% | 99% | [`48151568615`](https://github.com/creatoan/scenet/actions/runs/48151568615) |
+| `frontends/common` | `frontends/__init__.py`, `frontends/common.py`, `frontends/registry.py` | 1,231 | 7 | 99.4% | 99% | [`50900474308`](https://github.com/creatoan/scenet/actions/runs/50900474308) |
 | `frontends/yaml` | `frontends/positions.py`, `frontends/yaml_front.py` | 736 | 0 | 100.0% | 99% | [`50900474308`](https://github.com/creatoan/scenet/actions/runs/50900474308) |
 | `core` | `core.py` | 911 | 31 | 96.6% | 96% | [`47449621112`](https://github.com/creatoan/scenet/actions/runs/47449621112) |
 | `ir` | `ir.py` | 812 | 16 | 98.0% | 98% | [`45425131503`](https://github.com/creatoan/scenet/actions/runs/45425131503) |
@@ -1311,7 +1311,7 @@ survivors, 97.6% killed; five of them are the batch's own, in its table.
 
 | Mutants | Change | Why it cannot change an output |
 |---|---|---|
-| `_merge_misspellings` 53, 56 | `n=1` left out, or 2 | Only the first match is read, and `get_close_matches` puts the best first. |
+| `_merge_misspellings` 60, 63 | `n=1` left out, or 2 | Only the first match is read, and `get_close_matches` puts the best first. |
 | `_validate_panels` 93, 100 | `if defaults` always true | Merging no defaults into a panel gives the panel. |
 | `_PanelDraft.line_of` 5, 6, 7, 15 | a fault's event index read otherwise | No fault of a script panel is at `("script",)`, at `("script", i)` or past its last event. |
 | `_PanelDraft.line_of` 19, 21 | `max(..., key=len)` without its key | The directives a fault falls under are prefixes of its path, so the longest is also the greatest. |
@@ -1354,6 +1354,15 @@ survivors, 97.6% killed; five of them are the batch's own, in its table.
 | `_declared` 3 | `or` to `and` | A reader that is not a model has no keys from `_keys_of`, so the two conditions agree for every reader the walk passes. |
 | `_walk` 3 | `via` starts as `""` | `via` is set by the first step before anything reads it. |
 | `_walk` 18 | `and` to `or` | Only `PanelIR` has a `direction`, and it is only ever read in a collection at the scene's depth. |
+
+After the diagnostics work of December ([#368](https://github.com/creatoan/scenet/issues/368), [#462](https://github.com/creatoan/scenet/issues/462), [#651](https://github.com/creatoan/scenet/issues/651)) `frontends/common` measured 95.1%, under its 99% ([#579](https://github.com/creatoan/scenet/issues/579), run `50801750862`). `tests/test_common_mutants.py` gives each rewrite of pydantic's error list its own inputs: a misspelt key and the missing one it was meant for, a key judged by the place it is written in, a coordinate beside a key it is near, the twenty keys listed, which limit a bound is, what replaced a retired key, and the order places are pruned in. Run `50900474308` measured the leg at 1,231 mutants and 7 survivors, 99.4% killed; the numbers below are that run's, and `_merge_misspellings` 53 and 56 above are 60 and 63 in it.
+
+| Mutants | Change | Why it cannot change an output |
+|---|---|---|
+| `_say_unknown_keys` 87 | `place is not None` and `False`, for the suggestion | Where a coordinate or a size is refused the language has no key near it: no key of a cast member, an entry or a panel is within the edit distance `nearest` allows of `x`, `y`, `position`, `width` or `height`, so the nearest key is `None` either way. |
+| `_limit_of` 7 | `key is not None` or `True` | A type that is no bound has no key, and `.get(None)` is `None`: the same answer as the branch it replaces. |
+| `_limit_of` 37, 41 | the default of the last text step `None` or `"XXXX"`, not `""` | The default only picks a limit by name from a dict that has no such key, so each falls to `characters_per_text`. |
+| `_name_what_replaced` 43 | `isinstance(within, str)` or `True` | `retired_key` answers `None` for a step that is no name, which is what the branch gave. |
 
 ### Batch B: the last breaking changes
 
