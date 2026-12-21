@@ -42,6 +42,67 @@ def _tags() -> list[str]:
     return sorted(listed, key=lambda tag: tuple(int(part) for part in tag[1:].split(".")))
 
 
+def _loop_values(tree: ast.Module) -> dict[int, dict[str, list[str]]]:
+    """For each call in a `for` over a module-level constant, the strings its loop names take.
+
+    `for flag, said in KINDS:` over `KINDS = (("--a", "x"), ...)` binds `flag` to `["--a", ...]`
+    inside the loop, so an `add_argument(flag, ...)` there names those options. Only a constant
+    of strings, or of tuples of them, is followed: nothing is evaluated.
+    """
+    constants: dict[str, ast.expr] = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
+            constants[node.targets[0].id] = node.value
+    bound: dict[int, dict[str, list[str]]] = {}
+    for loop in ast.walk(tree):
+        if not (isinstance(loop, ast.For) and isinstance(loop.iter, ast.Name)):
+            continue
+        table = constants.get(loop.iter.id)
+        if not isinstance(table, ast.Tuple | ast.List):
+            continue
+        names = (
+            [loop.target]
+            if isinstance(loop.target, ast.Name)
+            else list(loop.target.elts)
+            if isinstance(loop.target, ast.Tuple)
+            else []
+        )
+        values: dict[str, list[str]] = {}
+        for row in table.elts:
+            cells = row.elts if isinstance(row, ast.Tuple) else [row]
+            for name, cell in zip(names, cells, strict=False):
+                if isinstance(name, ast.Name) and isinstance(cell, ast.Constant):
+                    values.setdefault(name.id, []).append(str(cell.value))
+        for statement in loop.body:
+            for call in ast.walk(statement):
+                if isinstance(call, ast.Call):
+                    bound[id(call)] = values
+    return bound
+
+
+def _flag_sets(call: ast.Call, names: dict[str, list[str]]) -> list[list[str]]:
+    """The flags each `add_argument` call names: one list per option the call makes.
+
+    A literal gives one option. A name bound by an enclosing loop gives one per value it takes.
+    """
+    runs = max(
+        (len(names[a.id]) for a in call.args if isinstance(a, ast.Name) and a.id in names),
+        default=1,
+    )
+    found: list[list[str]] = []
+    for index in range(runs):
+        flags: list[str] = []
+        for argument in call.args:
+            if isinstance(argument, ast.Constant) and isinstance(argument.value, str):
+                flags.append(argument.value)
+            elif isinstance(argument, ast.Name) and argument.id in names:
+                flags.append(names[argument.id][index])
+        flags = [flag for flag in flags if flag.startswith("-")]
+        if flags:
+            found.append(flags)
+    return found
+
+
 def interface(source: str) -> tuple[set[str], dict[str, set[str]]]:
     """The subcommands a version of `cli.py` defines, and each one's options.
 
@@ -62,20 +123,15 @@ def interface(source: str) -> tuple[set[str], dict[str, set[str]]]:
         elif call.func.attr.endswith("_group") and base in owner:
             owner[target.id] = owner[base]
     options: dict[str, set[str]] = {}
+    looped = _loop_values(tree)
     for node in ast.walk(tree):
         if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)):
             continue
         base = node.func.value.id if isinstance(node.func.value, ast.Name) else None
         if node.func.attr != "add_argument" or base not in owner:
             continue
-        flags = [
-            argument.value
-            for argument in node.args
-            if isinstance(argument, ast.Constant)
-            and isinstance(argument.value, str)
-            and argument.value.startswith("-")
-        ]
-        if flags:
+        names = looped.get(id(node), {})
+        for flags in _flag_sets(node, names):
             options.setdefault(owner[base], set()).add(max(flags, key=len))
     return {name for name in owner.values() if name}, options
 
