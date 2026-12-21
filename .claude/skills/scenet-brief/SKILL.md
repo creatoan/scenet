@@ -20,7 +20,7 @@ design note is the one thing pasted whole.
 **Issue(s):** #<n> -- its acceptance criteria win over this brief where they differ.
 **Model/effort:** <model>/<effort>, because <one line>.
 **Orchestrator:** `<its local_ id>` -- send it the end-of-turn reports rule 9 names.
-**Area cards to read first:** <core-format | solver | testing-mutation | none>
+**Area cards to read first:** <core-format | solver | testing-mutation | performance | none>
   (the `scenet-areas` skill: read `cards/<name>.md`).
 **Declared files:** <paths or globs>. Tests, docs and the CHANGELOG line are always allowed.
 **Goldens:** <none | expected: which examples and why>.

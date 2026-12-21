@@ -40,8 +40,17 @@ def test_the_expected_pieces_exist():
         "scenet-done-check",
         "scenet-orchestrate",
     }
-    assert {path.stem for path in AGENTS} == {"scenet-architect", "scenet-reviewer"}
-    assert {path.stem for path in CARDS} == {"core-format", "solver", "testing-mutation"}
+    assert {path.stem for path in AGENTS} == {
+        "scenet-architect",
+        "scenet-performance",
+        "scenet-reviewer",
+    }
+    assert {path.stem for path in CARDS} == {
+        "core-format",
+        "performance",
+        "solver",
+        "testing-mutation",
+    }
 
 
 @pytest.mark.parametrize("folder", SKILLS, ids=lambda path: path.name)
