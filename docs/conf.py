@@ -382,6 +382,9 @@ linkcheck_ignore = [
     # from GitHub's runners on 2026-12-15, though the page answers a browser. The paper's DOI
     # goes to Wiley, which refuses the same way, so there is no other address to prefer.
     r"^https://research\.tilburguniversity\.edu/",
+    # Fountain's home page, which answers a browser (200 from here) but timed out connecting from
+    # GitHub's runners on 2026-12-21 (#580), so the weekly check cannot reach it.
+    r"^https://fountain\.io/",
 ]
 
 # A server's bad minute is not a dead link: blambot.com answered 500 once in eleven weeks.

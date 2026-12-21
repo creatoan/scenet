@@ -103,6 +103,7 @@ def test_only_the_hosts_that_refuse_are_ignored():
         "gitlab.gnome.org",
         "blankcomic.com",
         "research.tilburguniversity.edu",
+        "fountain.io",
     }
 
 
