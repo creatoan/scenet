@@ -411,13 +411,14 @@ class TestFetching:
     ) -> list[tuple[str, ...]]:
         calls: list[tuple[str, ...]] = []
         view = {
-            "state": "OPEN", "mergeable": "MERGEABLE", "isDraft": False, "body": "prepush",
+            "state": "OPEN", "mergeable": "MERGEABLE", "isDraft": False,
+            "body": "prepush Closes #12",
             "headRefName": "claude/x", "headRefOid": "abc", "baseRefName": "main",
             "author": {"login": "someone"}, "statusCheckRollup": [],
             "createdAt": "2026-12-05T09:00:00Z",
         }  # fmt: skip
 
-        def gh(*args: str) -> str:
+        def gh(*args: str) -> str:  # noqa: PLR0911 -- a fake answering one call per branch
             calls.append(args)
             if args[:2] == ("pr", "view"):
                 return json.dumps(view)
@@ -431,7 +432,14 @@ class TestFetching:
                 return "a.py\nb.py\n"
             if args[1] == "user":
                 return "me\n"
-            return "me\thttps://x/1\nyou\thttps://x/2\n" if "comments" in args[1] else ""
+            if "comments" in args[1]:
+                return (
+                    "me\thttps://x/1\thttps://api/o/r/issues/7\n"
+                    "you\thttps://x/2\thttps://api/o/r/issues/7\n"
+                    "me\thttps://x/3\thttps://api/o/r/issues/9\n"  # 9 is not the PR's thread
+                    "me\thttps://x/4\thttps://api/o/r/issues/12\n"  # 12 is referenced in the body
+                )
+            return ""
 
         monkeypatch.setattr(dc, "gh", gh)
         return calls
@@ -454,7 +462,7 @@ class TestFetching:
     ):
         calls = self.fake(dc, monkeypatch)
         got = dc.fetch(7, "o/r", None)
-        assert got.comments == ["https://x/1", "https://x/1"]
+        assert got.comments == ["https://x/1", "https://x/4", "https://x/1", "https://x/4"]
         view = next(c for c in calls if c[:2] == ("pr", "view"))
         assert "createdAt" in view[-1]
         paged = [c for c in calls if "comments" in c[1]]
@@ -465,11 +473,25 @@ class TestFetching:
     ):
         calls = self.fake(dc, monkeypatch)
         got = dc.fetch(7, "o/r", "2026-12-05T10:00:00+01:00")
-        assert got.comments == ["https://x/1", "https://x/1"]  # both kinds of comment, mine only
+        assert got.comments == [
+            "https://x/1",
+            "https://x/4",
+            "https://x/1",
+            "https://x/4",
+        ]  # both kinds of comment, mine only
         paged = [c for c in calls if "comments" in c[1]]
         assert len(paged) == 2
         assert all("--paginate" in c for c in paged)
         assert all("%2B01:00" in c[1] for c in paged)  # a + in a query string is a space
+
+    def test_a_comment_on_an_unrelated_issue_is_not_the_pull_requests_doing(
+        self, dc: ModuleType, monkeypatch: pytest.MonkeyPatch
+    ):
+        self.fake(dc, monkeypatch)
+        got = dc.fetch(7, "o/r", None)
+        assert "https://x/3" not in (got.comments or [])  # issue 9: neither the PR nor referenced
+        assert "https://x/1" in (got.comments or [])  # the pull request itself
+        assert "https://x/4" in (got.comments or [])  # an issue the body references
 
     @pytest.mark.parametrize("message", ["HTTP 406: diff exceeded", "the diff is too_large"])
     def test_a_diff_github_refuses_to_send_is_not_a_failure(
