@@ -561,7 +561,7 @@ gallery are what guard them.
 | `schema` | `schema.py` | 2,002 | 193 | 90.4% | 90% | [`46090729513`](https://github.com/creatoan/scenet/actions/runs/46090729513) |
 | `safe_yaml` | `safe_yaml.py` | 1,579 | 88 | 94.4% | 89% | [`50900474308`](https://github.com/creatoan/scenet/actions/runs/50900474308) |
 | `images` | `images.py` | 307 | 49 | 84.0% | 84% | [`46086795695`](https://github.com/creatoan/scenet/actions/runs/46086795695) |
-| `paths` | `lettering.py`, `paths.py` | 862 | 5 | 99.4% | 99% | [`48151568615`](https://github.com/creatoan/scenet/actions/runs/48151568615) |
+| `paths` | `lettering.py`, `paths.py` | 1,041 | 7 | 99.3% | 99% | [`50922530633`](https://github.com/creatoan/scenet/actions/runs/50922530633) |
 | `assets/contract` | `assets/artwork.py`, `assets/contract.py` | 326 | 37 | 88.7% | 88% | [`46086795695`](https://github.com/creatoan/scenet/actions/runs/46086795695) |
 
 A leg's score is the share of its mutants the tests kill, a timeout counted as a kill; its
@@ -1141,6 +1141,16 @@ here:
 | `solve/page.py` `_bled` 97 | every corner not on the top moved to the bottom line | A slanted tier's corners all lie on its top or its bottom edge. |
 | `geometry.py` `border` 16 | `range(4)` to `range(5)` | A panel whose border is drawn open has a side open and a side kept, so a start is found before the fifth. |
 | `geometry.py` `border` 22, 38 | the current line `None` instead of empty | `current or [...]` and `if current` read both as empty. |
+
+**`paths`** -- the scheduled run `50801750862` left 24 survivors; `tests/test_paths_mutants.py`
+kills 17, and run `50922530633` measured the leg at 7 survivors of 1,041. One of those (`from_bytes`
+13, a message checked in pieces) has a whole-message test since. These 6 are accepted, numbered as in the run:
+
+| Mutant | Change | Why it cannot change an output |
+|---|---|---|
+| `NamedFileError.__init__` 10, 13 | `rule=self.RULE` to `rule=None`, or dropped | The base class falls back to the class's own `RULE`, which is the value passed. |
+| `_parsed` 7, 10, 11 | the placeholder path `Path("font")` changed or always taken | Only given to `FontMetrics`, and the next lines replace it with the face's name when there is no path; the placeholder reaches no output. |
+| `_lacking` 9 | `quoted or ""` to `quoted or "XXXX"` | Only read when `quoted` is not `None`, and the only characters tested against it are the two curly quotes, which `"XXXX"` does not hold either. |
 
 ### Past `solve/` and `emit/`
 

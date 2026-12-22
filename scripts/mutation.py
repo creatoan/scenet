@@ -176,7 +176,7 @@ LEGS: tuple[Leg, ...] = (
     Leg("schema", _in("", "schema.py"), 90, 90.4, 2002, 193, 46090729513),
     Leg("safe_yaml", _in("", "safe_yaml.py"), 89, 94.4, 1579, 88, 50900474308),
     Leg("images", _in("", "images.py"), 84, 84.0, 307, 49, 46086795695),
-    Leg("paths", _in("", "lettering.py", "paths.py"), 99, 99.4, 862, 5, 48151568615),
+    Leg("paths", _in("", "lettering.py", "paths.py"), 99, 99.3, 1041, 7, 50922530633),
     Leg(
         "assets/contract",
         _in("assets/", "artwork.py", "contract.py"),
