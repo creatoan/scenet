@@ -559,7 +559,7 @@ gallery are what guard them.
 | `limits` | `limits.py` | 139 | 0 | 100.0% | 100% | [`45907199603`](https://github.com/creatoan/scenet/actions/runs/45907199603) |
 | `safe_json` | `safe_json.py` | 475 | 9 | 98.1% | 98% | [`45525866827`](https://github.com/creatoan/scenet/actions/runs/45525866827) |
 | `schema` | `schema.py` | 2,002 | 193 | 90.4% | 90% | [`46090729513`](https://github.com/creatoan/scenet/actions/runs/46090729513) |
-| `safe_yaml` | `safe_yaml.py` | 628 | 69 | 89.0% | 89% | [`46086795695`](https://github.com/creatoan/scenet/actions/runs/46086795695) |
+| `safe_yaml` | `safe_yaml.py` | 1,579 | 88 | 94.4% | 89% | [`50900474308`](https://github.com/creatoan/scenet/actions/runs/50900474308) |
 | `images` | `images.py` | 307 | 49 | 84.0% | 84% | [`46086795695`](https://github.com/creatoan/scenet/actions/runs/46086795695) |
 | `paths` | `lettering.py`, `paths.py` | 862 | 5 | 99.4% | 99% | [`48151568615`](https://github.com/creatoan/scenet/actions/runs/48151568615) |
 | `assets/contract` | `assets/artwork.py`, `assets/contract.py` | 326 | 37 | 88.7% | 88% | [`46086795695`](https://github.com/creatoan/scenet/actions/runs/46086795695) |
@@ -1363,6 +1363,29 @@ After the diagnostics work of December ([#368](https://github.com/creatoan/scene
 | `_limit_of` 7 | `key is not None` or `True` | A type that is no bound has no key, and `.get(None)` is `None`: the same answer as the branch it replaces. |
 | `_limit_of` 37, 41 | the default of the last text step `None` or `"XXXX"`, not `""` | The default only picks a limit by name from a dict that has no such key, so each falls to `characters_per_text`. |
 | `_name_what_replaced` 43 | `isinstance(within, str)` or `True` | `retired_key` answers `None` for a step that is no name, which is what the branch gave. |
+
+#### `safe_yaml.py`
+
+The diagnostics work of December ([#368](https://github.com/creatoan/scenet/issues/368), [#462](https://github.com/creatoan/scenet/issues/462), [#651](https://github.com/creatoan/scenet/issues/651)) grew the module's hints from 628 mutants to about 1,550, and `safe_yaml` measured 83.2%, under its 89% ([#579](https://github.com/creatoan/scenet/issues/579), run `50801750862`: 259 survivors). The substring checks of `tests/test_safe_yaml.py` let a hint's code change without its words changing, so three files now hold it:
+
+- `tests/test_safe_yaml_messages.py`: the whole message of every document of the gallery, and of 37 documents a search for mistakes found, each one a place where a change to a hint's code changes its words and the gallery did not.
+- `tests/test_safe_yaml_mutants.py`: `_open_bracket` on text that tells each of its conditions apart, what a character joins (`_continues`), the text around a mark, a tab, a tag, a number YAML 1.1 read otherwise, the order a document is dumped in.
+
+Run `50900474308` measured the leg at 1,579 mutants and 88 survivors, 94.4% killed (16 more timed out and count as kills); the numbers below are that run's. 30 survivors are accepted:
+
+| Mutants | Change | Why it cannot change an output |
+|---|---|---|
+| `_as_decimal` 11 | `replace("_", "")` to `replace("XX_XX", "")` | `int(digits, base)` accepts underscores between digits. |
+| `_as_decimal` 73, 84 | `lstrip("0")` or the octal digits wrapped in `XX` | `lstrip("XX0XX")` strips the same zeros, and `whole` holds digits only, so the wider set tests the same. |
+| `compose_node` 2, 3, 6, 7, 10, 11 | the parent or the index lost, or `cast`'s type changed | `cast` does nothing at run time, and the parent and index go to `descend_resolver`, which does nothing where no path resolver is declared. |
+| `_AsWritten.__init__` 16 | `sort_keys=None` | `None` is as false as `False`. |
+| `_written_out` 17, 19 | `"unicode_escape"` or `"ascii"` in capitals | Python's codec names are not case-sensitive. |
+| `_stray_quote` 15, `_quoted_value_end` 11, `_open_bracket` 25, 57, 84, 96 | a string of one character's candidates wrapped in `XX` | `char in "XX \tXX"` is true of the same single characters as `char in " \t"`. |
+| `_open_bracket` 7, 53 | `quote` is `None`, not `""` | Both are false. |
+| `_open_bracket` 28 | `if index` always true | At index 0 `text[-1:0]` is `""`, the same as the branch it replaces. |
+| `_parser_message` 6, 12, 19, 25; `_indentation_hint` 6, 22, 25, 28; `_reads_past` 7 | the default of a `getattr` on an error's `context`, `problem` or `problem_mark` | `MarkedYAMLError` sets each in its constructor, so the default is never read. |
+
+The other 58 are not triaged: `_colon_parts` 16, `_indentation_hint` 11, `_stray_quote` 6, `_colon_hint` 3, `_open_bracket` 39 and 52, and 20 in the small helpers around them (`_after`, `_closer_hint`, `_holds_a_mapping`, `_block_end_hint`, `_parser_message` 13, 26 and 77, and the scanner's tab message). The leg is held by its threshold, 89, with five points of margin.
 
 ### Batch B: the last breaking changes
 
