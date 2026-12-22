@@ -12,6 +12,7 @@ below 1.0 means.
 
 ## [0.16.0] - 2026-12-22
 
+- **The playground's DOMPurify is 3.5.2, its override floor `^3.5.0`**, which closes the two `SAFE_FOR_TEMPLATES` bypasses (Dependabot alerts #21 and #22) that affected 3.4.17. The playground only; the package is unchanged.
 - **CI pins `uv` to one release and checks the lockfile** (#400): every workflow installs `uv` 0.13.10, `pyproject.toml` asks for 0.13 or later, a lockfile that is out of date with `pyproject.toml` fails CI (`uv lock --check`), and so does a changed `revision` line in `uv.lock`, the change a different `uv` once made unnoticed. Nothing the package ships changes.
 - **Instructions for coding agents now live in `AGENTS.md`**, which most agents read; `CLAUDE.md` imports it for Claude Code, and the source distribution ships both. The rules are unchanged.
 - **A tutorial example sits beside its picture from 1,200 px** (#393): the document on the left, the picture it compiles to and the playground link on the right; below that they stack as before. The documentation's style sheet only; no output moves.

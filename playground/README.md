@@ -87,8 +87,8 @@ dependency to watch. Dependabot is told to ignore every monaco-editor from 0.55.
 (`>=0.55.0`): naming each minor let 0.58 through, and it failed the build the same way. Once
 `monaco-yaml` ships the fix, raise monaco-editor by hand and drop that rule.
 
-**`dompurify` is overridden forward to ^3.4.16.** monaco-editor 0.54.0 pins 3.1.7 exactly,
-and even 0.57.0 pins 3.4.15; advisories affect everything up to 3.4.15. npm's own
+**`dompurify` is overridden forward to ^3.5.0.** monaco-editor 0.54.0 pins 3.1.7 exactly,
+and even 0.57.0 pins 3.4.15; advisories affect everything up to 3.4.17. npm's own
 `audit fix --force` suggests *downgrading* monaco to 0.53 instead, which fixes nothing.
 
 Dependabot cannot move the override either. Its security update for dompurify fails as
