@@ -6,6 +6,7 @@
 
 The commands are in [CONTRIBUTING.md](https://github.com/creatoan/scenet/blob/main/CONTRIBUTING.md#before-opening-a-pull-request).
 
+- [ ] I have read [the terms you contribute under](https://github.com/creatoan/scenet/blob/main/CONTRIBUTING.md#the-terms-you-contribute-under), and I agree to them
 - [ ] Tests were written before the implementation
 - [ ] `uv run python scripts/prepush.py` passes; its table is below, and any step it did not run is named
 - [ ] `uv run ruff format .` and `uv run ruff check .` pass

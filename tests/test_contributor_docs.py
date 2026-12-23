@@ -226,6 +226,34 @@ def test_the_pull_request_template_asks_for_a_changelog_entry():
     assert "[Unreleased]" in text
 
 
+# ---------------------------------------------------------------- the terms of a contribution
+
+
+TERMS_HEADING = "The terms you contribute under"
+
+
+def test_the_terms_stand_before_any_work_starts():
+    headings = re.findall(r"^## (.+)$", _read(CONTRIBUTING), re.MULTILINE)
+    assert headings[0] == TERMS_HEADING
+
+
+def test_the_terms_link_the_certificate_and_the_licence():
+    _, _, rest = _read(CONTRIBUTING).partition(f"\n## {TERMS_HEADING}\n")
+    section = rest.partition("\n## ")[0]
+    assert "(https://developercertificate.org/)" in section
+    assert "(LICENSE)" in section
+
+
+def test_the_pull_request_template_opens_its_checklist_with_the_terms():
+    """The link's text and anchor are the heading's, so neither can drift from it."""
+    _, _, checklist = _read(PR_TEMPLATE).partition("\n## Checklist\n")
+    first = next(line for line in checklist.splitlines() if line.startswith("- ["))
+    assert first == (
+        f"- [ ] I have read [{TERMS_HEADING[0].lower()}{TERMS_HEADING[1:]}]"
+        f"({CONTRIBUTING_URL}#{_slug(TERMS_HEADING)}), and I agree to them"
+    )
+
+
 # ---------------------------------------------------------------- the Python floor
 
 
