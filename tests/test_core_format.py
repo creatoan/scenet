@@ -62,9 +62,9 @@ def _read(payload: dict[str, Any]) -> PanelCore:
 class TestTheHeader:
     def test_a_panel_says_what_it_is(self):
         payload = _payload()
-        assert payload["$schema"] == f"{SITE}/2.0/panel.schema.json"
+        assert payload["$schema"] == f"{SITE}/2.1/panel.schema.json"
         assert payload["format"] == "scenet.panel"
-        assert payload["format_version"] == "2.0"
+        assert payload["format_version"] == "2.1"
         assert payload["units"] == "0.1mm"
 
     def test_a_page_says_what_it_is(self):
@@ -72,17 +72,17 @@ class TestTheHeader:
             "cast: {a: {reference: alice}}\npages: [{tiers: [{panels: [one]}]}]\npanels: {one: {}}"
         )
         payload = json.loads(book.pages[0].to_json())
-        assert payload["$schema"] == f"{SITE}/2.0/page.schema.json"
+        assert payload["$schema"] == f"{SITE}/2.1/page.schema.json"
         assert payload["format"] == "scenet.page"
-        assert payload["format_version"] == "2.0"
+        assert payload["format_version"] == "2.1"
         assert payload["units"] == "0.1mm"
 
     def test_the_version_is_a_major_and_a_minor(self):
-        assert CORE_FORMAT_VERSION == "2.0"
+        assert CORE_FORMAT_VERSION == "2.1"
 
     def test_the_schema_is_the_address_the_document_names(self):
-        assert core_schema()["$id"] == f"{SITE}/2.0/panel.schema.json"
-        assert page_core_schema()["$id"] == f"{SITE}/2.0/page.schema.json"
+        assert core_schema()["$id"] == f"{SITE}/2.1/panel.schema.json"
+        assert page_core_schema()["$id"] == f"{SITE}/2.1/page.schema.json"
 
     def test_the_header_is_written_first(self):
         assert _core().to_json().startswith('{\n  "$schema"')
@@ -99,7 +99,7 @@ class TestReadingPolicy:
             _read(payload)
         message = str(caught.value)
         assert str(version) in message
-        assert "2.0" in message
+        assert "2.1" in message
         assert "format" in message
 
     @pytest.mark.parametrize("version", ["2", "2.x", "2.0.1", "", None, True, 2.5, [2, 0]])
@@ -157,7 +157,7 @@ class TestReadingPolicy:
         [
             "javascript:alert(1)",
             "",
-            f"{SITE}/2.0/page.schema.json",
+            f"{SITE}/2.1/page.schema.json",
             f"{SITE}/3.0/panel.schema.json",
             f"{SITE}/02.0/panel.schema.json",
             f"{SITE}/2.0/panel.schema.json?x",
@@ -198,7 +198,7 @@ class TestReadingPolicy:
         with pytest.warns(UserWarning, match="newer Scenet") as caught:
             core = _read(payload)
         message = str(caught.list[0].message)
-        assert "written by a newer Scenet (2.3); this reads 2.0" in message
+        assert "written by a newer Scenet (2.3); this reads 2.1" in message
         assert "flair" in message
         assert "swirl" in message
         assert "typo" not in message
@@ -230,8 +230,7 @@ class TestReadingPolicy:
         assert "flair" in str(caught.value)
         assert "newer" not in str(caught.value)
 
-    def test_an_older_minor_is_not_a_thing_to_say(self):
-        """2.0 is the first, so a lower minor cannot be written: it is not a version."""
+    def test_a_minor_below_nought_is_not_a_version(self):
         payload = _payload()
         payload["format_version"] = "2.-1"
         with pytest.raises(CoreSyntaxError, match="format_version"):
@@ -634,7 +633,7 @@ class TestVersionOne:
         assert old["format_version"] == 1
         core = PanelCore.from_json(path.read_text(encoding="utf-8"))
         written = json.loads(core.to_json())
-        assert written["format_version"] == "2.0"
+        assert written["format_version"] == "2.1"
         assert written["format"] == "scenet.panel"
         assert written["units"] == "0.1mm"
         assert len(core.actors) == len(old["actors"])

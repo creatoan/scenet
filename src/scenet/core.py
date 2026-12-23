@@ -13,12 +13,13 @@ import functools
 import json
 import re
 import warnings
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from typing import Annotated, Any, ClassVar, Literal, NamedTuple, Self
 
 from pydantic import (
     AfterValidator,
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     Field,
     JsonValue,
@@ -36,7 +37,7 @@ from pydantic import (
 from pydantic.fields import FieldInfo
 from pydantic.json_schema import SkipJsonSchema
 
-from scenet.assets.contract import PUPPET_RULE, is_puppet_file
+from scenet.assets.contract import PUPPET_RULE, BodyPlan, is_puppet_file
 from scenet.errors import CoreSyntaxError, RuleViolationError, UnknownActorError
 from scenet.frontends.common import summarise
 from scenet.geom import PRECISION, BBox, Circle, Point, Vector, rounded
@@ -75,7 +76,7 @@ from scenet.places import Place
 #: must understand to read a document at all; a minor only adds what a reader that does not
 #: know it can ignore, so a reader of 2.0 reads every 2.x. See docs/reference/panel_core.md.
 CORE_FORMAT_MAJOR = 2
-CORE_FORMAT_MINOR = 0
+CORE_FORMAT_MINOR = 1
 CORE_FORMAT_VERSION = f"{CORE_FORMAT_MAJOR}.{CORE_FORMAT_MINOR}"
 
 #: What one unit of every length, position and size in a Core is: a tenth of a millimetre,
@@ -126,7 +127,7 @@ def _this_version(_: str) -> str:
 
 
 #: The kinds of `drawing` this version has. A newer minor may add one, which this leaves out.
-KNOWN_DRAWINGS: frozenset[str] = frozenset({"mannequin"})
+KNOWN_DRAWINGS: frozenset[str] = frozenset({"mannequin", "parts"})
 
 #: The digest a Core knows a file by: SHA-256, as 64 lowercase hexadecimal digits. A renderer
 #: is handed files by it, and a PDF names a picture by it, so it is never anything else.
@@ -680,6 +681,145 @@ class CoreMannequin(CoreModel):
     emanata: tuple[FaceMark, ...] = ()
 
 
+class PartCapsule(CoreModel):
+    """A limb of a drawing made of parts: a thick line with rounded ends.
+
+    Attributes:
+        shape: Always `capsule`. What distinguishes this from the other two shapes.
+        start: One end's centre, in panel units.
+        end: The other end's centre.
+        width: How thick it is, its line included.
+        fill: The value it is filled with. Always the grey, whatever the palette.
+        colour: The fill's twin in the panel's palette, drawn in place of it when there is
+            one. Left out of the JSON when there is none.
+        line: The width of the ink line around it, in panel units, drawn inside `width`; 0
+            for no line.
+    """
+
+    shape: Literal["capsule"]
+    start: tuple[float, float]
+    end: tuple[float, float]
+    width: Annotated[float, Field(ge=0)]
+    fill: Tone = "#e8e6e1"
+    colour: OptionalTone = ""
+    line: Annotated[float, Field(ge=0)] = 3.0
+
+
+class PartDisc(CoreModel):
+    """A rounded mass of a drawing made of parts: a filled circle.
+
+    Attributes:
+        shape: Always `disc`.
+        centre: `(x, y)` of the centre, in panel units.
+        radius: Its radius, to the middle of its line.
+        fill: The value it is filled with. Always the grey, whatever the palette.
+        colour: The fill's twin in the panel's palette, drawn in place of it when there is
+            one. Left out of the JSON when there is none.
+        line: The width of the ink line around it, in panel units; 0 for no line.
+    """
+
+    shape: Literal["disc"]
+    centre: tuple[float, float]
+    radius: Annotated[float, Field(ge=0)]
+    fill: Tone = "#e8e6e1"
+    colour: OptionalTone = ""
+    line: Annotated[float, Field(ge=0)] = 3.0
+
+
+class PartPolygon(CoreModel):
+    """A silhouette of a drawing made of parts: hair, an ear, the fold of a skirt.
+
+    A curve is already sampled into straight segments, as a :class:`FaceStroke
+    <scenet.core.FaceStroke>`'s is, so everything drawn is a number here.
+
+    Attributes:
+        shape: Always `polygon`.
+        points: Its corners, in panel units, three at least; the last joins the first.
+        fill: The value it is filled with. Always the grey, whatever the palette.
+        colour: The fill's twin in the panel's palette, drawn in place of it when there is
+            one. Left out of the JSON when there is none.
+        line: The width of the ink line around it, in panel units, centred on its edge; 0
+            for no line.
+    """
+
+    shape: Literal["polygon"]
+    points: Annotated[tuple[tuple[float, float], ...], Field(min_length=3)]
+    fill: Tone = "#e8e6e1"
+    colour: OptionalTone = ""
+    line: Annotated[float, Field(ge=0)] = 3.0
+
+
+def _read_as(
+    value: object,
+    info: ValidationInfo,
+    *,
+    key: str,
+    tag: object,
+    models: Mapping[str, type[CoreModel]],
+) -> object:
+    """An object read as the model its tag names, so a fault in it is said of that model alone.
+
+    A union tries every member and reports what each one refused. Read here as the one it
+    says it is, it reports that one's faults, each where it is in the document.
+    """
+    model = models.get(tag) if isinstance(tag, str) else None
+    if model is None:
+        kinds = " or ".join(json.dumps(name) for name in models)
+        found = "is missing" if tag is None else f"is {_shown(tag)}"
+        raise ValueError(f'"{key}" {found}, and the format has {kinds} here')
+    return model.model_validate(value, context=info.context)
+
+
+_SHAPES = {"capsule": PartCapsule, "disc": PartDisc, "polygon": PartPolygon}
+
+
+def _as_its_shape(value: object, info: ValidationInfo) -> object:
+    """A part read as the shape it says it is; one built in Python is one already."""
+    if not isinstance(value, dict):
+        return value
+    return _read_as(value, info, key="shape", tag=value.get("shape"), models=_SHAPES)
+
+
+#: One part of a drawing made of parts, chosen by its `shape`.
+Part = Annotated[PartCapsule | PartDisc | PartPolygon, BeforeValidator(_as_its_shape)]
+
+
+class CoreParts(CoreModel):
+    """How a figure is drawn from parts of its own: an ordered list of filled shapes.
+
+    What a :class:`CoreMannequin <scenet.core.CoreMannequin>` cannot say: a silhouette, a
+    fill or a line of a part's own, or a mass behind a limb. New in format 2.1; no puppet is
+    drawn this way yet.
+
+    Attributes:
+        kind: Always `parts`: what says this is the shape a figure is drawn from. Never left
+            out, since a drawing that names no kind is a mannequin.
+        items: The parts, back to front: each is drawn over the ones before it.
+        face_marks: The drawn face, exactly as a mannequin's, over every part.
+        emanata: The marks drawn around the character, as a mannequin's, over the face.
+    """
+
+    kind: Literal["parts"]
+    items: tuple[Part, ...] = ()
+    face_marks: tuple[FaceMark, ...] = ()
+    emanata: tuple[FaceMark, ...] = ()
+
+
+_DRAWINGS = {"mannequin": CoreMannequin, "parts": CoreParts}
+
+
+def _as_its_kind(value: object, info: ValidationInfo) -> object:
+    """A drawing read as the kind it says it is, and as a mannequin when it does not say."""
+    if not isinstance(value, dict):
+        return value
+    tag = value.get("kind", "mannequin")
+    return _read_as(value, info, key="kind", tag=tag, models=_DRAWINGS)
+
+
+#: How an actor is drawn, chosen by its `kind`.
+Drawing = Annotated[CoreMannequin | CoreParts, BeforeValidator(_as_its_kind)]
+
+
 class CoreActor(CoreModel):
     """One character, fully resolved: placed, posed, scaled and measured.
 
@@ -714,7 +854,8 @@ class CoreActor(CoreModel):
             character who starts sweating must not move.
         hull: Convex silhouette, used for the soft occlusion cost.
         drawing: How the figure is drawn, apart from where it is. For a puppet the shipped
-            library makes, a :class:`CoreMannequin <scenet.core.CoreMannequin>`. Nothing
+            library makes, a :class:`CoreMannequin <scenet.core.CoreMannequin>`; for one drawn
+            from shapes of its own, a :class:`CoreParts <scenet.core.CoreParts>`. Nothing
             above is read from it, so a renderer that draws some other way reads the same
             contract. Left out of the JSON when None.
         depth: Painter's order. Lower is drawn first, so higher sits in front.
@@ -728,6 +869,10 @@ class CoreActor(CoreModel):
             small to draw.
         looking_at: Whom this character looks at: an actor id, or the name of
             somebody heard from off panel. `gaze_aim` is the direction; this is who.
+        body_plan: What kind of body it has: `human`, `quadruped`. Any string, as `pose` is:
+            the drawing and the contract are the same whatever it says. The OpenPose export
+            reads it, since only a person has a person's skeleton. Left out of the JSON for
+            `human`.
 
     The geometric contract is above; what is drawn is under `drawing`.
     """
@@ -744,16 +889,17 @@ class CoreActor(CoreModel):
     gaze_aim: tuple[float, float] | None = None
     marks: tuple[Annotated[CoreText, _known(Mark)], ...] = ()
     emanata_zones: tuple[tuple[tuple[float, float], ...], ...] = ()
-    # Of the kinds of drawing this version has: one, a mannequin. A kind is a value of the
+    # Of the kinds of drawing this version has: a mannequin, or parts. A kind is a value of the
     # format, as a key is, so one this version does not have is refused where it is written --
     # `"mannequinn"` is a typo, not a drawing of nothing -- and a newer minor's is left out and
     # named, as a key it added would be.
-    drawing: CoreMannequin | None = None
+    drawing: Drawing | None = None
     # Painter's order: lower values are drawn first, so higher values sit in front.
     depth: int = 0
     joints: dict[CoreText, tuple[float, float]] = Field(default_factory=dict)
     features: dict[CoreText, tuple[float, float]] = Field(default_factory=dict)
     looking_at: SvgText | None = None
+    body_plan: Annotated[CoreText, _known(BodyPlan)] = BodyPlan.HUMAN.value
 
     @model_validator(mode="before")
     @classmethod
@@ -777,7 +923,7 @@ class CoreActor(CoreModel):
     @property
     def mannequin(self) -> CoreMannequin | None:
         """The mannequin this actor is drawn as, or None when it is drawn some other way."""
-        return self.drawing
+        return self.drawing if isinstance(self.drawing, CoreMannequin) else None
 
     @property
     def bounds(self) -> BBox:
@@ -785,6 +931,15 @@ class CoreActor(CoreModel):
         xs = [x for x, _ in self.hull]
         ys = [y for _, y in self.hull]
         return BBox(min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
+
+
+def _in_grey(actor: CoreActor) -> CoreActor:
+    """An actor with the colour of every part it is drawn from taken out: its fills stay."""
+    drawing = actor.drawing
+    if not isinstance(drawing, CoreParts):
+        return actor
+    items = tuple(item.model_copy(update={"colour": ""}) for item in drawing.items)
+    return actor.model_copy(update={"drawing": drawing.model_copy(update={"items": items})})
 
 
 class CoreFigure(CoreModel):
@@ -1427,7 +1582,7 @@ class PanelCore(CoreDocument):
 
         Returns:
             A copy whose `palette` is `mono` and whose every `colour` and `fall_colour` is
-            empty: the masses', the air's, and a `warm` caption's.
+            empty: the masses', the air's, a `warm` caption's, and a figure's parts'.
 
         Example:
             >>> import scenet
@@ -1452,7 +1607,12 @@ class PanelCore(CoreDocument):
             backdrop = backdrop.model_copy(update={"masses": masses, "atmosphere": air})
         captions = tuple(caption.model_copy(update={"colour": ""}) for caption in self.captions)
         return self.model_copy(
-            update={"palette": Palette.MONO, "backdrop": backdrop, "captions": captions}
+            update={
+                "palette": Palette.MONO,
+                "backdrop": backdrop,
+                "captions": captions,
+                "actors": tuple(_in_grey(actor) for actor in self.actors),
+            }
         )
 
     def actor(self, actor_id: str) -> CoreActor:
@@ -2468,6 +2628,7 @@ __all__ = [
     "CoreMannequin",
     "CoreMass",
     "CoreModel",
+    "CoreParts",
     "CoreRun",
     "CoreSfx",
     "CoreStreak",
@@ -2478,6 +2639,9 @@ __all__ = [
     "FaceStroke",
     "PageCore",
     "PanelCore",
+    "PartCapsule",
+    "PartDisc",
+    "PartPolygon",
     "Speaking",
     "Tail",
     "Transform",

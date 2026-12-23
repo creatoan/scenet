@@ -43,23 +43,23 @@ Every Core document, of every kind, starts with four keys, which a writer MUST w
 
 ```json
 {
-  "$schema": "https://creatoan.github.io/scenet/schemas/core/2.0/panel.schema.json",
+  "$schema": "https://creatoan.github.io/scenet/schemas/core/2.1/panel.schema.json",
   "format": "scenet.panel",
-  "format_version": "2.0",
+  "format_version": "2.1",
   "units": "0.1mm"
 }
 ```
 
 - **`$schema`** is the address of the JSON Schema the document was written to, one folder per
   format version, so it is the schema of the version `format_version` names and stays so. A Page
-  Core says `…/core/2.0/page.schema.json`, and a Book Core `…/core/2.0/book.schema.json`. A reader refuses any other address than its kind's
+  Core says `…/core/2.1/page.schema.json`, and a Book Core `…/core/2.1/book.schema.json`. A reader refuses any other address than its kind's
   at a version of this major, and writes back its own: a document's `$schema` is never kept as
   it was read.
 - **`format`** says which document this is: `scenet.panel`, `scenet.page` or `scenet.book`. This
   Scenet reads all three: a [Book Core](#book-core) holds a whole document's panels and pages.
 - **`format_version`** is `"major.minor"`, in quotes: each number in ASCII digits, nine at most,
-  with no leading zero, so each version is written one way. This page documents **2.0**. A
-  reader writes back the version it reads, whichever minor it read.
+  with no leading zero, so each version is written one way. This page documents **2.1**. A
+  reader writes back its own version, whichever minor it read.
 - **`units`** is `0.1mm`: one unit of every length, position and size is a tenth of a millimetre,
   which is what a unit prints as. A reader MUST refuse any other value.
 
@@ -82,15 +82,21 @@ Every Core document, of every kind, starts with four keys, which a writer MUST w
 `format_version` is `major.minor`. The major changes what a reader must understand to read a
 document at all; the minor only adds what a reader that does not know it can leave out.
 
-| A document that is… | A reader of 2.0 |
+| A document that is… | A reader of 2.1 |
 |---|---|
 | format 1 (`"format_version": 1`, or no version, no `format` and no `$schema`) | Upgrades it: the key words below are added, each actor's `capsules`, `blobs`, `face_marks` and `emanata` move under `drawing`, and each balloon and caption gets the `setting` its emitters used to work out, in the shipped faces. What it draws does not change. An actor that already has a `drawing` is refused, where it is: format 1 had none, so this is a document of format 2 that lost its header, and its drawings would be wiped. A format 1 Core lettered in a font of its own is refused, since the font is not in it: compile the source again. |
 | a Book Core with no header | Refuses it: format 1 had no books, so there is none to upgrade. |
 | of a major it does not know (`3.0`, `99`) | Refuses it, naming the version the document says and the version this reads. |
-| of this major and this minor (`2.0`) | Reads it. An unknown key is a typo and is refused, where it is. |
-| of this major and a newer minor (`2.3`) | Reads it. A key it does not know is left out and reported once -- *written by a newer Scenet (2.3); this reads 2.0* -- not refused; every other mistake is refused as it is at 2.0. Written back, it is 2.0. |
+| of this major and this minor (`2.1`), or an older one (`2.0`) | Reads it. An unknown key is a typo and is refused, where it is. Written back, it is 2.1. |
+| of this major and a newer minor (`2.3`) | Reads it. A key it does not know is left out and reported once -- *written by a newer Scenet (2.3); this reads 2.1* -- not refused; every other mistake is refused as it is at 2.1. Written back, it is 2.1. |
 | not `major.minor`, naming no `format`, or naming one that is not the one asked for | Refuses it, saying which. |
 | requiring an extension it does not implement | Refuses it, naming the extension. |
+
+What each minor added:
+
+| Version | Adds |
+|---|---|
+| 2.1 | The `drawing` of kind [`parts`](#the-drawing-of-an-actor), and an actor's [`body_plan`](#the-drawing-of-an-actor). A reader of 2.0 leaves both out and names them; nothing else differs. |
 
 A minor release of Scenet reads every Core of its format's major, and a release that changes the
 major ships the upgrade from the one before it or refuses with a message that says so.
@@ -124,7 +130,7 @@ so.
 The language says which places, shots, angles, hours and marks there are, and it grows. A Core
 only says which one a panel was made with: `backdrop.place`, `backdrop.time`,
 `backdrop.atmosphere.time`, a mass's `kind`, `camera.shot`, `camera.angle` and an actor's `marks`
-are **any string** an SVG can hold. The language checks them when it compiles; this reader does not, and nothing is
+and `body_plan` are **any string** an SVG can hold. The language checks them when it compiles; this reader does not, and nothing is
 drawn from them, so a Core naming a place a newer Scenet added still renders. The published schema
 lists the names it knows as `examples`.
 
@@ -140,21 +146,67 @@ that does not use it. A field with no default, and the four keys above, are alwa
 An actor's **contract** -- `transform`, `anchors`, `joints`, `features`, `hull`,
 `face_exclusion`, `gaze`, `gaze_aim` and `emanata_zones` -- is the same whatever the actor is drawn
 as, and is what lettering was placed around. How it is drawn is its **`drawing`**, an object whose
-`kind` says what the rest means. The only kind this Scenet writes is `mannequin`, whose members are
-`capsules`, `blobs`, `face_marks` and `emanata`. A `kind` is a value of the format, as a key is,
-not a name for information: unlike the names above it decides what is drawn, so at 2.0 any other
-`kind` -- `mannequinn` -- is refused where it is written. A puppet drawn some other way adds a kind
-in a newer minor, and touches nothing else; a reader of an older minor leaves that `drawing` out
-and reports it, as it does a key it does not know, and reads and draws the contract as it always
-does. An actor with no `drawing` is a contract alone.
+`kind` says what the rest means. There are two:
+
+- **`mannequin`**, whose members are `capsules`, `blobs`, `face_marks` and `emanata`: limbs, then
+  masses, all in one grey inside one line. It is the only kind this Scenet writes, and what a
+  `drawing` that names no `kind` is.
+- **`parts`** (since 2.1), whose members are `items`, `face_marks` and `emanata`: shapes of the
+  figure's own, each with its fill and its line. A reader reads and draws it; no compile writes it
+  yet.
+
+A `kind` is a value of the format, as a key is, not a name for information: unlike the names above
+it decides what is drawn, so at 2.1 any other `kind` -- `mannequinn` -- is refused where it is
+written. A puppet drawn some other way adds a kind in a newer minor, and touches nothing else; a
+reader of an older minor leaves that `drawing` out and reports it, as it does a key it does not
+know, and reads and draws the contract as it always does. An actor with no `drawing` is a contract
+alone.
+
+**The items of `parts`** are drawn in the order they are listed, each over the ones before it; the
+face goes over them all, and the emanata over the face, as on a mannequin. Each names its `shape`,
+which MUST be one of these three:
+
+| `shape` | Its own keys | What it is |
+|---|---|---|
+| `capsule` | `start`, `end`, `width` | A limb: a thick line with rounded ends. `width` includes its ink line. |
+| `disc` | `centre`, `radius` | A rounded mass. |
+| `polygon` | `points`, three at least | A silhouette, its last point joined to its first. A curve is already sampled into points. |
+
+and each may carry three more, every one resolved:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `fill` | `#e8e6e1` | The value it is filled with, a grey whatever the palette. |
+| `colour` | `""` | The fill's twin in the panel's palette, drawn in place of `fill` when there is one, and taken out by `--mono`. |
+| `line` | `3.0` | The width of the ink line around it, in panel units, 0 or more. `0` is no line. |
+
+A capsule with a line is an ink stroke as wide as `width`, and a stroke of its fill over it,
+narrower by `line` on each side and never under one unit. With no line it is its fill's stroke
+alone, at `width`. A disc's or a polygon's line is centred on its edge. In print, a part filled with
+ink (`#111111`) and with no `colour` is solid black that knocks out what it covers.
+
+```json
+"drawing": {
+  "kind": "parts",
+  "items": [
+    { "shape": "polygon", "points": [[250.0, 120.0], [350.0, 120.0], [300.0, 180.0]], "fill": "#222222", "line": 1.5 },
+    { "shape": "disc", "centre": [300.0, 200.0], "radius": 60.0 }
+  ],
+  "face_marks": ["..."]
+}
+```
+
+**`body_plan`** (since 2.1) says what kind of body an actor has, `human` or `quadruped`, and is left
+out for a human. Nothing is drawn from it. The [OpenPose export](../howto/export_for_image_models.md)
+reads it: its points are a person's, so every point of a body that is not human is missing.
 
 ## Validating a Core
 
 A Core is read back as hand-edited text, so it has a [JSON Schema](https://json-schema.org/)
 like the documents people write. `scenet schema --core` writes the Panel Core's,
 `scenet schema --page-core` the Page Core's, and `scenet schema --book-core` the Book Core's. The
-site serves each at the address a Core names in its `$schema`, `schemas/core/2.0/panel.schema.json`,
-`schemas/core/2.0/page.schema.json` and `schemas/core/2.0/book.schema.json`, each with that address as its `$id`, from every release. They are generated from the models that read
+site serves each at the address a Core names in its `$schema`, `schemas/core/2.1/panel.schema.json`,
+`schemas/core/2.1/page.schema.json` and `schemas/core/2.1/book.schema.json`, each with that address as its `$id`, from every release. They are generated from the models that read
 a Core back, and every Core the gallery compiles to is checked against them. A document of this
 version that the schema accepts, the reader reads, and one the schema refuses, the reader
 refuses, with two exceptions a schema cannot say: a balloon's or a caption's `runs` must spell
@@ -192,9 +244,9 @@ leave the place it is written in even if it were let in.
 
 ```json
 {
-  "$schema": "https://creatoan.github.io/scenet/schemas/core/2.0/panel.schema.json",
+  "$schema": "https://creatoan.github.io/scenet/schemas/core/2.1/panel.schema.json",
   "format": "scenet.panel",
-  "format_version": "2.0",
+  "format_version": "2.1",
   "units": "0.1mm",
   "width": 1000.0,
   "height": 1000.0,
@@ -686,9 +738,9 @@ where each panel's frame is, and nothing drawn:
 
 ```json
 {
-  "$schema": "https://creatoan.github.io/scenet/schemas/core/2.0/page.schema.json",
+  "$schema": "https://creatoan.github.io/scenet/schemas/core/2.1/page.schema.json",
   "format": "scenet.page",
-  "format_version": "2.0",
+  "format_version": "2.1",
   "units": "0.1mm",
   "width": 1500.0,
   "height": 2250.0,
@@ -745,16 +797,16 @@ Core, each written exactly as its own file is, value for value.
 
 ```json
 {
-  "$schema": "https://creatoan.github.io/scenet/schemas/core/2.0/book.schema.json",
+  "$schema": "https://creatoan.github.io/scenet/schemas/core/2.1/book.schema.json",
   "format": "scenet.book",
-  "format_version": "2.0",
+  "format_version": "2.1",
   "units": "0.1mm",
   "panels": [
-    { "id": "establishing", "core": { "$schema": "…/core/2.0/panel.schema.json", "format": "scenet.panel", "…": "…" } },
+    { "id": "establishing", "core": { "$schema": "…/core/2.1/panel.schema.json", "format": "scenet.panel", "…": "…" } },
     { "id": "reply", "core": { "…": "…" } }
   ],
   "pages": [
-    { "$schema": "…/core/2.0/page.schema.json", "format": "scenet.page", "…": "…" }
+    { "$schema": "…/core/2.1/page.schema.json", "format": "scenet.page", "…": "…" }
   ]
 }
 ```

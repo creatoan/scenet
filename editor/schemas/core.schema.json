@@ -202,6 +202,16 @@
           "title": "Anchors",
           "type": "object"
         },
+        "body_plan": {
+          "default": "human",
+          "examples": [
+            "human",
+            "quadruped"
+          ],
+          "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
+          "title": "Body Plan",
+          "type": "string"
+        },
         "depth": {
           "default": 0,
           "title": "Depth",
@@ -213,10 +223,14 @@
               "$ref": "#/$defs/CoreMannequin"
             },
             {
+              "$ref": "#/$defs/CoreParts"
+            },
+            {
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "title": "Drawing"
         },
         "emanata_zones": {
           "default": [],
@@ -1515,6 +1529,87 @@
       "title": "CoreMass",
       "type": "object"
     },
+    "CoreParts": {
+      "additionalProperties": false,
+      "description": "How a figure is drawn from parts of its own: an ordered list of filled shapes.",
+      "properties": {
+        "emanata": {
+          "default": [],
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/FaceStroke"
+              },
+              {
+                "$ref": "#/$defs/FaceDisc"
+              }
+            ]
+          },
+          "title": "Emanata",
+          "type": "array"
+        },
+        "extensions": {
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
+              "$ref": "#/$defs/JsonValue"
+            }
+          },
+          "title": "Extensions",
+          "type": "object"
+        },
+        "extras": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Extras",
+          "type": "object"
+        },
+        "face_marks": {
+          "default": [],
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/FaceStroke"
+              },
+              {
+                "$ref": "#/$defs/FaceDisc"
+              }
+            ]
+          },
+          "title": "Face Marks",
+          "type": "array"
+        },
+        "items": {
+          "default": [],
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PartCapsule"
+              },
+              {
+                "$ref": "#/$defs/PartDisc"
+              },
+              {
+                "$ref": "#/$defs/PartPolygon"
+              }
+            ]
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "kind": {
+          "const": "parts",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "CoreParts",
+      "type": "object"
+    },
     "CoreRun": {
       "additionalProperties": false,
       "description": "A stretch of one line set in one face.",
@@ -2016,6 +2111,235 @@
       "title": "Palette",
       "type": "string"
     },
+    "PartCapsule": {
+      "additionalProperties": false,
+      "description": "A limb of a drawing made of parts: a thick line with rounded ends.",
+      "properties": {
+        "colour": {
+          "default": "",
+          "pattern": "^(?:#[0-9a-fA-F]{6})?$",
+          "title": "Colour",
+          "type": "string"
+        },
+        "end": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "End",
+          "type": "array"
+        },
+        "extensions": {
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
+              "$ref": "#/$defs/JsonValue"
+            }
+          },
+          "title": "Extensions",
+          "type": "object"
+        },
+        "extras": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Extras",
+          "type": "object"
+        },
+        "fill": {
+          "default": "#e8e6e1",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Fill",
+          "type": "string"
+        },
+        "line": {
+          "default": 3.0,
+          "minimum": 0,
+          "title": "Line",
+          "type": "number"
+        },
+        "shape": {
+          "const": "capsule",
+          "title": "Shape",
+          "type": "string"
+        },
+        "start": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Start",
+          "type": "array"
+        },
+        "width": {
+          "minimum": 0,
+          "title": "Width",
+          "type": "number"
+        }
+      },
+      "required": [
+        "shape",
+        "start",
+        "end",
+        "width"
+      ],
+      "title": "PartCapsule",
+      "type": "object"
+    },
+    "PartDisc": {
+      "additionalProperties": false,
+      "description": "A rounded mass of a drawing made of parts: a filled circle.",
+      "properties": {
+        "centre": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Centre",
+          "type": "array"
+        },
+        "colour": {
+          "default": "",
+          "pattern": "^(?:#[0-9a-fA-F]{6})?$",
+          "title": "Colour",
+          "type": "string"
+        },
+        "extensions": {
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
+              "$ref": "#/$defs/JsonValue"
+            }
+          },
+          "title": "Extensions",
+          "type": "object"
+        },
+        "extras": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Extras",
+          "type": "object"
+        },
+        "fill": {
+          "default": "#e8e6e1",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Fill",
+          "type": "string"
+        },
+        "line": {
+          "default": 3.0,
+          "minimum": 0,
+          "title": "Line",
+          "type": "number"
+        },
+        "radius": {
+          "minimum": 0,
+          "title": "Radius",
+          "type": "number"
+        },
+        "shape": {
+          "const": "disc",
+          "title": "Shape",
+          "type": "string"
+        }
+      },
+      "required": [
+        "shape",
+        "centre",
+        "radius"
+      ],
+      "title": "PartDisc",
+      "type": "object"
+    },
+    "PartPolygon": {
+      "additionalProperties": false,
+      "description": "A silhouette of a drawing made of parts: hair, an ear, the fold of a skirt.",
+      "properties": {
+        "colour": {
+          "default": "",
+          "pattern": "^(?:#[0-9a-fA-F]{6})?$",
+          "title": "Colour",
+          "type": "string"
+        },
+        "extensions": {
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$": {
+              "$ref": "#/$defs/JsonValue"
+            }
+          },
+          "title": "Extensions",
+          "type": "object"
+        },
+        "extras": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Extras",
+          "type": "object"
+        },
+        "fill": {
+          "default": "#e8e6e1",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Fill",
+          "type": "string"
+        },
+        "line": {
+          "default": 3.0,
+          "minimum": 0,
+          "title": "Line",
+          "type": "number"
+        },
+        "points": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "minItems": 3,
+          "title": "Points",
+          "type": "array"
+        },
+        "shape": {
+          "const": "polygon",
+          "title": "Shape",
+          "type": "string"
+        }
+      },
+      "required": [
+        "shape",
+        "points"
+      ],
+      "title": "PartPolygon",
+      "type": "object"
+    },
     "Plane": {
       "description": "How far back a mass sits, which decides both its draw order and its value.",
       "enum": [
@@ -2181,13 +2505,13 @@
       "type": "string"
     }
   },
-  "$id": "https://creatoan.github.io/scenet/schemas/core/2.0/panel.schema.json",
+  "$id": "https://creatoan.github.io/scenet/schemas/core/2.1/panel.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "A fully resolved panel: numeric, named, and ready to emit.",
   "properties": {
     "$schema": {
-      "default": "https://creatoan.github.io/scenet/schemas/core/2.0/panel.schema.json",
+      "default": "https://creatoan.github.io/scenet/schemas/core/2.1/panel.schema.json",
       "pattern": "^https://creatoan\\.github\\.io/scenet/schemas/core/2\\.(?:0|[1-9][0-9]{0,8})/panel\\.schema\\.json$",
       "title": "$Schema",
       "type": "string"
@@ -2318,7 +2642,7 @@
       "type": "string"
     },
     "format_version": {
-      "default": "2.0",
+      "default": "2.1",
       "pattern": "^2\\.(?:0|[1-9][0-9]{0,8})$",
       "title": "Format Version",
       "type": "string"
