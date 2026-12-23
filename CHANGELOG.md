@@ -13,6 +13,10 @@ below 1.0 means.
 - **`scenet --version`, `check` and `build` start faster** (about 45, 25 and 28 ms of about 240, 240 and 290): printing, the exports for image models, the diagnostics and the schema are loaded by the command that uses them, and `scenet.render_pdf`, `scenet.render_conditioning` and `scenet.Conditioning` by the first use of the name. `scenet.__all__` and every name in it are unchanged, and no output moves.
 - **`scenet build` takes several sources, as `scenet check` does**: `scenet build a.panel.yaml b.scene.yaml -o out/` builds each in one process, in the order given, each as it would be built alone, so the fonts, their kerning and the puppet library load once; the gallery's 74 documents build in 1.4 s against 24.6 s one process at a time. With several sources `-o` names a folder, two documents that would write the same file, however its path is spelled, or one that would write over a file another reads, are refused before anything is written, a document that fails does not stop the others (the status is the highest of theirs), and each message and note names its document. One source builds as it did, byte for byte.
 
+### Fixed
+
+- **`scenet check` puts a comic script's `missing-glyph` finding at its own line again.** In a panel where another fault made the check leave out an earlier cue, the finding named a cue above the one with the letter, on the command line and in SARIF.
+
 ## [0.16.0] - 2026-12-22
 
 - **The playground's DOMPurify is 3.5.2, its override floor `^3.5.0`**, which closes the two `SAFE_FOR_TEMPLATES` bypasses (Dependabot alerts #21 and #22) that affected 3.4.17. The playground only; the package is unchanged.
