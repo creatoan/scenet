@@ -10,6 +10,18 @@ This page is what a pull request needs. [The maintainer guide](docs/maintainer/i
 the rest: why each gate exists, every check CI runs, [how the suite is built](docs/maintainer/testing.md),
 and [how a release is cut](docs/maintainer/releasing.md).
 
+Contributions made with AI are welcome: Scenet itself is almost entirely written that way, and
+the tests and our automated review decide. For a large change, opening an issue first is a good
+idea, so that its direction is agreed, but it is never required.
+
+## The terms you contribute under
+
+You keep the copyright in what you write, and there is nothing to sign. By opening a pull request:
+
+- you certify the [Developer Certificate of Origin 1.1](https://developercertificate.org/): the work is yours, or you have the right to submit it, with your employer's permission where it is needed;
+- you license it to everyone under the project's licence, [0BSD](LICENSE): to use, copy, modify and distribute, for any purpose, worldwide, free of charge, for as long as the rights last. You will not withdraw this permission, and it covers any patent of yours that your contribution needs;
+- you name anything in it that is not yours, with its licence: code, drawing, font or text, including what an AI tool reproduced from elsewhere.
+
 ## Setup
 
 Everything goes through [uv](https://docs.astral.sh/uv/), which manages the Python version too.

@@ -35,8 +35,32 @@ DEFAULT_REPO = "creatoan/scenet"
 #: Always allowed beside the declared files: a task writes tests, docs and its CHANGELOG line.
 ALWAYS_ALLOWED = ("tests/*", "docs/*", "CHANGELOG.md")
 
-#: Branches our own sessions create. Any other branch is an outside contribution.
+#: Branches our own sessions create. Any other branch is an outside contribution, and so is
+#: any branch of a fork, whatever it is called.
 OWN_BRANCH_PREFIX = "claude/"
+
+#: Dependabot as `gh pr view` and as the REST API name it. Neither is a name a user can take.
+DEPENDABOT = {"app/dependabot", "dependabot[bot]"}
+
+#: The pull request template's line of agreement, ticked or not. The link is part of it:
+#: agreeing to other terms is not agreeing to these.
+TERMS_URL = (
+    "https://github.com/creatoan/scenet/blob/main/CONTRIBUTING.md#the-terms-you-contribute-under"
+)
+TERMS_LINE = re.compile(
+    r"^ {0,3}[-*] \[([ xX])\] I have read \[the terms you contribute under\]\("
+    + re.escape(TERMS_URL)
+    + r"\), and I agree to them\s*$",
+    re.MULTILINE,
+)
+
+#: A comment, which GitHub does not show; the template's own speak of `prepush.py`.
+COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
+
+#: What a description holds that GitHub does not show as text: comments and fenced blocks.
+NOT_SHOWN = re.compile(
+    r"<!--.*?(?:-->|\Z)|^ {0,3}(```|~~~).*?(?:^ {0,3}\1|\Z)", re.MULTILINE | re.DOTALL
+)
 
 #: Paths whose change needs a reviewer before auto-merge.
 RISKY = (
@@ -147,6 +171,7 @@ class Facts:
     head: str = ""
     queued: bool = False  # auto-merge is on, or the pull request is in the merge queue
     reds: list[Red] = field(default_factory=list[Red])
+    fork: bool = False  # the head branch is in another repository
 
 
 @dataclass
@@ -326,16 +351,18 @@ def _changelog(facts: Facts, options: Options, diff: dict[str, list[str]]) -> Ro
     if facts.diff is None:
         return Row("FLAG", "changelog", "not checked: the diff is too large")
     entries = [line for line in diff.get("CHANGELOG.md", []) if line.startswith("+- ")]
-    if facts.author.startswith("dependabot") or options.no_changelog:
+    if facts.author in DEPENDABOT or options.no_changelog:
         return Row("OK", "changelog", f"not recorded for this task ({len(entries)} added)")
     return Row("OK" if len(entries) == 1 else "BLOCK", "changelog", f"{len(entries)} entries added")
 
 
 def _prepush(facts: Facts) -> Row:
     # The body may be prose or a table; CONTRIBUTING.md asks only that it names what did not run.
-    if not PREPUSH.search(facts.body):
-        return Row("BLOCK", "prepush", "the body does not say the prepush replay ran")
-    if SKIPPED_STEPS.search(facts.body):
+    body = COMMENT.sub("", facts.body)
+    if not PREPUSH.search(body):
+        verdict = "BLOCK" if _is_own(facts) else "FLAG"  # outside: CI runs the gates anyway
+        return Row(verdict, "prepush", "the body does not say the prepush replay ran")
+    if SKIPPED_STEPS.search(body):
         return Row("OK", "prepush", "ran; skipped steps named")
     return Row("FLAG", "prepush", "ran; skipped steps not named")
 
@@ -362,11 +389,30 @@ def _risk(facts: Facts, diff: dict[str, list[str]]) -> list[Row]:
     return rows
 
 
+def _is_own(facts: Facts) -> bool:
+    return not facts.fork and facts.branch.startswith(OWN_BRANCH_PREFIX)
+
+
 def _origin(facts: Facts) -> Row:
-    if facts.branch.startswith(OWN_BRANCH_PREFIX):
+    if _is_own(facts):
         return Row("OK", "origin", f"own branch {facts.branch}")
-    detail = f"branch {facts.branch} was not made by our sessions: reviewer, and read the diff"
-    return Row("FLAG", "origin", detail)
+    where = f"branch {facts.branch}" + (" of a fork" if facts.fork else "")
+    return Row(
+        "FLAG", "origin", f"{where} was not made by our sessions: reviewer, and read the diff"
+    )
+
+
+def _terms(facts: Facts) -> Row:
+    if _is_own(facts):
+        return Row("OK", "terms", "our own branch")
+    if facts.author in DEPENDABOT:
+        return Row("OK", "terms", "Dependabot has no description of its own to tick")
+    boxes = TERMS_LINE.findall(NOT_SHOWN.sub("", facts.body))
+    if any(box != " " for box in boxes):
+        return Row("OK", "terms", "agreed to in the description")
+    what = "is there but not ticked" if boxes else "is missing from the description"
+    detail = f"outside contribution: the template's `I have read the terms ...` line {what}"
+    return Row("BLOCK", "terms", detail)
 
 
 def evaluate(facts: Facts, options: Options) -> "list[Row]":
@@ -384,7 +430,11 @@ def evaluate(facts: Facts, options: Options) -> "list[Row]":
         if not posted:
             detail += " (a review approved without text is not listed)"
         rows.append(Row("BLOCK" if posted else "OK", "public comments", detail))
-    rows += [_origin(facts), Row("FLAG" if facts.is_draft else "OK", "draft", str(facts.is_draft))]
+    rows += [
+        _origin(facts),
+        _terms(facts),
+        Row("FLAG" if facts.is_draft else "OK", "draft", str(facts.is_draft)),
+    ]
     rows += _queue(facts, options, rows)
     return rows
 
@@ -560,7 +610,7 @@ def fetch(pr: int, repo: str, since: "str | None") -> Facts:
     """Read the facts from GitHub (read-only calls)."""
     fields = (
         "state,mergeable,headRefName,headRefOid,baseRefName,body,statusCheckRollup,author,isDraft,"
-        "createdAt,closedAt,headRepository"
+        "createdAt,closedAt,headRepository,isCrossRepository"
     )
     data = json.loads(gh("pr", "view", str(pr), "--repo", repo, "--json", fields))
     compare = json.loads(
@@ -581,6 +631,7 @@ def fetch(pr: int, repo: str, since: "str | None") -> Facts:
         diff=_diff(pr, repo),
         behind=int(compare.get("behind_by", 0)),
         branch=data["headRefName"],
+        fork=data["isCrossRepository"],
         comments=posted_by_me(repo, since, threads_of(pr, data["body"] or "")) if since else None,
         head=data["headRefOid"],
         queued=data["state"] == "OPEN" and is_queued(pr, repo),

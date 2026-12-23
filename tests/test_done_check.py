@@ -288,8 +288,9 @@ class TestVerdicts:
         assert rows(dc, two)["changelog"].verdict == "BLOCK"
         assert rows(dc, none, no_changelog=True)["changelog"].verdict == "OK"
 
-    def test_a_dependency_bot_needs_no_changelog_line(self, dc: ModuleType):
-        assert rows(dc, facts(dc, diff="", author="dependabot[bot]"))["changelog"].verdict == "OK"
+    @pytest.mark.parametrize("author", ["app/dependabot", "dependabot[bot]"])
+    def test_a_dependency_bot_needs_no_changelog_line(self, dc: ModuleType, author: str):
+        assert rows(dc, facts(dc, diff="", author=author))["changelog"].verdict == "OK"
 
     def test_a_body_that_never_mentions_prepush_blocks(self, dc: ModuleType):
         assert rows(dc, facts(dc, body="Fixes it."))["prepush"].verdict == "BLOCK"
@@ -384,6 +385,95 @@ class TestVerdicts:
         assert dc.verdict([ok, flag, block]) == "NOT DONE"
 
 
+TEMPLATE = ROOT / ".github" / "PULL_REQUEST_TEMPLATE.md"
+
+
+def template_line() -> str:
+    """The pull request template's line of agreement, unticked, as a contributor gets it."""
+    text = TEMPLATE.read_text(encoding="utf-8")
+    return next(line for line in text.splitlines() if "I agree to them" in line)
+
+
+def ticked(mark: str = "x") -> str:
+    return template_line().replace("- [ ]", f"- [{mark}]", 1)
+
+
+class TestTheTermsOfAContribution:
+    """An outside pull request without the ticked line of agreement cannot pass."""
+
+    def terms(self, dc: ModuleType, body: str, **over: object) -> Any:
+        over.setdefault("branch", "fix-a-typo")
+        return rows(dc, facts(dc, body=body, **over))["terms"]
+
+    @pytest.mark.parametrize("mark", ["x", "X"])
+    def test_a_ticked_box_agrees(self, dc: ModuleType, mark: str):
+        assert self.terms(dc, f"What it does.\n\n{ticked(mark)}\n").verdict == "OK"
+
+    def test_a_description_edited_on_github_ends_its_lines_in_crlf(self, dc: ModuleType):
+        assert self.terms(dc, f"What it does.\r\n{ticked()}\r\nMore.\r\n").verdict == "OK"
+
+    def test_an_unticked_box_blocks(self, dc: ModuleType):
+        row = self.terms(dc, template_line())
+        assert row.verdict == "BLOCK"
+        assert "not ticked" in row.detail
+
+    def test_a_deleted_line_blocks(self, dc: ModuleType):
+        row = self.terms(dc, "- [x] Tests were written before the implementation")
+        assert row.verdict == "BLOCK"
+        assert "missing" in row.detail
+
+    @pytest.mark.parametrize("hidden", ["<!--\n{}\n-->", "```markdown\n{}\n```", "~~~\n{}\n~~~"])
+    def test_a_line_github_does_not_show_as_a_box_is_not_ticked(self, dc: ModuleType, hidden: str):
+        assert self.terms(dc, hidden.format(ticked())).verdict == "BLOCK"
+
+    def test_a_link_to_other_terms_is_not_agreement_to_these(self, dc: ModuleType):
+        other = ticked().replace("creatoan/scenet", "someone/else")
+        assert self.terms(dc, other).verdict == "BLOCK"
+
+    def test_our_own_branch_needs_no_box(self, dc: ModuleType):
+        assert self.terms(dc, "", branch="claude/task-1a2b3c").verdict == "OK"
+
+    @pytest.mark.parametrize("author", ["app/dependabot", "dependabot[bot]"])
+    def test_dependabot_needs_no_box(self, dc: ModuleType, author: str):
+        row = self.terms(dc, "", author=author, branch="dependabot/uv/ruff-1")
+        assert row.verdict == "OK"
+
+    def test_dependabot_is_known_by_its_author_not_its_branch(self, dc: ModuleType):
+        assert self.terms(dc, "", branch="dependabot/uv/ruff-1").verdict == "BLOCK"
+
+    def test_a_name_that_only_begins_like_dependabot_is_outside(self, dc: ModuleType):
+        assert self.terms(dc, "", author="dependabot-fan").verdict == "BLOCK"
+
+    def test_a_fork_is_outside_whatever_its_branch_is_called(self, dc: ModuleType):
+        f = facts(dc, body="", branch="claude/x", fork=True)
+        result = rows(dc, f)
+        assert result["terms"].verdict == "BLOCK"
+        assert result["origin"].verdict == "FLAG"
+        assert "fork" in result["origin"].detail
+
+
+class TestThePrepushReplayOfAnOutsideContribution:
+    """CI runs the gates anyway: only our own sessions are held to saying what they replayed."""
+
+    @pytest.mark.parametrize("over", [{"branch": "fix-a-typo"}, {"fork": True}])
+    def test_saying_nothing_is_flagged_not_blocked(self, dc: ModuleType, over: dict[str, Any]):
+        assert rows(dc, facts(dc, body="Fixes it.", **over))["prepush"].verdict == "FLAG"
+
+    def test_our_own_branch_still_blocks(self, dc: ModuleType):
+        assert rows(dc, facts(dc, body="Fixes it."))["prepush"].verdict == "BLOCK"
+
+    @pytest.mark.parametrize(("branch", "verdict"), [("fix-a-typo", "FLAG"), ("claude/x", "BLOCK")])
+    def test_the_templates_own_comments_do_not_say_it_ran(
+        self, dc: ModuleType, branch: str, verdict: str
+    ):
+        unfilled = TEMPLATE.read_text(encoding="utf-8")
+        assert rows(dc, facts(dc, body=unfilled, branch=branch))["prepush"].verdict == verdict
+
+    def test_a_table_pasted_in_a_fence_still_counts(self, dc: ModuleType):
+        body = "```\nprepush\nwindows  skipped\n```"
+        assert rows(dc, facts(dc, body=body, branch="fix-a-typo"))["prepush"].verdict == "OK"
+
+
 class TestAgentFilesAreGates:
     @pytest.mark.parametrize(
         "path", [".claude/agents/scenet-reviewer.md", ".claude/hooks/x.py", ".claude/settings.json"]
@@ -414,6 +504,7 @@ class TestFetching:
             "state": "OPEN", "mergeable": "MERGEABLE", "isDraft": False,
             "body": "prepush Closes #12",
             "headRefName": "claude/x", "headRefOid": "abc", "baseRefName": "main",
+            "isCrossRepository": False,
             "author": {"login": "someone"}, "statusCheckRollup": [],
             "createdAt": "2026-12-05T09:00:00Z",
         }  # fmt: skip
@@ -513,6 +604,27 @@ class TestFetching:
             dc.gh("pr", "view")
 
 
+class TestFetchingAFork:
+    @pytest.mark.parametrize("cross", [False, True])
+    def test_whether_the_head_is_in_a_fork_is_read(
+        self, dc: ModuleType, monkeypatch: pytest.MonkeyPatch, cross: bool
+    ):
+        fake = TestFetching()
+        calls = fake.fake(dc, monkeypatch)
+        inner = dc.gh
+
+        def gh(*args: str) -> str:
+            answer = inner(*args)
+            if args[:2] != ("pr", "view"):
+                return answer
+            return json.dumps({**json.loads(answer), "isCrossRepository": cross})
+
+        monkeypatch.setattr(dc, "gh", gh)
+        assert dc.fetch(7, "o/r", None).fork is cross
+        (view,) = [call for call in calls if call[:2] == ("pr", "view")]
+        assert "isCrossRepository" in view[-1]
+
+
 class TestGitHubFailures:
     def test_a_failing_gh_is_not_a_block(self, dc: ModuleType, monkeypatch: pytest.MonkeyPatch):
         def broken(*args: str) -> str:
@@ -575,6 +687,7 @@ class TestRedHistory:
         view = {
             "state": state, "mergeable": "MERGEABLE", "isDraft": False, "body": "prepush",
             "headRefName": "claude/x", "headRefOid": head, "baseRefName": "main",
+            "isCrossRepository": False,
             "headRepository": {"nameWithOwner": "o/r"},
             "author": {"login": "someone"}, "statusCheckRollup": [],
             "createdAt": "2026-12-16T21:15:18Z",
