@@ -554,7 +554,7 @@ gallery are what guard them.
 | `ir` | `ir.py` | 812 | 16 | 98.0% | 98% | [`45425131503`](https://github.com/creatoan/scenet/actions/runs/45425131503) |
 | `identifiers` | `identifiers.py` | 46 | 0 | 100.0% | 100% | [`44802722199`](https://github.com/creatoan/scenet/actions/runs/44802722199) |
 | `namespace` | `namespace.py` | 96 | 0 | 100.0% | 100% | [`44802728686`](https://github.com/creatoan/scenet/actions/runs/44802728686) |
-| `diagnostics` | `diagnostics.py` | 2,088 | 77 | 96.3% | 96% | [`45907199603`](https://github.com/creatoan/scenet/actions/runs/45907199603) |
+| `diagnostics` | `diagnostics.py` | 3,041 | 57 | 98.1% | 96% | [`51451012354`](https://github.com/creatoan/scenet/actions/runs/51451012354) |
 | `compose` | `compose.py` | 682 | 8 | 98.8% | 98% | [`50905478683`](https://github.com/creatoan/scenet/actions/runs/50905478683) |
 | `limits` | `limits.py` | 139 | 0 | 100.0% | 100% | [`45907199603`](https://github.com/creatoan/scenet/actions/runs/45907199603) |
 | `safe_json` | `safe_json.py` | 475 | 9 | 98.1% | 98% | [`45525866827`](https://github.com/creatoan/scenet/actions/runs/45525866827) |
@@ -1264,7 +1264,7 @@ others.
 
 `diagnostics.py` measured 94.3%, under its 96% ([#579](https://github.com/creatoan/scenet/issues/579), run `50801750862`: 174 survivors of 3,039). Most were what only shows with two faults at once, or a fault above the one looked at: what a reduction remembers, which line a finding of a comic script is put at once a cue above it is cut, a picture inherited through `@over:`, the file, folder and library a `deep` check hands the compiler, and a syntax with no check of its own. `tests/test_diagnostics_mutants.py` states each. One survivor was a bug: `check` put a script's `missing-glyph` finding on an earlier cue when another fault had cut one, fixed with its own test in `tests/test_script_salvage.py`.
 
-The survivors left are accepted below, numbered from run `50801750862` but for the changes that run made to the module since.
+The survivors left are accepted below, numbered from run [`51451012354`](https://github.com/creatoan/scenet/actions/runs/51451012354), which left 57 of 3,041 (98.1%).
 
 | Mutants | Change | Why it cannot change an output |
 |---|---|---|
@@ -1402,7 +1402,7 @@ kill was applied by hand to see its test fail.
 | [`45503879757`](https://github.com/creatoan/scenet/actions/runs/45503879757) | numbers `frontends/common`, `frontends/yaml` and `compose` |
 | [`45525866827`](https://github.com/creatoan/scenet/actions/runs/45525866827) | numbers `limits` and `safe_json` |
 | [`45531607316`](https://github.com/creatoan/scenet/actions/runs/45531607316) | numbers `frontends/script` |
-| [`45907199603`](https://github.com/creatoan/scenet/actions/runs/45907199603) | numbers `diagnostics` and `limits`, on the stack rebased onto batch F |
+| [`45907199603`](https://github.com/creatoan/scenet/actions/runs/45907199603) | numbers `limits`, on the stack rebased onto batch F |
 
 What the runs found beyond a missing assertion:
 
@@ -1443,7 +1443,6 @@ Accepted, by what makes them equivalent, numbered from the run that numbers thei
 | `Lowered.where` 7 | paths of one step not looked up | Every written path is at least two steps: a collection and a name. |
 | `_drawn` 46, 47, 48 | the middle word of a staging sentence drawn too | It is a predicate, and the words of a staging sentence are reserved: no member is named one. |
 | `_drawn` 55, `parse_script_document` 206 | `@over:` resolved without the panel's own name | The name only refuses a panel over itself, which `_composed` has refused first. |
-| `_diagnose_source` 58 | a finding in another file translated as the document's | No path inside a puppet file or a contract starts with a collection the document lowers. |
 | `_Reader.mark` 5, 19 | counting again from the start at the last mark, or from it to the break | Both give the same line and the same line start. |
 | `_Reader._bad_string` 10, 27, 32, 33 | an escape read one character longer, or `\u` skipped two characters | An escape's message reads two characters; the four digits of `\u` are no fault. |
 | `_Reader._bad_string` 54 | the unclosed string's mark at `None` | `mark(None)` is the mark where reading is. |
