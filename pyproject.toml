@@ -151,6 +151,12 @@ build-backend = "uv_build"
 # release once rewrote uv.lock's `revision` line and broke a release (#342); CI now also fails
 # when the lock is not current (`uv lock --check`).
 required-version = ">=0.13"
+# docutils below 0.23.1 has two advisories (GHSA-c3cf-rq9c-2hg9, GHSA-v94f-35v7-v735), and no
+# Sphinx that runs on 3.12 admits the fix: 9.2, the first to, needs 3.13. The documentation is
+# built on 3.14 with Sphinx 9.2; on 3.12, where only the tests read it, this lifts 9.1's cap.
+# It reaches no user: docutils is in the `docs` group alone, and the wheel says nothing of it.
+# Remove it with 3.12 support; tests/test_dependency_ranges.py fails then if it is still here.
+override-dependencies = ["docutils>=0.23.1,<0.24"]
 
 # ---------------------------------------------------------------- ruff
 [tool.ruff]

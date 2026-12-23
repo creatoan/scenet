@@ -58,6 +58,18 @@ waiting for is released. The one for `@azure/msal-node` ran on 2026-10-28, a day
 4. `package.json` holds no comments, so the pull request that adds an override says why.
    Remove the override once the parent's own range admits the fix.
 
+## Overrides in force
+
+- **docutils, `>=0.23.1,<0.24`**, for two advisories fixed in 0.23.1,
+  [GHSA-c3cf-rq9c-2hg9](https://github.com/advisories/GHSA-c3cf-rq9c-2hg9) and
+  [GHSA-v94f-35v7-v735](https://github.com/advisories/GHSA-v94f-35v7-v735). Every Sphinx that
+  runs on Python 3.12 stops below docutils 0.23; Sphinx 9.2 admits it and needs 3.13. So the lock holds
+  two Sphinx releases: 9.2 for Python 3.13 and later, which builds the published
+  documentation, and 9.1 for 3.12, where the override lifts its cap so that the 3.12 tests
+  keep reading the documentation. A marker on the `docs` group would have taken those tests off
+  3.12 instead. Remove the override when 3.12 support goes;
+  `tests/test_dependency_ranges.py` fails once nothing needs it.
+
 ## Moving a runtime dependency's range
 
 Every runtime dependency in `pyproject.toml` has a floor and a ceiling
