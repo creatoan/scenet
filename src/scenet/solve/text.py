@@ -18,7 +18,7 @@ import io
 import math
 import re
 from collections.abc import Iterator, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from importlib.resources import files
 from pathlib import Path
 from typing import Any, Protocol
@@ -374,6 +374,10 @@ class _PairTable(Protocol):
         """
         ...
 
+    def read(self) -> None:
+        """Read now whatever is otherwise read when a pair first needs it."""
+        ...
+
 
 @dataclass(frozen=True, slots=True)
 class _GlyphPairs:
@@ -389,8 +393,11 @@ class _GlyphPairs:
         """The listed adjustment, or `None` for a pair not listed."""
         return self.pairs.get(left, {}).get(right)
 
+    def read(self) -> None:
+        """Nothing to read: the pairs were read when the subtable was."""
 
-@dataclass(frozen=True, slots=True)
+
+@dataclass(slots=True)
 class _ClassPairs:
     """Pairs by class: GPOS PairPos format 2.
 
@@ -400,25 +407,57 @@ class _ClassPairs:
     thousands of others, which is why `tests/test_kerning.py` checks every pair against
     HarfBuzz.
 
+    A first class's row is read from the font when a pair first needs it, then kept: a
+    face's class pairs can be hundreds of rows of hundreds of cells, and a document
+    letters a few dozen letters. Reading a row is reading the font, so it can fail, and
+    its caller maps whatever it raises to the font being damaged.
+
     Attributes:
         coverage: The first glyphs this subtable answers for.
         first: First glyph to its class.
         second: Second glyph to its class.
-        values: Adjustment by first class, then second class.
+        records: The rows as fontTools holds them, one per first class: read when asked for.
+        rows: Each row read so far, as its adjustments by second class. Never more than
+            `records` has.
     """
 
     coverage: frozenset[str]
     first: dict[str, int]
     second: dict[str, int]
-    values: tuple[tuple[int, ...], ...]
+    records: Sequence[Any]
+    rows: dict[int, tuple[int, ...]] = field(default_factory=dict)
 
     def adjust(self, left: str, right: str) -> int | None:
-        """The adjustment for the pair's classes, or `None` for an uncovered first glyph."""
+        """The adjustment for the pair's classes, or `None` for an uncovered first glyph.
+
+        Raises:
+            IndexError: The first glyph's class has no row: a damaged font. So can whatever
+                fontTools raises on a row it cannot read.
+        """
         if left not in self.coverage:
             return None
-        row = self.values[self.first.get(left, 0)]
+        row = self._row(self.first.get(left, 0))
         column = self.second.get(right, 0)
         return row[column] if column < len(row) else None
+
+    def _row(self, index: int) -> tuple[int, ...]:
+        row = self.rows.get(index)
+        if row is None:
+            row = tuple(_x_advance(cell.Value1) for cell in self.records[index].Class2Record)
+            self.rows[index] = row
+        return row
+
+    def read(self) -> None:
+        """Read every row now, then the row of every glyph it covers.
+
+        Raises:
+            IndexError: A glyph the subtable covers is in a class it has no row for. So can
+                whatever fontTools raises on a row it cannot read.
+        """
+        for index in range(len(self.records)):
+            self._row(index)
+        for glyph in sorted(self.coverage):
+            self._row(self.first.get(glyph, 0))
 
 
 def _x_advance(value: object) -> int:
@@ -440,10 +479,7 @@ def _pair_table(subtable: Any) -> _PairTable | None:  # noqa: ANN401 -- fontTool
             coverage=frozenset(subtable.Coverage.glyphs),
             first=dict(subtable.ClassDef1.classDefs) if subtable.ClassDef1 else {},
             second=dict(subtable.ClassDef2.classDefs) if subtable.ClassDef2 else {},
-            values=tuple(
-                tuple(_x_advance(cell.Value1) for cell in row.Class2Record)
-                for row in subtable.Class1Record
-            ),
+            records=subtable.Class1Record,
         )
     return None  # pragma: no cover -- OpenType defines PairPos formats 1 and 2 only
 
@@ -674,14 +710,21 @@ class FontMetrics:
         Raises:
             MalformedAssetError: A table or a glyph cannot be read.
         """
-        self._lookups()
+        lookups = self._lookups()
+        try:
+            for lookup in lookups:
+                for subtable in lookup:
+                    subtable.read()
+        except Exception as exc:
+            raise self._unreadable("kerning") from exc
         self.glyph_outlines(_PROBED)
 
     def _lookups(self) -> list[tuple["_PairTable", ...]]:
         """The kerning lookups, read on first use: GPOS, or else a legacy `kern` table.
 
-        Indexed once into tables of this module's own, which answer without reading the
-        font again; reading them is what can fail.
+        Indexed once into tables of this module's own. A class-pair subtable reads a row of
+        the font when a pair first needs it, which can fail as reading the lookups can:
+        :meth:`_pair` refuses the font the same way.
         """
         if self._kerning is None:
             try:
@@ -750,12 +793,16 @@ class FontMetrics:
         if known is not None:
             return known
         total = 0
-        for lookup in self._lookups():
-            for subtable in lookup:
-                value = subtable.adjust(left, right)
-                if value is not None:
-                    total += value
-                    break
+        lookups = self._lookups()
+        try:
+            for lookup in lookups:
+                for subtable in lookup:
+                    value = subtable.adjust(left, right)
+                    if value is not None:
+                        total += value
+                        break
+        except Exception as exc:
+            raise self._unreadable("kerning") from exc
         self._kerned[(left, right)] = total
         return total
 
