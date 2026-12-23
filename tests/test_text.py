@@ -16,6 +16,7 @@ from fontTools.ttLib import TTFont
 from hypothesis import given
 from hypothesis import strategies as st
 
+import scenet.solve.text as text_module
 from scenet.ir import Face
 from scenet.limits import LIMITS
 from scenet.solve.choice import cheapest
@@ -238,6 +239,63 @@ class TestOutlines:
     def test_visible_characters_have_path_data(self, metrics: FontMetrics):
         paths = [path for path, _ in metrics.glyph_outlines("Hi")]
         assert all(path.startswith("M") for path in paths)
+
+
+class TestAnOutlineIsDrawnOncePerFace:
+    """A glyph is drawn the first time a face is asked for it, then looked up.
+
+    Lettering asks for the same few glyphs thousands of times over a book, and drawing one
+    is most of what emitting it costs. What is kept is a pure function of the font's bytes,
+    so no output can depend on what an earlier compile in the process asked for.
+    """
+
+    @pytest.fixture
+    def draws(self, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+        """The glyphs drawn, by name, in the order they were drawn."""
+        drawn: list[str] = []
+
+        class Counted(text_module.SVGPathPen):
+            def _moveTo(self, pt: tuple[float, float]) -> None:  # noqa: N802 -- fontTools' name
+                drawn.append("move")
+                super()._moveTo(pt)
+
+        monkeypatch.setattr(text_module, "SVGPathPen", Counted)
+        return drawn
+
+    def test_a_glyph_asked_for_again_is_not_drawn_again(self, draws: list[str]):
+        fresh = FontMetrics(DEFAULT_FONT_PATH)
+        first = fresh.outline("o")
+        once = len(draws)
+        assert once > 0
+        assert [fresh.outline("o") for _ in range(3)] == [first] * 3
+        assert len(draws) == once
+
+    def test_every_letter_of_a_line_is_drawn_once(self, draws: list[str]):
+        fresh = FontMetrics(DEFAULT_FONT_PATH)
+        fresh.glyph_outlines("oooo")
+        assert len(draws) == fresh.outline("o").count("M") == 2  # the bowl's two contours
+
+    def test_what_is_looked_up_is_what_a_fresh_face_draws(self):
+        warm = FontMetrics(DEFAULT_FONT_PATH)
+        text = "Hello, AVA! \u00e9\u2026"
+        warm.glyph_outlines(text)
+        assert warm.glyph_outlines(text) == FontMetrics(DEFAULT_FONT_PATH).glyph_outlines(text)
+
+    def test_each_face_keeps_its_own(self):
+        """Kept on the face, never across faces: the same letter is another drawing."""
+        roman, italic = FontMetrics(DEFAULT_FONT_PATH), FontMetrics(ITALIC_FONT_PATH)
+        assert roman.outline("a") != italic.outline("a")
+        assert italic.outline("a") == FontMetrics(ITALIC_FONT_PATH).outline("a")
+
+    def test_what_is_kept_is_bounded_by_the_character_map(self):
+        """A character the face has no glyph for is answered, and not kept: a document can
+        hold any character, a font only so many."""
+        fresh = FontMetrics(DEFAULT_FONT_PATH)
+        absent = [chr(code) for code in range(0x4E00, 0x4E00 + 64)]
+        assert not any(fresh.has(character) for character in absent)
+        assert [fresh.outline(character) for character in absent] == [""] * len(absent)
+        fresh.outline("A")
+        assert list(fresh._outlines) == ["A"]
 
 
 class TestDeterminism:

@@ -618,6 +618,9 @@ class FontMetrics:
         # Read on first use, then answered pair by pair: expanding every class pair up
         # front would be millions of entries for a font with a full Latin set.
         self._kerning: list[tuple[_PairTable, ...]] | None = None
+        # Each drawing is a pure function of the font's bytes, so it is kept on the face it
+        # was drawn from, one per character the face maps: never more than its cmap holds.
+        self._outlines: dict[str, str] = {}
         self._pdf_paths: dict[str, str] = {}
         self._kerned: dict[tuple[str, str], int] = {}
         self._present: dict[str, bool] = {}
@@ -861,21 +864,31 @@ class FontMetrics:
         What a renderer draws from once Panel Core has said where each letter goes. It
         reads no advance and no kerning, so it cannot move a letter.
 
+        A glyph is drawn the first time its face is asked for it, then looked up: lettering
+        asks for the same few thousands of times. A character the face lacks is answered and
+        not kept, so what is kept stays within the face's character map; a glyph that
+        cannot be drawn is refused each time it is asked for, and never kept either.
+
         Returns:
             Path data, or `""` for a character the face has no outline for.
         """
+        kept = self._outlines.get(character)
+        if kept is not None:
+            return kept
         try:
             if not self.has(character):
                 return ""
             glyph_set = self._font.getGlyphSet()
             name = self._cmap[ord(character)]
-            if name not in glyph_set:
-                return ""
-            pen = SVGPathPen(glyph_set)
-            glyph_set[name].draw(pen)
+            path = ""
+            if name in glyph_set:
+                pen = SVGPathPen(glyph_set)
+                glyph_set[name].draw(pen)
+                path = pen.getCommands()
         except Exception as exc:
             raise self._unreadable("outlines") from exc
-        return pen.getCommands()
+        self._outlines[character] = path
+        return path
 
     def glyph_id(self, character: str) -> int | None:
         """The id of the glyph a character is drawn with, or `None` for one the face lacks.
