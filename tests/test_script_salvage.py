@@ -7,13 +7,16 @@ that error is one of the findings, word for word -- not always the first in read
 order, where two faults share a line or one comes before the line `build` meets first.
 """
 
+import json
 import re
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from scenet import diagnostics
-from scenet.diagnostics import diagnose_script
+from scenet.cli import main
+from scenet.diagnostics import diagnose_file, diagnose_script
 from scenet.errors import ScriptSyntaxError
 from scenet.frontends.script_front import parse_script, parse_script_document
 
@@ -240,3 +243,32 @@ def test_the_document_the_library_reads_still_refuses_the_first_fault() -> None:
 
 def test_the_same_script_twice_gives_the_same_findings() -> None:
     assert diagnose_script(TWO_PANELS) == diagnose_script(TWO_PANELS)
+
+
+#: PANEL 1's first cue, on line 5, is too long, so a check deletes it and reads the rest; the
+#: kanji is in the second cue, on line 8.
+CUT_ABOVE_A_KANJI = HEAD + "PANEL 1\nALICE\n" + "word " * 401 + "\n\nBOB\nSecond 漢 line.\n"
+
+
+def test_a_missing_glyph_below_a_cut_cue_is_at_its_own_cue(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A check that deletes a cue still says where the later ones are written: a finding with
+    the file's name is read back to the script as one without is."""
+    script = tmp_path / "page.script"
+    script.write_text(CUT_ABOVE_A_KANJI, encoding="utf-8")
+    assert main(["check", str(script)]) == 1
+    (said,) = [line for line in capsys.readouterr().err.splitlines() if "missing-glyph" in line]
+    assert said.startswith(f"{script}:8:1: missing-glyph: ")
+
+    assert main(["check", "--format", "sarif", str(script)]) == 1
+    (result,) = [
+        item
+        for item in json.loads(capsys.readouterr().out)["runs"][0]["results"]
+        if item["ruleId"] == "scenet/missing-glyph"
+    ]
+    where = result["locations"][0]["physicalLocation"]
+    assert where["artifactLocation"]["uri"].endswith("page.script")
+    assert (where["region"]["startLine"], where["region"]["startColumn"]) == (8, 1)
+    (named,) = [item for item in diagnose_file(script) if item.rule == "missing-glyph"]
+    assert (named.path, named.source) == (("1", "script", 1, "say", "text"), script)

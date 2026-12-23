@@ -1437,7 +1437,9 @@ def _diagnose_script_letters(
                 reduced,
                 name,
                 [
-                    Diagnostic(rule=MISSING_GLYPH_RULE, message=message, path=path)
+                    # With the panel's own source: read back takes another's for a finding
+                    # in another file, and leaves its place in the reduced panel.
+                    Diagnostic(rule=MISSING_GLYPH_RULE, message=message, path=path, source=source)
                     for path, message in missing
                 ],
             )

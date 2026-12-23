@@ -12,6 +12,10 @@ below 1.0 means.
 
 - **`scenet --version`, `check` and `build` start faster** (about 45, 25 and 28 ms of about 240, 240 and 290): printing, the exports for image models, the diagnostics and the schema are loaded by the command that uses them, and `scenet.render_pdf`, `scenet.render_conditioning` and `scenet.Conditioning` by the first use of the name. `scenet.__all__` and every name in it are unchanged, and no output moves.
 
+### Fixed
+
+- **`scenet check` puts a comic script's `missing-glyph` finding at its own line again.** In a panel where another fault made the check leave out an earlier cue, the finding named a cue above the one with the letter, on the command line and in SARIF.
+
 ## [0.16.0] - 2026-12-22
 
 - **The playground's DOMPurify is 3.5.2, its override floor `^3.5.0`**, which closes the two `SAFE_FOR_TEMPLATES` bypasses (Dependabot alerts #21 and #22) that affected 3.4.17. The playground only; the package is unchanged.
