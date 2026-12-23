@@ -529,3 +529,275 @@ class TestGitHubFailures:
 def test_the_table_aligns_its_columns(dc: ModuleType):
     table = dc.table([dc.Row("OK", "a", "x"), dc.Row("BLOCK", "longer", "y")])
     assert table.splitlines() == ["OK     a       x", "BLOCK  longer  y"]
+
+
+# Shapes recorded from this repository's Actions API, trimmed to the fields that are read.
+HEAD = "6f5b573b67f308fef386b75690f82e59764fbb42"
+EARLIER = "ec9e05a1ba361524ce161ba4a688060330ac7ad5"
+QUEUE_BRANCH = "gh-readonly-queue/main/pr-7-a80021c3be97bcb7ec1fdced0ec4d8c3db6372e0"
+REQUIRED = ["Lint, types and tests (Python 3.13)", "Tests on Windows", "Package"]
+
+
+def run(run_id: int, sha: str, conclusion: "str | None", **over: object) -> "dict[str, object]":
+    base: dict[str, object] = {
+        "id": run_id,
+        "name": "CI",
+        "event": "pull_request",
+        "head_branch": "claude/x",
+        "head_sha": sha,
+        "run_attempt": 1,
+        "conclusion": conclusion,
+        "created_at": "2026-12-16T21:24:46Z",
+        "head_repository": "o/r",
+    }
+    base.update(over)
+    return base
+
+
+def job(name: str, conclusion: "str | None", attempt: int = 1) -> "dict[str, object]":
+    return {"name": name, "conclusion": conclusion, "run_attempt": attempt}
+
+
+class TestRedHistory:
+    def fake(
+        self,
+        dc: ModuleType,
+        monkeypatch: pytest.MonkeyPatch,
+        *,
+        runs: "list[dict[str, object]]",
+        jobs: "dict[int, list[dict[str, object]]] | None" = None,
+        queue: "list[dict[str, object]] | None" = None,
+        head: str = HEAD,
+        state: str = "OPEN",
+        queued: str = "false",
+    ) -> "list[tuple[str, ...]]":
+        calls: list[tuple[str, ...]] = []
+        view = {
+            "state": state, "mergeable": "MERGEABLE", "isDraft": False, "body": "prepush",
+            "headRefName": "claude/x", "headRefOid": head, "baseRefName": "main",
+            "headRepository": {"nameWithOwner": "o/r"},
+            "author": {"login": "someone"}, "statusCheckRollup": [],
+            "createdAt": "2026-12-16T21:15:18Z",
+            "closedAt": "2026-12-16T21:51:33Z" if state != "OPEN" else None,
+        }  # fmt: skip
+
+        def lines(items: "list[dict[str, object]]") -> str:
+            return "".join(json.dumps(item) + "\n" for item in items)
+
+        def gh(*args: str) -> str:  # noqa: PLR0911 -- a fake answering one call per branch
+            calls.append(args)
+            if args[:2] == ("pr", "view"):
+                return json.dumps(view)
+            if args[:2] == ("api", "graphql"):
+                return queued + "\n"
+            path = args[1] if len(args) > 1 else ""
+            if "/rules/branches/main" in path:
+                return "\n".join(REQUIRED) + "\n"
+            if "/jobs?" in path:
+                return lines((jobs or {})[int(path.split("/runs/")[1].split("/")[0])])
+            if "event=merge_group" in path:
+                wanted = path.split("status=")[1].split("&")[0]
+                return lines([r for r in queue or [] if r["conclusion"] == wanted])
+            if "/actions/runs?" in path:
+                return lines(runs)
+            if "compare" in path:
+                return json.dumps({"behind_by": 0})
+            return ""
+
+        monkeypatch.setattr(dc, "gh", gh)
+        return calls
+
+    def history(self, dc: ModuleType, checks: "list[Any] | None" = None) -> Any:
+        got = dc.fetch(7, "o/r", None)
+        got.checks = checks or [dc.Check(name, "COMPLETED", "SUCCESS") for name in REQUIRED]
+        return rows(dc, got)["red history"]
+
+    def test_a_rerun_of_the_same_head_to_green_blocks(
+        self, dc: ModuleType, monkeypatch: pytest.MonkeyPatch
+    ):
+        self.fake(
+            dc,
+            monkeypatch,
+            runs=[run(49908566309, HEAD, "success", run_attempt=2)],
+            jobs={49908566309: [job(REQUIRED[0], "failure"), job(REQUIRED[0], "success", 2)]},
+        )
+        row = self.history(dc)
+        assert row.verdict == "BLOCK"
+        assert "49908566309" in row.detail
+        assert REQUIRED[0] in row.detail
+
+    def test_a_rerun_still_going_blocks(self, dc: ModuleType, monkeypatch: pytest.MonkeyPatch):
+        self.fake(
+            dc,
+            monkeypatch,
+            runs=[run(1, HEAD, None, run_attempt=2)],
+            jobs={1: [job("Package", "failure"), job("Package", None, 2)]},
+        )
+        assert self.history(dc, [dc.Check("Package", "IN_PROGRESS", "")]).verdict == "BLOCK"
+
+    def test_a_red_on_a_force_pushed_head_is_flagged(
+        self, dc: ModuleType, monkeypatch: pytest.MonkeyPatch
+    ):
+        # the branch's runs keep the old head's, which no commit list shows any more
+        self.fake(
+            dc,
+            monkeypatch,
+            runs=[run(2, HEAD, "success"), run(49608569809, EARLIER, "failure")],
+            jobs={49608569809: [job("Package", "failure"), job("Tests on Windows", "success")]},
+        )
+        row = self.history(dc)
+        assert row.verdict == "FLAG"
+        assert "49608569809" in row.detail
+        assert "ec9e05a" in row.detail
+        assert "Tests on Windows" not in row.detail
+
+    def test_a_cancelled_run_is_not_a_red(self, dc: ModuleType, monkeypatch: pytest.MonkeyPatch):
+        self.fake(
+            dc,
+            monkeypatch,
+            runs=[run(51432021144, EARLIER, "cancelled")],
+            jobs={51432021144: [job("Tests on Windows", "cancelled"), job("Package", "skipped")]},
+        )
+        assert self.history(dc).verdict == "OK"
+
+    def test_a_job_that_failed_before_its_run_was_cancelled_is_a_red(
+        self, dc: ModuleType, monkeypatch: pytest.MonkeyPatch
+    ):
+        self.fake(
+            dc,
+            monkeypatch,
+            runs=[run(3, EARLIER, "cancelled")],
+            jobs={3: [job("Package", "failure"), job("Tests on Windows", "cancelled")]},
+        )
+        assert self.history(dc).verdict == "FLAG"
+
+    def test_a_check_that_is_not_required_does_not_count(
+        self, dc: ModuleType, monkeypatch: pytest.MonkeyPatch
+    ):
+        self.fake(
+            dc,
+            monkeypatch,
+            runs=[run(4, HEAD, "failure")],
+            jobs={4: [job("Gallery diagnostics", "failure")]},
+        )
+        assert self.history(dc).verdict == "OK"
+
+    def test_a_red_that_is_still_red_is_the_checks_rows_business(
+        self, dc: ModuleType, monkeypatch: pytest.MonkeyPatch
+    ):
+        self.fake(
+            dc, monkeypatch, runs=[run(5, HEAD, "failure")], jobs={5: [job("Package", "failure")]}
+        )
+        assert self.history(dc, [dc.Check("Package", "COMPLETED", "FAILURE")]).verdict == "OK"
+
+    def test_a_merge_queue_red_on_the_current_head_blocks(
+        self, dc: ModuleType, monkeypatch: pytest.MonkeyPatch
+    ):
+        queue_run = run(
+            50631922301,
+            "c1fa0395a2ddea2512dd4c78070a5e8f910646c3",
+            "failure",
+            event="merge_group",
+            head_branch=QUEUE_BRANCH,
+            created_at="2026-12-16T21:40:00Z",
+        )
+        other = {**queue_run, "id": 9, "head_branch": QUEUE_BRANCH.replace("pr-7-", "pr-70-")}
+        calls = self.fake(
+            dc,
+            monkeypatch,
+            runs=[run(6, HEAD, "success")],
+            queue=[queue_run, other],
+            jobs={50631922301: [job("Package", "failure")]},
+        )
+        row = self.history(dc)
+        assert row.verdict == "BLOCK"
+        assert "merge queue" in row.detail
+        assert not any("/runs/9/" in c[1] for c in calls)
+
+    def test_a_merge_queue_red_before_a_new_push_is_flagged(
+        self, dc: ModuleType, monkeypatch: pytest.MonkeyPatch
+    ):
+        queue_run = run(
+            8,
+            "c1fa039",
+            "failure",
+            event="merge_group",
+            head_branch=QUEUE_BRANCH,
+            created_at="2026-12-16T21:30:00Z",
+        )
+        self.fake(
+            dc,
+            monkeypatch,
+            runs=[
+                run(2, HEAD, "success", created_at="2026-12-16T21:45:00Z"),
+                run(1, EARLIER, "success", created_at="2026-12-16T21:16:00Z"),
+            ],
+            queue=[queue_run],
+            jobs={8: [job("Package", "failure")]},
+        )
+        row = self.history(dc)
+        assert row.verdict == "FLAG"
+        assert "ec9e05a" in row.detail
+
+    def test_the_calls_are_few_and_paginated(self, dc: ModuleType, monkeypatch: pytest.MonkeyPatch):
+        calls = self.fake(
+            dc,
+            monkeypatch,
+            runs=[
+                run(1, HEAD, "success"),
+                run(2, EARLIER, "failure", head_repository="fork/r"),
+            ],
+            state="MERGED",
+        )
+        assert self.history(dc).verdict == "OK"  # a fork's branch of the same name is not this one
+        listed = [c for c in calls if "/actions/runs" in c[1]]
+        assert len(listed) == 4  # the branch, and three kinds of unhappy queue run
+        assert all("--paginate" in c for c in listed)
+        assert all("2026-12-16T21:15:18Z..2026-12-16T21:51:33Z" in c[1] for c in listed)
+
+    def test_a_queued_or_auto_merging_pull_request_is_seen(
+        self, dc: ModuleType, monkeypatch: pytest.MonkeyPatch
+    ):
+        self.fake(dc, monkeypatch, runs=[], queued="true")
+        assert dc.fetch(7, "o/r", None).queued
+        self.fake(dc, monkeypatch, runs=[])
+        got = dc.fetch(7, "o/r", None)
+        assert not got.queued
+        assert got.head == HEAD
+
+
+class TestReviewBeforeTheQueue:
+    RISKY = "src/scenet/solve/lines.py"
+
+    def queued(self, dc: ModuleType, **over: object) -> Any:
+        base: dict[str, object] = {"files": [self.RISKY, "CHANGELOG.md"], "queued": True}
+        base.update(over)
+        return facts(dc, head=HEAD, **base)
+
+    def test_auto_merge_before_the_verdict_blocks(self, dc: ModuleType):
+        row = rows(dc, self.queued(dc), files=["src/**"])["review before queue"]
+        assert row.verdict == "BLOCK"
+        assert "--reviewed" in row.detail
+
+    def test_the_reviewed_head_clears_it(self, dc: ModuleType):
+        result = rows(dc, self.queued(dc), files=["src/**"], reviewed=HEAD[:10])
+        assert result["review before queue"].verdict == "OK"
+
+    @pytest.mark.parametrize("sha", [EARLIER, HEAD[:3], ""])
+    def test_a_push_after_the_reviewed_head_brings_it_back(self, dc: ModuleType, sha: str):
+        result = rows(dc, self.queued(dc), files=["src/**"], reviewed=sha)
+        assert result["review before queue"].verdict == "BLOCK"
+
+    @pytest.mark.parametrize(
+        "over",
+        [{"branch": "codex/x", "files": ["CHANGELOG.md"]}, {"files": ["tests/golden/a.json"]}],
+    )
+    def test_an_outside_branch_and_extra_goldens_ask_too(
+        self, dc: ModuleType, over: "dict[str, object]"
+    ):
+        result = rows(dc, self.queued(dc, **over), files=["tests/*"])
+        assert result["review before queue"].verdict == "BLOCK"
+
+    def test_nothing_to_say_without_auto_merge_or_without_a_reviewer(self, dc: ModuleType):
+        assert "review before queue" not in rows(dc, self.queued(dc, queued=False))
+        assert "review before queue" not in rows(dc, self.queued(dc, files=["CHANGELOG.md"]))
