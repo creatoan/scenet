@@ -198,9 +198,9 @@ class TestImportFaults:
         assert faults == ["from scenet.cli import Book: import it from scenet"]
 
     def test_an_internal_name_from_a_module_that_only_imports_it_is_a_fault(self):
-        faults = import_faults("from scenet.cli import named_file_finding")
+        faults = import_faults("from scenet.cli import pointed_at")
         assert faults == [
-            "from scenet.cli import named_file_finding: it is defined in scenet.diagnostics"
+            "from scenet.cli import pointed_at: it is defined in scenet.frontends.common"
         ]
 
     def test_an_internal_name_from_its_own_module_is_not(self):

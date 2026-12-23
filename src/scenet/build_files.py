@@ -20,7 +20,6 @@ from functools import partial
 from pathlib import Path
 
 from scenet.emit.debug_svg import render_debug
-from scenet.emit.export import EXPORTS
 from scenet.emit.page import render_page
 from scenet.emit.strip import render_strip
 from scenet.emit.svg import render
@@ -102,6 +101,9 @@ def build_outputs(
                 (target.with_name(f"{target.stem}.debug.svg"), partial(render_debug, panel_core))
             )
         if conditioning:
+            # The exports for image models are only loaded when one is asked for.
+            from scenet.emit.export import EXPORTS  # noqa: PLC0415 -- loaded only by the command that needs it
+
             outputs.extend(
                 (target.with_name(f"{target.stem}{suffix}"), partial(export, panel_core))
                 for suffix, export in EXPORTS

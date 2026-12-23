@@ -24,6 +24,7 @@ from mcp.server.mcpserver.exceptions import UnexpectedToolError
 
 import scenet
 import scenet.cli
+import scenet.diagnostics
 import scenet.mcp
 import scenet.pipeline
 from scenet.cli import (
@@ -63,9 +64,12 @@ def _raise(error: BaseException) -> Callable[..., Any]:
 #: For each command, the function it calls into that a fault can be injected in, and the
 #: arguments that reach it.
 _ENTRY: dict[str, tuple[str, Callable[[Path, Path], list[str]]]] = {
-    "build": ("pipeline.compile", lambda source, _tmp: ["build", str(source)]),
-    "check": ("diagnose_file", lambda source, _tmp: ["check", str(source)]),
-    "schema": ("panel_schema", lambda _source, tmp: ["schema", "-o", str(tmp / "s.json")]),
+    "build": ("scenet.cli.pipeline.compile", lambda source, _tmp: ["build", str(source)]),
+    "check": ("scenet.diagnostics.diagnose_file", lambda source, _tmp: ["check", str(source)]),
+    "schema": (
+        "scenet.schema.panel_schema",
+        lambda _source, tmp: ["schema", "-o", str(tmp / "s.json")],
+    ),
 }
 
 
@@ -73,7 +77,7 @@ def _inject(monkeypatch: pytest.MonkeyPatch, command: str, error: BaseException)
     if command == "mcp":
         monkeypatch.setattr(scenet.mcp, "serve", _raise(error))
     else:
-        monkeypatch.setattr(f"scenet.cli.{_ENTRY[command][0]}", _raise(error))
+        monkeypatch.setattr(_ENTRY[command][0], _raise(error))
 
 
 def _argv(command: str, source: Path, tmp_path: Path) -> list[str]:
@@ -305,13 +309,13 @@ class TestAFileTheSystemWillNotTouch:
     def test_a_source_that_vanishes_before_check_reads_it(
         self, panel: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ):
-        diagnose_file = scenet.cli.diagnose_file
+        diagnose_file = scenet.diagnostics.diagnose_file
 
         def vanish_then_check(source: Path, **options: Any) -> Any:
             source.unlink()
             return diagnose_file(source, **options)
 
-        monkeypatch.setattr(scenet.cli, "diagnose_file", vanish_then_check)
+        monkeypatch.setattr(scenet.diagnostics, "diagnose_file", vanish_then_check)
         assert main(["check", str(panel)]) == 1
         err = capsys.readouterr().err
         assert "Traceback" not in err

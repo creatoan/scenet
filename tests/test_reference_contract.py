@@ -270,7 +270,7 @@ def _check_scenarios(
         2: lambda: main(["check", str(_source(tmp_path, PANEL, "duel.txt"))]),
         **_faults(
             monkeypatch,
-            "scenet.cli.diagnose_file",
+            "scenet.diagnostics.diagnose_file",
             lambda: ["check", str(_source(tmp_path, PANEL))],
         ),
     }
@@ -289,7 +289,7 @@ def _schema_scenarios(
         0: lambda: main(["schema", "-o", str(tmp_path / "panel.schema.json")]),
         1: lambda: main(["schema", "-o", _under_a_file(tmp_path)]),
         2: lambda: main(["schema", "-o", str(tmp_path)]),
-        **_faults(monkeypatch, "scenet.cli.panel_schema", lambda: ["schema"]),
+        **_faults(monkeypatch, "scenet.schema.panel_schema", lambda: ["schema"]),
     }
 
 

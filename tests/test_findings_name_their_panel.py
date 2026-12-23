@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 import scenet.cli
+import scenet.diagnostics
 from scenet.cli import main
 from scenet.diagnostics import RULES, diagnose_source
 from scenet.errors import PanelSyntaxError, ScenetError
@@ -306,7 +307,7 @@ def test_a_failure_with_no_line_is_not_checked_again_unless_its_rule_needs_it(
     def refuse(*args: object, **kwargs: object):
         raise AssertionError("checked again")
 
-    monkeypatch.setattr(scenet.cli, "diagnose_file", refuse)
+    monkeypatch.setattr(scenet.diagnostics, "diagnose_file", refuse)
     document = tmp_path / "a.panel.yaml"
     document.write_text("panel: {size: [600, 600]}\n", encoding="utf-8")
     exc = ScenetError("it will not fit", rule="layout")
