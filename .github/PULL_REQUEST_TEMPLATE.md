@@ -8,8 +8,8 @@
 
 ## AI assistance
 
-Contributions made with AI are welcome: most of Scenet is. What matters is that you have
-read the change and can answer questions about it.
+Contributions made with AI are welcome: Scenet itself is almost entirely written that way.
+The tests and our automated review decide, whoever or whatever wrote the change.
 
 - Tool and model: <!-- for example "Claude Code, Opus 5.6", or "none" -->
 - Prompt, if it helps to understand the change: <!-- optional; leave out anything private -->
@@ -17,5 +17,4 @@ read the change and can answer questions about it.
 ## Before you submit
 
 - [ ] I have read [the terms you contribute under](https://github.com/creatoan/scenet/blob/main/CONTRIBUTING.md#the-terms-you-contribute-under), and I agree to them
-- [ ] I have read the whole change, and I can explain it
 - [ ] Tests cover it, and the documentation and `CHANGELOG.md` follow where needed

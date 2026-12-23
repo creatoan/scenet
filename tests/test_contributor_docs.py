@@ -260,11 +260,29 @@ def test_the_pull_request_template_asks_how_it_was_checked_and_what_ai_helped():
     ]
 
 
-def test_contributing_welcomes_ai_and_asks_for_an_issue_before_a_large_change():
-    before_the_terms = " ".join(_read(CONTRIBUTING).partition(f"\n## {TERMS_HEADING}\n")[0].split())
-    assert "Contributions made with AI are welcome" in before_the_terms
-    assert "read the change and can explain it" in before_the_terms
-    assert "open an issue before a large change" in before_the_terms.lower()
+AI_JUDGED_BY = "the tests and our automated review decide"
+
+
+def test_contributing_welcomes_ai_and_suggests_an_issue_before_a_large_change():
+    text = _read(CONTRIBUTING).partition(f"\n## {TERMS_HEADING}\n")[0]
+    said = " ".join(text.split())
+    assert "Contributions made with AI are welcome" in said
+    assert AI_JUDGED_BY in said
+    assert "never required" in said
+
+
+@pytest.mark.parametrize("path", [CONTRIBUTING, PR_TEMPLATE], ids=lambda p: p.name)
+def test_nobody_is_asked_to_explain_the_whole_change(path: Path):
+    """Scenet's own changes are not read that way, so others are not asked to."""
+    said = " ".join(_read(path).split())
+    assert "explain it" not in said
+    assert "answer questions about it" not in said
+
+
+def test_the_pull_request_template_says_what_decides():
+    said = " ".join(_read(PR_TEMPLATE).split()).lower()
+    assert AI_JUDGED_BY in said
+    assert len(re.findall(r"^- \[ \]", _read(PR_TEMPLATE), re.MULTILINE)) == 2
 
 
 # ---------------------------------------------------------------- the Python floor
