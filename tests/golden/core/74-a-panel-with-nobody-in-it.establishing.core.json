@@ -1,5 +1,5 @@
 {
-  "$schema": "https://creatoan.github.io/scenet/schemas/core/2.0/panel.schema.json",
+  "$schema": "https://creatoan.github.io/scenet/schemas/core/2.1/panel.schema.json",
   "backdrop": {
     "atmosphere": {
       "fall_tone": "#4d4d4d",
@@ -3122,7 +3122,7 @@
     }
   },
   "format": "scenet.panel",
-  "format_version": "2.0",
+  "format_version": "2.1",
   "height": 1370.0,
   "sfx": [
     {

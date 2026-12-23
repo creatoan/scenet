@@ -20,12 +20,16 @@ from scenet.core import (
     CoreCaption,
     CoreImage,
     CoreLine,
+    CoreMannequin,
     CoreMass,
     CoreRun,
     CoreSfx,
     FaceDisc,
     FaceMark,
     PanelCore,
+    PartCapsule,
+    PartDisc,
+    PartPolygon,
     art_in_paint_order,
     paint_layers,
 )
@@ -509,12 +513,12 @@ def attr(value: str) -> str:
 
 
 def _render_actor(actor: CoreActor, id_prefix: str) -> str:
-    """The figure a mannequin is drawn as, or nothing for an actor drawn some other way.
+    """The figure an actor's drawing says, or nothing for an actor that has none.
 
-    An actor with no mannequin has a contract -- where it is, its face, its hull -- and
+    An actor with no drawing has a contract -- where it is, its face, its hull -- and
     lettering was placed around it, but this emitter has nothing to draw for it.
     """
-    drawing = actor.mannequin
+    drawing = actor.drawing
     if drawing is None:
         return ""
     lines = [
@@ -522,29 +526,22 @@ def _render_actor(actor: CoreActor, id_prefix: str) -> str:
         f'stroke-width="{fmt(FIGURE_STROKE_WIDTH)}">'
     ]
 
-    # Limbs are drawn as thick round-capped strokes rather than outlined capsules:
-    # one path element each instead of a constructed outline, and the joins between
-    # segments merge cleanly.
-    for capsule in drawing.capsules:
-        (x1, y1), (x2, y2) = capsule.start, capsule.end
-        lines.append(
-            f'      <path d="M{fmt(x1)} {fmt(y1)} L{fmt(x2)} {fmt(y2)}" '
-            f'fill="none" stroke="{STROKE}" stroke-width="{fmt(capsule.width)}"/>'
+    # A mannequin is its limbs, then its masses, in one grey and one line. Parts are drawn in
+    # the order they are listed, each in its own.
+    if isinstance(drawing, CoreMannequin):
+        for capsule in drawing.capsules:
+            lines.extend(
+                _limb(capsule.start, capsule.end, capsule.width, FILL_FIGURE, FIGURE_STROKE_WIDTH)
+            )
+        lines.extend(
+            _round(blob.centre, blob.radius, FILL_FIGURE, FIGURE_STROKE_WIDTH)
+            for blob in drawing.blobs
         )
-        lines.append(
-            f'      <path d="M{fmt(x1)} {fmt(y1)} L{fmt(x2)} {fmt(y2)}" '
-            f'fill="none" stroke="{FILL_FIGURE}" '
-            f'stroke-width="{fmt(geometry.inner_width(capsule.width))}"/>'
-        )
+    else:
+        for part in drawing.items:
+            lines.extend(_render_part(part))
 
-    for blob in drawing.blobs:
-        cx, cy = blob.centre
-        lines.append(
-            f'      <circle cx="{fmt(cx)}" cy="{fmt(cy)}" r="{fmt(blob.radius)}" '
-            f'fill="{FILL_FIGURE}" stroke="{STROKE}" stroke-width="{fmt(FIGURE_STROKE_WIDTH)}"/>'
-        )
-
-    # The face goes on last, over the head blob it sits inside. Every coordinate here
+    # The face goes on last, over the head it sits inside. Every coordinate here
     # was decided during compilation, curves included -- there is nothing to draw but
     # the polylines and discs as given.
     lines.extend(_render_mark(f"{id_prefix}face-{actor.id}", mark) for mark in drawing.face_marks)
@@ -555,6 +552,51 @@ def _render_actor(actor: CoreActor, id_prefix: str) -> str:
 
     lines.append("    </g>")
     return "\n".join(lines)
+
+
+def _limb(
+    start: tuple[float, float], end: tuple[float, float], width: float, fill: str, line: float
+) -> list[str]:
+    """A limb: its ink stroke, then its fill's inside it, or its fill's alone with no line.
+
+    Thick round-capped strokes rather than an outlined capsule: one path element each instead
+    of a constructed outline, and the joins between segments merge cleanly.
+    """
+    (x1, y1), (x2, y2) = start, end
+    path = f'      <path d="M{fmt(x1)} {fmt(y1)} L{fmt(x2)} {fmt(y2)}" fill="none" '
+    if not line:
+        return [f'{path}stroke={attr(fill)} stroke-width="{fmt(width)}"/>']
+    return [
+        f'{path}stroke="{STROKE}" stroke-width="{fmt(width)}"/>',
+        f'{path}stroke={attr(fill)} stroke-width="{fmt(geometry.inner_width(width, line))}"/>',
+    ]
+
+
+def _edge(line: float) -> str:
+    """The attributes of a filled shape's outline: ink of this width, or none at all."""
+    return f'stroke="{STROKE}" stroke-width="{fmt(line)}"' if line else 'stroke="none"'
+
+
+def _round(centre: tuple[float, float], radius: float, fill: str, line: float) -> str:
+    """A rounded mass: a filled circle, outlined."""
+    cx, cy = centre
+    return (
+        f'      <circle cx="{fmt(cx)}" cy="{fmt(cy)}" r="{fmt(radius)}" '
+        f"fill={attr(fill)} {_edge(line)}/>"
+    )
+
+
+def _render_part(part: PartCapsule | PartDisc | PartPolygon) -> list[str]:
+    """One part of a figure, in its colour when the palette gave it one, else in its fill."""
+    fill = part.colour or part.fill
+    if isinstance(part, PartCapsule):
+        return _limb(part.start, part.end, part.width, fill, part.line)
+    if isinstance(part, PartDisc):
+        return [_round(part.centre, part.radius, fill, part.line)]
+    return [
+        f'      <polygon points="{_points(list(part.points))}" '
+        f"fill={attr(fill)} {_edge(part.line)}/>"
+    ]
 
 
 def _render_mark(prefix: str, mark: FaceMark) -> str:

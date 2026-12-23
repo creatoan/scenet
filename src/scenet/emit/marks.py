@@ -23,6 +23,7 @@ from scenet.core import (
     CoreCaption,
     CoreImage,
     CoreLine,
+    CoreMannequin,
     CoreMass,
     CoreRun,
     CoreSfx,
@@ -30,6 +31,9 @@ from scenet.core import (
     FaceDisc,
     FaceMark,
     PanelCore,
+    PartCapsule,
+    PartDisc,
+    PartPolygon,
     paint_layers,
 )
 from scenet.emit import geometry
@@ -55,11 +59,11 @@ class Role(StrEnum):
 
     #: A line or letter of ink, drawn over whatever is beneath it.
     INK = "ink"
-    #: A solid area of ink with something reversed out of it: a dark caption box.
+    #: A solid area of ink, which knocks out what it covers: a dark caption box, dark hair.
     SOLID = "solid"
     #: The paper: a balloon, the panel's ground, letters reversed out of ink.
     PAPER = "paper"
-    #: A grey: a figure's fill, a caption box, weather.
+    #: A grey, or a colour of the palette: a figure's fill, a caption box, weather.
     TONE = "tone"
     #: A backdrop mass: a grey, which may be large and near black.
     MASS = "mass"
@@ -341,35 +345,64 @@ def _item(item: CoreActor | CoreMass) -> list[Mark]:
 def _actor(actor: CoreActor) -> list[Mark]:
     owner = f"actor-{actor.id}"
     drawn: list[Mark] = []
-    drawing = actor.mannequin
+    drawing = actor.drawing
     if drawing is None:
         return drawn
-    for capsule in drawing.capsules:
-        limb = Segment(capsule.start, capsule.end)
-        drawn.append(Mark(owner, limb, stroke=INK, width=capsule.width, rounded=True))
-        drawn.append(
-            Mark(
-                owner,
-                limb,
-                stroke=FIGURE,
-                width=geometry.inner_width(capsule.width),
-                rounded=True,
-            )
-        )
-    for blob in drawing.blobs:
-        cx, cy = blob.centre
-        drawn.append(
-            Mark(
-                owner,
-                Circle(cx, cy, blob.radius),
-                fill=FIGURE,
-                stroke=INK,
-                width=FIGURE_STROKE_WIDTH,
-                rounded=True,
-            )
-        )
+    if isinstance(drawing, CoreMannequin):
+        for capsule in drawing.capsules:
+            limb = Segment(capsule.start, capsule.end)
+            drawn.extend(_limb(owner, limb, capsule.width, FIGURE, FIGURE_STROKE_WIDTH))
+        for blob in drawing.blobs:
+            cx, cy = blob.centre
+            mass = Circle(cx, cy, blob.radius)
+            drawn.append(_filled(owner, mass, FIGURE, FIGURE_STROKE_WIDTH))
+    else:
+        for part in drawing.items:
+            drawn.extend(_part(owner, part))
     drawn.extend(_face_mark(owner, mark) for mark in (*drawing.face_marks, *drawing.emanata))
     return drawn
+
+
+def _limb(owner: str, limb: Segment, width: float, fill: Paint, line: float) -> list[Mark]:
+    """A limb: its ink stroke, then its fill's inside it, or its fill's alone with no line."""
+    if not line:
+        return [Mark(owner, limb, stroke=fill, width=width, rounded=True)]
+    inner = geometry.inner_width(width, line)
+    return [
+        Mark(owner, limb, stroke=INK, width=width, rounded=True),
+        Mark(owner, limb, stroke=fill, width=inner, rounded=True),
+    ]
+
+
+def _filled(owner: str, shape: Shape, fill: Paint, line: float) -> Mark:
+    """A filled shape, outlined in ink unless it has no line."""
+    if not line:
+        return Mark(owner, shape, fill=fill)
+    return Mark(owner, shape, fill=fill, stroke=INK, width=line, rounded=True)
+
+
+def _part(owner: str, part: PartCapsule | PartDisc | PartPolygon) -> list[Mark]:
+    """One part of a figure, as `scenet.emit.svg` draws it."""
+    fill = _part_paint(part.fill, part.colour)
+    if isinstance(part, PartCapsule):
+        return _limb(owner, Segment(part.start, part.end), part.width, fill, part.line)
+    if isinstance(part, PartDisc):
+        cx, cy = part.centre
+        return [_filled(owner, Circle(cx, cy, part.radius), fill, part.line)]
+    return [_filled(owner, Polygon(part.points), fill, part.line)]
+
+
+def _part_paint(fill: str, colour: str) -> Paint:
+    """What a part is filled with: its colour if it has one, else ink, paper or a grey.
+
+    Ink is a solid here, not a line: dark hair covers the wall behind it, so it knocks out
+    what is under it rather than printing over it.
+    """
+    if colour:
+        return Paint(colour, Role.TONE, fill)
+    if fill == STROKE:
+        return Paint(STROKE, Role.SOLID, STROKE)
+    return WHITE if fill == PAPER else Paint(fill, Role.TONE, fill)
 
 
 def _face_mark(owner: str, mark: FaceMark) -> Mark:

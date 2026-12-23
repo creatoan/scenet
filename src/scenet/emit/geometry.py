@@ -119,9 +119,9 @@ def pointer(balloon: CoreBalloon) -> Pointer:
     )
 
 
-def inner_width(width: float) -> float:
-    """The pale stroke inside a limb's ink one, which leaves a figure's outline showing."""
-    return max(width - 2 * FIGURE_STROKE_WIDTH, 1.0)
+def inner_width(width: float, line: float = FIGURE_STROKE_WIDTH) -> float:
+    """The filled stroke inside a limb's ink one, which leaves a line this wide showing."""
+    return max(width - 2 * line, 1.0)
 
 
 def border(core: PanelCore) -> list[tuple[tuple[float, float], ...]] | None:

@@ -156,7 +156,7 @@ def debug_body(core: PanelCore, *, id_prefix: str = "") -> list[str]:
                     'stroke-width="3"/>'
                 )
 
-        for mark in drawing.face_marks if (drawing := actor.mannequin) else ():
+        for mark in drawing.face_marks if (drawing := actor.drawing) else ():
             centre = mark.centre if isinstance(mark, FaceDisc) else mark.points[0]
             parts.append(
                 f'    <circle cx="{fmt(centre[0])}" cy="{fmt(centre[1])}" r="3" fill="{FEATURE}"/>'

@@ -1,5 +1,5 @@
 {
-  "$schema": "https://creatoan.github.io/scenet/schemas/core/2.0/panel.schema.json",
+  "$schema": "https://creatoan.github.io/scenet/schemas/core/2.1/panel.schema.json",
   "actors": [
     {
       "anchors": {
@@ -1296,7 +1296,7 @@
     }
   },
   "format": "scenet.panel",
-  "format_version": "2.0",
+  "format_version": "2.1",
   "height": 591.18,
   "units": "0.1mm",
   "width": 660.0

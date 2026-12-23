@@ -144,6 +144,10 @@ it. Each script takes `--check`, which exits 1 if anything it writes is stale.
 | `uv run python scripts/mine_cli_since.py` | a command or a flag: the release each appeared in |
 | `uv run python scripts/make_palette.py` | the tinted ladder: its colours and their print twins |
 
+**When the Core format's version moves**, first copy the three Core schemas `editor/schemas/` holds
+to `scripts/schemas/core/<the version it leaves>/`, as `panel`, `page` and `book`, unchanged: Cores
+already written name them by address, and the site serves them from there for good.
+
 **A runtime dependency's version can move the output too**: fontTools 4.69 subsets fonts
 differently from 4.68, and changes every PDF lettered in its embedded faces. So each one in
 `pyproject.toml` has a ceiling, the next minor after the version `uv.lock` holds, and is never

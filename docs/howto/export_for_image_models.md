@@ -84,7 +84,9 @@ A point is `0, 0, 0` — as OpenPose writes a part it did not detect — when it
 panel draws (its frame, or a slanted tier's outline: a medium shot has no knees), when the
 puppet has no joint by that name, and always for the ears, which no puppet draws. `root`,
 `spine` and `head` have no COCO-18 counterpart. Figures a picture draws were never posed and are
-not in `people`.
+not in `people`. A character
+whose `body_plan` is not `human` keeps its place in `people` with every point missing: these are a
+person's joints, and a dog has none of them.
 
 ## The boxes
 

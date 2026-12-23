@@ -277,6 +277,7 @@ NEVER_REACHES_A_CALLER: dict[tuple[str, str], str] = {
     ("ir.py", "_check_off_panel"): "the body of a validator",
     ("core.py", "_check_runs"): "called by validators only",
     ("core.py", "_check_setting"): "called by validators only",
+    ("core.py", "_read_as"): "called by validators only",
     ("core.py", "_not_shaped_yet"): "a field validator: pydantic makes it a located Core error",
     ("core.py", "check_fonts"): "a model validator: pydantic makes it a located Core error",
     # Invariants of the compiler itself: a failure is a bug in Scenet, not bad input.

@@ -218,6 +218,18 @@ The types a compile returns, read off `result.core` and `book.pages`. They are n
 .. autoclass:: scenet.core.CoreMass
 ```
 
+## `CoreParts`
+
+| | |
+|---|---|
+| Import | `from scenet.core import CoreParts` |
+| Defined in | {py:mod}`scenet.core` ([source](https://github.com/creatoan/scenet/blob/main/src/scenet/core.py)) |
+| Stability | Returned, not exported: its fields are the Panel Core format's, and change only as [the format](../../panel_core.md) says, under `CORE_FORMAT_VERSION`. |
+
+```{eval-rst}
+.. autoclass:: scenet.core.CoreParts
+```
+
 ## `CoreRun`
 
 | | |
@@ -300,6 +312,42 @@ The types a compile returns, read off `result.core` and `book.pages`. They are n
 
 ```{eval-rst}
 .. autoclass:: scenet.core.FaceStroke
+```
+
+## `PartCapsule`
+
+| | |
+|---|---|
+| Import | `from scenet.core import PartCapsule` |
+| Defined in | {py:mod}`scenet.core` ([source](https://github.com/creatoan/scenet/blob/main/src/scenet/core.py)) |
+| Stability | Returned, not exported: its fields are the Panel Core format's, and change only as [the format](../../panel_core.md) says, under `CORE_FORMAT_VERSION`. |
+
+```{eval-rst}
+.. autoclass:: scenet.core.PartCapsule
+```
+
+## `PartDisc`
+
+| | |
+|---|---|
+| Import | `from scenet.core import PartDisc` |
+| Defined in | {py:mod}`scenet.core` ([source](https://github.com/creatoan/scenet/blob/main/src/scenet/core.py)) |
+| Stability | Returned, not exported: its fields are the Panel Core format's, and change only as [the format](../../panel_core.md) says, under `CORE_FORMAT_VERSION`. |
+
+```{eval-rst}
+.. autoclass:: scenet.core.PartDisc
+```
+
+## `PartPolygon`
+
+| | |
+|---|---|
+| Import | `from scenet.core import PartPolygon` |
+| Defined in | {py:mod}`scenet.core` ([source](https://github.com/creatoan/scenet/blob/main/src/scenet/core.py)) |
+| Stability | Returned, not exported: its fields are the Panel Core format's, and change only as [the format](../../panel_core.md) says, under `CORE_FORMAT_VERSION`. |
+
+```{eval-rst}
+.. autoclass:: scenet.core.PartPolygon
 ```
 
 ## `Tail`

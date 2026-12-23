@@ -69,6 +69,12 @@ PUBLISHED_SCHEMAS = (
     "page-core.schema.json",
     "book-core.schema.json",
 )
+#: The Core schemas of the format's earlier minor versions, each where the site serves it:
+#: `core/2.0/panel.schema.json`. A Core names its schema by its version's address for good, so
+#: when `CORE_FORMAT_VERSION` moves, the three schemas of the version it leaves are copied here
+#: from `editor/schemas/`, and nothing writes them again. Kept out of `editor/`, which the VS
+#: Code extension ships whole.
+EARLIER_SCHEMAS = ROOT / "scripts" / "schemas"
 #: The pictures the documentation shows. Sphinx copies a page's pictures into `_images/` and
 #: links them from there, which is all the pages need. The spec pack is the language
 #: reference with every relative link made absolute (scripts/build_spec.py), so it names a
@@ -194,7 +200,8 @@ def publish_schemas(out: Path, address: str) -> None:
     served at; the shipped files carry no `$id`, because it is a fact about a release. A
     Core's schemas are the exception: a Core names its schema in its own `$schema`, one folder
     per format version, so they ship with that `$id` and are served at exactly it, from every
-    release, which all carry the same bytes for one format version.
+    release, which all carry the same bytes for one format version. Those of earlier versions
+    are served too, byte for byte as they were, because documents still name them.
 
     Args:
         out: One version's site.
@@ -212,6 +219,7 @@ def publish_schemas(out: Path, address: str) -> None:
         target = out / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(text.encode())
+    shutil.copytree(EARLIER_SCHEMAS, out / "schemas", dirs_exist_ok=True)
 
 
 def publish_pictures(out: Path) -> None:

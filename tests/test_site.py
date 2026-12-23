@@ -12,6 +12,7 @@ own `docs/conf.py` and theme, as a release and as `dev`. A hand-written imitatio
 theme's output would test only the imitation.
 """
 
+import hashlib
 import importlib.util
 import json
 import os
@@ -24,9 +25,12 @@ from collections.abc import Callable
 from importlib.metadata import version as package_version
 from pathlib import Path
 from types import ModuleType
-from typing import Any
+from typing import Any, ClassVar
 
 import pytest
+from jsonschema import Draft202012Validator
+
+from scenet.core import CORE_FORMAT_MAJOR, CORE_FORMAT_MINOR
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
@@ -386,6 +390,9 @@ class TestSchemaIds:
     def test_the_copy_is_the_shipped_schema_and_its_address(self, tmp_path: Path):
         build_site = _load("build_site")
         published = self._published(tmp_path, "https://creatoan.github.io/scenet/dev")
+        earlier = {f"schemas/{path}" for path in _contents(build_site.EARLIER_SCHEMAS)}
+        assert earlier < set(published)
+        published = {path: held for path, held in published.items() if path not in earlier}
         assert len(published) == len(build_site.PUBLISHED_SCHEMAS)
         for name in build_site.PUBLISHED_SCHEMAS:
             shipped = json.loads((ROOT / "editor" / "schemas" / name).read_text(encoding="utf-8"))
@@ -403,17 +410,102 @@ class TestSchemaIds:
             "https://creatoan.github.io/scenet/v0.14",
         ):
             published = self._published(tmp_path / address.rsplit("/", 1)[1], address)
-            assert "schemas/core/2.0/panel.schema.json" in published
-            assert "schemas/core/2.0/page.schema.json" in published
-            assert published["schemas/core/2.0/panel.schema.json"]["$id"] == (
-                "https://creatoan.github.io/scenet/schemas/core/2.0/panel.schema.json"
-            )
+            for version in ("2.0", "2.1"):
+                for kind in ("panel", "page", "book"):
+                    path = f"schemas/core/{version}/{kind}.schema.json"
+                    assert published[path]["$id"] == f"https://creatoan.github.io/scenet/{path}"
 
     def test_the_stamp_is_deterministic(self, tmp_path: Path):
         build_site = _load("build_site")
         build_site.publish_schemas(tmp_path / "a", "https://creatoan.github.io/scenet/dev")
         build_site.publish_schemas(tmp_path / "b", "https://creatoan.github.io/scenet/dev")
         assert _contents(tmp_path / "a") == _contents(tmp_path / "b")
+
+
+class TestEarlierCoreSchemas:
+    """A Core names its schema's address for good, so no version's schema leaves the site."""
+
+    #: The schemas of format 2.0, as the last commit that wrote it generated them.
+    DIGESTS: ClassVar[dict[str, str]] = {
+        "core/2.0/book.schema.json": (
+            "5c3c2a28303f6ab6137b5cca05ffd07b496b71b6518773720aee9e5ce86ef563"
+        ),
+        "core/2.0/page.schema.json": (
+            "b0eb76748833f83a358446a7ab071b32a0dbee35cd5b4531ac8eae12f19cde2b"
+        ),
+        "core/2.0/panel.schema.json": (
+            "3bd8ebf05cc9d01a93942afb24e57c3b34e70f2ceaa36c00610e0dbe447bc94a"
+        ),
+    }
+
+    def test_they_are_what_they_were(self):
+        """Never regenerated: a document written to one was checked against these bytes."""
+        held = _contents(_load("build_site").EARLIER_SCHEMAS)
+        assert {name: hashlib.sha256(data).hexdigest() for name, data in held.items()} == (
+            self.DIGESTS
+        )
+
+    def test_they_are_served_byte_for_byte(self, tmp_path: Path):
+        build_site = _load("build_site")
+        build_site.publish_schemas(tmp_path, "https://creatoan.github.io/scenet/dev")
+        served = _contents(tmp_path / "schemas")
+        for name, data in _contents(build_site.EARLIER_SCHEMAS).items():
+            assert served[name] == data, name
+
+    def test_every_version_the_reader_accepts_has_its_schemas(self, tmp_path: Path):
+        """Moving the format's minor without keeping the schemas it leaves fails here.
+
+        A newer minor than this one's reads too, and its schemas are the Scenet's that writes
+        it. Format 1 named no schema.
+        """
+        self._published(tmp_path, "https://creatoan.github.io/scenet/dev")
+        for minor in range(CORE_FORMAT_MINOR + 1):
+            version = f"{CORE_FORMAT_MAJOR}.{minor}"
+            for kind in ("panel", "page", "book"):
+                served = tmp_path / "schemas" / "core" / version / f"{kind}.schema.json"
+                assert served.is_file(), (
+                    f"no {kind} schema of format {version} is published: copy the one "
+                    "editor/schemas/ held before the format moved into scripts/schemas/core/"
+                )
+                assert json.loads(served.read_text(encoding="utf-8"))["$id"] == (
+                    f"https://creatoan.github.io/scenet/schemas/core/{version}/{kind}.schema.json"
+                )
+
+    def _published(self, out: Path, address: str) -> Path:
+        _load("build_site").publish_schemas(out, address)
+        return out
+
+    def test_the_assembled_site_serves_them_at_the_root_and_in_each_version(
+        self, build_docs: Callable[..., Path], tmp_path: Path
+    ):
+        """The root is the address a Core names; a version's folder is that release's own copy."""
+        trees: dict[str, Path] = {}
+        for label, folder in (("0.11.0", "v0.11"), ("dev", "dev")):
+            tree = _version_site(build_docs(label), tmp_path / label, label)
+            trees[label] = self._published(tree, f"https://creatoan.github.io/scenet/{folder}")
+        release = site_versions.Version.parse("0.11.0")
+        archive = tmp_path / release.archive
+        site_versions.write_archive(trees["0.11.0"], archive, release)
+        site = tmp_path / "site"
+        site_versions.assemble(trees["dev"], [archive], site)
+        for prefix in ("", "v0.11", "dev"):
+            for version in ("2.0", "2.1"):
+                for kind in ("panel", "page", "book"):
+                    path = f"schemas/core/{version}/{kind}.schema.json"
+                    held = json.loads((site / prefix / path).read_text(encoding="utf-8"))
+                    assert held["$id"] == f"https://creatoan.github.io/scenet/{path}"
+
+    def test_a_core_of_two_point_nought_is_valid_against_its_own(self):
+        """The frozen schema takes what that version wrote: a 2.1 Core but for its header."""
+        folder = _load("build_site").EARLIER_SCHEMAS / "core" / "2.0"
+        schema = json.loads((folder / "panel.schema.json").read_text(encoding="utf-8"))
+        golden = ROOT / "tests" / "golden" / "core" / "01-two-characters.core.json"
+        document = json.loads(golden.read_text(encoding="utf-8"))
+        document["format_version"] = "2.0"
+        document["$schema"] = schema["$id"]
+        assert Draft202012Validator(schema).is_valid(document)
+        document["actors"][0]["drawing"] = {"kind": "parts"}
+        assert not Draft202012Validator(schema).is_valid(document)
 
 
 class TestPublishedPictures:
