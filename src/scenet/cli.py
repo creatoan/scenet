@@ -492,10 +492,26 @@ def _run_build_once(args: argparse.Namespace, dependencies: set[Path] | None = N
     ):
         return 2
 
-    # Every document is compiled before anything is written, so that two documents that
-    # would write the same file, or one that would replace a file another reads, are
-    # refused before either has written anything.
-    several = len(sources) > 1
+    if len(sources) == 1:
+        # One document is built as it always was: what it reads is recorded only when
+        # watched, and no path of it is resolved, which can fail where a write did not.
+        done = _build_one(sources[0], args, dependencies, several=False, position=0)
+        if isinstance(done, int):
+            return done
+        _finish(done, done.outputs, quiet=args.quiet)
+        return 0
+    return _build_several(sources, args, dependencies)
+
+
+def _build_several(
+    sources: list[Path], args: argparse.Namespace, dependencies: set[Path] | None
+) -> int:
+    """Build several documents, each as it is alone; the highest of their statuses.
+
+    Every document is compiled before anything is written, so that two documents that
+    would write the same file, or one that would replace a file another reads, are
+    refused before either has written anything.
+    """
     status = 0
     built: list[_Built] = []
     readers: dict[str, list[tuple[int, Path]]] = {}
@@ -504,7 +520,7 @@ def _run_build_once(args: argparse.Namespace, dependencies: set[Path] | None = N
         # change what it compiles to.
         read: set[Path] = {source.resolve()}
         try:
-            done = _build_one(source, args, read, several=several, position=position)
+            done = _build_one(source, args, read, several=True, position=position)
         finally:
             if dependencies is not None:
                 dependencies.update(read)
@@ -517,7 +533,6 @@ def _run_build_once(args: argparse.Namespace, dependencies: set[Path] | None = N
     writes = _refuse_shared(built, readers)
     if writes is None:
         return 2
-
     for each, outputs in zip(built, writes, strict=True):
         _finish(each, outputs, quiet=args.quiet)
     return status
@@ -609,7 +624,13 @@ def _build_one(
 
 def _where(path: Path) -> str:
     """One file however it is spelled: through `..` and symbolic links, ignoring case."""
-    return os.path.normcase(path.resolve()).casefold()
+    try:
+        resolved = path.resolve()
+    except RuntimeError:
+        # A symbolic link that loops, which Python 3.12 will not follow even when not
+        # strict. Writing there fails later, and says so, as it does for one document.
+        resolved = Path(os.path.abspath(path))  # noqa: PTH100 -- resolving is what failed
+    return os.path.normcase(resolved).casefold()
 
 
 def _refuse_shared(
@@ -651,12 +672,13 @@ def _refuse_shared(
             first, other = claimed[key]
             picture = dict(each.pictures).get(path)
             earlier = dict(other.pictures).get(first)
-            # Compared as written, not as paths: Windows's paths are equal ignoring case,
-            # and a link that differs in case is not found on every system.
+            # Compared as written, not resolved: Windows resolves a folder that is there to
+            # its own case, and its paths are equal ignoring case; a link that differs in
+            # case is not found on every system.
             if (
                 picture is not None
                 and earlier is not None
-                and str(path.resolve()) == str(first.resolve())
+                and os.path.abspath(path) == os.path.abspath(first)  # noqa: PTH100 -- as written
                 and picture() == earlier()
             ):
                 continue

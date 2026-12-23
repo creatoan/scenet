@@ -9,6 +9,7 @@ same file, a source that fails does not stop the others, and each `note:` names 
 import shutil
 import struct
 from pathlib import Path
+from unittest.mock import ANY
 
 import pytest
 
@@ -238,10 +239,17 @@ class TestAFileIsOneFileHoweverItIsSpelled:
         assert _files(tmp_path / "c") == before
         assert "would both write" in capsys.readouterr().err
 
+    @pytest.mark.parametrize("there", [False, True], ids=["new", "existing"])
     def test_two_pictures_whose_links_differ_in_case_are_a_clash(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str], there: bool
     ):
-        """Merged, only `Art/s.png` would be written, and `art/s.png` would not be found."""
+        """Merged, only `Art/s.png` would be written, and `art/s.png` would not be found.
+
+        With `out/Art/` already there, Windows resolves `out/art/s.png` to `out/Art/s.png`,
+        so the paths are compared as written, not as resolved.
+        """
+        if there:
+            (tmp_path / "out" / "Art").mkdir(parents=True)
         for folder, link in (("a", "Art/s.png"), ("b", "art/s.png")):
             (tmp_path / folder / Path(link).parent).mkdir(parents=True)
             (tmp_path / folder / link).write_bytes(PICTURE)
@@ -249,8 +257,35 @@ class TestAFileIsOneFileHoweverItIsSpelled:
                 f"{PANEL}setting: {{image: {link}}}\n", encoding="utf-8"
             )
         assert main(["build", "a/a.panel.yaml", "b/b.panel.yaml", "-o", "out"]) == 2
-        assert not (tmp_path / "out").exists()
+        assert _files(tmp_path / "out") == {}
         assert "would both write" in capsys.readouterr().err
+
+    def test_one_document_writing_one_file_twice_does_as_it_does_alone(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ):
+        """`art/x.png` and `art/sub/../x.png` are one file, which `_refuse_clashes` lets one
+        document write twice; among several documents it still does."""
+        (tmp_path / "art" / "sub").mkdir(parents=True)
+        (tmp_path / "art" / "x.png").write_bytes(PICTURE)
+        (tmp_path / "two.scene.yaml").write_text(
+            "cast: {alice: {reference: alice}}\npanels:\n"
+            "  one: {setting: {image: art/x.png}}\n"
+            "  two: {setting: {image: art/sub/../x.png}}\n",
+            encoding="utf-8",
+        )
+        (tmp_path / "duel.panel.yaml").write_text(PANEL, encoding="utf-8")
+        assert main(["build", "two.scene.yaml", "-o", "first"]) == 0
+        alone = capsys.readouterr()
+        assert main(["build", "two.scene.yaml", "duel.panel.yaml", "-o", "out"]) == 0
+        together = capsys.readouterr()
+        assert together.err == alone.err == ""
+        said = [
+            line.replace("note: ", "note: two.scene.yaml: ", 1).replace("first", "out")
+            for line in alone.out.splitlines()
+        ]
+        assert together.out.splitlines()[: len(said)] == said
+        assert sum(line.startswith("wrote") for line in said) == 4
+        assert _files(tmp_path / "out") == {**_files(tmp_path / "first"), "duel.svg": ANY}
 
     def test_a_picture_replaced_once_is_said_once(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
@@ -393,6 +428,38 @@ class TestASourceThatFails:
         assert main(["build", *sources, "--strip", "-o", "out", "--quiet"]) == 2
         assert sorted(_files(tmp_path / "out")) == ["duel.svg"]
         assert "clash.strip.svg" in capsys.readouterr().err
+
+
+class TestALinkThatLoops:
+    """Python 3.12 raises on resolving a symbolic link that loops, even when not strict;
+    a write there fails, and says so, as it does on main, and is no internal error."""
+
+    @pytest.fixture
+    def loop(self, tmp_path: Path) -> Path:
+        try:
+            (tmp_path / "loop").symlink_to("loop")
+        except OSError:
+            pytest.skip("this system makes no symbolic link here")
+        for name in ("one", "two"):
+            (tmp_path / f"{name}.panel.yaml").write_text(PANEL, encoding="utf-8")
+        return tmp_path / "loop"
+
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            ["one.panel.yaml", "-o", "loop/one.svg"],
+            ["one.panel.yaml", "-o", "loop/"],
+            ["one.panel.yaml", "two.panel.yaml", "-o", "loop/"],
+        ],
+        ids=["one-file", "one-folder", "several"],
+    )
+    def test_a_write_through_it_fails_as_a_file_does(
+        self, loop: Path, capsys: pytest.CaptureFixture[str], argv: list[str]
+    ):
+        assert main(["build", *argv]) == 1
+        err = capsys.readouterr().err
+        assert err.startswith("scenet: loop")
+        assert "internal error" not in err
 
 
 class TestRefusedBeforeAnythingIsBuilt:
