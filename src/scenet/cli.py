@@ -920,7 +920,8 @@ def _refuse_clashes(outputs: list[_Output]) -> bool:
         if key in seen:
             print(
                 f"scenet: two outputs would both be written to {path}"
-                + (f" (and {seen[key]})" if seen[key] != path else "")
+                # As text: Windows' paths are equal ignoring case.
+                + (f" (and {seen[key]})" if str(seen[key]) != str(path) else "")
                 + "; rename the panel that clashes",
                 file=sys.stderr,
             )

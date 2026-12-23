@@ -16,6 +16,7 @@ below 1.0 means.
 ### Fixed
 
 - **`scenet check` puts a comic script's `missing-glyph` finding at its own line again.** In a panel where another fault made the check leave out an earlier cue, the finding named a cue above the one with the letter, on the command line and in SARIF.
+- **On Windows, a refusal over two outputs whose names differ only in case names both** (panels `One` and `one`): the message ends "(and ...)" with the other spelling, as it already did on Linux and macOS, where the message does not change.
 
 ## [0.16.0] - 2026-12-22
 
