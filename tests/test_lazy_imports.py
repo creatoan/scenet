@@ -96,24 +96,91 @@ class TestPublicNamesResolve:
 
     def test_an_unknown_name_raises_attribute_error(self):
         with pytest.raises(AttributeError, match="no_such_name"):
-            scenet.no_such_name  # noqa: B018
+            scenet.no_such_name  # noqa: B018  # ty: ignore[missing-attribute]  # pyright: ignore[reportAttributeAccessIssue] -- the point of the test
 
     def test_a_submodule_import_does_not_load_the_lazy_names(self):
-        """`from scenet import limits` asks `__getattr__` for `limits` first; answering it
-        by importing everything would defeat the point."""
+        """`from scenet import schema` asks `__getattr__` for `schema` first, because
+        `import scenet` has not loaded it; answering every name by importing the lazy modules
+        before raising would defeat the point. The submodule is one `import scenet` does not
+        load, or the import never reaches `__getattr__`."""
         run = subprocess.run(
             [
                 sys.executable,
                 "-I",
                 "-c",
-                "import sys; from scenet import limits; "
-                "print('scenet.emit.pdf' in sys.modules, 'scenet.emit.export' in sys.modules)",
+                "import sys\n"
+                "assert 'scenet.schema' not in sys.modules\n"
+                "from scenet import schema\n"
+                "print('scenet.schema' in sys.modules, 'scenet.emit.pdf' in sys.modules, "
+                "'scenet.emit.export' in sys.modules)",
             ],
             capture_output=True,
             text=True,
             check=True,
         )
-        assert run.stdout.split() == ["False", "False"]
+        assert run.stdout.split() == ["True", "False", "False"]
+
+    def test_the_helpers_the_lazy_names_use_are_not_public_names(self):
+        assert {"import_module", "TYPE_CHECKING", "Any"}.isdisjoint(dir(scenet))
 
     def test_dir_lists_the_lazy_names(self):
         assert {"render_pdf", "render_conditioning", "Conditioning"} <= set(dir(scenet))
+
+
+#: What a checker is told to read: a name `scenet` does not have, said two ways.
+MISSPELLED = """\
+import scenet
+from scenet import render_pdf, render_pfd
+
+print(render_pdf, render_pfd, scenet.no_such_thing)
+"""
+
+
+class TestTypeCheckersStillSeeWhichNamesExist:
+    """A module `__getattr__` that a checker reads makes every name of `scenet` valid, and
+    a misspelled import pass; it is hidden from them, which this keeps from being dropped."""
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            ["ty", "check", "--python", sys.prefix],
+            ["basedpyright", "--pythonpath", sys.executable],
+        ],
+        ids=["ty", "basedpyright"],
+    )
+    def test_a_misspelled_name_is_an_error(self, command: list[str], tmp_path: Path):
+        source = tmp_path / "misspelled.py"
+        source.write_text(MISSPELLED, encoding="utf-8")
+        run = subprocess.run(  # noqa: S603 -- this interpreter's own checkers, a fixed file
+            [sys.executable, "-m", *command, str(source)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        report = run.stdout + run.stderr
+        assert run.returncode != 0, report
+        assert "render_pfd" in report, report
+        assert "no_such_thing" in report, report
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            ["ty", "check", "--python", sys.prefix],
+            ["basedpyright", "--pythonpath", sys.executable],
+        ],
+        ids=["ty", "basedpyright"],
+    )
+    def test_the_lazy_names_are_not(self, command: list[str], tmp_path: Path):
+        source = tmp_path / "spelled.py"
+        source.write_text(
+            "from scenet import Conditioning, render_conditioning, render_pdf\n\n"
+            "print(Conditioning, render_conditioning, render_pdf)\n",
+            encoding="utf-8",
+        )
+        run = subprocess.run(  # noqa: S603 -- this interpreter's own checkers, a fixed file
+            [sys.executable, "-m", *command, str(source)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert run.returncode == 0, run.stdout + run.stderr

@@ -290,7 +290,10 @@ NEVER_REACHES_A_CALLER: dict[tuple[str, str], str] = {
     ("assets/kinematics.py", "anchor"): "a posed puppet's anchors are looked up internally",
     # The protocol for a module attribute that is not there: `hasattr` and `from scenet import
     # limits` rely on this very `AttributeError`.
-    ("__init__.py", "__getattr__"): "the error a missing module attribute is, by the language",
+    (
+        "__init__.py",
+        "__getattr__",
+    ): "the language's protocol for a missing module attribute, not a public call",
     ("spec_pack.py", "part"): "the spec pack's parts are named by the package itself",
 }
 

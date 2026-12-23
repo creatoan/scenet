@@ -59,9 +59,9 @@ Python's own `compile`.
 Names not listed in `__all__` are internal and may change without notice.
 """
 
-from importlib import import_module
+import typing as _typing
+from importlib import import_module as _import_module
 from importlib.metadata import PackageNotFoundError, version
-from typing import TYPE_CHECKING, Any
 
 from scenet.assets.contract import (
     Landmark,
@@ -167,7 +167,7 @@ from scenet.pipeline import (
 )
 from scenet.places import PLACES, Place
 
-if TYPE_CHECKING:
+if _typing.TYPE_CHECKING:
     # What `__getattr__` below loads on first use, spelled out for type checkers and for
     # autodoc, which read this file and not its run time.
     from scenet.emit.export import Conditioning, render_conditioning
@@ -183,25 +183,28 @@ _LAZY: dict[str, str] = {
 }
 
 
-def __getattr__(name: str) -> Any:  # noqa: ANN401 -- whichever public name is asked for
-    """Load a public name that is imported on first use.
+# Hidden from type checkers: a module `__getattr__` tells them that every name exists, so
+# `from scenet import render_pfd` would pass. They read the `TYPE_CHECKING` imports above.
+if not _typing.TYPE_CHECKING:
 
-    Raises:
-        AttributeError: For any other name -- which is also how `from scenet import limits`
-            falls back to importing the submodule, so answering everything here would load
-            every lazy module on the way.
-    """
-    module = _LAZY.get(name)
-    if module is None:
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    value = getattr(import_module(module), name)
-    globals()[name] = value
-    return value
+    def __getattr__(name: str) -> object:
+        """Load a public name that is imported on first use.
 
+        Raises:
+            AttributeError: For any other name -- which is also how `from scenet import schema`
+                falls back to importing the submodule, so answering everything here would load
+                every lazy module on the way.
+        """
+        module = _LAZY.get(name)
+        if module is None:
+            raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+        value = getattr(_import_module(module), name)
+        globals()[name] = value
+        return value
 
-def __dir__() -> list[str]:
-    """The module's names with the lazy ones, so that `dir(scenet)` lists `__all__`."""
-    return sorted({*globals(), *_LAZY})
+    def __dir__() -> list[str]:
+        """The module's names with the lazy ones, so that `dir(scenet)` lists `__all__`."""
+        return sorted({*globals(), *_LAZY})
 
 
 try:
