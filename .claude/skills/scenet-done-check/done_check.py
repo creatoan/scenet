@@ -10,6 +10,11 @@ table and a verdict, and exits 1 if any row is BLOCK. A FLAG row is not a failur
 pull request to a reviewer or to the maintainer (see the `scenet-done-check` skill). A WAIT row
 means checks are still running.
 
+`red history` reads every run of every head (a force-push hides none, and the merge queue's runs
+count): a required check that failed and then passed by a rerun or a requeue of the same head is a
+BLOCK, one that passed on a later head a FLAG. `review before queue` blocks a pull request that
+asks for a reviewer and already has auto-merge, unless `--reviewed` names the head that was read.
+
 It reads GitHub and writes nothing. Exit codes: 0 done or only flagged, 1 a BLOCK, 2 GitHub could
 not be read (which says nothing about the pull request).
 """
@@ -22,7 +27,7 @@ import subprocess
 import sys
 import urllib.parse
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 DEFAULT_REPO = "creatoan/scenet"
 
@@ -84,6 +89,15 @@ SKIPPED_STEPS = re.compile(
 )
 RED = {"FAILURE", "ERROR", "CANCELLED", "TIMED_OUT", "STARTUP_FAILURE", "ACTION_REQUIRED"}
 
+#: A job conclusion that counts in the history: a cancelled or superseded job did not fail.
+FAILED_JOB = {"failure", "timed_out", "startup_failure"}
+
+#: Run conclusions whose jobs need no reading, unless the run was rerun.
+QUIET_RUN = {"success", "skipped", "neutral"}
+
+#: The rows that ask for the `scenet-reviewer` before a pull request is queued.
+REVIEW_ROWS = ("risky area", "goldens", "origin")
+
 
 @dataclass
 class Check:
@@ -103,6 +117,17 @@ class Check:
         return "green"
 
 
+@dataclass(frozen=True)
+class Red:
+    """A required check that failed: in which run, at which attempt, testing which head."""
+
+    check: str
+    run: int
+    attempt: int
+    sha: str
+    queue: bool  # a merge-queue run
+
+
 @dataclass
 class Facts:
     """Everything the verdict depends on, read once from GitHub."""
@@ -118,6 +143,9 @@ class Facts:
     behind: int
     branch: str
     comments: "list[str] | None"  # None: not asked (no --since)
+    head: str = ""
+    queued: bool = False  # auto-merge is on, or the pull request is in the merge queue
+    reds: list[Red] = field(default_factory=list)
 
 
 @dataclass
@@ -128,6 +156,7 @@ class Options:
     expect_goldens: "int | None"
     no_changelog: bool
     allowed_comments: "Sequence[str]" = ()
+    reviewed: "str | None" = None  # the head the reviewer read and passed
 
 
 @dataclass
@@ -207,6 +236,45 @@ def _checks(facts: Facts) -> Row:
     if not facts.checks:  # right after a push: none reported is not green
         return Row("WAIT", "checks", "no checks reported yet")
     return Row("OK", "checks", f"{len(facts.checks)} green or skipped")
+
+
+def _named(reds: "list[Red]") -> str:
+    """The reds, shortest useful form, the first few of them."""
+    shown = [
+        f"{red.check} (run {red.run} attempt {red.attempt}, head {red.sha[:7]}"
+        f"{', merge queue' if red.queue else ''})"
+        for red in reds[:6]
+    ]
+    return "; ".join(shown) + (" ..." if len(reds) > 6 else "")
+
+
+def _history(facts: Facts) -> Row:
+    # A check that is red now is the `checks` row's business.
+    now = {c.name for c in facts.checks if c.outcome == "red"}
+    reds = [red for red in facts.reds if red.check not in now]
+    same = [red for red in reds if red.sha == facts.head]
+    if same:
+        detail = "rerun or requeued on the same head, not fixed: " + _named(same)
+        return Row("BLOCK", "red history", detail)
+    if reds:
+        detail = "red on an earlier head, check a later commit fixes the cause: " + _named(reds)
+        return Row("FLAG", "red history", detail)
+    return Row("OK", "red history", "no required check failed and was outrun")
+
+
+def _queue(facts: Facts, options: Options, rows: "list[Row]") -> "list[Row]":
+    asking = [r.check for r in rows if r.check in REVIEW_ROWS and r.verdict == "FLAG"]
+    if not asking or not facts.queued:
+        return []
+    sha = (options.reviewed or "").lower()
+    if len(sha) >= 7 and facts.head.startswith(sha):
+        return [Row("OK", "review before queue", f"reviewed at {sha[:7]}, still the head")]
+    detail = (
+        f"auto-merge is on but {', '.join(asking)} ask for a reviewer: once its verdict is merge, "
+        f"rerun with --reviewed {facts.head[:12]} (the head it read), else "
+        "`gh pr merge <N> --disable-auto`"
+    )
+    return [Row("BLOCK", "review before queue", detail)]
 
 
 def _mergeable(facts: Facts) -> list[Row]:
@@ -303,7 +371,7 @@ def _origin(facts: Facts) -> Row:
 def evaluate(facts: Facts, options: Options) -> "list[Row]":
     """The table: one row per thing worth knowing before merging."""
     diff = lines_by_file(facts.diff or "")
-    rows = [_checks(facts), *_mergeable(facts), _scope(facts, options)]
+    rows = [_checks(facts), _history(facts), *_mergeable(facts), _scope(facts, options)]
     rows += [_goldens(facts, options, diff), _changelog(facts, options, diff), _prepush(facts)]
     rows += _risk(facts, diff)
     if facts.diff is None:
@@ -316,6 +384,7 @@ def evaluate(facts: Facts, options: Options) -> "list[Row]":
             detail += " (a review approved without text is not listed)"
         rows.append(Row("BLOCK" if posted else "OK", "public comments", detail))
     rows += [_origin(facts), Row("FLAG" if facts.is_draft else "OK", "draft", str(facts.is_draft))]
+    rows += _queue(facts, options, rows)
     return rows
 
 
@@ -388,6 +457,93 @@ def posted_by_me(repo: str, since: str, threads: "set[int]") -> "list[str]":
     return found
 
 
+def _json_lines(path: str, jq: str) -> "list[dict]":
+    """Every page of `path`, one object per item `jq` selects."""
+    found = gh("api", path, "--paginate", "--jq", f"{jq} | @json")
+    return [json.loads(line) for line in nonempty_lines(found)]
+
+
+def _runs(repo: str, query: str) -> "list[dict]":
+    """The workflow runs matching `query`, trimmed to what the history reads."""
+    jq = (
+        ".workflow_runs[] | {id, head_branch, head_sha, run_attempt, conclusion, created_at, "
+        "head_repository: .head_repository.full_name}"
+    )
+    return _json_lines(f"repos/{repo}/actions/runs?{query}&per_page=100", jq)
+
+
+def required_checks(repo: str, base: str) -> "set[str]":
+    """The names the base branch requires (none listed means every job counts)."""
+    jq = (
+        '.[] | select(.type == "required_status_checks") '
+        "| .parameters.required_status_checks[].context"
+    )
+    path = f"repos/{repo}/rules/branches/{base}"
+    return set(nonempty_lines(gh("api", path, "--paginate", "--jq", jq)))
+
+
+def read_reds(pr: int, repo: str, data: "dict") -> "list[Red]":
+    """Every required check that failed on any head of the pull request, merge queue included.
+
+    Read from the runs, not from the commits: a force-pushed head keeps its runs. Jobs are read
+    only for runs that did not simply succeed, or that were rerun.
+    """
+    end = data.get("closedAt")
+    window = f"{data['createdAt']}..{end}" if end else f">={data['createdAt']}"
+    created = "created=" + urllib.parse.quote(window, safe=":.")
+    base, branch = data["baseRefName"], data["headRefName"]
+    ours = (data.get("headRepository") or {}).get("nameWithOwner")
+    own = [
+        run
+        for run in _runs(repo, f"branch={urllib.parse.quote(branch, safe='')}&{created}")
+        if not ours or run["head_repository"] == ours
+    ]
+    # A queue run's own sha is the queue's merge commit: it tested the head of that moment.
+    pushed = sorted((run["created_at"], run["head_sha"]) for run in own)
+
+    def tested(when: str) -> str:
+        before = [sha for at, sha in pushed if at <= when]
+        return before[-1] if before else data["headRefOid"]
+
+    queued = [
+        {**run, "head_sha": tested(run["created_at"]), "queue": True}
+        for status in ("failure", "cancelled", "timed_out")
+        for run in _runs(repo, f"event=merge_group&status={status}&{created}")
+        if run["head_branch"].startswith(f"gh-readonly-queue/{base}/pr-{pr}-")
+    ]
+    required = required_checks(repo, base)
+    found: dict[tuple[str, int], Red] = {}
+    for run in [*own, *queued]:
+        if run["run_attempt"] == 1 and run["conclusion"] in QUIET_RUN:
+            continue
+        path = f"repos/{repo}/actions/runs/{run['id']}/jobs?filter=all&per_page=100"
+        for job in _json_lines(path, ".jobs[] | {name, conclusion, run_attempt}"):
+            name, attempt = job["name"], int(job["run_attempt"])
+            if job["conclusion"] not in FAILED_JOB or (required and name not in required):
+                continue
+            red = Red(name, int(run["id"]), attempt, str(run["head_sha"]), bool(run.get("queue")))
+            first = found.get((name, red.run))
+            if first is None or attempt < first.attempt:
+                found[name, red.run] = red
+    return sorted(found.values(), key=lambda red: (red.run, red.check))
+
+
+def is_queued(pr: int, repo: str) -> bool:
+    """Whether auto-merge is on, or the pull request already sits in the merge queue."""
+    owner, name = repo.split("/", 1)
+    query = (
+        "query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, "
+        "name: $name) { pullRequest(number: $number) { isInMergeQueue autoMergeRequest "
+        "{ enabledAt } } } }"
+    )
+    jq = ".data.repository.pullRequest | .isInMergeQueue or (.autoMergeRequest != null)"
+    answer = gh(
+        "api", "graphql", "-f", f"query={query}", "-f", f"owner={owner}", "-f", f"name={name}",
+        "-F", f"number={pr}", "--jq", jq,
+    )  # fmt: skip
+    return answer.strip() == "true"
+
+
 def _diff(pr: int, repo: str) -> "str | None":
     """The pull request's diff, or None when GitHub refuses to send one that large."""
     try:
@@ -402,7 +558,7 @@ def fetch(pr: int, repo: str, since: "str | None") -> Facts:
     """Read the facts from GitHub (read-only calls)."""
     fields = (
         "state,mergeable,headRefName,headRefOid,baseRefName,body,statusCheckRollup,author,isDraft,"
-        "createdAt"
+        "createdAt,closedAt,headRepository"
     )
     data = json.loads(gh("pr", "view", str(pr), "--repo", repo, "--json", fields))
     compare = json.loads(
@@ -410,6 +566,7 @@ def fetch(pr: int, repo: str, since: "str | None") -> Facts:
     )
     # `gh pr view --json files` stops at 100 files; a golden move can be larger.
     names = gh("api", f"repos/{repo}/pulls/{pr}/files", "--paginate", "--jq", ".[].filename")
+    reds = read_reds(pr, repo, data)
     since = since or data.get("createdAt")  # no launch time given: the pull request's own
     return Facts(
         state=data["state"],
@@ -423,6 +580,9 @@ def fetch(pr: int, repo: str, since: "str | None") -> Facts:
         behind=int(compare.get("behind_by", 0)),
         branch=data["headRefName"],
         comments=posted_by_me(repo, since, threads_of(pr, data["body"] or "")) if since else None,
+        head=data["headRefOid"],
+        queued=data["state"] == "OPEN" and is_queued(pr, repo),
+        reds=reds,
     )
 
 
@@ -457,13 +617,20 @@ def main(argv: "Sequence[str] | None" = None) -> int:
         action="store_true",
         help="the brief said this task records no CHANGELOG line (tests only, a follow-up)",
     )
+    parser.add_argument(
+        "--reviewed",
+        metavar="SHA",
+        help="the head the reviewer passed, so that a queued risky pull request does not block",
+    )
     args = parser.parse_args(argv)
     try:
         facts = fetch(args.pr, args.repo, args.since)
     except GhError as error:
         print(f"could not read GitHub: {error}", file=sys.stderr)
         return EXIT_GH_FAILED
-    options = Options(args.files, args.expect_goldens, args.no_changelog, args.allow_comment)
+    options = Options(
+        args.files, args.expect_goldens, args.no_changelog, args.allow_comment, args.reviewed
+    )
     rows = evaluate(facts, options)
     print(table(rows))
     print("\nverdict:", verdict(rows))

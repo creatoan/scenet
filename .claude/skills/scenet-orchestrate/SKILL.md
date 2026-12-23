@@ -78,7 +78,8 @@ of `waking.md` in that same turn.
 
 `python3 .claude/skills/scenet-done-check/done_check.py <PR> --files <ledger: declared files>
 --expect-goldens <ledger: goldens> --since <ledger: launched>`, as soon as the PR is open. Its
-skill's table says what each row asks.
+skill's table says what each row asks. Once the reviewer's verdict is merge, pass
+`--reviewed <the head it read>`: without it a queued risky PR is a BLOCK.
 
 - BLOCK: the row, verbatim, to the same session; if the PR has auto-merge, `--disable-auto` first.
 - FLAG `risky area`, `goldens` or `origin`: `scenet-reviewer` in the background at once. It runs

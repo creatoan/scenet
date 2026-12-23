@@ -14,7 +14,8 @@ python3 .claude/skills/scenet-done-check/done_check.py <PR> \
   --files <the brief's declared files or globs> \
   --expect-goldens <N from the brief, 0 if none> \
   --since <the session's launch time, ISO, from the ledger> \
-  [--no-changelog]   # only if the brief said the task records no line
+  [--reviewed <sha>]  # only once the reviewer's verdict on that head is merge
+  [--no-changelog]    # only if the brief said the task records no line
 ```
 
 Exit codes: 0 done or only flagged, 1 a BLOCK, 2 GitHub could not be read (it says nothing about
@@ -28,6 +29,9 @@ Without `--since`, comments are read from the pull request's creation.
 |---|---|---|
 | any | BLOCK | Send the row, verbatim, to the same implementer: "done_check says: ... Fix it and report." Do not merge. |
 | `checks` | WAIT | Not a reason to hold auto-merge: if nothing else blocks, queue it now; the queue waits for every required check, and the waiter wakes you when they finish. Never poll in model turns. |
+| `red history` | BLOCK | A required check failed, then was rerun or requeued on the same head. Send it to the implementer: the cause is a bug until the log shows otherwise. An infrastructure fault is judged the same way; a new head (a rebase) turns the row into the FLAG below. |
+| `red history` | FLAG | A required check failed on an earlier head: read that run and check that a commit between the two heads fixes the cause, not merely outruns it. |
+| `review before queue` | BLOCK | Auto-merge is on (or the PR is in the queue) and a row asks for the reviewer. Disable auto-merge, or, once the reviewer's verdict is merge, rerun with `--reviewed <the head it read>`; a later push brings the BLOCK back. |
 | `rebased` | FLAG | Fine for a merge queue, which rebases; ask for a rebase only if `mergeable` is not MERGEABLE. |
 | `risky area` | FLAG | Run the `scenet-reviewer` subagent on the PR before auto-merge. |
 | `origin` | FLAG | A branch our sessions did not make (for example `codex/*`): run the reviewer **and** read the diff yourself before anything else. |
