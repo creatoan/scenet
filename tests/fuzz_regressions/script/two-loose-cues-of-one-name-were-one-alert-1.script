@@ -1,0 +1,12 @@
+---
+cast: {ALICE: {reference: alice}}
+---
+BOB
+hi
+
+BOB
+ho
+
+PANEL 1
+ALICE
+Hi.

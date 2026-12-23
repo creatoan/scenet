@@ -10,19 +10,23 @@ Three kinds of input for every entry point:
 - the real inputs it is seeded with, bent by byte-level mutation -- a byte changed, a run
   deleted, repeated or inserted, the file cut short;
 - for documents, the structure-aware ones `tests/strategies.py` draws, dumped and then bent;
-- for documents, any text at all, and for every entry point any bytes at all.
+- for documents, any text at all, and for every entry point any bytes at all;
+- for pictures, whole PNGs of every shape, whose pixels print's are compared with: a bent
+  one is rarely still a picture.
 
 A failure prints the input as a blob Hypothesis replays (`@reproduce_failure`), and
 `docs/maintainer/testing.md` says how to keep it as a regression.
 """
 
 import os
+import struct
 
 import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 from tests.fuzzing import ENTRY_POINTS, check, seeds
+from tests.images import PNG_CHANNELS, PNG_DEPTHS, chunk, sampled_png
 from tests.strategies import Drawn, DrawnScene, DrawnScript, dump, panels, scenes, scripts
 
 #: Examples per test, so the whole run stays well under five minutes on a runner; the
@@ -70,6 +74,32 @@ def _bent(draw: st.DrawFn, data: bytes) -> bytes:
     return bytes(bent)
 
 
+@st.composite
+def _pictures(draw: st.DrawFn) -> bytes:
+    """A whole PNG: any colour type and depth, interlaced or not, with its palette and key."""
+    kind = draw(st.sampled_from(sorted(PNG_DEPTHS)))
+    depth = draw(st.sampled_from(PNG_DEPTHS[kind]))
+    extra = b""
+    if kind == 3:
+        colours = draw(st.integers(1, 2**depth))
+        extra = chunk(b"PLTE", draw(st.binary(min_size=3 * colours, max_size=3 * colours)))
+        if draw(st.booleans()):
+            extra += chunk(b"tRNS", draw(st.binary(max_size=colours)))
+    elif kind in (0, 2) and draw(st.booleans()):
+        key = st.integers(0, 2**depth - 1) | st.integers(0, 0xFFFF)
+        channels = PNG_CHANNELS[kind]
+        extra = chunk(b"tRNS", struct.pack(f">{channels}H", *(draw(key) for _ in range(channels))))
+    return sampled_png(
+        draw(st.integers(1, 17)),
+        draw(st.integers(1, 17)),
+        depth,
+        kind,
+        interlaced=draw(st.booleans()),
+        extra=extra,
+        seed=draw(st.integers(0, 3)),
+    )
+
+
 def _mutated(entry: str) -> st.SearchStrategy[bytes]:
     return st.sampled_from(seeds(entry)).flatmap(_bent)
 
@@ -91,6 +121,12 @@ def test_a_real_input_bent(entry: str, data: st.DataObject) -> None:
 @given(entry=st.sampled_from(sorted(ENTRY_POINTS)), data=st.binary(max_size=4096))
 def test_any_bytes(entry: str, data: bytes) -> None:
     check(entry, data)
+
+
+@settings(FUZZ)
+@given(picture=_pictures())
+def test_a_drawn_picture(picture: bytes) -> None:
+    check("picture", picture)
 
 
 @settings(FUZZ)

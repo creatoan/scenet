@@ -1,0 +1,11 @@
+---
+cast:
+  ALICE: {reference: alice}
+  BOB: {reference: bob}
+  CAROL: {reference: alice}
+staging: [CAROL left_of BOB, ALICE left_of BOB]
+---
+PANEL 1
+@cast: {BOB: {}, CAROL: null}
+ALICE (OP)
+Hello.
