@@ -9,7 +9,8 @@ Three kinds of input for every entry point:
 
 - the real inputs it is seeded with, bent by byte-level mutation -- a byte changed, a run
   deleted, repeated or inserted, the file cut short;
-- for documents, the structure-aware ones `tests/strategies.py` draws, dumped and then bent;
+- for documents, the structure-aware ones `tests/strategies.py` draws, dumped (scenes as
+  JSON too) and then bent;
 - for documents, any text at all, and for every entry point any bytes at all;
 - for pictures, whole PNGs of every shape, whose pixels print's are compared with: a bent
   one is rarely still a picture.
@@ -18,6 +19,7 @@ A failure prints the input as a blob Hypothesis replays (`@reproduce_failure`), 
 `docs/maintainer/testing.md` says how to keep it as a regression.
 """
 
+import json
 import os
 import struct
 
@@ -146,6 +148,14 @@ def test_a_drawn_panel_bent(drawn: Drawn, data: st.DataObject) -> None:
 @given(drawn=scenes(), data=st.data())
 def test_a_drawn_scene_bent(drawn: DrawnScene, data: st.DataObject) -> None:
     check("panel", data.draw(_bent(dump(drawn.document).encode("utf-8"))))
+
+
+@settings(FUZZ)
+@given(drawn=scenes(), indent=st.sampled_from([None, 1]), data=st.data())
+def test_a_drawn_scene_as_json_bent(drawn: DrawnScene, indent: int | None, data: st.DataObject):
+    """JSON has a reader of its own, which places its errors itself."""
+    text = json.dumps(drawn.document, indent=indent, ensure_ascii=False)
+    check("panel", data.draw(_bent(text.encode("utf-8"))))
 
 
 @settings(FUZZ)
