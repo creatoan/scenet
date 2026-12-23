@@ -6,5 +6,6 @@
   human as all points missing. No puppet compiles to either yet, so every SVG and PDF is byte
   for byte what it was, and a Core differs only in its `$schema` and `format_version`. A Core of
   format 2.0 still reads, and is written back as 2.1; a Scenet that reads 2.0 reads a 2.1 Core,
-  leaves out `parts` and `body_plan`, and says so. New in `scenet.core`: `CoreParts`,
-  `PartCapsule`, `PartDisc`, `PartPolygon`.
+  leaves out `parts` and `body_plan`, and says so. The schemas of 2.0 stay published at their
+  addresses, beside 2.1's. New in `scenet.core`: `CoreParts`, `PartCapsule`, `PartDisc`,
+  `PartPolygon`.

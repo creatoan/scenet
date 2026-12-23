@@ -206,7 +206,9 @@ A Core is read back as hand-edited text, so it has a [JSON Schema](https://json-
 like the documents people write. `scenet schema --core` writes the Panel Core's,
 `scenet schema --page-core` the Page Core's, and `scenet schema --book-core` the Book Core's. The
 site serves each at the address a Core names in its `$schema`, `schemas/core/2.1/panel.schema.json`,
-`schemas/core/2.1/page.schema.json` and `schemas/core/2.1/book.schema.json`, each with that address as its `$id`, from every release. They are generated from the models that read
+`schemas/core/2.1/page.schema.json` and `schemas/core/2.1/book.schema.json`, each with that address as its `$id`, from every release. The schemas of an
+earlier version, `schemas/core/2.0/`, stay at their addresses, byte for byte as they were. This
+version's are generated from the models that read
 a Core back, and every Core the gallery compiles to is checked against them. A document of this
 version that the schema accepts, the reader reads, and one the schema refuses, the reader
 refuses, with two exceptions a schema cannot say: a balloon's or a caption's `runs` must spell
