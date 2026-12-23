@@ -47,7 +47,8 @@ maintainer for what they already authorised, nor wait to be asked.
    PR: "continue where you stopped: <what is left>". A waiting session whose blocker has merged:
    tell it to begin. Never send an idle session a new task.
 6. A merged PR: archive its session (`launching.md`). A turn the maintainer began: launch ahead.
-   Any other: a new task is `planned`, a card only if it cannot wait (`launching.md`).
+   Any other: no card; a new task is `planned` unless it blocks a merge or a release
+   (`launching.md`).
 7. Ledger rows rewritten in place; waiters re-armed as above; the maintainer told only what the
    status format asks for.
 

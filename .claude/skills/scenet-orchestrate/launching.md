@@ -1,5 +1,8 @@
 # Launching, handing off and resuming
 
+**The maintainer should not have to validate cards, whether to start a session or to change its
+model or effort; launching is the orchestrator's job.**
+
 ## Launch ahead
 `start_session` is refused on any turn the maintainer did not begin: a wake, a session's report,
 a waiter. So in every turn they begin, before ending it, start the next concrete tasks of the
@@ -18,9 +21,7 @@ runs, not waiting sessions.
    instead: its cache is gone, and new work is never a follow-up on its PR.
 3. In the same `start_session` call: `initiation: user_asked`, the brief as `prompt`, and `model`
    and `effort`, then **check them in the session listing**. At or below your own, they need no
-   confirmation. A level above yours: say so once, before launching the wave, and ask the
-   maintainer to raise yours. If they keep it, start with a trivial prompt, set the level (the app
-   asks them to confirm), check it, then send the brief.
+   confirmation; never start or set a session above your own (`SKILL.md`, "Model and effort").
 4. The brief is written with the `scenet-brief` skill. Everything the session needs is in it,
    your `local_` id included: its reports come to you as messages, which wake you. Keep it short
    (issue, area card names, declared files, goldens, done criteria): a fresh start is cheap only
@@ -34,11 +35,9 @@ On the wake that shows what it waits for has merged, message it to begin. This i
 an idle session: the task is its own and its context is a few lines. Set the row to `working`.
 
 ## A task found on a wake
-It cannot be started: ledger row `planned`, and it starts in the next turn the maintainer begins,
-without a card. A card is the exception, for what cannot wait for their next message, such as a
-bug that blocks a merge or a release: `start_session` with `initiation: own_initiative`, the brief
-as `prompt`, its own worktree, `model` and `effort`; the card goes under "Decisions for you" in the
-next report.
+It cannot be started, and you propose no card. If it blocks a merge or a release, send it, as its
+own PR, to the running session that found it or that holds the files. Anything else: ledger row
+`planned`, and it starts in the next turn the maintainer begins.
 
 Do not try to get round the refusal (no permission or settings change, no hidden start), and do
 not make implementers background subagents by default: launching ahead is how work starts while
