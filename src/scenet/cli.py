@@ -23,9 +23,8 @@ from scenet.assets.contract import JSON_PUPPET_SUFFIX, PUPPET_SUFFIX
 from scenet.build_files import Output, build_outputs
 from scenet.compose import as_lists
 from scenet.core import PanelCore
-from scenet.diagnostics import Diagnostic, diagnose_file, named_file_finding, to_sarif
-from scenet.emit.pdf import print_notes, printed_panels, render_pdf
 from scenet.errors import ScenetError
+from scenet.findings import Diagnostic
 from scenet.frontends.common import pointed_at
 from scenet.frontends.positions import DOCUMENT_START
 from scenet.frontends.registry import extensions, frontend_for
@@ -34,16 +33,6 @@ from scenet.pipeline import Book
 from scenet.safe_json import dump as dump_json
 from scenet.safe_yaml import carrier, describe, is_json_file, load
 from scenet.safe_yaml import dump as dump_yaml
-from scenet.schema import (
-    artwork_schema,
-    book_core_schema,
-    core_schema,
-    page_core_schema,
-    panel_schema,
-    puppet_schema,
-    scene_schema,
-    strict_schema,
-)
 from scenet.watch import watch_loop
 
 DESCRIPTION = "Compile a semantic comic-panel description into SVG."
@@ -511,7 +500,7 @@ def _run_build_once(args: argparse.Namespace, dependencies: set[Path] | None = N
     base = _output_base(args.output, source, f"{stem}.svg")
 
     single = len(book.panels) == 1 and "panel" in book.panels
-    printed = _printed(book)
+    printed = _printed(book) if args.pdf else {}
     pdf = _print(book, base, live_text=args.live_text, mono=args.mono) if args.pdf else None
     outputs = [] if isinstance(pdf, int) else _outputs(book, base, args, single=single, pdf=pdf)
     copies = _Copies() if args.embed_images else _copies(book, source, base)
@@ -538,6 +527,8 @@ def _run_build_once(args: argparse.Namespace, dependencies: set[Path] | None = N
         for name, result in book.panels.items():
             notes += [note if single else f"{name}: {note}" for note in result.notes]
         if args.pdf:
+            from scenet.emit.pdf import print_notes  # noqa: PLC0415 -- loaded only by the command that needs it
+
             notes += print_notes(
                 printed, live_text=args.live_text, resources=book.resources, pages=book.pages
             )
@@ -556,6 +547,9 @@ def _compile_failure(exc: ScenetError, source: Path | None = None, root: Path | 
     Every ScenetError is "your panel cannot be compiled" rather than "scenet broke", so
     they all get a plain message instead of a traceback.
     """
+    # Read only on a failure, which is rare, and not at every start.
+    from scenet.diagnostics import diagnose_file, named_file_finding  # noqa: PLC0415 -- loaded only by the command that needs it
+
     # A file that cannot be read is an `OSError` too, and says which and why as any other
     # file the system refuses does.
     if isinstance(exc, OSError):
@@ -624,6 +618,9 @@ def _print(book: Book, base: Path, *, live_text: bool, mono: bool) -> bytes | in
     files behind. An `-o` naming a PDF never gets here: `-o` names the SVG, or a folder, and
     the PDF goes beside it.
     """
+    # Print is the heavy part of a build, and only `--pdf` needs it.
+    from scenet.emit.pdf import render_pdf  # noqa: PLC0415 -- loaded only by the command that needs it
+
     try:
         return render_pdf(
             book.core,
@@ -638,6 +635,8 @@ def _print(book: Book, base: Path, *, live_text: bool, mono: bool) -> bytes | in
 
 def _printed(book: Book) -> dict[str, PanelCore]:
     """The panels a print PDF draws, which :func:`printed_panels` decides."""
+    from scenet.emit.pdf import printed_panels  # noqa: PLC0415 -- loaded only by the command that needs it
+
     return printed_panels(book.pages, {name: result.core for name, result in book.panels.items()})
 
 
@@ -863,6 +862,9 @@ def run_check(args: argparse.Namespace) -> int:
     ):
         return 2
 
+    # Only `check` reads a document as a diagnostic, so only it pays for the module.
+    from scenet.diagnostics import diagnose_file, to_sarif  # noqa: PLC0415 -- loaded only by the command that needs it
+
     found: list[Diagnostic] = []
     for path in sources:
         found.extend(diagnose_file(path, deep=args.deep, root=args.root))
@@ -946,6 +948,18 @@ def run_schema(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 2
+    # Only `schema` needs the models turned into JSON Schema, which is not cheap to load.
+    from scenet.schema import (  # noqa: PLC0415 -- loaded only by the command that needs it
+        artwork_schema,
+        book_core_schema,
+        core_schema,
+        page_core_schema,
+        panel_schema,
+        puppet_schema,
+        scene_schema,
+        strict_schema,
+    )
+
     schema = (
         strict_schema(scene=which == "scene")
         if args.strict

@@ -59,7 +59,9 @@ Python's own `compile`.
 Names not listed in `__all__` are internal and may change without notice.
 """
 
+from importlib import import_module
 from importlib.metadata import PackageNotFoundError, version
+from typing import TYPE_CHECKING, Any
 
 from scenet.assets.contract import (
     Landmark,
@@ -70,9 +72,7 @@ from scenet.assets.contract import (
 )
 from scenet.core import BookCore, BookPanel, PageCore, PanelCore
 from scenet.emit.debug_svg import render_debug
-from scenet.emit.export import Conditioning, render_conditioning
 from scenet.emit.page import render_page, render_pages
-from scenet.emit.pdf import render_pdf
 from scenet.emit.strip import render_strip
 from scenet.emit.svg import render
 from scenet.errors import (
@@ -166,6 +166,43 @@ from scenet.pipeline import (
     compile_panel,
 )
 from scenet.places import PLACES, Place
+
+if TYPE_CHECKING:
+    # What `__getattr__` below loads on first use, spelled out for type checkers and for
+    # autodoc, which read this file and not its run time.
+    from scenet.emit.export import Conditioning, render_conditioning
+    from scenet.emit.pdf import render_pdf
+
+#: The public names whose module is only loaded when one is asked for, by module: printing
+#: and the exports for image models are heavy, and most commands never touch them. A name
+#: not in this map is not this module's to answer for (see `__getattr__`).
+_LAZY: dict[str, str] = {
+    "Conditioning": "scenet.emit.export",
+    "render_conditioning": "scenet.emit.export",
+    "render_pdf": "scenet.emit.pdf",
+}
+
+
+def __getattr__(name: str) -> Any:  # noqa: ANN401 -- whichever public name is asked for
+    """Load a public name that is imported on first use.
+
+    Raises:
+        AttributeError: For any other name -- which is also how `from scenet import limits`
+            falls back to importing the submodule, so answering everything here would load
+            every lazy module on the way.
+    """
+    module = _LAZY.get(name)
+    if module is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    value = getattr(import_module(module), name)
+    globals()[name] = value
+    return value
+
+
+def __dir__() -> list[str]:
+    """The module's names with the lazy ones, so that `dir(scenet)` lists `__all__`."""
+    return sorted({*globals(), *_LAZY})
+
 
 try:
     #: This package's version, as its installed metadata gives it: `"0.12.0"`, say.
