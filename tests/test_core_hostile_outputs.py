@@ -173,6 +173,22 @@ def _spell(payload: dict[str, Any], owner: Shape) -> None:
         node["setting"][0]["width"] = 10.0 * len(HOSTILE)
 
 
+#: A drawing no compile writes yet (#462): the same field is one of each shape's, so each shape
+#: is swept as the first of its own panel's.
+PARTS: dict[str, dict[str, Any]] = {
+    "disc": {"shape": "disc", "centre": [300, 200], "radius": 60},
+    "capsule": {"shape": "capsule", "start": [300, 260], "end": [300, 500], "width": 40},
+    "polygon": {"shape": "polygon", "points": [[250, 120], [350, 120], [300, 180]]},
+}
+
+
+def _drawn_from_parts(payload: dict[str, Any], shape: str) -> dict[str, Any]:
+    """The panel with its first actor drawn from one part, in place of a mannequin."""
+    payload = copy.deepcopy(payload)
+    payload["actors"][0]["drawing"] = {"kind": "parts", "items": [PARTS[shape]]}
+    return payload
+
+
 class Case:
     """One hostile edit of one document, with what drawing it needs."""
 
@@ -224,7 +240,21 @@ def _cases() -> list[Case]:
     return cases
 
 
-CASES = _cases()
+def _cases_of_parts() -> list[Case]:
+    """Each string field of a part, once for each shape, in the first document."""
+    document = DOCUMENTS[0]
+    ((name, result),) = _book(document).panels.items()
+    whole = json.loads(result.core.to_json())
+    return [
+        Case(document, f"{name}-{part}", shape, planted, free)
+        for part in PARTS
+        for shape, free in sorted(PANEL_FIELDS.items())
+        if shape[:4] == ("actors", "*", "drawing", "items")
+        if (planted := _plant(_drawn_from_parts(whole, part), shape)) is not None
+    ]
+
+
+CASES = _cases() + _cases_of_parts()
 
 
 def _xml(text: str, what: str) -> None:
