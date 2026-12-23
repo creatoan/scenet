@@ -287,15 +287,49 @@ class TestAnOutlineIsDrawnOncePerFace:
         assert roman.outline("a") != italic.outline("a")
         assert italic.outline("a") == FontMetrics(ITALIC_FONT_PATH).outline("a")
 
-    def test_what_is_kept_is_bounded_by_the_character_map(self):
-        """A character the face has no glyph for is answered, and not kept: a document can
-        hold any character, a font only so many."""
+    def test_a_character_the_face_lacks_is_answered_and_not_kept(self):
         fresh = FontMetrics(DEFAULT_FONT_PATH)
         absent = [chr(code) for code in range(0x4E00, 0x4E00 + 64)]
         assert not any(fresh.has(character) for character in absent)
         assert [fresh.outline(character) for character in absent] == [""] * len(absent)
+        assert [fresh.glyph_pdf_path(character) for character in absent] == [""] * len(absent)
         fresh.outline("A")
-        assert list(fresh._outlines) == ["A"]
+        fresh.glyph_pdf_path("A")
+        assert (list(fresh._outlines), list(fresh._pdf_paths)) == (["A"], ["A"])
+
+    def test_characters_drawn_with_one_glyph_draw_it_once(self, draws: list[str], tmp_path: Path):
+        """What is kept is bounded by the glyphs a face has, not by the characters it maps.
+
+        A format 13 character map maps every code point there is to one glyph in a file of a
+        few kilobytes, so a cache by character would grow with every document read.
+        """
+        many = [chr(code) for code in range(0x4E00, 0x4E00 + 2000)]
+        fresh = FontMetrics(_one_glyph_for_many(tmp_path / "many.ttf", many))
+        outlines = {fresh.outline(character) for character in many}
+        pdf_paths = {fresh.glyph_pdf_path(character) for character in many}
+        assert len(outlines) == len(pdf_paths) == 1
+        assert outlines != {""}
+        assert pdf_paths != {""}
+        assert len(draws) == 1  # the square's one contour, drawn once for SVG
+        assert len(fresh._outlines) == len(fresh._pdf_paths) == 1
+
+
+def _one_glyph_for_many(path: Path, characters: Sequence[str]) -> Path:
+    """A font whose character map sends every one of `characters` to one square glyph."""
+    pen = TTGlyphPen(None)
+    pen.moveTo((100, 0))
+    pen.lineTo((100, 500))
+    pen.lineTo((500, 500))
+    pen.lineTo((500, 0))
+    pen.closePath()
+    builder = FontBuilder(1000, isTTF=True)
+    builder.setupGlyphOrder([".notdef", "square"])
+    builder.setupCharacterMap({ord(character): "square" for character in characters})
+    builder.setupGlyf({".notdef": TTGlyphPen(None).glyph(), "square": pen.glyph()})
+    builder.setupHorizontalMetrics({".notdef": (500, 0), "square": (600, 100)})
+    builder.setupHorizontalHeader(ascent=800, descent=-200)
+    builder.save(str(path))
+    return path
 
 
 class TestDeterminism:
