@@ -293,7 +293,7 @@ class TestWhatHoldsABookTogether:
         node: Any = payload
         for part in where:
             node = node[part]
-        node["format_version"] = "2.1"
+        node["format_version"] = "2.0"
         at = ".".join(map(str, (*where, "format_version")))
         assert f"at {at}:" in _refused(payload)
 
