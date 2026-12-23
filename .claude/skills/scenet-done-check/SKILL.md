@@ -42,7 +42,8 @@ Without `--since`, comments are read from the pull request's creation.
 | `mergeable` | WAIT | GitHub is still computing it after a push: ask again on the next wake. |
 | `public comments` | BLOCK | The signed-in account (agents and the maintainer share it) posted since `--since` on the pull request or on an issue its body references (`#N`); comments on other issues are ignored. Read the links; pass the maintainer's own with `--allow-comment <url>...`. |
 | `declared files` | FLAG (no `--files`, and no `Declared files:` line in the body) | Rerun with the ledger's list. |
-| `prepush` | BLOCK | The body never says the replay ran. Ask the author to run it and say which steps it skipped. |
+| `prepush` | BLOCK | The body of our own branch never says the replay ran. Ask the author to run it and say which steps it skipped. |
+| `prepush` | FLAG | An outside pull request that does not say it ran: CI runs the gates anyway, so read its checks. |
 
 Verdicts: `DONE`; `DONE, needs review or a decision` (do the FLAG rows first); `WAITING` (checks
 still running, or none reported yet); `NOT DONE` (a BLOCK). Auto-merge needs no BLOCK and every

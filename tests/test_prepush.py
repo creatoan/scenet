@@ -468,7 +468,7 @@ class TestHeldToTheGuides:
 
     def test_the_pull_request_template_asks_for_the_table(self):
         template = (ROOT / ".github" / "PULL_REQUEST_TEMPLATE.md").read_text(encoding="utf-8")
-        assert "scripts/prepush.py" in template
+        assert "table prepush.py prints" in template
 
 
 # ---------------------------------------------------------------- what is printed

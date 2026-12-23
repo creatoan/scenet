@@ -10,6 +10,9 @@ This page is what a pull request needs. [The maintainer guide](docs/maintainer/i
 the rest: why each gate exists, every check CI runs, [how the suite is built](docs/maintainer/testing.md),
 and [how a release is cut](docs/maintainer/releasing.md).
 
+Contributions made with AI are welcome, if you have read the change and can explain it. Please
+open an issue before a large change, so that its direction is agreed first.
+
 ## The terms you contribute under
 
 You keep the copyright in what you write, and there is nothing to sign. By opening a pull request:

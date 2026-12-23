@@ -37,7 +37,7 @@ ask the project to promise one.
 | `description_good` | Met | [README](https://github.com/creatoan/scenet/blob/main/README.md) and the [documentation home](https://creatoan.github.io/scenet/) say what it does: it compiles a semantic description of a comic panel into SVG. |
 | `interact` | Met | The README and [CONTRIBUTING.md](https://github.com/creatoan/scenet/blob/main/CONTRIBUTING.md) say how to install it (`pip`/`uv`), where to file a bug or an enhancement (the [issue forms](https://github.com/creatoan/scenet/tree/main/.github/ISSUE_TEMPLATE)), and how to contribute. |
 | `contribution` | Met | [CONTRIBUTING.md](https://github.com/creatoan/scenet/blob/main/CONTRIBUTING.md): a pull request, run through `scripts/prepush.py`, then the checks CI requires. |
-| `contribution_requirements` | Met | The same file lists every gate (formatter, linter, two type checkers, tests, docs build) and the [pull request template](https://github.com/creatoan/scenet/blob/main/.github/PULL_REQUEST_TEMPLATE.md) turns them into a checklist. |
+| `contribution_requirements` | Met | The same file lists every gate (formatter, linter, two type checkers, tests, docs build) and the [pull request template](https://github.com/creatoan/scenet/blob/main/.github/PULL_REQUEST_TEMPLATE.md) asks how the change was checked. |
 | `floss_license` | Met | 0BSD, in [LICENSE](https://github.com/creatoan/scenet/blob/main/LICENSE). |
 | `floss_license_osi` | Met | 0BSD is [approved by the OSI](https://opensource.org/license/0bsd). |
 | `license_location` | Met | [LICENSE](https://github.com/creatoan/scenet/blob/main/LICENSE) at the root, and `license` and `license-files` in [pyproject.toml](https://github.com/creatoan/scenet/blob/main/pyproject.toml). |
@@ -86,7 +86,7 @@ ask the project to promise one.
 | `test_invocation` | Met | `pytest`, the standard way for Python. |
 | `test_most` | Met | Branch coverage is measured (`[tool.coverage.run]` in pyproject), and mutation testing checks that the tests would notice a change ([testing](testing.md)). |
 | `test_continuous_integration` | Met | [ci.yml](https://github.com/creatoan/scenet/blob/main/.github/workflows/ci.yml) on every pull request, plus macOS and Windows runs. |
-| `test_policy` | Met | "Tests first" in CLAUDE.md and the checkbox "Tests were written before the implementation" in the [pull request template](https://github.com/creatoan/scenet/blob/main/.github/PULL_REQUEST_TEMPLATE.md). |
+| `test_policy` | Met | "Tests first" in [AGENTS.md](https://github.com/creatoan/scenet/blob/main/AGENTS.md) and the checkbox "Tests cover it" in the [pull request template](https://github.com/creatoan/scenet/blob/main/.github/PULL_REQUEST_TEMPLATE.md). |
 | `tests_are_added` | Met | Any recent feature pull request adds its test file or cases; point the form at one, for example a merged pull request from the [release notes](https://github.com/creatoan/scenet/blob/main/CHANGELOG.md). |
 | `tests_documented_added` | Met | The same checkbox, in the instructions for a change. |
 | `warnings` | Met | `ruff` (a wide rule set in `[tool.ruff.lint]`), `ty` and `basedpyright`, all blocking. |

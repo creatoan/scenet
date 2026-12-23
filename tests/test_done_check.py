@@ -452,6 +452,28 @@ class TestTheTermsOfAContribution:
         assert "fork" in result["origin"].detail
 
 
+class TestThePrepushReplayOfAnOutsideContribution:
+    """CI runs the gates anyway: only our own sessions are held to saying what they replayed."""
+
+    @pytest.mark.parametrize("over", [{"branch": "fix-a-typo"}, {"fork": True}])
+    def test_saying_nothing_is_flagged_not_blocked(self, dc: ModuleType, over: dict[str, Any]):
+        assert rows(dc, facts(dc, body="Fixes it.", **over))["prepush"].verdict == "FLAG"
+
+    def test_our_own_branch_still_blocks(self, dc: ModuleType):
+        assert rows(dc, facts(dc, body="Fixes it."))["prepush"].verdict == "BLOCK"
+
+    @pytest.mark.parametrize(("branch", "verdict"), [("fix-a-typo", "FLAG"), ("claude/x", "BLOCK")])
+    def test_the_templates_own_comments_do_not_say_it_ran(
+        self, dc: ModuleType, branch: str, verdict: str
+    ):
+        unfilled = TEMPLATE.read_text(encoding="utf-8")
+        assert rows(dc, facts(dc, body=unfilled, branch=branch))["prepush"].verdict == verdict
+
+    def test_a_table_pasted_in_a_fence_still_counts(self, dc: ModuleType):
+        body = "```\nprepush\nwindows  skipped\n```"
+        assert rows(dc, facts(dc, body=body, branch="fix-a-typo"))["prepush"].verdict == "OK"
+
+
 class TestAgentFilesAreGates:
     @pytest.mark.parametrize(
         "path", [".claude/agents/scenet-reviewer.md", ".claude/hooks/x.py", ".claude/settings.json"]

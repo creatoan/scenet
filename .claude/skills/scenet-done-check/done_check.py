@@ -54,6 +54,9 @@ TERMS_LINE = re.compile(
     re.MULTILINE,
 )
 
+#: A comment, which GitHub does not show; the template's own speak of `prepush.py`.
+COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
+
 #: What a description holds that GitHub does not show as text: comments and fenced blocks.
 NOT_SHOWN = re.compile(
     r"<!--.*?(?:-->|\Z)|^ {0,3}(```|~~~).*?(?:^ {0,3}\1|\Z)", re.MULTILINE | re.DOTALL
@@ -355,9 +358,11 @@ def _changelog(facts: Facts, options: Options, diff: dict[str, list[str]]) -> Ro
 
 def _prepush(facts: Facts) -> Row:
     # The body may be prose or a table; CONTRIBUTING.md asks only that it names what did not run.
-    if not PREPUSH.search(facts.body):
-        return Row("BLOCK", "prepush", "the body does not say the prepush replay ran")
-    if SKIPPED_STEPS.search(facts.body):
+    body = COMMENT.sub("", facts.body)
+    if not PREPUSH.search(body):
+        verdict = "BLOCK" if _is_own(facts) else "FLAG"  # outside: CI runs the gates anyway
+        return Row(verdict, "prepush", "the body does not say the prepush replay ran")
+    if SKIPPED_STEPS.search(body):
         return Row("OK", "prepush", "ran; skipped steps named")
     return Row("FLAG", "prepush", "ran; skipped steps not named")
 
