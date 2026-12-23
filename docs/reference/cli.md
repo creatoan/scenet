@@ -268,9 +268,12 @@ only several sources raise:
 - Every document is compiled before anything is written. Two that would write the same file —
   `duel.panel.yaml` and `duel.scene.yaml` side by side, or two `duel.panel.yaml` from different
   folders into one `-o` — are a usage error, exit 2, and nothing is written, by either or by
-  any other. Names are compared ignoring case, as for one document's outputs. A picture two
-  documents link at the same place, which both would copy there, is copied once; two
-  different pictures there are a clash.
+  any other. So is one that would write over a file another reads: its text, a picture it
+  links, a font. A file is the same however its path is written — absolute or relative,
+  through `..` or a symbolic link — and names are compared ignoring case, as for one
+  document's outputs. A picture two documents link by the same path, which both would copy
+  there, is copied once; two different pictures there, or links that differ only in case,
+  are a clash.
 - A missing source, one with an extension no frontend reads, and a `--root` that does not hold
   every one are refused before anything is compiled, each named, as `check` refuses them.
 - A document that cannot be compiled, or whose own outputs clash, is reported and writes
@@ -291,7 +294,7 @@ only several sources raise:
 |---|---|
 | 0 | Compiled |
 | 1 | The document could not be compiled — reported as a message, not a traceback — or a file could not be read or written; with several sources, at least one could not be compiled |
-| 2 | Usage error, or a source file does not exist or has an extension no frontend reads, or `--root` does not hold it; with several sources, two would write the same file, or one's own outputs clash |
+| 2 | Usage error, or a source file does not exist or has an extension no frontend reads, or `--root` does not hold it; with several sources, two would write the same file, one would write over a file another reads, or one's own outputs clash |
 | 70 | An internal error |
 | 130 | Stopped by Ctrl-C; a `--watch` ends with 0 instead, since that is how it is meant to end |
 
@@ -353,7 +356,7 @@ A supplied picture written into the SVG, so the file stands alone:
 scenet build examples/gallery/52-a-jpeg.panel.yaml --embed-images -o out/jpeg.svg
 ```
 
-Every document of a folder, in one process, into `out/`:
+Two documents, in one process, into `out/`:
 
 ```bash
 scenet build examples/gallery/01-two-characters.panel.yaml examples/gallery/12-sequence.scene.yaml -o out/

@@ -493,17 +493,28 @@ def _run_build_once(args: argparse.Namespace, dependencies: set[Path] | None = N
         return 2
 
     # Every document is compiled before anything is written, so that two documents that
-    # would write the same file are refused before either has written anything.
+    # would write the same file, or one that would replace a file another reads, are
+    # refused before either has written anything.
     several = len(sources) > 1
     status = 0
     built: list[_Built] = []
-    for source in sources:
-        done = _build_one(source, args, dependencies, several=several)
+    readers: dict[str, list[tuple[int, Path]]] = {}
+    for position, source in enumerate(sources):
+        # Every file the document reads, its own text included; recording them does not
+        # change what it compiles to.
+        read: set[Path] = {source.resolve()}
+        try:
+            done = _build_one(source, args, read, several=several, position=position)
+        finally:
+            if dependencies is not None:
+                dependencies.update(read)
+        for path in sorted(read):
+            readers.setdefault(_where(path), []).append((position, source))
         if isinstance(done, int):
             status = max(status, done)
         else:
             built.append(done)
-    writes = _refuse_shared(built)
+    writes = _refuse_shared(built, readers)
     if writes is None:
         return 2
 
@@ -518,18 +529,25 @@ class _Built:
 
     #: The document, as it was typed.
     source: Path
+    #: Where it was given among the sources, from 0.
+    position: int
     #: Every file it writes, in the order it writes them, the pictures it copies last.
     outputs: list["_Output"]
     #: The pictures among `outputs`, which another document may write as well.
     pictures: list["_Output"]
-    #: What to say, whatever `--quiet` asked, of each file a copy replaces.
-    replaced: list[str]
+    #: What to say, whatever `--quiet` asked, of each file a copy replaces, by that file.
+    replaced: list[tuple[Path, str]]
     #: Each `note:` line to print, empty under `--quiet`.
     notes: list[str]
 
 
 def _build_one(
-    source: Path, args: argparse.Namespace, dependencies: set[Path] | None, *, several: bool
+    source: Path,
+    args: argparse.Namespace,
+    dependencies: set[Path] | None,
+    *,
+    several: bool,
+    position: int,
 ) -> "_Built | int":
     """Compile one document and check its outputs; or the status it fails with, said.
 
@@ -581,6 +599,7 @@ def _build_one(
             )
     return _Built(
         source,
+        position,
         outputs,
         copies.outputs,
         copies.replaced,
@@ -588,31 +607,62 @@ def _build_one(
     )
 
 
-def _refuse_shared(built: list[_Built]) -> list[list["_Output"]] | None:
-    """What each document writes, unless two would write the same file; then `None`, said.
+def _where(path: Path) -> str:
+    """One file however it is spelled: through `..` and symbolic links, ignoring case."""
+    return os.path.normcase(path.resolve()).casefold()
 
-    Paths are compared ignoring case, as :func:`_refuse_clashes` compares one document's.
-    A picture two documents link at the same place is the same file twice, and is written
-    once, by the first; two different pictures there are a clash like any other.
+
+def _refuse_shared(
+    built: list[_Built], readers: dict[str, list[tuple[int, Path]]]
+) -> list[list["_Output"]] | None:
+    """What each document writes, unless that would lose a file; then `None`, said.
+
+    Two documents may not write the same file, and none may write over a file another
+    document reads: its text, a picture, a font. A file is the same however its path is spelled
+    -- absolute or relative, through `..` or a symbolic link -- and ignoring case, as
+    :func:`_refuse_clashes` compares one document's. A picture two documents link at the
+    same path is the same file twice, and is written once, by the first; two different
+    pictures there, or the same picture at links that differ in case, are a clash.
+
+    Args:
+        built: The documents that compiled, in the order given.
+        readers: Each file any document read, by :func:`_where`, and which read it.
     """
     claimed: dict[str, tuple[Path, _Built]] = {}
     writes: list[list[_Output]] = []
     for each in built:
         kept: list[_Output] = []
         for path, content in each.outputs:
-            key = str(path).casefold()
-            if key not in claimed:
-                claimed[key] = (path, each)
+            key = _where(path)
+            reader = next(
+                (source for at, source in readers.get(key, []) if at != each.position), None
+            )
+            if reader is not None:
+                print(
+                    f"scenet: {each.source} would write {path}, which {reader} reads; build "
+                    "them into different folders, or one at a time",
+                    file=sys.stderr,
+                )
+                return None
+            if key not in claimed or claimed[key][1] is each:
+                claimed.setdefault(key, (path, each))
                 kept.append((path, content))
                 continue
             first, other = claimed[key]
             picture = dict(each.pictures).get(path)
             earlier = dict(other.pictures).get(first)
-            if picture is not None and earlier is not None and picture() == earlier():
+            # Compared as written, not as paths: Windows's paths are equal ignoring case,
+            # and a link that differs in case is not found on every system.
+            if (
+                picture is not None
+                and earlier is not None
+                and str(path.resolve()) == str(first.resolve())
+                and picture() == earlier()
+            ):
                 continue
             print(
                 f"scenet: {other.source} and {each.source} would both write {path}"
-                + (f" (and {first})" if first != path else "")
+                + (f" (and {first})" if str(first) != str(path) else "")
                 + "; build them into different folders, or one at a time",
                 file=sys.stderr,
             )
@@ -626,9 +676,12 @@ def _finish(built: _Built, outputs: list["_Output"], *, quiet: bool) -> None:
     for path, content in outputs:
         path.parent.mkdir(parents=True, exist_ok=True)
         _write(path, content())
-    # Said whatever `--quiet` asked: a file that was there is gone.
-    for replaced in built.replaced:
-        print(f"scenet: {replaced}", file=sys.stderr)
+    # Said whatever `--quiet` asked: a file that was there is gone. Not of a copy another
+    # document made first, which said it.
+    written = {path for path, _ in outputs}
+    for target, replaced in built.replaced:
+        if target in written:
+            print(f"scenet: {replaced}", file=sys.stderr)
 
     if not quiet:
         for path, _ in outputs:
@@ -749,8 +802,8 @@ class _Copies:
     outputs: list["_Output"] = field(default_factory=list)
     #: What to say of each picture linked, copied or not.
     notes: list[str] = field(default_factory=list)
-    #: What to say, whatever `--quiet` asked, of each file a copy replaces.
-    replaced: list[str] = field(default_factory=list)
+    #: What to say, whatever `--quiet` asked, of each file a copy replaces, by that file.
+    replaced: list[tuple[Path, str]] = field(default_factory=list)
 
 
 def _copies(book: Book, source: Path, base: Path) -> _Copies:
@@ -791,7 +844,7 @@ def _copies(book: Book, source: Path, base: Path) -> _Copies:
             if target.stat().st_size == len(data) and target.read_bytes() == data:
                 continue
             copies.replaced.append(
-                f"replaced {target}, which was not the picture {href} the document links"
+                (target, f"replaced {target}, which was not the picture {href} the document links")
             )
         copies.outputs.append((target, partial(bytes, data)))
         copies.notes.append(

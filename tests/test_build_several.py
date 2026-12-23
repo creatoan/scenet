@@ -212,6 +212,88 @@ class TestTwoSourcesNeverWriteTheSameFile:
         assert str(Path("out/art/street.png")) in capsys.readouterr().err
 
 
+class TestAFileIsOneFileHoweverItIsSpelled:
+    """Two spellings of one file are one file: absolute and relative, `..`, a linked folder."""
+
+    @pytest.mark.parametrize("spelling", ["absolute", "dot-dot", "link"])
+    def test_two_documents_writing_it_are_a_clash(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str], spelling: str
+    ):
+        (tmp_path / "c").mkdir()
+        (tmp_path / "docs").mkdir()
+        (tmp_path / "c" / "duel.panel.yaml").write_text(PANEL, encoding="utf-8")
+        (tmp_path / "c" / "duel.scene.yaml").write_text(PANEL, encoding="utf-8")
+        if spelling == "link":
+            try:
+                (tmp_path / "link").symlink_to(tmp_path / "c", target_is_directory=True)
+            except OSError:
+                pytest.skip("this system makes no symbolic link here")
+        second = {
+            "absolute": str(tmp_path / "c" / "duel.scene.yaml"),
+            "dot-dot": str(Path("docs/../c/duel.scene.yaml")),
+            "link": str(Path("link/duel.scene.yaml")),
+        }[spelling]
+        before = _files(tmp_path / "c")
+        assert main(["build", str(Path("c/duel.panel.yaml")), second]) == 2
+        assert _files(tmp_path / "c") == before
+        assert "would both write" in capsys.readouterr().err
+
+    def test_two_pictures_whose_links_differ_in_case_are_a_clash(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ):
+        """Merged, only `Art/s.png` would be written, and `art/s.png` would not be found."""
+        for folder, link in (("a", "Art/s.png"), ("b", "art/s.png")):
+            (tmp_path / folder / Path(link).parent).mkdir(parents=True)
+            (tmp_path / folder / link).write_bytes(PICTURE)
+            (tmp_path / folder / f"{folder}.panel.yaml").write_text(
+                f"{PANEL}setting: {{image: {link}}}\n", encoding="utf-8"
+            )
+        assert main(["build", "a/a.panel.yaml", "b/b.panel.yaml", "-o", "out"]) == 2
+        assert not (tmp_path / "out").exists()
+        assert "would both write" in capsys.readouterr().err
+
+    def test_a_picture_replaced_once_is_said_once(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ):
+        (tmp_path / "art").mkdir()
+        (tmp_path / "art" / "street.png").write_bytes(PICTURE)
+        (tmp_path / "out" / "art").mkdir(parents=True)
+        (tmp_path / "out" / "art" / "street.png").write_bytes(OTHER)
+        for name in ("one", "two"):
+            (tmp_path / f"{name}.panel.yaml").write_text(
+                f"{PANEL}setting: {{image: art/street.png}}\n", encoding="utf-8"
+            )
+        assert main(["build", "one.panel.yaml", "two.panel.yaml", "-o", "out", "--quiet"]) == 0
+        assert (tmp_path / "out" / "art" / "street.png").read_bytes() == PICTURE
+        assert capsys.readouterr().err == (
+            f"scenet: replaced {Path('out/art/street.png')}, which was not the picture "
+            "art/street.png the document links\n"
+        )
+
+    @pytest.mark.parametrize("order", ["reader-first", "reader-last"])
+    def test_a_copy_over_a_file_another_document_reads_is_refused(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str], order: str
+    ):
+        """`a`'s copy of its `img.png` would replace `b/img.png`, which `b` draws."""
+        for folder, picture in (("a", PICTURE), ("b", OTHER)):
+            (tmp_path / folder).mkdir()
+            (tmp_path / folder / "img.png").write_bytes(picture)
+            (tmp_path / folder / f"{folder}.panel.yaml").write_text(
+                f"{PANEL}setting: {{image: img.png}}\n", encoding="utf-8"
+            )
+        sources = ["a/a.panel.yaml", "b/b.panel.yaml"]
+        if order == "reader-first":
+            sources.reverse()
+        before = _files(tmp_path)
+        assert main(["build", *sources, "-o", "b/"]) == 2
+        assert _files(tmp_path) == before
+        assert capsys.readouterr().err == (
+            f"scenet: {Path('a/a.panel.yaml')} would write {Path('b/img.png')}, which "
+            f"{Path('b/b.panel.yaml')} reads; build them into different folders, or one at "
+            "a time\n"
+        )
+
+
 class TestASourceThatFails:
     def test_the_others_are_still_built_and_it_exits_1(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
@@ -224,6 +306,45 @@ class TestASourceThatFails:
         err = capsys.readouterr().err
         assert err.startswith(f"scenet: {Path('docs/broken.panel.yaml')}:")
         assert err.count("\n") == 1
+
+    @pytest.mark.parametrize(
+        ("text", "named"),
+        [("cast: [\n", False), ("cast:\n  a: {reference: nobody}\n", True)],
+        ids=["with-a-line", "without"],
+    )
+    def test_the_line_is_the_one_it_says_alone(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str], text: str, named: bool
+    ):
+        """Named once: a line that starts with the document is said as it is alone."""
+        (tmp_path / "bad.panel.yaml").write_text(text, encoding="utf-8")
+        (tmp_path / "duel.panel.yaml").write_text(PANEL, encoding="utf-8")
+        assert main(["build", "bad.panel.yaml"]) == 1
+        alone = capsys.readouterr().err
+        assert alone.startswith("scenet: bad.panel.yaml:") is not named
+        assert main(["build", "duel.panel.yaml", "bad.panel.yaml", "--quiet"]) == 1
+        said = alone.replace("scenet: ", "scenet: bad.panel.yaml: ", 1) if named else alone
+        assert capsys.readouterr().err == said
+
+    def test_a_wider_root_before_does_not_widen_the_next(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ):
+        """`sub/b` may not read `../secret.png` alone, and may not after `a` either."""
+        (tmp_path / "secret.png").write_bytes(PICTURE)
+        (tmp_path / "a.panel.yaml").write_text(
+            f"{PANEL}setting: {{image: secret.png}}\n", encoding="utf-8"
+        )
+        (tmp_path / "sub").mkdir()
+        (tmp_path / "sub" / "b.panel.yaml").write_text(
+            f"{PANEL}setting: {{image: ../secret.png}}\n", encoding="utf-8"
+        )
+        source = str(Path("sub/b.panel.yaml"))
+        assert main(["build", source, "--quiet"]) == 1
+        alone = capsys.readouterr().err
+        assert alone.startswith(f"scenet: {source}:")
+        assert main(["build", "a.panel.yaml", source, "--quiet"]) == 1
+        assert capsys.readouterr().err == alone
+        assert (tmp_path / "a.svg").exists()
+        assert not (tmp_path / "sub" / "b.svg").exists()
 
     def test_every_failure_is_reported(self, tmp_path: Path, capsys: pytest.CaptureFixture[str]):
         for name in ("one", "two"):
@@ -318,12 +439,17 @@ class TestWatch:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ):
         _documents(tmp_path / "docs")
+        (tmp_path / "docs" / "art").mkdir()
+        (tmp_path / "docs" / "art" / "p.png").write_bytes(PICTURE)
+        (tmp_path / "docs" / "crowd.panel.yaml").write_text(
+            f"{CROWD}setting: {{image: art/p.png}}\n", encoding="utf-8"
+        )
         watched: list[set[Path]] = []
 
         def once(dependencies: set[Path], rebuild: object) -> None:
             """The watcher, which sees one change and stops."""
             watched.append(set(dependencies))
-            for written in (tmp_path / "out").iterdir():
+            for written in (tmp_path / "out").rglob("*.svg"):
                 written.unlink()
             assert callable(rebuild)
             rebuild()
@@ -333,7 +459,8 @@ class TestWatch:
         assert main(["build", *sources, "-o", "out", "--watch", "--quiet"]) == 0
         (dependencies,) = watched
         assert {(tmp_path / source).resolve() for source in sources} <= dependencies
-        assert sorted(_files(tmp_path / "out")) == ["crowd.svg", "duel.svg"]
+        assert (tmp_path / "docs" / "art" / "p.png").resolve() in dependencies
+        assert sorted(_files(tmp_path / "out")) == ["art/p.png", "crowd.svg", "duel.svg"]
 
     def test_a_refusal_is_watched_through_as_one_source_s_is(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
