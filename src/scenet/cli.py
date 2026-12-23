@@ -102,9 +102,11 @@ def build_parser() -> argparse.ArgumentParser:
     build.add_argument(
         "source",
         type=Path,
+        nargs="+",
         help=(
             "a *.panel.yaml or *.scene.yaml document, or *.panel.json or *.scene.json, or a "
-            "*.script comic script"
+            "*.script comic script; several may be given, each built as it is alone, in the "
+            "order given"
         ),
     )
     build.add_argument(
@@ -113,7 +115,7 @@ def build_parser() -> argparse.ArgumentParser:
         help=(
             "the SVG to write, a name ending in .svg; or a folder to write into under the "
             "default name: one that exists, or a name ending in / or with no extension "
-            "(default: alongside the source)"
+            "(default: alongside the source); a folder when several sources are given"
         ),
     )
     build.add_argument(
@@ -431,7 +433,8 @@ def run_build(args: argparse.Namespace) -> int:
     if not args.watch:
         return _run_build_once(args)
 
-    dependencies: set[Path] = {args.source.resolve()}
+    sources: list[Path] = args.source
+    dependencies: set[Path] = {source.resolve() for source in sources}
     try:
         try:
             status = _run_build_once(args, dependencies)
@@ -444,7 +447,7 @@ def run_build(args: argparse.Namespace) -> int:
         def rebuild() -> None:
             # Keep the previous dependency set if this build fails. Add dependencies seen
             # by the new attempt as well, so a partial failure cannot blind the watcher.
-            attempted: set[Path] = {args.source.resolve()}
+            attempted: set[Path] = {source.resolve() for source in sources}
             try:
                 _run_build_once(args, attempted)
             except Exception as exc:
@@ -459,36 +462,86 @@ def run_build(args: argparse.Namespace) -> int:
 
 
 def _run_build_once(args: argparse.Namespace, dependencies: set[Path] | None = None) -> int:
-    """Run the `build` subcommand: compile a document and write its outputs.
+    """Run the `build` subcommand: compile each document and write its outputs.
 
     Args:
         args: Parsed arguments from :func:`build_parser <scenet.cli.build_parser>`.
         dependencies: Optional set to populate with compilation inputs for watch mode.
 
     Returns:
-        A process exit status -- `0` on success, `1` when the document could not be
-        compiled, `2` when the source file does not exist or has an extension no
-        frontend reads.
+        A process exit status -- `0` on success, `1` when a document could not be
+        compiled, `2` when a source file does not exist or has an extension no frontend
+        reads, or when its outputs would clash. With several sources, the highest of
+        theirs: a document that fails does not stop the others from being built.
 
     Every error the compiler can raise inherits `ScenetError`, and all of them mean
     "your panel cannot be compiled" rather than "scenet broke" -- so they are reported
     as a plain one-line message rather than a traceback.
     """
-    source: Path = args.source
-    if not source.exists():
+    sources: list[Path] = args.source
+    missing = [source for source in sources if not source.exists()]
+    for source in missing:
         print(f"scenet: no such file: {source}", file=sys.stderr)
+    if missing:
         return 2
     if (
-        _refuse_unsupported([source])
+        _refuse_unsupported(sources)
+        or _refuse_several_outputs(args.output, sources)
         or _refuse_output(args.output)
-        or _refuse_root(args.root, [source])
+        or _refuse_root(args.root, sources)
     ):
         return 2
 
+    # Every document is compiled before anything is written, so that two documents that
+    # would write the same file are refused before either has written anything.
+    several = len(sources) > 1
+    status = 0
+    built: list[_Built] = []
+    for source in sources:
+        done = _build_one(source, args, dependencies, several=several)
+        if isinstance(done, int):
+            status = max(status, done)
+        else:
+            built.append(done)
+    writes = _refuse_shared(built)
+    if writes is None:
+        return 2
+
+    for each, outputs in zip(built, writes, strict=True):
+        _finish(each, outputs, quiet=args.quiet)
+    return status
+
+
+@dataclass(frozen=True)
+class _Built:
+    """A document compiled and checked, and what writing it does and says."""
+
+    #: The document, as it was typed.
+    source: Path
+    #: Every file it writes, in the order it writes them, the pictures it copies last.
+    outputs: list["_Output"]
+    #: The pictures among `outputs`, which another document may write as well.
+    pictures: list["_Output"]
+    #: What to say, whatever `--quiet` asked, of each file a copy replaces.
+    replaced: list[str]
+    #: Each `note:` line to print, empty under `--quiet`.
+    notes: list[str]
+
+
+def _build_one(
+    source: Path, args: argparse.Namespace, dependencies: set[Path] | None, *, several: bool
+) -> "_Built | int":
+    """Compile one document and check its outputs; or the status it fails with, said.
+
+    Among several documents, a message that does not start with the document's name says
+    it first, and so does each note.
+    """
+    named = f"{source}: " if several else ""
     try:
         book = pipeline.compile(source, dependencies=dependencies, root=args.root)
     except ScenetError as exc:
-        print(f"scenet: {_compile_failure(exc, source, args.root)}", file=sys.stderr)
+        said = _compile_failure(exc, source, args.root)
+        print(f"scenet: {'' if said.startswith(f'{source}:') else named}{said}", file=sys.stderr)
         return 1
 
     # `foo.panel.yaml` becomes `foo.svg`, not `foo.panel.svg`.
@@ -501,7 +554,11 @@ def _run_build_once(args: argparse.Namespace, dependencies: set[Path] | None = N
 
     single = len(book.panels) == 1 and "panel" in book.panels
     printed = _printed(book) if args.pdf else {}
-    pdf = _print(book, base, live_text=args.live_text, mono=args.mono) if args.pdf else None
+    pdf = (
+        _print(book, base, live_text=args.live_text, mono=args.mono, named=named)
+        if args.pdf
+        else None
+    )
     outputs = [] if isinstance(pdf, int) else _outputs(book, base, args, single=single, pdf=pdf)
     copies = _Copies() if args.embed_images else _copies(book, source, base)
     outputs += copies.outputs
@@ -509,18 +566,8 @@ def _run_build_once(args: argparse.Namespace, dependencies: set[Path] | None = N
     if refused:
         return refused
 
-    # Everything is checked before anything is written, so a refusal leaves no half-built
-    # set of files behind -- not even the folder they would have gone in.
-    for path, content in outputs:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        _write(path, content())
-    # Said whatever `--quiet` asked: a file that was there is gone.
-    for replaced in copies.replaced:
-        print(f"scenet: {replaced}", file=sys.stderr)
-
+    notes: list[str] = []
     if not args.quiet:
-        for path, _ in outputs:
-            print(f"wrote {path}")
         # What reading the document noticed, each naming its line, then what the compiler
         # decided in each panel, then what print leaves out.
         notes = [*(note.message for note in book.notes), *copies.notes]
@@ -532,9 +579,62 @@ def _run_build_once(args: argparse.Namespace, dependencies: set[Path] | None = N
             notes += print_notes(
                 printed, live_text=args.live_text, resources=book.resources, pages=book.pages
             )
-        for note in notes:
+    return _Built(
+        source,
+        outputs,
+        copies.outputs,
+        copies.replaced,
+        [f"{named}{note}" for note in notes],
+    )
+
+
+def _refuse_shared(built: list[_Built]) -> list[list["_Output"]] | None:
+    """What each document writes, unless two would write the same file; then `None`, said.
+
+    Paths are compared ignoring case, as :func:`_refuse_clashes` compares one document's.
+    A picture two documents link at the same place is the same file twice, and is written
+    once, by the first; two different pictures there are a clash like any other.
+    """
+    claimed: dict[str, tuple[Path, _Built]] = {}
+    writes: list[list[_Output]] = []
+    for each in built:
+        kept: list[_Output] = []
+        for path, content in each.outputs:
+            key = str(path).casefold()
+            if key not in claimed:
+                claimed[key] = (path, each)
+                kept.append((path, content))
+                continue
+            first, other = claimed[key]
+            picture = dict(each.pictures).get(path)
+            earlier = dict(other.pictures).get(first)
+            if picture is not None and earlier is not None and picture() == earlier():
+                continue
+            print(
+                f"scenet: {other.source} and {each.source} would both write {path}"
+                + (f" (and {first})" if first != path else "")
+                + "; build them into different folders, or one at a time",
+                file=sys.stderr,
+            )
+            return None
+        writes.append(kept)
+    return writes
+
+
+def _finish(built: _Built, outputs: list["_Output"], *, quiet: bool) -> None:
+    """Write a document's outputs, then say what was written and noticed."""
+    for path, content in outputs:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _write(path, content())
+    # Said whatever `--quiet` asked: a file that was there is gone.
+    for replaced in built.replaced:
+        print(f"scenet: {replaced}", file=sys.stderr)
+
+    if not quiet:
+        for path, _ in outputs:
+            print(f"wrote {path}")
+        for note in built.notes:
             print(f"note: {note}")
-    return 0
 
 
 #: Rules `build` finds without a line, and `check` places at the key that is wrong.
@@ -611,12 +711,13 @@ def _write(path: Path, content: str | bytes) -> None:
         path.write_text(content, encoding="utf-8", newline="\n")
 
 
-def _print(book: Book, base: Path, *, live_text: bool, mono: bool) -> bytes | int:
+def _print(book: Book, base: Path, *, live_text: bool, mono: bool, named: str = "") -> bytes | int:
     """The print PDF, built before anything is written; or the status a refusal exits with.
 
-    A picture print cannot carry fails the whole build, and leaves no half-built set of
-    files behind. An `-o` naming a PDF never gets here: `-o` names the SVG, or a folder, and
-    the PDF goes beside it.
+    A picture print cannot carry fails the document's build, and leaves no half-built set
+    of its files behind; among several documents, the message names it first. An `-o`
+    naming a PDF never gets here: `-o` names the SVG, or a folder, and the PDF goes beside
+    it.
     """
     # Print is the heavy part of a build, and only `--pdf` needs it.
     from scenet.emit.pdf import render_pdf  # noqa: PLC0415 -- loaded only by the command that needs it
@@ -629,7 +730,7 @@ def _print(book: Book, base: Path, *, live_text: bool, mono: bool) -> bytes | in
             mono=mono,
         )
     except ValueError as exc:
-        print(f"scenet: {exc}", file=sys.stderr)
+        print(f"scenet: {named}{exc}", file=sys.stderr)
         return 1
 
 
@@ -797,6 +898,25 @@ def _refuse_output(written: str | None) -> bool:
     print(
         f"scenet: -o names the SVG, which ends in .svg, or a folder; {written} is neither: "
         f"write {Path(written).with_suffix('.svg')} for the file, or {written}/ for a folder",
+        file=sys.stderr,
+    )
+    return True
+
+
+def _refuse_several_outputs(written: str | None, sources: Sequence[Path]) -> bool:
+    """Report an `-o` that is not a folder, for a build of several sources.
+
+    Each document's outputs are named after its own SVG, so one name for all of them would
+    have the second document write over the first.
+
+    Returns:
+        Whether it was refused.
+    """
+    if written is None or len(sources) < 2 or _names_folder(written):
+        return False
+    print(
+        f"scenet: -o names a folder when several sources are built, as "
+        f"{Path(written).with_suffix('')}/; {written} names one file",
         file=sys.stderr,
     )
     return True

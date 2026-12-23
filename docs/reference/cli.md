@@ -43,10 +43,10 @@ scenet: run it again with --traceback, or with SCENET_DEBUG=1, to see where it h
 *Since 0.1.*
 
 ```
-scenet build SOURCE [-o OUTPUT] [--core] [--debug] [--conditioning] [--live-text] [--mono] [--no-aria] [--embed-images] [--strip] [--pdf] [--quiet] [--watch] [--root DIR]
+scenet build SOURCE... [-o OUTPUT] [--core] [--debug] [--conditioning] [--live-text] [--mono] [--no-aria] [--embed-images] [--strip] [--pdf] [--quiet] [--watch] [--root DIR]
 ```
 
-Compiles `SOURCE` to SVG. The frontend is chosen by extension:
+Compiles each `SOURCE` to SVG, in the order given. The frontend is chosen by extension:
 
 | Extension | Read as |
 |---|---|
@@ -252,13 +252,46 @@ Scenet refuses everywhere else. Names are compared ignoring case, as Windows and
 writes the same set of files everywhere. A panel name holding `/` or `\` cannot be part of
 a file name and is refused the same way.
 
+### Several sources
+
+*Since 0.17.*
+
+Several sources are built in one process, each as it would be built alone: the same files, the
+same bytes, the same messages, in the order the sources are given. One process loads the fonts,
+their kerning and the puppet library once, where a shell loop loads them once a document: the
+gallery's documents build more than ten times faster this way than one process at a time. What
+only several sources raise:
+
+- `-o` names a folder, which every document writes into under its own default name; a name
+  ending in `.svg`, or in any other extension, is a usage error, exit 2, and nothing is written.
+  Without `-o`, each document writes beside itself.
+- Every document is compiled before anything is written. Two that would write the same file —
+  `duel.panel.yaml` and `duel.scene.yaml` side by side, or two `duel.panel.yaml` from different
+  folders into one `-o` — are a usage error, exit 2, and nothing is written, by either or by
+  any other. Names are compared ignoring case, as for one document's outputs. A picture two
+  documents link at the same place, which both would copy there, is copied once; two
+  different pictures there are a clash.
+- A missing source, one with an extension no frontend reads, and a `--root` that does not hold
+  every one are refused before anything is compiled, each named, as `check` refuses them.
+- A document that cannot be compiled, or whose own outputs clash, is reported and writes
+  nothing, and the others are still built. The status is the highest of the documents': 1
+  when one could not be compiled, as `check` exits for one with an error, and 2 when one's
+  outputs clash.
+- A message about one document that does not start with its file names it first, as
+  `scenet: duel.panel.yaml: unknown character ...`, and so does each note: `note:
+  duel.panel.yaml: camera retreated ...`. With one source they read as they always have.
+- `--root` holds for every document; without it, each has its own root, as it does alone.
+  `--core`, `--debug`, `--conditioning`, `--strip`, `--pdf` and the other options apply to each
+  document. `--watch` watches every document and every file each one names, and rebuilds them
+  all when one changes.
+
 ### Exit status
 
 | Code | Meaning |
 |---|---|
 | 0 | Compiled |
-| 1 | The document could not be compiled — reported as a message, not a traceback — or a file could not be read or written |
-| 2 | Usage error, or the source file does not exist or has an extension no frontend reads, or `--root` does not hold it |
+| 1 | The document could not be compiled — reported as a message, not a traceback — or a file could not be read or written; with several sources, at least one could not be compiled |
+| 2 | Usage error, or a source file does not exist or has an extension no frontend reads, or `--root` does not hold it; with several sources, two would write the same file, or one's own outputs clash |
 | 70 | An internal error |
 | 130 | Stopped by Ctrl-C; a `--watch` ends with 0 instead, since that is how it is meant to end |
 
@@ -318,6 +351,12 @@ A supplied picture written into the SVG, so the file stands alone:
 
 ```bash
 scenet build examples/gallery/52-a-jpeg.panel.yaml --embed-images -o out/jpeg.svg
+```
+
+Every document of a folder, in one process, into `out/`:
+
+```bash
+scenet build examples/gallery/01-two-characters.panel.yaml examples/gallery/12-sequence.scene.yaml -o out/
 ```
 
 The print PDF, beside the SVGs:

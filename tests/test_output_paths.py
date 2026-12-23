@@ -347,5 +347,5 @@ def test_o_says_the_rule_in_its_help():
     assert action.help == (
         "the SVG to write, a name ending in .svg; or a folder to write into under the default "
         "name: one that exists, or a name ending in / or with no extension (default: alongside "
-        "the source)"
+        "the source); a folder when several sources are given"
     )
