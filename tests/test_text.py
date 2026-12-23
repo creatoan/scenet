@@ -16,6 +16,7 @@ from fontTools.ttLib import TTFont
 from hypothesis import given
 from hypothesis import strategies as st
 
+import scenet.solve.text as text_module
 from scenet.ir import Face
 from scenet.limits import LIMITS
 from scenet.solve.choice import cheapest
@@ -238,6 +239,97 @@ class TestOutlines:
     def test_visible_characters_have_path_data(self, metrics: FontMetrics):
         paths = [path for path, _ in metrics.glyph_outlines("Hi")]
         assert all(path.startswith("M") for path in paths)
+
+
+class TestAnOutlineIsDrawnOncePerFace:
+    """A glyph is drawn the first time a face is asked for it, then looked up.
+
+    Lettering asks for the same few glyphs thousands of times over a book, and drawing one
+    is most of what emitting it costs. What is kept is a pure function of the font's bytes,
+    so no output can depend on what an earlier compile in the process asked for.
+    """
+
+    @pytest.fixture
+    def draws(self, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+        """The glyphs drawn, by name, in the order they were drawn."""
+        drawn: list[str] = []
+
+        class Counted(text_module.SVGPathPen):
+            def _moveTo(self, pt: tuple[float, float]) -> None:  # noqa: N802 -- fontTools' name
+                drawn.append("move")
+                super()._moveTo(pt)
+
+        monkeypatch.setattr(text_module, "SVGPathPen", Counted)
+        return drawn
+
+    def test_a_glyph_asked_for_again_is_not_drawn_again(self, draws: list[str]):
+        fresh = FontMetrics(DEFAULT_FONT_PATH)
+        first = fresh.outline("o")
+        once = len(draws)
+        assert once > 0
+        assert [fresh.outline("o") for _ in range(3)] == [first] * 3
+        assert len(draws) == once
+
+    def test_every_letter_of_a_line_is_drawn_once(self, draws: list[str]):
+        fresh = FontMetrics(DEFAULT_FONT_PATH)
+        fresh.glyph_outlines("oooo")
+        assert len(draws) == fresh.outline("o").count("M") == 2  # the bowl's two contours
+
+    def test_what_is_looked_up_is_what_a_fresh_face_draws(self):
+        warm = FontMetrics(DEFAULT_FONT_PATH)
+        text = "Hello, AVA! \u00e9\u2026"
+        warm.glyph_outlines(text)
+        assert warm.glyph_outlines(text) == FontMetrics(DEFAULT_FONT_PATH).glyph_outlines(text)
+
+    def test_each_face_keeps_its_own(self):
+        """Kept on the face, never across faces: the same letter is another drawing."""
+        roman, italic = FontMetrics(DEFAULT_FONT_PATH), FontMetrics(ITALIC_FONT_PATH)
+        assert roman.outline("a") != italic.outline("a")
+        assert italic.outline("a") == FontMetrics(ITALIC_FONT_PATH).outline("a")
+
+    def test_a_character_the_face_lacks_is_answered_and_not_kept(self):
+        fresh = FontMetrics(DEFAULT_FONT_PATH)
+        absent = [chr(code) for code in range(0x4E00, 0x4E00 + 64)]
+        assert not any(fresh.has(character) for character in absent)
+        assert [fresh.outline(character) for character in absent] == [""] * len(absent)
+        assert [fresh.glyph_pdf_path(character) for character in absent] == [""] * len(absent)
+        fresh.outline("A")
+        fresh.glyph_pdf_path("A")
+        assert (list(fresh._outlines), list(fresh._pdf_paths)) == (["A"], ["A"])
+
+    def test_characters_drawn_with_one_glyph_draw_it_once(self, draws: list[str], tmp_path: Path):
+        """What is kept is bounded by the glyphs a face has, not by the characters it maps.
+
+        A format 13 character map maps every code point there is to one glyph in a file of a
+        few kilobytes, so a cache by character would grow with every document read.
+        """
+        many = [chr(code) for code in range(0x4E00, 0x4E00 + 2000)]
+        fresh = FontMetrics(_one_glyph_for_many(tmp_path / "many.ttf", many))
+        outlines = {fresh.outline(character) for character in many}
+        pdf_paths = {fresh.glyph_pdf_path(character) for character in many}
+        assert len(outlines) == len(pdf_paths) == 1
+        assert outlines != {""}
+        assert pdf_paths != {""}
+        assert len(draws) == 1  # the square's one contour, drawn once for SVG
+        assert len(fresh._outlines) == len(fresh._pdf_paths) == 1
+
+
+def _one_glyph_for_many(path: Path, characters: Sequence[str]) -> Path:
+    """A font whose character map sends every one of `characters` to one square glyph."""
+    pen = TTGlyphPen(None)
+    pen.moveTo((100, 0))
+    pen.lineTo((100, 500))
+    pen.lineTo((500, 500))
+    pen.lineTo((500, 0))
+    pen.closePath()
+    builder = FontBuilder(1000, isTTF=True)
+    builder.setupGlyphOrder([".notdef", "square"])
+    builder.setupCharacterMap({ord(character): "square" for character in characters})
+    builder.setupGlyf({".notdef": TTGlyphPen(None).glyph(), "square": pen.glyph()})
+    builder.setupHorizontalMetrics({".notdef": (500, 0), "square": (600, 100)})
+    builder.setupHorizontalHeader(ascent=800, descent=-200)
+    builder.save(str(path))
+    return path
 
 
 class TestDeterminism:

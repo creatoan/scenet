@@ -618,7 +618,12 @@ class FontMetrics:
         # Read on first use, then answered pair by pair: expanding every class pair up
         # front would be millions of entries for a font with a full Latin set.
         self._kerning: list[tuple[_PairTable, ...]] | None = None
+        # Each drawing is a pure function of the font's bytes, so it is kept on the face it
+        # was drawn from, by glyph name: never more than the face has glyphs, however many
+        # characters its cmap sends to one. So is each glyph that could not be drawn.
+        self._outlines: dict[str, str] = {}
         self._pdf_paths: dict[str, str] = {}
+        self._undrawable: set[str] = set()
         self._kerned: dict[tuple[str, str], int] = {}
         self._present: dict[str, bool] = {}
         self.family = _name(self._font, FAMILY_NAME) or self.sha256[:ANONYMOUS_FAMILY_DIGITS]
@@ -861,21 +866,17 @@ class FontMetrics:
         What a renderer draws from once Panel Core has said where each letter goes. It
         reads no advance and no kerning, so it cannot move a letter.
 
+        A glyph is drawn the first time its face is asked for it, then looked up: lettering
+        asks for the same few thousands of times. What is kept is kept by glyph, so it never
+        outgrows the face's glyphs; a character the face lacks is answered and not kept.
+
         Returns:
             Path data, or `""` for a character the face has no outline for.
+
+        Raises:
+            MalformedAssetError: The glyph cannot be drawn: each time it is asked for.
         """
-        try:
-            if not self.has(character):
-                return ""
-            glyph_set = self._font.getGlyphSet()
-            name = self._cmap[ord(character)]
-            if name not in glyph_set:
-                return ""
-            pen = SVGPathPen(glyph_set)
-            glyph_set[name].draw(pen)
-        except Exception as exc:
-            raise self._unreadable("outlines") from exc
-        return pen.getCommands()
+        return self._drawing(character, self._outlines, _svg_path)
 
     def glyph_id(self, character: str) -> int | None:
         """The id of the glyph a character is drawn with, or `None` for one the face lacks.
@@ -897,22 +898,56 @@ class FontMetrics:
 
         Returns:
             `m`, `l`, `c` and `h` operators, or `""` for a character with no outline.
+
+        Raises:
+            MalformedAssetError: The glyph cannot be drawn: each time it is asked for.
         """
-        cached = self._pdf_paths.get(character)
-        if cached is not None:
-            return cached
-        name = self._cmap.get(ord(character))
-        path = ""
+        return self._drawing(character, self._pdf_paths, _pdf_path)
+
+    def _drawing(self, character: str, kept: dict[str, str], draw: "_Draw") -> str:
+        """A character's glyph as `draw` writes it, drawn once and then kept by glyph name.
+
+        fontTools fails on a damaged glyph once and then hands back a drawing of whatever it
+        read, so a glyph that could not be drawn is remembered and refused each time,
+        whichever way it is asked for.
+        """
         try:
-            glyph_set = self._font.getGlyphSet()
-            if name is not None and self.has(character) and name in glyph_set:
-                pen = _PdfPen(glyph_set)
-                glyph_set[name].draw(pen)
-                path = " ".join(pen.parts)
+            if not self.has(character):
+                return ""
         except Exception as exc:
             raise self._unreadable("outlines") from exc
-        self._pdf_paths[character] = path
+        name = self._cmap[ord(character)]
+        found = kept.get(name)
+        if found is not None:
+            return found
+        if name in self._undrawable:
+            raise self._unreadable("outlines")
+        try:
+            glyph_set = self._font.getGlyphSet()
+            path = draw(glyph_set, name) if name in glyph_set else ""
+        except Exception as exc:
+            self._undrawable.add(name)
+            raise self._unreadable("outlines") from exc
+        kept[name] = path
         return path
+
+
+class _Draw(Protocol):
+    def __call__(self, glyph_set: Any, name: str) -> str: ...  # noqa: ANN401 -- fontTools builds glyph sets dynamically
+
+
+def _svg_path(glyph_set: Any, name: str) -> str:  # noqa: ANN401 -- fontTools builds glyph sets dynamically
+    """A glyph as SVG path data, in font units, y up."""
+    pen = SVGPathPen(glyph_set)
+    glyph_set[name].draw(pen)
+    return pen.getCommands()
+
+
+def _pdf_path(glyph_set: Any, name: str) -> str:  # noqa: ANN401 -- fontTools builds glyph sets dynamically
+    """A glyph as PDF path operators, in font units, y up."""
+    pen = _PdfPen(glyph_set)
+    glyph_set[name].draw(pen)
+    return " ".join(pen.parts)
 
 
 #: What :meth:`FontMetrics.probe` draws: the letters, figures and marks of most lettering.

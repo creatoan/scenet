@@ -72,6 +72,25 @@ def test_a_later_read_of_a_broken_outline_is_refused_alike(read: str):
         getattr(_opened(OUTLINES), read)(character)
 
 
+@pytest.mark.parametrize(
+    "reads",
+    [("outline", "outline"), ("glyph_pdf_path", "glyph_pdf_path"), ("outline", "glyph_pdf_path")],
+)
+def test_a_glyph_that_could_not_be_drawn_is_refused_each_time_it_is_asked_for(
+    reads: tuple[str, str],
+):
+    """fontTools fails on a damaged glyph once, then hands back a drawing of what it read.
+
+    A face remembers the glyph it could not draw, so a second compile in the same process,
+    or the print emitter after the SVG one, is refused as the first was, never handed that.
+    """
+    character = _broken_character(_opened(OUTLINES))
+    metrics = _opened(OUTLINES)
+    for read in reads:
+        with pytest.raises(MalformedAssetError, match=r"its outlines cannot be read$"):
+            getattr(metrics, read)(character)
+
+
 def test_a_later_read_of_broken_kerning_is_refused_alike():
     metrics = _opened(KERNING)
     with pytest.raises(MalformedAssetError, match=r"its kerning cannot be read$"):
