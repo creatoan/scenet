@@ -5,12 +5,18 @@ user's problem to fix, so it must produce a readable message and a non-zero exit
 never a traceback, which tells them nothing actionable.
 """
 
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
+from typing import cast
 
 import pytest
 
 from scenet import __version__
-from scenet.cli import build_parser, main
+from scenet.build_files import Output
+from scenet.cli import (
+    _refuse_clashes,  # pyright: ignore[reportPrivateUsage] -- Windows' paths, on any system
+    build_parser,
+    main,
+)
 
 PANEL = """
 cast:
@@ -316,6 +322,29 @@ class TestOutputsNeverReplaceEachOther:
         assert main(["build", str(source), *flags]) == 2
         assert _written(tmp_path) == []
         assert clash.lower() in capsys.readouterr().err.lower()
+
+    def test_a_clash_by_case_alone_names_both_spellings(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ):
+        source = _scene(tmp_path, "{One: {}, one: {}}")
+        assert main(["build", str(source)]) == 2
+        assert capsys.readouterr().err == (
+            f"scenet: two outputs would both be written to {tmp_path / 'story.one.svg'} "
+            f"(and {tmp_path / 'story.One.svg'}); rename the panel that clashes\n"
+        )
+
+    def test_windows_paths_that_differ_in_case_are_both_named(
+        self, capsys: pytest.CaptureFixture[str]
+    ):
+        """Windows' paths compare equal ignoring case, so the other spelling is told by text."""
+        first = PureWindowsPath("out/story.One.svg")
+        second = PureWindowsPath("out/story.one.svg")
+        outputs: list[Output] = [(cast("Path", path), str) for path in (first, second)]
+        assert _refuse_clashes(outputs)
+        assert capsys.readouterr().err == (
+            f"scenet: two outputs would both be written to {second} (and {first}); "
+            "rename the panel that clashes\n"
+        )
 
     def test_a_panel_named_strip_is_fine_without_a_strip(self, tmp_path: Path):
         source = _scene(tmp_path, "{one: {}, strip: {}}")
