@@ -8,7 +8,7 @@ hold what the refusal says.
 
 import json
 import warnings
-from typing import Any
+from typing import Any, ClassVar
 
 import pytest
 
@@ -192,6 +192,60 @@ class TestWhatTheFormatHasHere:
         )
 
 
+class TestWhatIsSaidOfADrawing:
+    """A drawing, and a part of one, is refused as the kind or the shape it says it is (#462)."""
+
+    DISC: ClassVar[dict[str, Any]] = {"shape": "disc", "centre": [1, 1], "radius": 2}
+
+    @staticmethod
+    def _drawn(drawing: object) -> str:
+        payload = _panel()
+        payload["actors"][0]["drawing"] = drawing
+        return _said(json.dumps(payload)).removeprefix("invalid Panel Core:\n  at actors.0.drawing")
+
+    def _part(self, part: object) -> str:
+        said = self._drawn({"kind": "parts", "items": [self.DISC, part]})
+        return said.removeprefix(".items.1")
+
+    @pytest.mark.parametrize(
+        ("kind", "quoted"),
+        [("mannequinn", '"mannequinn"'), ("", '""'), ("x" * 60, f'"{"x" * 36}...')],
+        ids=["a typo", "nothing", "a long one"],
+    )
+    def test_a_kind_it_does_not_have_names_the_ones_it_has(self, kind: str, quoted: str):
+        assert self._drawn({"kind": kind}) == (
+            f': "kind" is {quoted}, and the format has "mannequin" or "parts" here'
+        )
+
+    def test_a_shape_it_does_not_have_names_the_ones_it_has(self):
+        assert self._part({**self.DISC, "shape": "ellipse"}) == (
+            ': "shape" is "ellipse", and the format has "capsule" or "disc" or "polygon" here'
+        )
+
+    def test_a_part_that_names_no_shape(self):
+        assert self._part({"centre": [1, 1], "radius": 2}) == (
+            ': "shape" is missing, and the format has "capsule" or "disc" or "polygon" here'
+        )
+
+    def test_a_part_is_read_as_the_shape_it_says_and_no_other(self):
+        assert self._part({"shape": "disc", "centre": [1, 1]}) == ".radius: Field required"
+
+    @pytest.mark.parametrize("line", [-0.5, -3])
+    def test_a_line_narrower_than_nothing(self, line: float):
+        assert self._part({**self.DISC, "line": line}) == (
+            ".line: Input should be greater than or equal to 0"
+        )
+
+    def test_a_silhouette_of_two_points(self):
+        assert self._part({"shape": "polygon", "points": [[0, 0], [1, 1]]}) == (
+            ".points: Tuple should have at least 3 items after validation, not 2"
+        )
+
+    def test_a_drawing_that_is_no_object(self):
+        assert self._drawn(5) == ": 5 is a number, and the format has an object here"
+        assert self._part(5) == ": 5 is a number, and the format has an object here"
+
+
 class TestWhatIsSaidOfTheDocument:
     @pytest.mark.parametrize(
         ("text", "named"),
@@ -258,13 +312,13 @@ class TestWhatIsSaidOfTheVersion:
         for keys in (("format_version", "$schema"), ("format_version", "format")):
             assert _said(_without(_panel(), *keys)) == (
                 "this Panel Core names its format but not its version: it needs a "
-                '"format_version", `"2.0"` for this one'
+                '"format_version", `"2.1"` for this one'
             )
 
     def test_a_page_says_it_is_a_page(self):
         assert _said(_without(_page(), "format_version", "$schema"), PageCore) == (
             "this Page Core names its format but not its version: it needs a "
-            '"format_version", `"2.0"` for this one'
+            '"format_version", `"2.1"` for this one'
         )
 
     def test_a_document_that_names_no_format_at_all_is_read_as_format_one(self):
@@ -287,7 +341,7 @@ class TestWhatIsSaidOfTheVersion:
         model = PanelCore if which == "panel" else PageCore
         assert _said(json.dumps(payload), model) == (
             f"this {what} is of format {shown}, which this Scenet cannot read: it reads format "
-            "2 (version 2.0) and upgrades format 1. Write it with a Scenet that reads it, or "
+            "2 (version 2.1) and upgrades format 1. Write it with a Scenet that reads it, or "
             "read it with one that does."
         )
 
@@ -296,7 +350,7 @@ class TestWhatIsSaidOfTheVersion:
         payload["format_version"] = "two"
         assert _said(json.dumps(payload)) == (
             'invalid Panel Core: "format_version" is "two", and a version is "major.minor" in '
-            'quotes, in ASCII digits with no leading zero, like "2.0"'
+            'quotes, in ASCII digits with no leading zero, like "2.1"'
         )
 
     def test_a_version_without_a_format_is_told_the_format_it_wants(self):
@@ -326,7 +380,7 @@ class TestWhatIsSaidOfTheVersion:
         )
         payload["format_version"] = 1
         assert _said(json.dumps(payload)) == message
-        assert message.endswith('it needs "format_version": "2.0" and its "format"')
+        assert message.endswith('it needs "format_version": "2.1" and its "format"')
 
     def test_a_required_extension_is_refused_naming_the_document_and_the_extension(self):
         payload = _panel()
@@ -356,7 +410,7 @@ class TestWhatIsSaidOfWhatANewerMinorWrote:
         what = "Panel Core" if model is PanelCore else "Page Core"
         name = model.__name__
         assert str(caught[0].message) == (
-            f"this {what} was written by a newer Scenet (2.5); this reads 2.0. It names "
+            f"this {what} was written by a newer Scenet (2.5); this reads 2.1. It names "
             f"{name}.aura, {name}.flair, which this does not know and has left out."
         )
 
@@ -428,11 +482,11 @@ class TestWhatIsSaidOfABook:
         node: Any = payload
         for part in where:
             node = node[part]
-        node["format_version"] = "2.1"
+        node["format_version"] = "2.0"
         at = ".".join(map(str, where))
         assert _said_of_a_book(payload) == (
-            f'invalid Book Core:\n  at {at}.format_version: it is "2.1", and every document '
-            'in a book is of the book\'s version, "2.0"'
+            f'invalid Book Core:\n  at {at}.format_version: it is "2.0", and every document '
+            'in a book is of the book\'s version, "2.1"'
         )
 
     def test_a_document_in_it_that_names_no_version(self):
@@ -440,7 +494,7 @@ class TestWhatIsSaidOfABook:
         del payload["panels"][0]["core"]["format_version"]
         assert _said_of_a_book(payload) == (
             "invalid Book Core:\n  at panels.0.core.format_version: it is missing, and every "
-            'document in a book is of the book\'s version, "2.0"'
+            'document in a book is of the book\'s version, "2.1"'
         )
 
     def test_a_page_where_a_panel_is(self):
@@ -481,7 +535,7 @@ class TestWhatIsSaidOfABook:
             del payload[key]
         assert _said_of_a_book(payload) == (
             'this Book Core has no header: a book is of format 2, and names its "format", '
-            '"scenet.book", and its "format_version", "2.0". Format 1 had no books, so there '
+            '"scenet.book", and its "format_version", "2.1". Format 1 had no books, so there '
             "is none to upgrade."
         )
 

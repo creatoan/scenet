@@ -269,7 +269,7 @@ class TestTheSchema:
             _load(needed)
         build_site = _load("build_site")
         build_site.publish_schemas(tmp_path, "https://creatoan.github.io/scenet/dev")
-        served = tmp_path / "schemas" / "core" / "2.0" / "book.schema.json"
+        served = tmp_path / "schemas" / "core" / "2.1" / "book.schema.json"
         assert json.loads(served.read_text(encoding="utf-8"))["title"] == "Scenet Book Core"
 
 

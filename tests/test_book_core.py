@@ -370,7 +370,7 @@ class TestWhatHoldsABookTogether:
             del payload[key]
         assert _refused(payload) == (
             'this Book Core has no header: a book is of format 2, and names its "format", '
-            '"scenet.book", and its "format_version", "2.0". Format 1 had no books, so there '
+            '"scenet.book", and its "format_version", "2.1". Format 1 had no books, so there '
             "is none to upgrade."
         )
 

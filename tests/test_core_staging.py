@@ -243,9 +243,9 @@ class TestOldDocuments:
         names = {path.name for path in OLD.glob("*.core.json")}
         assert len(names) >= 5
 
-    def test_the_format_version_is_two_point_nought(self):
-        assert CORE_FORMAT_VERSION == "2.0"
-        assert json.loads(_duel().to_json())["format_version"] == "2.0"
+    def test_the_format_version_is_two_point_one(self):
+        assert CORE_FORMAT_VERSION == "2.1"
+        assert json.loads(_duel().to_json())["format_version"] == "2.1"
 
 
 class TestTheGallery:

@@ -206,5 +206,5 @@ class TestWhereTheActorsDrawingGoes:
         assert str(caught.value) == (
             'invalid Panel Core:\n  at actors.1.drawing: format 1 has no "drawing", so this '
             "is a document of format 2 without its header; it needs "
-            '"format_version": "2.0" and its "format"'
+            '"format_version": "2.1" and its "format"'
         )

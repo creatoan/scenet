@@ -403,10 +403,10 @@ class TestSchemaIds:
             "https://creatoan.github.io/scenet/v0.14",
         ):
             published = self._published(tmp_path / address.rsplit("/", 1)[1], address)
-            assert "schemas/core/2.0/panel.schema.json" in published
-            assert "schemas/core/2.0/page.schema.json" in published
-            assert published["schemas/core/2.0/panel.schema.json"]["$id"] == (
-                "https://creatoan.github.io/scenet/schemas/core/2.0/panel.schema.json"
+            assert "schemas/core/2.1/panel.schema.json" in published
+            assert "schemas/core/2.1/page.schema.json" in published
+            assert published["schemas/core/2.1/panel.schema.json"]["$id"] == (
+                "https://creatoan.github.io/scenet/schemas/core/2.1/panel.schema.json"
             )
 
     def test_the_stamp_is_deterministic(self, tmp_path: Path):

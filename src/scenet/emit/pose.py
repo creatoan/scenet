@@ -12,10 +12,13 @@ has its right on the reader's left. So the subject's right is `_l` on a figure f
 
 A point is missing -- `0, 0, 0`, as OpenPose writes a part it did not detect -- when the puppet
 has no joint or feature by that name, when it is outside what the panel draws, and always for
-the ears, which no puppet draws. `root`, `spine` and `head` have no COCO-18 counterpart.
+the ears, which no puppet draws. COCO-18 is a person's skeleton, so every point of a body that
+is not human is missing: a quadruped is a person of zeros. `root`, `spine` and `head` have no
+COCO-18 counterpart.
 Figures a picture draws were never posed and have no skeleton, so they are not in `people`.
 """
 
+from scenet.assets.contract import BodyPlan
 from scenet.core import CoreActor, PanelCore
 from scenet.emit.conditioning import canvas, drawn_at, to_json
 
@@ -75,8 +78,11 @@ def keypoints(core: PanelCore, actor: CoreActor) -> list[float]:
         actor: The actor.
 
     Returns:
-        The flat triplets, a missing point as `0, 0, 0` and any other at confidence 1.
+        The flat triplets, a missing point as `0, 0, 0` and any other at confidence 1. Every
+        point is missing for a body that is not human.
     """
+    if actor.body_plan != BodyPlan.HUMAN:
+        return [*MISSING] * len(SOURCES)
     # The suffixes of the subject's right and left: the reader's left, either way.
     right, left = ("r", "l") if actor.transform.mirrored else ("l", "r")
     values: list[float] = []
