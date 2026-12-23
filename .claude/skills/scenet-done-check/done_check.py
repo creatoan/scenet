@@ -28,6 +28,7 @@ import sys
 import urllib.parse
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from typing import Any
 
 DEFAULT_REPO = "creatoan/scenet"
 
@@ -145,7 +146,7 @@ class Facts:
     comments: "list[str] | None"  # None: not asked (no --since)
     head: str = ""
     queued: bool = False  # auto-merge is on, or the pull request is in the merge queue
-    reds: list[Red] = field(default_factory=list)
+    reds: list[Red] = field(default_factory=list[Red])
 
 
 @dataclass
@@ -457,13 +458,13 @@ def posted_by_me(repo: str, since: str, threads: "set[int]") -> "list[str]":
     return found
 
 
-def _json_lines(path: str, jq: str) -> "list[dict]":
+def _json_lines(path: str, jq: str) -> "list[dict[str, Any]]":
     """Every page of `path`, one object per item `jq` selects."""
     found = gh("api", path, "--paginate", "--jq", f"{jq} | @json")
     return [json.loads(line) for line in nonempty_lines(found)]
 
 
-def _runs(repo: str, query: str) -> "list[dict]":
+def _runs(repo: str, query: str) -> "list[dict[str, Any]]":
     """The workflow runs matching `query`, trimmed to what the history reads."""
     jq = (
         ".workflow_runs[] | {id, head_branch, head_sha, run_attempt, conclusion, created_at, "
@@ -482,7 +483,7 @@ def required_checks(repo: str, base: str) -> "set[str]":
     return set(nonempty_lines(gh("api", path, "--paginate", "--jq", jq)))
 
 
-def read_reds(pr: int, repo: str, data: "dict") -> "list[Red]":
+def read_reds(pr: int, repo: str, data: "dict[str, Any]") -> "list[Red]":
     """Every required check that failed on any head of the pull request, merge queue included.
 
     Read from the runs, not from the commits: a force-pushed head keeps its runs. Jobs are read
@@ -492,7 +493,8 @@ def read_reds(pr: int, repo: str, data: "dict") -> "list[Red]":
     window = f"{data['createdAt']}..{end}" if end else f">={data['createdAt']}"
     created = "created=" + urllib.parse.quote(window, safe=":.")
     base, branch = data["baseRefName"], data["headRefName"]
-    ours = (data.get("headRepository") or {}).get("nameWithOwner")
+    source: dict[str, Any] = data.get("headRepository") or {}  # null once a fork is deleted
+    ours = source.get("nameWithOwner")
     own = [
         run
         for run in _runs(repo, f"branch={urllib.parse.quote(branch, safe='')}&{created}")
