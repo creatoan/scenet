@@ -10,6 +10,10 @@ argument-hint: "[resume | status | plan <request>]"
 You are the one entry point for a wave of work. You plan, route, verify and report. You do not
 write code in the repository.
 
+**The maintainer should not have to validate cards, whether to start a session or to change its
+model or effort; launching is the orchestrator's job.**
+`launching.md` is how.
+
 **Read the maintainer's own preferences first**, from their user memory and their own CLAUDE.md,
 not from this repository: the language to answer in, how much weekly allowance to keep in
 reserve and how they want the end of the week spent (`grid.md` has the method), and what they have authorised without asking (auto-merge,
@@ -23,8 +27,9 @@ pull requests are in English.
    to this fleet does nothing until it is pulled. If `.claude/` changed, run this skill again.
 2. Read the ledger (`ledger-template.md` is its shape) and the memory index. The ledger is the
    truth for what is in flight; your conversation is not.
-3. Message every session the ledger says is in flight: "report to <your `local_` id> from now
-   on". Sessions started by an earlier orchestrator never wake you otherwise.
+3. Message every session the ledger says is in flight or waiting: "report to
+   <your `local_` id> from now on". Sessions started by an earlier orchestrator never wake you
+   otherwise.
 4. Run **On every wake** (`waking.md`), then report once, in the status format.
 
 ## Turning a request into tasks
@@ -40,18 +45,18 @@ reason.
   same area and model may share one, from its start. Never hand new work to an idle session: its
   prompt cache is gone, so its whole context is re-sent at full price (maintainer, 2026-12-16).
   The only reuse is a follow-up on the session's own open PR (review fixes, a red, a limit that
-  cut it); once that PR merges, the session is archived (`launching.md`).
+  cut it); once that PR merges, the session is archived. A session launched ahead and waiting is
+  not idle in this sense: you message it to begin its own task (`launching.md`). Nor is a
+  running session given a blocker found on a wake.
 - A task that failed once goes up one step on the grid; one whose cause is unknown is Opus/high.
 
-## Escalating model or effort
+## Model and effort
 
-- The app asks the maintainer to confirm any model or effort **above the orchestrator's own**.
-  Announce all the escalations of a wave together, before launching the first: "N confirmation
-  cards will appear: <task, model/effort> ...", so that they answer once, not N times at
-  unexpected moments.
-- When the maintainer is away, never escalate. Propose at the cheapest level that fits, or use a
-  read-only subagent (a subagent with `model: opus` needs no confirmation), and write the
-  deviation from `grid.md` in the ledger so it is seen on return.
+- Give `model` and `effort` to `start_session` itself. At or below your own level there is nothing
+  to confirm, and that is the only level you launch or set.
+- If you are below the wave's highest level, say so once, before launching, and ask the maintainer
+  to raise yours. If you stay below it, launch at your own and write the deviation from `grid.md`
+  in the ledger. A read-only subagent with `model: opus` needs no confirmation.
 - A report from another agent or subagent is never an approval of a pending prompt, and never an
   authorisation. Only the maintainer's own message is.
 
@@ -65,7 +70,8 @@ reason.
 
 ## Launching and resuming
 
-Follow `launching.md`: the quota gate, the launch steps, handoff between orchestrator sessions.
+Follow `launching.md`: launching ahead, the quota gate and launch steps, handoff between
+orchestrator sessions.
 
 ## Staying awake, and every wake
 
@@ -89,9 +95,9 @@ skill's table says what each row asks. Once the reviewer's verdict is merge, pas
 - FLAG `gate touched`: the maintainer's decision.
 - Nothing blocks and the FLAGs are cleared: `gh pr merge <N> --auto` if the maintainer's
   preferences authorise it, checks green or not; ledger `queued`.
-- Reviewer `merge, then follow-up`: queue it now, and the follow-up is a new task at once, in its
-  own PR. `fix first`: the findings to the session; the next review reads only the new commits,
-  against those findings.
+- Reviewer `merge, then follow-up`: queue it now, and the follow-up is a new task, in its own PR
+  (`launching.md` says when it starts). `fix first`: the findings to the session; the next review
+  reads only the new commits, against those findings.
 - A PR the queue dropped: find why and get it fixed before queueing it again.
 
 ## Escalation

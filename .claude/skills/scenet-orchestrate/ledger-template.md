@@ -18,8 +18,8 @@ are rewritten in place, never appended; a merged row goes after the next report.
 Next always names what wakes the orchestrator for it: `waiter`, `reset <time>`, `session report`,
 `reviewer hand-back`, or `maintainer`.
 
-States: `planned`, `working`, `waiting CI`, `blocked (why)`, `review`, `waiting maintainer
-(question)`, `queued`, `merged`, `parked (why)`.
+States: `planned`, `briefed, waiting (what unblocks it)`, `working`, `waiting CI`,
+`blocked (why)`, `review`, `waiting maintainer (question)`, `queued`, `merged`, `parked (why)`.
 
 Goldens token held by: <id or nobody>.
 
