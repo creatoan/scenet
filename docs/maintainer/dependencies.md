@@ -11,6 +11,10 @@ gh api repos/creatoan/scenet/dependabot/alerts --jq '[.[] | select(.state=="open
 That prints `0`, or there is work to do. An alert open longer than a week is never
 "Dependabot will get to it": if Dependabot could, it already has.
 
+Dependabot reads the lock files, so a `0` speaks for them and not for what is shipped. After
+an override, check the built files (step 3 below): the playground served the old DOMPurify
+while both of its alerts read as fixed.
+
 ## Why an alert can stay open
 
 A security update is not held to the `[minor, patch]` limit in
@@ -55,6 +59,10 @@ waiting for is released. The one for `@azure/msal-node` ran on 2026-10-28, a day
    Check that the parent still works with the new major: read how it calls the package,
    then run what exercises it (for `vsce`, `vsce ls` before and after must list the same
    files).
+
+   Then check the built files, not the lock. A package may ship a copy of its dependency
+   among its own files, which no override reaches, while `npm ls` reports the override as
+   applied: `monaco-editor` does so with DOMPurify.
 4. `package.json` holds no comments, so the pull request that adds an override says why.
    Remove the override once the parent's own range admits the fix.
 
@@ -69,6 +77,15 @@ waiting for is released. The one for `@azure/msal-node` ran on 2026-10-28, a day
   keep reading the documentation. A marker on the `docs` group would have taken those tests off
   3.12 instead. Remove the override when 3.12 support goes;
   `tests/test_dependency_ranges.py` fails once nothing needs it.
+- **dompurify, `^3.5.0`**, in `playground/package.json`, for Dependabot alerts 21 and 22
+  ([GHSA-qm7q-q8h9-jg8q](https://github.com/advisories/GHSA-qm7q-q8h9-jg8q),
+  [GHSA-hrxw-jjj6-2g2j](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j)). `monaco-editor`
+  imports a copy of DOMPurify vendored in its own files, so the override alone changes only
+  the lock file: `playground/scripts/monaco-dompurify.ts` points that import at the locked
+  package, and `playground/scripts/monaco-dompurify.test.ts` reads the version in the served
+  files. Remove the override once `monaco-editor` itself asks for 3.5.0 or later. The
+  redirect stays for as long as it imports its own copy, so that an alert on the lock file
+  speaks for the page.
 
 ## Moving a runtime dependency's range
 
