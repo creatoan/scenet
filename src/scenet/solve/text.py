@@ -398,10 +398,13 @@ class _GlyphPairs:
         """Nothing to read: the pairs were read when the subtable was."""
 
 
-#: Held while a class row is read from a font. fontTools reads the rows of a lazy table through
-#: one cursor, so two threads sharing a face, as compiles share the shipped ones, would each be
-#: handed some of the other's bytes: wrong kerning, and no error to say so.
-_READING_ROW = threading.Lock()
+#: Held while anything is read from a font that was not read when it was opened: its kerning,
+#: a class row, a glyph's drawing. Compiles in several threads share the parsed faces, and
+#: fontTools reads lazily in place: a table is there before it is filled, a glyph gives up its
+#: bytes before it is unpacked, the rows of an array come through one cursor. A second thread
+#: would read something half made, and raise or measure wrongly. What has been read is kept
+#: and looked up without it.
+_READING = threading.Lock()
 
 
 @dataclass(slots=True)
@@ -450,7 +453,7 @@ class _ClassPairs:
     def _row(self, index: int) -> tuple[int, ...]:
         row = self.rows.get(index)
         if row is None:
-            with _READING_ROW:
+            with _READING:
                 row = tuple(_x_advance(cell.Value1) for cell in self.records[index].Class2Record)
             self.rows[index] = row
         return row
@@ -694,6 +697,9 @@ class FontMetrics:
             name: advance for name, (advance, _lsb) in self._font["hmtx"].metrics.items()
         }
         self._missing = self._widths.get(".notdef", 0)
+        # fontTools fills this map in place when first asked for it, and `has` would take a
+        # glyph another thread has not come to yet for one the face lacks.
+        self._font.getReverseGlyphMap()
 
     @property
     def extent(self) -> tuple[float, float]:
@@ -735,10 +741,12 @@ class FontMetrics:
         :meth:`_pair` refuses the font the same way.
         """
         if self._kerning is None:
-            try:
-                self._kerning = _gpos_kerning(self._font) or _legacy_kerning(self._font)
-            except Exception as exc:
-                raise self._unreadable("kerning") from exc
+            with _READING:
+                if self._kerning is None:  # another thread may have read it meanwhile
+                    try:
+                        self._kerning = _gpos_kerning(self._font) or _legacy_kerning(self._font)
+                    except Exception as exc:
+                        raise self._unreadable("kerning") from exc
         return self._kerning
 
     def _unreadable(self, part: str) -> MalformedAssetError:
@@ -975,14 +983,15 @@ class FontMetrics:
         found = kept.get(name)
         if found is not None:
             return found
-        if name in self._undrawable:
-            raise self._unreadable("outlines")
-        try:
-            glyph_set = self._font.getGlyphSet()
-            path = draw(glyph_set, name) if name in glyph_set else ""
-        except Exception as exc:
-            self._undrawable.add(name)
-            raise self._unreadable("outlines") from exc
+        with _READING:
+            if name in self._undrawable:
+                raise self._unreadable("outlines")
+            try:
+                glyph_set = self._font.getGlyphSet()
+                path = draw(glyph_set, name) if name in glyph_set else ""
+            except Exception as exc:
+                self._undrawable.add(name)
+                raise self._unreadable("outlines") from exc
         kept[name] = path
         return path
 
