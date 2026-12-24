@@ -19,11 +19,14 @@ fixed run covers it from then on. `docs/maintainer/testing.md` has the details.
 
 import os
 from pathlib import Path
+from weakref import WeakKeyDictionary
 
 import pytest
 from hypothesis import HealthCheck, settings
 from hypothesis.database import DirectoryBasedExampleDatabase
+from yaml.nodes import Node
 
+from scenet.safe_json import _Reader  # pyright: ignore[reportPrivateUsage]
 from tests.under_mutmut import keep_the_stats_in_this_process
 
 _FIXED = settings(
@@ -62,3 +65,24 @@ def pytest_configure(config: pytest.Config) -> None:
     keep_the_stats_in_this_process()
     if os.environ.get("SCENET_LEAK_CHECK"):
         config.pluginmanager.import_plugin("tests.leaks")
+
+
+@pytest.fixture
+def reader_that_ends(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fail a JSON reader that reads more values than its text has room for.
+
+    A value takes at least one character, and one more may be asked for where the text ends, so
+    only a reader that went back gets past that; one that went back need never stop: it fills
+    the memory first. mutmut runs a mutant's tests quickest first, stops at the first failure,
+    and reports a run out of memory as suspicious, not as killed. So the quickest tests of the
+    reader take this (#579).
+    """
+    value = _Reader.value
+    values: WeakKeyDictionary[_Reader, int] = WeakKeyDictionary()
+
+    def bounded(reader: _Reader) -> Node:
+        values[reader] = values.get(reader, 0) + 1
+        assert values[reader] <= len(reader.text) + 1, "the reader went back"
+        return value(reader)
+
+    monkeypatch.setattr(_Reader, "value", bounded)

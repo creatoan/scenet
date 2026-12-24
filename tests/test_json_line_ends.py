@@ -9,6 +9,9 @@ import pytest
 from scenet.frontends.positions import Region, syntax_error_region
 from scenet.safe_json import JsonSyntaxError, load
 
+# The quickest tests of the reader: a mutant that goes back fails here (tests/conftest.py).
+pytestmark = pytest.mark.usefixtures("reader_that_ends")
+
 _ENDS = {"lf": "\n", "crlf": "\r\n", "cr": "\r"}
 _RAW = {"nel": "\x85", "ls": "\u2028", "ps": "\u2029"}
 

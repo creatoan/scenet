@@ -796,6 +796,7 @@ class TestEveryMessageThatEchoesTextIsCapped:
         assert "key 'alice' appears twice" in caught.value.summary
 
 
+@pytest.mark.usefixtures("reader_that_ends")
 class TestAJsonErrorIsOneSentence:
     """A JSON syntax error says what it found, and not where: the finding carries the place."""
 

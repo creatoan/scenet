@@ -45,6 +45,9 @@ from scenet.safe_yaml import (
 from scenet.safe_yaml import dump as dump_yaml
 from scenet.safe_yaml import load as load_yaml
 
+# The quickest tests of the reader: a mutant that goes back fails here (tests/conftest.py).
+pytestmark = pytest.mark.usefixtures("reader_that_ends")
+
 ROOT = Path(__file__).parent.parent
 GALLERY = ROOT / "examples" / "gallery"
 DOCUMENTS = sorted([*GALLERY.glob("*.panel.yaml"), *GALLERY.glob("*.scene.yaml")])
