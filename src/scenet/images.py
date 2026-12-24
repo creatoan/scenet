@@ -385,22 +385,44 @@ def _inflated_pieces(bodies: Iterator[memoryview], stop: int) -> Iterator[bytes]
     """A zlib stream spread over `bodies`, inflated to `stop` bytes at most, in pieces."""
     inflater = zlib.decompressobj()
     left = stop
-    for body in bodies:
-        for start in range(0, len(body), _FEED):
-            pending: bytes | memoryview = body[start : start + _FEED]
-            while left:
-                wanted = min(_PIECE, left)
-                piece = inflater.decompress(pending, wanted)
-                left -= len(piece)
-                yield piece
-                if inflater.eof:
-                    return
-                pending = inflater.unconsumed_tail
-                # A piece as long as was asked for may have more behind it, with no input.
-                if not pending and len(piece) < wanted:
-                    break
-            if not left:
+    for feed in _feeds(bodies):
+        pending: bytes | bytearray | memoryview = feed
+        while left:
+            wanted = min(_PIECE, left)
+            piece = inflater.decompress(pending, wanted)
+            left -= len(piece)
+            yield piece
+            if inflater.eof:
                 return
+            pending = inflater.unconsumed_tail
+            # A piece as long as was asked for may have more behind it, with no input.
+            if not pending and len(piece) < wanted:
+                break
+        if not left:
+            return
+
+
+def _feeds(bodies: Iterator[memoryview]) -> Iterator[bytes | bytearray | memoryview]:
+    """The same bytes, `_FEED` at most at a time, with short chunks run together.
+
+    Each call to zlib costs about a microsecond whatever it is handed, and a file of
+    128 MiB can hold ten million chunks of one byte.
+    """
+    held = bytearray()
+    for body in bodies:
+        if len(body) < _FEED:
+            held += body
+            if len(held) >= _FEED:
+                yield held[:_FEED]
+                del held[:_FEED]
+            continue
+        if held:
+            yield held
+            held = bytearray()
+        for start in range(0, len(body), _FEED):
+            yield body[start : start + _FEED]
+    if held:
+        yield held
 
 
 def _jpeg(data: bytes) -> tuple[int, int]:

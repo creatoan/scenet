@@ -10,6 +10,8 @@ Nothing here is timed. What the work costs is held by counting inflaters and by 
 traced while one runs.
 """
 
+import hashlib
+import math
 import struct
 import tracemalloc
 import zlib
@@ -270,6 +272,76 @@ class TestOnceForEachPicture:
         monkeypatch.setattr(images, "INFLATED_BYTES", SIZE)
         with pytest.raises(PanelSyntaxError):
             load_image("p.png", {"p.png": data}, loc=())
+
+
+#: How much compressed data zlib is handed at a time.
+FEED = 2**14
+
+
+def _calls(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    """The length of what each call to an inflater was handed."""
+    handed: list[int] = []
+    real = zlib.decompressobj
+
+    class Watched:
+        def __init__(self) -> None:
+            self.inner = real()
+
+        def decompress(self, data: bytes, limit: int) -> bytes:
+            handed.append(len(data))
+            return self.inner.decompress(data, limit)
+
+        @property
+        def eof(self) -> bool:
+            return self.inner.eof
+
+        @property
+        def unconsumed_tail(self) -> bytes:
+            return self.inner.unconsumed_tail
+
+    monkeypatch.setattr(images.zlib, "decompressobj", Watched)
+    return handed
+
+
+def _noise(width: int, height: int) -> bytes:
+    """Unfiltered rows of samples that do not compress, so a stream is as long as its picture."""
+    samples = hashlib.shake_128(b"noise").digest(3 * width * height)
+    row = 3 * width
+    return b"".join(bytes(1) + samples[at : at + row] for at in range(0, row * height, row))
+
+
+class TestSmallChunksAreRunTogether:
+    """A file may hold its data a byte a chunk; zlib is not called a byte at a time."""
+
+    @pytest.mark.parametrize("cut", [1, 100, FEED - 1, FEED, FEED + 1, 2**30])
+    def test_the_calls_do_not_grow_with_the_number_of_chunks(
+        self, monkeypatch: pytest.MonkeyPatch, cut: int
+    ):
+        stream = zlib.compress(_noise(200, 200))
+        parts = [stream[at : at + cut] for at in range(0, len(stream), cut)]
+        handed = _calls(monkeypatch)
+        load_image("p.png", {"p.png": _picture(*parts, width=200, height=200)}, loc=())
+        assert max(handed) <= FEED
+        assert sum(handed) == len(stream)
+        # A chunk longer than a feed is cut where it stands, so it may leave a short end.
+        short_ends = len(parts) if FEED < cut < len(stream) else 0
+        assert len(handed) <= math.ceil(len(stream) / FEED) + short_ends
+
+    def test_chunks_of_many_sizes_are_still_one_stream(self, monkeypatch: pytest.MonkeyPatch):
+        rows = _noise(200, 200)
+        sizes = [1, FEED, 2, FEED - 1, FEED - 1, 3 * FEED, 5, 7]
+
+        def parts(stream: bytes) -> list[bytes]:
+            cut, at = [], 0
+            for size in sizes:
+                cut.append(stream[at : at + size])
+                at += size
+            return [*cut, stream[at:]]
+
+        _accepted(_picture(*parts(zlib.compress(rows)), width=200, height=200))
+        images._checked.clear()
+        short = _picture(*parts(zlib.compress(rows[:-1])), width=200, height=200)
+        assert "falls short of the 200 by 200" in _refused(short)
 
 
 PANEL = "cast: {A: {reference: alice}}\nsetting: {image: p.png}\nscript: []\n"
