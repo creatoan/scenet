@@ -9,7 +9,7 @@
 ## Invariants
 - The tiers stay separate. The Core is resolved and numeric; emitters look things up and never make
   layout decisions (lettering positions live in the Core).
-- Every Core names its format (`CORE_FORMAT_VERSION` in `core.py`, currently `2.0`). A reader
+- Every Core names its format (`CORE_FORMAT_VERSION` in `core.py`, currently `2.1`). A reader
   refuses a major it does not know, and reads a newer minor of its own major, leaving out what it
   cannot interpret and saying so. A change to what a Core holds is a format decision: minor or
   major, with an upgrade path from the previous format (see `_upgrade_from_one` in `core.py`), and
