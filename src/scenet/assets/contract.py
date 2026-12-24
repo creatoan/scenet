@@ -40,7 +40,7 @@ from scenet.frontends.common import summarise
 from scenet.ir import Text
 from scenet.namespace import ASSET_KEYS, AssetHead, language_fault, split_head, stripped
 from scenet.paths import Folder, NamedFileError, read_model, record_dependency
-from scenet.safe_yaml import is_json_file, load
+from scenet.safe_yaml import echo, echo_names, is_json_file, load
 
 __all__ = [
     "CORE_EXPRESSIONS",
@@ -548,12 +548,13 @@ class PuppetSpec(Strict):
                 "crops at another it leaves out crops at the next one below"
             )
             raise _fault(
-                f"puppet '{self.name}' is missing landmarks {[m.value for m in missing]}; {why}",
+                f"puppet '{echo(self.name)}' is missing landmarks "
+                f"{[m.value for m in missing]}; {why}",
                 "landmarks",
             )
         if self.landmarks[Landmark.HEAD_TOP] != 0:
             raise _fault(
-                f"puppet '{self.name}': head_top must be 0, it is the origin",
+                f"puppet '{echo(self.name)}': head_top must be 0, it is the origin",
                 "landmarks",
                 Landmark.HEAD_TOP.value,
             )
@@ -562,15 +563,15 @@ class PuppetSpec(Strict):
         for earlier, later in pairwise(declared):
             if self.landmarks[later] <= self.landmarks[earlier]:
                 raise _fault(
-                    f"puppet '{self.name}': landmarks must increase downward from head_top "
+                    f"puppet '{echo(self.name)}': landmarks must increase downward from head_top "
                     f"to feet, but {self.landmarks[later]} follows {self.landmarks[earlier]}",
                     "landmarks",
                     later.value,
                 )
         if self.root_landmark not in self.landmarks:
             raise _fault(
-                f"puppet '{self.name}': root_landmark '{self.root_landmark.value}' is not one "
-                "of its landmarks; declare it, or set `root_landmark` to one it declares",
+                f"puppet '{echo(self.name)}': root_landmark '{self.root_landmark.value}' is not "
+                "one of its landmarks; declare it, or set `root_landmark` to one it declares",
                 "root_landmark",
             )
         return self
@@ -591,10 +592,12 @@ class PuppetSpec(Strict):
         defined position, so both are rejected here rather than discovered at pose time.
         """
         if self.root not in self.joints:
-            raise _fault(f"puppet '{self.name}': root joint '{self.root}' is not defined", "root")
+            raise _fault(
+                f"puppet '{echo(self.name)}': root joint '{echo(self.root)}' is not defined", "root"
+            )
         if self.joints[self.root].parent is not None:
             raise _fault(
-                f"puppet '{self.name}': root joint '{self.root}' must have no parent",
+                f"puppet '{echo(self.name)}': root joint '{echo(self.root)}' must have no parent",
                 "joints",
                 self.root,
                 "parent",
@@ -603,7 +606,8 @@ class PuppetSpec(Strict):
         for name, joint in self.joints.items():
             if joint.parent is not None and joint.parent not in self.joints:
                 raise _fault(
-                    f"puppet '{self.name}': joint '{name}' names unknown parent '{joint.parent}'",
+                    f"puppet '{echo(self.name)}': joint '{echo(name)}' names unknown "
+                    f"parent '{echo(joint.parent)}'",
                     "joints",
                     name,
                     "parent",
@@ -616,7 +620,7 @@ class PuppetSpec(Strict):
             while cursor is not None:
                 if cursor in seen:
                     raise _fault(
-                        f"puppet '{self.name}': joint '{name}' sits in a cycle",
+                        f"puppet '{echo(self.name)}': joint '{echo(name)}' sits in a cycle",
                         "joints",
                         name,
                         "parent",
@@ -642,7 +646,9 @@ class PuppetSpec(Strict):
         def require(joint: str, context: str, *loc: str | int) -> None:
             if joint not in self.joints:
                 raise _fault(
-                    f"puppet '{self.name}': {context} references unknown joint '{joint}'", *loc
+                    f"puppet '{echo(self.name)}': {context} references unknown joint "
+                    f"'{echo(joint)}'",
+                    *loc,
                 )
 
         for index, part in enumerate(self.parts):
@@ -652,7 +658,7 @@ class PuppetSpec(Strict):
             else:
                 require(part.at, "part", "parts", index, "at")
         for anchor_name, anchor in self.anchors.items():
-            require(anchor.joint, f"anchor '{anchor_name}'", "anchors", anchor_name, "joint")
+            require(anchor.joint, f"anchor '{echo(anchor_name)}'", "anchors", anchor_name, "joint")
         require(self.face.joint, "face", "face", "joint")
         for feature, spec in self.face.features.items():
             require(
@@ -666,13 +672,14 @@ class PuppetSpec(Strict):
 
         if self.gaze.origin not in self.anchors:
             raise _fault(
-                f"puppet '{self.name}': gaze origin '{self.gaze.origin}' is not a declared anchor",
+                f"puppet '{echo(self.name)}': gaze origin '{echo(self.gaze.origin)}' is "
+                "not a declared anchor",
                 "gaze",
                 "origin",
             )
         for pose_name, angles in self.poses.items():
             for joint in angles:
-                require(joint, f"pose '{pose_name}'", "poses", pose_name, joint)
+                require(joint, f"pose '{echo(pose_name)}'", "poses", pose_name, joint)
         return self
 
     @model_validator(mode="after")
@@ -697,7 +704,7 @@ class PuppetSpec(Strict):
             twin = feature.twin
             if paired and twin is not None and twin not in self.face.features:
                 raise _fault(
-                    f"puppet '{self.name}': face feature '{feature.value}' is declared "
+                    f"puppet '{echo(self.name)}': face feature '{feature.value}' is declared "
                     f"without its pair '{twin.value}'; a face with one eyebrow is a "
                     "typo far more often than it is a character. A face seen from the side "
                     "says `face: {view: profile}`, and may then declare one",
@@ -708,7 +715,7 @@ class PuppetSpec(Strict):
 
         if self.expressions and not self.face.features:
             raise _fault(
-                f"puppet '{self.name}' declares expressions but no face features for "
+                f"puppet '{echo(self.name)}' declares expressions but no face features for "
                 "them to move; add `face.features` or drop the expressions",
                 "expressions",
             )
@@ -749,7 +756,7 @@ class PuppetSpec(Strict):
             if missing:
                 listed = ", ".join(f"'{name}'" for name in missing)
                 raise _fault(
-                    f"puppet '{self.name}' declares no {listed} of the {what} {whose} "
+                    f"puppet '{echo(self.name)}' declares no {listed} of the {what} {whose} "
                     f"declares: {', '.join(core)}. Add {'it' if len(missing) == 1 else 'them'}; "
                     f"a puppet may declare more {what} of its own",
                     what,
@@ -828,7 +835,8 @@ class PuppetSpec(Strict):
         """
         if pose not in self.poses:
             raise UnknownPoseError(
-                f"puppet '{self.name}' has no pose '{pose}'; available: {sorted(self.poses)}"
+                f"puppet '{echo(self.name)}' has no pose '{echo(pose)}'; available: "
+                f"{echo_names(self.poses)}"
             )
         return self.poses[pose]
 
@@ -858,8 +866,8 @@ class PuppetSpec(Strict):
         """
         if expression not in self.expressions:
             raise UnknownExpressionError(
-                f"puppet '{self.name}' has no expression '{expression}'; "
-                f"available: {sorted(self.expressions)}"
+                f"puppet '{echo(self.name)}' has no expression '{echo(expression)}'; "
+                f"available: {echo_names(self.expressions)}"
             )
         return self.expressions[expression]
 
@@ -925,7 +933,7 @@ class PuppetLibrary:
             spec = load_puppet(path)
             if spec.name in puppets:
                 raise MalformedAssetError(
-                    f"duplicate puppet name '{spec.name}': an earlier file declares it too",
+                    f"duplicate puppet name '{echo(spec.name)}': an earlier file declares it too",
                     source=path,
                 )
             puppets[spec.name] = spec
@@ -946,7 +954,7 @@ class PuppetLibrary:
         """
         if name not in self._puppets:
             raise UnknownPuppetError(
-                f"unknown character '{name}'; the library has {sorted(self._puppets)}"
+                f"unknown character '{echo(name)}'; the library has {echo_names(self._puppets)}"
             )
         return self._puppets[name]
 

@@ -18,6 +18,7 @@ from scenet.emit.strip import GROUP, HIDDEN, counted, placed_panel, reading_dire
 from scenet.emit.svg import fmt
 from scenet.errors import RenderError
 from scenet.ir import Direction
+from scenet.safe_yaml import echo
 
 __all__ = ["render_page", "render_pages"]
 
@@ -288,7 +289,7 @@ def _frames(
         core = panels.get(frame.panel)
         if core is None:
             raise RenderError(
-                f"the page places panel '{frame.panel}', which this book does not hold"
+                f"the page places panel '{echo(frame.panel)}', which this book does not hold"
             )
         if frame.clearance is not None:
             ring = frame.clearance

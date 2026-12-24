@@ -74,6 +74,7 @@ from scenet.frontends.common import (
     pointed_at,
     rule_for_pydantic,
     said_by,
+    spelled_place,
     summarise,
 )
 from scenet.frontends.positions import DOCUMENT_START, KEY, Region, locate, whole_line
@@ -110,7 +111,7 @@ from scenet.namespace import (
     without_extensions,
 )
 from scenet.paths import read_document
-from scenet.safe_yaml import ProfileError, describe, load
+from scenet.safe_yaml import ProfileError, describe, echo, echo_quoted, load
 
 # Leading blank lines are tolerated. A script pasted out of an editor or produced by a
 # templating step very often starts with one, and refusing it would be a baffling
@@ -950,7 +951,7 @@ class _Reader:
         where = (
             "before the first PANEL heading"
             if self.page is None and not self.drafts
-            else f"between PAGE {self.page} and its first PANEL heading"
+            else f"between PAGE {echo(self.page or '')} and its first PANEL heading"
         )
         if self.loose_cue is not None:
             name, at = self.loose_cue
@@ -964,7 +965,7 @@ class _Reader:
             self.notes.append(
                 _Note(
                     "looks-like-dialogue",
-                    f"'{name}' is set as a speaker's cue, with a line under it, but {where} "
+                    f"'{echo(name)}' is set as a speaker's cue, with a line under it, but {where} "
                     "nothing is spoken: it is read as prose. If it is a speaker, put it under "
                     "a PANEL heading",
                     at,
@@ -975,7 +976,7 @@ class _Reader:
             return
         if any(pattern.match(line) for pattern in _BELONGS_TO_A_PANEL):
             raise ScriptSyntaxError(
-                f"line {number}: {written!r} is {where}, so it belongs to no panel",
+                f"line {number}: {echo_quoted(written)} is {where}, so it belongs to no panel",
                 source=self.source,
                 line=number,
             )
@@ -983,7 +984,7 @@ class _Reader:
             name = _cue_name(line)
             if name in self.cast:
                 raise ScriptSyntaxError(
-                    f"line {number}: {name} speaks {where}, so the line belongs to no "
+                    f"line {number}: {echo(name)} speaks {where}, so the line belongs to no "
                     "panel. Is a PANEL heading missing above it?",
                     source=self.source,
                     line=number,
@@ -1029,8 +1030,8 @@ class _Reader:
             return False
         if page.tiers is not None:
             raise ScriptSyntaxError(
-                f"line {number}: '@tiers' is written twice for PAGE {page.label}; the first is on "
-                f"line {page.tiers_line}",
+                f"line {number}: '@tiers' is written twice for PAGE {echo(page.label)}; the first "
+                f"is on line {page.tiers_line}",
                 source=self.source,
                 line=number,
                 rule="duplicate-key",
@@ -1154,8 +1155,9 @@ class _Reader:
         self.notes.append(
             _Note(
                 "looks-like-dialogue",
-                f"'{name}:' is set like a line of dialogue, but {name} is not in this panel's "
-                f"cast, so the line is read as {read_as}. If {name} speaks, add them to the cast",
+                f"'{echo(name)}:' is set like a line of dialogue, but {echo(name)} is not in this "
+                f"panel's cast, so the line is read as {read_as}. If {echo(name)} speaks, add them "
+                "to the cast",
                 number,
                 draft=current,
                 tail=("line", number - current.line),
@@ -1212,7 +1214,7 @@ class _Reader:
         self.notes.append(
             _Note(
                 "looks-like-dialogue",
-                f"{pending.name} is a cue with nothing said under it: the line after it is "
+                f"{echo(pending.name)} is a cue with nothing said under it: the line after it is "
                 "blank, or is not a line of dialogue. Write the line under the cue, or delete it",
                 pending.line,
                 draft=self.current,
@@ -1238,8 +1240,8 @@ class _Reader:
         self.notes.append(
             _Note(
                 "panel-count",
-                f"PAGE {page.written} says {page.count_text}, but {found} {follow} it. A "
-                "panel heading may have been missed, or read as prose",
+                f"PAGE {echo(page.written)} says {echo(page.count_text)}, but {found} {follow} it. "
+                "A panel heading may have been missed, or read as prose",
                 line,
                 tail=self.stretch,
             )
@@ -1326,7 +1328,7 @@ def _layout(reading: _Reading, page_format: object, source: Path | None) -> Page
         if sum(counts) != len(panels):
             raise ScriptSyntaxError(
                 f"line {page.tiers_line}: '@tiers' places {sum(counts)} panels, but PAGE "
-                f"{page.label} has {len(panels)}",
+                f"{echo(page.label)} has {len(panels)}",
                 source=source,
                 line=page.tiers_line,
                 rule="page-layout",
@@ -1343,7 +1345,7 @@ def _layout(reading: _Reading, page_format: object, source: Path | None) -> Page
         return PageLayout.model_validate(normalise_layout(data))
     except ValidationError as exc:
         raise ScriptSyntaxError(
-            f"invalid page format: {summarise(exc)}", source=source, rule="page-layout"
+            f"invalid page format: {summarise(exc, most=5)}", source=source, rule="page-layout"
         ) from exc
 
 
@@ -1392,7 +1394,7 @@ def _line_for(
     if any(word in VOICE_OVER for word in modifiers):
         if off_panel:
             raise ScriptSyntaxError(
-                f"line {number}: {name} speaks in voice over, as a caption, and from off "
+                f"line {number}: {echo(name)} speaks in voice over, as a caption, and from off "
                 "panel, as a balloon; a line is one or the other",
                 source=source,
                 line=number,
@@ -1401,7 +1403,7 @@ def _line_for(
         if kinds or small:
             what = kinds[0].value if kinds else small[0]
             raise ScriptSyntaxError(
-                f"line {number}: {name} speaks in voice over, which is lettered as a caption "
+                f"line {number}: {echo(name)} speaks in voice over, which is lettered as a caption "
                 f"and has no balloon to be {what} in",
                 source=source,
                 line=number,
@@ -1409,7 +1411,7 @@ def _line_for(
         return "caption", {"by": name, "kind": CaptionKind.SPOKEN.value}
     if len(kinds) > 1:
         raise ScriptSyntaxError(
-            f"line {number}: {name}'s line cannot be both {kinds[0].value} and "
+            f"line {number}: {echo(name)}'s line cannot be both {kinds[0].value} and "
             f"{kinds[1].value}; a balloon has one kind",
             source=source,
             line=number,
@@ -1442,7 +1444,7 @@ def _caption_kind(
         else:
             known = ", ".join([*sorted(CAPTION_KINDS), "voice over"])
             raise ScriptSyntaxError(
-                f"line {number}: unknown caption kind '{word}'; known kinds are {known}",
+                f"line {number}: unknown caption kind '{echo(word)}'; known kinds are {known}",
                 source=source,
                 line=number,
             )
@@ -1590,7 +1592,7 @@ def _check_panel_names(drafts: dict[str, _PanelDraft], source: Path | None) -> N
         problem = IDENTIFIERS.problem(name)
         if problem is not None:
             raise ScriptSyntaxError(
-                f"line {draft.line}: PANEL {draft.label}: {problem}",
+                f"line {draft.line}: PANEL {echo(draft.label)}: {problem}",
                 source=source,
                 line=draft.line,
                 rule="invalid-identifier",
@@ -1636,9 +1638,9 @@ def _name_panels(drafts: list[_PanelDraft], source: Path | None) -> dict[str, _P
     for draft in drafts:
         first = seen.setdefault((draft.page, draft.label), draft)
         if first is not draft:
-            where = f" on page {draft.page}" if draft.page is not None else ""
+            where = f" on page {echo(draft.page)}" if draft.page is not None else ""
             raise ScriptSyntaxError(
-                f"line {draft.line}: PANEL {draft.label} appears twice{where}; the first is "
+                f"line {draft.line}: PANEL {echo(draft.label)} appears twice{where}; the first is "
                 f"on line {first.line}. Number panels straight through, or start each page "
                 "with a PAGE heading",
                 source=source,
@@ -1651,7 +1653,7 @@ def _name_panels(drafts: list[_PanelDraft], source: Path | None) -> dict[str, _P
         if draft.page is None:
             raise ScriptSyntaxError(
                 f"line {draft.line}: panel numbers repeat, so each panel is named by its "
-                f"page, and PANEL {draft.label} comes before any PAGE heading",
+                f"page, and PANEL {echo(draft.label)} comes before any PAGE heading",
                 source=source,
                 line=draft.line,
                 rule="duplicate-panel",
@@ -1697,7 +1699,7 @@ def _apply_directive(line: str, draft: _PanelDraft, number: int, source: Path | 
         # The second used to replace the first without a word -- `@setting:` twice lost
         # the first one's weather -- which is the loss `duplicate-key` reports in YAML.
         raise ScriptSyntaxError(
-            f"line {number}: '@{key}' is written twice in this panel; the first is on line "
+            f"line {number}: '@{echo(key)}' is written twice in this panel; the first is on line "
             f"{first}. Write it once, with everything it sets",
             source=source,
             line=number,
@@ -1716,14 +1718,14 @@ def _apply_directive(line: str, draft: _PanelDraft, number: int, source: Path | 
         draft.settings[key] = without_extensions(load(value))
     except ProfileError as exc:
         raise ScriptSyntaxError(
-            f"line {number}: in directive '@{key}', {exc.summary}",
+            f"line {number}: in directive '@{echo(key)}', {exc.summary}",
             source=source,
             line=number,
             rule=exc.rule,
         ) from exc
     except yaml.YAMLError as exc:
         raise ScriptSyntaxError(
-            f"line {number}: cannot read directive '@{key}': {describe(exc)}",
+            f"line {number}: cannot read directive '@{echo(key)}': {describe(exc)}",
             source=source,
             line=number,
         ) from exc
@@ -1774,13 +1776,13 @@ def _camera_word(key: str, value: str, number: int, source: Path | None, panel: 
     retired = retired_value(key, value, prefix="@")
     if retired is not None:
         raise ScriptSyntaxError(
-            f"line {number}: in PANEL {panel}, {retired}",
+            f"line {number}: in PANEL {echo(panel)}, {retired}",
             source=source,
             line=number,
         )
     named = sorted({_FRENCH_SPELLINGS.get(word, word) for word in french if len(word) > 3})
     raise ScriptSyntaxError(
-        f"line {number}: in PANEL {panel}, unknown {key} '{value}'; known are "
+        f"line {number}: in PANEL {echo(panel)}, unknown {key} '{echo(value)}'; known are "
         f"{', '.join(english)}, or in French {', '.join(named)}",
         source=source,
         line=number,
@@ -1837,9 +1839,9 @@ def _read_sfx(
             payload["size"] = item.lower()
         elif "from" in payload:
             raise ScriptSyntaxError(
-                f"line {number}: an SFX comes from one actor, not {payload['from']!r} and "
-                f"{item!r}; the parenthetical takes a cast name and a size, as "
-                "'SFX (BOB, large): BLAM'",
+                f"line {number}: an SFX comes from one actor, not {echo_quoted(payload['from'])} "
+                f"and {echo_quoted(item)}; the parenthetical takes a cast name and a size, as 'SFX "
+                "(BOB, large): BLAM'",
                 source=source,
                 line=number,
             )
@@ -1976,7 +1978,7 @@ def _check_front_matter_cast(cast: object, text: str, offset: int, source: Path 
             first = errors_of(exc, model=CastMember, within=("cast", actor))[0]
             rule, loc = rule_for_pydantic(first)
             message = str(first["msg"]).removeprefix("Value error, ")
-            where = ".".join(str(step) for step in ("cast", actor, *loc))
+            where = spelled_place(("cast", actor, *loc))
             raise _front_matter_fault(
                 f"in the front matter, at {where}: {message}",
                 text,
@@ -2034,7 +2036,7 @@ def _check_direction(value: object, text: str, offset: int, source: Path | None)
         return
     allowed = " or ".join(f"'{direction.value}'" for direction in Direction)
     raise _front_matter_fault(
-        f"'direction' is {allowed}, not {value!r}",
+        f"'direction' is {allowed}, not {echo_quoted(value)}",
         text,
         offset,
         (DIRECTION_KEY,),
@@ -2074,7 +2076,7 @@ def _check_head(
             rule, loc = rule_for_pydantic(errors_of(exc)[0])
             message = str(errors_of(exc)[0]["msg"]).removeprefix("Value error, ")
             raise _front_matter_fault(
-                f"in the front matter, '{loc[0]}': {message}",
+                f"in the front matter, '{echo(str(loc[0]))}': {message}",
                 text,
                 offset,
                 loc,
@@ -2335,15 +2337,15 @@ def _off_panel(
         if speaker in drawn:
             later = draft.event_lines[max(index, drawn[speaker])]
             raise ScriptSyntaxError(
-                f"line {later}: {speaker} speaks both on and off panel in PANEL {name}; a "
-                "speaker is drawn in a panel, or speaks from outside it",
+                f"line {later}: {echo(speaker)} speaks both on and off panel in PANEL "
+                f"{echo(name)}; a speaker is drawn in a panel, or speaks from outside it",
                 source=source,
                 line=later,
                 rule="off-panel-speaker",
             )
         if isinstance(own_cast, dict) and own_cast.get(speaker) is not None:
             raise ScriptSyntaxError(
-                f"line {line}: {speaker} speaks from off panel, but this panel's own @cast: "
+                f"line {line}: {echo(speaker)} speaks from off panel, but this panel's own @cast: "
                 "draws them; leave them out of it",
                 source=source,
                 line=line,
@@ -2372,8 +2374,8 @@ def _off_panel(
                 ScriptNote(
                     rule="dropped-relation",
                     message=(
-                        f"line {line}: '{relation_text(relation)}' does not apply in PANEL "
-                        f"{name}, where {named} speaks from off panel and is not drawn"
+                        f"line {line}: '{echo(relation_text(relation))}' does not apply in PANEL "
+                        f"{name}, where {echo(named)} speaks from off panel and is not drawn"
                     ),
                     line=line,
                     path=(name, "staging", index),
@@ -2463,7 +2465,7 @@ def _over_target(target: str, name: str, draft: _PanelDraft, names: Collection[s
     found = on_this_page if draft.page is not None and on_this_page in names else label
     if found == name:
         raise CompositionError(
-            f"panel '{name}' is over '{target}', which names its own panel; name the panel "
+            f"panel '{name}' is over '{echo(target)}', which names its own panel; name the panel "
             "it changes",
             loc=("panels", name, OVER_KEY),
         )
@@ -2538,8 +2540,8 @@ def _validate(
             ScriptNote(
                 rule="dropped-relation",
                 message=(
-                    f"line {line}: '{relation_text(item.relation)}' does not apply in PANEL "
-                    f"{name}, which leaves {item.actor} out of it"
+                    f"line {line}: '{echo(relation_text(item.relation))}' does not apply in PANEL "
+                    f"{name}, which leaves {echo(item.actor)} out of it"
                 ),
                 line=line,
                 path=(name, "staging", item.index),
@@ -2589,7 +2591,7 @@ def _first_fault(
     if not faults:  # pragma: no cover -- pydantic raises with at least one error
         return ScriptSyntaxError(f"in PANEL {name}: {summarise(exc, model=PanelIR)}", source=source)
     line, rule, loc, message = min(faults, key=lambda fault: fault[0])
-    where = ".".join(str(part) for part in loc) or "<root>"
+    where = spelled_place(loc)
     return ScriptSyntaxError(
         f"line {line}: in PANEL {name}, at {where}: {message}",
         source=source,

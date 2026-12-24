@@ -33,6 +33,7 @@ from scenet.core import PanelCore
 from scenet.errors import MalformedAssetError, PanelSyntaxError, RenderError
 from scenet.ir import CaptionEvent, Face, LetteringSpec, ScriptEvent, SfxEvent
 from scenet.paths import Folder, read_relative
+from scenet.safe_yaml import echo, echo_quoted
 from scenet.solve.text import (
     CLOSING_QUOTE,
     OPENING_QUOTE,
@@ -118,7 +119,7 @@ def load_font(declared: str, base: Folder | None, *, loc: tuple[str | int, ...])
     # answer to the author is the same.
     except Exception as exc:
         raise PanelSyntaxError(
-            f"font file {declared!r} is not a font that can be measured: a TrueType or "
+            f"font file {echo_quoted(declared)} is not a font that can be measured: a TrueType or "
             "OpenType file with a Unicode character map is needed",
             rule=FONT_RULE,
             loc=loc,
@@ -359,9 +360,10 @@ def typeface_of(core: PanelCore, resources: Mapping[str, bytes] | None = None) -
         if data is not None:
             if FontMetrics.digest(data) != font.sha256:
                 raise RenderError(
-                    f"this panel's {named} face was lettered in {font.family} {font.style} "
-                    f"(sha256 {font.sha256[:12]}), and the bytes given under that digest in "
-                    "`resources=` are another file; pass the resources its compile returned"
+                    f"this panel's {named} face was lettered in {echo(font.family)} "
+                    f"{echo(font.style)} (sha256 {font.sha256[:12]}), and the bytes given under "
+                    "that digest in `resources=` are another file; pass the resources its compile "
+                    "returned"
                 )
             found = _recalled(font.sha256)
             if found is None:
@@ -380,10 +382,10 @@ def typeface_of(core: PanelCore, resources: Mapping[str, bytes] | None = None) -
             found = shipped.get(font.sha256)
         if found is None:
             raise RenderError(
-                f"this panel's {named} face was lettered in {font.family} {font.style} "
-                f"(sha256 {font.sha256[:12]}), and that font is not in `resources=`, nor is "
-                "it one this Scenet ships; pass the resources its compile returned as "
-                "`resources=`, or compile the source again with this Scenet"
+                f"this panel's {named} face was lettered in {echo(font.family)} {echo(font.style)} "
+                f"(sha256 {font.sha256[:12]}), and that font is not in `resources=`, nor is it one "
+                "this Scenet ships; pass the resources its compile returned as `resources=`, or "
+                "compile the source again with this Scenet"
             )
         family = replace(family, **{face.value: found})
     return family
@@ -451,6 +453,10 @@ def missing_glyphs(
     return found
 
 
+#: How many of the characters a face lacks a finding names, before it says how many more.
+_GLYPHS_NAMED = 20
+
+
 def _lacking(
     characters: list[str], metrics: FontMetrics, face: Face, what: str, quoted: str | None
 ) -> str:
@@ -462,10 +468,13 @@ def _lacking(
         if quoted is not None and scenets:
             name += ", a quotation mark Scenet adds to a spoken caption"
         named.append(name)
+    if len(named) > _GLYPHS_NAMED:
+        named[_GLYPHS_NAMED:] = [f"{len(named) - _GLYPHS_NAMED} more"]
     listed = named[0] if len(named) == 1 else f"{', '.join(named[:-1])} and {named[-1]}"
     verb = "has" if len(named) == 1 else "have"
     role = face.value.replace("_", " ")
     return (
-        f"{listed} {verb} no glyph in {metrics.family} {metrics.style}, the {role} face this "
-        f"{what} is lettered in, so {'it' if len(named) == 1 else 'they'} would not be drawn"
+        f"{listed} {verb} no glyph in {echo(metrics.family)} {echo(metrics.style)}, the {role} "
+        f"face this {what} is lettered in, so {'it' if len(named) == 1 else 'they'} would not be "
+        "drawn"
     )

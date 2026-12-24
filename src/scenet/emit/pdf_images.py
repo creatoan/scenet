@@ -56,6 +56,7 @@ from scenet.images import (
     png_data_fault,
     png_passes,
 )
+from scenet.safe_yaml import echo
 
 #: The PNG signature.
 SIGNATURE = bytes.fromhex("89504e470d0a1a0a")
@@ -109,6 +110,7 @@ def embed(data: bytes, media_type: str, name: str) -> Embedded:
     Raises:
         RenderError: A JPEG no PDF reader decodes, or a file whose data is cut short.
     """
+    name = echo(name)
     if media_type == "image/jpeg":
         return _jpeg(data, name)
     return _png(data, name)

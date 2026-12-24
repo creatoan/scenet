@@ -47,6 +47,7 @@ from scenet.frontends.positions import locate
 from scenet.images import SuppliedImage
 from scenet.ir import HOLDABLE_PATTERN, PanelIR, SayEvent, SfxEvent, SvgKey, Text
 from scenet.paths import Folder, NamedFileError, NotBesideError, read_model
+from scenet.safe_yaml import echo_few, echo_quoted
 
 __all__ = [
     "CONTRACT_RULE",
@@ -260,8 +261,8 @@ def load_contract(
         # Read from disk, the contract may be any file the document reached: what it says
         # is not said back. Sent with the document, it is its sender's.
         said = (
-            f"a picture {width} by {height} pixels, and {image.href!r} is {image.width} by "
-            f"{image.height}"
+            f"a picture {width} by {height} pixels, and {echo_quoted(image.href)} is {image.width} "
+            f"by {image.height}"
             if isinstance(base, Mapping)
             else "a picture of another size"
         )
@@ -322,7 +323,7 @@ def pictureless(panel: PanelIR) -> PanelSyntaxError:
     """
     actor = next(iter(panel.figures()))
     return PanelSyntaxError(
-        f"cast member {actor!r} is a figure a picture draws, and this panel names no "
+        f"cast member {echo_quoted(actor)} is a figure a picture draws, and this panel names no "
         "picture to draw it: name one with `setting.image`, beside its artwork contract",
         rule=FIGURE_RULE,
         loc=("cast", actor, "figure"),
@@ -346,7 +347,7 @@ def undrawn(panel: PanelIR, contract: ArtworkContract, image: str) -> list[Panel
         One fault per such line, in script order, at the key naming the figure.
     """
     figures = panel.figures()
-    drawn = ", ".join(contract.figures) or "nobody"
+    drawn = ", ".join(echo_few(contract.figures)) or "nobody"
     found: list[PanelSyntaxError] = []
     for index, event in enumerate(panel.script):
         if isinstance(event, SayEvent) and event.off_panel is False:
@@ -360,9 +361,10 @@ def undrawn(panel: PanelIR, contract: ArtworkContract, image: str) -> list[Panel
             continue
         found.append(
             PanelSyntaxError(
-                f"{actor!r} {does} in script entry {index}, as figure {figure!r}, which "
-                f"{image!r} does not draw: its contract declares {drawn}. Check the name, or "
-                "say the line from off panel, leaving the member out of this panel's cast",
+                f"{echo_quoted(actor)} {does} in script entry {index}, as figure "
+                f"{echo_quoted(figure)}, which {echo_quoted(image)} does not draw: its contract "
+                f"declares {drawn}. Check the name, or say the line from off panel, leaving the "
+                "member out of this panel's cast",
                 rule=FIGURE_RULE,
                 loc=("script", index, event.verb, key),
             )

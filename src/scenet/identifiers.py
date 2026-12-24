@@ -40,6 +40,7 @@ import re
 from dataclasses import dataclass
 
 from scenet.identifier_tables import CASES, CONTINUES, STARTS
+from scenet.safe_yaml import echo
 
 __all__ = [
     "EXTENSION_PREFIX",
@@ -132,7 +133,7 @@ def shown(name: str) -> str:
         else f"<U+{ord(character):04X}>"
         for character in name
     )
-    return f"'{''.join(readable)}'"
+    return f"'{echo(''.join(readable))}'"
 
 
 @dataclass(frozen=True, slots=True)

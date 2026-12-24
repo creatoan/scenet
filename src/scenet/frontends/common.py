@@ -37,7 +37,7 @@ from scenet.ir import (
 from scenet.limits import LIMIT_RULE, LIMITS, past
 from scenet.nearest import nearest
 from scenet.places import PLACES, Place
-from scenet.safe_yaml import echo, mistyped
+from scenet.safe_yaml import echo, echo_few, echo_quoted, mistyped
 
 __all__ = [
     "LANGUAGE_REFERENCE",
@@ -250,8 +250,8 @@ def parse_relation(text: str) -> Relation:
     match = RELATION_RE.match(text)
     if not match:
         raise PanelSyntaxError(
-            f"staging entry {text!r} is not of the form 'subject predicate object', three "
-            "words: an actor id is one word, with no space in it"
+            f"staging entry {echo_quoted(text)} is not of the form 'subject predicate object', "
+            "three words: an actor id is one word, with no space in it"
         )
     subject, predicate_text, obj = match.groups()
     try:
@@ -259,8 +259,8 @@ def parse_relation(text: str) -> Relation:
     except ValueError as exc:
         known = ", ".join(sorted(member.value for member in Predicate))
         raise PanelSyntaxError(
-            f"in staging entry {text!r}: unknown predicate {predicate_text!r}; "
-            f"known predicates are {known}"
+            f"in staging entry {echo_quoted(text)}: unknown predicate "
+            f"{echo_quoted(predicate_text)}; known predicates are {known}"
         ) from exc
     try:
         return Relation(subject=subject, predicate=predicate, object=obj)
@@ -271,9 +271,9 @@ def parse_relation(text: str) -> Relation:
             broken = (error.get("ctx") or {}).get("error")
             if isinstance(broken, RuleViolationError):
                 raise PanelSyntaxError(
-                    f"in staging entry {text!r}: {broken}", rule=broken.rule
+                    f"in staging entry {echo_quoted(text)}: {broken}", rule=broken.rule
                 ) from exc
-        raise PanelSyntaxError(f"in staging entry {text!r}: {summarise(exc)}") from exc
+        raise PanelSyntaxError(f"in staging entry {echo_quoted(text)}: {summarise(exc)}") from exc
 
 
 def expand_place(setting: object) -> object:
@@ -328,7 +328,7 @@ def expand_place(setting: object) -> object:
         place = Place(setting["place"])
     except ValueError as exc:
         raise PanelSyntaxError(
-            f"unknown place {setting['place']!r}; known places are {_known_places()}",
+            f"unknown place {echo_quoted(setting['place'])}; known places are {_known_places()}",
             rule="unknown-place",
             loc=("setting", "place"),
         ) from exc
@@ -399,7 +399,8 @@ def _figures_stand_alone(document: dict[str, Any]) -> None:
                     f"{key!r} does not apply to it"
                 )
                 raise PanelSyntaxError(
-                    f"cast member {actor!r} {why}. Over an inherited member, write `{key}: null`",
+                    f"cast member {echo_quoted(actor)} {why}. Over an inherited member, "
+                    f"write `{key}: null`",
                     rule="conflicting-cast",
                     loc=("cast", str(actor), key),
                 )
@@ -487,12 +488,14 @@ def normalise(data: dict[str, Any]) -> dict[str, Any]:
             if verb not in KNOWN_VERBS:
                 known = ", ".join(sorted(KNOWN_VERBS))
                 raise PanelSyntaxError(
-                    f"script entry {index}: unknown verb {verb!r}; known verbs are {known}",
+                    f"script entry {index}: unknown verb {echo_quoted(verb)}; known verbs "
+                    f"are {known}",
                     loc=("script", index),
                 )
             if not isinstance(payload, dict):
                 raise PanelSyntaxError(
-                    f"script entry {index}: {verb!r} expects a mapping", loc=("script", index)
+                    f"script entry {index}: {echo_quoted(verb)} expects a mapping",
+                    loc=("script", index),
                 )
             # The tag is injected rather than dropped. Now that a script holds more than
             # one sort of event, discarding it would leave the union to be resolved by
@@ -585,9 +588,6 @@ def errors_of(
 _ALLOWED = "scenet_allowed"
 _SUGGESTION = "scenet_suggestion"
 
-#: How many of the keys a mapping takes a message lists.
-_LISTED = 20
-
 #: Keys an author writes to put something at a place, which the language has no way to say.
 COORDINATES = frozenset({"x", "y", "position", "width", "height"})
 
@@ -614,13 +614,12 @@ def unknown_key(key: str, allowed: tuple[str, ...] | None, suggestion: str | Non
     said = f"unknown key '{echo(key)}'"
     # What it asks about is one the mapping takes: the message and the fields never differ.
     if suggestion is not None and (allowed is None or suggestion in allowed):
-        return f"{said}; did you mean '{suggestion}'?"
+        return f"{said}; did you mean '{echo(suggestion)}'?"
     if allowed is None:
         return said
     if not allowed:
         return f"{said}; nothing is written here as a key"
-    more = f", and {len(allowed) - _LISTED} more" if len(allowed) > _LISTED else ""
-    return f"{said}; the keys here are {', '.join(allowed[:_LISTED])}{more}"
+    return f"{said}; the keys here are {', '.join(echo_few(allowed))}"
 
 
 def _keys_here(
@@ -1065,6 +1064,7 @@ def summarise(
     model: type[BaseModel] | None = None,
     within: Loc = (),
     inherited: Collection[str] = (),
+    most: int | None = None,
 ) -> str:
     """Flatten pydantic's error list into something a human can act on.
 
@@ -1077,14 +1077,27 @@ def summarise(
         model: What it was read as, to say an unknown key as :func:`errors_of` does.
         within: Where the model's mapping is in the whole document, if not at its top.
         inherited: The keys a scene writes beside its `panels:`, as :func:`errors_of` takes them.
+        most: How many problems to list, for a summary that is one finding's message; every
+            one, if not given.
 
     Returns:
         A multi-line diagnostic, one line per problem, each naming where it is.
     """
-    return _summary(errors_of(exc, model=model, within=within, inherited=inherited), what)
+    return _summary(errors_of(exc, model=model, within=within, inherited=inherited), what, most)
 
 
-def _summary(errors: list[ErrorDetails], what: str) -> str:
+def spelled_place(loc: Loc) -> str:
+    """Where a fault is, as a message says it: each step cut as every echo of the document is.
+
+    Example:
+        >>> from scenet.frontends.common import spelled_place
+        >>> spelled_place(("cast", "ana", "pose")), spelled_place(())
+        ('cast.ana.pose', '<root>')
+    """
+    return ".".join(echo(str(step)) for step in loc) or "<root>"
+
+
+def _summary(errors: list[ErrorDetails], what: str, most: int | None = None) -> str:
     """`summarise`, of errors already taken from their exception."""
     lines: list[str] = []
     for error in errors:
@@ -1099,11 +1112,16 @@ def _summary(errors: list[ErrorDetails], what: str) -> str:
             if isinstance(original, RuleViolationError) and original.loc
             else error["loc"]
         )
-        location = ".".join(str(part) for part in loc) or "<root>"
+        location = spelled_place(loc)
         # pydantic prefixes messages raised by custom validators with "Value error, ",
         # which is noise to somebody reading a language diagnostic.
         message = error["msg"].removeprefix("Value error, ")
+        tag = (error.get("ctx") or {}).get("tag")
+        if isinstance(tag, str):
+            message = message.replace(f"'{tag}'", f"'{echo(tag)}'", 1)
         lines.append(f"  at {location}: {message}")
+    if most is not None and len(lines) > most:
+        lines[most:] = [f"  and {len(lines) - most} more"]
     return f"invalid {what}:\n" + "\n".join(lines)
 
 
