@@ -596,13 +596,15 @@ RULES: dict[str, Rule] = {
             "file must be there, and it must be a PNG or JPEG whose header gives its size "
             "and whose EXIF does not turn it -- renderers disagree on obeying that. A "
             "PNG's image data must be whole too: enough of it for that size, readable, and "
-            "each row filtered in a way PNG defines. A "
+            "each row filtered in a way PNG defines. A JPEG must have the end marker a file "
+            "cut short has lost; its data is not decoded. A "
             "document compiled from text with no file behind it has no folder, and so can "
             "name no picture unless the picture is sent with it."
         ),
         help=(
             "Check the path against the document's folder, write it relative to that "
-            "folder, or save the picture as a PNG or JPEG with its pixels upright."
+            "folder, or save the picture as a PNG or JPEG with its pixels upright. Save "
+            "again, or copy again, one whose data is not all there."
         ),
     ),
     "artwork-contract": Rule(

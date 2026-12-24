@@ -1585,8 +1585,10 @@ cast is drawn in front of it, lettered by the same rules as on any other backdro
 - **Only the size shapes the panel.** The compiler takes from the file how many pixels it has
   across and down, from its header: the solver never sees artwork, here as everywhere. It also
   counts a PNG's image data, inflating it a piece at a time and dropping it, so that a file cut
-  short is refused rather than drawn or printed. Only the print PDF carries the pixels,
-  unchanged, into the file it writes.
+  short is refused rather than drawn or printed. A JPEG's data is not decoded: the compiler looks
+  for its end marker, so a JPEG cut short is refused, and one damaged or missing data that still
+  ends with the marker is not caught. Only the print PDF carries the pixels, unchanged, into the
+  file it writes.
 - **A picture its EXIF says to turn is refused.** Renderers disagree on obeying that tag --
   Chromium turns an SVG `<image>` by it, others do not -- so such a picture would be upright in
   one viewer and on its side in the next. Save it with the pixels turned instead.
@@ -6927,9 +6929,9 @@ No document gives it on purpose. A call gives it, not a document: it is the rule
 | Keys | [`setting.image`](https://creatoan.github.io/scenet/reference/language/setting.html#settingimage) |
 | Since | 0.12 |
 
-**Why it happens.** `setting.image` names a picture to draw behind the cast, read relative to the folder the document is in. It must be a relative path written with `/`, the file must be there, and it must be a PNG or JPEG whose header gives its size and whose EXIF does not turn it -- renderers disagree on obeying that. A PNG's image data must be whole too: enough of it for that size, readable, and each row filtered in a way PNG defines. A document compiled from text with no file behind it has no folder, and so can name no picture unless the picture is sent with it.
+**Why it happens.** `setting.image` names a picture to draw behind the cast, read relative to the folder the document is in. It must be a relative path written with `/`, the file must be there, and it must be a PNG or JPEG whose header gives its size and whose EXIF does not turn it -- renderers disagree on obeying that. A PNG's image data must be whole too: enough of it for that size, readable, and each row filtered in a way PNG defines. A JPEG must have the end marker a file cut short has lost; its data is not decoded. A document compiled from text with no file behind it has no folder, and so can name no picture unless the picture is sent with it.
 
-**How to fix it.** Check the path against the document's folder, write it relative to that folder, or save the picture as a PNG or JPEG with its pixels upright.
+**How to fix it.** Check the path against the document's folder, write it relative to that folder, or save the picture as a PNG or JPEG with its pixels upright. Save again, or copy again, one whose data is not all there.
 
 Checked as `image-file.panel.yaml`:
 

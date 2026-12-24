@@ -62,8 +62,9 @@ vulnerability.
 - **Authentication, encryption, and rate limits** for `scenet mcp` over HTTP: put them in
   front of it.
 - **A picture's contents.** A PNG or JPEG named by a document is embedded as it is, into the
-  PDF and into an SVG built with `--embed-images`. Scenet reads its header and its image data,
-  and checks them against each other, but does not look at what it shows.
+  PDF and into an SVG built with `--embed-images`. Scenet reads its header. It checks a PNG's
+  image data against that header; in a JPEG it looks for the end marker and nothing more. It
+  does not look at what either shows.
 - **A responsive playground tab.** The compiler runs on the page's own thread, so a hostile
   shared link can make the tab stop answering until it is closed.
 - **The default root, for a document you did not write.** It is the document's folder, or the

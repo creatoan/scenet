@@ -22,10 +22,15 @@ written here. A picture print has to inflate to carry is refused from its header
 is inflated, past `INFLATED_BYTES`; and past `DECODED_BYTES` when it is one that
 Python decodes a row at a time, counted as it will be decoded.
 
-A picture carried as its own data is inflated too, but only to be counted and dropped
+A PNG carried as its own data is inflated too, but only to be counted and dropped
 (`scenet.images.png_data_fault`): data that is not all there would make a PDF no reader can
-decode. In every PNG, data cut short and a row filtered by anything PNG does not define are
-refused.
+decode. Data cut short and a row filtered by anything PNG does not define are refused, in a
+PNG whose data is carried as far as `INFLATED_BYTES` of it: what lies past that is not
+looked at.
+
+A JPEG is not decoded at all, and only its end marker is looked for
+(`scenet.images.jpeg_data_fault`): one cut short is refused, and one that lost data and
+still ends with the marker is not caught.
 
 `gAMA`, `iCCP` and `sRGB` chunks, and a JPEG's own profile, are not carried over: an RGB
 picture is read as sRGB, as a browser reads an untagged one. A grey picture stays
@@ -53,6 +58,7 @@ from scenet.images import (
     data_filtered_by,
     data_mismatch,
     data_unreadable,
+    jpeg_data_fault,
     png_data_fault,
     png_passes,
 )
@@ -144,6 +150,9 @@ def _jpeg(data: bytes, name: str) -> Embedded:
             if space is None:
                 raise RenderError(f"{name} is a JPEG with {components} colour components")
             decode = " /Decode [1 0 1 0 1 0 1 0]" if components == 4 and adobe else ""
+            fault = jpeg_data_fault(data, hashlib.sha256(data).hexdigest())
+            if fault is not None:
+                raise RenderError(f"{name} {fault}")
             return Embedded(
                 f"/Type /XObject /Subtype /Image /Width {width} /Height {height} "
                 f"/ColorSpace {space} /BitsPerComponent 8 /Filter /DCTDecode{decode}",

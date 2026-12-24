@@ -560,11 +560,11 @@ class RenderError(ScenetError, ValueError):
     - a page places a panel that was not given;
     - there is nothing to draw: no panels for a strip, no pages for a spread;
     - panels or pages read in two directions are laid side by side;
-    - a picture is one the print PDF cannot carry: a lossless or 12-bit JPEG, a PNG whose
-      data is cut short, has a row filtered in a way PNG does not define, or has more than
-      one IHDR chunk or one that is not first, or a PNG whose image data would inflate past
-      what print reads (160 MiB, or 16 MiB once decoded, each row counted as six bytes, for
-      an interlaced one or a palette with transparency).
+    - a picture is one the print PDF cannot carry: a lossless or 12-bit JPEG, a JPEG with no
+      end marker, a PNG whose data is cut short, has a row filtered in a way PNG does not
+      define, or has more than one IHDR chunk or one that is not first, or a PNG whose image
+      data would inflate past what print reads (160 MiB, or 16 MiB once decoded, each row
+      counted as six bytes, for an interlaced one or a palette with transparency).
 
     Also a `ValueError`, as each of these was before it had a name.
 
