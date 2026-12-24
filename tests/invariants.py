@@ -22,13 +22,14 @@ from shapely.geometry import box as rectangle
 
 from scenet.core import CoreFrame, PageCore, PanelCore
 from scenet.geom import BBox
-from scenet.ir import Direction, Side
+from scenet.ir import Direction, Fit, Side
 from scenet.solve.balloons import READING_EPSILON
 from scenet.solve.text import SHIPPED_FACES, load_metrics
 
 __all__ = [
     "TOLERANCE",
     "assert_effects_are_placed",
+    "assert_faces_are_framed",
     "assert_frames_are_placed",
     "assert_lettering_is_placed",
     "assert_svg_is_sound",
@@ -64,6 +65,76 @@ def _inside(outer: BBox, inner: BBox) -> bool:
 def _overlap(first: BBox, second: BBox) -> float:
     """Shared area beyond rounding: two boxes that merely touch share none."""
     return first.expanded(-TOLERANCE).overlap_area(second.expanded(-TOLERANCE))
+
+
+def _seen(core: PanelCore, bleed: float) -> BBox:
+    """What the reader sees of a panel: all of it, or, where it bleeds, out to the trim."""
+    cut = {side: bleed if side in core.open else 0.0 for side in Side}
+    return BBox(
+        cut[Side.LEFT],
+        cut[Side.TOP],
+        core.width - cut[Side.LEFT] - cut[Side.RIGHT],
+        core.height - cut[Side.TOP] - cut[Side.BOTTOM],
+    )
+
+
+def assert_faces_are_framed(core: PanelCore, *, margin: float = 0.0, bleed: float = 0.0) -> None:
+    """No face is framed off its panel: `docs/reference/shot_types.md`, at every shot.
+
+    - The centre of every face is in the panel -- for a panel that bleeds, in what the
+      reader sees of it, since its cast is "staged and its camera framed in **the frame out
+      to the trim**, and the trim never cuts a shot" (`language/page.md`).
+    - The face of every actor *as drawn*, "its disc cut to the silhouette's own left and
+      right extent", "is held inside the panel's usable width, inside its margin".
+
+    The exceptions, each by the name the reference gives it:
+
+    - **A face wider than the usable width**: "it cannot stay in: it is centred, its middle
+      on the middle of the panel, and runs off both edges by the same amount".
+    - **A `cover` crop** of a supplied picture (`setting.fit`): "A `cover` crop can push a
+      figure's face or mouth out of the panel". The artist framed a picture's figures, not
+      the camera, so no more than their centre is asked of them, and not under `cover`.
+
+    What is not checked, because the reference does not promise it: a face's top and bottom
+    (`extreme_close_up` "crops through the face deliberately"), and the outline of a slanted
+    panel, which is staged "in its bounding box" and may cut a face (`slant-cuts-face`, a
+    note). The reference also lets non-overlap push a face out ("below only non-overlap");
+    nothing exempts it here, so a golden that needs it must be named.
+
+    Args:
+        core: The compiled panel.
+        margin: The panel's margin, as authored.
+        bleed: How far past the trim its page runs, for a panel with `open` sides.
+    """
+    seen = _seen(core, bleed)
+    image = core.backdrop.image if core.backdrop is not None else None
+    cropped = image is not None and image.fit is Fit.COVER
+    faces = [(actor.id, actor.face_exclusion) for actor in core.actors]
+    if not cropped:
+        faces += [(figure.figure, figure.face_exclusion) for figure in core.figures]
+    for name, face in faces:
+        assert seen.x - TOLERANCE <= face.cx <= seen.right + TOLERANCE, (
+            f"{name}'s face centre {face.cx} is off the side of {seen}"
+        )
+        assert seen.y - TOLERANCE <= face.cy <= seen.bottom + TOLERANCE, (
+            f"{name}'s face centre {face.cy} is above or below {seen}"
+        )
+
+    left, right = seen.x + margin, seen.right - margin
+    for actor in core.actors:
+        face, silhouette = actor.face_exclusion, actor.bounds
+        start = max(face.cx - face.r, silhouette.x)
+        end = min(face.cx + face.r, silhouette.right)
+        if end - start <= right - left + TOLERANCE:
+            assert min(start - left, right - end) >= -TOLERANCE, (
+                f"{actor.id}'s face is drawn from {start:.2f} to {end:.2f}, "
+                f"outside {left:.2f} to {right:.2f}"
+            )
+        else:
+            off = (start + end) / 2 - (left + right) / 2
+            assert abs(off) <= TOLERANCE, (
+                f"{actor.id}'s face, {end - start:.2f} wide, is not centred: {off:.2f} off"
+            )
 
 
 def assert_lettering_is_placed(core: PanelCore, *, margin: float = 0.0) -> None:
