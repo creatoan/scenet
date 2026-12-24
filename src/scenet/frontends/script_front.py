@@ -559,11 +559,30 @@ def _split_front_matter(text: str, source: Path | None) -> tuple[dict[str, Any],
     return stripped(loaded), text[match.end() :], consumed
 
 
+#: More than any count a script holds: what a number of more than nine digits reads as.
+_TOO_MANY = 10**9
+
+
+def _count(digits: str) -> int:
+    r"""The number a run of decimal digits spells, or `_TOO_MANY` for one that large or larger.
+
+    Python reads no integer of more than 4,300 digits, and an author may write one. The
+    digits may be any script's, as `\d` and `int` take them.
+
+    Example:
+        >>> from scenet.frontends.script_front import _count
+        >>> _count("007"), _count("9" * 5000)
+        (7, 1000000000)
+    """
+    spelled = "".join(str(unicodedata.decimal(digit)) for digit in digits).lstrip("0")
+    return int(spelled or "0") if len(spelled) <= 9 else _TOO_MANY
+
+
 def _number_value(token: str) -> int | None:
     """The number a page or panel label spells, if it spells one.
 
     Digits, or English number words up to ninety-nine, however they are joined: `TWO`,
-    `twenty-one`, `TWENTY ONE`.
+    `twenty-one`, `TWENTY ONE`. A number no page could count to is `_TOO_MANY`.
 
     Example:
         >>> from scenet.frontends.script_front import _number_value
@@ -571,7 +590,7 @@ def _number_value(token: str) -> int | None:
         [2, 21, 21, 7, None]
     """
     if token.isascii() and token.isdigit():
-        return int(token)
+        return _count(token)
     french = _FRENCH_NUMBERS.get(" ".join(_folded(token).split()))
     if french is not None:
         return french
@@ -597,6 +616,9 @@ def _number_label(token: str) -> str:
         >>> [_number_label(token) for token in ("TWO", "twenty-one", "07", "3A")]
         ['2', '21', '7', '3A']
     """
+    if token.isascii() and token.isdigit():
+        # Read as text, so a number of any length is a label like any other.
+        return token.lstrip("0") or "0"
     value = _number_value(token)
     return token if value is None else str(value)
 
@@ -1013,11 +1035,19 @@ class _Reader:
                 line=number,
                 rule="duplicate-key",
             )
-        counts = [int(count) for count in re.findall(r"\d+", directive.group(2))]
+        counts = [_count(count) for count in re.findall(r"\d+", directive.group(2))]
         if not counts or 0 in counts:
             raise ScriptSyntaxError(
                 f"line {number}: '@tiers' is how many panels each tier holds, from the top, as "
                 "'@tiers: 2 1 2'",
+                source=self.source,
+                line=number,
+                rule="page-layout",
+            )
+        if _TOO_MANY in counts:
+            raise ScriptSyntaxError(
+                f"line {number}: '@tiers' places more panels than a page can hold: "
+                f"{LIMITS.panels_per_page} at most",
                 source=self.source,
                 line=number,
                 rule="page-layout",
