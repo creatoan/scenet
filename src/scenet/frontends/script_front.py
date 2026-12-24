@@ -2095,8 +2095,22 @@ def _check_head(
     return rest, head.get(META_KEY) or {}
 
 
+@dataclass(frozen=True, slots=True)
+class RefusedPanel:
+    """A panel that did not validate, for a checker to find every fault of.
+
+    Attributes:
+        document: The panel as composed, not yet normalised.
+        staged: Where each relation of its `staging` stood in the staging as written, since
+            those about somebody the panel does not draw are gone from it.
+    """
+
+    document: dict[str, Any]
+    staged: tuple[int, ...]
+
+
 def parse_script_document(
-    text: str, *, source: Path | None = None, refused: dict[str, dict[str, Any]] | None = None
+    text: str, *, source: Path | None = None, refused: dict[str, RefusedPanel] | None = None
 ) -> ScriptDocument:
     r"""Parse comic script, keeping the line each panel and each of its events is on.
 
@@ -2106,7 +2120,8 @@ def parse_script_document(
     Given `refused`, a panel that does not validate is no error: it is left out of
     `panels`, and put in `refused` by its name, as composed -- the front matter, `@over:`
     and its own directives merged, not yet normalised -- for a checker to find every
-    fault of. Whatever stops the script being read at all is still raised.
+    fault of, with where each relation of its staging was written. Whatever stops the
+    script being read at all is still raised.
 
     Example:
         >>> from scenet.frontends.script_front import parse_script_document
@@ -2295,8 +2310,8 @@ def _off_panel(
     notes: list[ScriptNote],
     source: Path | None,
     *,
-    written: Sequence[int],
-) -> dict[str, Any]:
+    written: tuple[int, ...],
+) -> tuple[dict[str, Any], tuple[int, ...]]:
     """A panel with everybody who speaks from off panel in it left out of it.
 
     Off panel means in the scene but not in the frame. The front matter is the scene's
@@ -2316,8 +2331,10 @@ def _off_panel(
         notes: Where a note is added for each relation dropped.
         source: The script's file, for a refusal.
         written: Where each relation of the settled staging stood in the staging as
-            inherited (after relations about cast members the panel does not draw were
-            removed), so that a note names its entry and not its place in what is left.
+            written, so that a note names its entry and not its place in what is left.
+
+    Returns:
+        The panel, and where each relation still in its staging was written.
 
     Raises:
         ScriptSyntaxError: Rule `off-panel-speaker`, for a speaker the panel's own
@@ -2354,7 +2371,7 @@ def _off_panel(
     cast = document.get("cast")
     leaving = [speaker for speaker in speakers if isinstance(cast, dict) and speaker in cast]
     if not leaving or not isinstance(cast, dict):
-        return document
+        return document, written
     document = {
         **document,
         "cast": {key: value for key, value in cast.items() if key not in leaving},
@@ -2363,11 +2380,13 @@ def _off_panel(
     staging = document.get("staging")
     if isinstance(staging, list):
         kept = []
+        left: list[int] = []
         for kept_at, relation in enumerate(staging):
             index = written[kept_at]
             named = next((speaker for speaker in leaving if names(relation, speaker)), None)
             if named is None or looks_toward(relation, named, leaving):
                 kept.append(relation)
+                left.append(index)
                 continue
             line = draft.event_lines[speakers[named]]
             notes.append(
@@ -2382,7 +2401,8 @@ def _off_panel(
                 )
             )
         document["staging"] = kept
-    return document
+        written = tuple(left)
+    return document, written
 
 
 def _drawn(panels: dict[str, _PanelDraft]) -> dict[str, frozenset[str]]:
@@ -2427,30 +2447,38 @@ def _drawn(panels: dict[str, _PanelDraft]) -> dict[str, frozenset[str]]:
     return found
 
 
-def _keeping(front_matter: dict[str, Any], drawn: frozenset[str]) -> dict[str, Any]:
+def _keeping(
+    front_matter: dict[str, Any], drawn: frozenset[str]
+) -> tuple[dict[str, Any], tuple[int, ...]]:
     """The front matter as one panel inherits it: its cast, only whom the panel draws.
 
     A staging relation that names a member the panel does not draw goes with them, without
     a note: nobody left them out, they were never in it. A figure stays: the panel's picture
     draws whom it draws, whoever speaks, and a figure it does not draw is left out there.
+
+    With where each staging relation left stood in the front matter's.
     """
     cast = front_matter.get("cast")
+    staging = front_matter.get("staging")
+    relations: list[object] = staging if isinstance(staging, list) else []
     if not isinstance(cast, dict):
-        return front_matter
+        return front_matter, tuple(range(len(relations)))
     absent = [
         actor
         for actor, member in cast.items()
         if actor not in drawn and not (isinstance(member, dict) and member.get("figure"))
     ]
     if not absent:
-        return front_matter
+        return front_matter, tuple(range(len(relations)))
     kept = {**front_matter, "cast": {actor: cast[actor] for actor in cast if actor in drawn}}
-    staging = front_matter.get("staging")
+    staged = tuple(
+        index
+        for index, relation in enumerate(relations)
+        if not any(names(relation, actor) for actor in absent)
+    )
     if isinstance(staging, list):
-        kept["staging"] = [
-            relation for relation in staging if not any(names(relation, a) for a in absent)
-        ]
-    return kept
+        kept["staging"] = [relations[index] for index in staged]
+    return kept, staged
 
 
 def _over_target(target: str, name: str, draft: _PanelDraft, names: Collection[str]) -> str:
@@ -2510,7 +2538,7 @@ def _validate(
     source: Path | None,
     notes: list[ScriptNote],
     *,
-    refused: dict[str, dict[str, Any]] | None = None,
+    refused: dict[str, RefusedPanel] | None = None,
 ) -> dict[str, PanelIR]:
     """Validate each drafted panel over the front matter, reporting the first fault.
 
@@ -2523,17 +2551,20 @@ def _validate(
     result: dict[str, PanelIR] = {}
     for name, draft in panels.items():
         # The front matter's cast is who may be drawn; a panel draws only some of them.
-        beneath = _keeping(front_matter, drawn[name])
+        beneath, inherited = _keeping(front_matter, drawn[name])
         merged = merge(beneath, composed[name])
         settled, dropped = settle(merged, beneath=merge(beneath, standing[name]))
-        # Where each relation `settle` kept stood in the staging as inherited, which is
-        # counted after relations about cast members the panel does not draw were removed:
-        # a relation dropped after it is noted at that entry, not at its place in what is left.
+        # Where each relation stood in the staging as written, the panel's own or the front
+        # matter's: a fault or a note is at that entry, not at its place in what is left once
+        # those about somebody the panel does not draw are gone.
+        staging = merged.get("staging")
+        at = (
+            inherited
+            if composed[name].get("staging") is None
+            else tuple(range(len(staging) if isinstance(staging, list) else 0))
+        )
         gone = {item.index for item in dropped}
-        staged = merged.get("staging")
-        written = [
-            i for i in range(len(staged) if isinstance(staged, list) else 0) if i not in gone
-        ]
+        written = tuple(entry for index, entry in enumerate(at) if index not in gone)
         line = draft.directive_lines.get(("cast",)) or draft.directive_lines.get((OVER_KEY,))
         line = line or draft.line
         notes.extend(
@@ -2544,16 +2575,16 @@ def _validate(
                     f"{name}, which leaves {echo(item.actor)} out of it"
                 ),
                 line=line,
-                path=(name, "staging", item.index),
+                path=(name, "staging", at[item.index]),
             )
             for item in dropped
         )
-        combined = _off_panel(settled, name, draft, notes, source, written=written)
+        combined, written = _off_panel(settled, name, draft, notes, source, written=written)
         try:
             result[name] = PanelIR.model_validate(normalise(combined))
         except PanelSyntaxError as exc:
             if refused is not None:
-                refused[name] = combined
+                refused[name] = RefusedPanel(combined, written)
                 continue
             line = draft.line_of(exc.loc)
             raise ScriptSyntaxError(
@@ -2564,14 +2595,18 @@ def _validate(
             ) from exc
         except ValidationError as exc:
             if refused is not None:
-                refused[name] = combined
+                refused[name] = RefusedPanel(combined, written)
                 continue
-            raise _first_fault(exc, name, draft, source) from exc
+            raise _first_fault(exc, name, draft, source, written) from exc
     return result
 
 
 def _first_fault(
-    exc: ValidationError, name: str, draft: _PanelDraft, source: Path | None
+    exc: ValidationError,
+    name: str,
+    draft: _PanelDraft,
+    source: Path | None,
+    staged: Sequence[int],
 ) -> ScriptSyntaxError:
     """The fault validation found that comes first in the script, with its rule and line.
 
@@ -2584,7 +2619,7 @@ def _first_fault(
     fixing it shows the next.
     """
     faults: list[tuple[int, str, tuple[str | int, ...], str]] = []
-    for error in errors_of(exc, model=PanelIR):
+    for error in errors_of(exc, model=PanelIR, staged=staged):
         rule, loc = rule_for_pydantic(error)
         message = str(error["msg"]).removeprefix("Value error, ")
         faults.append((draft.line_of(loc), rule, loc, message))

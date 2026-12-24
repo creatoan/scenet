@@ -23,7 +23,7 @@ Taking something away is JSON Merge Patch's rule (RFC 7396): "If the value is nu
 remove". `cast: {bob: null}` leaves Bob out of a panel that would otherwise inherit him.
 """
 
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cache
 from types import UnionType
@@ -65,6 +65,7 @@ __all__ = [
     "resolve_beneath",
     "resolve_overrides",
     "settle",
+    "staged_at",
     "without_nulls",
 ]
 
@@ -210,6 +211,24 @@ class Dropped:
     index: int
     relation: object
     actor: str
+
+
+def staged_at(document: dict[str, Any], dropped: Sequence[Dropped]) -> tuple[int, ...] | None:
+    """Where each relation :func:`settle` kept stood in the staging of the document it was given.
+
+    So that a fault in one is said to be where it was written. `None` when none was dropped,
+    and each is where it was.
+
+    Example:
+        >>> from scenet.compose import settle, staged_at
+        >>> document = {"cast": {"a": {}, "b": None}, "staging": ["a left_of b", "a left_of c"]}
+        >>> staged_at(document, settle(document)[1])
+        (1,)
+    """
+    if not dropped:
+        return None
+    gone = {item.index for item in dropped}
+    return tuple(index for index in range(len(document["staging"])) if index not in gone)
 
 
 def names(relation: object, actor: str) -> bool:

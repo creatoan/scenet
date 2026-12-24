@@ -68,6 +68,7 @@ from scenet.compose import (
     resolve_beneath,
     resolve_overrides,
     settle,
+    staged_at,
     without_nulls,
 )
 from scenet.emphasis import plain
@@ -88,6 +89,7 @@ from scenet.frontends.common import (
     PYDANTIC_RULES,
     SITE,
     Pruned,
+    as_staged,
     errors_of,
     faults_of_defaults,
     normalise,
@@ -113,6 +115,7 @@ from scenet.frontends.registry import Frontend, frontend_for, frontend_named
 from scenet.frontends.script_front import (
     FRONT_MATTER,
     PanelLines,
+    RefusedPanel,
     ScriptDocument,
     normalise_text,
     note_findings,
@@ -1644,8 +1647,12 @@ class _Reduced:
         text: str,
         source: Path | None,
         inherited: Collection[str] = (),
+        staged: Sequence[int] | None = None,
     ) -> None:
         self.prefix = prefix
+        # Where each relation of the panel's staging was written, if some were dropped with
+        # somebody the panel leaves out.
+        self.staged = staged
         self.inherited = inherited
         self.text = text
         self.source = source
@@ -1659,7 +1666,7 @@ class _Reduced:
         """A path into the reduced panel, as the panel is written."""
         for round_ in reversed(self._rounds):
             path = round_.where(path)
-        return path
+        return as_staged(path, self.staged)
 
     def took(self, path: tuple[str | int, ...]) -> bool:
         """Whether anything at or under `path` was deleted."""
@@ -1799,7 +1806,7 @@ class _Reduced:
 
         `None` when one cannot be deleted, or there are more than `_REDUCTIONS`.
         """
-        self._written = data
+        self._written = self._as_written(data)
         for _ in range(_REDUCTIONS):
             try:
                 return normalise(data)
@@ -1907,6 +1914,16 @@ class _Reduced:
                 names.update(self._heard(removed[:2]))
         return frozenset(names)
 
+    def _as_written(self, data: dict[str, Any]) -> dict[str, Any]:
+        """The panel with each staging relation at the index it was written at."""
+        staging = data.get("staging")
+        if not self.staged or not isinstance(staging, list):
+            return data
+        relations: list[object] = [None] * (max(self.staged) + 1)
+        for index, relation in zip(self.staged, staging, strict=True):  # pyright: ignore[reportUnknownVariableType, reportUnknownArgumentType] -- parsed YAML
+            relations[index] = relation
+        return {**data, "staging": relations}
+
     def _heard(self, at: tuple[str | int, ...]) -> set[str]:
         """Who speaks from off panel in the line at `at`, as written."""
         written = value_at(self._written, at)
@@ -1940,7 +1957,7 @@ class _Reduced:
 
     def read_back(self, found: list[Diagnostic]) -> list[Diagnostic]:
         """Later findings, each at its place as written, but for any where a fault was deleted."""
-        if not self._rounds:
+        if not self._rounds and self.staged is None:
             return found
         kept: list[Diagnostic] = []
         for item in found:
@@ -1957,7 +1974,9 @@ class _Reduced:
                 item
                 if path == item.path
                 else dataclasses.replace(
-                    item, path=path, region=locate(self.text, path) or DOCUMENT_START
+                    item,
+                    path=path,
+                    region=locate(self.text, pointed_at(item.rule, path)) or DOCUMENT_START,
                 )
             )
         return kept
@@ -2005,7 +2024,8 @@ def _diagnose_panel(
     Returns:
         Findings, unsorted.
     """
-    data, dropped = settle(data, beneath=beneath)
+    merged = data
+    data, dropped = settle(merged, beneath=beneath)
     notes = [
         Diagnostic(
             rule="dropped-relation",
@@ -2019,7 +2039,7 @@ def _diagnose_panel(
         )
         for item in dropped
     ]
-    reduced = _Reduced(prefix, text, source, inherited)
+    reduced = _Reduced(prefix, text, source, inherited, staged_at(merged, dropped))
     normalised = reduced.normalised(data)
     panel = reduced.validated(normalised) if normalised is not None else None
     if panel is None:
@@ -2771,7 +2791,7 @@ def _diagnose_script(
     """The body of :func:`diagnose_script`, inside its root."""
     lines = normalise_text(text).split("\n")
     try:
-        refused: dict[str, dict[str, Any]] = {}
+        refused: dict[str, RefusedPanel] = {}
         document = parse_script_document(text, source=source, refused=refused)
     except ScriptSyntaxError as exc:
         return [
@@ -2883,8 +2903,10 @@ class _ScriptReduced(_Reduced):
         script: _Script,
         source: Path | None,
         said: set[tuple[str, tuple[str | int, ...], str]],
+        *,
+        staged: Sequence[int],
     ) -> None:
-        super().__init__((), script.front, source)
+        super().__init__((), script.front, source, staged=staged)
         self.name = name
         self.lines = written
         self.page = script.lines
@@ -2945,7 +2967,7 @@ class _ScriptReduced(_Reduced):
 
 
 def _salvaged(
-    text: str, document: ScriptDocument, refused: dict[str, dict[str, Any]], source: Path | None
+    text: str, document: ScriptDocument, refused: dict[str, RefusedPanel], source: Path | None
 ) -> tuple[list[Diagnostic], ScriptDocument, dict[str, _Reduced]]:
     """Every fault of each panel that did not validate, and the document with what is left.
 
@@ -2964,8 +2986,8 @@ def _salvaged(
         if name in document.panels:
             panels[name] = document.panels[name]
             continue
-        reduced = _ScriptReduced(name, written, script, source, said)
-        normalised = reduced.normalised(refused[name])
+        reduced = _ScriptReduced(name, written, script, source, said, staged=refused[name].staged)
+        normalised = reduced.normalised(refused[name].document)
         panel = reduced.validated(normalised) if normalised is not None else None
         found += [(item, name if item in reduced.shared else None) for item in reduced.found]
         reductions[name] = reduced

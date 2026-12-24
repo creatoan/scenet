@@ -24,12 +24,14 @@ from scenet.compose import (
     resolve_beneath,
     resolve_overrides,
     settle,
+    staged_at,
     without_nulls,
 )
 from scenet.errors import CompositionError, PanelSyntaxError, RuleViolationError
 from scenet.findings import Diagnostic
 from scenet.frontends.common import (
     LAYOUT_KEYS,
+    as_staged,
     check_defaults,
     findings_of,
     normalise,
@@ -201,18 +203,23 @@ def _validate_panel(
     Raises:
         PanelSyntaxError: The document is well-formed YAML but not a valid panel.
     """
-    data, _ = settle(data, beneath=beneath)
+    settled, dropped = settle(data, beneath=beneath)
+    staged = staged_at(data, dropped)
     try:
-        return PanelIR.model_validate(normalise(data))
+        return PanelIR.model_validate(normalise(settled))
     except PanelSyntaxError as exc:
         # Kept along with the message: a fault the frontend found itself knows its rule
         # and where it is, and `build` reports both just as `check` does.
-        raise PanelSyntaxError(exc.detail, source=source, rule=exc.rule, loc=exc.loc) from exc
+        raise PanelSyntaxError(
+            exc.detail, source=source, rule=exc.rule, loc=as_staged(exc.loc, staged)
+        ) from exc
     except ValidationError as exc:
         raise PanelSyntaxError(
-            summarise(exc, model=PanelIR, within=within, inherited=inherited),
+            summarise(exc, model=PanelIR, within=within, inherited=inherited, staged=staged),
             source=source,
-            findings=findings_of(exc, model=PanelIR, within=within, inherited=inherited),
+            findings=findings_of(
+                exc, model=PanelIR, within=within, inherited=inherited, staged=staged
+            ),
         ) from exc
 
 

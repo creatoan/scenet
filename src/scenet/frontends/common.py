@@ -13,7 +13,7 @@ does.
 
 import difflib
 import re
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -21,7 +21,7 @@ from typing import Any
 from pydantic import BaseModel, ValidationError
 from pydantic_core import ErrorDetails
 
-from scenet.compose import keys_at, keys_in, settle
+from scenet.compose import keys_at, keys_in, settle, staged_at
 from scenet.errors import PanelSyntaxError, RuleViolationError
 from scenet.findings import Diagnostic
 from scenet.frontends.positions import KEY
@@ -44,6 +44,7 @@ __all__ = [
     "LAYOUT_KEYS",
     "SITE",
     "Pruned",
+    "as_staged",
     "errors_of",
     "expand_place",
     "normalise",
@@ -545,12 +546,40 @@ def _one_font_file(lettering: object) -> object:
     return lettering
 
 
+def as_staged(loc: Loc, staged: Sequence[int] | None) -> Loc:
+    """A path in a panel, for the staging as written: `staged` is where each relation was.
+
+    Example:
+        >>> from scenet.frontends.common import as_staged
+        >>> as_staged(("staging", 0, "object"), (2,)), as_staged(("script", 0), (2,))
+        (('staging', 2, 'object'), ('script', 0))
+    """
+    index = loc[1] if len(loc) > 1 and loc[0] == "staging" else None
+    if staged is None or not isinstance(index, int) or not 0 <= index < len(staged):
+        return loc
+    return ("staging", staged[index], *loc[2:])
+
+
+def _staged(error: ErrorDetails, staged: Sequence[int]) -> ErrorDetails:
+    """A pydantic error at its relation as written, and so the rule a validator broke in it."""
+    context = error.get("ctx") or {}
+    broken = context.get("error")
+    moved: ErrorDetails = {**error, "loc": as_staged(error["loc"], staged)}
+    if isinstance(broken, RuleViolationError):
+        there = RuleViolationError(
+            broken.detail, rule=broken.rule, loc=as_staged(broken.loc, staged)
+        )
+        moved["ctx"] = {**context, "error": there}
+    return moved
+
+
 def errors_of(
     exc: ValidationError,
     *,
     model: type[BaseModel] | None = None,
     within: Loc = (),
     inherited: Collection[str] = (),
+    staged: Sequence[int] | None = None,
 ) -> list[ErrorDetails]:
     """Pydantic's error list, without the echoes of a fault already reported.
 
@@ -581,11 +610,14 @@ def errors_of(
         inherited: The keys at the top of the mapping that a scene writes once, beside its
             `panels:`, for each panel to inherit: a key of these is judged against what a
             scene's top takes, not a panel.
+        staged: Where each relation of the panel's `staging` was written, when `settle` dropped
+            some of them (:func:`staged_at <scenet.compose.staged_at>`): each error is then at
+            the relation the author wrote.
 
     Returns:
         Its errors, in pydantic's order, less the echoes.
     """
-    errors = exc.errors()
+    errors = exc.errors() if staged is None else [_staged(item, staged) for item in exc.errors()]
     errors = [
         error
         for error in errors
@@ -974,13 +1006,15 @@ def findings_of(
     model: type[BaseModel] | None = None,
     within: Loc = (),
     inherited: Collection[str] = (),
+    staged: Sequence[int] | None = None,
 ) -> tuple[Diagnostic, ...]:
     """Every fault pydantic found, as the findings `scenet check` reports.
 
     What a :exc:`PanelSyntaxError <scenet.errors.PanelSyntaxError>` built from a failed
     validation carries as its `findings`, so a caller has each fault as data, and not only
     the first. `model` and `within` are those of :func:`errors_of`, and say an unknown key
-    in the language's words, with the keys the mapping takes and the nearest.
+    in the language's words, with the keys the mapping takes and the nearest. `staged` is
+    where each relation was written, as :func:`errors_of` takes it.
 
     Example:
         >>> from pydantic import ValidationError
@@ -993,7 +1027,7 @@ def findings_of(
         [('panel-geometry', ('panel',)), ('unknown-key', ('cmaera',))]
     """
     found: list[Diagnostic] = []
-    for error in errors_of(exc, model=model, within=within, inherited=inherited):
+    for error in errors_of(exc, model=model, within=within, inherited=inherited, staged=staged):
         rule, loc = rule_for_pydantic(error)
         # pydantic prefixes a message from a validator with "Value error, ", which is noise
         # in a language's finding.
@@ -1046,8 +1080,9 @@ def faults_of_defaults(defaults: dict[str, Any]) -> list[ErrorDetails]:
         pydantic's errors about the defaults' own values, in its order; none when a
         default needs a panel to be read at all.
     """
+    settled, dropped = settle(defaults)
     try:
-        PanelIR.model_validate(normalise(settle(defaults)[0]))
+        PanelIR.model_validate(normalise(settled))
     except PanelSyntaxError:
         # A fault the frontend finds while rewriting -- an image beside a place -- is one
         # it finds in a panel that inherits the default, as it always has.
@@ -1055,7 +1090,9 @@ def faults_of_defaults(defaults: dict[str, Any]) -> list[ErrorDetails]:
     except ValidationError as exc:
         return [
             error
-            for error in errors_of(exc, model=PanelIR, inherited=defaults)
+            for error in errors_of(
+                exc, model=PanelIR, inherited=defaults, staged=staged_at(defaults, dropped)
+            )
             if error["type"] not in _NEEDS_THE_PANEL
         ]
     return []
@@ -1082,6 +1119,7 @@ def summarise(
     model: type[BaseModel] | None = None,
     within: Loc = (),
     inherited: Collection[str] = (),
+    staged: Sequence[int] | None = None,
     most: int | None = None,
 ) -> str:
     """Flatten pydantic's error list into something a human can act on.
@@ -1095,13 +1133,15 @@ def summarise(
         model: What it was read as, to say an unknown key as :func:`errors_of` does.
         within: Where the model's mapping is in the whole document, if not at its top.
         inherited: The keys a scene writes beside its `panels:`, as :func:`errors_of` takes them.
+        staged: Where each relation of its staging was written, as :func:`errors_of` takes it.
         most: How many problems to list, for a summary that is one finding's message; every
             one, if not given.
 
     Returns:
         A multi-line diagnostic, one line per problem, each naming where it is.
     """
-    return _summary(errors_of(exc, model=model, within=within, inherited=inherited), what, most)
+    errors = errors_of(exc, model=model, within=within, inherited=inherited, staged=staged)
+    return _summary(errors, what, most)
 
 
 def spelled_place(loc: Loc) -> str:
