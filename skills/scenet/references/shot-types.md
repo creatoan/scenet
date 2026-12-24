@@ -148,6 +148,27 @@ This holds for every body plan, and only decides anything where the figure canno
 figure whose silhouette fits inside the panel sits on its anchor as before, because a face
 inside that silhouette is then inside the panel too.
 
+## Figures on one ground line
+
+[`ground_shared_with`](https://creatoan.github.io/scenet/reference/language/staging.html#staging) stands figures on one floor: their feet are
+level, so a child comes up to a grown-up's chest. The camera is composed on one head, so the
+line they stand on is placed to keep them all in the frame:
+
+1. It hangs under the head of the group's **first member in cast order**, framed as
+   [above](#resolution). The order the cast is written in decides, never the ids.
+2. Where that would put the head top of the tallest member above the panel, the line is lowered
+   until that head top is at the top edge.
+3. The camera retreats until the chin of every member shorter than the tallest is at or above
+   the bottom edge.
+4. Where the shot crops the first of the cast at the feet, it retreats until the ground line is
+   no lower than the footroom, so that everybody's feet are in.
+
+Each of these is a limit on the camera's one scale. It takes the tighter of them and of the
+width the cast needs, in one retreat from the shot asked for, with a
+[`camera-retreated`](https://creatoan.github.io/scenet/reference/diagnostics.html#camera-retreated) note. Heights are measured by landmarks,
+head top to feet, not by the drawing. Figures of one height are not moved, and a figure that
+shares no ground is framed alone, its head under the top of the panel.
+
 ## A panel with nobody in it
 
 A shot is a crop landmark on a head, so a panel with no cast -- an establishing shot of a place,

@@ -19,6 +19,7 @@ crowded panel. A face is held in above them: a close shot of a figure wider than
 lets its body, a pointing arm or a dog's tail run off an edge, never its head.
 """
 
+import math
 from dataclasses import dataclass
 from itertools import pairwise
 
@@ -29,7 +30,7 @@ from scenet.assets.kinematics import ResolvedPuppet, resolve
 from scenet.errors import LayoutError
 from scenet.geom import Point
 from scenet.ir import AnchorX, Facing, PanelIR, Predicate, Side
-from scenet.solve.camera import SHOT_TABLE, CameraSolution, solve_camera
+from scenet.solve.camera import SHOT_TABLE, CameraSolution, Retreat, solve_camera
 
 # Where each anchor sits, as a fraction of panel width. The edge anchors are inset
 # rather than flush so that "left_edge" still leaves a sliver of margin, which reads
@@ -200,6 +201,57 @@ def depth_order(panel: PanelIR) -> dict[str, int]:
     return depths
 
 
+def _above_feet(puppet: PuppetSpec, landmark: Landmark) -> float:
+    """How far above the feet a landmark is, in the puppet's own units."""
+    return puppet.landmarks[Landmark.FEET] - puppet.landmarks[landmark]
+
+
+def _ground_line_limit(
+    panel: PanelIR, puppets: dict[str, PuppetSpec], camera: CameraSolution
+) -> tuple[float, Retreat]:
+    """The largest scale at which every shared ground line keeps its figures in the frame.
+
+    A line is where :func:`_vertical_placement` puts it: under the first member's head, or as
+    low as the tallest head needs, whichever is lower. Each limit holds for both, so each is
+    a bound on the one scale, and nothing is searched.
+
+    - At a shot cropped at the feet, the line stays within the footroom, so everyone's feet
+      are in.
+    - At a tighter shot, the chin of every member shorter than the tallest stays at or above
+      the bottom edge. A shot of the feet keeps those chins in already, a chin being above
+      its feet.
+
+    Returns:
+        The scale, infinite where no ground line limits it, and what it keeps in the frame.
+    """
+    reference = puppets[next(iter(panel.cast))]
+    at_feet = reference.crop_landmark(SHOT_TABLE[camera.shot].crop) is Landmark.FEET
+    height = camera.panel_height
+    limit = math.inf
+    for group in panel.ground_groups():
+        members = [puppets[actor] for actor in panel.cast if actor in group]
+        first = _above_feet(members[0], Landmark.HEAD_TOP)
+        tallest = max(_above_feet(puppet, Landmark.HEAD_TOP) for puppet in members)
+        if at_feet:
+            limit = min(
+                limit,
+                # As `solve_camera` computes the scale, so that the first member, when it
+                # is the one the shot is composed on, is exactly at its limit.
+                height * (1.0 - camera.headroom - camera.footroom) / first,
+                height * (1.0 - camera.footroom) / tallest,
+            )
+            continue
+        for puppet in members:
+            if _above_feet(puppet, Landmark.HEAD_TOP) >= tallest:
+                continue
+            chin = _above_feet(puppet, Landmark.CHIN)
+            limit = min(limit, height / (tallest - chin))
+            # A head no higher than the chin cannot hang that chin below the panel.
+            if first > chin:
+                limit = min(limit, height * (1.0 - camera.headroom) / (first - chin))
+    return limit, Retreat.FEET if at_feet else Retreat.FACES
+
+
 def _vertical_placement(
     panel: PanelIR, puppets: dict[str, PuppetSpec], camera: CameraSolution
 ) -> dict[str, float]:
@@ -207,17 +259,20 @@ def _vertical_placement(
 
     Actors sharing a ground line get their *feet* aligned, not their heads -- which is
     what lets two characters of different heights stand together convincingly. Each
-    group is framed from its own first member; actors in no group are framed alone.
+    group's line hangs from the head of its first member in cast order, and is lowered
+    where that would put the tallest member's head above the panel; actors in no group
+    are framed alone.
     """
     ys: dict[str, float] = {}
     grouped: set[str] = set()
 
     for group in panel.ground_groups():
-        # Sorted so the group's framing reference is stable across runs.
-        members = sorted(group)
-        anchor_actor = members[0]
-        anchor_y = camera.root_y_framed(puppets[anchor_actor])
-        ground = camera.ground_y_of(puppets[anchor_actor], anchor_y)
+        # In the order the cast is written, which is part of the language.
+        members = [actor for actor in panel.cast if actor in group]
+        first = puppets[members[0]]
+        ground = camera.ground_y_of(first, camera.root_y_framed(first))
+        tallest = max(_above_feet(puppets[member], Landmark.HEAD_TOP) for member in members)
+        ground = max(ground, tallest * camera.scale)
         for member in members:
             ys[member] = camera.root_y_on_ground(puppets[member], ground)
             grouped.add(member)
@@ -228,10 +283,8 @@ def _vertical_placement(
     return ys
 
 
-def _fit_cast_across_frame(
-    panel: PanelIR, puppets: dict[str, PuppetSpec], camera: CameraSolution
-) -> CameraSolution:
-    """Retreat the camera until the whole cast fits across the frame.
+def _width_limit(panel: PanelIR, puppets: dict[str, PuppetSpec], camera: CameraSolution) -> float:
+    """The largest scale at which the whole cast fits across the frame.
 
     Without this, asking for a medium shot of two people produces two figures each
     wider than half the panel; non-overlap then shoves one of them off the edge. A
@@ -252,11 +305,14 @@ def _fit_cast_across_frame(
 
     Silhouette widths scale linearly, so they are measured once at unit scale and the
     fitting scale follows directly. No search required.
+
+    Returns:
+        The scale, infinite where the width limits nothing.
     """
     if len(panel.cast) < 2:
         (actor,) = panel.cast
         if puppets[actor].crop_landmark(SHOT_TABLE[camera.shot].crop) is not Landmark.FEET:
-            return camera
+            return math.inf
 
     native_total = 0.0
     for actor, member in panel.cast.items():
@@ -275,8 +331,23 @@ def _fit_cast_across_frame(
     if room_for_figures <= 0 or native_total <= 0:
         # Gaps alone exceed the panel: nothing sensible to fit to, so leave the
         # requested framing alone and let the solver push figures off the edge.
-        return camera
-    return camera.pulled_back_to(room_for_figures * FIT_SLACK / native_total)
+        return math.inf
+    return room_for_figures * FIT_SLACK / native_total
+
+
+def _fit_cast_across_frame(
+    panel: PanelIR, puppets: dict[str, PuppetSpec], camera: CameraSolution
+) -> CameraSolution:
+    """Retreat the camera until the cast fits the frame, across it and on its ground lines.
+
+    The tighter of the two limits is taken, in one retreat from the shot as asked, so that
+    the share the note gives is of that shot. The width wins a tie.
+    """
+    across = _width_limit(panel, puppets, camera)
+    on_the_ground, kept = _ground_line_limit(panel, puppets, camera)
+    if on_the_ground < across:
+        return camera.pulled_back_to(on_the_ground, kept)
+    return camera.pulled_back_to(across)
 
 
 def _facing_for(panel: PanelIR, actor: str, order: tuple[str, ...]) -> bool:

@@ -70,7 +70,7 @@ puppet the gallery has beside it, which the playground has beside every document
 | [`panel-count`](#panel-count) | note | A comic script's PAGE heading states a count its panels do not match |
 | [`word-limit`](#word-limit) | note | A balloon, caption or panel holds more words than a letterer fits well |
 | [`bold-italic-stand-in`](#bold-italic-stand-in) | note | No bold italic face is named, so another face stands in for it |
-| [`camera-retreated`](#camera-retreated) | note | The camera stepped back so the cast would fit across the panel |
+| [`camera-retreated`](#camera-retreated) | note | The camera stepped back so the cast would fit in the frame |
 | [`cropped-marks`](#cropped-marks) | note | A character's marks run off the panel at this framing |
 | [`cropped-mouth`](#cropped-mouth) | note | A speaking figure's mouth is cropped out of the panel by the picture's fit |
 | [`curved-tail`](#curved-tail) | note | A balloon's tail bends around a face |
@@ -1968,14 +1968,14 @@ script:
 | | |
 |---|---|
 | Level | note |
-| Says | The camera stepped back so the cast would fit across the panel |
+| Says | The camera stepped back so the cast would fit in the frame |
 | Keys | [`camera.shot`](https://creatoan.github.io/scenet/reference/language/camera.html#camerashot), [`cast`](https://creatoan.github.io/scenet/reference/language/cast.html#cast), [`panel.size`](https://creatoan.github.io/scenet/reference/language/panel.html#panelsize) |
 | Since | 0.1 |
 | In the gallery | [Two characters](https://creatoan.github.io/scenet/gallery.html#two-characters), [Depth and overlap](https://creatoan.github.io/scenet/gallery.html#depth-and-overlap), [The camera retreats](https://creatoan.github.io/scenet/gallery.html#the-camera-retreats), [A sequence](https://creatoan.github.io/scenet/gallery.html#a-sequence), [A comic script](https://creatoan.github.io/scenet/gallery.html#a-comic-script), [Ten expressions](https://creatoan.github.io/scenet/gallery.html#ten-expressions), [Insets](https://creatoan.github.io/scenet/gallery.html#insets), [A Dark Horse script](https://creatoan.github.io/scenet/gallery.html#a-dark-horse-script), [A French script](https://creatoan.github.io/scenet/gallery.html#a-french-script), [A complete panel](https://creatoan.github.io/scenet/gallery.html#a-complete-panel) |
 
-**Why it happens.** A shot type is a crop landmark and a headroom, in head-heights, so a close-up of one person is a fixed scale. Two people side by side at that scale can be wider than the panel. So can one figure at a shot that crops it at its feet -- a person pointing in a narrow panel, a dog -- which a close-up would let run off the edges. Rather than crop somebody out, the camera retreats -- keeps the shot's crop line and headroom, at a smaller scale -- and the note says by how much, as a share of the framing that was asked for.
+**Why it happens.** A shot type is a crop landmark and a headroom, in head-heights, so a close-up of one person is a fixed scale. Two people side by side at that scale can be wider than the panel. So can one figure at a shot that crops it at its feet -- a person pointing in a narrow panel, a dog -- which a close-up would let run off the edges. And figures on one ground line have their feet level, so a short one beside a tall one can drop below the frame at a shot composed on the tall head, or lose its feet at a long or full shot. Rather than crop somebody out, the camera retreats -- keeps the shot's headroom, at a smaller scale -- and the note says by how much, as a share of the framing that was asked for, and what it retreated for.
 
-**How to fix it.** Widen the panel, ask for a looser shot, or stage fewer people in it; or accept it, if a slightly looser shot is fine.
+**How to fix it.** If it retreated for the width, widen the panel or stage fewer people in it. If for a shared ground line, a wider panel changes nothing: ask for a looser shot, or drop `ground_shared_with` so that each figure is framed alone. Or accept it, if a slightly looser shot is fine.
 
 Checked as `camera-retreated.panel.yaml`:
 

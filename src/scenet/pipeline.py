@@ -93,7 +93,7 @@ from scenet.paths import (
 from scenet.places import place_of
 from scenet.solve.backdrop import ResolvedBackdrop, solve_backdrop
 from scenet.solve.balloons import place_script
-from scenet.solve.camera import CameraSolution
+from scenet.solve.camera import CameraSolution, Retreat
 from scenet.solve.describe import describe, labels
 from scenet.solve.figures import PlacedPicture, place_figures
 from scenet.solve.lines import set_lines
@@ -105,8 +105,8 @@ from scenet.solve.text import SHIPPED_FACES, FontMetrics, TextBlock, Typeface
 
 #: What each kind of compile note is called: a stable name, as a check's rule has one, by
 #: which a gallery entry's `notes:` declares it while the sentence stays free to be
-#: reworded. One name per sentence; `scenet.diagnostics.COMPILE_NOTES` explains each, and the
-#: diagnostics reference gives each an entry.
+#: reworded. One name per kind of decision; `scenet.diagnostics.COMPILE_NOTES` explains each,
+#: and the diagnostics reference gives each an entry.
 CompileNoteRule = Literal[
     "camera-retreated",
     "curved-tail",
@@ -117,6 +117,15 @@ CompileNoteRule = Literal[
     "italic-stand-in",
     "bold-italic-stand-in",
 ]
+
+#: How a `camera-retreated` note ends, by what the camera stepped back for.
+_RETREATED_SO: dict[Retreat, str] = {
+    Retreat.WIDTH: "so the cast would fit across the panel",
+    Retreat.FACES: (
+        "so that everyone on the shared ground line would have their face in the panel"
+    ),
+    Retreat.FEET: ("so that everyone on the shared ground line would have their feet in the panel"),
+}
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -259,7 +268,7 @@ class CompileResult:
                 CompileNote(
                     rule="camera-retreated",
                     message=f"camera retreated to {camera.pullback:.0%} of the requested "
-                    f"'{camera.shot.value}' framing so the cast would fit across the panel",
+                    f"'{camera.shot.value}' framing {_RETREATED_SO[camera.retreated_for]}",
                 )
             )
         for balloon in self.core.balloons:

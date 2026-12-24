@@ -108,8 +108,9 @@ priority rather than by failing:
 | **Strong** | Actors stay inside the panel, but may bleed past its edge when the cast does not fit, which is ordinary comics practice |
 | **Weak** | `at:` anchors, `prefer:` balloon hints |
 
-The shot is a bound, not a constraint: when the cast does not fit across the panel at the framing
-asked for, [the camera retreats](camera.md#camerashot) until it does, and says so.
+The shot is a bound, not a constraint: when the cast does not fit the framing asked for, across
+the panel or on a shared ground line, [the camera retreats](camera.md#camerashot) until it does,
+and says so.
 
 So two actors both asked to stand at `center` will be pushed apart rather than overlapping: the
 required non-overlap wins and the weak anchors yield. This is why `at` is documented as a

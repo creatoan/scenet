@@ -110,8 +110,9 @@ priority rather than by failing:
 | **Strong** | Actors stay inside the panel, but may bleed past its edge when the cast does not fit, which is ordinary comics practice |
 | **Weak** | `at:` anchors, `prefer:` balloon hints |
 
-The shot is a bound, not a constraint: when the cast does not fit across the panel at the framing
-asked for, [the camera retreats](#camerashot) until it does, and says so.
+The shot is a bound, not a constraint: when the cast does not fit the framing asked for, across
+the panel or on a shared ground line, [the camera retreats](#camerashot) until it does,
+and says so.
 
 So two actors both asked to stand at `center` will be pushed apart rather than overlapping: the
 required non-overlap wins and the weak anchors yield. This is why `at` is documented as a
@@ -803,7 +804,10 @@ it to: everyone is drawn smaller, by one factor, and more of each body comes int
 `scenet build` says so in a `camera-retreated` note, and Panel Core records the factor as the
 camera's `pullback`. Non-overlap is required and the shot is not, so the shot is what gives way.
 A lone figure retreats too when the shot shows all of it, crop line at its feet, and it is wider
-than the panel; at a tighter shot it runs off the edges, as a close-up should.
+than the panel; at a tighter shot it runs off the edges, as a close-up should. It also retreats
+where figures on one ground line could not all be framed: a short one that would drop below the
+panel, or, at a shot of the feet, anybody whose feet would
+([Figures on one ground line](https://creatoan.github.io/scenet/reference/shot_types.html#figures-on-one-ground-line)).
 
 ![Four characters asked for in a close-up, the camera stepped back so that all four fit](https://creatoan.github.io/scenet/images/gallery/10-crowd-pullback.svg)
 
@@ -1770,6 +1774,10 @@ elsewhere in computer vision.
 | `in_front_of`, `behind` | Fixes the draw order, so the nearer figure covers the other | Required |
 | `looking_at` | Turns the subject's gaze toward the object -- who may be somebody heard [from off panel](#sayoff_panel) | Required |
 | `ground_shared_with` | Stands both on one ground line, so a short figure and a tall one stand on the same floor | Required |
+
+A shared ground line hangs under the head of its group's first member in cast order, and the
+camera steps back where somebody on it would be out of the frame: see
+[Figures on one ground line](https://creatoan.github.io/scenet/reference/shot_types.html#figures-on-one-ground-line).
 
 Every actor a relation names must be in the cast (`unknown-actor`), except the object of a
 `looking_at`, who may speak from off panel. A relation of an actor to itself means nothing and is

@@ -56,7 +56,10 @@ it to: everyone is drawn smaller, by one factor, and more of each body comes int
 `scenet build` says so in a `camera-retreated` note, and Panel Core records the factor as the
 camera's `pullback`. Non-overlap is required and the shot is not, so the shot is what gives way.
 A lone figure retreats too when the shot shows all of it, crop line at its feet, and it is wider
-than the panel; at a tighter shot it runs off the edges, as a close-up should.
+than the panel; at a tighter shot it runs off the edges, as a close-up should. It also retreats
+where figures on one ground line could not all be framed: a short one that would drop below the
+panel, or, at a shot of the feet, anybody whose feet would
+([Figures on one ground line](../shot_types.md#figures-on-one-ground-line)).
 
 ![Four characters asked for in a close-up, the camera stepped back so that all four fit](../../images/gallery/10-crowd-pullback.svg)
 
