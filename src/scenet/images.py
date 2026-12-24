@@ -10,7 +10,9 @@ A PNG's header also fixes how long its image data is once inflated, so a file cu
 told from a whole one without decoding anything: the data is inflated a piece at a time,
 counted, its rows' filter bytes looked at, and dropped (`png_data_fault`). Print carries
 that data unread into a PDF, so it asks the same question, and what was found is
-remembered for both.
+remembered for both. Only what is missing or cannot be undone is a fault: neither the zlib
+check value (Adler-32) nor a chunk's CRC is compared, since a picture with every byte there
+is drawn whatever they say.
 
 Two formats, PNG and JPEG, because they are what SVG 2 requires every viewer to draw.
 They are told apart by their first bytes, never by the file's name. Both headers take a
@@ -326,6 +328,27 @@ def data_filtered_by(unknown: int) -> str:
     )
 
 
+def check_zlib_header(header: bytes | bytearray) -> None:
+    """Refuse a zlib stream that does not start as PNG's must.
+
+    The two bytes are read here so that the deflate data after them can be inflated on its
+    own, which leaves the check value at the end unread. Zlib compares it in the same call
+    that gives the last byte, and would refuse a picture that nothing is missing from.
+
+    Args:
+        header: The first bytes of the stream; fewer than two say nothing yet.
+
+    Raises:
+        zlib.error: Not deflate, a window past 32 KiB, a preset dictionary, or check bits
+            that do not agree.
+    """
+    if len(header) < 2:
+        return
+    method, flags = header[0], header[1]
+    if method & 0x0F != 8 or method >> 4 > 7 or (method << 8 | flags) % 31 or flags & 0x20:
+        raise zlib.error("its zlib header is not one PNG allows")
+
+
 def _read_image_data(data: bytes, ceiling: int) -> str | None:
     """Inflate a PNG's image data a piece at a time, count it, and drop it."""
     if len(data) < 29 or struct.unpack(">I", data[8:12])[0] < 13:
@@ -342,12 +365,10 @@ def _read_image_data(data: bytes, ceiling: int) -> str | None:
         passes.append((size, rows, 1 + stride))
         size += rows * (1 + stride)
     wanted = min(size, ceiling)
-    # One byte past a whole picture, so that zlib reads on to its checksum and no further.
-    stop = size + 1 if size <= ceiling else ceiling
     count = unknown = 0
     first_bad: int | None = None
     try:
-        for piece in _inflated_pieces(_image_data(data), stop):
+        for piece in _inflated_pieces(_image_data(data), wanted):
             for number, (start, rows, row) in enumerate(passes):
                 # The first row of this pass that starts in this piece, and where it ends.
                 at = start + max(0, -(-(count - start) // row)) * row
@@ -383,10 +404,16 @@ def _image_data(data: bytes) -> Iterator[memoryview]:
 
 def _inflated_pieces(bodies: Iterator[memoryview], stop: int) -> Iterator[bytes]:
     """A zlib stream spread over `bodies`, inflated to `stop` bytes at most, in pieces."""
-    inflater = zlib.decompressobj()
+    inflater = zlib.decompressobj(-zlib.MAX_WBITS)
+    header = bytearray()
     left = stop
     for feed in _feeds(bodies):
         pending: bytes | bytearray | memoryview = feed
+        if len(header) < 2:
+            taken = 2 - len(header)
+            header += pending[:taken]
+            pending = pending[taken:]
+            check_zlib_header(header)
         while left:
             wanted = min(_PIECE, left)
             piece = inflater.decompress(pending, wanted)

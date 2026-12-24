@@ -6,6 +6,10 @@ data through unread, into a PDF no reader could decode. The data is now inflated
 a time, counted and dropped, once for each picture: the loader and print share the one
 check and remember what it said.
 
+Two values in a PNG only cross-check it: the zlib check value (Adler-32) at the end of the
+image data and the CRC of each chunk. A picture whose every byte is there and one of them
+wrong is drawn by browsers, Quartz, Ghostscript and pypdf, so neither refuses it.
+
 Nothing here is timed. What the work costs is held by counting inflaters and by the memory
 traced while one runs.
 """
@@ -57,6 +61,18 @@ def _picture(
     )
 
 
+def _wrong_adler(rows: bytes) -> bytes:
+    """A zlib stream with every byte of `rows`, whose check value (Adler-32) is wrong."""
+    stream = zlib.compress(rows)
+    return stream[:-1] + bytes([stream[-1] ^ 1])
+
+
+def _broken_after(rows: bytes) -> bytes:
+    """A zlib stream that gives `rows` and then a block of a type deflate does not have."""
+    packer = zlib.compressobj()
+    return packer.compress(rows) + packer.flush(zlib.Z_FULL_FLUSH) + b"\x07"
+
+
 def _refused(data: bytes) -> str:
     """Why the loader refuses a picture, after the file's name; print says the same."""
     with pytest.raises(PanelSyntaxError) as loaded:
@@ -87,18 +103,78 @@ class TestImageDataCutShort:
         stream = zlib.compress(rows)
         assert _refused(_picture(stream[: len(stream) // 2])) == SHORT
 
-    def test_a_stream_with_every_row_and_no_end_is_carried(self):
-        """The checksum is what is missing, not a pixel; print took this before."""
-        _accepted(_picture(zlib.compress(bytes(SIZE))[:-4]))
+    def test_a_stream_that_breaks_before_its_last_row_is_refused(self):
+        said = _refused(_picture(_broken_after(bytes(SIZE - ROW))))
+        assert said.startswith("is a PNG whose image data cannot be read: ")
+
+    @pytest.mark.parametrize(
+        "header",
+        [b"\x78\x9d", b"\x77\x09", b"\x88\x1c", b"\x78\x20"],
+        ids=["check-bits", "method", "window", "preset-dictionary"],
+    )
+    def test_a_stream_that_does_not_start_as_zlib_s_does_is_refused(self, header: bytes):
+        stream = header + zlib.compress(bytes(SIZE))[2:]
+        said = "is a PNG whose image data cannot be read: its zlib header is not one PNG allows"
+        assert _refused(_picture(stream)) == said
+        assert _refused(_picture(header[:1], header[1:] + stream[2:])) == said
+
+    @pytest.mark.parametrize("window", range(8))
+    def test_every_window_zlib_defines_is_read(self, window: int):
+        method = window << 4 | 8
+        header = bytes([method, -(method << 8) % 31])
+        _accepted(_picture(header + zlib.compress(bytes(SIZE))[2:]))
+
+    def test_a_header_and_nothing_after_it_is_short(self):
+        for stream in (b"x", b"x\x9c"):
+            assert _refused(_picture(stream)) == SHORT
+
+
+class TestEveryByteThereAndACheckValueWrong:
+    """A cross-check that fails is no fault: nothing of the picture is missing."""
 
     @pytest.mark.parametrize(
         "stream",
-        [b"not a zlib stream", zlib.compress(bytes(SIZE))[:-4] + b"\0\0\0\0"],
-        ids=["no-header", "wrong-checksum"],
+        [
+            _wrong_adler(bytes(SIZE)),
+            zlib.compress(bytes(SIZE))[:-4],
+            zlib.compress(bytes(SIZE))[:-1],
+        ],
+        ids=["wrong", "missing", "part-missing"],
     )
-    def test_a_stream_zlib_cannot_read_is_refused(self, stream: bytes):
-        said = _refused(_picture(stream))
-        assert said.startswith("is a PNG whose image data cannot be read: ")
+    def test_the_zlib_check_value(self, stream: bytes):
+        _accepted(_picture(stream))
+
+    def test_the_zlib_check_value_in_chunks_of_its_own(self):
+        stream = _wrong_adler(bytes(SIZE))
+        _accepted(_picture(stream[:-4], stream[-4:]))
+        _accepted(_picture(stream[:-2], stream[-2:]))
+        _accepted(_picture(*(stream[at : at + 1] for at in range(len(stream)))))
+
+    def test_a_chunk_crc(self):
+        data = _picture(zlib.compress(bytes(SIZE)))
+        at = data.index(b"IEND") - 8
+        _accepted(data[:at] + bytes(4) + data[at + 4 :])
+
+    def test_data_passed_through_is_carried_as_the_file_has_it(self):
+        stream = _wrong_adler(bytes(SIZE))
+        assert embed(_picture(stream), "image/png", "p.png").data == stream
+
+    @pytest.mark.parametrize(
+        ("colour", "interlaced"),
+        [(6, False), (6, True), (2, True), (3, True)],
+        ids=["split", "interlaced-rgba", "interlaced-rgb", "interlaced-palette"],
+    )
+    def test_a_picture_print_decodes_is_drawn_the_same(self, colour: int, interlaced: bool):
+        shape = pdf_images._Png(20, 20, 8, colour, interlaced, b"", None, b"")
+        rows = bytes(pdf_images._data_size(shape))
+
+        def picture(stream: bytes) -> bytes:
+            return _picture(stream[:-2], stream[-2:], colour=colour, interlaced=interlaced)
+
+        good = embed(picture(zlib.compress(rows)), "image/png", "p.png")
+        assert embed(picture(_wrong_adler(rows)), "image/png", "p.png") == good
+        load_image("p.png", {"p.png": picture(_wrong_adler(rows))}, loc=())
+        assert _refused(picture(zlib.compress(rows[:-1]))) == SHORT
 
     @pytest.mark.parametrize("idat", [(), (b"",), (b"", b"")], ids=["none", "empty", "two"])
     def test_no_image_data_at_all(self, idat: tuple[bytes, ...]):
@@ -199,10 +275,12 @@ class TestPastTheCeiling:
         assert _refused(_picture(zlib.compress(bytes(3 * ROW - 1)))) == SHORT
 
     def test_nothing_past_the_ceiling_is_inflated(self, monkeypatch: pytest.MonkeyPatch):
-        """A bad checksum at the far end is met only by inflating that far."""
+        """A break at the far end is met only by inflating that far."""
+        data = _picture(_broken_after(bytes(SIZE - ROW)))
+        with pytest.raises(PanelSyntaxError, match="cannot be read"):
+            load_image("p.png", {"p.png": data}, loc=())
         monkeypatch.setattr(images, "INFLATED_BYTES", ROW)
-        broken = zlib.compress(bytes(SIZE))[:-4] + b"\0\0\0\0"
-        load_image("p.png", {"p.png": _picture(broken)}, loc=())
+        load_image("p.png", {"p.png": data}, loc=())
 
     def test_the_inflated_picture_is_never_held(self):
         """64 MiB of image data from 64 KiB of file, and the check holds pieces of it."""
@@ -224,9 +302,9 @@ class _Counted:
         self.opened = 0
         real = zlib.decompressobj
 
-        def decompressobj() -> object:
+        def decompressobj(window: int) -> object:
             self.opened += 1
-            return real()
+            return real(window)
 
         monkeypatch.setattr(images.zlib, "decompressobj", decompressobj)
 
@@ -284,8 +362,8 @@ def _calls(monkeypatch: pytest.MonkeyPatch) -> list[int]:
     real = zlib.decompressobj
 
     class Watched:
-        def __init__(self) -> None:
-            self.inner = real()
+        def __init__(self, window: int) -> None:
+            self.inner = real(window)
 
         def decompress(self, data: bytes, limit: int) -> bytes:
             handed.append(len(data))
@@ -322,7 +400,8 @@ class TestSmallChunksAreRunTogether:
         handed = _calls(monkeypatch)
         load_image("p.png", {"p.png": _picture(*parts, width=200, height=200)}, loc=())
         assert max(handed) <= FEED
-        assert sum(handed) == len(stream)
+        # All but the two bytes of the header, which are read before zlib is asked.
+        assert sum(handed) == len(stream) - 2
         # A chunk longer than a feed is cut where it stands, so it may leave a short end.
         short_ends = len(parts) if FEED < cut < len(stream) else 0
         assert len(handed) <= math.ceil(len(stream) / FEED) + short_ends
@@ -345,6 +424,43 @@ class TestSmallChunksAreRunTogether:
 
 
 PANEL = "cast: {A: {reference: alice}}\nsetting: {image: p.png}\nscript: []\n"
+
+
+def _square(stream: bytes) -> bytes:
+    return _picture(stream, width=32, height=32)
+
+
+_ROWS = bytes((index * 7) % 251 if index % 97 else 0 for index in range(32 * 97))
+_GOOD = _square(zlib.compress(_ROWS))
+
+
+class TestTheFourFiles:
+    """One 32 by 32 picture: whole, each of its two cross-checks wrong, and cut in half."""
+
+    @pytest.mark.parametrize("command", [["check"], ["build"], ["build", "--pdf"]])
+    @pytest.mark.parametrize(
+        ("data", "status"),
+        [
+            (_GOOD, 0),
+            (_square(_wrong_adler(_ROWS)), 0),
+            (_GOOD[: _GOOD.index(b"IEND") - 8] + bytes(4) + _GOOD[_GOOD.index(b"IEND") - 4 :], 0),
+            (_square(zlib.compress(_ROWS)[: len(zlib.compress(_ROWS)) // 2]), 1),
+        ],
+        ids=["good", "wrong-adler", "wrong-crc", "cut"],
+    )
+    def test_each_command(
+        self,
+        command: list[str],
+        data: bytes,
+        status: int,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ):
+        monkeypatch.chdir(tmp_path)
+        (tmp_path / "p.png").write_bytes(data)
+        (tmp_path / "p.panel.yaml").write_text(PANEL, encoding="utf-8")
+        assert main([*command, "p.panel.yaml"]) == status
+        assert (tmp_path / "p.pdf").exists() == ("--pdf" in command and status == 0)
 
 
 class TestCheckAndBuildAgree:

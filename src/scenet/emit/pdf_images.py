@@ -49,6 +49,7 @@ from scenet.images import (
     INFLATED_BYTES,
     PALETTE,
     RGBA,
+    check_zlib_header,
     data_filtered_by,
     data_mismatch,
     data_unreadable,
@@ -326,9 +327,11 @@ def _inflated(png: _Png, name: str, *, splitting: bool) -> bytes:
         rows = sum(rows for rows, _ in _layouts(png))
         if decoded + ROW_BYTES * rows > DECODED_BYTES:
             raise _too_many_rows(png, name, rows)
-    inflater = zlib.decompressobj()
+    inflater = zlib.decompressobj(-zlib.MAX_WBITS)
     try:
-        raw = inflater.decompress(png.data, size + 1)
+        # Past its header, so the check value is not compared: as the loader reads it.
+        check_zlib_header(png.data[:2])
+        raw = inflater.decompress(memoryview(png.data)[2:], size + 1)
     except zlib.error as exc:
         raise RenderError(f"{name} {data_unreadable(exc)}") from exc
     if len(raw) > size:
