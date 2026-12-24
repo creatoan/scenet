@@ -14,6 +14,7 @@ anything else.
 """
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -43,6 +44,20 @@ SURFACES = {
 }
 
 
+#: The surfaces that say how the work is checked. Nobody claims a human reads what is written.
+CHECKED_BY = "under human direction, checked by automated tests and AI review"
+SAYS_HOW_IT_IS_CHECKED = (
+    "README.md",
+    "docs/index.md",
+    "editor/README.md",
+    "playground/README.md",
+    "skills/scenet/SKILL.md",
+    "skills/scenet/references/core.md",
+    "src/scenet/scenet-spec.md",
+    "docs/reference/agent_core.md",
+)
+
+
 def _text(relative: str) -> str:
     return (ROOT / relative).read_text(encoding="utf-8")
 
@@ -54,6 +69,13 @@ def _has_disclosure(text: str) -> bool:
 @pytest.mark.parametrize(("path", "surface"), SURFACES.items(), ids=list(SURFACES))
 def test_surface_carries_the_disclosure(path: str, surface: str):
     assert _has_disclosure(_text(path)), f"{path} becomes {surface}, and must disclose"
+
+
+@pytest.mark.parametrize("path", SAYS_HOW_IT_IS_CHECKED)
+def test_the_claim_is_of_tests_and_ai_review_not_of_human_review(path: str):
+    said = " ".join(re.sub(r"(?m)^> ?", "", _text(path)).split())
+    assert CHECKED_BY in said
+    assert "direction and review" not in said
 
 
 class TestPyPI:
