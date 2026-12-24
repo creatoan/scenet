@@ -77,9 +77,10 @@ resolving and the build fails. CI builds the playground for exactly that reason 
 was merged while every check passed, and only the Pages deploy noticed. The `initialize`
 contract is quiet: the page loads and the editor appears, but schema validation,
 completion and hover are gone, and the console fills with
-`Missing requestHandler or method: doValidation` on every keystroke. No check catches
-that one, so before merging a monaco-editor update, open the playground and type a key
-the schema does not allow.
+`Missing requestHandler or method: doValidation` on every keystroke. The build and the
+unit tests pass; `e2e/assistance.spec.ts` fails, since it hovers and completes in a real
+browser. It runs in `Playground end to end`, which is not a required check, so read it
+before merging a monaco-editor update.
 
 `monaco-yaml` declares `monaco-editor: >=0.36`, a range written before any of this. The
 fix has to come from `monaco-yaml` shipping an updated worker manager, so that is the
