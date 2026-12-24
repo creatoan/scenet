@@ -37,6 +37,16 @@ artwork; the emitter never makes layout decisions.
 - **Tests first.** Each module's tests land before its implementation.
 - **No personal information in committed files.** Attribute to "Scenet contributors".
 
+## Check what a decision rests on
+
+A ticket's diagnosis, its suggested solution, a brief and your own memory are hypotheses. Before
+building on a statement that would change the work if it were false, see it for yourself: in the
+code or its history, at the outside source itself, or by the smallest test in the place a user
+meets it. Do it above all for what a dependency, a format, a standard or a tool is said to do. If
+the statement is false and that changes the goal, the files or the format, stop and report it.
+`.claude/skills/scenet-research/SKILL.md` says how, how much, and what to write down; a mechanical
+change needs none of it.
+
 ## Commands
 
 ```bash

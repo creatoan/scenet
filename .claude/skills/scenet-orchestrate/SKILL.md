@@ -39,6 +39,13 @@ For each task decide, and write in the ledger: issue(s); declared files; area ca
 thresholds, public API); goldens expected; model and effort from `grid.md`, with one line of
 reason.
 
+- **Qualify the ticket first**, with the `scenet-research` skill, just before it is briefed: is the
+  need still true on `main`, does its diagnosis hold, would its suggested solution work, does
+  something already do it? Usually one or two looks. A longer one goes to `scenet-architect` as a
+  `doubt`: it has the method, web access and the guard. Check the statement its answer turns on. A
+  ticket contradicted by facts is not briefed as written: draft its correction and the evidence for
+  the maintainer, and brief it once they have agreed. Tickets are corrected as they come up, never
+  all together.
 - Architecture or Core-format work: ask `scenet-architect` first and paste its design note into
   the brief.
 - Every new task goes to a **fresh session** with a short brief; two or three small tasks of the

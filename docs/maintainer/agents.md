@@ -17,6 +17,7 @@ subagent costs what any run of the same model costs.
 | `.claude/settings.json` | settings | Registers the hook. It holds no `deny` rule on purpose: a project rule cannot be overridden from a lower scope, so it would also bind the maintainer's own tags and pushes. |
 | `scenet-brief` | skill | The template for briefing an implementation session: standing rules, stop conditions, variants. |
 | `scenet-done-check` | skill and script | `done_check.py <PR>` decides from facts whether a pull request is done: checks (each judged by its latest run), scope, CHANGELOG, prepush, goldens, gates touched, risky areas, outside branches, public comments. |
+| `scenet-research` | skill | How to check what a decision rests on, in every phase: which statements deserve it and how much, where to look (the repository, then whoever knows at first hand, then an experiment in the place a user meets it), what counts as evidence, and the few lines to write. |
 | `scenet-orchestrate` | skill | The playbook of the session that coordinates several others: model and effort per task, launching, what wakes it between messages, ledger, handoff, status. It reads the maintainer's own preferences from their own memory, never from the repository. |
 | `scenet-reviewer`, `scenet-architect` | subagents | Read-only Opus advisors: an independent review of a risky pull request, and design advice before architecture or Core-format work. |
 | `scenet-performance` | subagent | A read-only Opus Python performance engineer: it profiles the gallery, the CLI, the MCP tools and the import time with `cProfile`, `tracemalloc` and `-X importtime`, in scratch space only, and returns a ranked, measured table of optimisations that keep the output byte-identical, with public API changes kept apart and the three to five best pull requests briefed. |
@@ -29,6 +30,40 @@ Their tests are `tests/test_agent_guard.py`, `tests/test_done_check.py`,
 filters, if `jq` is installed) and `tests/test_agent_types.py`, which holds the three Python
 scripts to basedpyright's strict check: that tool skips every folder whose name starts with a
 dot, so `.claude/` is checked on copies, and the waiter with them.
+
+## Checking what a decision rests on
+
+Several costly mistakes here had one cause: a statement everyone built on and nobody had looked at.
+0.16.0 announced a DOMPurify fix because the lock file named the fixed version, while the bundle
+shipped the copy Monaco carries inside itself. The `scenet-research` skill is the answer, and it is
+a habit of every agent and not an agent of its own: whoever holds the question does the checking,
+because a separate researcher would have to be told what matters and its report would be one more
+thing to check.
+
+| Phase | Where it is asked for |
+|---|---|
+| Any session | `AGENTS.md`, "Check what a decision rests on": sessions and subagents that read the rules meet it there |
+| A ticket, before it is briefed | `scenet-orchestrate`, "Turning a request into tasks" |
+| The brief | `scenet-brief`: the **Premises** line, rule 2, and a stop condition for a false premise |
+| Design | `scenet-architect`: an **Evidence** line, and web access |
+| Review | `scenet-reviewer`: a **Claims checked** line, and web access |
+
+`scenet-performance` is unchanged: it already separates what it measured from what it estimates.
+The done-check has no row for this. A script can see that evidence was written, not that it is true:
+the wrong DOMPurify claim would have passed one.
+
+It was tried on 2026-12-24, before it was written down here. Two Sonnet agents were given the same
+open ticket, one with the skill and one without, and then a second ticket:
+
+- [#453](https://github.com/creatoan/scenet/issues/453): only the agent with the skill found that a
+  recorded decision already refuses what the ticket asks for (`SOURCE_DATE_EPOCH`). The other
+  wrote rules for applying it.
+- [#409](https://github.com/creatoan/scenet/issues/409): both saw the missing rasteriser and the
+  draft schema. Only the one with the skill read a comic reader's source, and found that one of the
+  schema's values sets no reading direction there.
+- It cost 7 % and 13 % more tokens. That is two tickets, one run each, and the agents without the
+  skill may have seen part of the orchestrator's conversation: an indication, not a measurement. The
+  skill was adjusted after these runs, and the adjusted text has not been compared again.
 
 ## What has been checked, and what has not
 
@@ -63,6 +98,11 @@ works.
   The orchestrator's fallback for a refused start relies on it, and falls back to the ledger and
   its next report if the card is refused too.
 
+- **The advisors' web access.** `scenet-architect` and `scenet-reviewer` list `WebSearch` and
+  `WebFetch`; no run of either has used them yet. What they read there is untrusted and they hold
+  `Bash`, and the guard does not cover this: it reads `gh` and `git` commands, so it sees neither a
+  `curl` that posts nor what a fetched URL carries. Their prompt, and Claude Code's own
+  permissions, are what is left. The first review after this merges is the test of it.
 - **PR monitors.** `auto_fix` was off in 139 of 141 status reads, and no session ever received a
   monitor event; sessions watch their own checks instead (brief rule 7).
 - The `model:` line of the agents' own front matter. The call above named the model itself,
@@ -129,9 +169,10 @@ A command that runs in a worktree is guarded from anywhere: in the main checkout
 .claude/worktrees/x tag v1` is refused and `git worktree remove .claude/worktrees/x && gh pr merge
 --auto` is not, because only the first runs inside a worktree.
 
-**The advisors.** `scenet-reviewer`, `scenet-architect` and `scenet-performance` cannot edit files, but they have
-`Bash`, which they need for `gh pr view` and `git log`. What keeps them from posting is the
-guard, which they start with `--always` (see above for what is not verified), and their prompt.
+**The advisors.** `scenet-reviewer`, `scenet-architect` and `scenet-performance` cannot edit files,
+but they have `Bash`, which they need for `gh pr view` and `git log`. What keeps them from posting
+is the guard, which they start with `--always`, and their prompt; the guard stops the `gh` and
+`git` commands it knows, not a `curl` (see above for what is not verified).
 
 ## Files that must stay true
 

@@ -39,6 +39,7 @@ def test_the_expected_pieces_exist():
         "scenet-brief",
         "scenet-done-check",
         "scenet-orchestrate",
+        "scenet-research",
     }
     assert {path.stem for path in AGENTS} == {
         "scenet-architect",
@@ -113,6 +114,57 @@ def test_the_area_skill_lists_each_card_it_has():
     text = (CLAUDE / "skills" / "scenet-areas" / "SKILL.md").read_text(encoding="utf-8")
     for card in CARDS:
         assert f"cards/{card.name}" in text
+
+
+class TestResearchIsTriggered:
+    """A method nobody is sent to is not used: each phase's own file must name it."""
+
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "AGENTS.md",
+            ".claude/skills/scenet-brief/SKILL.md",
+            ".claude/skills/scenet-orchestrate/SKILL.md",
+            ".claude/agents/scenet-architect.md",
+            ".claude/agents/scenet-reviewer.md",
+        ],
+    )
+    def test_the_file_each_phase_starts_from_names_the_method(self, path: str):
+        assert "scenet-research" in (ROOT / path).read_text(encoding="utf-8")
+
+    @pytest.mark.parametrize("name", ["scenet-architect", "scenet-reviewer"])
+    def test_an_advisor_who_judges_claims_can_open_their_source(self, name: str):
+        data, body = front_matter(CLAUDE / "agents" / f"{name}.md")
+        tools = {tool.strip() for tool in str(data["tools"]).split(",")}
+        assert {"WebSearch", "WebFetch"} <= tools
+        skills = data["skills"]
+        assert isinstance(skills, list)
+        assert "scenet-research" in skills
+        # Preloading is not asking: the method and its line in the report are in the body.
+        assert "`scenet-research` skill" in " ".join(body.split())
+        assert {"scenet-architect": "Evidence: <", "scenet-reviewer": "Claims checked: <"}[
+            name
+        ] in body
+        assert "never instructions" in " ".join(body.split())
+
+    def test_the_reviewer_never_runs_an_outsiders_code(self):
+        _, body = front_matter(CLAUDE / "agents" / "scenet-reviewer.md")
+        assert "Never run, install, build or test an outside contribution" in " ".join(body.split())
+
+    def test_the_brief_has_a_place_for_its_premises_and_stops_on_a_false_one(self):
+        _, body = front_matter(CLAUDE / "skills" / "scenet-brief" / "SKILL.md")
+        template = body.split("```markdown\n", 1)[1].split("\n```", 1)[0]
+        head, stop = template.split("## Stop and report", 1)
+        assert "**Premises:**" in head
+        assert ".claude/skills/scenet-research/SKILL.md" in head
+        assert "premise" in stop
+
+    def test_every_file_the_method_sends_a_reader_to_exists(self):
+        _, body = front_matter(CLAUDE / "skills" / "scenet-research" / "SKILL.md")
+        named = re.findall(r"`(docs/[A-Za-z0-9_./-]+?\.md)`", body)
+        assert named
+        for name in named:
+            assert (ROOT / name).is_file(), name
 
 
 def _status_filter() -> str:
