@@ -7,13 +7,15 @@ column, and a key written twice refused.
 """
 
 import json
-import time
+import re
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from yaml.nodes import MappingNode
 
 import scenet
+from scenet import safe_json
 from scenet.assets.artwork import ContractError
 from scenet.assets.contract import load_puppet
 from scenet.cli import main
@@ -265,13 +267,27 @@ class TestTheReader:
         mark = value.start_mark
         assert (mark.name, mark.buffer, mark.pointer) == ("<json>", text, mark.index)
 
-    def test_reading_takes_as_long_as_the_text_not_its_square(self):
-        """Each mark counted the lines from the start: 300 KB took half a minute."""
-        text = "[" + ("," + chr(10)).join(["0"] * 100_000) + "]"
-        start = time.perf_counter()
+    def test_reading_counts_each_line_once_not_from_the_start_for_every_mark(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        """Each mark counted the lines from the start: 300 KB took half a minute.
+
+        Counted rather than timed: what the marks search for line ends, all together, is the
+        text once. A wall-clock cap failed on a loaded machine.
+        """
+        searched: list[int] = []
+        pattern = safe_json.JSON_LINE_END
+
+        class Counting:
+            def finditer(self, text: str, start: int, end: int) -> Iterator[re.Match[str]]:
+                searched.append(end - start)
+                return pattern.finditer(text, start, end)
+
+        monkeypatch.setattr(safe_json, "JSON_LINE_END", Counting())
+        text = "[" + ("," + chr(10)).join(["0"] * 1_000) + "]"
         node = compose(text)
-        assert time.perf_counter() - start < 3
-        assert node.value[-1].start_mark.line == 99_999
+        assert node.value[-1].start_mark.line == 999
+        assert len(text) - 2 <= sum(searched) <= len(text)
 
     def test_a_byte_order_mark_is_not_read(self):
         assert load(chr(0xFEFF) + '{"a": 1}') == {"a": 1}
