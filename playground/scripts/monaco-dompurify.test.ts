@@ -84,7 +84,7 @@ describe("the DOMPurify the playground ships", () => {
     );
   });
 
-  it("is the locked one, alone, in what npm run dev pre-bundles", async () => {
+  it("is the locked one, alone, in what npm run dev pre-bundles", async (t) => {
     const cacheDir = join(temporary, "cache");
     const server = await createServer({
       root: ROOT,
@@ -92,22 +92,22 @@ describe("the DOMPurify the playground ships", () => {
       logLevel: "silent",
       server: { host: "127.0.0.1", port: 0 },
     });
-    try {
-      await server.listen();
-      const client = server.environments.client;
-      await client.depsOptimizer?.scanProcessing;
-      // The pre-bundle is written while the first request for it waits.
-      const main = await client.transformRequest("/src/main.ts");
-      const monaco = main?.code.match(/"([^"]*\/deps\/monaco-editor\.js[^"]*)"/)?.[1];
-      assert.ok(monaco, "src/main.ts no longer imports a pre-bundled monaco-editor");
-      const address = server.resolvedUrls?.local[0];
-      assert.ok(address);
-      const served = await fetch(new URL(monaco, address));
-      assert.equal(served.status, 200);
-      await served.arrayBuffer();
-      assert.deepEqual(await versionsUnder(join(cacheDir, "deps")), [await lockedVersion()]);
-    } finally {
-      await server.close();
-    }
+    // Closed by a hook, not a `finally`: a pre-bundle that fails rejects where nothing awaits
+    // it, so node:test fails this test while the request below still waits for the file.
+    // Closing the server is what ends that wait, and lets the run exit and say why.
+    t.after(() => server.close());
+    await server.listen();
+    const client = server.environments.client;
+    await client.depsOptimizer?.scanProcessing;
+    // The pre-bundle is written while the first request for it waits.
+    const main = await client.transformRequest("/src/main.ts");
+    const monaco = main?.code.match(/"([^"]*\/deps\/monaco-editor\.js[^"]*)"/)?.[1];
+    assert.ok(monaco, "src/main.ts no longer imports a pre-bundled monaco-editor");
+    const address = server.resolvedUrls?.local[0];
+    assert.ok(address);
+    const served = await fetch(new URL(monaco, address));
+    assert.equal(served.status, 200);
+    await served.arrayBuffer();
+    assert.deepEqual(await versionsUnder(join(cacheDir, "deps")), [await lockedVersion()]);
   });
 });
