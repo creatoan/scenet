@@ -357,8 +357,8 @@ class TestClassRowsAreReadWhenUsed:
     """A class row is read the first time a pair needs it, and kept.
 
     A face's class pairs can be hundreds of rows of hundreds of cells; a document letters a
-    few dozen letters. Reading every row up front cost every process 24 ms for Source Sans
-    alone, and kept 8 MiB of fontTools objects alive.
+    few dozen letters. Reading every row up front cost every process that letters text some
+    25 ms for Source Sans alone, and kept 5 MiB more alive.
     """
 
     def test_a_row_is_read_when_a_pair_first_needs_it_then_kept(self):
