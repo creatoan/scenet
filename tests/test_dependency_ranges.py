@@ -20,6 +20,7 @@ from typing import Any
 
 import pytest
 import yaml
+from packaging.markers import Marker
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 from packaging.version import Version
@@ -164,3 +165,55 @@ class TestBothEnds:
         workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
         runs = [step.get("run", "") for step in workflow["jobs"]["typescript"]["steps"]]
         assert any("npm run goldens" in run for run in runs)
+
+
+# ---------------------------------------------------------------- the documentation toolchain
+
+
+def _locked_on(name: str, python: str) -> Version:
+    """The version of a development dependency that CPython of one release installs."""
+    environment = {
+        "python_full_version": f"{python}.0",
+        "python_version": python,
+        "platform_python_implementation": "CPython",
+    }
+    (found,) = [
+        Version(package["version"])
+        for package in LOCK["package"]
+        if package["name"] == name
+        and any(
+            Marker(marker).evaluate(environment)
+            for marker in package.get("resolution-markers", ['python_version >= "3"'])
+        )
+    ]
+    return found
+
+
+class TestDocutilsIsPatched:
+    """Both advisories are fixed in docutils 0.23.1 (GHSA-c3cf-rq9c-2hg9, GHSA-v94f-35v7-v735).
+
+    Sphinx 9.2, which admits it, has dropped Python 3.12, and every Sphinx for 3.12 stops
+    below docutils 0.23. `[tool.uv] override-dependencies` lifts that cap, so that the 3.12
+    job keeps running every test that reads the documentation.
+    """
+
+    def test_no_resolution_holds_a_vulnerable_one(self):
+        locked = [Version(p["version"]) for p in LOCK["package"] if p["name"] == "docutils"]
+        assert locked
+        assert all(found >= Version("0.23.1") for found in locked), locked
+
+    def test_the_documentation_is_built_with_a_sphinx_that_admits_it(self):
+        """The published site is built on `.python-version`, never on the overridden cap."""
+        python = (ROOT / ".python-version").read_text(encoding="utf-8").strip()
+        assert _locked_on("sphinx", python) >= Version("9.2")
+
+    def test_the_override_goes_when_no_sphinx_needs_it(self):
+        """Once 3.12 is dropped, every locked Sphinx admits the fix: remove the override then."""
+        overridden = [
+            line
+            for line in PYPROJECT["tool"]["uv"].get("override-dependencies", [])
+            if Requirement(line).name == "docutils"
+        ]
+        sphinxes = [Version(p["version"]) for p in LOCK["package"] if p["name"] == "sphinx"]
+        capped = any(found < Version("9.2") for found in sphinxes)
+        assert bool(overridden) == capped
