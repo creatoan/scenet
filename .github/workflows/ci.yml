@@ -26,8 +26,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request replaces the older run. A push to `main` keeps its run: what
+# the queue leaves out runs nowhere else, so each commit pushed has a group of its own. No
+# push is then in the group of a run by hand on `main`, which it therefore cannot cancel.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
 env:

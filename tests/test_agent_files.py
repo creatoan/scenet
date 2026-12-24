@@ -189,6 +189,14 @@ def _queue_filter() -> str:
     return match.group(1)
 
 
+def _main_filter() -> str:
+    """The jq program `scripts/status.sh` gives the push runs of CI on main."""
+    script = (ROOT / "scripts" / "status.sh").read_text(encoding="utf-8")
+    match = re.search(r"gh run list .*?--jq '(.*?)'\n", script, re.DOTALL)
+    assert match is not None
+    return match.group(1)
+
+
 def _pr(number: int, *checks: dict[str, str], **more: object) -> dict[str, object]:
     return {
         "number": number,
@@ -247,6 +255,35 @@ class TestTheStatusScript:
         assert self.fields(_pr(1, mergeStateStatus="DIRTY"))[3] == "CONFLICT"
         assert self.fields(_pr(1, mergeStateStatus="CLEAN"))[3] == ""
         assert self.fields(_pr(1))[3] == ""
+
+    @staticmethod
+    def run(conclusion: str, sha: str, ended: int) -> dict[str, str]:
+        return {
+            "conclusion": conclusion,
+            "headSha": sha * 40,
+            "updatedAt": f"2026-12-24T0{ended}:00:00Z",
+            "url": f"https://example.test/{sha}",
+        }
+
+    @pytest.mark.parametrize("conclusion", ["failure", "timed_out", "startup_failure"])
+    def test_a_red_push_run_on_main_is_shown(self, conclusion: str):
+        runs = [self.run(conclusion, "b", 2), self.run("success", "a", 1)]
+        expected = f"RED\tbbbbbbbb\t{conclusion}\thttps://example.test/b"
+        assert _jq(_main_filter(), runs).strip() == expected
+
+    def test_a_green_main_is_silent(self):
+        runs = [self.run("success", "b", 2), self.run("failure", "a", 1)]
+        assert _jq(_main_filter(), runs) == ""
+        assert _jq(_main_filter(), []) == ""
+
+    def test_the_run_that_ended_last_speaks_for_main(self):
+        # Each commit has its own run: an older one may end after a newer one.
+        runs = [self.run("success", "b", 1), self.run("failure", "a", 2)]
+        assert _jq(_main_filter(), runs).startswith("RED\taaaaaaaa")
+
+    def test_a_cancelled_run_says_nothing_either_way(self):
+        runs = [self.run("cancelled", "b", 2), self.run("failure", "a", 1)]
+        assert _jq(_main_filter(), runs).startswith("RED\taaaaaaaa")
 
     def test_the_merge_queue_lists_its_pull_requests(self):
         def queue(*numbers: int) -> object:

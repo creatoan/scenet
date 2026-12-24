@@ -39,9 +39,8 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.10"
-          enable-cache: true
-          # Only the `cache` job of ci.yml saves a uv cache; see there.
-          save-cache: false
+          # What this publishes reads no shared cache.
+          enable-cache: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

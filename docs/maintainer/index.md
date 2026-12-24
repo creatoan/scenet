@@ -208,6 +208,10 @@ job of `ci.yml` runs once more, on one of two events:
 | Merge queue (`merge_group`) | Its required checks, on the commit that becomes `main` |
 | Push to `main` | What the queue left out: the 3.13 tests, `Gallery diagnostics` and the goldens on both ends of the dependency ranges. And the job that fills the uv cache |
 
+A push to `main` keeps its run: a later merge does not cancel it, since nothing else would
+run those jobs. When the queue merges several pull requests in one push, they run on the last
+commit alone. `scripts/status.sh` says when the push run that ended last is red.
+
 So the CI badge in the README, which follows `main`, speaks for those jobs alone. That rests
 on the queue being the only way into `main`: the ruleset lets nobody bypass it, and if that
 changes, the push must run every job again.
@@ -225,8 +229,12 @@ on Windows. When no cache exists yet for the lock file, it installs every locked
 for every interpreter the tests run, and it tests nothing. Every other `setup-uv` step says
 `save-cache: false`. A cache is never saved over, so a job that installs less would otherwise
 decide what all the others find. After a change to `uv.lock` or `pyproject.toml`, each job
-downloads what it installs until that job has run on `main`. The jobs that only build
-download their build tools every time. To start again from nothing, change `cache-suffix` in
+downloads what it installs until that job has run on `main`. The key also holds the patch
+version of the runner's Python, so a new runner image finds no cache until the next push to
+`main`. The jobs that only build download their build tools every time. Those that publish
+(`release.yml`, `testpypi.yml`, `pages.yml`, `site-backfill.yml`) read no cache at all, so
+that nothing another run wrote reaches what they build. Nothing runs the cache job again by
+itself: if a download stalls in it, re-run it by hand from the run's page. To start again from nothing, change `cache-suffix` in
 the workflows, or delete the entries on GitHub under Actions, Caches.
 
 Every workflow that installs uv lets a download be silent for 60 seconds before uv starts it

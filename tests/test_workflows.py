@@ -550,6 +550,18 @@ class TestEachCommitIsTestedOnce:
         assert tests_on("workflow_dispatch") == everything
         assert sorted(tests_on("merge_group") + tests_on("push")) == sorted(everything)
 
+    def test_a_push_to_main_keeps_its_run(self):
+        """Nothing else runs what the queue leaves out, so a later merge must not cancel it.
+
+        A push has a group of its own commit: nothing replaces it, running or waiting, and
+        it is in no group a run by hand is in, so it cancels no full check of `main`.
+        """
+        assert _load("ci.yml")["concurrency"] == {
+            "group": "${{ github.workflow }}-"
+            "${{ github.event_name == 'push' && github.sha || github.ref }}",
+            "cancel-in-progress": True,
+        }
+
     def test_the_gallery_findings_still_reach_code_scanning_from_main(self):
         assert "Gallery diagnostics" in _checks("ci.yml", "push")
 
@@ -610,13 +622,42 @@ def test_only_the_cache_job_saves_a_uv_cache():
     saving = {
         (workflow, job_id)
         for workflow, job_id, _, inputs in _uv_jobs()
-        if inputs.get("save-cache") is not False
+        # A step with no cache at all saves none.
+        if inputs.get("save-cache") is not False and inputs.get("enable-cache") is not False
     }
     assert saving == {CACHE_JOB}
 
 
+#: The workflows whose output is published: the package and the site. They read no shared
+#: cache, so that nothing another run wrote reaches what they build.
+PUBLISHED_FROM = ("pages.yml", "release.yml", "site-backfill.yml", "testpypi.yml")
+
+
+def test_what_publishes_reads_no_cache():
+    found = {workflow for workflow, _, _, _ in _uv_jobs()}
+    assert found >= {*PUBLISHED_FROM}
+    for workflow, job_id, _, inputs in _uv_jobs():
+        if workflow not in PUBLISHED_FROM:
+            continue
+        # `auto` is off on a tag push; the other workflows run on events it caches for.
+        expected = "auto" if workflow == "release.yml" else False
+        assert inputs.get("enable-cache") == expected, (workflow, job_id)
+        assert "cache-suffix" not in inputs, (workflow, job_id)
+
+
+def test_only_a_tag_starts_a_release():
+    """What makes `enable-cache: auto` mean off in release.yml."""
+    triggers = _triggers(_load("release.yml"))
+    assert triggers == {"push": {"tags": ["v*"]}}
+
+
 def test_every_job_that_installs_from_the_lock_reads_the_key_the_cache_job_writes():
-    readers = [found for found in _uv_jobs() if _installs_from_the_lock(found[2])]
+    """Every one but those that publish, which read no cache at all."""
+    readers = [
+        found
+        for found in _uv_jobs()
+        if _installs_from_the_lock(found[2]) and found[0] not in PUBLISHED_FROM
+    ]
     assert CACHE_JOB in {(workflow, job_id) for workflow, job_id, _, _ in readers}
     for workflow, job_id, _, inputs in readers:
         key = {name: inputs[name] for name in KEY_INPUTS if name in inputs}

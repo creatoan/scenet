@@ -87,6 +87,18 @@ Pushing the tag is what starts everything. **Tag only a green `main`** — the r
 workflow re-runs every gate anyway, but discovering a failure after the tag exists means
 deleting a tag, and `v*` tags are protected against exactly that.
 
+Green means both runs of `ci.yml` on that commit, the merge queue's and the push's, since
+each runs only its part of the jobs ([which event runs what](index.md#which-event-runs-what)):
+
+```bash
+gh run list --workflow ci.yml --commit "$(git rev-parse HEAD)"
+```
+
+Read the runs, not the check names: a job one of them skipped counts as a success there. The
+badge in the README follows the push run alone. A commit the queue merged in one push with a
+later one has no push run of its own: tag the last of them, or run `ci.yml` by hand on `main`
+while the commit is still its tip, which runs every job.
+
 Nothing about the package itself should surprise you at this point: every pull request
 already builds the sdist and the wheel, checks with `twine check --strict` that PyPI can
 render the description, runs the same wheel smoke test as the release (`scripts/smoke_wheel.py`),

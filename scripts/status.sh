@@ -46,6 +46,16 @@ gh issue list --label scheduled-failure --state open --json number,title \
   --jq '.[] | "#\(.number)\t\(.title)"'
 
 echo
+echo "## Push run on main (shown when red)"
+# What the merge queue leaves out runs only there, and no pull request shows it. The run that
+# ended last speaks for main; a cancelled one says nothing either way.
+gh run list --workflow ci.yml --branch main --event push --status completed --limit 20 \
+  --json conclusion,headSha,updatedAt,url \
+  --jq '[.[] | select(.conclusion != "cancelled")] | sort_by(.updatedAt) | last
+        | select(. != null and .conclusion != "success")
+        | "RED\t\(.headSha[0:8])\t\(.conclusion)\t\(.url)"'
+
+echo
 echo "## Merge queue"
 # A queued pull request has no auto-merge request any more: only this shows one was dropped.
 # Numbers only, so that the waiter fires on entering and leaving, not on each entry's state.
