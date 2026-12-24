@@ -70,7 +70,7 @@ from scenet.errors import (
 from scenet.frontends.common import errors_of
 from scenet.frontends.positions import Position, Region, locate
 from scenet.namespace import ASSET_KEYS, AssetHead, language_fault, split_head, stripped
-from scenet.safe_yaml import ProfileError, carrier, describe, echo, is_json_file, load
+from scenet.safe_yaml import ProfileError, carrier, describe, echo, echo_quoted, is_json_file, load
 
 __all__ = [
     "MARKER",
@@ -200,7 +200,8 @@ def marker_fault(marker: Path) -> MarkerError | None:
         )
     except tomllib.TOMLDecodeError as exc:
         return MarkerError(
-            f"scenet.toml is not TOML: {exc}; it holds nothing yet, so it can be empty",
+            f"scenet.toml is not TOML: {_toml_fault(exc)}; it holds nothing yet, so it can "
+            "be empty",
             marker=marker,
             line=_toml_line(exc),
             rule="syntax",
@@ -222,12 +223,18 @@ def marker_fault(marker: Path) -> MarkerError | None:
         if written.strip() and not written.lstrip().startswith("#")
     )
     return MarkerError(
-        f"scenet.toml holds {echo(repr(key))}, and a scenet.toml holds nothing yet: it marks the "
+        f"scenet.toml holds {echo_quoted(key)}, and a scenet.toml holds nothing yet: it marks the "
         "root of a project, and what it may say is kept for a later version of Scenet",
         marker=marker,
         line=line,
         rule="not-yet",
     )
+
+
+def _toml_fault(exc: tomllib.TOMLDecodeError) -> str:
+    """What is wrong with a TOML file, with the key or character it quotes cut."""
+    quoted = re.compile(r"\(.*\)(?= \(at )|\(.*\)(?= twice)|'.*'|\".*\"", re.DOTALL)
+    return quoted.sub(lambda found: echo_quoted(found.group(), str), str(exc))
 
 
 def _toml_line(exc: tomllib.TOMLDecodeError) -> int:
@@ -650,7 +657,7 @@ def read_relative(
             return read_bounded(path, bound)
         except NotRegularFileError as exc:
             raise PanelSyntaxError(
-                f"{what} file {echo(repr(declared))} is not a regular file; a folder, a device or "
+                f"{what} file {echo_quoted(declared)} is not a regular file; a folder, a device or "
                 "a pipe is never read",
                 rule=rule,
                 loc=loc,
@@ -664,7 +671,7 @@ def read_relative(
         except (OSError, ValueError) as exc:
             reason = exc.strerror if isinstance(exc, OSError) else None
             raise PanelSyntaxError(
-                f"{what} file {echo(repr(declared))} cannot be read: "
+                f"{what} file {echo_quoted(declared)} cannot be read: "
                 f"{reason or type(exc).__name__}",
                 rule=rule,
                 loc=loc,
@@ -691,8 +698,8 @@ def _outside(
     declared: str, *, what: str, rule: str, loc: tuple[str | int, ...]
 ) -> PanelSyntaxError:
     return PanelSyntaxError(
-        f"{what} file {echo(repr(declared))} is outside the root folder, the only one this compile "
-        f"reads from{OUTSIDE_HINT}",
+        f"{what} file {echo_quoted(declared)} is outside the root folder, the only one this "
+        f"compile reads from{OUTSIDE_HINT}",
         rule=rule,
         loc=loc,
     )
@@ -702,7 +709,7 @@ def _too_large(
     declared: str, limit: int, *, what: str, rule: str, loc: tuple[str | int, ...]
 ) -> PanelSyntaxError:
     return PanelSyntaxError(
-        f"{what} file {echo(repr(declared))} is larger than {limits.describe(limit)}, the most "
+        f"{what} file {echo_quoted(declared)} is larger than {limits.describe(limit)}, the most "
         f"Scenet reads of one {what} file",
         rule=rule,
         loc=loc,
@@ -721,7 +728,7 @@ def _not_found(
     declared: str, *, what: str, rule: str, loc: tuple[str | int, ...]
 ) -> PanelSyntaxError:
     return NotBesideError(
-        f"{what} file {echo(repr(declared))} was not found beside the document", rule=rule, loc=loc
+        f"{what} file {echo_quoted(declared)} was not found beside the document", rule=rule, loc=loc
     )
 
 
@@ -729,7 +736,7 @@ def _no_folder(
     declared: str, *, what: str, rule: str, loc: tuple[str | int, ...]
 ) -> PanelSyntaxError:
     return PanelSyntaxError(
-        f"the {what} {echo(repr(declared))} is read from beside the document, and this document "
+        f"the {what} {echo_quoted(declared)} is read from beside the document, and this document "
         "has no folder: it was compiled from text, not from a file",
         rule=rule,
         loc=loc,
@@ -749,7 +756,7 @@ def check_relative(declared: str, *, what: str, rule: str, loc: tuple[str | int,
     control = _CONTROL.search(declared)
     if control is not None:
         raise PanelSyntaxError(
-            f"the {what} path {echo(repr(declared))} contains U+{ord(control.group()):04X}, a "
+            f"the {what} path {echo_quoted(declared)} contains U+{ord(control.group()):04X}, a "
             "control character a file name cannot hold on every system; delete it",
             rule=rule,
             loc=loc,
@@ -758,7 +765,7 @@ def check_relative(declared: str, *, what: str, rule: str, loc: tuple[str | int,
         raise PanelSyntaxError(f"the {what} path is empty", rule=rule, loc=loc)
     if PurePosixPath(declared).is_absolute() or PureWindowsPath(declared).anchor:
         raise PanelSyntaxError(
-            f"the {what} path {echo(repr(declared))} is absolute; write it relative to the folder "
+            f"the {what} path {echo_quoted(declared)} is absolute; write it relative to the folder "
             "the document is in, so the document and its files compile the same anywhere",
             rule=rule,
             loc=loc,
@@ -767,7 +774,7 @@ def check_relative(declared: str, *, what: str, rule: str, loc: tuple[str | int,
     # so a path written with one opened its file on one machine and not on the next.
     if "\\" in declared:
         raise PanelSyntaxError(
-            f"the {what} path {echo(repr(declared))} has a backslash in it; write / between "
+            f"the {what} path {echo_quoted(declared)} has a backslash in it; write / between "
             "folders, which every system reads the same way",
             rule=rule,
             loc=loc,
@@ -822,7 +829,7 @@ class NamedFileError(PanelSyntaxError):
         self.region = region
         line = f", line {region.start.line}" if region is not None else ""
         super().__init__(
-            f"{self.KIND} {echo(repr(file))}{line}: {message}", rule=self.RULE, loc=loc
+            f"{self.KIND} {echo_quoted(file)}{line}: {message}", rule=self.RULE, loc=loc
         )
 
 

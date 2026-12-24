@@ -37,7 +37,7 @@ from scenet.ir import (
 from scenet.limits import LIMIT_RULE, LIMITS, past
 from scenet.nearest import nearest
 from scenet.places import PLACES, Place
-from scenet.safe_yaml import echo, echo_few, mistyped
+from scenet.safe_yaml import echo, echo_few, echo_quoted, mistyped
 
 __all__ = [
     "LANGUAGE_REFERENCE",
@@ -250,7 +250,7 @@ def parse_relation(text: str) -> Relation:
     match = RELATION_RE.match(text)
     if not match:
         raise PanelSyntaxError(
-            f"staging entry {echo(repr(text))} is not of the form 'subject predicate object', "
+            f"staging entry {echo_quoted(text)} is not of the form 'subject predicate object', "
             "three words: an actor id is one word, with no space in it"
         )
     subject, predicate_text, obj = match.groups()
@@ -259,8 +259,8 @@ def parse_relation(text: str) -> Relation:
     except ValueError as exc:
         known = ", ".join(sorted(member.value for member in Predicate))
         raise PanelSyntaxError(
-            f"in staging entry {echo(repr(text))}: unknown predicate {echo(repr(predicate_text))}; "
-            f"known predicates are {known}"
+            f"in staging entry {echo_quoted(text)}: unknown predicate "
+            f"{echo_quoted(predicate_text)}; known predicates are {known}"
         ) from exc
     try:
         return Relation(subject=subject, predicate=predicate, object=obj)
@@ -271,9 +271,9 @@ def parse_relation(text: str) -> Relation:
             broken = (error.get("ctx") or {}).get("error")
             if isinstance(broken, RuleViolationError):
                 raise PanelSyntaxError(
-                    f"in staging entry {echo(repr(text))}: {broken}", rule=broken.rule
+                    f"in staging entry {echo_quoted(text)}: {broken}", rule=broken.rule
                 ) from exc
-        raise PanelSyntaxError(f"in staging entry {echo(repr(text))}: {summarise(exc)}") from exc
+        raise PanelSyntaxError(f"in staging entry {echo_quoted(text)}: {summarise(exc)}") from exc
 
 
 def expand_place(setting: object) -> object:
@@ -328,7 +328,7 @@ def expand_place(setting: object) -> object:
         place = Place(setting["place"])
     except ValueError as exc:
         raise PanelSyntaxError(
-            f"unknown place {echo(repr(setting['place']))}; known places are {_known_places()}",
+            f"unknown place {echo_quoted(setting['place'])}; known places are {_known_places()}",
             rule="unknown-place",
             loc=("setting", "place"),
         ) from exc
@@ -399,7 +399,7 @@ def _figures_stand_alone(document: dict[str, Any]) -> None:
                     f"{key!r} does not apply to it"
                 )
                 raise PanelSyntaxError(
-                    f"cast member {echo(repr(actor))} {why}. Over an inherited member, "
+                    f"cast member {echo_quoted(actor)} {why}. Over an inherited member, "
                     f"write `{key}: null`",
                     rule="conflicting-cast",
                     loc=("cast", str(actor), key),
@@ -488,13 +488,13 @@ def normalise(data: dict[str, Any]) -> dict[str, Any]:
             if verb not in KNOWN_VERBS:
                 known = ", ".join(sorted(KNOWN_VERBS))
                 raise PanelSyntaxError(
-                    f"script entry {index}: unknown verb {echo(repr(verb))}; known verbs "
+                    f"script entry {index}: unknown verb {echo_quoted(verb)}; known verbs "
                     f"are {known}",
                     loc=("script", index),
                 )
             if not isinstance(payload, dict):
                 raise PanelSyntaxError(
-                    f"script entry {index}: {echo(repr(verb))} expects a mapping",
+                    f"script entry {index}: {echo_quoted(verb)} expects a mapping",
                     loc=("script", index),
                 )
             # The tag is injected rather than dropped. Now that a script holds more than

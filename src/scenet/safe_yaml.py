@@ -36,7 +36,7 @@ import importlib
 import math
 import re
 import unicodedata
-from collections.abc import Hashable, Iterable
+from collections.abc import Callable, Hashable, Iterable
 from typing import IO, Any, ClassVar, cast
 
 import yaml
@@ -148,7 +148,7 @@ class DuplicateKeyError(ProfileError):
         self.key = key
         self.first_line = first.start_mark.line + 1
         line = second.start_mark.line + 1
-        shown = echo(repr(key))
+        shown = echo_quoted(key)
         summary = (
             f"key {shown} appears twice in one mapping, first on line {self.first_line} and "
             f"again on line {line}; {reader} would keep only the last"
@@ -1026,12 +1026,45 @@ def echo(text: str) -> str:
     combining mark, a joiner or a modifier, so `e` and its accent, or a family emoji, are
     shown whole or not at all.
     """
+    return _cut(text)
+
+
+def echo_quoted(value: object, quote: Callable[[object], str] = repr) -> str:
+    r"""A value of the document's in quotes, as `echo` shows text: cut at the same length.
+
+    The cut never falls inside an escape the quoting wrote, so `\x1b` is shown whole or not
+    at all. The quoting comes first, because `echo` writes a control character out itself, and
+    quoting what it wrote would escape it twice.
+
+    Args:
+        value: What the document holds.
+        quote: How it is quoted: as Python writes it, or `json.dumps`.
+
+    Example:
+        >>> from scenet.safe_yaml import echo_quoted
+        >>> echo_quoted("old man")
+        "'old man'"
+    """
+    return _cut(found.group() for found in _ESCAPED.finditer(quote(value)))
+
+
+#: The characters of a quoted text, each escape as one: a pair of surrogates, which JSON
+#: writes a character past U+FFFF as, a code point, or a backslash and what it escapes.
+_ESCAPED = re.compile(
+    r"\\u[dD][89abAB][0-9a-fA-F]{2}\\u[dD][c-fC-F][0-9a-fA-F]{2}"
+    r"|\\x[0-9a-fA-F]{2}|\\u[0-9a-fA-F]{4}|\\U[0-9a-fA-F]{8}|\\.|.",
+    re.DOTALL,
+)
+
+
+def _cut(pieces: Iterable[str]) -> str:
+    """The pieces of a text, written out and cut as `echo` says, none of them cut inside."""
     units: list[str] = []
     starts: set[int] = set()
     length = 0
-    for char in text:
+    for piece in pieces:
         starts.add(length)
-        unit = _written_out(char)
+        unit = piece if len(piece) > 1 else _written_out(piece)
         units.append(unit)
         length += len(unit)
         if length > _ECHO_LIMIT:
@@ -1052,11 +1085,12 @@ _NAMED_LIMIT = 20
 _LIST_LIMIT = 5 * _ECHO_LIMIT
 
 
-def echo_few(names: Iterable[str]) -> list[str]:
+def echo_few(names: Iterable[str], cut: Callable[[str], str] = echo) -> list[str]:
     """Names of the document's for a message to join: a few, then how many more.
 
     Twenty at most, and no more than 400 characters of them, each cut as `echo` cuts it: so a
     message is no longer for a document's having more panels or actors, or longer names.
+    `cut` is how each is cut, `echo_quoted` for one to show in quotes.
 
     Example:
         >>> from scenet.safe_yaml import echo_few
@@ -1069,7 +1103,7 @@ def echo_few(names: Iterable[str]) -> list[str]:
     shown: list[str] = []
     length = 0
     for name in every[:_NAMED_LIMIT]:
-        said = echo(name)
+        said = cut(name)
         length += len(said)
         if length > _LIST_LIMIT:
             break
@@ -1086,7 +1120,7 @@ def echo_names(names: Iterable[str]) -> str:
         >>> echo_names({"bob", "alice"})
         "['alice', 'bob']"
     """
-    return f"[{', '.join(echo_few(repr(name) for name in sorted(names)))}]"
+    return f"[{', '.join(echo_few(sorted(names), echo_quoted))}]"
 
 
 #: The bidirectional controls, which reorder how a line of text reads.

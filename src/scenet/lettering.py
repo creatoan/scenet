@@ -33,7 +33,7 @@ from scenet.core import PanelCore
 from scenet.errors import MalformedAssetError, PanelSyntaxError, RenderError
 from scenet.ir import CaptionEvent, Face, LetteringSpec, ScriptEvent, SfxEvent
 from scenet.paths import Folder, read_relative
-from scenet.safe_yaml import echo
+from scenet.safe_yaml import echo, echo_quoted
 from scenet.solve.text import (
     CLOSING_QUOTE,
     OPENING_QUOTE,
@@ -119,7 +119,7 @@ def load_font(declared: str, base: Folder | None, *, loc: tuple[str | int, ...])
     # answer to the author is the same.
     except Exception as exc:
         raise PanelSyntaxError(
-            f"font file {echo(repr(declared))} is not a font that can be measured: a TrueType or "
+            f"font file {echo_quoted(declared)} is not a font that can be measured: a TrueType or "
             "OpenType file with a Unicode character map is needed",
             rule=FONT_RULE,
             loc=loc,
@@ -360,9 +360,10 @@ def typeface_of(core: PanelCore, resources: Mapping[str, bytes] | None = None) -
         if data is not None:
             if FontMetrics.digest(data) != font.sha256:
                 raise RenderError(
-                    f"this panel's {named} face was lettered in {font.family} {font.style} "
-                    f"(sha256 {font.sha256[:12]}), and the bytes given under that digest in "
-                    "`resources=` are another file; pass the resources its compile returned"
+                    f"this panel's {named} face was lettered in {echo(font.family)} "
+                    f"{echo(font.style)} (sha256 {font.sha256[:12]}), and the bytes given under "
+                    "that digest in `resources=` are another file; pass the resources its compile "
+                    "returned"
                 )
             found = _recalled(font.sha256)
             if found is None:
@@ -381,10 +382,10 @@ def typeface_of(core: PanelCore, resources: Mapping[str, bytes] | None = None) -
             found = shipped.get(font.sha256)
         if found is None:
             raise RenderError(
-                f"this panel's {named} face was lettered in {font.family} {font.style} "
-                f"(sha256 {font.sha256[:12]}), and that font is not in `resources=`, nor is "
-                "it one this Scenet ships; pass the resources its compile returned as "
-                "`resources=`, or compile the source again with this Scenet"
+                f"this panel's {named} face was lettered in {echo(font.family)} {echo(font.style)} "
+                f"(sha256 {font.sha256[:12]}), and that font is not in `resources=`, nor is it one "
+                "this Scenet ships; pass the resources its compile returned as `resources=`, or "
+                "compile the source again with this Scenet"
             )
         family = replace(family, **{face.value: found})
     return family

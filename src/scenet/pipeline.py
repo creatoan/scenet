@@ -91,7 +91,7 @@ from scenet.paths import (
     track_dependencies,
 )
 from scenet.places import place_of
-from scenet.safe_yaml import echo
+from scenet.safe_yaml import echo, echo_quoted
 from scenet.solve.backdrop import ResolvedBackdrop, solve_backdrop
 from scenet.solve.balloons import place_script
 from scenet.solve.camera import CameraSolution
@@ -1434,8 +1434,8 @@ def _compile(
     except SourceError as exc:
         if isinstance(source, str) and where is None and _names_a_file(source):
             exc.add_note(
-                f"{echo(repr(source))} was compiled as a document's text; to compile the file it "
-                f"names, pass Path({echo(repr(source))})"
+                f"{echo_quoted(source)} was compiled as a document's text; to compile the file it "
+                f"names, pass Path({echo_quoted(source)})"
             )
         raise
 

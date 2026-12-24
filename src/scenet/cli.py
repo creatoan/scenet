@@ -31,7 +31,7 @@ from scenet.frontends.registry import extensions, frontend_for
 from scenet.paths import read_document, within
 from scenet.pipeline import Book
 from scenet.safe_json import dump as dump_json
-from scenet.safe_yaml import carrier, describe, is_json_file, load
+from scenet.safe_yaml import carrier, describe, echo, is_json_file, load
 from scenet.safe_yaml import dump as dump_yaml
 from scenet.watch import watch_loop
 
@@ -1106,7 +1106,7 @@ def _located(item: Diagnostic) -> str:
     line = item.region.start.line if item.region else 1
     column = item.region.start.column if item.region else 1
     level = "note: " if item.level == "note" else ""
-    panel = f"[panel {item.panel}] " if item.panel is not None else ""
+    panel = f"[panel {echo(item.panel)}] " if item.panel is not None else ""
     return f"{where}:{line}:{column}: {level}{item.rule}: {panel}{item.message}"
 
 

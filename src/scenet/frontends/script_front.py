@@ -111,7 +111,7 @@ from scenet.namespace import (
     without_extensions,
 )
 from scenet.paths import read_document
-from scenet.safe_yaml import ProfileError, describe, echo, load
+from scenet.safe_yaml import ProfileError, describe, echo, echo_quoted, load
 
 # Leading blank lines are tolerated. A script pasted out of an editor or produced by a
 # templating step very often starts with one, and refusing it would be a baffling
@@ -976,7 +976,7 @@ class _Reader:
             return
         if any(pattern.match(line) for pattern in _BELONGS_TO_A_PANEL):
             raise ScriptSyntaxError(
-                f"line {number}: {echo(repr(written))} is {where}, so it belongs to no panel",
+                f"line {number}: {echo_quoted(written)} is {where}, so it belongs to no panel",
                 source=self.source,
                 line=number,
             )
@@ -1839,8 +1839,8 @@ def _read_sfx(
             payload["size"] = item.lower()
         elif "from" in payload:
             raise ScriptSyntaxError(
-                f"line {number}: an SFX comes from one actor, not {echo(repr(payload['from']))} "
-                f"and {echo(repr(item))}; the parenthetical takes a cast name and a size, as 'SFX "
+                f"line {number}: an SFX comes from one actor, not {echo_quoted(payload['from'])} "
+                f"and {echo_quoted(item)}; the parenthetical takes a cast name and a size, as 'SFX "
                 "(BOB, large): BLAM'",
                 source=source,
                 line=number,
@@ -2036,7 +2036,7 @@ def _check_direction(value: object, text: str, offset: int, source: Path | None)
         return
     allowed = " or ".join(f"'{direction.value}'" for direction in Direction)
     raise _front_matter_fault(
-        f"'direction' is {allowed}, not {echo(repr(value))}",
+        f"'direction' is {allowed}, not {echo_quoted(value)}",
         text,
         offset,
         (DIRECTION_KEY,),

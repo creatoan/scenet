@@ -41,7 +41,7 @@ from scenet.errors import RuleViolationError
 from scenet.findings import Diagnostic
 from scenet.identifiers import LABEL_WORDS, Grammar
 from scenet.limits import LIMIT_RULE, LIMITS, past
-from scenet.safe_yaml import as_written, echo, echo_few, echo_names, mistyped
+from scenet.safe_yaml import as_written, echo, echo_few, echo_names, echo_quoted, mistyped
 
 __all__ = [
     "AnchorX",
@@ -1766,7 +1766,7 @@ def _check_off_panel(value: object) -> object:
     sides = ", ".join(f"'{side.value}'" for side in Side)
     raise ValueError(
         f"off_panel is true, false, or the side of the frame the speaker is on: {sides}; "
-        f"not {echo(repr(value))}"
+        f"not {echo_quoted(value)}"
     )
 
 
@@ -2420,7 +2420,7 @@ def _figure_faults(panel: PanelIR) -> list[RuleViolationError]:
         if member.reference is not None:
             faults.append(
                 RuleViolationError(
-                    f"cast member {echo(repr(actor))} names a puppet and a figure the picture "
+                    f"cast member {echo_quoted(actor)} names a puppet and a figure the picture "
                     "draws; it is one or the other. Over an inherited member, write `reference: "
                     "null`",
                     rule="conflicting-cast",
@@ -2439,7 +2439,7 @@ def _figure_faults(panel: PanelIR) -> list[RuleViolationError]:
         if key is not None:
             faults.append(
                 RuleViolationError(
-                    f"cast member {echo(repr(actor))} is a figure the picture draws, which nobody "
+                    f"cast member {echo_quoted(actor)} is a figure the picture draws, which nobody "
                     f"poses or places, so {key!r} does not apply to it",
                     rule="conflicting-cast",
                     loc=("cast", actor, key),
@@ -2461,8 +2461,8 @@ def _figure_faults(panel: PanelIR) -> list[RuleViolationError]:
         if figure in played:
             faults.append(
                 RuleViolationError(
-                    f"figure {echo(repr(figure))} is played by "
-                    f"{echo(repr(played[figure]))} already; one figure "
+                    f"figure {echo_quoted(figure)} is played by "
+                    f"{echo_quoted(played[figure])} already; one figure "
                     "the picture draws is one person",
                     rule="conflicting-cast",
                     loc=("cast", actor, "figure"),
@@ -2478,7 +2478,7 @@ def _figure_faults(panel: PanelIR) -> list[RuleViolationError]:
         if named is not None:
             faults.append(
                 RuleViolationError(
-                    f"staging relation '{relation.predicate}' names {echo(repr(named))}, a figure "
+                    f"staging relation '{relation.predicate}' names {echo_quoted(named)}, a figure "
                     "the picture draws: the artist already placed and staged everyone in it",
                     rule="figure-staging",
                     loc=("staging", index),

@@ -169,7 +169,7 @@ from scenet.ir import IDENTIFIERS
 from scenet.limits import LIMIT_RULE, LIMITS, Limits, exceeded
 from scenet.paths import OUTSIDE_HINT, Folder, check_relative, contained, within
 from scenet.pipeline import Book, CompileNoteRule, compile_text
-from scenet.safe_yaml import echo
+from scenet.safe_yaml import echo, echo_few, echo_quoted
 from scenet.spec_pack import SPEC_PARTS, part
 
 __all__ = [
@@ -830,7 +830,7 @@ def _not_a_puppet(argument: str, name: str, exc: ScenetError, mode: "Mode") -> "
             Finding(
                 rule=f"{RULE_NAMESPACE}/puppet-file",
                 level="error",
-                message=f"{argument}: {echo(repr(name))} is not a puppet: {_said(exc)}",
+                message=f"{argument}: {echo_quoted(name)} is not a puppet: {_said(exc)}",
                 fix=fix_for("puppet-file", mode),
                 help_uri=help_uri("puppet-file"),
                 where="",
@@ -1484,7 +1484,7 @@ def _check_name(name: str) -> None:
     problem = IDENTIFIERS.problem(name)
     if problem is None and name.casefold() in _DEVICES:
         problem = (
-            f"{echo(repr(name))} is a name Windows keeps for a device, and no file there can "
+            f"{echo_quoted(name)} is a name Windows keeps for a device, and no file there can "
             "have it"
         )
     if problem is not None:
@@ -2471,7 +2471,7 @@ def _files(sent: dict[str, str] | None) -> dict[str, bytes] | None:
         except (ScenetError, binascii.Error, ValueError) as exc:
             raise _bad(
                 "files",
-                f"files: {echo(repr(name))} cannot be taken: {exc}",
+                f"files: {echo_quoted(name)} cannot be taken: {exc}",
                 "Send each file as base64, under the relative path the document writes, such "
                 "as `art/p01.png`.",
             ) from None
@@ -2508,7 +2508,7 @@ def _reading(files: dict[str, str] | None, folder: str) -> _Reading:
             raise _bad(
                 "folder",
                 f"files and folder cannot both be given: `files` is the whole of the "
-                f"document's folder, so a `folder` of {echo(repr(folder))} has nothing to "
+                f"document's folder, so a `folder` of {echo_quoted(folder)} has nothing to "
                 "be read from",
                 "Leave out one of them.",
             )
@@ -2800,7 +2800,9 @@ def _report(found: Sequence[Finding]) -> str:
     count = f"{len(found)} finding{'' if len(found) == 1 else 's'}"
     entries = []
     for finding in found:
-        where = f" at {finding.where}" if finding.where else ""
+        # The field holds the whole place; the prose shows each step of it cut.
+        place = ".".join(echo_few(finding.where.split(".")))
+        where = f" at {place}" if place else ""
         if finding.argument is not None:
             where = f" in argument {finding.argument}"
         entries.append(

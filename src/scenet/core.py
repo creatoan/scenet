@@ -70,7 +70,7 @@ from scenet.ir import (
 )
 from scenet.paths import check_relative
 from scenet.places import Place
-from scenet.safe_yaml import echo, echo_few
+from scenet.safe_yaml import echo, echo_few, echo_quoted
 
 #: The format this reader reads and writes, as `major.minor`. A major changes what a reader
 #: must understand to read a document at all; a minor only adds what a reader that does not
@@ -772,7 +772,7 @@ class CoreActor(CoreModel):
         kind = drawing.get("kind", "mannequin") if isinstance(drawing, dict) else "mannequin"
         if isinstance(kind, str) and kind in KNOWN_DRAWINGS:
             return data
-        unknown.append(f"a drawing of kind {echo(json.dumps(kind))}")
+        unknown.append(f"a drawing of kind {json.dumps(kind)}")
         return {key: value for key, value in data.items() if key != "drawing"}
 
     @property
@@ -865,7 +865,7 @@ def _check_runs(lines: tuple[str, ...], runs: tuple[tuple[CoreRun, ...], ...]) -
         spelled = "".join(run.text for run in cut)
         if spelled != line:
             raise ValueError(
-                f"the runs of line {index} spell {echo(repr(spelled))}, not {echo(repr(line))}"
+                f"the runs of line {index} spell {echo_quoted(spelled)}, not {echo_quoted(line)}"
             )
 
 
@@ -1733,6 +1733,11 @@ def _versioned(
 _PROBLEMS_NAMED = 20
 
 
+def _echo_written(said: str) -> str:
+    """What a newer minor adds, cut: a name, or a kind already quoted as JSON writes it."""
+    return echo_quoted(said, str)
+
+
 def _read_back[M: CoreDocument](model: type[M], text: str, what: str) -> M:
     """A Core document read back as `model`, or the reason it cannot be, located.
 
@@ -1784,7 +1789,7 @@ def _read_back[M: CoreDocument](model: type[M], text: str, what: str) -> M:
         raise CoreSyntaxError(f"invalid {what}: it nests deeper than any document does") from exc
     _hold(core, what)
     if unknown and newer is not None:
-        named = ", ".join(echo_few(sorted(set(unknown))))
+        named = ", ".join(echo_few(sorted(set(unknown)), _echo_written))
         warnings.warn(
             f"this {what} was written by a newer Scenet ({newer}); this reads "
             f"{CORE_FORMAT_VERSION}. It names {named}, which this "
@@ -1805,8 +1810,9 @@ def _hold(core: CoreDocument, what: str) -> None:
             if name not in KNOWN_EXTENSIONS:
                 inside = f" in {_at(path)}" if path else ""
                 raise CoreSyntaxError(
-                    f"this {what} requires the extension {echo(json.dumps(name))}{inside}, which "
-                    "this Scenet does not implement, so it would not be drawn as it was meant"
+                    f"this {what} requires the extension {echo_quoted(name, json.dumps)}{inside}, "
+                    "which this Scenet does not implement, so it would not be drawn as it was "
+                    "meant"
                 )
     unheld = _unheld(core) if isinstance(core, BookCore) else None
     if unheld is not None:
@@ -2409,8 +2415,8 @@ def _held_twice(panels: "Sequence[BookPanel]") -> tuple[tuple[str | int, ...], s
     for index, panel in enumerate(panels):
         if panel.id in held:
             return ("panels", index, "id"), (
-                f"{echo(json.dumps(panel.id))} is the id of panels.{held[panel.id]} already, and "
-                "each panel in a book has its own"
+                f"{echo_quoted(panel.id, json.dumps)} is the id of panels.{held[panel.id]} "
+                "already, and each panel in a book has its own"
             )
         held[panel.id] = index
     return None
@@ -2428,7 +2434,8 @@ def _unheld(book: BookCore) -> tuple[tuple[str | int, ...], str] | None:
                 named = getattr(frame, key)
                 if named is not None and named not in held:
                     return ("pages", page_index, "frames", frame_index, key), (
-                        f"names the panel {echo(json.dumps(named))}, which this book does not hold"
+                        f"names the panel {echo_quoted(named, json.dumps)}, which this "
+                        "book does not hold"
                     )
     return None
 

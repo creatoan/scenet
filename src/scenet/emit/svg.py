@@ -43,7 +43,7 @@ from scenet.emit.geometry import (
 from scenet.errors import RenderError
 from scenet.ir import BalloonKind, Face
 from scenet.lettering import typeface_of
-from scenet.safe_yaml import echo
+from scenet.safe_yaml import echo_quoted
 from scenet.solve.text import FontMetrics
 
 #: The namespace `xlink:href` is in. SVG 2 deprecates it for plain `href`, and every
@@ -369,7 +369,7 @@ def image_href(image: CoreImage, embed: Mapping[str, bytes] | None = None) -> st
     data = embed.get(image.sha256)
     if data is None:
         raise RenderError(
-            f"the panel is drawn over {echo(repr(image.href))} (sha256 {image.sha256[:12]}...), "
+            f"the panel is drawn over {echo_quoted(image.href)} (sha256 {image.sha256[:12]}...), "
             "and those bytes are not in `resources=` to embed; pass the "
             "resources its compile returned"
         )

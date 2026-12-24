@@ -2817,7 +2817,7 @@ class _ScriptReduced(_Reduced):
         written: PanelLines,
         script: _Script,
         source: Path | None,
-        said: set[tuple[str, str, str]],
+        said: set[tuple[str, tuple[str | int, ...], str]],
     ) -> None:
         super().__init__((), script.front, source)
         self.name = name
@@ -2838,15 +2838,16 @@ class _ScriptReduced(_Reduced):
         at: bool,
         said: dict[str, Any] | None = None,
     ) -> Diagnostic | None:
-        where = spelled_place(loc)
         # The path names the panel, as every other finding in a panel's directives does;
         # a fault in the front matter is in no panel: it is at the front matter's own path,
         # and said once for all of them (see `_once_at_the_default`).
         shared = _from_front_matter(loc, self.declared, self.through)
         if shared:
-            if (rule, where, message) in self.said:
+            # By the place itself: two long ones can be shown alike, cut.
+            if (rule, loc, message) in self.said:
                 return None
-            self.said.add((rule, where, message))
+            self.said.add((rule, loc, message))
+        where = spelled_place(loc)
         line = self.lines.line_of(loc)
         finding = Diagnostic(
             rule=rule,
@@ -2890,7 +2891,7 @@ def _salvaged(
         return [], document, {}
     front, declared = _script_front_matter(text)
     script = _Script(document, front, declared, normalise_text(text).split("\n"))
-    said: set[tuple[str, str, str]] = set()
+    said: set[tuple[str, tuple[str | int, ...], str]] = set()
     found: list[_Entry] = []
     reductions: dict[str, _Reduced] = {}
     panels: dict[str, PanelIR] = {}
@@ -3001,7 +3002,8 @@ def _once_at_the_default(entries: Iterable[_Entry]) -> list[Diagnostic]:
         tuple[str, tuple[str | int, ...], Path | None],
         set[tuple[tuple[str, ...] | None, str | None]],
     ] = {}
-    told: dict[tuple[str, tuple[str | int, ...], Path | None], list[tuple[str, str]]] = {}
+    # Each distinct message, and the panels that say it, in the order they do.
+    told: dict[tuple[str, tuple[str | int, ...], Path | None], dict[str, list[str]]] = {}
     found: list[Diagnostic | tuple[str, tuple[str | int, ...], Path | None]] = []
     for item, panel in entries:
         if panel is None:
@@ -3010,13 +3012,12 @@ def _once_at_the_default(entries: Iterable[_Entry]) -> list[Diagnostic]:
             continue
         key = (item.rule, item.path, item.source)
         said_by_all.setdefault(key, set()).add((item.allowed, item.suggestion))
-        said = told.setdefault(key, [])
+        said = told.setdefault(key, {})
         if not said:
             first[key] = item
             found.append(key)
         message = _without_panel(item.message, panel)
-        if all(message != earlier for _, earlier in said):
-            said.append((panel, message))
+        said.setdefault(message, []).append(panel)
     merged: list[Diagnostic] = []
     for entry in found:
         if isinstance(entry, Diagnostic):
@@ -3027,10 +3028,13 @@ def _once_at_the_default(entries: Iterable[_Entry]) -> list[Diagnostic]:
         if len(said_by_all[entry]) > 1:
             item = dataclasses.replace(item, allowed=None, suggestion=None)
         if len(said) > 1:
-            each = [f"in panel {echo(panel)}: {message}" for panel, message in said[:_PANELS_SAID]]
+            each = [
+                f"in panel {echo(panels[0])}: {message}"
+                for message, panels in list(said.items())[:_PANELS_SAID]
+            ]
             while len(each) > 1 and sum(map(len, each)) > _PANELS_LENGTH:
                 each.pop()
-            others = len(said) - len(each)
+            others = len(set().union(*list(said.values())[len(each) :]))
             if others:
                 each.append(f"and otherwise in {others} more panel{'' if others == 1 else 's'}")
             item = dataclasses.replace(item, message="; ".join(each))

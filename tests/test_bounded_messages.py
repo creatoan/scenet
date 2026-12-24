@@ -9,6 +9,7 @@ values, keys and words is made long in turn, which reaches the messages of nearl
 import json
 import re
 import warnings
+import zlib
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -16,13 +17,15 @@ from typing import Any
 import pytest
 
 import scenet
+from scenet.cli import main
 from scenet.core import BookCore, PageCore, PanelCore
 from scenet.diagnostics import Diagnostic, diagnose
 from scenet.emit.page import render_page
 from scenet.emit.pdf import print_notes, render_pdf
 from scenet.emit.svg import render
 from scenet.errors import CoreSyntaxError, RenderError, ScenetError, UnknownActorError
-from scenet.safe_yaml import echo, echo_few, echo_names, load
+from scenet.mcp import RefusedError, compile_panel
+from scenet.safe_yaml import echo_few, echo_names, echo_quoted, load
 from tests.cores import book_of
 
 HERE = Path(__file__).parent
@@ -224,6 +227,16 @@ class TestAFaultInADefault:
     def test_a_sixth_is_counted(self):
         assert self.message(6) == self.message(5) + "; and otherwise in 1 more panel"
 
+    def test_the_others_are_panels_not_messages(self):
+        written = "".join(
+            f"  p{i}: {{cast: {{c{min(i, 5)}: {{reference: alice}}}}}}\n" for i in range(205)
+        )
+        (item,) = said(
+            f"cast: {{a: {{reference: alice}}}}\nstaging: [a left_of zz]\npanels:\n{written}"
+        )
+        assert item.message.count("in panel p") == 5
+        assert item.message.endswith("; and otherwise in 200 more panels")
+
     def test_its_length_does_not_grow_with_the_panels(self):
         message = self.message(MANY)
         assert message == self.message(5) + f"; and otherwise in {MANY - 5} more panels"
@@ -272,10 +285,130 @@ def test_what_a_compile_raises_and_notes_is_bounded_too():
         assert_bounded(list(caught.value.findings))
 
 
+def test_a_picture_whose_data_is_cut_short():
+    picture = (GALLERY / "art" / "figures.png").read_bytes()
+    at = picture.index(b"IDAT")
+    held = int.from_bytes(picture[at - 4 : at])
+    body = b"IDAT" + picture[at + 4 : at + 4 + held // 2]
+    short = b"".join(
+        [
+            picture[: at - 4],
+            (len(body) - 4).to_bytes(4),
+            body,
+            zlib.crc32(body).to_bytes(4),
+            picture[-12:],
+        ]
+    )
+    found = said(f"setting: {{image: {LONG}.png}}", base={f"{LONG}.png": short})
+    assert any("PNG whose image data" in item.message for item in found)
+    assert_bounded(found)
+
+
 def test_a_control_character_in_a_name_is_written_out():
-    (item,) = said('setting: {place: "a\\u202Eb"}')
+    (item,) = said('cast: {a: {reference: "é\\u202e"}}')
     assert "\u202e" not in item.message
-    assert echo("a\u202eb") in item.message
+    assert r"é\u202e" in item.message
+
+
+class TestAQuotedValue:
+    """Cut like any other, and never inside an escape its quoting wrote."""
+
+    @pytest.mark.parametrize(
+        ("char", "quote", "escape"),
+        [
+            ("\x1b", repr, r"\x1b"),
+            ("\n", repr, r"\n"),
+            ("\\", repr, r"\\"),
+            ("\u202e", repr, r"\u202e"),
+            ("\U000e0001", repr, r"\U000e0001"),
+            ("é", json.dumps, r"\u00e9"),
+            ("\U0001f600", json.dumps, r"\ud83d\ude00"),
+        ],
+        ids=["x", "n", "backslash", "u", "U", "json", "json-pair"],
+    )
+    def test_an_escape_is_whole_or_not_there(self, char: str, quote: Any, escape: str):
+        for before in range(60, 81):
+            shown = echo_quoted("a" * before + char * 30, quote)
+            assert shown.endswith("...")
+            assert len(shown) <= 83
+            assert shown[1:-3].lstrip("a").replace(escape, "") == ""
+
+    def test_a_short_one_is_what_the_quoting_wrote(self):
+        for value in ("a\nb", "\u202e", 'say "é"', "it's", 3, None, ["a"]):
+            assert echo_quoted(value) == repr(value)
+            assert echo_quoted(value, json.dumps) == json.dumps(value)
+
+
+class TestWhatACutDoesNotDecide:
+    """A cut is how a name is shown: two long names that start alike are still two."""
+
+    ALIKE = "k" * 90
+
+    @pytest.mark.parametrize("key", ["setting", "lettering", "camera"])
+    def test_two_faults_in_a_script_s_front_matter(self, key: str):
+        found = said(
+            f"---\ncast: {{a: {{reference: alice}}}}\n{key}:\n  {self.ALIKE}1: 1\n"
+            f"  {self.ALIKE}2: 1\n---\nPAGE 1\nPANEL 1\n\nPANEL 2\n",
+            "script",
+        )
+        assert [(item.rule, item.path) for item in found] == [
+            ("unknown-key", (key, f"{self.ALIKE}1")),
+            ("unknown-key", (key, f"{self.ALIKE}2")),
+        ]
+
+    def test_two_kinds_of_drawing_a_newer_minor_adds(self):
+        document = {**golden("01-two-characters"), "format_version": "2.9"}
+        document["actors"] = [
+            {**actor, "drawing": {"kind": f"{self.ALIKE}{index}"}}
+            for index, actor in enumerate(golden("01-two-characters")["actors"])
+        ]
+        with pytest.warns(UserWarning, match="a drawing of kind") as noted:
+            PanelCore.from_json(json.dumps(document))
+        assert str(noted[0].message).count("a drawing of kind") == 2
+
+
+def test_a_long_panel_is_cut_where_check_and_build_name_it(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
+    path = tmp_path / "a.scene.json"
+    path.write_text(json.dumps({"panels": {LONG: {"zz": 1}}}), encoding="utf-8")
+    for command in (["check"], ["build", "-o", str(tmp_path / "out")]):
+        assert main([command[0], str(path), *command[1:]]) == 1
+        lines = capsys.readouterr().err.splitlines()
+        assert any("[panel xxx" in line for line in lines)
+        for line in lines:
+            assert len(line.replace(str(path), "")) <= BOUND
+
+
+def test_what_mcp_refuses_with_shows_a_long_place_cut():
+    """The prose, which a person reads; the finding's `where` is the whole place."""
+    with pytest.raises(RefusedError) as caught:
+        compile_panel(json.dumps({"panels": {LONG: {"zz": 1}}}))
+    assert len(str(caught.value)) <= len(caught.value.findings) * LIST_BOUND
+    assert f"panels.{LONG}.zz" in [finding.where for finding in caught.value.findings]
+    with pytest.raises(RefusedError, match=r" at staging\.0\n"):
+        compile_panel("staging: [a left_of b]")
+
+
+@pytest.mark.parametrize(
+    "written",
+    [
+        f"[{LONG}]\n[{LONG}]\n",
+        f"{LONG} = {{a = 1}}\n{LONG}.b = 1\n",
+        f"a = {{{LONG} = 1, {LONG} = 2}}\n",
+    ],
+    ids=["twice", "immutable", "inline"],
+)
+def test_a_long_key_of_a_scenet_toml_that_is_not_toml(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], written: str
+):
+    (tmp_path / "scenet.toml").write_text(written, encoding="utf-8")
+    path = tmp_path / "a.panel.yaml"
+    path.write_text("cast: {a: {reference: alice}}\n", encoding="utf-8")
+    assert main(["check", str(path)]) == 1
+    (line,) = capsys.readouterr().err.splitlines()
+    assert re.search(r"is not TOML: .*x\.\.\. .*\(at .*\); it holds nothing yet", line)
+    assert len(line.replace(str(tmp_path), "")) <= BOUND
 
 
 GOLDEN_CORES = HERE / "golden" / "core"
@@ -466,4 +599,14 @@ class TestDrawingACore:
         for draw in (lambda: render_page(other, 0), lambda: render_pdf(other)):
             with pytest.raises(RenderError, match="places panel 'xxx") as caught:
                 draw()
+            assert len(str(caught.value)) <= BOUND
+
+    def test_a_font_that_is_not_among_the_resources(self):
+        document = golden("01-two-characters")
+        for font in document["fonts"].values():
+            font.update(family=LONG, style=LONG, sha256="0" * 64)
+        core = PanelCore.from_json(json.dumps(document))
+        for resources in (None, {"0" * 64: b"another file"}):
+            with pytest.raises(RenderError, match="was lettered in xxx") as caught:
+                render(core, resources=resources)
             assert len(str(caught.value)) <= BOUND

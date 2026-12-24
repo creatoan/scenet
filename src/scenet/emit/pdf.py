@@ -62,7 +62,7 @@ from scenet.emit.turbulence import VEIL_STEP, veil_alpha
 from scenet.errors import RenderError
 from scenet.ir import Direction
 from scenet.lettering import typeface_of
-from scenet.safe_yaml import echo
+from scenet.safe_yaml import echo, echo_quoted
 from scenet.solve.text import FontMetrics
 
 #: A page unit, printed: a tenth of a millimetre, in PDF points (72 to the inch).
@@ -279,13 +279,13 @@ def print_notes(
                 reason = refusal(metrics)
                 if reason is not None:
                     notes.append(
-                        f"the face {echo(f'{metrics.family} {metrics.style}')} in panel "
-                        f"{echo(repr(name))} is not embedded: {reason}; "
+                        f"the face {echo(metrics.family)} {echo(metrics.style)} in panel "
+                        f"{echo_quoted(name)} is not embedded: {reason}; "
                         "its lettering prints in outlines"
                     )
         for colour in _colours_not_owned(core):
             notes.append(
-                f"the colour {colour} in panel {echo(repr(name))} is none of the palette's; print "
+                f"the colour {colour} in panel {echo_quoted(name)} is none of the palette's; print "
                 "draws it in its grey"
             )
         image = core.backdrop.image if core.backdrop is not None else None
@@ -293,7 +293,7 @@ def print_notes(
             dpi = resolution(image)
             if dpi < PRINT_DPI:
                 notes.append(
-                    f"the picture {echo(repr(image.href))} in panel {echo(repr(name))} "
+                    f"the picture {echo_quoted(image.href)} in panel {echo_quoted(name)} "
                     f"prints at {dpi} dpi at its size; printers ask for {PRINT_DPI}"
                 )
     return notes
@@ -435,7 +435,7 @@ def _embedded(image: CoreImage, resources: Mapping[str, bytes] | None) -> Embedd
     data = (resources or {}).get(image.sha256)
     if data is None:
         raise RenderError(
-            f"the panel is drawn over {echo(repr(image.href))} (sha256 {image.sha256[:12]}...), "
+            f"the panel is drawn over {echo_quoted(image.href)} (sha256 {image.sha256[:12]}...), "
             "and those bytes are not in `resources=`; pass the resources its compile returned"
         )
     return embed(data, image.media_type, image.href)

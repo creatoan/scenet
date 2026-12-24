@@ -42,7 +42,7 @@ from scenet import limits
 from scenet.errors import PanelSyntaxError
 from scenet.limits import LIMIT_RULE, LIMITS, past
 from scenet.paths import Folder, read_relative
-from scenet.safe_yaml import echo
+from scenet.safe_yaml import echo_quoted
 
 __all__ = ["IMAGE_RULE", "JPEG", "PNG", "MediaType", "SuppliedImage", "load_image", "measure"]
 
@@ -168,11 +168,11 @@ def load_image(declared: str, base: Folder | None, *, loc: tuple[str | int, ...]
         media_type, width, height = measure(data)
     except _UnmeasurableError as exc:
         raise PanelSyntaxError(
-            f"image file {echo(repr(declared))} {exc}", rule=IMAGE_RULE, loc=loc
+            f"image file {echo_quoted(declared)} {exc}", rule=IMAGE_RULE, loc=loc
         ) from exc
     if width * height > LIMITS.image_pixels:
         raise PanelSyntaxError(
-            f"image file {echo(repr(declared))} is {width} by {height}: "
+            f"image file {echo_quoted(declared)} is {width} by {height}: "
             f"{past('image_pixels', width * height, LIMITS.image_pixels)}",
             rule=LIMIT_RULE,
             loc=loc,
@@ -181,7 +181,9 @@ def load_image(declared: str, base: Folder | None, *, loc: tuple[str | int, ...]
     if media_type == PNG:
         fault = png_data_fault(data, sha256, ceiling=INFLATED_BYTES)
         if fault is not None:
-            raise PanelSyntaxError(f"image file {declared!r} {fault}", rule=IMAGE_RULE, loc=loc)
+            raise PanelSyntaxError(
+                f"image file {echo_quoted(declared)} {fault}", rule=IMAGE_RULE, loc=loc
+            )
     return SuppliedImage(
         href=declared,
         media_type=media_type,
