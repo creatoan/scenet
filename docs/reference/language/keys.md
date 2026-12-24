@@ -120,7 +120,7 @@ in. A name in angle brackets is the author's: `cast.<id>.pose` is `pose` under a
 | [`setting`](setting.md#setting) | panel, scene | Where and when the panel happens: a named place, tonal masses or a picture behind the cast, with the time of day and the weather. | 0.6 |
 | [`setting.fit`](setting.md#settingfit) | panel, scene | How the picture fills the panel: `cover` fills it and crops what overhangs, equally on both sides; `contain` shows the whole picture. Left out, `cover`. | 0.12 |
 | [`setting.horizon`](setting.md#settinghorizon) | panel, scene | Where the ground meets what is behind it, which every mass is composed against: `high` shows more ground, `low` less. | 0.6 |
-| [`setting.image`](setting.md#settingimage) | panel, scene | A picture drawn elsewhere, behind the cast: a PNG or JPEG file, relative to the document. Only its size is read. Written instead of `place` and `masses`. | 0.12 |
+| [`setting.image`](setting.md#settingimage) | panel, scene | A picture drawn elsewhere, behind the cast: a PNG or JPEG file, relative to the document. Only its size shapes the panel. Written instead of `place` and `masses`. | 0.12 |
 | [`setting.masses`](setting.md#settingmasses) | panel, scene | The backdrop as tonal masses, back to front: what a `place` expands into, written out. Write this, `place` or `image`, never two of them. | 0.6 |
 | [`setting.masses[].kind`](setting.md#settingmasseskind) | panel, scene | What the mass is made of, which decides its silhouette: seven outdoor kinds of stuff and five indoor. | 0.6 |
 | [`setting.masses[].plane`](setting.md#settingmassesplane) | panel, scene | How far back the mass sits, which decides its value and its draw order. A `foreground` mass is drawn over the cast. | 0.6 |

@@ -64,7 +64,8 @@ The language's limits: every size, count and length, and how much of a file is r
 
 ## `scenet.images`
 
-A picture to letter over: how big it is, read from its PNG or JPEG header, and nothing else.
+A picture to letter over: how big it is, read from its PNG or JPEG header, and, for a PNG,
+whether its image data is all there.
 
 ```{eval-rst}
 .. automodule:: scenet.images

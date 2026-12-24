@@ -177,8 +177,8 @@ A file a document names that is not there is the document's fault, so it is a
 
 ## A picture behind the cast
 
-`setting: {image: ...}` names a PNG or JPEG to draw behind the cast. The compiler reads its
-size, and nothing else of it. The Core names the picture by the digest of its bytes, and
+`setting: {image: ...}` names a PNG or JPEG to draw behind the cast. The compiler takes its
+size from it, and nothing of what it shows. The Core names the picture by the digest of its bytes, and
 the result's `resources` holds the bytes under that digest, for a renderer to embed:
 
 ```python

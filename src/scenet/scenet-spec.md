@@ -1555,7 +1555,7 @@ noise is drawn.
 ### `setting.image`
 
 <!-- facts: setting.image -->
-A picture drawn elsewhere, behind the cast: a PNG or JPEG file, relative to the document. Only its size is read. Written instead of `place` and `masses`.
+A picture drawn elsewhere, behind the cast: a PNG or JPEG file, relative to the document. Only its size shapes the panel. Written instead of `place` and `masses`.
 
 | | |
 |---|---|
@@ -1578,9 +1578,11 @@ cast is drawn in front of it, lettered by the same rules as on any other backdro
   belongs to, or hands the file over with it.
 - **PNG or JPEG**, the two raster formats SVG 2 requires every viewer to draw, told apart by their
   first bytes rather than by the file's name.
-- **Only the size is read.** The compiler takes from the file how many pixels it has across and
-  down, from its header, and decodes nothing: the solver never sees artwork, here as everywhere.
-  Only the print PDF carries the pixels, unchanged, into the file it writes.
+- **Only the size shapes the panel.** The compiler takes from the file how many pixels it has
+  across and down, from its header: the solver never sees artwork, here as everywhere. It also
+  counts a PNG's image data, inflating it a piece at a time and dropping it, so that a file cut
+  short is refused rather than drawn or printed. Only the print PDF carries the pixels,
+  unchanged, into the file it writes.
 - **A picture its EXIF says to turn is refused.** Renderers disagree on obeying that tag --
   Chromium turns an SVG `<image>` by it, others do not -- so such a picture would be upright in
   one viewer and on its side in the next. Save it with the pixels turned instead.
@@ -10258,7 +10260,7 @@ The panel schema follows, its `Identifier` pattern shortened. Conforming to a sc
             }
           ],
           "default": null,
-          "description": "A picture drawn elsewhere, behind the cast: a PNG or JPEG file, relative to the document. Only its size is read. Written instead of `place` and `masses`.",
+          "description": "A picture drawn elsewhere, behind the cast: a PNG or JPEG file, relative to the document. Only its size shapes the panel. Written instead of `place` and `masses`.",
           "title": "Image"
         },
         "masses": {
@@ -12422,8 +12424,8 @@ It names `art/street.png`, which is beside it in the gallery: a picture, not pri
 #
 # `image` names a PNG or JPEG beside this document -- art/street.png, painted by
 # scripts/make_gallery_art.py -- and the cast is drawn in front of it and lettered by the
-# same rules as on any other backdrop. The compiler reads the picture's size and nothing
-# else: it does not know there is a road, so a balloon pays nothing to sit on it.
+# same rules as on any other backdrop. The compiler lays out from the picture's size
+# alone: it does not know there is a road, so a balloon pays nothing to sit on it.
 #
 # `fit` says how the picture fills the panel, keeping its proportions: `cover` fills it
 # and crops what overhangs, equally top and bottom here; `contain` shows the whole
@@ -13479,7 +13481,7 @@ keep_out:
 
 ## A JPEG behind the cast
 
-A photograph supplied as a JPEG, read as a PNG is: by its first bytes, and for its size alone.
+A photograph supplied as a JPEG, told from a PNG by its first bytes; its size alone shapes the panel.
 
 `52-a-jpeg.panel.yaml`
 
@@ -13490,7 +13492,7 @@ It names `art/harbour.jpg`, which is beside it in the gallery: a picture, not pr
 #
 # A supplied picture may be a PNG or a JPEG, the two raster formats every SVG viewer must
 # draw. The compiler tells them apart by their first bytes, not by the file's name, and
-# reads nothing but the size from either. This one, art/harbour.jpg, was painted and
+# lays out from the size alone of either. This one, art/harbour.jpg, was painted and
 # encoded by scripts/make_gallery_photo.py.
 #
 # `time: dawn` changes nothing in the picture, whose values are the artist's: over a

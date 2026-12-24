@@ -6,7 +6,7 @@ orphan: true
 
 # A JPEG behind the cast
 
-A photograph supplied as a JPEG, read as a PNG is: by its first bytes, and for its size alone.
+A photograph supplied as a JPEG, told from a PNG by its first bytes; its size alone shapes the panel.
 
 ![Full shot. Alice, left, pointing, looking at Bob; Bob, centre. Alice: The first boat leaves at six. Bob: Then we have time for coffee.](../images/gallery/52-a-jpeg.svg)
 
@@ -19,7 +19,7 @@ A photograph supplied as a JPEG, read as a PNG is: by its first bytes, and for i
 #
 # A supplied picture may be a PNG or a JPEG, the two raster formats every SVG viewer must
 # draw. The compiler tells them apart by their first bytes, not by the file's name, and
-# reads nothing but the size from either. This one, art/harbour.jpg, was painted and
+# lays out from the size alone of either. This one, art/harbour.jpg, was painted and
 # encoded by scripts/make_gallery_photo.py.
 #
 # `time: dawn` changes nothing in the picture, whose values are the artist's: over a

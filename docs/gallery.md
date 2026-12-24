@@ -408,7 +408,7 @@ Two puppets in a street, then the same two people drawn by a picture, the place,
 
 [![Full shot. Alice, left, pointing, looking at Bob; Bob, centre. Alice: The first boat leaves at six. Bob: Then we have time for coffee.](images/gallery/52-a-jpeg.svg)](gallery/a-jpeg.md)
 
-A photograph supplied as a JPEG, read as a PNG is: by its first bytes, and for its size alone.
+A photograph supplied as a JPEG, told from a PNG by its first bytes; its size alone shapes the panel.
 
 ### A puppet of your own
 

@@ -30,8 +30,8 @@ Save it in a folder `art/` beside the document, or use a picture of your own.
 #
 # `image` names a PNG or JPEG beside this document -- art/street.png, painted by
 # scripts/make_gallery_art.py -- and the cast is drawn in front of it and lettered by the
-# same rules as on any other backdrop. The compiler reads the picture's size and nothing
-# else: it does not know there is a road, so a balloon pays nothing to sit on it.
+# same rules as on any other backdrop. The compiler lays out from the picture's size
+# alone: it does not know there is a road, so a balloon pays nothing to sit on it.
 #
 # `fit` says how the picture fills the panel, keeping its proportions: `cover` fills it
 # and crops what overhangs, equally top and bottom here; `contain` shows the whole
@@ -92,7 +92,7 @@ works the same way:
 #
 # A supplied picture may be a PNG or a JPEG, the two raster formats every SVG viewer must
 # draw. The compiler tells them apart by their first bytes, not by the file's name, and
-# reads nothing but the size from either. This one, art/harbour.jpg, was painted and
+# lays out from the size alone of either. This one, art/harbour.jpg, was painted and
 # encoded by scripts/make_gallery_photo.py.
 #
 # `time: dawn` changes nothing in the picture, whose values are the artist's: over a
@@ -551,7 +551,7 @@ scenet build docks.scene.yaml
 
 ## What the compiler decided
 
-**The picture is read for its size, and nothing else.** The compiler does not know there is
+**Only the picture's size reaches the layout.** The compiler does not know there is
 a road in the street, so a balloon pays nothing to sit on it. What it knows of a picture is
 what a contract tells it: faces, mouths, bodies and what to keep out of.
 

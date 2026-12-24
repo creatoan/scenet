@@ -715,7 +715,7 @@
               "type": "null"
             }
           ],
-          "description": "A picture drawn elsewhere, behind the cast: a PNG or JPEG file, relative to the document. Only its size is read. Written instead of `place` and `masses`."
+          "description": "A picture drawn elsewhere, behind the cast: a PNG or JPEG file, relative to the document. Only its size shapes the panel. Written instead of `place` and `masses`."
         },
         "masses": {
           "anyOf": [

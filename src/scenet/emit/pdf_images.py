@@ -1,7 +1,7 @@
 """A supplied picture as a PDF image, pixels unchanged.
 
-The compiler only ever reads a picture's size (`scenet.images`); print has to carry the
-picture itself. The rule is to change nothing: no colour conversion -- an RGB picture
+The compiler takes only a picture's size into a panel (`scenet.images`); print has to carry
+the picture itself. The rule is to change nothing: no colour conversion -- an RGB picture
 stays RGB, which the printer's RIP converts, and the PDF writer tags it as sRGB --
 and, wherever PDF can read the file's own data, the file's own bytes:
 
