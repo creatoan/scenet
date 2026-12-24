@@ -363,13 +363,16 @@ def scene_schema() -> dict[str, Any]:
     # A direction is the whole document's, never one panel's: `panel-direction` (#68).
     member["properties"] = {
         **{key: value for key, value in properties.items() if key != DIRECTION_KEY},
-        "over": {
-            "type": "string",
-            "description": (
-                "Name of a panel to inherit from. Only the differences need stating: "
-                "mappings merge recursively and lists replace."
-            ),
-        },
+        # Added by hand, so loosened by hand: a null is a panel over no other.
+        "over": _removable(
+            {
+                "type": "string",
+                "description": (
+                    "Name of a panel to inherit from. Only the differences need stating: "
+                    "mappings merge recursively and lists replace."
+                ),
+            }
+        ),
     }
 
     # `page:` and `pages:` lay the panels out. They are not panel defaults, so they are

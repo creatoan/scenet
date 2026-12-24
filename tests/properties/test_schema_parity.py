@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from hypothesis import event, given, settings
+from hypothesis import event, example, given, settings
 from jsonschema import Draft202012Validator
 from jsonschema.protocols import Validator
 from pydantic import TypeAdapter, ValidationError
@@ -363,6 +363,26 @@ def test_a_scene_panel_names_no_puppet_it_inherits():
     assert _check_errors(text, SCENE) == []
 
 
+#: Every key a scene's panel writes, from the schema itself, so that a new one is held too.
+_PANEL_KEYS = sorted(
+    json.loads((SCHEMAS / "scene.schema.json").read_text(encoding="utf-8"))["properties"]["panels"][
+        "additionalProperties"
+    ]["properties"]
+)
+
+
+@pytest.mark.parametrize(
+    "panels",
+    ["panels: {{a: {{}}, b: {{{key}: null}}}}\n", "panels: [{{id: a}}, {{id: b, {key}: null}}]\n"],
+    ids=["mapping", "list"],
+)
+@pytest.mark.parametrize("key", _PANEL_KEYS)
+def test_a_scene_panel_s_key_of_null_is_a_key_not_written(key: str, panels: str):
+    text = "cast: {alice: {reference: alice}}\n" + panels.format(key=key)
+    _assert_agree(text, SCENE, _ignore)
+    assert _check_errors(text, SCENE) == []
+
+
 def test_a_page_needs_panels():
     """Without `panels:`, a document is one panel, which has nothing for a page to lay out."""
     text = "cast: {alice: {reference: alice}}\npage: {margin: 50}\n"
@@ -383,7 +403,42 @@ def test_a_panel_passes_its_schema_exactly_when_it_passes_check(mutant: Mutant):
     _assert_agree(mutant.text)
 
 
+#: A scene fresh seeds found the two apart on: `check` read `over: null` as no `over`, and the
+#: schema asked for a panel's name.
+_OVER_OF_NULL = Mutant(
+    document={
+        "cast": None,
+        "panels": {"dawn": {}, "door": {"over": None}},
+        "page": {"size": [1600, 2400], "margin": 60, "gutter": 30, "bleed": 0},
+        "pages": [
+            {
+                "tiers": [
+                    {
+                        "panels": [
+                            {
+                                "use": "dawn",
+                                "insets": [
+                                    {
+                                        "use": "door",
+                                        "at": "top_left",
+                                        "scale": 0.25,
+                                        "read": "before",
+                                    }
+                                ],
+                                "bleed": True,
+                            }
+                        ]
+                    }
+                ]
+            }
+        ],
+    },
+    mutations=("replace NoneType", "replace NoneType"),
+)
+
+
 @given(mutant=mutants(scenes()))
+@example(mutant=_OVER_OF_NULL)
 @settings(max_examples=200)
 def test_a_scene_passes_its_schema_exactly_when_it_passes_check(mutant: Mutant):
     """A scene checks every panel it holds, so this draws half as many."""
