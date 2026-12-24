@@ -25,7 +25,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
  * bundle does both.
  */
 const DOMPURIFY_VERSION =
-  /(?<![\w$])([\w$]+)\.version\s*=\s*[`"']([\d.]+)[`"']\s*[;,]\s*(?:\/\*[\s\S]*?\*\/\s*)*\1\.removed\s*=\s*\[\]/g;
+  // The comment is matched as runs of non-stars and stars, which has one way to match and
+  // so never backtracks over the comments it has passed.
+  /(?<![\w$])([\w$]+)\.version\s*=\s*[`"']([\d.]+)[`"']\s*[;,]\s*(?:\/\*[^*]*\*+(?:[^/*][^*]*\*+)*\/\s*)*\1\.removed\s*=\s*\[\]/g;
 
 async function versionsUnder(directory: string): Promise<string[]> {
   const found: string[] = [];
