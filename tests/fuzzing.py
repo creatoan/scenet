@@ -61,10 +61,10 @@ SECONDS = 30.0
 #: The most memory one input may allocate at its peak.
 MEMORY = 1024 * 2**20
 
-#: The most characters one message may hold. A message is Scenet's own words and a few
-#: pieces of the document, each cut to `safe_yaml`'s echo limit: sixteen such lengths is
-#: room for the words, and the longest message in `tests/golden/findings.json` is a third
-#: of it.
+#: The most characters one message may hold. A message is Scenet's own words, a few pieces
+#: of the document, each cut to `safe_yaml`'s echo limit, and at most a list of names, cut to
+#: five of them: sixteen is room for all of it. `tests/test_bounded_messages.py` holds the
+#: messages to the same length, and the longest in `tests/golden/findings.json` is a third of it.
 MESSAGE = 16 * _ECHO_LIMIT
 
 #: Where a line ends, for each reader: JSON at a CR or an LF, YAML at its separators too.

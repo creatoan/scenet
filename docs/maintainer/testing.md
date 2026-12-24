@@ -312,7 +312,7 @@ four rules. It checks them outside the budget:
 | Rule | What fails it |
 |---|---|
 | A finding is inside its document | A region that starts on a line or a column the file does not have, or ends past just after its final line end. Lines are counted as that file is read: JSON ends one at a CR or an LF, YAML at NEL, LS and PS too, a script after its line ends are made `\n` |
-| A message is bounded | One over `MESSAGE`, sixteen times the echo limit of `safe_yaml`. A message repeats a few pieces of the document, each cut by `safe_yaml.echo` |
+| A message is bounded | One over `MESSAGE`, sixteen times the echo limit of `safe_yaml`. A message repeats a few pieces of the document, each cut by `safe_yaml.echo`, and lists no more names than `safe_yaml.echo_few` does |
 | One finding, one fingerprint | Two findings of one check, compile or error with the same fingerprint: code scanning shows them as one alert |
 | A picture is the picture | A PNG whose image in the PDF, read back as PDF reads it (`tests/print_pixels.py`), differs from what Pillow decodes, in a pixel or in the mask, or whose colour table or `/Mask` PDF cannot hold |
 
