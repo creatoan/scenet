@@ -164,7 +164,9 @@ alone.
 
 **The items of `parts`** are drawn in the order they are listed, each over the ones before it; the
 face goes over them all, and the emanata over the face, as on a mannequin. Each names its `shape`,
-which MUST be one of these three:
+which MUST be one of the three below. A newer minor never adds a shape inside `parts`: a new shape
+comes as a new `kind`, which an older reader leaves out whole, so it never draws a figure with a
+piece missing.
 
 | `shape` | Its own keys | What it is |
 |---|---|---|
