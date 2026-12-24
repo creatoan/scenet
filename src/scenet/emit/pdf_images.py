@@ -150,7 +150,7 @@ def _jpeg(data: bytes, name: str) -> Embedded:
             if space is None:
                 raise RenderError(f"{name} is a JPEG with {components} colour components")
             decode = " /Decode [1 0 1 0 1 0 1 0]" if components == 4 and adobe else ""
-            fault = jpeg_data_fault(data)
+            fault = jpeg_data_fault(data, hashlib.sha256(data).hexdigest())
             if fault is not None:
                 raise RenderError(f"{name} {fault}")
             return Embedded(

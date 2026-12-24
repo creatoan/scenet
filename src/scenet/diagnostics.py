@@ -603,7 +603,8 @@ RULES: dict[str, Rule] = {
         ),
         help=(
             "Check the path against the document's folder, write it relative to that "
-            "folder, or save the picture as a PNG or JPEG with its pixels upright."
+            "folder, or save the picture as a PNG or JPEG with its pixels upright. Save "
+            "again, or copy again, one whose data is not all there."
         ),
     ),
     "artwork-contract": Rule(

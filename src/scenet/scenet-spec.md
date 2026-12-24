@@ -6928,7 +6928,7 @@ No document gives it on purpose. A call gives it, not a document: it is the rule
 
 **Why it happens.** `setting.image` names a picture to draw behind the cast, read relative to the folder the document is in. It must be a relative path written with `/`, the file must be there, and it must be a PNG or JPEG whose header gives its size and whose EXIF does not turn it -- renderers disagree on obeying that. A PNG's image data must be whole too: enough of it for that size, readable, and each row filtered in a way PNG defines. A JPEG must have the end marker a file cut short has lost; its data is not decoded. A document compiled from text with no file behind it has no folder, and so can name no picture unless the picture is sent with it.
 
-**How to fix it.** Check the path against the document's folder, write it relative to that folder, or save the picture as a PNG or JPEG with its pixels upright.
+**How to fix it.** Check the path against the document's folder, write it relative to that folder, or save the picture as a PNG or JPEG with its pixels upright. Save again, or copy again, one whose data is not all there.
 
 Checked as `image-file.panel.yaml`:
 

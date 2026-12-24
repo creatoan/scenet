@@ -39,7 +39,7 @@ import struct
 import threading
 import zlib
 from collections import OrderedDict
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from typing import Final, Literal
 
@@ -193,7 +193,7 @@ def load_image(declared: str, base: Folder | None, *, loc: tuple[str | int, ...]
     if media_type == PNG:
         fault = png_data_fault(data, sha256, ceiling=INFLATED_BYTES)
     else:
-        fault = jpeg_data_fault(data)
+        fault = jpeg_data_fault(data, sha256)
     if fault is not None:
         raise PanelSyntaxError(
             f"image file {echo_quoted(declared)} {fault}", rule=IMAGE_RULE, loc=loc
@@ -273,26 +273,35 @@ def _png_chunks(data: bytes) -> bytes | None:
     return exif
 
 
-def jpeg_data_fault(data: bytes) -> str | None:
+def jpeg_data_fault(data: bytes, sha256: str) -> str | None:
     """What shows that a JPEG's data is not all there: no end marker after it.
 
     The segments are stepped over by their lengths, so the same two bytes inside one, as an
     EXIF thumbnail has them, are not the end. Nothing is decoded, and what comes after the
-    end is not looked at.
+    end is not looked at. The answer is remembered as `png_data_fault`'s is, so a picture
+    many panels are drawn over, and then printed, is looked through once.
 
     Args:
         data: The file's bytes, from its start marker.
+        sha256: The digest of those bytes.
 
     Returns:
         What is wrong, to follow the file's name, or `None`.
 
     Example:
+        >>> from hashlib import sha256
         >>> from scenet.images import jpeg_data_fault
-        >>> jpeg_data_fault(bytes.fromhex("ffd8 ffd9")) is None
+        >>> whole, cut = bytes.fromhex("ffd8 ffd9"), bytes.fromhex("ffd8 ffda0002 12ff0034")
+        >>> jpeg_data_fault(whole, sha256(whole).hexdigest()) is None
         True
-        >>> jpeg_data_fault(bytes.fromhex("ffd8 ffda0002 12ff0034"))[:35]
+        >>> jpeg_data_fault(cut, sha256(cut).hexdigest())[:35]
         'is a JPEG with no end marker after '
     """
+    return _remembered((sha256, 0), lambda: _look_for_the_end(data))
+
+
+def _look_for_the_end(data: bytes) -> str | None:
+    """Step over a JPEG's segments to its end marker."""
     offset = 2
     while marker := _NEXT_MARKER.search(data, offset):
         code = marker[0][1]
@@ -303,7 +312,8 @@ def jpeg_data_fault(data: bytes) -> str | None:
             offset += int.from_bytes(data[offset : offset + 2])
     return (
         "is a JPEG with no end marker after its data, as a file cut short has none "
-        "(the marker is all that is looked for: the picture is not decoded)"
+        "(the marker is all that is looked for: the picture is not decoded); "
+        "save it again, or copy it again if it was cut"
     )
 
 
@@ -329,12 +339,16 @@ def png_data_fault(data: bytes, sha256: str, *, ceiling: int) -> str | None:
         >>> png_data_fault(bytes.fromhex("89504e470d0a1a0a") + header, "any", ceiling=100)
         'is a PNG with no image data in it'
     """
-    key = (sha256, ceiling)
+    return _remembered((sha256, ceiling), lambda: _read_image_data(data, ceiling))
+
+
+def _remembered(key: tuple[str, int], find: Callable[[], str | None]) -> str | None:
+    """What `find` says of a picture, asked once for a digest and a ceiling."""
     with _checked_lock:
         if key in _checked:
             _checked.move_to_end(key)
             return _checked[key]
-    fault = _read_image_data(data, ceiling)
+    fault = find()
     with _checked_lock:
         _checked[key] = fault
         while len(_checked) > REMEMBERED_PICTURES:

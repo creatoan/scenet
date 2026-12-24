@@ -11,15 +11,17 @@ image data and the CRC of each chunk. A picture whose every byte is there and on
 wrong is drawn by Chromium, Quartz, Ghostscript and pypdf, so neither refuses it.
 
 A JPEG's header fixes no length, and nothing here decodes one: what is looked for is the end
-marker, which a file cut short no longer has. Chromium leaves the last rows of a colour
-baseline JPEG without it unpainted, and Pillow refuses most files without it.
+marker, which a file cut short no longer has. Chromium leaves the last rows of a baseline
+JPEG without it unpainted, and Pillow refuses most files without it.
 
 Nothing here is timed. What the work costs is held by counting inflaters and by the memory
 traced while one runs.
 """
 
+import contextlib
 import hashlib
 import math
+import re
 import struct
 import tracemalloc
 import zlib
@@ -503,7 +505,8 @@ PROGRESSIVE = (
 
 NO_END = (
     "is a JPEG with no end marker after its data, as a file cut short has none "
-    "(the marker is all that is looked for: the picture is not decoded)"
+    "(the marker is all that is looked for: the picture is not decoded); "
+    "save it again, or copy it again if it was cut"
 )
 
 
@@ -524,6 +527,20 @@ def _jpeg_accepted(data: bytes) -> None:
     assert embed(data, "image/jpeg", "p.jpg").data == data
 
 
+def _searches(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    """Where each search for a JPEG's next marker started."""
+    started: list[int] = []
+    real = images._NEXT_MARKER
+
+    class Watched:
+        def search(self, data: bytes, offset: int) -> re.Match[bytes] | None:
+            started.append(offset)
+            return real.search(data, offset)
+
+    monkeypatch.setattr(images, "_NEXT_MARKER", Watched())
+    return started
+
+
 class TestJpegCutShort:
     def test_the_whole_is_taken_and_without_its_end_marker_it_is_not(self):
         _jpeg_accepted(UNENDED + EOI)
@@ -536,8 +553,12 @@ class TestJpegCutShort:
             assert _jpeg_refused(whole[:cut]) == NO_END, cut
 
     def test_the_two_bytes_inside_a_segment_are_not_the_end(self):
-        """An EXIF thumbnail ends with them, ahead of the picture's own data."""
-        thumbnail = segment(0xE1, b"Exif" + bytes(2) + SOI + EOI)
+        """An EXIF thumbnail ends with them, ahead of the picture's own data.
+
+        The segment is over 255 bytes long, so both bytes of its length are needed to step
+        over it.
+        """
+        thumbnail = segment(0xE1, b"Exif" + bytes(2) + bytes(300) + SOI + EOI)
         data = SOI + thumbnail + _frame() + SCAN_HEADER + SCAN
         _jpeg_accepted(data + EOI)
         assert _jpeg_refused(data) == NO_END
@@ -561,6 +582,26 @@ class TestJpegCutShort:
     def test_data_lost_from_a_file_that_still_ends_is_not_caught(self):
         """The limit of looking for the marker, as the documentation says."""
         _jpeg_accepted(SOI + _frame() + SCAN_HEADER + SCAN[:1] + EOI)
+
+    @pytest.mark.parametrize("data", [UNENDED + EOI, UNENDED], ids=["whole", "cut"])
+    def test_loaded_again_and_printed_it_is_walked_once(
+        self, data: bytes, monkeypatch: pytest.MonkeyPatch
+    ):
+        """Eight panels may be drawn over one picture."""
+        searches = _searches(monkeypatch)
+
+        def load(name: str) -> None:
+            with contextlib.suppress(PanelSyntaxError):
+                load_image(name, {name: data}, loc=())
+
+        load("p.jpg")
+        once = len(searches)
+        load("p.jpg")
+        load("q.jpg")
+        with contextlib.suppress(RenderError):
+            embed(data, "image/jpeg", "p.jpg")
+        assert once > 0
+        assert len(searches) == once
 
     @pytest.mark.parametrize("command", [["check"], ["build"], ["build", "--pdf"]])
     @pytest.mark.parametrize(
