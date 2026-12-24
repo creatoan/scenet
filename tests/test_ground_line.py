@@ -23,8 +23,9 @@ from scenet.assets.contract import Landmark, PuppetSpec, default_library, librar
 from scenet.assets.kinematics import ResolvedPuppet, resolve
 from scenet.frontends.yaml_front import parse_panel
 from scenet.ir import ShotType
+from scenet.solve import staging
 from scenet.solve.camera import SHOT_TABLE, CameraSolution, Retreat
-from scenet.solve.staging import _fit_cast_across_frame, solve_staging
+from scenet.solve.staging import _fit_cast_across_frame, _ground_line_limit, solve_staging
 from tests.invariants import assert_faces_are_framed
 from tests.test_body_plans import _example
 
@@ -209,7 +210,7 @@ def _with_height(puppet: PuppetSpec, *, feet: float) -> PuppetSpec:
 
 
 #: The puppets of the boundary tests, by id: every limit they make is an exact binary fraction.
-HEIGHTS = {"tall": 750.0, "short": 500.0, "tiny": 300.0}
+HEIGHTS = {"tall": 750.0, "short": 500.0, "low": 400.0, "tiny": 300.0}
 
 
 def _retreated(
@@ -297,11 +298,12 @@ class TestEachLimitAtItsBoundary:
         assert past.was_pulled_back
         assert past.retreated_for is case.why
 
-    def test_a_first_member_shorter_than_a_chin_is_tall_sets_no_limit_of_its_own(self):
-        """A line hung from a head below another's chin cannot push that chin off the bottom."""
+    @pytest.mark.parametrize("other", ["short", "low"], ids=["below-the-chin", "level-with-it"])
+    def test_a_first_member_no_taller_than_a_chin_sets_no_limit_of_its_own(self, other: str):
+        """A line hung from a head no higher than a chin cannot push that chin off the bottom."""
         camera = _retreated(
             "tiny",
-            "short",
+            other,
             "tall",
             scale=100.0,
             height=700.0,
@@ -311,3 +313,52 @@ class TestEachLimitAtItsBoundary:
         )
         # The lowest chin is the tiny one's, under the tall head at the top: 700 / (750 - 200).
         assert camera.scale == 700.0 / 550.0
+
+    def test_the_width_wins_a_tie(self, monkeypatch: pytest.MonkeyPatch):
+        """Where both limits are one scale, the note says the cast would not fit across."""
+
+        def across(*_: object) -> float:
+            return 1.0
+
+        def on_the_ground(*_: object) -> tuple[float, Retreat]:
+            return 1.0, Retreat.FACES
+
+        monkeypatch.setattr(staging, "_width_limit", across)
+        monkeypatch.setattr(staging, "_ground_line_limit", on_the_ground)
+        camera = _retreated(
+            "tall",
+            "short",
+            scale=2.0,
+            height=700.0,
+            headroom=0.0,
+            footroom=0.0,
+            shot=ShotType.MEDIUM_SHOT,
+        )
+        assert camera.retreated_for is Retreat.WIDTH
+
+    @pytest.mark.parametrize("tall", [("a", "b"), ("c", "d")], ids=["first-line", "second-line"])
+    def test_the_tightest_of_two_ground_lines_limits_the_shot(self, tall: tuple[str, str]):
+        panel = parse_panel(
+            "panel: {size: [900, 900]}\n"
+            "camera: {shot: full_shot}\n"
+            "cast:\n"
+            "  a: {reference: alice, at: left_edge}\n"
+            "  b: {reference: alice, at: left_third}\n"
+            "  c: {reference: alice, at: right_third}\n"
+            "  d: {reference: alice, at: right_edge}\n"
+            "staging: [a ground_shared_with b, c ground_shared_with d]\n"
+        )
+        alice = default_library().get("alice")
+        puppets = {
+            name: _with_height(alice, feet=750.0 if name in tall else 500.0) for name in "abcd"
+        }
+        camera = CameraSolution(
+            scale=100.0,
+            headroom=0.0,
+            footroom=0.5,
+            panel_height=1500.0,
+            shot=ShotType.FULL_SHOT,
+            reference="alice",
+        )
+        # The tall pair's line: 750 / 750. The short pair's alone would allow 750 / 500.
+        assert _ground_line_limit(panel, puppets, camera) == (1.0, Retreat.FEET)
