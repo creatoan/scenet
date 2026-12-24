@@ -172,7 +172,7 @@ LEGS: tuple[Leg, ...] = (
     Leg("diagnostics", _in("", "diagnostics.py"), 96, 98.1, 3041, 57, 51451012354),
     Leg("compose", _in("", "compose.py"), 98, 98.8, 682, 8, 50905478683),
     Leg("limits", _in("", "limits.py"), 100, 100.0, 139, 0, 45907199603),
-    Leg("safe_json", _in("", "safe_json.py"), 98, 98.1, 475, 9, 45525866827),
+    Leg("safe_json", _in("", "safe_json.py"), 98, 98.3, 482, 8, 51483806587),
     Leg("schema", _in("", "schema.py"), 90, 90.4, 2002, 193, 46090729513),
     Leg("safe_yaml", _in("", "safe_yaml.py"), 89, 94.4, 1579, 88, 50900474308),
     Leg("images", _in("", "images.py"), 84, 84.0, 307, 49, 46086795695),

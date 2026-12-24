@@ -565,7 +565,7 @@ gallery are what guard them.
 | `diagnostics` | `diagnostics.py` | 3,041 | 57 | 98.1% | 96% | [`51451012354`](https://github.com/creatoan/scenet/actions/runs/51451012354) |
 | `compose` | `compose.py` | 682 | 8 | 98.8% | 98% | [`50905478683`](https://github.com/creatoan/scenet/actions/runs/50905478683) |
 | `limits` | `limits.py` | 139 | 0 | 100.0% | 100% | [`45907199603`](https://github.com/creatoan/scenet/actions/runs/45907199603) |
-| `safe_json` | `safe_json.py` | 475 | 9 | 98.1% | 98% | [`45525866827`](https://github.com/creatoan/scenet/actions/runs/45525866827) |
+| `safe_json` | `safe_json.py` | 482 | 8 | 98.3% | 98% | [`51483806587`](https://github.com/creatoan/scenet/actions/runs/51483806587) |
 | `schema` | `schema.py` | 2,002 | 193 | 90.4% | 90% | [`46090729513`](https://github.com/creatoan/scenet/actions/runs/46090729513) |
 | `safe_yaml` | `safe_yaml.py` | 1,579 | 88 | 94.4% | 89% | [`50900474308`](https://github.com/creatoan/scenet/actions/runs/50900474308) |
 | `images` | `images.py` | 307 | 49 | 84.0% | 84% | [`46086795695`](https://github.com/creatoan/scenet/actions/runs/46086795695) |
@@ -1408,7 +1408,7 @@ kill was applied by hand to see its test fail.
 | [`45394991587`](https://github.com/creatoan/scenet/actions/runs/45394991587)–[`45395131380`](https://github.com/creatoan/scenet/actions/runs/45395131380) | the touched modules with no leg, as paths ([#518](https://github.com/creatoan/scenet/issues/518)) |
 | [`45425131503`](https://github.com/creatoan/scenet/actions/runs/45425131503) | after triage: numbers `ir` |
 | [`45503879757`](https://github.com/creatoan/scenet/actions/runs/45503879757) | numbers `frontends/common`, `frontends/yaml` and `compose` |
-| [`45525866827`](https://github.com/creatoan/scenet/actions/runs/45525866827) | numbers `limits` and `safe_json` |
+| [`45525866827`](https://github.com/creatoan/scenet/actions/runs/45525866827) | numbers `limits` |
 | [`45531607316`](https://github.com/creatoan/scenet/actions/runs/45531607316) | numbers `frontends/script` |
 | [`45907199603`](https://github.com/creatoan/scenet/actions/runs/45907199603) | numbers `limits`, on the stack rebased onto batch F |
 
@@ -1451,7 +1451,7 @@ Accepted, by what makes them equivalent, numbered from the run that numbers thei
 | `Lowered.where` 7 | paths of one step not looked up | Every written path is at least two steps: a collection and a name. |
 | `_drawn` 46, 47, 48 | the middle word of a staging sentence drawn too | It is a predicate, and the words of a staging sentence are reserved: no member is named one. |
 | `_drawn` 55, `parse_script_document` 206 | `@over:` resolved without the panel's own name | The name only refuses a panel over itself, which `_composed` has refused first. |
-| `_Reader.mark` 5, 19 | counting again from the start at the last mark, or from it to the break | Both give the same line and the same line start. |
+| `_Reader.mark` 5 | counting again from the start at the last mark | It gives the same line and the same line start. |
 | `_Reader._bad_string` 10, 27, 32, 33 | an escape read one character longer, or `\u` skipped two characters | An escape's message reads two characters; the four digits of `\u` are no fault. |
 | `_Reader._bad_string` 54 | the unclosed string's mark at `None` | `mark(None)` is the mark where reading is. |
 | `_dump_scalar` 5 | `allow_nan=None` | `None` is false, as `False` is. |
@@ -1479,14 +1479,18 @@ default rule anyway. The rest are accepted below, numbered from run [`4815156861
 three rows above, which give the new numbers: `_validate_panels` 92 and 99 are 93 and 100, and
 `parse_script_document` 200 and 204 are 202 and 206.
 
-`safe_json` is not settled. Its survivors are the nine accepted above, and two mutants are
-counted as suspicious: `_Reader.mapping` 55 and `_Reader.sequence` 33 each send the reader
-back after a comma, so an object or a list of two members is read forever. Without a memory
-cap they are timeouts, which count as kills, as they did under mutmut 3.9. Under the leg's
-3 GiB cap the growing list ends in a `MemoryError` inside mutmut's audit hook, and mutmut
-records that exit as suspicious. No test can fail them first: every test that reads such a
-document loops, and mutmut runs a mutant's tests in no fixed order. The same run measured
-464 of 475, 97.7%, against a threshold of 98%.
+`safe_json.py` measured 96.4%, under its 98% ([#579](https://github.com/creatoan/scenet/issues/579),
+run `50801750862`). `tests/test_safe_json_mutants.py` holds a mark put between the two characters
+of a CRLF, and that each member is read once. Run [`51483806587`](https://github.com/creatoan/scenet/actions/runs/51483806587)
+numbers the leg: 474 of 482 killed, timeouts included (98.3%), and the eight survivors are the
+ones accepted above.
+
+`_Reader.mapping` 55 and `_Reader.sequence` 33 each send the reader back after a comma, to read
+for ever. Under the leg's 3 GiB cap the growing list ends in a `MemoryError` inside mutmut's
+audit hook, which mutmut records as suspicious, not as killed. mutmut runs a mutant's tests
+quickest first and stops at the first failure, so the quickest tests of the reader take the
+fixture `reader_that_ends` of `tests/conftest.py`, which fails a reader that went back before it
+fills memory. A new test of the reader as quick as those takes it too.
 
 | Mutants | Change | Why it cannot change an output |
 |---|---|---|
