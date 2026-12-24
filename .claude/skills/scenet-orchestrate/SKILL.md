@@ -30,7 +30,10 @@ pull requests are in English.
 3. Message every session the ledger says is in flight or waiting: "report to
    <your `local_` id> from now on". Sessions started by an earlier orchestrator never wake you
    otherwise.
-4. Run **On every wake** (`waking.md`), then report once, in the status format.
+4. Rename this session (`set_session_title`, `self`) to `Scenet orchestrator <date> <HH:MM>`, its
+   start in the maintainer's time: every `resume` opens under the same name otherwise, and they
+   cannot tell the live one from the old. Say which old one can be archived.
+5. Run **On every wake** (`waking.md`), then report once, in the status format.
 
 ## Turning a request into tasks
 
@@ -39,6 +42,13 @@ For each task decide, and write in the ledger: issue(s); declared files; area ca
 thresholds, public API); goldens expected; model and effort from `grid.md`, with one line of
 reason.
 
+- **Qualify the ticket first**, with the `scenet-research` skill, just before it is briefed: is the
+  need still true on `main`, does its diagnosis hold, would its suggested solution work, does
+  something already do it? Usually one or two looks. A longer one goes to `scenet-architect` as a
+  `doubt`: it has the method, web access and the guard. Check the statement its answer turns on. A
+  ticket contradicted by facts is not briefed as written: draft its correction and the evidence for
+  the maintainer, and brief it once they have agreed. Tickets are corrected as they come up, never
+  all together.
 - Architecture or Core-format work: ask `scenet-architect` first and paste its design note into
   the brief.
 - Every new task goes to a **fresh session** with a short brief; two or three small tasks of the
