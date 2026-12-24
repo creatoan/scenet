@@ -218,6 +218,10 @@ no `needs` and no condition but `github.event_name != 'push'`, which
 queue. `Playground end to end` is not required, so the queue does not run it: put its
 `merge_group` trigger back before the ruleset ever names it.
 
+Every workflow that installs uv lets a download be silent for 60 seconds before uv starts it
+again, of four attempts (`UV_HTTP_TIMEOUT`; uv's default is 30), and only the weekly fuzzing
+installs the `fuzz` group, whose one wheel is 35 MB. `tests/test_workflows.py` holds both.
+
 ## The weekly runs, and who hears of a failure
 
 Three workflows run on a schedule, every Monday: the mutation run (`mutation.yml`, 05:00

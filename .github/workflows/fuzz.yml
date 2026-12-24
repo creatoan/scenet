@@ -23,6 +23,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # Seconds of silence uv accepts in a download before it starts again; its default of 30
+  # ran out in a merge queue run. tests/test_workflows.py holds every workflow to it.
+  UV_HTTP_TIMEOUT: "60"
+
 jobs:
   short:
     name: Fuzz (short)
@@ -39,7 +44,7 @@ jobs:
           enable-cache: true
 
       # Every group, as the tests' own job installs them: the conftest imports the docs group.
-      - run: uv sync --frozen --all-groups
+      - run: uv sync --frozen --all-groups --no-group fuzz
 
       - name: Fuzz every entry point, briefly
         run: uv run pytest fuzz/test_fuzz.py --no-cov -p no:cacheprovider

@@ -37,6 +37,11 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+env:
+  # Seconds of silence uv accepts in a download before it starts again; its default of 30
+  # ran out in a merge queue run. tests/test_workflows.py holds every workflow to it.
+  UV_HTTP_TIMEOUT: "60"
+
 jobs:
   build:
     # A pull request can add a workflow named Release, and its runs would set this off

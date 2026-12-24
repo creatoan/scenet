@@ -48,6 +48,9 @@ concurrency:
 
 env:
   UV_FROZEN: "1"
+  # Seconds of silence uv accepts in a download before it starts again; its default of 30
+  # ran out in a merge queue run. tests/test_workflows.py holds every workflow to it.
+  UV_HTTP_TIMEOUT: "60"
 
 jobs:
   legs:
@@ -102,7 +105,7 @@ jobs:
       # Every group, as CI's test jobs: mutmut's clean run is the whole suite, and a test
       # that needs a group this skips fails it before a single mutant is tried.
       - name: Sync dependencies
-        run: uv sync --frozen --all-groups
+        run: uv sync --frozen --all-groups --no-group fuzz
 
       - name: Narrow to the leg
         env:
@@ -196,7 +199,7 @@ jobs:
       # Every group: the root conftest.py loads the documentation's example parsers,
       # which need `docs`, before a single property is collected.
       - name: Sync dependencies
-        run: uv sync --frozen --all-groups
+        run: uv sync --frozen --all-groups --no-group fuzz
 
       # Random seeds and 300 examples per property. A failure prints a
       # `@reproduce_failure` blob and the shrunk document: pin the document as an

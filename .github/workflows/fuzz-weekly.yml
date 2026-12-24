@@ -37,6 +37,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # Seconds of silence uv accepts in a download before it starts again; its default of 30
+  # ran out in a merge queue run. tests/test_workflows.py holds every workflow to it.
+  UV_HTTP_TIMEOUT: "60"
+
 jobs:
   atheris:
     name: Coverage-guided fuzzing

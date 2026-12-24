@@ -557,6 +557,57 @@ class TestEachCommitIsTestedOnce:
         assert ("merge_group" in triggers) == ("Playground end to end" in required_checks)
 
 
+# ---------------------------------------------------------------- downloads
+
+#: Seconds of silence uv accepts in a download before it starts again. Its default, 30, ran
+#: out four times in a row in a merge queue run, which dropped the pull request. It tries
+#: four times, so a connection that stays silent costs a job four minutes, within the ten
+#: the shortest of them has.
+UV_HTTP_TIMEOUT = "60"
+
+#: The workflows that install uv, and so download through it.
+UV_WORKFLOWS = tuple(
+    path.name
+    for path in sorted(WORKFLOWS.glob("*.yml"))
+    if "astral-sh/setup-uv@" in path.read_text(encoding="utf-8")
+)
+
+
+def _commands(workflow: str) -> list[str]:
+    return [
+        line.strip()
+        for job in _load(workflow)["jobs"].values()
+        for step in job.get("steps", [])
+        for line in str(step.get("run", "")).splitlines()
+    ]
+
+
+@pytest.mark.parametrize("workflow", UV_WORKFLOWS)
+def test_every_workflow_that_installs_uv_waits_out_a_slow_download(workflow: str):
+    loaded = _load(workflow)
+    assert loaded.get("env", {}).get("UV_HTTP_TIMEOUT") == UV_HTTP_TIMEOUT
+    # One value for the whole workflow: a job or a step does not shorten it.
+    for job in loaded["jobs"].values():
+        for scope in (job, *job.get("steps", [])):
+            assert "UV_HTTP_TIMEOUT" not in scope.get("env", {})
+
+
+def test_the_workflows_that_install_uv_are_found():
+    assert {"ci.yml", "release.yml", "windows.yml"} <= set(UV_WORKFLOWS)
+
+
+def test_only_the_weekly_fuzzing_downloads_atheris():
+    """A 35 MB wheel that nothing else imports: the other jobs leave its group out."""
+    installing = set()
+    for workflow in UV_WORKFLOWS:
+        for command in _commands(workflow):
+            if "--all-groups" in command:
+                assert "--no-group fuzz" in command, (workflow, command)
+            if "--group fuzz" in command.replace("--no-group fuzz", ""):
+                installing.add(workflow)
+    assert installing == {"fuzz-weekly.yml"}
+
+
 def test_every_python_the_package_claims_is_tested():
     """PyPI shows the classifiers as a promise; each version in them gets a CI job."""
     pyproject = (WORKFLOWS.parents[1] / "pyproject.toml").read_text(encoding="utf-8")
