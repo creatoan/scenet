@@ -312,11 +312,12 @@ class TestADecompressionBomb:
     def test_data_that_falls_short_of_its_header(
         self, comic: Path, capsys: pytest.CaptureFixture[str]
     ):
+        """Refused as the document is read, before print is asked: at the picture's line."""
         short = _png(4, 4, 6, bytes(1 + 16))
         assert self._build(comic, short)[0] == 1
         assert capsys.readouterr().err == (
-            "scenet: art/a.png is a PNG whose image data falls short of the 4 by 4 pixels its "
-            "header gives\n"
+            "scenet: p.panel.yaml:3:18: image-file: image file 'art/a.png' is a PNG whose image "
+            "data falls short of the 4 by 4 pixels its header gives\n"
         )
 
     def test_exactly_its_header_prints(self, comic: Path):

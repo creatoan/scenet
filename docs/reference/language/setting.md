@@ -382,7 +382,7 @@ noise is drawn.
 ## `setting.image`
 
 <!-- facts: setting.image -->
-A picture drawn elsewhere, behind the cast: a PNG or JPEG file, relative to the document. Only its size is read. Written instead of `place` and `masses`.
+A picture drawn elsewhere, behind the cast: a PNG or JPEG file, relative to the document. Only its size shapes the panel. Written instead of `place` and `masses`.
 
 | | |
 |---|---|
@@ -405,9 +405,11 @@ cast is drawn in front of it, lettered by the same rules as on any other backdro
   belongs to, or hands the file over with it.
 - **PNG or JPEG**, the two raster formats SVG 2 requires every viewer to draw, told apart by their
   first bytes rather than by the file's name.
-- **Only the size is read.** The compiler takes from the file how many pixels it has across and
-  down, from its header, and decodes nothing: the solver never sees artwork, here as everywhere.
-  Only the print PDF carries the pixels, unchanged, into the file it writes.
+- **Only the size shapes the panel.** The compiler takes from the file how many pixels it has
+  across and down, from its header: the solver never sees artwork, here as everywhere. It also
+  counts a PNG's image data, inflating it a piece at a time and dropping it, so that a file cut
+  short is refused rather than drawn or printed. Only the print PDF carries the pixels,
+  unchanged, into the file it writes.
 - **A picture its EXIF says to turn is refused.** Renderers disagree on obeying that tag --
   Chromium turns an SVG `<image>` by it, others do not -- so such a picture would be upright in
   one viewer and on its side in the next. Save it with the pixels turned instead.

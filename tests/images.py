@@ -1,9 +1,8 @@
 """Pictures for tests, built from their bytes: the headers a size is read from, and EXIF.
 
-Most need no pixels at all -- the compiler reads a picture's header and nothing else --
-so `png` writes a signature, an IHDR chunk and an IEND, and `jpeg` the markers before
-the image data. `tiny_png` is a real one, which any viewer opens, for the tests that
-check a picture survives into the SVG.
+`png` writes a picture whose image data is as long as its size says, all zeros, which the
+compiler counts; `jpeg` only the markers before the image data, which is all it reads.
+`tiny_png` is a mid grey one, for the tests that check a picture survives into the SVG.
 
 Built with `struct` and `zlib` only, as the compiler reads them: a test that needed an
 imaging library to make its fixtures would be testing that library's writer too.
@@ -36,12 +35,37 @@ def exif(orientation: int, *, big_endian: bool = False) -> bytes:
     return header + struct.pack(order + "H", 1) + entry + struct.pack(order + "I", 0)
 
 
+#: What `zeros` repeats.
+_BLOCK = 2**20
+
+
+def zeros(length: int) -> bytes:
+    """A zlib stream of `length` zero bytes, built without ever holding them.
+
+    One mebibyte is compressed and flushed whole, which leaves nothing for what follows to
+    refer back to, so its bytes are repeated: a picture of thousands of pixels a side costs
+    a few kilobytes of work.
+    """
+    packer = zlib.compressobj(wbits=-zlib.MAX_WBITS)
+    block = packer.compress(bytes(_BLOCK)) + packer.flush(zlib.Z_FULL_FLUSH)
+    whole, rest = divmod(length, _BLOCK)
+    tail = packer.compress(bytes(rest)) + packer.flush()
+    # Adler-32 of nothing but zeros: the low sum stays 1, the high one counts them.
+    checksum = (length % 65521) << 16 | 1
+    return b"\x78\x9c" + block * whole + tail + struct.pack(">I", checksum)
+
+
 def png(width: int, height: int, *, orientation: int | None = None) -> bytes:
-    """A PNG's header and nothing to draw: enough to be measured."""
+    """An 8-bit RGB PNG, every pixel black.
+
+    Its image data is no longer than the compiler counts, so a header of billions of pixels
+    stays cheap to build.
+    """
     header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
     chunks = chunk(b"IHDR", header)
     if orientation is not None:
         chunks += chunk(b"eXIf", exif(orientation, big_endian=True))
+    chunks += chunk(b"IDAT", zeros(min(height * (1 + 3 * width), 160 * 2**20)))
     return PNG_SIGNATURE + chunks + chunk(b"IEND", b"")
 
 

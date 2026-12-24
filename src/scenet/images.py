@@ -6,6 +6,14 @@ not its content: **how many pixels across and how many down**, read from the hea
 compiler never decodes the pixels; only the print emitter carries them, unchanged, into a
 PDF (`scenet.emit.pdf_images`).
 
+A PNG's header also fixes how long its image data is once inflated, so a file cut short is
+told from a whole one without decoding anything: the data is inflated a piece at a time,
+counted, its rows' filter bytes looked at, and dropped (`png_data_fault`). Print carries
+that data unread into a PDF, so it asks the same question, and what was found is
+remembered for both. Only what is missing or cannot be undone is a fault: neither the zlib
+check value (Adler-32) nor a chunk's CRC is compared, since a picture with every byte there
+is drawn whatever they say.
+
 Two formats, PNG and JPEG, because they are what SVG 2 requires every viewer to draw.
 They are told apart by their first bytes, never by the file's name. Both headers take a
 few lines to read, so no imaging library is involved: one would have to pass the licence
@@ -23,6 +31,10 @@ Every failure -- the path, the file, the header, the orientation -- is rule
 
 import hashlib
 import struct
+import threading
+import zlib
+from collections import OrderedDict
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Final, Literal
 
@@ -54,6 +66,49 @@ _STANDALONE = frozenset({0x01, *range(0xD0, 0xD8)})
 #: EXIF's Orientation tag, and the one value that means "as stored".
 _ORIENTATION = 0x0112
 _UPRIGHT = 1
+
+#: PNG's colour types by their number, the channels each has, and the bit depths it
+#: defines for them; no other pair is a PNG.
+GREY, RGB, PALETTE, GREY_ALPHA, RGBA = 0, 2, 3, 4, 6
+CHANNELS = {GREY: 1, RGB: 3, PALETTE: 1, GREY_ALPHA: 2, RGBA: 4}
+DEPTHS = {
+    GREY: frozenset({1, 2, 4, 8, 16}),
+    RGB: frozenset({8, 16}),
+    PALETTE: frozenset({1, 2, 4, 8}),
+    GREY_ALPHA: frozenset({8, 16}),
+    RGBA: frozenset({8, 16}),
+}
+
+#: Adam7's passes: where each starts in an 8 x 8 block, and its step, as (x, y, dx, dy).
+ADAM7 = (
+    (0, 0, 8, 8),
+    (4, 0, 8, 8),
+    (0, 4, 4, 8),
+    (2, 0, 4, 4),
+    (0, 2, 2, 4),
+    (1, 0, 2, 2),
+    (0, 1, 1, 2),
+)
+
+#: The most a PNG's image data is inflated, here or by print: a page of A4 at 600 dpi, RGBA
+#: at 8 bits a channel, is 133 MiB. The data of a larger picture is checked this far; print
+#: refuses one it would have to hold whole (`scenet.emit.pdf_images`).
+INFLATED_BYTES = 160 * 2**20
+
+#: How many pictures' verdicts are remembered, the longest unused forgotten first. A verdict
+#: is a digest and at most a sentence, never the picture.
+REMEMBERED_PICTURES = 64
+
+#: How much compressed data is handed to zlib at a time, and how much it may hand back.
+#: Zlib copies what it has not read of the first on every call, so it is kept short.
+_FEED = 2**14
+_PIECE = 2**16
+
+#: The filter bytes PNG defines.
+_FILTERS = bytes(range(5))
+
+_checked: OrderedDict[tuple[str, int], str | None] = OrderedDict()
+_checked_lock = threading.Lock()
 
 
 class _UnmeasurableError(ValueError):
@@ -119,10 +174,15 @@ def load_image(declared: str, base: Folder | None, *, loc: tuple[str | int, ...]
             rule=LIMIT_RULE,
             loc=loc,
         )
+    sha256 = hashlib.sha256(data).hexdigest()
+    if media_type == PNG:
+        fault = png_data_fault(data, sha256, ceiling=INFLATED_BYTES)
+        if fault is not None:
+            raise PanelSyntaxError(f"image file {declared!r} {fault}", rule=IMAGE_RULE, loc=loc)
     return SuppliedImage(
         href=declared,
         media_type=media_type,
-        sha256=hashlib.sha256(data).hexdigest(),
+        sha256=sha256,
         width=width,
         height=height,
         data=data,
@@ -192,6 +252,204 @@ def _png_chunks(data: bytes) -> bytes | None:
             exif = data[offset + 8 : offset + 8 + length]
         offset += 12 + length
     return exif
+
+
+def png_data_fault(data: bytes, sha256: str, *, ceiling: int) -> str | None:
+    """What is wrong with a PNG's image data, or `None` when it is all there.
+
+    The answer is remembered by the file's digest, for `REMEMBERED_PICTURES` pictures, so a
+    picture many panels are drawn over, and then printed, is inflated once.
+
+    Args:
+        data: The file, a PNG whose IHDR is its first chunk and its only one.
+        sha256: The digest of those bytes.
+        ceiling: The most to inflate; data past it is not looked at.
+
+    Returns:
+        The end of a sentence that begins with the file's name, or `None`. Data longer than
+        the picture needs is no fault: a reader stops at the last row. Nor is there one to
+        find in a pair of colour type and depth PNG does not define, which give no length.
+
+    Example:
+        >>> from scenet.images import png_data_fault
+        >>> header = bytes.fromhex("0000000d 49484452 00000002 00000002 08000000 00 00000000")
+        >>> png_data_fault(bytes.fromhex("89504e470d0a1a0a") + header, "any", ceiling=100)
+        'is a PNG with no image data in it'
+    """
+    key = (sha256, ceiling)
+    with _checked_lock:
+        if key in _checked:
+            _checked.move_to_end(key)
+            return _checked[key]
+    fault = _read_image_data(data, ceiling)
+    with _checked_lock:
+        _checked[key] = fault
+        while len(_checked) > REMEMBERED_PICTURES:
+            _checked.popitem(last=False)
+    return fault
+
+
+def png_passes(
+    width: int, height: int, depth: int, kind: int, *, interlaced: bool
+) -> list[tuple[int, int]]:
+    """The rows of a PNG's image data, and how many bytes each holds, one entry a pass.
+
+    One for the whole picture or, interlaced, one for each of Adam7's passes that is not
+    empty; a row is its filter byte and then this many bytes of samples.
+    """
+    channels = CHANNELS[kind]
+    if not interlaced:
+        return [(height, (width * channels * depth + 7) // 8)]
+    passes = []
+    for x0, y0, dx, dy in ADAM7:
+        # Nought for a pass that starts past the picture's edge: `x0` is less than `dx`.
+        across = (width - x0 + dx - 1) // dx
+        down = (height - y0 + dy - 1) // dy
+        if across and down:
+            passes.append((down, (across * channels * depth + 7) // 8))
+    return passes
+
+
+def data_mismatch(said: str, width: int, height: int) -> str:
+    """Image data of the wrong length, as the end of a sentence; `said` is which way."""
+    return f"is a PNG whose image data {said} the {width} by {height} pixels its header gives"
+
+
+def data_unreadable(exc: zlib.error) -> str:
+    """Image data zlib cannot read, as the end of a sentence."""
+    return f"is a PNG whose image data cannot be read: {exc}"
+
+
+def data_filtered_by(unknown: int) -> str:
+    """A row filtered by something PNG does not define, as the end of a sentence."""
+    return (
+        f"is a PNG whose image data has a row filtered by {unknown}, "
+        "where PNG defines filters 0 to 4"
+    )
+
+
+def check_zlib_header(header: bytes | bytearray) -> None:
+    """Refuse a zlib stream that does not start as PNG's must.
+
+    The two bytes are read here so that the deflate data after them can be inflated on its
+    own, which leaves the check value at the end unread. Zlib compares it in the same call
+    that gives the last byte, and would refuse a picture that nothing is missing from.
+
+    Args:
+        header: The first bytes of the stream; fewer than two say nothing yet.
+
+    Raises:
+        zlib.error: Not deflate, a window past 32 KiB, a preset dictionary, or check bits
+            that do not agree.
+    """
+    if len(header) < 2:
+        return
+    method, flags = header[0], header[1]
+    if method & 0x0F != 8 or method >> 4 > 7 or (method << 8 | flags) % 31 or flags & 0x20:
+        raise zlib.error("its zlib header is not one PNG allows")
+
+
+def _read_image_data(data: bytes, ceiling: int) -> str | None:
+    """Inflate a PNG's image data a piece at a time, count it, and drop it."""
+    if len(data) < 29 or struct.unpack(">I", data[8:12])[0] < 13:
+        return "is a PNG whose header ends before it gives the picture's size"
+    if next(_image_data(data), None) is None:
+        return "is a PNG with no image data in it"
+    width, height, depth, kind, _, _, interlace = struct.unpack(">IIBBBBB", data[16:29])
+    if depth not in DEPTHS.get(kind, ()) or not width or not height:
+        return None
+    #: Each pass as where it starts in the inflated data, its rows, and a row's length.
+    passes: list[tuple[int, int, int]] = []
+    size = 0
+    for rows, stride in png_passes(width, height, depth, kind, interlaced=interlace == 1):
+        passes.append((size, rows, 1 + stride))
+        size += rows * (1 + stride)
+    wanted = min(size, ceiling)
+    count = unknown = 0
+    first_bad: int | None = None
+    try:
+        for piece in _inflated_pieces(_image_data(data), wanted):
+            for number, (start, rows, row) in enumerate(passes):
+                # The first row of this pass that starts in this piece, and where it ends.
+                at = start + max(0, -(-(count - start) // row)) * row
+                end = min(start + rows * row, count + len(piece))
+                if at >= end or first_bad not in (None, number):
+                    continue
+                strange = piece[at - count : end - count : row].translate(None, _FILTERS)
+                if strange:
+                    largest = max(strange)
+                    first_bad, unknown = number, max(unknown, largest)
+            count += len(piece)
+    except zlib.error as exc:
+        return data_unreadable(exc)
+    if count < wanted:
+        return data_mismatch("falls short of", width, height)
+    return data_filtered_by(unknown) if unknown else None
+
+
+def _image_data(data: bytes) -> Iterator[memoryview]:
+    """The bytes of each IDAT chunk before the IEND that has any, without copying them."""
+    view = memoryview(data)
+    offset = 8
+    while offset + 8 <= len(data):
+        length, kind = struct.unpack_from(">I4s", data, offset)
+        if kind == b"IEND":
+            return
+        if kind == b"IDAT":
+            body = view[offset + 8 : offset + 8 + length]
+            if body:
+                yield body
+        offset += 12 + length
+
+
+def _inflated_pieces(bodies: Iterator[memoryview], stop: int) -> Iterator[bytes]:
+    """A zlib stream spread over `bodies`, inflated to `stop` bytes at most, in pieces."""
+    inflater = zlib.decompressobj(-zlib.MAX_WBITS)
+    header = bytearray()
+    left = stop
+    for feed in _feeds(bodies):
+        pending: bytes | bytearray | memoryview = feed
+        if len(header) < 2:
+            taken = 2 - len(header)
+            header += pending[:taken]
+            pending = pending[taken:]
+            check_zlib_header(header)
+        while left:
+            wanted = min(_PIECE, left)
+            piece = inflater.decompress(pending, wanted)
+            left -= len(piece)
+            yield piece
+            if inflater.eof:
+                return
+            pending = inflater.unconsumed_tail
+            # A piece as long as was asked for may have more behind it, with no input.
+            if not pending and len(piece) < wanted:
+                break
+        if not left:
+            return
+
+
+def _feeds(bodies: Iterator[memoryview]) -> Iterator[bytes | bytearray | memoryview]:
+    """The same bytes, `_FEED` at most at a time, with short chunks run together.
+
+    Each call to zlib costs about a microsecond whatever it is handed, and a file of
+    128 MiB can hold ten million chunks of one byte.
+    """
+    held = bytearray()
+    for body in bodies:
+        if len(body) < _FEED:
+            held += body
+            if len(held) >= _FEED:
+                yield held[:_FEED]
+                del held[:_FEED]
+            continue
+        if held:
+            yield held
+            held = bytearray()
+        for start in range(0, len(body), _FEED):
+            yield body[start : start + _FEED]
+    if held:
+        yield held
 
 
 def _jpeg(data: bytes) -> tuple[int, int]:

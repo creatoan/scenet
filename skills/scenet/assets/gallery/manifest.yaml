@@ -499,7 +499,7 @@ examples:
     title: "A JPEG behind the cast"
     kind: panel
     group: Your own art and characters
-    summary: "A photograph supplied as a JPEG, read as a PNG is: by its first bytes, and for its size alone."
+    summary: "A photograph supplied as a JPEG, told from a PNG by its first bytes; its size alone shapes the panel."
     doc: reference/language/setting.md#settingimage
     files: [art/harbour.jpg]
   - id: too-many-words

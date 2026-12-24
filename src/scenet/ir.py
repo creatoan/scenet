@@ -1471,7 +1471,7 @@ class SettingSpec(Strict):
     """
     image: SvgText | None = None
     """A picture drawn elsewhere, behind the cast: a PNG or JPEG file, relative to the document.
-    Only its size is read. Written instead of `place` and `masses`.
+    Only its size shapes the panel. Written instead of `place` and `masses`.
     """
     fit: Fit | None = None
     """How the picture fills the panel: `cover` fills it and crops what overhangs, equally on

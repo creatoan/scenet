@@ -2,7 +2,7 @@
 #
 # A supplied picture may be a PNG or a JPEG, the two raster formats every SVG viewer must
 # draw. The compiler tells them apart by their first bytes, not by the file's name, and
-# reads nothing but the size from either. This one, art/harbour.jpg, was painted and
+# lays out from the size alone of either. This one, art/harbour.jpg, was painted and
 # encoded by scripts/make_gallery_photo.py.
 #
 # `time: dawn` changes nothing in the picture, whose values are the artist's: over a
