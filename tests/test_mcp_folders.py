@@ -1212,10 +1212,21 @@ class TestAFailedCallLetsItsThreadGo:
         for thread in set(threading.enumerate()) - running:
             thread.join(timeout=10)
 
+    @staticmethod
+    def threads() -> list[threading.Thread]:
+        """Every thread object the process holds, ended ones among them."""
+        return [thread for thread in gc.get_objects() if isinstance(thread, threading.Thread)]
+
     def ended_threads_held_after(
         self, call_once: Callable[[], CallToolResult]
     ) -> list[threading.Thread]:
+        """The ended threads held after five failed calls that were not there before them.
+
+        A process may hold one already, and then it is not the calls': mutmut forks each
+        worker but the first with its own thread, ended, in it.
+        """
         gc.collect()
+        before = set(self.threads())
         running = set(threading.enumerate())
         gc.disable()
         try:
@@ -1224,15 +1235,35 @@ class TestAFailedCallLetsItsThreadGo:
             self.join_the_new(running)
             held = [
                 thread
-                for thread in gc.get_objects()
-                if isinstance(thread, threading.Thread)
-                and thread.ident is not None
-                and not thread.is_alive()
+                for thread in self.threads()
+                if thread not in before and thread.ident is not None and not thread.is_alive()
             ]
         finally:
             gc.enable()
         assert set(threading.enumerate()) <= running
         return held
+
+    def test_a_thread_that_ended_before_is_not_counted(self, folders: tuple[Path, Path]):
+        """A process may hold one already: a worker mutmut forks holds mutmut's own."""
+        unrelated = threading.Thread(target=lambda: None)
+        unrelated.start()
+        unrelated.join()
+        root, _ = folders
+        arguments = {"source": PICTURE, "folder": "x" * 300}
+        assert self.ended_threads_held_after(lambda: call("validate", arguments, root=root)) == []
+
+    def test_a_thread_a_call_holds_is_counted(self):
+        """Or the tests below would pass whatever a call held."""
+        kept: list[threading.Thread] = []
+
+        def holds_its_thread() -> CallToolResult:
+            thread = threading.Thread(target=lambda: None)
+            thread.start()
+            thread.join()
+            kept.append(thread)
+            return CallToolResult(content=[], is_error=True)
+
+        assert set(self.ended_threads_held_after(holds_its_thread)) == set(kept)
 
     def test_a_refused_folder(self, folders: tuple[Path, Path]):
         root, _ = folders

@@ -16,8 +16,8 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
-from types import ModuleType
-from typing import Any
+from types import ModuleType, SimpleNamespace
+from typing import Any, ClassVar
 
 import pytest
 
@@ -369,10 +369,36 @@ class TestTheCleanRun:
                 self.run_forced_fail_test("the runner")
                 calls.append("a mutant")
 
+        def check(runner: object) -> int:
+            calls.append(f"second worker on {runner}")
+            return 0
+
         with pytest.raises(SystemExit) as stopped:
-            mutation.clean_run(Main(), max_children=4)
+            mutation.clean_run(Main(), max_children=4, check=check)
         assert stopped.value.code == 0
-        assert calls == ["clean run, 4 children", "forced fail on the runner"]
+        assert calls == [
+            "clean run, 4 children",
+            "forced fail on the runner",
+            "second worker on the runner",
+        ]
+
+    def test_it_fails_when_the_second_worker_does(
+        self, mutation: ModuleType, capsys: pytest.CaptureFixture[str]
+    ):
+        class Main:
+            def run_forced_fail_test(self, runner: object) -> None:
+                pass
+
+            def _run(self, names: tuple[str, ...], max_children: int) -> None:
+                self.run_forced_fail_test("the runner")
+
+        def refuses(_runner: object) -> int:
+            return 1
+
+        with pytest.raises(SystemExit) as stopped:
+            mutation.clean_run(Main(), max_children=4, check=refuses)
+        assert stopped.value.code == 1
+        assert "::error::" in capsys.readouterr().err
 
     def test_a_mutmut_that_never_reaches_the_forced_fail_test_fails(self, mutation: ModuleType):
         class Main:
@@ -391,6 +417,165 @@ class TestTheCleanRun:
         mutmut_main = pytest.importorskip("mutmut.__main__")
         assert callable(mutmut_main.run_forced_fail_test)
         assert callable(mutmut_main._run)  # pyright: ignore[reportPrivateUsage]
+
+
+class _Workers:
+    """A stand-in for mutmut's runner: what it was asked, and the codes its workers end in."""
+
+    debug = False
+
+    def __init__(self, *codes: int):
+        self.codes = list(codes)
+        self.asked: list[object] = []
+
+    def startup(self) -> None:
+        self.asked.append("startup")
+
+    def submit(self, mutant: str, tests: list[str], cpu_seconds: int, estimated: float) -> None:
+        self.asked.append((mutant, tests))
+
+    def wait_for_result(self) -> SimpleNamespace:
+        return SimpleNamespace(exit_code=self.codes.pop(0))
+
+    def shutdown(self) -> None:
+        self.asked.append("shutdown")
+
+
+#: A real runner of mutmut's, whose "tests" fail if the worker holds mutmut's own thread.
+_IN_A_REAL_WORKER = """
+import gc, sys, threading
+sys.path.insert(0, sys.argv[1])
+from mutation import second_worker
+from mutmut.workers.isolation import ForkRunner
+
+class Looks:
+    def run_tests(self, *, mutant_name, tests):
+        held = [t for t in gc.get_objects() if isinstance(t, threading.Thread)]
+        timed = any("mutmut-timeout-checker" in t.name for t in held)
+        print("timed" if timed else "alone", flush=True)
+        return int(timed)
+
+sys.exit(10 + second_worker(ForkRunner(max_workers=1, test_runner=Looks()), {"a": 0.1}))
+"""
+
+
+class TestTheSecondWorker:
+    """mutmut's parent holds a thread once it has forked a worker, so every later one does."""
+
+    DURATIONS: ClassVar[dict[str, float]] = {"slow": 2.0, "quick": 0.1}
+
+    def test_the_suite_runs_after_a_worker_that_only_starts_the_thread(self, mutation: ModuleType):
+        workers = _Workers(0, 0)
+        assert mutation.second_worker(workers, self.DURATIONS) == 0
+        assert workers.asked == [
+            "startup",
+            ("", ["quick"]),
+            ("", ["quick", "slow"]),
+            "shutdown",
+        ]
+        assert workers.debug, "a failure has to say which test it was"
+
+    @pytest.mark.parametrize("codes", [(1,), (0, 1)], ids=["the first", "the second"])
+    def test_a_worker_that_fails_is_reported(self, mutation: ModuleType, codes: tuple[int, ...]):
+        workers = _Workers(*codes)
+        assert mutation.second_worker(workers, self.DURATIONS) == 1
+        assert workers.asked[-1] == "shutdown"
+
+    def test_it_holds_the_thread_mutmut_holds(self):
+        if sys.platform == "win32":
+            pytest.skip("mutmut exits on import on Windows: it needs fork()")
+        pytest.importorskip("mutmut")
+        done = subprocess.run(  # noqa: S603 -- this interpreter, on the script above
+            [sys.executable, "-c", _IN_A_REAL_WORKER, str(ROOT / "scripts")],
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+        )
+        assert done.returncode == 11, done.stdout + done.stderr
+        said = [line for line in done.stdout.splitlines() if line in ("alone", "timed")]
+        assert said == ["alone", "timed"], "the first starts it, the second holds it"
+
+    def test_with_no_test_to_run_no_worker_is_started(
+        self, mutation: ModuleType, capsys: pytest.CaptureFixture[str]
+    ):
+        """mutmut runs the whole suite for an empty list of tests."""
+        workers = _Workers()
+        assert mutation.second_worker(workers, {}) == 0
+        assert workers.asked == []
+        assert "no second worker" in capsys.readouterr().out
+
+
+class TestWhatLooksAtTheProcess:
+    """The second worker runs only these: every test twice would pass the job's time limit."""
+
+    @pytest.mark.parametrize(
+        "call",
+        [
+            "gc.get_objects()",
+            "gc.get_referrers(x)",
+            "gc.collect()",
+            "threading.enumerate()",
+            "threading.active_count()",
+            "multiprocessing.active_children()",
+            "tracemalloc.start()",
+            "sys.getrefcount(x)",
+            "resource.getrusage(resource.RUSAGE_SELF)",
+            'Path("/proc/self/status")',
+            'os.listdir("/dev/fd")',
+        ],
+    )
+    def test_a_file_is_found_by_what_it_calls(
+        self, mutation: ModuleType, tmp_path: Path, call: str
+    ):
+        (tmp_path / "tests").mkdir()
+        (tmp_path / "tests" / "test_a.py").write_text(f"x = {call}\n", encoding="utf-8")
+        (tmp_path / "tests" / "test_b.py").write_text("x = 1\n", encoding="utf-8")
+        assert mutation.process_watchers(tmp_path) == {"tests/test_a.py"}
+
+    def test_a_file_that_imports_a_helper_that_looks_is_found(
+        self, mutation: ModuleType, tmp_path: Path
+    ):
+        sources = {
+            "helpers.py": "import threading\nrunning = threading.enumerate\nrunning()\n"
+            "x = threading.enumerate()\n",
+            "between.py": "from tests import helpers\n",
+            "test_named.py": "from tests.helpers import x\n",
+            "test_module.py": "from tests import (\n    helpers,\n)\n",
+            "test_through.py": "import tests.between\n",
+            "test_neither.py": "from tests import other\n",
+        }
+        (tmp_path / "tests" / "under").mkdir(parents=True)
+        for name, source in sources.items():
+            (tmp_path / "tests" / name).write_text(source, encoding="utf-8")
+        (tmp_path / "tests" / "under" / "test_deeper.py").write_text(
+            "from tests.helpers import x\n", encoding="utf-8"
+        )
+        assert mutation.process_watchers(tmp_path) == {
+            "tests/test_named.py",
+            "tests/test_module.py",
+            "tests/test_through.py",
+            "tests/under/test_deeper.py",
+        }
+
+    @reads_the_source
+    def test_the_tree_s_own_are_found(self, mutation: ModuleType):
+        found = mutation.process_watchers(ROOT)
+        assert {"tests/test_mcp_folders.py", "tests/test_leaks.py"} <= found
+        assert "tests/test_choice.py" not in found
+
+    @reads_the_source
+    def test_no_conftest_looks(self, mutation: ModuleType):
+        """Its fixtures reach tests that neither call nor import it, which nothing finds."""
+        looks = mutation.LOOKS_AT_THE_PROCESS
+        conftests = [ROOT / "conftest.py", *(ROOT / "tests").rglob("conftest.py")]
+        assert [p for p in conftests if p.exists() and looks.search(p.read_text("utf-8"))] == []
+
+    def test_only_their_tests_are_run_again(self, mutation: ModuleType):
+        durations = {"tests/test_a.py::test_one[x::y]": 1.0, "tests/test_b.py::test_two": 2.0}
+        assert mutation.watching(durations, {"tests/test_a.py"}) == {
+            "tests/test_a.py::test_one[x::y]": 1.0
+        }
 
 
 class TestTheDocument:
