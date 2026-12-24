@@ -13,7 +13,7 @@ import importlib.util
 import re
 import sys
 import tomllib
-from importlib.metadata import version
+from importlib.metadata import requires, version
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -203,9 +203,23 @@ class TestDocutilsIsPatched:
         assert all(found >= Version("0.23.1") for found in locked), locked
 
     def test_the_documentation_is_built_with_a_sphinx_that_admits_it(self):
-        """The published site is built on `.python-version`, never on the overridden cap."""
+        """The published site is built on `.python-version`, which gets Sphinx 9.2 or later."""
         python = (ROOT / ".python-version").read_text(encoding="utf-8").strip()
         assert _locked_on("sphinx", python) >= Version("9.2")
+
+    def test_only_a_sphinx_below_9_2_has_a_docutils_outside_its_own_range(self):
+        """What the installed Sphinx declares, against the docutils beside it.
+
+        On the Python that builds the site it is inside; on 3.12 it is not, which is the
+        override at work.
+        """
+        (declared,) = [
+            requirement.specifier
+            for requirement in map(Requirement, requires("sphinx") or [])
+            if requirement.name == "docutils"
+        ]
+        inside = Version(version("docutils")) in declared
+        assert inside == (Version(version("sphinx")) >= Version("9.2"))
 
     def test_the_override_goes_when_no_sphinx_needs_it(self):
         """Once 3.12 is dropped, every locked Sphinx admits the fix: remove the override then."""

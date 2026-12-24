@@ -55,7 +55,10 @@ waiting for is released. The one for `@azure/msal-node` ran on 2026-10-28, a day
    }
    ```
 
-   For Python, the equivalent is `[tool.uv] constraint-dependencies` in `pyproject.toml`.
+   For Python, the equivalent is `[tool.uv] override-dependencies` in `pyproject.toml`,
+   which replaces what every parent asks of that package, their ceilings included.
+   (`constraint-dependencies` only narrows a range, so it cannot admit a version a parent
+   refuses.)
    Check that the parent still works with the new major: read how it calls the package,
    then run what exercises it (for `vsce`, `vsce ls` before and after must list the same
    files).
@@ -86,6 +89,12 @@ waiting for is released. The one for `@azure/msal-node` ran on 2026-10-28, a day
   files. Remove the override once `monaco-editor` itself asks for 3.5.0 or later. The
   redirect stays for as long as it imports its own copy, so that an alert on the lock file
   speaks for the page.
+- **minimatch, `^11.0.1` under `@vscode/vsce`**, in `editor/package.json`, for Dependabot
+  alerts 14 and 23
+  ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249),
+  [GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w), the second fixed
+  in 11.0.10, which the lock file holds). `@vscode/vsce` 4.1.1 asks for minimatch 10. Remove
+  the override once its own range admits 11.0.10 or later.
 
 ## Moving a runtime dependency's range
 
