@@ -737,7 +737,7 @@ down, and one drawn a thousand times smaller. This one is accepted.
 
 | Mutant | Change | Why it cannot change an output |
 |---|---|---|
-| `CameraSolution.pulled_back_to` 1 | `scale >= self.scale` to `>` | At an equal scale it builds a new solution equal in every field -- pullback 1.0 -- and `CameraSolution` is a dataclass, so the two compare equal. |
+| `CameraSolution.pulled_back_to` 1 | `scale >= self.scale` to `>` | At an equal scale it builds a solution of the same framing, pullback 1.0, differing at most in `retreated_for`, which is read only when the pullback is below 1. |
 **`solve/staging.py`** -- triaged: of the 22 survivors, 13 are killed by tests in
 `tests/test_staging.py`. The one that does the most work frames a cast drawn five hundred
 times smaller: a puppet's units are its own, so the composition must come out the same,

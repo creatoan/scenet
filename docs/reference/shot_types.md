@@ -157,7 +157,10 @@ line they stand on is placed to keep them all in the frame:
 2. Where that would put the head top of the tallest member above the panel, the line is lowered
    until that head top is at the top edge.
 3. The camera retreats until the chin of every member shorter than the tallest is at or above
-   the bottom edge.
+   the bottom edge. So even an `extreme_close_up`, which crops through a face on purpose, keeps a
+   shorter figure's chin whole on a shared ground line. This limit takes one headroom at every
+   shot tighter than a full shot, the largest of theirs -- a medium shot's, as the
+   [angle](#angle) scales it -- so that a closer shot never draws the cast smaller.
 4. Where the shot crops the first of the cast at the feet, it retreats until the ground line is
    no lower than the footroom, so that everybody's feet are in.
 

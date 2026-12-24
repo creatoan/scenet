@@ -26,6 +26,7 @@ from scenet.ir import ShotType
 from scenet.solve.camera import SHOT_TABLE, CameraSolution, Retreat
 from scenet.solve.staging import _fit_cast_across_frame, solve_staging
 from tests.invariants import assert_faces_are_framed
+from tests.test_body_plans import _example
 
 ROOT = Path(__file__).resolve().parent.parent
 #: A document beside the gallery's, so that pip is found where the gallery keeps it.
@@ -35,6 +36,10 @@ BESIDE_PIP = ROOT / "examples" / "gallery" / "ground-line.panel.yaml"
 EPS = 1e-4
 
 PIP = "puppets/pip.puppet.yaml"
+REX = "puppets/rex.puppet.yaml"
+#: The puppet files these panels cast, by the path they write: the gallery's child, and the
+#: dog the asset contract shows.
+FILES = {PIP: (BESIDE_PIP.parent / PIP).read_bytes(), REX: _example("rex.puppet.yaml").encode()}
 
 
 def _source(
@@ -43,12 +48,14 @@ def _source(
     *,
     size: tuple[int, int] = (900, 900),
     grounded: bool = True,
+    angle: str = "eye_level",
 ) -> str:
     """A panel of `(id, reference)` members, left to right in the order written."""
     places = (
         ("left_third", "right_third") if len(cast) == 2 else ("left_edge", "center", "right_edge")
     )
-    lines = [f"panel: {{size: [{size[0]}, {size[1]}]}}", f"camera: {{shot: {shot.value}}}", "cast:"]
+    camera = f"camera: {{shot: {shot.value}, angle: {angle}}}"
+    lines = [f"panel: {{size: [{size[0]}, {size[1]}]}}", camera, "cast:"]
     lines += [
         f"  {name}: {{reference: {reference}, at: {at}}}"
         for (name, reference), at in zip(cast, places, strict=False)
@@ -64,7 +71,7 @@ def _source(
 def _staged(source: str) -> tuple[dict[str, ResolvedPuppet], CameraSolution]:
     """Every actor posed where staging puts it, and the camera that framed them."""
     panel = parse_panel(source)
-    library = library_for(panel.puppets(), BESIDE_PIP.parent, default_library())
+    library = library_for(panel.puppets(), FILES, default_library())
     placements, camera = solve_staging(panel, library)
     posed = {
         placement.actor_id: resolve(
@@ -111,17 +118,31 @@ class TestAShortFigureBesideATallOne:
         for figure in posed.values():
             assert figure.landmarks[Landmark.FEET] <= floor + EPS
 
-    @pytest.mark.parametrize("cast", [ALICE_FIRST, PIP_FIRST], ids=["alice-first", "pip-first"])
+    @pytest.mark.parametrize("size", [(900, 900), (3000, 300)], ids=["square", "strip"])
+    @pytest.mark.parametrize("angle", ["low", "eye_level", "high"])
+    @pytest.mark.parametrize("short", [PIP, REX], ids=["pip", "rex"])
+    @pytest.mark.parametrize("short_first", [False, True], ids=["alice-first", "short-first"])
     def test_the_scale_never_decreases_down_the_shot_ladder(
-        self, cast: tuple[tuple[str, str], ...]
+        self, short: str, short_first: bool, angle: str, size: tuple[int, int]
     ):
-        scales = [_staged(_source(cast, shot))[1].scale for shot in SHOT_TABLE]
+        """Rex beside alice once came out larger at a cowboy shot than at a medium one."""
+        cast = (("alice", "alice"), ("small", short))
+        if short_first:
+            cast = cast[::-1]
+        scales = [
+            _staged(_source(cast, shot, size=size, angle=angle))[1].scale for shot in SHOT_TABLE
+        ]
         assert scales == sorted(scales)
 
     def test_the_first_cast_member_hangs_the_line(self):
-        """Alice is written first: her head keeps the shot's headroom, whatever pip is called."""
-        posed, camera = _staged(_source(ALICE_FIRST, ShotType.MEDIUM_SHOT))
-        assert posed["alice"].landmarks[Landmark.HEAD_TOP] == pytest.approx(
+        """Pip is written first and sorts after alice: pip's head keeps the shot's headroom.
+
+        A high long shot leaves air enough above pip for alice's head, so the line stays
+        where pip's head puts it.
+        """
+        source = _source(PIP_FIRST, ShotType.LONG_SHOT, angle="high")
+        posed, camera = _staged(source)
+        assert posed["pip"].landmarks[Landmark.HEAD_TOP] == pytest.approx(
             900 * camera.headroom, abs=EPS
         )
 
@@ -173,7 +194,7 @@ class TestTheNoteNamesTheTighterLimit:
     def test_feet_that_would_be_below(self):
         assert self._notes(PIP_FIRST, ShotType.FULL_SHOT) == [
             "camera retreated to 70% of the requested 'full_shot' framing so that "
-            "everyone on the shared ground line would have their feet in the panel"
+            "everyone on the shared ground line would have their feet clear of the bottom edge"
         ]
 
     def test_a_panel_too_narrow_is_the_tighter_limit(self):

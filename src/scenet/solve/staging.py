@@ -30,7 +30,13 @@ from scenet.assets.kinematics import ResolvedPuppet, resolve
 from scenet.errors import LayoutError
 from scenet.geom import Point
 from scenet.ir import AnchorX, Facing, PanelIR, Predicate, Side
-from scenet.solve.camera import SHOT_TABLE, CameraSolution, Retreat, solve_camera
+from scenet.solve.camera import (
+    SHOT_TABLE,
+    CameraSolution,
+    Retreat,
+    headroom_for,
+    solve_camera,
+)
 
 # Where each anchor sits, as a fraction of panel width. The edge anchors are inset
 # rather than flush so that "left_edge" still leaves a sliver of margin, which reads
@@ -219,7 +225,9 @@ def _ground_line_limit(
       are in.
     - At a tighter shot, the chin of every member shorter than the tallest stays at or above
       the bottom edge. A shot of the feet keeps those chins in already, a chin being above
-      its feet.
+      its feet. The limit takes one headroom at every such shot, the largest of theirs at
+      this angle: with each shot's own, the limit would tighten from a rung to a closer one,
+      and the closer shot would draw the cast smaller.
 
     Returns:
         The scale, infinite where no ground line limits it, and what it keeps in the frame.
@@ -227,6 +235,14 @@ def _ground_line_limit(
     reference = puppets[next(iter(panel.cast))]
     at_feet = reference.crop_landmark(SHOT_TABLE[camera.shot].crop) is Landmark.FEET
     height = camera.panel_height
+    roomiest = max(
+        camera.headroom,
+        *(
+            headroom_for(shot, panel.camera.angle)
+            for shot, spec in SHOT_TABLE.items()
+            if spec.crop is not Landmark.FEET
+        ),
+    )
     limit = math.inf
     for group in panel.ground_groups():
         members = [puppets[actor] for actor in panel.cast if actor in group]
@@ -248,7 +264,7 @@ def _ground_line_limit(
             limit = min(limit, height / (tallest - chin))
             # A head no higher than the chin cannot hang that chin below the panel.
             if first > chin:
-                limit = min(limit, height * (1.0 - camera.headroom) / (first - chin))
+                limit = min(limit, height * (1.0 - roomiest) / (first - chin))
     return limit, Retreat.FEET if at_feet else Retreat.FACES
 
 

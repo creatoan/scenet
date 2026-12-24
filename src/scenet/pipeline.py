@@ -124,7 +124,9 @@ _RETREATED_SO: dict[Retreat, str] = {
     Retreat.FACES: (
         "so that everyone on the shared ground line would have their face in the panel"
     ),
-    Retreat.FEET: ("so that everyone on the shared ground line would have their feet in the panel"),
+    Retreat.FEET: (
+        "so that everyone on the shared ground line would have their feet clear of the bottom edge"
+    ),
 }
 
 

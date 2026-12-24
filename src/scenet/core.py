@@ -1167,7 +1167,7 @@ class CoreCamera(CoreModel):
         headroom: The air above the reference actor's head, as a fraction of the panel's
             height.
         footroom: The room below the crop line, as a fraction of the panel's height.
-        pullback: How far the camera retreated to fit the cast across the panel: 1.0 for
+        pullback: How far the camera retreated to fit the cast in the frame: 1.0 for
             the shot as asked, less when it was loosened.
     """
 

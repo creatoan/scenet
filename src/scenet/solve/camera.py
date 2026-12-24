@@ -99,7 +99,7 @@ class Retreat(StrEnum):
     WIDTH = "width"
     #: A shorter figure on a shared ground line would have had its chin below the panel.
     FACES = "faces"
-    #: At a shot cropped at the feet, the ground line would have been below the footroom.
+    #: At a shot cropped at the feet, the ground line would have been lower than the footroom.
     FEET = "feet"
 
 

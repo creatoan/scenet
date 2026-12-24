@@ -40,7 +40,7 @@ why it happens, what to do about it, and a panel that gives it beside the same p
 
 | Name | What happened |
 |---|---|
-| [`camera-retreated`](../reference/diagnostics.md#camera-retreated) | The camera stepped back so the cast would fit across the panel |
+| [`camera-retreated`](../reference/diagnostics.md#camera-retreated) | The camera stepped back so the cast would fit in the frame |
 | [`curved-tail`](../reference/diagnostics.md#curved-tail) | A balloon's tail bends around a face |
 | [`cropped-mouth`](../reference/diagnostics.md#cropped-mouth) | A speaking figure's mouth is cropped out of the panel by the picture's fit |
 | [`cropped-marks`](../reference/diagnostics.md#cropped-marks) | A character's marks run off the panel at this framing |

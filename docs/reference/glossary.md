@@ -81,8 +81,9 @@ book
   word is the Python API's; a document is never called a book.
 
 retreat
-  What the camera does when the cast cannot fit at the shot asked for: it steps back, keeping the
-  shot's crop and widening the frame, and says so with the `camera-retreated` note. Panel Core
+  What the camera does when the cast cannot fit at the shot asked for, across the panel or on a
+  shared ground line: it steps back, widening the frame, and says so with the `camera-retreated`
+  note. Panel Core
   records by how much as `camera.pullback`, the factor of the scale asked for, below 1 when it
   retreated. See [`camera.shot`](language/camera.md#camerashot).
 

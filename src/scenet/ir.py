@@ -339,7 +339,8 @@ class ShotType(StrEnum):
     `docs/reference/shot_types.md` is normative.
 
     The requested shot is an *upper bound on tightness*, not a promise. If the cast
-    cannot fit across the panel at that framing the camera retreats, and says so in
+    cannot fit at that framing, across the panel or on a shared ground line, the camera
+    retreats, and says so in
     :attr:`CompileResult.notes <scenet.pipeline.CompileResult.notes>`.
 
     Example:
