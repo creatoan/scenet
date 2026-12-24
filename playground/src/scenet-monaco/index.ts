@@ -63,12 +63,33 @@ const PUBLISHED_SCHEMAS = "https://creatoan.github.io/scenet/schemas/";
 export interface ScenetLanguageOptions {
   /** Absolute URL of `panel.schema.json`, which hovers name as their source. */
   readonly panelSchemaUrl: string;
-  /** What that file holds. */
-  readonly panelSchema: JSONSchema;
+  /** What that file holds, or `undefined` if it could not be loaded. */
+  readonly panelSchema: JSONSchema | undefined;
   /** Absolute URL of `scene.schema.json`, which hovers name as their source. */
   readonly sceneSchemaUrl: string;
-  /** What that file holds. */
-  readonly sceneSchema: JSONSchema;
+  /** What that file holds, or `undefined` if it could not be loaded. */
+  readonly sceneSchema: JSONSchema | undefined;
+}
+
+/**
+ * What the YAML worker is told of one schema: under the address the page shows, for the
+ * documents `fileMatch` names, and under its published address, which the documentation
+ * says to put in a document's first line, so that such a document is answered from here.
+ * A schema that could not be loaded is left out: an entry without one would be a schema
+ * the worker cannot load.
+ */
+function schemaEntries(
+  name: string,
+  url: string,
+  schema: JSONSchema | undefined,
+  fileMatch: string[],
+) {
+  if (schema === undefined) return [];
+  return [
+    { uri: url, fileMatch, schema },
+    // A copy, since the language service resolves a schema's references in place.
+    { uri: `${PUBLISHED_SCHEMAS}${name}`, fileMatch: [], schema: structuredClone(schema) },
+  ];
 }
 
 /**
@@ -128,21 +149,12 @@ export function registerScenetLanguages(
       // `fileMatch` is matched against the model's URI, which is why the models this
       // module documents are named `*.panel.yaml` and `*.scene.yaml` even though they
       // only ever live in memory.
-      { uri: options.panelSchemaUrl, fileMatch: ["*.panel.yaml"], schema: options.panelSchema },
-      { uri: options.sceneSchemaUrl, fileMatch: ["*.scene.yaml"], schema: options.sceneSchema },
-      // The same two under their published addresses, which the documentation says to put
-      // in a document's first line: such a document is answered from here. Copies, since
-      // the language service resolves a schema's references in place.
-      {
-        uri: `${PUBLISHED_SCHEMAS}panel.schema.json`,
-        fileMatch: [],
-        schema: structuredClone(options.panelSchema),
-      },
-      {
-        uri: `${PUBLISHED_SCHEMAS}scene.schema.json`,
-        fileMatch: [],
-        schema: structuredClone(options.sceneSchema),
-      },
+      ...schemaEntries("panel.schema.json", options.panelSchemaUrl, options.panelSchema, [
+        "*.panel.yaml",
+      ]),
+      ...schemaEntries("scene.schema.json", options.sceneSchemaUrl, options.sceneSchema, [
+        "*.scene.yaml",
+      ]),
     ],
   });
 }
