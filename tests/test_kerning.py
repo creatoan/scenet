@@ -15,8 +15,10 @@ covers a pair wins, a class pair applies even when its value is zero -- rather t
 one hand-picked pair.
 """
 
+import contextlib
 import importlib
 import string
+import threading
 from functools import cache
 from pathlib import Path
 from types import SimpleNamespace
@@ -336,6 +338,21 @@ class TestClassPairs:
         assert _x_advance(None) == 0
 
 
+class _MeetingRow(_Row):
+    """A row whose reading waits a moment for another to be read at the same time."""
+
+    def __init__(self, meeting: threading.Barrier, met: list[int], value: int) -> None:
+        super().__init__(value)
+        self.meeting = meeting
+        self.met = met
+
+    @property
+    def Class2Record(self) -> list[SimpleNamespace]:  # noqa: N802 -- fontTools' name
+        with contextlib.suppress(threading.BrokenBarrierError):  # nothing else being read
+            self.met.append(self.meeting.wait())
+        return super().Class2Record
+
+
 class TestClassRowsAreReadWhenUsed:
     """A class row is read the first time a pair needs it, and kept.
 
@@ -375,6 +392,30 @@ class TestClassRowsAreReadWhenUsed:
 
     def test_a_class_listed_for_a_glyph_it_does_not_cover_is_never_asked_for(self):
         _class_pairs(_Row(0, -10), first={"Z": 9}).read()
+
+    def test_two_threads_never_read_two_rows_at_once(self):
+        """fontTools reads the rows of a lazy table through one cursor.
+
+        Compiles share the shipped faces across threads, so two rows read at once would
+        each be handed some of the other's bytes, and a line would be measured wrongly
+        without a word.
+        """
+        meeting = threading.Barrier(2, timeout=0.2)
+        met: list[int] = []
+        rows = (_MeetingRow(meeting, met, -10), _MeetingRow(meeting, met, -80))
+        pairs = _class_pairs(*rows)
+        read: dict[str, int | None] = {}
+
+        def adjust(left: str) -> None:
+            read[left] = pairs.adjust(left, "A")
+
+        threads = [threading.Thread(target=adjust, args=(left,)) for left in ("A", "B")]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        assert read == {"A": -80, "B": -10}
+        assert met == []
 
     def test_the_subtable_holds_fonttools_rows_unread(self):
         rows = [_Row(-40)]

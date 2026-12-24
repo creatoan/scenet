@@ -17,6 +17,7 @@ import hashlib
 import io
 import math
 import re
+import threading
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from importlib.resources import files
@@ -397,6 +398,12 @@ class _GlyphPairs:
         """Nothing to read: the pairs were read when the subtable was."""
 
 
+#: Held while a class row is read from a font. fontTools reads the rows of a lazy table through
+#: one cursor, so two threads sharing a face, as compiles share the shipped ones, would each be
+#: handed some of the other's bytes: wrong kerning, and no error to say so.
+_READING_ROW = threading.Lock()
+
+
 @dataclass(slots=True)
 class _ClassPairs:
     """Pairs by class: GPOS PairPos format 2.
@@ -443,7 +450,8 @@ class _ClassPairs:
     def _row(self, index: int) -> tuple[int, ...]:
         row = self.rows.get(index)
         if row is None:
-            row = tuple(_x_advance(cell.Value1) for cell in self.records[index].Class2Record)
+            with _READING_ROW:
+                row = tuple(_x_advance(cell.Value1) for cell in self.records[index].Class2Record)
             self.rows[index] = row
         return row
 
