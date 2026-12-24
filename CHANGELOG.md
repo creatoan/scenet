@@ -23,7 +23,7 @@ below 1.0 means.
 
 ### Security
 
-- **Nothing a document says makes the playground request anything from another site.** Its editor has the two schemas the playground ships and requests no other. A document whose first line names the published panel or scene schema is answered with them; one naming any other address, a release's `/vX.Y/` schema included, is told that it could not be loaded, and gets no hover or completion.
+- **From 0.17.0, nothing a document says makes the playground request anything from another site.** The playgrounds of earlier releases, which the site still serves under `/vX.Y/`, are as they were built. Its editor has the two schemas the playground ships and requests no other. A document whose first line names the published panel or scene schema is answered with them; one naming any other address, a release's `/vX.Y/` schema included, is told that it could not be loaded, and gets no hover or completion.
 - **The documentation is built with docutils 0.23.2**, which fixes TeX injection through image URIs and XSS through image alt text (Dependabot alerts #26 and #27). A development dependency only; the package is unchanged.
 
 ## [0.16.0] - 2026-12-22

@@ -24,6 +24,8 @@ throws them away and brings the example back.
 
 The editor knows the language: it completes keys and values and shows each key's documentation
 on hover, from the same JSON Schema the VS Code extension reads. The picture follows as you type.
+The editor fetches no other schema, so remove a [`$schema` line](editor_support.md) that names one,
+such as a release's `/vX.Y/` schema: here it is reported as a schema that cannot be loaded.
 
 Every finding is underlined at the line it is about, and listed under the output, a click away
 from its line. **Notes** are listed over the picture: what `scenet check` notes, each under its
