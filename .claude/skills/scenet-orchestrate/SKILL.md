@@ -30,7 +30,10 @@ pull requests are in English.
 3. Message every session the ledger says is in flight or waiting: "report to
    <your `local_` id> from now on". Sessions started by an earlier orchestrator never wake you
    otherwise.
-4. Run **On every wake** (`waking.md`), then report once, in the status format.
+4. Rename this session (`set_session_title`, `self`) to `Scenet orchestrator <date> <HH:MM>`, its
+   start in the maintainer's time: every `resume` opens under the same name otherwise, and they
+   cannot tell the live one from the old. Say which old one can be archived.
+5. Run **On every wake** (`waking.md`), then report once, in the status format.
 
 ## Turning a request into tasks
 

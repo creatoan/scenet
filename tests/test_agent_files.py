@@ -73,6 +73,12 @@ def test_the_orchestrator_body_stays_short_and_its_files_exist():
         assert (folder / name).is_file(), name
 
 
+def test_a_resumed_orchestrator_takes_a_name_of_its_own():
+    _, body = front_matter(CLAUDE / "skills" / "scenet-orchestrate" / "SKILL.md")
+    start = body.split("## At the start", 1)[1].split("\n## ", 1)[0]
+    assert "set_session_title" in start
+
+
 @pytest.mark.parametrize("path", AGENTS, ids=lambda path: path.stem)
 def test_an_advisor_is_opus_high_and_cannot_write(path: Path):
     data, body = front_matter(path)
