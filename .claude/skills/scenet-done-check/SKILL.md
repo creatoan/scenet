@@ -32,7 +32,8 @@ Without `--since`, comments are read from the pull request's creation.
 | `red history` | BLOCK | A required check failed, then was rerun or requeued on the same head. Send it to the implementer: the cause is a bug until the log shows otherwise. An infrastructure fault is judged the same way; a new head (a rebase) turns the row into the FLAG below. |
 | `red history` | FLAG | A required check failed on an earlier head: read that run and check that a commit between the two heads fixes the cause, not merely outruns it. |
 | `review before queue` | BLOCK | Auto-merge is on (or the PR is in the queue) and a row asks for the reviewer. Disable auto-merge, or, once the reviewer's verdict is merge, rerun with `--reviewed <the head it read>`; a later push brings the BLOCK back. |
-| `changelog` | BLOCK | Not exactly one new entry: a `- ` entry in a `changelog.d/` file (its README does not count), or, on an older branch, a line in `CHANGELOG.md`. Both together make two. |
+| `changelog` | BLOCK | Not exactly one new entry: a file added to `changelog.d/` (an `upgrading` note and the README do not count), or, on an older branch, a `- ` line in `CHANGELOG.md`. Both together make two. A release pull request runs with `--no-changelog`: it gathers the entries. |
+| `pending entries` | FLAG | The pull request edits, renames or deletes an entry that was already waiting: check that it may. A release pull request deletes them all, and there that is expected. |
 | `rebased` | FLAG | Fine for a merge queue, which rebases; ask for a rebase only if `mergeable` is not MERGEABLE. |
 | `risky area` | FLAG | Run the `scenet-reviewer` subagent on the PR before auto-merge. |
 | `origin` | FLAG | A branch our sessions did not make (for example `codex/*`, or any branch of a fork, a `claude/*` one included): run the reviewer **and** read the diff yourself before anything else. |

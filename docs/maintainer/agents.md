@@ -98,11 +98,13 @@ works.
   The orchestrator's fallback for a refused start relies on it, and falls back to the ledger and
   its next report if the card is refused too.
 
-- **The advisors' web access.** `scenet-architect` and `scenet-reviewer` list `WebSearch` and
-  `WebFetch`; no run of either has used them yet. What they read there is untrusted and they hold
-  `Bash`, and the guard does not cover this: it reads `gh` and `git` commands, so it sees neither a
+- **What an advisor does with web access.** The `scenet-reviewer` that read
+  [#700](https://github.com/creatoan/scenet/issues/700) had `WebSearch` and `WebFetch`
+  (2026-12-24), so the tools its front matter lists are there; `scenet-architect` lists the same
+  two, and no run of it has been checked. What they read there is untrusted and they hold `Bash`,
+  and the guard does not cover this: it reads `gh` and `git` commands, so it sees neither a
   `curl` that posts nor what a fetched URL carries. Their prompt, and Claude Code's own
-  permissions, are what is left. The first review after this merges is the test of it.
+  permissions, are what is left.
 - **PR monitors.** `auto_fix` was off in 139 of 141 status reads, and no session ever received a
   monitor event; sessions watch their own checks instead (brief rule 7).
 - The `model:` line of the agents' own front matter. The call above named the model itself,

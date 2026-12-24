@@ -26,7 +26,9 @@ a `claude/` prefix, serves well; no pull request number is needed. The kind says
 
 The finished Markdown, in words a reader of the release notes understands: it is copied as it
 is. One entry, starting `- `, its next lines indented two spaces; no heading; one newline at
-the end. For example, `lazy-kerning.changed.md`:
+the end. A line that starts with `#`, even inside a code fence, is read as a heading and
+refused. Links are full addresses (`https://...`): the file is copied to the top of the
+repository and read on the site and in the release notes, where a relative path leads nowhere. For example, `lazy-kerning.changed.md`:
 
 ```markdown
 - **Kerning is read when a pair first needs it**: the first measurement of a face is faster.
