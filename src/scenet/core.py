@@ -2113,12 +2113,15 @@ def _mistyped(
     a Core is JSON, and its types are JSON's. Only the types are checked here; the models
     check the rest.
     """
-    if "$ref" in node:
-        return _mistyped(value, definitions[node["$ref"].rsplit("/", 1)[-1]], definitions, path)
+    node = _resolved(node, definitions)
     branches = node.get("anyOf") or node.get("oneOf")
     if branches:
         # The branch a value says it is -- a `disc` mark is no stroke -- or, if none, every one.
-        branches = [b for b in branches if _could_be(value, b, definitions)] or branches
+        possible = [b for b in branches if _could_be(value, b, definitions)]
+        mistagged = None if possible else _mistagged(value, branches, definitions, path)
+        if mistagged is not None:
+            return mistagged
+        branches = possible or branches
         found = [_mistyped(value, branch, definitions, path) for branch in branches]
         if any(each is None for each in found):
             return None
@@ -2140,10 +2143,40 @@ def _mistyped(
     return None
 
 
-def _could_be(value: object, node: dict[str, Any], definitions: dict[str, Any]) -> bool:
-    """Whether an object is of the shape a branch describes: its tags, and keys it has room for."""
+def _resolved(node: dict[str, Any], definitions: dict[str, Any]) -> dict[str, Any]:
+    """The schema a node is, or the one its `$ref` names."""
     while "$ref" in node:
         node = definitions[node["$ref"].rsplit("/", 1)[-1]]
+    return node
+
+
+def _mistagged(
+    value: object,
+    branches: list[dict[str, Any]],
+    definitions: dict[str, Any],
+    path: tuple[str | int, ...],
+) -> tuple[tuple[str | int, ...], str] | None:
+    """The tag that says which branch an object is, when it is no string, and every one it has.
+
+    Each branch gives its tag the one word it is read by, so each branch alone would name only
+    its own.
+    """
+    if not isinstance(value, dict):
+        return None
+    words: dict[str, list[str]] = {}
+    for branch in branches:
+        for key, member in _resolved(branch, definitions).get("properties", {}).items():
+            if "const" in member and key in value and not isinstance(value[key], str):
+                words.setdefault(key, []).append(json.dumps(member["const"]))
+    for key, known in words.items():
+        said = f"{_shown(value[key])} is {_a(value[key])}"
+        return (*path, key), f"{said}, and the format has {' or '.join(known)} here"
+    return None
+
+
+def _could_be(value: object, node: dict[str, Any], definitions: dict[str, Any]) -> bool:
+    """Whether an object is of the shape a branch describes: its tags, and keys it has room for."""
+    node = _resolved(node, definitions)
     kinds = node.get("type")
     if kinds is not None and not any(
         _is(value, kind) for kind in ([kinds] if isinstance(kinds, str) else kinds)

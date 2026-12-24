@@ -241,6 +241,43 @@ class TestWhatIsSaidOfADrawing:
             ".points: Tuple should have at least 3 items after validation, not 2"
         )
 
+    @pytest.mark.parametrize(
+        ("tag", "said"),
+        [
+            (5, "5 is a number"),
+            (None, "null is null"),
+            (True, "true is a boolean"),
+            (["disc"], '["disc"] is an array'),
+            ({}, "{} is an object"),
+        ],
+        ids=["a number", "null", "a boolean", "an array", "an object"],
+    )
+    def test_a_tag_that_is_no_string_names_every_one_it_could_be(self, tag: object, said: str):
+        assert self._drawn({"kind": tag}) == (
+            f'.kind: {said}, and the format has "mannequin" or "parts" here'
+        )
+        assert self._part({"shape": tag}) == (
+            f'.shape: {said}, and the format has "capsule" or "disc" or "polygon" here'
+        )
+        assert self._drawn({"kind": "mannequin", "face_marks": [{"mark": tag}]}) == (
+            f'.face_marks.0.mark: {said}, and the format has "stroke" or "disc" here'
+        )
+
+    def test_a_tag_that_is_no_string_is_said_before_what_is_wrong_beside_it(self):
+        """Which shape it is comes first: what its other keys should hold hangs on it."""
+        assert self._part({"centre": "here", "points": 3, "shape": 5}) == (
+            '.shape: 5 is a number, and the format has "capsule" or "disc" or "polygon" here'
+        )
+
+    def test_a_tag_that_is_no_string_is_refused_whichever_minor_wrote_it(self):
+        payload = _panel()
+        payload["format_version"] = "2.2"
+        payload["actors"][0]["drawing"] = {"kind": 5}
+        assert _said(json.dumps(payload)) == (
+            "invalid Panel Core:\n  at actors.0.drawing.kind: 5 is a number, "
+            'and the format has "mannequin" or "parts" here'
+        )
+
     def test_a_drawing_that_is_no_object(self):
         assert self._drawn(5) == ": 5 is a number, and the format has an object here"
         assert self._part(5) == ": 5 is a number, and the format has an object here"
