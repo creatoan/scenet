@@ -1,5 +1,7 @@
 import { defineConfig } from "vite";
 
+import { monacoDompurify } from "./scripts/monaco-dompurify.ts";
+
 /**
  * The playground build.
  *
@@ -12,6 +14,10 @@ import { defineConfig } from "vite";
  */
 export default defineConfig({
   base: "./",
+  // Monaco's vendored DOMPurify gives way to the locked package, in the page, in the
+  // workers and in what `npm run dev` pre-bundles: three separate builds, each with
+  // plugins of its own.
+  plugins: [monacoDompurify()],
   build: {
     outDir: "dist",
     emptyOutDir: true,
@@ -22,6 +28,7 @@ export default defineConfig({
   },
   worker: {
     format: "es",
+    plugins: () => [monacoDompurify()],
   },
   optimizeDeps: {
     // The YAML worker imports `path-browserify`, which is CommonJS. In development Vite
@@ -38,6 +45,9 @@ export default defineConfig({
     // Pyodide loads its own WebAssembly and looks for sibling files at runtime. Letting
     // Vite pre-bundle it rewrites those paths and it stops finding them.
     exclude: ["pyodide"],
+    rolldownOptions: {
+      plugins: [monacoDompurify()],
+    },
   },
   server: {
     headers: {

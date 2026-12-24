@@ -24,6 +24,7 @@ below 1.0 means.
 ### Security
 
 - **The documentation is built with docutils 0.23.2**, which fixes TeX injection through image URIs and XSS through image alt text (Dependabot alerts #26 and #27). A development dependency only; the package is unchanged.
+- **The playground now really ships DOMPurify 3.5.2.** 0.16.0's entry said so and was wrong: the override moved only the lock file, and the built playground still held 3.1.7, the copy `monaco-editor` vendors among its own files. The build now uses the locked package in its place. The two advisories that entry named (Dependabot alerts #21 and #22) concern an option Monaco never sets. The playground only; the package is unchanged, and the playgrounds of releases already published stay as they were built.
 
 ## [0.16.0] - 2026-12-22
 
