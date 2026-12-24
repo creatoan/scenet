@@ -18,6 +18,7 @@ below 1.0 means.
 
 - **`scenet check` puts a comic script's `missing-glyph` finding at its own line again.** In a panel where another fault made the check leave out an earlier cue, the finding named a cue above the one with the letter, on the command line and in SARIF.
 - **On Windows, a refusal over two outputs whose names differ only in case names both** (panels `One` and `one`): the message ends "(and ...)" with the other spelling, as it already did on Linux and macOS, where the message does not change.
+- **A number of thousands of digits in a comic script no longer stops Scenet with an internal error.** `PANEL`, `PAGE`, `(N panels)`, `@over:` and `@tiers:` read a number of any length: a label that long is refused as any long name is (`invalid-identifier`), at its heading, and a tier of ten digits or more as `page-layout`, at its line.
 
 ## [0.16.0] - 2026-12-22
 
