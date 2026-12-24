@@ -398,15 +398,6 @@ class _GlyphPairs:
         """Nothing to read: the pairs were read when the subtable was."""
 
 
-#: Held while anything is read from a font that was not read when it was opened: its kerning,
-#: a class row, a glyph's drawing. Compiles in several threads share the parsed faces, and
-#: fontTools reads lazily in place: a table is there before it is filled, a glyph gives up its
-#: bytes before it is unpacked, the rows of an array come through one cursor. A second thread
-#: would read something half made, and raise or measure wrongly. What has been read is kept
-#: and looked up without it.
-_READING = threading.Lock()
-
-
 @dataclass(slots=True)
 class _ClassPairs:
     """Pairs by class: GPOS PairPos format 2.
@@ -453,8 +444,7 @@ class _ClassPairs:
     def _row(self, index: int) -> tuple[int, ...]:
         row = self.rows.get(index)
         if row is None:
-            with _READING:
-                row = tuple(_x_advance(cell.Value1) for cell in self.records[index].Class2Record)
+            row = tuple(_x_advance(cell.Value1) for cell in self.records[index].Class2Record)
             self.rows[index] = row
         return row
 
@@ -583,6 +573,34 @@ def _name(font: TTFont, name_id: int) -> str:
     return "".join(character for character in found if character.isprintable()).strip()
 
 
+class _FaceLock:
+    """Held while one face is read for something it did not read when it was opened.
+
+    Compiles in several threads share the parsed faces, and fontTools reads lazily in place:
+    a table is there before it is filled, a glyph gives up its bytes before it is unpacked,
+    the rows of an array come through one cursor. A second thread would read something half
+    made, and raise or measure wrongly. So a face's kerning, its class rows and its glyphs,
+    all read through its one `TTFont`, are read by one thread at a time, and then looked up
+    without it. Each face has a lock of its own: a declared font's glyph can take any time at
+    all, and must not hold up a document that does not use it.
+
+    A lock can be neither pickled nor copied. A copied face has its own `TTFont`, so it is
+    given a new one; a shallow copy shares the `TTFont`, and so shares this.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+
+    def __enter__(self) -> None:
+        self._lock.acquire()
+
+    def __exit__(self, *_raised: object) -> None:
+        self._lock.release()
+
+    def __reduce__(self) -> tuple[type["_FaceLock"], tuple[()]]:
+        return (_FaceLock, ())
+
+
 class FontMetrics:
     """Advance widths and pair kerning, read straight from the font's own tables.
 
@@ -665,6 +683,7 @@ class FontMetrics:
         # Read on first use, then answered pair by pair: expanding every class pair up
         # front would be millions of entries for a font with a full Latin set.
         self._kerning: list[tuple[_PairTable, ...]] | None = None
+        self._reading = _FaceLock()
         # Each drawing is a pure function of the font's bytes, so it is kept on the face it
         # was drawn from, by glyph name: never more than the face has glyphs, however many
         # characters its cmap sends to one. So is each glyph that could not be drawn.
@@ -726,9 +745,10 @@ class FontMetrics:
         """
         lookups = self._lookups()
         try:
-            for lookup in lookups:
-                for subtable in lookup:
-                    subtable.read()
+            with self._reading:
+                for lookup in lookups:
+                    for subtable in lookup:
+                        subtable.read()
         except Exception as exc:
             raise self._unreadable("kerning") from exc
         self.glyph_outlines(_PROBED)
@@ -741,7 +761,7 @@ class FontMetrics:
         :meth:`_pair` refuses the font the same way.
         """
         if self._kerning is None:
-            with _READING:
+            with self._reading:
                 if self._kerning is None:  # another thread may have read it meanwhile
                     try:
                         self._kerning = _gpos_kerning(self._font) or _legacy_kerning(self._font)
@@ -811,12 +831,13 @@ class FontMetrics:
         total = 0
         lookups = self._lookups()
         try:
-            for lookup in lookups:
-                for subtable in lookup:
-                    value = subtable.adjust(left, right)
-                    if value is not None:
-                        total += value
-                        break
+            with self._reading:  # a subtable may read a row of the font to answer
+                for lookup in lookups:
+                    for subtable in lookup:
+                        value = subtable.adjust(left, right)
+                        if value is not None:
+                            total += value
+                            break
         except Exception as exc:
             raise self._unreadable("kerning") from exc
         self._kerned[(left, right)] = total
@@ -983,7 +1004,7 @@ class FontMetrics:
         found = kept.get(name)
         if found is not None:
             return found
-        with _READING:
+        with self._reading:
             if name in self._undrawable:
                 raise self._unreadable("outlines")
             try:
