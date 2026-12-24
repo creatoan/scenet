@@ -16,6 +16,7 @@
 import * as monaco from "monaco-editor";
 import EditorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker";
 import JsonWorker from "monaco-editor/esm/vs/language/json/json.worker?worker";
+import type { JSONSchema } from "monaco-yaml";
 import YamlWorker from "monaco-yaml/yaml.worker?worker";
 
 import {
@@ -281,12 +282,21 @@ async function showVersions(): Promise<void> {
 async function main(): Promise<void> {
   void showVersions();
 
-  const schemaBase = (name: string): string =>
-    new URL(`schemas/${name}`, document.baseURI).href;
+  // Fetched here, on the page, and handed to the YAML worker, which fetches nothing.
+  const schemaFile = async (name: string) => {
+    const url = new URL(`schemas/${name}`, document.baseURI).href;
+    return { url, schema: (await (await fetch(url)).json()) as JSONSchema };
+  };
+  const [panel, scene] = await Promise.all([
+    schemaFile("panel.schema.json"),
+    schemaFile("scene.schema.json"),
+  ]);
 
   registerScenetLanguages(monaco, {
-    panelSchemaUrl: schemaBase("panel.schema.json"),
-    sceneSchemaUrl: schemaBase("scene.schema.json"),
+    panelSchemaUrl: panel.url,
+    panelSchema: panel.schema,
+    sceneSchemaUrl: scene.url,
+    sceneSchema: scene.schema,
   });
 
   const gallery = (await (await fetch(new URL("examples.json", document.baseURI))).json()) as

@@ -141,6 +141,18 @@ class TestThePlayground:
         assert policy["base-uri"] == ["'self'"]
         assert policy["form-action"] == ["'none'"]
 
+    def test_no_editor_worker_may_request_a_schema(self):
+        """The policy above does not reach a worker, so none is allowed to ask.
+
+        `playground/e2e/requests.spec.ts` checks the built site; this holds the setting
+        where the guarantee table can name it.
+        """
+        sources = "".join(
+            path.read_text(encoding="utf-8")
+            for path in sorted((ROOT / "playground" / "src").rglob("*.ts"))
+        )
+        assert re.findall(r"\benableSchemaRequest:\s*(\w+)", sources) == ["false"]
+
     def test_a_shared_link_holds_at_most_512_kb(self):
         persist = (ROOT / "playground" / "src" / "persist.ts").read_text(encoding="utf-8")
         assert "export const MAX_SOURCE_BYTES = 512 * 1024;" in persist
