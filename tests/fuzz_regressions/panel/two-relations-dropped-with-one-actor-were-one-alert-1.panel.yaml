@@ -1,0 +1,4 @@
+panel: {size: [900, 600]}
+cast: {a: {reference: plain}, b: {reference: plain}, c: null}
+staging: [c left_of b, c right_of b]
+script: [{say: {by: a, text: Hello.}}]

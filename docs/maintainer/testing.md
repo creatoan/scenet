@@ -306,16 +306,39 @@ SVG and the PDF) and `font` (a face, drawn in outlines and as live text in print
 document names are sent in a mapping, as the MCP server is sent them, so nothing reads past
 the input.
 
+An answer in time can still be wrong, so the oracle also holds what was said and drawn to
+four rules. It checks them outside the budget:
+
+| Rule | What fails it |
+|---|---|
+| A finding is inside its document | A region that starts on a line or a column the file does not have, or ends past just after its final line end. Lines are counted as that file is read: JSON ends one at a CR or an LF, YAML at NEL, LS and PS too, a script after its line ends are made `\n` |
+| A message is bounded | One over `MESSAGE`, sixteen times the echo limit of `safe_yaml`. A message repeats a few pieces of the document, each cut by `safe_yaml.echo`, and lists no more names than `safe_yaml.echo_few` does |
+| One finding, one fingerprint | Two findings of one check, compile or error with the same fingerprint: code scanning shows them as one alert |
+| A picture is the picture | A PNG whose image in the PDF, read back as PDF reads it (`tests/print_pixels.py`), differs from what Pillow decodes, in a pixel or in the mask, or whose colour table or `/Mask` PDF cannot hold |
+
+A JPEG goes into a PDF as its own bytes, so there is nothing to compare. A PNG has no
+reference when the specification gives its pixels no one meaning -- a chunk out of place, of
+the wrong length or repeated, a palette index past the palette -- when Pillow cannot read it,
+or when it is past 24 MiB of samples; print's dictionary is still held to what PDF allows.
+Where the specification and Pillow disagree on a picture it does allow:
+
+| Picture | Pillow | The check |
+|---|---|---|
+| 2 or 4-bit grey with a `tRNS` key | Compares the key, as written, with samples it widened to 8 bits | Applies the key to Pillow's samples, widened alike |
+| 16-bit grey with a `tRNS` key | Loses the key in its conversion | Applies it to Pillow's 16-bit samples |
+| 16 bits a channel, in colour or with alpha | Keeps the high byte of each sample | Compares the high bytes |
+| 16-bit RGB with a `tRNS` key | Keeps too little of a sample to compare with the key | Compares the colour and not the mask |
+
 Two engines feed it:
 
 | Engine | Where | When | What it does |
 |---|---|---|---|
-| Hypothesis | `fuzz/test_fuzz.py` | Every pull request, the `Fuzz (short)` job, in under five minutes | Real inputs bent byte by byte, documents `tests/strategies.py` draws and then bends, any text, any bytes |
+| Hypothesis | `fuzz/test_fuzz.py` | Every pull request, the `Fuzz (short)` job, in under five minutes | Real inputs bent byte by byte, documents `tests/strategies.py` draws and then bends, whole PNGs of every shape, any text, any bytes |
 | Atheris | `fuzz/atheris_fuzz.py` | Wednesdays, `fuzz-weekly.yml`, 45 minutes | Coverage-guided: mutates towards branches nothing has reached yet, from a corpus kept between runs as a cache |
 
 `fuzz/` is outside `tests/` on purpose: the ordinary suite and every mutation leg would
 otherwise pay for it. What either engine ever found is kept in `tests/fuzz_regressions/`,
-one folder per entry point, and `tests/test_fuzz_regressions.py` replays every file there in
+one folder per entry point, with the inputs of the bugs the four rules were written for, and `tests/test_fuzz_regressions.py` replays every file there in
 the ordinary suite, with every seed.
 
 Atheris ships wheels for Linux on x86-64 only, so the `fuzz` dependency group is empty
@@ -366,6 +389,7 @@ fix lands, and open an issue for it. Fix it in the pull request that keeps the f
 | A font whose glyphs were sound and whose layout tables were not failed inside fontTools' subsetter when print embedded it as live text, though print reads no layout table | [#378](https://github.com/creatoan/scenet/issues/378): the tables print never reads are let go before subsetting, and a face print cannot embed is a one-line refusal |
 | An 83-word caption took a minute to letter: every run of words was tried as the measure, and each try wrapped the text afresh, measuring every line glyph by glyph | [#547](https://github.com/creatoan/scenet/issues/547): only the measures at which the wrapping changes are tried, and a run's width is carried on a word at a time, as `sum` would add it |
 | A PNG whose `tRNS` chunk was an odd size, a PNG whose header chunk was under 13 bytes and a JPEG whose frame was cut short each failed print inside `struct` or an index, and a wrong even `tRNS` size was taken silently | [#615](https://github.com/creatoan/scenet/issues/615): each is refused as a `RenderError`, and `tests/test_pdf_images_matrix.py` tries every colour type, depth, chunk variant, truncation and altered length field |
+| Before the four rules, none of these failed the oracle: an interlaced grey PNG whose key masked nothing and a palette that made a broken colour table ([#624](https://github.com/creatoan/scenet/issues/624)); a JSON error placed past the last line, a tag repeated whole, and two findings with one fingerprint ([#366](https://github.com/creatoan/scenet/issues/366), [#368](https://github.com/creatoan/scenet/issues/368)) | Each input is kept, and fails the ordinary suite with its fix undone |
 
 ## Mutation testing
 

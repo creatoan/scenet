@@ -8,6 +8,7 @@ Built with `struct` and `zlib` only, as the compiler reads them: a test that nee
 imaging library to make its fixtures would be testing that library's writer too.
 """
 
+import hashlib
 import struct
 import zlib
 from collections.abc import Mapping, Sequence
@@ -77,6 +78,71 @@ def tiny_png(width: int = 3, height: int = 2) -> bytes:
         PNG_SIGNATURE
         + chunk(b"IHDR", header)
         + chunk(b"IDAT", zlib.compress(rows))
+        + chunk(b"IEND", b"")
+    )
+
+
+#: Each PNG colour type's channels, and the bit depths the specification gives it.
+PNG_CHANNELS = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}
+PNG_DEPTHS = {0: (1, 2, 4, 8, 16), 2: (8, 16), 3: (1, 2, 4, 8), 4: (8, 16), 6: (8, 16)}
+#: Adam7's passes: where each starts, and its step, as (x, y, dx, dy).
+ADAM7 = (
+    (0, 0, 8, 8),
+    (4, 0, 8, 8),
+    (0, 4, 4, 8),
+    (2, 0, 4, 4),
+    (0, 2, 2, 4),
+    (1, 0, 2, 2),
+    (0, 1, 1, 2),
+)
+
+
+def drawn_bytes(seed: str, size: int) -> bytes:
+    """`size` bytes that look drawn at random, the same for the same `seed` everywhere."""
+    return hashlib.shake_256(seed.encode()).digest(size)
+
+
+def sampled_png(
+    width: int,
+    height: int,
+    depth: int,
+    kind: int,
+    *,
+    interlaced: bool = False,
+    extra: bytes = b"",
+    data: bytes | None = None,
+    seed: int = 0,
+) -> bytes:
+    """A whole PNG of any shape, its samples drawn from its shape and `seed`.
+
+    Args:
+        width: The picture's width.
+        height: Its height.
+        depth: Bits a sample.
+        kind: The colour type.
+        interlaced: Whether its rows are in Adam7's passes.
+        extra: The chunks between `IHDR` and `IDAT`: a `PLTE`, a `tRNS`.
+        data: The rows, filter bytes and all, in place of drawn ones with filter nought.
+        seed: Which drawn samples.
+    """
+    if data is None:
+        shape = f"{width}x{height}x{depth}x{kind}x{interlaced}x{seed}"
+        bits = depth * PNG_CHANNELS[kind]
+        data = b""
+        for x0, y0, dx, dy in ADAM7 if interlaced else [(0, 0, 1, 1)]:
+            across, down = (width - x0 + dx - 1) // dx, (height - y0 + dy - 1) // dy
+            if across > 0 and down > 0:
+                stride = (across * bits + 7) // 8
+                data += b"".join(
+                    bytes([0]) + drawn_bytes(f"{shape}/{x0},{y0}/{row}", stride)
+                    for row in range(down)
+                )
+    header = struct.pack(">IIBBBBB", width, height, depth, kind, 0, 0, int(interlaced))
+    return (
+        PNG_SIGNATURE
+        + chunk(b"IHDR", header)
+        + extra
+        + chunk(b"IDAT", zlib.compress(data))
         + chunk(b"IEND", b"")
     )
 

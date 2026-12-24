@@ -1,8 +1,9 @@
 """Every input the fuzzers ever found, replayed against the oracle on every run (#378).
 
-`tests/fuzz_regressions/<entry point>/` holds one file per input, named for what it once did.
-Each passes the oracle of `tests/fuzzing.py` -- findings or a `ScenetError`, in time and
-memory -- and a file put there before its fix fails here until the fix lands. The seeds, the
+`tests/fuzz_regressions/<entry point>/` holds one file per input, named for what it once did:
+the fuzzers' finds, and inputs of bugs the oracle now refuses the output of. Each passes the
+oracle of `tests/fuzzing.py` -- findings or a `ScenetError`, in time and memory, and none of
+them wrong -- and a file put there before its fix fails here until the fix lands. The seeds, the
 gallery's own documents, are fed to the oracle by `fuzz/test_fuzz.py`: the goldens already
 compile each of them here.
 """
