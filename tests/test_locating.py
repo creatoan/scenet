@@ -5,6 +5,11 @@ schema expected, or an index a list does not have. `locate` then stops at the de
 reached. Each test kills a mutant the mutation run left alive in `positions.py`.
 """
 
+import json
+
+import pytest
+
+from scenet.cli import main
 from scenet.frontends.positions import Position, Region, locate, whole_line
 
 
@@ -24,3 +29,64 @@ def test_the_last_index_is_reached():
 def test_a_line_one_past_the_end_is_the_empty_line_there():
     """A finding on the line after the last one, which a file ending in a newline has."""
     assert whole_line(["PANEL 1"], 2) == Region(Position(2, 1), Position(2, 1))
+
+
+#: Every line end YAML has.
+LINE_ENDS = {
+    "lf": "\n",
+    "cr": "\r",
+    "crlf": "\r\n",
+    "nel": "\x85",
+    "line-separator": "\u2028",
+    "paragraph-separator": "\u2029",
+}
+
+
+class TestAFileWithNoFinalLineEnd:
+    """PyYAML marks the end of a block that ends the text on a line the file does not have."""
+
+    @pytest.mark.parametrize("line_end", LINE_ENDS.values(), ids=LINE_ENDS)
+    @pytest.mark.parametrize(
+        ("text", "path", "start", "end"),
+        [
+            ("-", (), (1, 1), (1, 2)),
+            ("- ", (), (1, 1), (1, 3)),
+            ("script:\n- sya: {by: a}", ("script", 0), (2, 3), (2, 15)),
+            ("cast:\n- reference: bob", ("cast",), (1, 1), (2, 17)),
+            # Columns count code points, so a character outside the BMP is one.
+            ("a:\n- \U0001f600", ("a",), (1, 1), (2, 4)),
+            ("a: 1\n# a comment", (), (1, 1), (2, 12)),
+        ],
+        ids=["dash", "dash-space", "verb", "item", "emoji", "comment"],
+    )
+    def test_a_block_ends_where_the_document_does(
+        self,
+        text: str,
+        path: tuple[str | int, ...],
+        start: tuple[int, int],
+        end: tuple[int, int],
+        line_end: str,
+    ):
+        written = text.replace("\n", line_end)
+        assert locate(written, path) == Region(Position(*start), Position(*end))
+
+    @pytest.mark.parametrize("line_end", LINE_ENDS.values(), ids=LINE_ENDS)
+    def test_a_final_line_end_leaves_the_region_as_marked(self, line_end: str):
+        """The empty line after it is one the file has."""
+        written = f"a:{line_end}- b{line_end}"
+        assert locate(written, ("a",)) == Region(Position(1, 1), Position(3, 1))
+
+    @pytest.mark.parametrize("text", ["", "\n", "# nothing"], ids=["empty", "line-end", "comment"])
+    def test_an_empty_document_has_nowhere(self, text: str):
+        assert locate(text, ("a",)) is None
+
+    def test_check_names_no_line_past_the_last(self, tmp_path, capsys):
+        for text in ("-", "script:\n- sya: {by: a}", "cast:\n- reference: bob"):
+            path = tmp_path / "a.panel.yaml"
+            path.write_text(text, encoding="utf-8")
+            assert main(["check", "--format", "sarif", str(path)]) == 1
+            (run,) = json.loads(capsys.readouterr().out)["runs"]
+            assert run["results"]
+            for result in run["results"]:
+                region = result["locations"][0]["physicalLocation"]["region"]
+                assert region["endLine"] <= text.count("\n") + 1

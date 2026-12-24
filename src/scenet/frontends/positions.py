@@ -15,6 +15,7 @@ Marks are 0-based; SARIF is 1-based. The conversion happens once, here, at the b
 """
 
 import functools
+import re
 from dataclasses import dataclass
 
 import yaml
@@ -94,11 +95,30 @@ class Region:
 DOCUMENT_START = Region(start=Position(line=1, column=1), end=Position(line=1, column=2))
 
 
-def _mark_to_region(node: yaml.Node) -> Region:
-    """Convert a node's PyYAML marks into a one-based region."""
+#: What YAML ends a line at, as both of PyYAML's readers count one.
+_YAML_LINE_END = re.compile("\r\n|[\n\r\x85\u2028\u2029]")
+
+
+@functools.lru_cache(maxsize=8)
+def _document_end(text: str) -> Position:
+    """The position just past a document's last character, on the empty line after a line end."""
+    line, start = 1, 0
+    for ended in _YAML_LINE_END.finditer(text):
+        line, start = line + 1, ended.end()
+    return Position(line=line, column=len(text) - start + 1)
+
+
+def _mark_to_region(node: yaml.Node, text: str) -> Region:
+    """Convert a node's PyYAML marks into a one-based region of `text`.
+
+    PyYAML ends a block at the start of the line after it, and counts one even where the
+    text ends with no line end: a line the file does not have. Such a block ends where the
+    document does. One that a line end closes ends on the empty line there, as marked.
+    """
+    end = Position(line=node.end_mark.line + 1, column=node.end_mark.column + 1)
     return Region(
         start=Position(line=node.start_mark.line + 1, column=node.start_mark.column + 1),
-        end=Position(line=node.end_mark.line + 1, column=node.end_mark.column + 1),
+        end=min(end, _document_end(text)),
     )
 
 
@@ -229,7 +249,7 @@ def locate(text: str, path: tuple[str | int, ...]) -> Region | None:
     for step in path:
         if step == KEY and key is not None:
             # The key itself rather than its value: an actor id or a panel name refused.
-            return _mark_to_region(key)
+            return _mark_to_region(key, text)
         stepped = _step(deepest, step)
         if stepped is None:
             break
@@ -238,12 +258,12 @@ def locate(text: str, path: tuple[str | int, ...]) -> Region | None:
         above = key if isinstance(deepest, yaml.MappingNode) else None
         deepest = child
 
-    region = _mark_to_region(deepest)
+    region = _mark_to_region(deepest, text)
     # A block written beneath its key starts on the line after it, at whichever field
     # happens to come first -- which names nothing about the fault. The key does.
     is_block = isinstance(deepest, yaml.CollectionNode) and not deepest.flow_style
     if above is not None and is_block:
-        return Region(start=_mark_to_region(above).start, end=region.end)
+        return Region(start=_mark_to_region(above, text).start, end=region.end)
     return region
 
 
