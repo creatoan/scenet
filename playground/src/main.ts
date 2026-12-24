@@ -16,6 +16,7 @@
 import * as monaco from "monaco-editor";
 import EditorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker";
 import JsonWorker from "monaco-editor/esm/vs/language/json/json.worker?worker";
+import type { JSONSchema } from "monaco-yaml";
 import YamlWorker from "monaco-yaml/yaml.worker?worker";
 
 import {
@@ -278,19 +279,47 @@ async function showVersions(): Promise<void> {
   versionBanner.hidden = false;
 }
 
+/**
+ * A JSON file the build puts beside the page, or `undefined`, said in the console, when it
+ * cannot be had: the page then does without it instead of not starting.
+ */
+async function siteJson(url: string): Promise<unknown> {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+    return await response.json();
+  } catch (error: unknown) {
+    console.warn(`The playground starts without ${url}, which could not be loaded:`, error);
+    return undefined;
+  }
+}
+
+/** What stands for `examples.json` when there is none: no example to open or walk to. */
+const NO_GALLERY: Gallery<Example> = { groups: [], start: -1, legacy: [], examples: [] };
+
 async function main(): Promise<void> {
   void showVersions();
 
-  const schemaBase = (name: string): string =>
-    new URL(`schemas/${name}`, document.baseURI).href;
+  const siteUrl = (path: string): string => new URL(path, document.baseURI).href;
+
+  // The schemas are fetched here, on the page, and handed to the YAML worker, which
+  // fetches nothing.
+  const panelSchemaUrl = siteUrl("schemas/panel.schema.json");
+  const sceneSchemaUrl = siteUrl("schemas/scene.schema.json");
+  const [panelSchema, sceneSchema] = (await Promise.all([
+    siteJson(panelSchemaUrl),
+    siteJson(sceneSchemaUrl),
+  ])) as (JSONSchema | undefined)[];
 
   registerScenetLanguages(monaco, {
-    panelSchemaUrl: schemaBase("panel.schema.json"),
-    sceneSchemaUrl: schemaBase("scene.schema.json"),
+    panelSchemaUrl,
+    panelSchema,
+    sceneSchemaUrl,
+    sceneSchema,
   });
 
-  const gallery = (await (await fetch(new URL("examples.json", document.baseURI))).json()) as
-    Gallery<Example>;
+  const gallery =
+    ((await siteJson(siteUrl("examples.json"))) as Gallery<Example> | undefined) ?? NO_GALLERY;
   const examples = gallery.examples;
   const start = Math.max(0, gallery.start);
   const order = displayOrder(gallery);

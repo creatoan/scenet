@@ -25,13 +25,15 @@
  *
  * registerScenetLanguages(monaco, {
  *   panelSchemaUrl: new URL("schemas/panel.schema.json", document.baseURI).href,
+ *   panelSchema: await (await fetch("schemas/panel.schema.json")).json(),
  *   sceneSchemaUrl: new URL("schemas/scene.schema.json", document.baseURI).href,
+ *   sceneSchema: await (await fetch("schemas/scene.schema.json")).json(),
  * });
  * ```
  */
 
 import type * as Monaco from "monaco-editor";
-import { configureMonacoYaml } from "monaco-yaml";
+import { configureMonacoYaml, type JSONSchema } from "monaco-yaml";
 
 import {
   SCRIPT_LANGUAGE_ID,
@@ -55,11 +57,39 @@ export const PANEL_MODEL_URI = "inmemory://model/panel.panel.yaml";
 export const SCENE_MODEL_URI = "inmemory://model/scene.scene.yaml";
 export const SCRIPT_MODEL_URI = "inmemory://model/script.script";
 
+/** Where the documentation tells an editor to find the schemas of the latest release. */
+const PUBLISHED_SCHEMAS = "https://creatoan.github.io/scenet/schemas/";
+
 export interface ScenetLanguageOptions {
-  /** Absolute URL of `panel.schema.json`. */
+  /** Absolute URL of `panel.schema.json`, which hovers name as their source. */
   readonly panelSchemaUrl: string;
-  /** Absolute URL of `scene.schema.json`. */
+  /** What that file holds, or `undefined` if it could not be loaded. */
+  readonly panelSchema: JSONSchema | undefined;
+  /** Absolute URL of `scene.schema.json`, which hovers name as their source. */
   readonly sceneSchemaUrl: string;
+  /** What that file holds, or `undefined` if it could not be loaded. */
+  readonly sceneSchema: JSONSchema | undefined;
+}
+
+/**
+ * What the YAML worker is told of one schema: under the address the page shows, for the
+ * documents `fileMatch` names, and under its published address, which the documentation
+ * says to put in a document's first line, so that such a document is answered from here.
+ * A schema that could not be loaded is left out: an entry without one would be a schema
+ * the worker cannot load.
+ */
+function schemaEntries(
+  name: string,
+  url: string,
+  schema: JSONSchema | undefined,
+  fileMatch: string[],
+) {
+  if (schema === undefined) return [];
+  return [
+    { uri: url, fileMatch, schema },
+    // A copy, since the language service resolves a schema's references in place.
+    { uri: `${PUBLISHED_SCHEMAS}${name}`, fileMatch: [], schema: structuredClone(schema) },
+  ];
 }
 
 /**
@@ -104,8 +134,11 @@ export function registerScenetLanguages(
     releaseDocumentSemanticTokens: () => undefined,
   });
 
+  // The YAML worker has the two schemas and nothing to fetch another with. A document can
+  // name a schema by any address, in a comment, and a document can come from a shared link;
+  // the page's Content Security Policy does not reach a worker.
   configureMonacoYaml(monaco, {
-    enableSchemaRequest: true,
+    enableSchemaRequest: false,
     validate: true,
     hover: true,
     completion: true,
@@ -116,8 +149,12 @@ export function registerScenetLanguages(
       // `fileMatch` is matched against the model's URI, which is why the models this
       // module documents are named `*.panel.yaml` and `*.scene.yaml` even though they
       // only ever live in memory.
-      { uri: options.panelSchemaUrl, fileMatch: ["*.panel.yaml"] },
-      { uri: options.sceneSchemaUrl, fileMatch: ["*.scene.yaml"] },
+      ...schemaEntries("panel.schema.json", options.panelSchemaUrl, options.panelSchema, [
+        "*.panel.yaml",
+      ]),
+      ...schemaEntries("scene.schema.json", options.sceneSchemaUrl, options.sceneSchema, [
+        "*.scene.yaml",
+      ]),
     ],
   });
 }
