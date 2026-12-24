@@ -412,13 +412,14 @@ class TestWhatScenetDoesToday:
             assert version in _releases(), f"the CHANGELOG has no {_name(version)}"
 
     def test_unreleased_work_is_in_the_changelog(self):
-        """A row marked not yet released has its entry under Unreleased.
+        """A row marked not yet released has its entry under Unreleased or in `changelog.d/`.
 
-        Right after a release nothing is marked, and Unreleased may be empty.
+        Right after a release nothing is marked, and both may be empty.
         """
         unreleased = _read(CHANGELOG).split("## [Unreleased]", 1)[1].split("\n## [", 1)[0]
+        files = [p for p in (ROOT / "changelog.d").glob("*.md") if p.name != "README.md"]
         if any(since.endswith(", not yet released") for *_, since in ROWS):
-            assert unreleased.strip()
+            assert unreleased.strip() or files
 
     def test_the_specification_disclaimer_is_gone(self):
         for path in [

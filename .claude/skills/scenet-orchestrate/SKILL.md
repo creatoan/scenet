@@ -73,7 +73,8 @@ reason.
 ## Parallel work
 
 - Two tasks in flight never share a declared file. Generated files count: `tests/golden/**`,
-  generated reference pages, editor schemas, the spec pack.
+  generated reference pages, editor schemas, the spec pack. A changelog entry is never a reason
+  to wait (each is a file of its own in `changelog.d/`): name the shared code file, or launch.
 - **Goldens token:** at most one in-flight PR moves `tests/golden/**`. Note the holder in the ledger.
 - Stacked work: B branches from A; after A is squash-merged, B runs
   `git rebase --onto origin/main <A's old tip>`.

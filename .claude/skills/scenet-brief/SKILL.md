@@ -27,7 +27,7 @@ on today's `main`, its diagnosis, its suggested solution. What you could not che
 **Orchestrator:** `<its local_ id>` -- send it the end-of-turn reports rule 9 names.
 **Area cards to read first:** <core-format | solver | testing-mutation | performance | none>
   (the `scenet-areas` skill: read `cards/<name>.md`).
-**Declared files:** <paths or globs>. Tests, docs and the CHANGELOG line are always allowed.
+**Declared files:** <paths or globs>. Tests, docs and the `changelog.d/` entry are always allowed.
 **Goldens:** <none | expected: which examples and why>.
 **Premises:** <the one to three statements this task rests on, each with what was seen and where, or
   "assumed: check first, by <the test>"; "none" for a mechanical change, but a dependency
@@ -47,9 +47,10 @@ on today's `main`, its diagnosis, its suggested solution. What you could not che
    before pushing. Verify a fix by actually running it, never by assuming. No `sed -i` (it differs
    on macOS): use the editor tools or portable commands.
 4. Regenerate what your change moves (CONTRIBUTING.md, "When the output moves") and read the diff.
-5. One line in `CHANGELOG.md` under `[Unreleased]`, in its section, in words a release-notes reader
-   understands, unless the brief says this task records none. Rebase onto `origin/main` right
-   before the final push.
+5. One file `changelog.d/<branch name without claude/>.<kind>.md`, one entry, in words a
+   release-notes reader understands (`changelog.d/README.md`), unless the brief says this task
+   records none. Never edit `CHANGELOG.md`. Rebase onto `origin/main` right before the final
+   push.
 6. Small PR. Title: what is now true, then `(#<issue>)`. Body: what changed and why; the prepush
    result and **every step it did not run, with the reason**; what a reviewer should look at first;
    and, if a premise or an outside fact decided something, the skill's short `Evidence` lines.
@@ -78,7 +79,7 @@ on today's `main`, its diagnosis, its suggested solution. What you could not che
 ## Stop and report (end your turn with the report, do not push on) if
 - a premise is false in a way that changes the goal, the files, the format or the acceptance
   criteria: say what you saw, and what you would do (otherwise go on, and put it in `Evidence`);
-- you need to change a file outside the declared list (other than tests, docs, CHANGELOG);
+- you need to change a file outside the declared list (other than tests, docs, the `changelog.d/` entry);
 - a gate would be lowered: a threshold, coverage, a `skip`/`xfail`, a `type: ignore`, a
   `pitfall-ok`, a workflow, a required check;
 - goldens move outside the expected set;
@@ -105,12 +106,13 @@ Thresholds: a new leg's threshold is its measured score rounded down to a whole 
 lower an existing threshold** without the maintainer's explicit go, and say in the report if the
 change would have needed it.
 
-**Release prep:** follow `docs/maintainer/releasing.md` up to, not including, the tag. Stop with
+**Release prep:** follow `docs/maintainer/releasing.md` up to, not including, the tag; gather the
+entries with `uv run python scripts/changelog_entries.py release <version> <date>`. Stop with
 the PR green; the tag and the publishing approval are the maintainer's. Check each security
 line of the notes against what is shipped.
 
 **Docs only:** the cheapest model that writes clearly; `sphinx-build -W`; every example pasteable;
-no CHANGELOG line unless the docs change what a user can do.
+no `changelog.d/` entry unless the docs change what a user can do.
 
 **Unknown cause, or a choice that needs outside facts:** the first deliverable is the answer, not a
 change: the explanations considered, the test that separates them, its result. If the answer changes

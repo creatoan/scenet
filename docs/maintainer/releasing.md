@@ -38,12 +38,18 @@ Set it too in [Build and check a comic in CI](../howto/build_in_ci.md), as the
 `scenet==` pin its workflow installs and the release it was last checked with: a test fails
 until both name the version in `pyproject.toml`.
 
-Then write the changelog section. `CHANGELOG.md` follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); rename the `## [Unreleased]`
-heading to `## [0.2.0] - 2026-08-23` and start a fresh `Unreleased` above it.
+Then gather the changelog section. Each pull request left its entry in
+[`changelog.d/`](https://github.com/creatoan/scenet/blob/main/changelog.d/README.md); this
+writes them into `CHANGELOG.md`, which follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), under `## [0.2.0] - 2026-08-23`, and
+removes the files. Give it the day of the release pull request, in UTC:
 
-**Write it for people.** These become the release notes verbatim. A list of commit
-subjects is not release notes — it is a list of commit subjects.
+```bash
+uv run python scripts/changelog_entries.py release 0.2.0 2026-08-23
+```
+
+Then edit the section. **Write it for people.** These become the release notes verbatim. A
+list of commit subjects is not release notes — it is a list of commit subjects.
 
 `main` is protected, so the version bump and changelog go through a pull request like
 anything else:
@@ -56,10 +62,21 @@ gh pr create --fill && gh pr checks --watch
 gh pr merge --squash --delete-branch
 ```
 
-Then tag the merged commit on `main`:
+A pull request merged while that one was open leaves its entry pending, and nothing conflicts
+to say so. On the exact commit to be tagged, check that none is left:
 
 ```bash
 git switch main && git pull
+uv run python scripts/changelog_entries.py check --released
+```
+
+If it names a file, run `release` again with the same version, which adds to the section, in a
+small pull request, and check again. Do this before the tag: once `v0.2.0` exists, it is
+protected.
+
+Then tag that commit:
+
+```bash
 git tag -a v0.2.0 -m "scenet 0.2.0"
 git push origin v0.2.0
 ```

@@ -15,7 +15,7 @@ python3 .claude/skills/scenet-done-check/done_check.py <PR> \
   --expect-goldens <N from the brief, 0 if none> \
   --since <the session's launch time, ISO, from the ledger> \
   [--reviewed <sha>]  # only once the reviewer's verdict on that head is merge
-  [--no-changelog]    # only if the brief said the task records no line
+  [--no-changelog]    # only if the brief said the task records no entry
 ```
 
 Exit codes: 0 done or only flagged, 1 a BLOCK, 2 GitHub could not be read (it says nothing about
@@ -32,13 +32,14 @@ Without `--since`, comments are read from the pull request's creation.
 | `red history` | BLOCK | A required check failed, then was rerun or requeued on the same head. Send it to the implementer: the cause is a bug until the log shows otherwise. An infrastructure fault is judged the same way; a new head (a rebase) turns the row into the FLAG below. |
 | `red history` | FLAG | A required check failed on an earlier head: read that run and check that a commit between the two heads fixes the cause, not merely outruns it. |
 | `review before queue` | BLOCK | Auto-merge is on (or the PR is in the queue) and a row asks for the reviewer. Disable auto-merge, or, once the reviewer's verdict is merge, rerun with `--reviewed <the head it read>`; a later push brings the BLOCK back. |
+| `changelog` | BLOCK | Not exactly one new entry: a `- ` entry in a `changelog.d/` file (its README does not count), or, on an older branch, a line in `CHANGELOG.md`. Both together make two. |
 | `rebased` | FLAG | Fine for a merge queue, which rebases; ask for a rebase only if `mergeable` is not MERGEABLE. |
 | `risky area` | FLAG | Run the `scenet-reviewer` subagent on the PR before auto-merge. |
 | `origin` | FLAG | A branch our sessions did not make (for example `codex/*`, or any branch of a fork, a `claude/*` one included): run the reviewer **and** read the diff yourself before anything else. |
 | `terms` | BLOCK | An outside pull request whose description lacks the template's ticked line agreeing to [the terms](../../../CONTRIBUTING.md#the-terms-you-contribute-under). Ask its author to tick it: never tick or add it for them. Our own branches and Dependabot (known by its author) are OK. |
 | `goldens` | FLAG | More goldens moved than the brief expected: reviewer. |
 | `gate touched` | FLAG | Read the lines. A threshold lowered, a test skipped, an ignore added, a workflow changed is **the maintainer's decision**: ask in one plain sentence with your recommendation. A gate *raised*, or a `pitfall-ok` that carries its reason, is fine. An ignore that names its rule and gives a reason (AGENTS.md) is not flagged at all. |
-| `diff` | FLAG | GitHub would not send a diff this large (over 300 files or 20,000 lines), so the CHANGELOG, gate and golden lines were not read: review the file list by hand. |
+| `diff` | FLAG | GitHub would not send a diff this large (over 300 files or 20,000 lines), so the changelog, gate and golden lines were not read: review the file list by hand. |
 | `mergeable` | WAIT | GitHub is still computing it after a push: ask again on the next wake. |
 | `public comments` | BLOCK | The signed-in account (agents and the maintainer share it) posted since `--since` on the pull request or on an issue its body references (`#N`); comments on other issues are ignored. Read the links; pass the maintainer's own with `--allow-comment <url>...`. |
 | `declared files` | FLAG (no `--files`, and no `Declared files:` line in the body) | Rerun with the ledger's list. |

@@ -30,9 +30,10 @@ def _assigned(name: str) -> Any:
 
 def _linked() -> set[str]:
     """Every absolute address the documentation's pages link to, the CHANGELOG's among them:
-    "What's new" includes it."""
+    "What's new" includes it, with the entries still waiting in `changelog.d/`."""
     found: set[str] = set()
-    for page in [*(ROOT / "docs").rglob("*.md"), ROOT / "CHANGELOG.md"]:
+    pending = (ROOT / "changelog.d").glob("*.md")
+    for page in [*(ROOT / "docs").rglob("*.md"), ROOT / "CHANGELOG.md", *pending]:
         if "_build" in page.parts or "_linkcheck" in page.parts:
             continue
         found |= set(re.findall(r"https?://[^\s)\]>\"'`]+", page.read_text(encoding="utf-8")))

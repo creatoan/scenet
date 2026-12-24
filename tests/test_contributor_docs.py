@@ -219,7 +219,7 @@ def test_the_editor_schemas_are_named():
 
 
 def test_the_pull_request_template_asks_for_a_changelog_entry():
-    assert "`CHANGELOG.md`" in _read(PR_TEMPLATE)
+    assert "`changelog.d/`" in _read(PR_TEMPLATE)
 
 
 # ---------------------------------------------------------------- the terms of a contribution
