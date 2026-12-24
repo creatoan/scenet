@@ -15,8 +15,10 @@ covers a pair wins, a class pair applies even when its value is zero -- rather t
 one hand-picked pair.
 """
 
+import contextlib
 import importlib
 import string
+import threading
 from functools import cache
 from pathlib import Path
 from types import SimpleNamespace
@@ -286,13 +288,30 @@ class TestTheGposTableInFull:
         assert _gpos_kerning(font) == []
 
 
-class TestClassPairs:
-    PAIRS = _ClassPairs(
+class _Row:
+    """A class row as fontTools reads it, which counts how often it is read."""
+
+    def __init__(self, *values: int) -> None:
+        self.values = values
+        self.reads = 0
+
+    @property
+    def Class2Record(self) -> list[SimpleNamespace]:  # noqa: N802 -- fontTools' name
+        self.reads += 1
+        return [SimpleNamespace(Value1=SimpleNamespace(XAdvance=value)) for value in self.values]
+
+
+def _class_pairs(*rows: _Row, first: dict[str, int] | None = None) -> _ClassPairs:
+    return _ClassPairs(
         coverage=frozenset({"A", "B"}),
-        first={"A": 1},
+        first={"A": 1} if first is None else first,
         second={"V": 1, "W": 2},
-        values=((0, -10), (0, -80)),
+        records=rows,
     )
+
+
+class TestClassPairs:
+    PAIRS = _class_pairs(_Row(0, -10), _Row(0, -80))
 
     def test_a_covered_glyph_no_class_lists_is_in_class_zero(self):
         assert self.PAIRS.adjust("B", "V") == -10
@@ -319,12 +338,108 @@ class TestClassPairs:
         assert _x_advance(None) == 0
 
 
+class _MeetingRow(_Row):
+    """A row whose reading waits a moment for another to be read at the same time."""
+
+    def __init__(self, meeting: threading.Barrier, met: list[int], value: int) -> None:
+        super().__init__(value)
+        self.meeting = meeting
+        self.met = met
+
+    @property
+    def Class2Record(self) -> list[SimpleNamespace]:  # noqa: N802 -- fontTools' name
+        with contextlib.suppress(threading.BrokenBarrierError):  # nothing else being read
+            self.met.append(self.meeting.wait())
+        return super().Class2Record
+
+
+class TestClassRowsAreReadWhenUsed:
+    """A class row is read the first time a pair needs it, and kept.
+
+    A face's class pairs can be hundreds of rows of hundreds of cells; a document letters a
+    few dozen letters. Reading every row up front cost every process that letters text some
+    25 ms for Source Sans alone, and kept 5 MiB more alive.
+    """
+
+    def test_a_row_is_read_when_a_pair_first_needs_it_then_kept(self):
+        rows = (_Row(0, -10), _Row(0, -80))
+        pairs = _class_pairs(*rows)
+        assert [pairs.adjust("A", "V"), pairs.adjust("A", "W"), pairs.adjust("A", "A")] == [
+            -80,
+            None,
+            0,
+        ]
+        assert [row.reads for row in rows] == [0, 1]
+
+    def test_a_glyph_the_subtable_does_not_cover_reads_no_row(self):
+        rows = (_Row(0, -10), _Row(0, -80))
+        assert _class_pairs(*rows).adjust("V", "A") is None
+        assert [row.reads for row in rows] == [0, 0]
+
+    def test_reading_it_whole_reads_every_row_once(self):
+        rows = (_Row(0, -10), _Row(0, -80), _Row(-5))
+        pairs = _class_pairs(*rows)
+        pairs.read()
+        pairs.adjust("A", "V")
+        pairs.adjust("B", "V")
+        assert [row.reads for row in rows] == [1, 1, 1]
+
+    def test_reading_it_whole_refuses_a_covered_glyph_whose_class_has_no_row(self):
+        """A glyph a class row cannot answer for: a damaged font, refused at the probe."""
+        pairs = _class_pairs(_Row(0, -10), first={"B": 2})
+        with pytest.raises(IndexError):
+            pairs.read()
+
+    def test_a_class_listed_for_a_glyph_it_does_not_cover_is_never_asked_for(self):
+        _class_pairs(_Row(0, -10), first={"Z": 9}).read()
+
+    def test_two_threads_never_read_two_rows_at_once(self):
+        """fontTools reads the rows of a lazy table through one cursor.
+
+        Compiles share the shipped faces across threads, so two rows read at once would
+        each be handed some of the other's bytes, and a line would be measured wrongly
+        without a word.
+        """
+        meeting = threading.Barrier(2, timeout=0.2)
+        met: list[int] = []
+        rows = (_MeetingRow(meeting, met, -10), _MeetingRow(meeting, met, -80))
+        pairs = _class_pairs(*rows)
+        read: dict[str, int | None] = {}
+
+        def adjust(left: str) -> None:
+            read[left] = pairs.adjust(left, "A")
+
+        threads = [threading.Thread(target=adjust, args=(left,)) for left in ("A", "B")]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        assert read == {"A": -80, "B": -10}
+        assert met == []
+
+    def test_the_subtable_holds_fonttools_rows_unread(self):
+        rows = [_Row(-40)]
+        subtable = SimpleNamespace(
+            Format=2,
+            Coverage=SimpleNamespace(glyphs=["A"]),
+            ClassDef1=None,
+            ClassDef2=None,
+            Class1Record=rows,
+        )
+        table = _pair_table(subtable)
+        assert rows[0].reads == 0
+        assert table is not None
+        assert table.adjust("A", "V") == -40
+
+
 class TestAPairWithACharacterTheFontLacks:
     """Never kerned -- even against a font whose class 0 kerns everything it meets."""
 
     def metrics(self, tmp_path: Path) -> FontMetrics:
         metrics = FontMetrics(_font(tmp_path / "class.ttf"))
-        everything = _ClassPairs(coverage=frozenset({"A"}), first={}, second={}, values=((-50,),))
+        everything = _ClassPairs(
+            coverage=frozenset({"A"}), first={}, second={}, records=(_Row(-50),)
+        )
         metrics._kerning = [(everything,)]
         return metrics
 
