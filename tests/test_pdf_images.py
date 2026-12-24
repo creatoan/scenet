@@ -1104,14 +1104,16 @@ class TestWhatPrintMayInflate:
         with pytest.raises(ValueError, match=r"inflates to 1 MiB, past the 0 MiB print inflates"):
             embed(_sized(5, 4, kind=2, interlaced=True), "image/png", "p.png")
 
-    def test_a_picture_print_passes_through_is_not_inflated_at_all(
+    def test_no_ceiling_refuses_a_picture_print_passes_through(
         self, monkeypatch: pytest.MonkeyPatch
     ):
-        _never_inflated(monkeypatch)
+        """Its data is counted as far as the ceiling, and carried as the file has it."""
         monkeypatch.setattr(pdf_images, "INFLATED_BYTES", 1)
         monkeypatch.setattr(pdf_images, "DECODED_BYTES", 1)
-        picture = embed(_sized(5, 4, kind=2), "image/png", "p.png")
+        data = _sized(5, 4, kind=2)
+        picture = embed(data, "image/png", "p.png")
         assert "/Predictor 15" in picture.dictionary
+        assert picture.data == _idat(data)
 
     def test_the_kept_input_is_refused_as_a_picture_to_decode(self):
         """3000 by 3000, interlaced, RGBA: 35 KB that print once spent minutes decoding."""
@@ -1396,8 +1398,8 @@ class TestWhatTheTallKeptInputDoes:
         assert picture.mask is not None
         assert len(picture.data) > 4194304 * 3
 
-    def test_a_picture_passed_through_is_not_read_for_its_filters(self):
-        """Only a picture print inflates is checked row by row: the rest is its reader's."""
+    def test_a_picture_passed_through_is_held_to_png_s_filters_too(self):
+        """No reader undoes a ninth filter, whoever does the inflating."""
         header = struct.pack(">IIBBBBB", 2, 1, 8, 2, 0, 0, 0)
         data = (
             PNG_SIGNATURE
@@ -1405,7 +1407,8 @@ class TestWhatTheTallKeptInputDoes:
             + chunk(b"IDAT", zlib.compress(bytes([9]) + bytes(6)))
             + chunk(b"IEND", b"")
         )
-        assert embed(data, "image/png", "p.png").data == zlib.compress(bytes([9]) + bytes(6))
+        with pytest.raises(RenderError, match="a row filtered by 9, where PNG defines"):
+            embed(data, "image/png", "p.png")
 
 
 class TestAKeyOfTheWrongSize:

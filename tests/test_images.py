@@ -141,9 +141,9 @@ class TestRefused:
         data = png(10, 10)
         many = data[:-12] + chunk(b"tEXt", b"") * 500 + chunk(b"IDAT", b"x") + data[-12:]
         assert measure(many) == ("image/png", 10, 10)
-        # One read of the size, then one for each chunk: the IHDR, 500, the IDAT and the IEND.
-        # Two walks made about 1,000.
-        assert len(calls) == 1 + 1 + 500 + 1 + 1
+        # One read of the size, then one for each chunk: the IHDR, the picture's IDAT, 500, a
+        # second IDAT and the IEND. Two walks made about 1,000.
+        assert len(calls) == 1 + 1 + 1 + 500 + 1 + 1
 
     def test_a_second_header_is_refused_before_the_size_is_judged(self):
         """The chunks are walked first: a picture of no size and two headers is refused for them."""

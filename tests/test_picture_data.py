@@ -1,0 +1,294 @@
+"""A PNG whose image data is not all there is refused, by `check`, `build` and print alike.
+
+The size a PNG's header gives fixes how many bytes its image data inflates to. A file with
+fewer used to pass: the compiler read only the header, and print carried the compressed
+data through unread, into a PDF no reader could decode. The data is now inflated a piece at
+a time, counted and dropped, once for each picture: the loader and print share the one
+check and remember what it said.
+
+Nothing here is timed. What the work costs is held by counting inflaters and by the memory
+traced while one runs.
+"""
+
+import struct
+import tracemalloc
+import zlib
+from pathlib import Path
+
+import pytest
+
+from scenet import images
+from scenet.cli import main
+from scenet.emit import pdf_images
+from scenet.emit.pdf_images import embed
+from scenet.errors import PanelSyntaxError, RenderError
+from scenet.images import IMAGE_RULE, load_image
+from tests.images import PNG_SIGNATURE, chunk, png, zeros
+
+#: A 20 by 20 picture of 8-bit RGB: twenty rows, each a filter byte and 60 bytes of samples.
+ROW, SIZE = 61, 20 * 61
+
+SHORT = "is a PNG whose image data falls short of the 20 by 20 pixels its header gives"
+
+
+@pytest.fixture(autouse=True)
+def _nothing_remembered() -> None:
+    images._checked.clear()
+
+
+def _picture(
+    *idat: bytes,
+    width: int = 20,
+    height: int = 20,
+    depth: int = 8,
+    colour: int = 2,
+    interlaced: bool = False,
+) -> bytes:
+    """A PNG with the header asked for and the given IDAT chunks, whatever they hold."""
+    header = struct.pack(">IIBBBBB", width, height, depth, colour, 0, 0, int(interlaced))
+    return (
+        PNG_SIGNATURE
+        + chunk(b"IHDR", header)
+        + (chunk(b"PLTE", bytes(6)) if colour == 3 else b"")
+        + b"".join(chunk(b"IDAT", part) for part in idat)
+        + chunk(b"IEND", b"")
+    )
+
+
+def _refused(data: bytes) -> str:
+    """Why the loader refuses a picture, after the file's name; print says the same."""
+    with pytest.raises(PanelSyntaxError) as loaded:
+        load_image("p.png", {"p.png": data}, loc=("setting", "image"))
+    assert (loaded.value.rule, loaded.value.loc) == (IMAGE_RULE, ("setting", "image"))
+    said = loaded.value.detail.removeprefix("image file 'p.png' ")
+    with pytest.raises(RenderError) as printed:
+        embed(data, "image/png", "p.png")
+    assert str(printed.value) == f"p.png {said}"
+    return said
+
+
+def _accepted(data: bytes) -> None:
+    load_image("p.png", {"p.png": data}, loc=("setting", "image"))
+    embed(data, "image/png", "p.png")
+
+
+class TestImageDataCutShort:
+    def test_one_row_of_twenty_is_refused(self):
+        assert _refused(_picture(zlib.compress(bytes(ROW)))) == SHORT
+
+    def test_one_byte_short_is_refused_and_the_whole_is_not(self):
+        assert _refused(_picture(zlib.compress(bytes(SIZE - 1)))) == SHORT
+        _accepted(_picture(zlib.compress(bytes(SIZE))))
+
+    def test_a_stream_that_stops_part_way_is_refused(self):
+        rows = bytes((index * 7919) % 251 if index % ROW else 0 for index in range(SIZE))
+        stream = zlib.compress(rows)
+        assert _refused(_picture(stream[: len(stream) // 2])) == SHORT
+
+    def test_a_stream_with_every_row_and_no_end_is_carried(self):
+        """The checksum is what is missing, not a pixel; print took this before."""
+        _accepted(_picture(zlib.compress(bytes(SIZE))[:-4]))
+
+    @pytest.mark.parametrize(
+        "stream",
+        [b"not a zlib stream", zlib.compress(bytes(SIZE))[:-4] + b"\0\0\0\0"],
+        ids=["no-header", "wrong-checksum"],
+    )
+    def test_a_stream_zlib_cannot_read_is_refused(self, stream: bytes):
+        said = _refused(_picture(stream))
+        assert said.startswith("is a PNG whose image data cannot be read: ")
+
+    @pytest.mark.parametrize("idat", [(), (b"",), (b"", b"")], ids=["none", "empty", "two"])
+    def test_no_image_data_at_all(self, idat: tuple[bytes, ...]):
+        assert _refused(_picture(*idat)) == "is a PNG with no image data in it"
+
+    def test_a_header_too_short_to_give_the_depth(self):
+        data = PNG_SIGNATURE + chunk(b"IHDR", struct.pack(">IIB", 20, 20, 8)) + chunk(b"IEND", b"")
+        assert _refused(data) == "is a PNG whose header ends before it gives the picture's size"
+
+    def test_data_split_over_many_chunks_is_one_stream(self):
+        stream = zlib.compress(bytes(SIZE))
+        _accepted(_picture(*(stream[at : at + 1] for at in range(len(stream)))))
+        short = zlib.compress(bytes(SIZE - 1))
+        assert _refused(_picture(short[:3], b"", short[3:])) == SHORT
+
+    def test_what_comes_after_the_end_is_not_data(self):
+        stream = zlib.compress(bytes(SIZE))
+        late = _picture(zlib.compress(bytes(ROW)))
+        assert _refused(late + chunk(b"IDAT", stream)) == SHORT
+
+    def test_data_longer_than_the_size_is_still_taken(self):
+        """A reader stops at the last row, and print passed it through before."""
+        _accepted(_picture(zlib.compress(bytes(SIZE + 1))))
+        _accepted(_picture(zlib.compress(bytes(SIZE * 3))))
+        _accepted(_picture(zlib.compress(bytes(SIZE)) + b"trailing"))
+
+    @pytest.mark.parametrize(("colour", "depth"), [(0, 1), (0, 16), (3, 4), (4, 8), (6, 16)])
+    @pytest.mark.parametrize("interlaced", [False, True], ids=["plain", "adam7"])
+    def test_every_layout_is_counted_to_the_byte(self, colour: int, depth: int, interlaced: bool):
+        shape = pdf_images._Png(13, 11, depth, colour, interlaced, b"", None, b"")
+        size = pdf_images._data_size(shape)
+
+        def picture(length: int) -> bytes:
+            data = zlib.compress(bytes(length))
+            return _picture(
+                data, width=13, height=11, depth=depth, colour=colour, interlaced=interlaced
+            )
+
+        load_image("p.png", {"p.png": picture(size)}, loc=())
+        with pytest.raises(PanelSyntaxError, match="falls short of the 13 by 11 pixels"):
+            load_image("p.png", {"p.png": picture(size - 1)}, loc=())
+
+    def test_a_pair_png_does_not_define_has_no_length_to_check(self):
+        """Print refuses it for the pair; the loader reads only its size, as before."""
+        load_image("p.png", {"p.png": _picture(b"x", colour=5)}, loc=())
+
+
+class TestRowFilters:
+    @pytest.mark.parametrize("filtered", [0, 1, 2, 3, 4])
+    def test_the_five_png_defines(self, filtered: int):
+        _accepted(_picture(zlib.compress(bytes([filtered, *bytes(ROW - 1)]) * 20)))
+
+    @pytest.mark.parametrize("row", [0, 1, 19])
+    def test_any_other_is_refused_on_any_row(self, row: int):
+        rows = bytearray(SIZE)
+        rows[row * ROW] = 7
+        assert _refused(_picture(zlib.compress(bytes(rows)))) == (
+            "is a PNG whose image data has a row filtered by 7, where PNG defines filters 0 to 4"
+        )
+
+    def test_a_sample_of_that_value_is_not_a_filter(self):
+        _accepted(_picture(zlib.compress((bytes(1) + bytes([255]) * 60) * 20)))
+
+    def test_rows_are_found_across_the_pieces_inflated(self):
+        """A row every 3,001 bytes, far into data inflated a piece at a time."""
+        width, height = 1000, 700
+        rows = bytearray(height * 3001)
+        rows[699 * 3001] = 5
+        data = _picture(zlib.compress(bytes(rows)), width=width, height=height)
+        assert "a row filtered by 5," in _refused(data)
+
+    def test_the_largest_unknown_of_the_first_pass_that_has_one_is_named(self):
+        """As print names it where it inflates the whole picture to decode it."""
+        shape = pdf_images._Png(16, 16, 8, 0, True, b"", None, b"")
+        rows = bytearray(pdf_images._data_size(shape))
+        layouts = pdf_images._layouts(shape)
+        first, second = layouts[0], layouts[1]
+        start = first[0] * (1 + first[1])
+        rows[0], rows[1 + first[1]], rows[start] = 6, 9, 200
+        assert second[0] >= 1
+        data = _picture(zlib.compress(bytes(rows)), width=16, height=16, colour=0, interlaced=True)
+        assert "a row filtered by 9," in _refused(data)
+
+    def test_data_cut_short_is_said_before_a_wrong_filter(self):
+        assert _refused(_picture(zlib.compress(bytes([7]) + bytes(ROW)))) == SHORT
+
+
+class TestPastTheCeiling:
+    """Only so much is inflated, however many pixels the header gives."""
+
+    def test_the_ceiling_is_the_one_print_has(self):
+        assert images.INFLATED_BYTES == pdf_images.INFLATED_BYTES == 160 * 2**20
+
+    def test_a_picture_is_checked_up_to_the_ceiling(self, monkeypatch: pytest.MonkeyPatch):
+        monkeypatch.setattr(images, "INFLATED_BYTES", 3 * ROW)
+        monkeypatch.setattr(pdf_images, "INFLATED_BYTES", 3 * ROW)
+        _accepted(_picture(zlib.compress(bytes(3 * ROW))))
+        assert _refused(_picture(zlib.compress(bytes(3 * ROW - 1)))) == SHORT
+
+    def test_nothing_past_the_ceiling_is_inflated(self, monkeypatch: pytest.MonkeyPatch):
+        """A bad checksum at the far end is met only by inflating that far."""
+        monkeypatch.setattr(images, "INFLATED_BYTES", ROW)
+        broken = zlib.compress(bytes(SIZE))[:-4] + b"\0\0\0\0"
+        load_image("p.png", {"p.png": _picture(broken)}, loc=())
+
+    def test_the_inflated_picture_is_never_held(self):
+        """64 MiB of image data from 64 KiB of file, and the check holds pieces of it."""
+        width, height = 4096, 5461
+        data = _picture(zeros(height * (1 + 3 * width)), width=width, height=height)
+        tracemalloc.start()
+        try:
+            load_image("p.png", {"p.png": data}, loc=())
+            _, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+        assert peak < 2 * 2**20
+
+
+class _Counted:
+    """`zlib.decompressobj`, counting how often a picture is opened to be inflated."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch):
+        self.opened = 0
+        real = zlib.decompressobj
+
+        def decompressobj() -> object:
+            self.opened += 1
+            return real()
+
+        monkeypatch.setattr(images.zlib, "decompressobj", decompressobj)
+
+
+class TestOnceForEachPicture:
+    def test_loaded_again_and_printed_it_is_inflated_once(self, monkeypatch: pytest.MonkeyPatch):
+        counted = _Counted(monkeypatch)
+        data = png(30, 20)
+        for name in ("p.png", "p.png", "q.png"):
+            load_image(name, {name: data}, loc=())
+        embed(data, "image/png", "p.png")
+        assert counted.opened == 1
+
+    def test_a_refusal_is_remembered_too(self, monkeypatch: pytest.MonkeyPatch):
+        counted = _Counted(monkeypatch)
+        data = _picture(zlib.compress(bytes(ROW)))
+        assert _refused(data) == _refused(data) == SHORT
+        assert counted.opened == 1
+
+    def test_only_so_many_are_remembered_and_the_longest_unused_is_forgotten(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        monkeypatch.setattr(images, "REMEMBERED_PICTURES", 2)
+        counted = _Counted(monkeypatch)
+        first, second, third = png(1, 1), png(2, 2), png(3, 3)
+
+        def load(data: bytes) -> int:
+            load_image("p.png", {"p.png": data}, loc=())
+            return counted.opened
+
+        assert [load(first), load(second), load(first)] == [1, 2, 2]
+        # The third pushes out the second, which was used longer ago than the first.
+        assert [load(third), load(first), load(second)] == [3, 3, 4]
+        assert len(images._checked) == 2
+
+    def test_the_number_remembered(self):
+        assert images.REMEMBERED_PICTURES == 64
+
+    def test_a_ceiling_is_part_of_what_is_remembered(self, monkeypatch: pytest.MonkeyPatch):
+        data = _picture(zlib.compress(bytes(ROW)))
+        monkeypatch.setattr(images, "INFLATED_BYTES", ROW)
+        load_image("p.png", {"p.png": data}, loc=())
+        monkeypatch.setattr(images, "INFLATED_BYTES", SIZE)
+        with pytest.raises(PanelSyntaxError):
+            load_image("p.png", {"p.png": data}, loc=())
+
+
+PANEL = "cast: {A: {reference: alice}}\nsetting: {image: p.png}\nscript: []\n"
+
+
+class TestCheckAndBuildAgree:
+    @pytest.mark.parametrize("command", [["check"], ["build"], ["build", "--pdf"]])
+    def test_the_finding_is_at_the_line_that_names_the_picture(
+        self,
+        command: list[str],
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ):
+        monkeypatch.chdir(tmp_path)
+        (tmp_path / "p.png").write_bytes(_picture(zlib.compress(bytes(ROW))))
+        (tmp_path / "p.panel.yaml").write_text(PANEL, encoding="utf-8")
+        assert main([*command, "p.panel.yaml"]) != 0
+        out, err = capsys.readouterr()
+        assert "p.panel.yaml:2:" in out + err
+        assert f"image file 'p.png' {SHORT}" in out + err
+        assert sorted(path.name for path in tmp_path.iterdir()) == ["p.panel.yaml", "p.png"]

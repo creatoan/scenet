@@ -18,16 +18,21 @@ and, wherever PDF can read the file's own data, the file's own bytes:
 
 Neither is re-deflated: zlib implementations differ from one platform to the next, and so
 would the bytes. The streams of a picture that is cut in two are stored deflate blocks,
-written here. A picture print has to inflate is refused from its header, before it is
-inflated, past `INFLATED_BYTES`; and past `DECODED_BYTES` when it is one that
-Python decodes a row at a time, counted as it will be decoded. A row filtered by anything
-PNG does not define is refused.
+written here. A picture print has to inflate to carry is refused from its header, before it
+is inflated, past `INFLATED_BYTES`; and past `DECODED_BYTES` when it is one that
+Python decodes a row at a time, counted as it will be decoded.
+
+A picture carried as its own data is inflated too, but only to be counted and dropped
+(`scenet.images.png_data_fault`): data that is not all there would make a PDF no reader can
+decode. In every PNG, data cut short and a row filtered by anything PNG does not define are
+refused.
 
 `gAMA`, `iCCP` and `sRGB` chunks, and a JPEG's own profile, are not carried over: an RGB
 picture is read as sRGB, as a browser reads an untagged one. A grey picture stays
 `DeviceGray`, printing on black alone, and a CMYK JPEG `DeviceCMYK`.
 """
 
+import hashlib
 import struct
 import zlib
 from collections.abc import Iterator
@@ -35,23 +40,24 @@ from dataclasses import dataclass
 from itertools import accumulate
 
 from scenet.errors import RenderError
+from scenet.images import (
+    ADAM7,
+    CHANNELS,
+    DEPTHS,
+    GREY,
+    GREY_ALPHA,
+    INFLATED_BYTES,
+    PALETTE,
+    RGBA,
+    data_filtered_by,
+    data_mismatch,
+    data_unreadable,
+    png_data_fault,
+    png_passes,
+)
 
-#: The PNG signature, and the colour types by their number.
+#: The PNG signature.
 SIGNATURE = bytes.fromhex("89504e470d0a1a0a")
-GREY, RGB, PALETTE, GREY_ALPHA, RGBA = 0, 2, 3, 4, 6
-CHANNELS = {GREY: 1, RGB: 3, PALETTE: 1, GREY_ALPHA: 2, RGBA: 4}
-#: The bit depths PNG defines for each colour type; no other pair is a PNG.
-DEPTHS = {
-    GREY: frozenset({1, 2, 4, 8, 16}),
-    RGB: frozenset({8, 16}),
-    PALETTE: frozenset({1, 2, 4, 8}),
-    GREY_ALPHA: frozenset({8, 16}),
-    RGBA: frozenset({8, 16}),
-}
-
-#: The most a PNG's image data may inflate to, whatever print does with it: a page of A4 at
-#: 600 dpi, RGBA at 8 bits a channel, is 133 MiB.
-INFLATED_BYTES = 160 * 2**20
 #: The most one that print decodes in Python -- interlaced, or a palette with transparency --
 #: may come to once decoded, colour and alpha, with each row of it counted as `ROW_BYTES`: a
 #: palette picture of one bit a pixel with transparency decodes to four bytes a pixel, so it
@@ -74,17 +80,6 @@ READABLE_FRAMES = {0xC0, 0xC1, 0xC2}
 FRAMES = frozenset(range(0xC0, 0xD0)) - {0xC4, 0xC8, 0xCC}
 STANDALONE = frozenset({0x01, *range(0xD0, 0xD8)})
 SPACES = {1: "/DeviceGray", 3: "/DeviceRGB", 4: "/DeviceCMYK"}
-
-#: Adam7's passes: where each starts in an 8 x 8 block, and its step, as (x, y, dx, dy).
-ADAM7 = (
-    (0, 0, 8, 8),
-    (4, 0, 8, 8),
-    (0, 4, 4, 8),
-    (2, 0, 4, 4),
-    (0, 2, 2, 4),
-    (1, 0, 2, 2),
-    (0, 1, 1, 2),
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -224,9 +219,14 @@ def _png(data: bytes, name: str) -> Embedded:
                 "colours, where PNG allows 256 at most"
             )
     alpha = png.kind in {GREY_ALPHA, RGBA} or (png.kind == PALETTE and png.transparency)
-    if not png.interlaced and not alpha:
-        return Embedded(_passed(png, name), png.data)
-    return _decoded(png, name)
+    if png.interlaced or alpha:
+        return _decoded(png, name)
+    picture = Embedded(_passed(png, name), png.data)
+    # Carried unread, so nothing else would notice data that is not all there.
+    fault = png_data_fault(data, hashlib.sha256(data).hexdigest(), ceiling=INFLATED_BYTES)
+    if fault is not None:
+        raise RenderError(f"{name} {fault}")
+    return picture
 
 
 def _space(png: _Png) -> str:
@@ -330,7 +330,7 @@ def _inflated(png: _Png, name: str, *, splitting: bool) -> bytes:
     try:
         raw = inflater.decompress(png.data, size + 1)
     except zlib.error as exc:
-        raise RenderError(f"{name} is a PNG whose image data cannot be read: {exc}") from exc
+        raise RenderError(f"{name} {data_unreadable(exc)}") from exc
     if len(raw) > size:
         raise _mismatch(png, name, "inflates past")
     if len(raw) < size:
@@ -341,10 +341,7 @@ def _inflated(png: _Png, name: str, *, splitting: bool) -> bytes:
         end = offset + rows * (1 + stride)
         unknown = max(raw[offset : end : 1 + stride], default=0)
         if unknown > 4:
-            raise RenderError(
-                f"{name} is a PNG whose image data has a row filtered by {unknown}, "
-                "where PNG defines filters 0 to 4"
-            )
+            raise RenderError(f"{name} {data_filtered_by(unknown)}")
         offset = end
     return raw
 
@@ -394,29 +391,12 @@ def _saved_size(png: _Png) -> int:
 
 
 def _mismatch(png: _Png, name: str, said: str) -> RenderError:
-    return RenderError(
-        f"{name} is a PNG whose image data {said} the {png.width} by {png.height} pixels its "
-        "header gives"
-    )
+    return RenderError(f"{name} {data_mismatch(said, png.width, png.height)}")
 
 
 def _layouts(png: _Png) -> list[tuple[int, int]]:
-    """The rows of a PNG's image data, and how many bytes each holds, one entry a pass.
-
-    One for the whole picture or, interlaced, one for each of Adam7's passes that is not
-    empty; a row is its filter byte and then this many bytes of samples.
-    """
-    channels = CHANNELS[png.kind]
-    if not png.interlaced:
-        return [(png.height, (png.width * channels * png.depth + 7) // 8)]
-    layouts = []
-    for x0, y0, dx, dy in ADAM7:
-        # Nought for a pass that starts past the picture's edge: `x0` is less than `dx`.
-        across = (png.width - x0 + dx - 1) // dx
-        down = (png.height - y0 + dy - 1) // dy
-        if across and down:
-            layouts.append((down, (across * channels * png.depth + 7) // 8))
-    return layouts
+    """This picture's `scenet.images.png_passes`."""
+    return png_passes(png.width, png.height, png.depth, png.kind, interlaced=png.interlaced)
 
 
 def _data_size(png: _Png) -> int:
