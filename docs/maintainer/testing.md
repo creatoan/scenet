@@ -119,6 +119,14 @@ uv run python scripts/update_golden.py
 
 `--check` exits 1 and names every stale golden without writing anything.
 
+A golden says that the output has not changed, never that it was right: until
+[#651](https://github.com/creatoan/scenet/issues/651) was fixed, the goldens held faces off
+their panels. So `tests/test_golden_framing.py` holds every Panel Core golden to what
+[shot types](../reference/shot_types.md) promises of a face, through
+`assert_faces_are_framed` in `tests/invariants.py`, which names each exception the reference
+makes. A golden that fails it is a solver bug, fixed in the solver: the check is loosened
+only for an exception the reference states.
+
 ## The print plates
 
 `tests/test_print_separations.py` renders the print PDF ([#80](https://github.com/creatoan/scenet/issues/80)) to its plates with
