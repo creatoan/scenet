@@ -878,20 +878,24 @@ RULES: dict[str, Rule] = {
 #: with its name. The names are as stable as the rules' ids.
 COMPILE_NOTES: dict[CompileNoteRule, Rule] = {
     "camera-retreated": Rule(
-        summary="The camera stepped back so the cast would fit across the panel",
+        summary="The camera stepped back so the cast would fit in the frame",
         description=(
             "A shot type is a crop landmark and a headroom, in head-heights, so a close-up "
             "of one person is a fixed scale. Two people side by side at that scale can be "
             "wider than the panel. So can one figure at a shot that crops it at its feet "
             "-- a person pointing in a narrow panel, a dog -- which a close-up would let "
-            "run off the edges. Rather than crop somebody out, "
-            "the camera retreats -- keeps the shot's crop line and headroom, at a smaller "
+            "run off the edges. And figures on one ground line have their feet level, so "
+            "a short one beside a tall one can drop below the frame at a shot composed on "
+            "the tall head, or lose its feet at a long or full shot. Rather than crop "
+            "somebody out, the camera retreats -- keeps the shot's headroom, at a smaller "
             "scale -- and the note says by how much, as a share of the framing that was "
-            "asked for."
+            "asked for, and what it retreated for."
         ),
         help=(
-            "Widen the panel, ask for a looser shot, or stage fewer people in it; or accept "
-            "it, if a slightly looser shot is fine."
+            "If it retreated for the width, widen the panel or stage fewer people in it. "
+            "If for a shared ground line, a wider panel changes nothing: ask for a looser "
+            "shot, or drop `ground_shared_with` so that each figure is framed alone. Or "
+            "accept it, if a slightly looser shot is fine."
         ),
         level="note",
     ),

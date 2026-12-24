@@ -12,6 +12,7 @@ differences, which is precisely what a comic uses to characterise people.
 """
 
 from dataclasses import dataclass
+from enum import StrEnum
 
 from scenet.assets.contract import Landmark, PuppetSpec
 from scenet.ir import CameraAngle, ShotType
@@ -91,6 +92,17 @@ ANGLE_HEADROOM_FACTOR: dict[CameraAngle, float] = {
 MINIMUM_ANGLE_HEADROOM = 0.02
 
 
+class Retreat(StrEnum):
+    """What made the camera step back from the framing asked for: the tightest limit."""
+
+    #: The cast would not fit side by side across the panel.
+    WIDTH = "width"
+    #: A shorter figure on a shared ground line would have had its chin below the panel.
+    FACES = "faces"
+    #: At a shot cropped at the feet, the ground line would have been lower than the footroom.
+    FEET = "feet"
+
+
 @dataclass(frozen=True, slots=True)
 class CameraSolution:
     """The camera's verdict for a panel: one scale, shared by every actor."""
@@ -105,9 +117,11 @@ class CameraSolution:
     # The puppet the shot was composed on, not the shot itself, as the cast's `reference`
     # names it: a shipped puppet's name, or a puppet file's path (#242).
     reference: str
-    # How far the camera had to retreat to fit the whole cast across the frame.
+    # How far the camera had to retreat to fit the whole cast in the frame.
     # 1.0 means the requested shot was used as-is; smaller means it was loosened.
     pullback: float = 1.0
+    # Why it retreated, which the note says. Read only when it did.
+    retreated_for: Retreat = Retreat.WIDTH
 
     @property
     def was_pulled_back(self) -> bool:
@@ -119,15 +133,18 @@ class CameraSolution:
         """
         return self.pullback < 1.0
 
-    def pulled_back_to(self, scale: float) -> "CameraSolution":
-        """Retreat the camera until the cast fits across the frame.
+    def pulled_back_to(
+        self, scale: float, retreated_for: Retreat = Retreat.WIDTH
+    ) -> "CameraSolution":
+        """Retreat the camera until the cast fits in the frame.
 
         A shot type is a statement about *vertical* framing -- where the frame cuts
-        the body. When several actors cannot fit side by side at that scale, a real
-        camera moves back: everyone gets smaller and more of the body comes into
-        view. So the requested shot behaves as an upper bound on tightness rather
-        than an exact contract, and the amount of retreat is recorded here so the
-        result stays inspectable rather than mysterious.
+        the body. When several actors cannot fit side by side at that scale, or one of
+        them would fall below the frame, a real camera moves back: everyone gets
+        smaller and more of the body comes into view. So the requested shot behaves as
+        an upper bound on tightness rather than an exact contract, and the amount of
+        retreat is recorded here so the result stays inspectable rather than
+        mysterious.
         """
         if scale >= self.scale:
             return self
@@ -139,6 +156,7 @@ class CameraSolution:
             shot=self.shot,
             reference=self.reference,
             pullback=scale / self.scale,
+            retreated_for=retreated_for,
         )
 
     @property

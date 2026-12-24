@@ -436,8 +436,9 @@ priority rather than by failing:
 | **Strong** | Actors stay inside the panel, but may bleed past its edge when the cast does not fit, which is ordinary comics practice |
 | **Weak** | `at:` anchors, `prefer:` balloon hints |
 
-The shot is a bound, not a constraint: when the cast does not fit across the panel at the framing
-asked for, [the camera retreats](#camerashot) until it does, and says so.
+The shot is a bound, not a constraint: when the cast does not fit the framing asked for, across
+the panel or on a shared ground line, [the camera retreats](#camerashot) until it does,
+and says so.
 
 So two actors both asked to stand at `center` will be pushed apart rather than overlapping: the
 required non-overlap wins and the weak anchors yield. This is why `at` is documented as a
@@ -1129,7 +1130,10 @@ it to: everyone is drawn smaller, by one factor, and more of each body comes int
 `scenet build` says so in a `camera-retreated` note, and Panel Core records the factor as the
 camera's `pullback`. Non-overlap is required and the shot is not, so the shot is what gives way.
 A lone figure retreats too when the shot shows all of it, crop line at its feet, and it is wider
-than the panel; at a tighter shot it runs off the edges, as a close-up should.
+than the panel; at a tighter shot it runs off the edges, as a close-up should. It also retreats
+where figures on one ground line could not all be framed: a short one that would drop below the
+panel, or, at a shot of the feet, anybody whose feet would
+([Figures on one ground line](https://creatoan.github.io/scenet/reference/shot_types.html#figures-on-one-ground-line)).
 
 ![Four characters asked for in a close-up, the camera stepped back so that all four fit](https://creatoan.github.io/scenet/images/gallery/10-crowd-pullback.svg)
 
@@ -2096,6 +2100,10 @@ elsewhere in computer vision.
 | `in_front_of`, `behind` | Fixes the draw order, so the nearer figure covers the other | Required |
 | `looking_at` | Turns the subject's gaze toward the object -- who may be somebody heard [from off panel](#sayoff_panel) | Required |
 | `ground_shared_with` | Stands both on one ground line, so a short figure and a tall one stand on the same floor | Required |
+
+A shared ground line hangs under the head of its group's first member in cast order, and the
+camera steps back where somebody on it would be out of the frame: see
+[Figures on one ground line](https://creatoan.github.io/scenet/reference/shot_types.html#figures-on-one-ground-line).
 
 Every actor a relation names must be in the cast (`unknown-actor`), except the object of a
 `looking_at`, who may speak from off panel. A relation of an actor to itself means nothing and is
@@ -5654,6 +5662,30 @@ This holds for every body plan, and only decides anything where the figure canno
 figure whose silhouette fits inside the panel sits on its anchor as before, because a face
 inside that silhouette is then inside the panel too.
 
+## Figures on one ground line
+
+[`ground_shared_with`](https://creatoan.github.io/scenet/reference/language/staging.html#staging) stands figures on one floor: their feet are
+level, so a child comes up to a grown-up's chest. The camera is composed on one head, so the
+line they stand on is placed to keep them all in the frame:
+
+1. It hangs under the head of the group's **first member in cast order**, framed as
+   [above](#resolution). The order the cast is written in decides, never the ids.
+2. Where that would put the head top of the tallest member above the panel, the line is lowered
+   until that head top is at the top edge.
+3. The camera retreats until the chin of every member shorter than the tallest is at or above
+   the bottom edge. So even an `extreme_close_up`, which crops through a face on purpose, keeps a
+   shorter figure's chin whole on a shared ground line. This limit takes one headroom at every
+   shot tighter than a full shot, the largest of theirs -- a medium shot's, as the
+   [angle](#angle) scales it -- so that a closer shot never draws the cast smaller.
+4. Where the shot crops the first of the cast at the feet, it retreats until the ground line is
+   no lower than the footroom, so that everybody's feet are in.
+
+Each of these is a limit on the camera's one scale. It takes the tighter of them and of the
+width the cast needs, in one retreat from the shot asked for, with a
+[`camera-retreated`](https://creatoan.github.io/scenet/reference/diagnostics.html#camera-retreated) note. Heights are measured by landmarks,
+head top to feet, not by the drawing. Figures of one height are not moved, and a figure that
+shares no ground is framed alone, its head under the top of the panel.
+
 ## A panel with nobody in it
 
 A shot is a crop landmark on a head, so a panel with no cast -- an establishing shot of a place,
@@ -6367,7 +6399,7 @@ puppet the gallery has beside it, which the playground has beside every document
 | [`panel-count`](#panel-count) | note | A comic script's PAGE heading states a count its panels do not match |
 | [`word-limit`](#word-limit) | note | A balloon, caption or panel holds more words than a letterer fits well |
 | [`bold-italic-stand-in`](#bold-italic-stand-in) | note | No bold italic face is named, so another face stands in for it |
-| [`camera-retreated`](#camera-retreated) | note | The camera stepped back so the cast would fit across the panel |
+| [`camera-retreated`](#camera-retreated) | note | The camera stepped back so the cast would fit in the frame |
 | [`cropped-marks`](#cropped-marks) | note | A character's marks run off the panel at this framing |
 | [`cropped-mouth`](#cropped-mouth) | note | A speaking figure's mouth is cropped out of the panel by the picture's fit |
 | [`curved-tail`](#curved-tail) | note | A balloon's tail bends around a face |
@@ -8265,14 +8297,14 @@ script:
 | | |
 |---|---|
 | Level | note |
-| Says | The camera stepped back so the cast would fit across the panel |
+| Says | The camera stepped back so the cast would fit in the frame |
 | Keys | [`camera.shot`](https://creatoan.github.io/scenet/reference/language/camera.html#camerashot), [`cast`](https://creatoan.github.io/scenet/reference/language/cast.html#cast), [`panel.size`](https://creatoan.github.io/scenet/reference/language/panel.html#panelsize) |
 | Since | 0.1 |
 | In the gallery | [Two characters](https://creatoan.github.io/scenet/gallery.html#two-characters), [Depth and overlap](https://creatoan.github.io/scenet/gallery.html#depth-and-overlap), [The camera retreats](https://creatoan.github.io/scenet/gallery.html#the-camera-retreats), [A sequence](https://creatoan.github.io/scenet/gallery.html#a-sequence), [A comic script](https://creatoan.github.io/scenet/gallery.html#a-comic-script), [Ten expressions](https://creatoan.github.io/scenet/gallery.html#ten-expressions), [Insets](https://creatoan.github.io/scenet/gallery.html#insets), [A Dark Horse script](https://creatoan.github.io/scenet/gallery.html#a-dark-horse-script), [A French script](https://creatoan.github.io/scenet/gallery.html#a-french-script), [A complete panel](https://creatoan.github.io/scenet/gallery.html#a-complete-panel) |
 
-**Why it happens.** A shot type is a crop landmark and a headroom, in head-heights, so a close-up of one person is a fixed scale. Two people side by side at that scale can be wider than the panel. So can one figure at a shot that crops it at its feet -- a person pointing in a narrow panel, a dog -- which a close-up would let run off the edges. Rather than crop somebody out, the camera retreats -- keeps the shot's crop line and headroom, at a smaller scale -- and the note says by how much, as a share of the framing that was asked for.
+**Why it happens.** A shot type is a crop landmark and a headroom, in head-heights, so a close-up of one person is a fixed scale. Two people side by side at that scale can be wider than the panel. So can one figure at a shot that crops it at its feet -- a person pointing in a narrow panel, a dog -- which a close-up would let run off the edges. And figures on one ground line have their feet level, so a short one beside a tall one can drop below the frame at a shot composed on the tall head, or lose its feet at a long or full shot. Rather than crop somebody out, the camera retreats -- keeps the shot's headroom, at a smaller scale -- and the note says by how much, as a share of the framing that was asked for, and what it retreated for.
 
-**How to fix it.** Widen the panel, ask for a looser shot, or stage fewer people in it; or accept it, if a slightly looser shot is fine.
+**How to fix it.** If it retreated for the width, widen the panel or stage fewer people in it. If for a shared ground line, a wider panel changes nothing: ask for a looser shot, or drop `ground_shared_with` so that each figure is framed alone. Or accept it, if a slightly looser shot is fine.
 
 Checked as `camera-retreated.panel.yaml`:
 

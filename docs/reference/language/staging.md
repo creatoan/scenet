@@ -28,6 +28,10 @@ elsewhere in computer vision.
 | `looking_at` | Turns the subject's {term}`gaze` toward the object -- who may be somebody heard [from off panel](script.md#sayoff_panel) | Required |
 | `ground_shared_with` | Stands both on one ground line, so a short figure and a tall one stand on the same floor | Required |
 
+A shared ground line hangs under the head of its group's first member in cast order, and the
+camera steps back where somebody on it would be out of the frame: see
+[Figures on one ground line](../shot_types.md#figures-on-one-ground-line).
+
 Every actor a relation names must be in the cast (`unknown-actor`), except the object of a
 `looking_at`, who may speak from off panel. A relation of an actor to itself means nothing and is
 refused (`reflexive-relation`); `left_of` relations that loop are `ordering-cycle`. A
