@@ -100,7 +100,7 @@ every thread in the process:
 |---|---|---|---|
 | `load_metrics`, an `lru_cache` in `scenet.solve.text` | The shipped fonts, parsed | 8 entries | Yes. Each entry is read only, apart from the cache inside it (below) |
 | `_BY_CONTENT` in `scenet.lettering` | The fonts read lately, parsed, by the digest of their bytes: those documents declared, those read by `Font.from_bytes`, and those a renderer was handed in `resources=`. A renderer called again on the same Core parses no font again | 32 entries, the one used longest ago let go first (`scenet.lettering.FONT_CACHE_ENTRIES`); a face let go and read again is the same font, measured alike. A message about a face names it as it was first read, while it stays: the path a document wrote, or its family and style when `Font.from_bytes` read it | Yes. Two threads that miss together each parse the font, and one entry wins. Both are the same font |
-| Inside each parsed font | Kerning pairs and glyph outlines, read on first use | No; at most every pair and glyph of the font | Yes, under CPython's GIL: entries are only ever added, and two threads compute the same value |
+| Inside each parsed font | Kerning pairs and glyph outlines, read on first use | No; at most every pair and glyph of the font | Yes: what is read from a font on first use is read by one thread at a time, each font on its own, and after that it is only looked up |
 | The PDF writer's and the turbulence `lru_cache`s, in `scenet.emit` | Fonts subset for print, and noise fields | 32 to 64 entries | Yes |
 
 Some things are not cached, or not shared:
@@ -113,7 +113,9 @@ Some things are not cached, or not shared:
   up their dependencies.
 
 **So compiles may run in parallel threads.** Under CPython's GIL they take turns. For real
-parallelism, use processes. A server compiling documents from many users holds at most 32
+parallelism, use processes. Start them with the `spawn` or `forkserver` method, or fork them
+while no other thread is compiling: a child forked while a thread is reading a font inherits
+the read half done, and may wait for it for ever. A server compiling documents from many users holds at most 32
 of the fonts they declare at once.
 
 ## Which files a compile reads
