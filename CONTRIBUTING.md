@@ -173,9 +173,10 @@ Read the goldens' diff, and check Pyodide, whose own builds set the floors.
 [Moving a runtime dependency's range](docs/maintainer/dependencies.md#moving-a-runtime-dependencys-range)
 has every step.
 
-Then add a line to [`CHANGELOG.md`](CHANGELOG.md), under `[Unreleased]`, in the section of
-its kind — Added, Changed, Fixed, Security — and in words a reader of the release notes
-understands: the notes are the CHANGELOG, verbatim.
+Then add a file in [`changelog.d/`](changelog.d/README.md), `<branch name>.<kind>.md`, holding
+one entry in words a reader of the release notes understands: a release copies it into the
+CHANGELOG, verbatim, and the notes are the CHANGELOG. Do not edit
+[`CHANGELOG.md`](CHANGELOG.md) itself: two pull requests that did would conflict.
 
 ## House rules
 

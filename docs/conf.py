@@ -716,7 +716,37 @@ def _field_descriptions(  # noqa: PLR0917 -- the signature Sphinx calls it with
         lines += ["", "Attributes:", *entries, ""]
 
 
+# -- What is merged and not yet released -----------------------------------------
+#
+# "What's new" includes the CHANGELOG, whose pending entries wait in `changelog.d/`, one file per
+# pull request, until a release gathers them. They are shown under Unreleased as they will be.
+
+
+def _load_changelog_entries() -> ModuleType:
+    path = Path(__file__).parent.parent / "scripts" / "changelog_entries.py"
+    spec = importlib.util.spec_from_file_location("changelog_entries", path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load {path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault("changelog_entries", module)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _pending_entries(app: Sphinx, relative: Path, parent: str, content: list[str]) -> None:
+    """Add the entries of `changelog.d/` to the CHANGELOG where a page includes it."""
+    if relative.name != "CHANGELOG.md":
+        return
+    folder = Path(app.srcdir).parent / "changelog.d"
+    # The folder, so that an incremental build sees a file added or removed.
+    app.env.note_dependency(folder)
+    for entry in folder.glob("*.md"):
+        app.env.note_dependency(entry)
+    content[0] = _load_changelog_entries().shown(content[0], folder)
+
+
 def setup(app: Sphinx) -> None:
+    app.connect("include-read", _pending_entries)
     # The site tests' two-page build of this configuration leaves autodoc out, and then
     # its events do not exist to listen to.
     if "sphinx.ext.autodoc" in app.extensions:

@@ -32,8 +32,8 @@ from typing import Any
 
 DEFAULT_REPO = "creatoan/scenet"
 
-#: Always allowed beside the declared files: a task writes tests, docs and its CHANGELOG line.
-ALWAYS_ALLOWED = ("tests/*", "docs/*", "CHANGELOG.md")
+#: Always allowed beside the declared files: a task writes tests, docs and its changelog entry.
+ALWAYS_ALLOWED = ("tests/*", "docs/*", "CHANGELOG.md", "changelog.d/*")
 
 #: Branches our own sessions create. Any other branch is an outside contribution, and so is
 #: any branch of a fork, whatever it is called.
@@ -350,7 +350,15 @@ def _goldens(facts: Facts, options: Options, diff: dict[str, list[str]]) -> Row:
 def _changelog(facts: Facts, options: Options, diff: dict[str, list[str]]) -> Row:
     if facts.diff is None:
         return Row("FLAG", "changelog", "not checked: the diff is too large")
-    entries = [line for line in diff.get("CHANGELOG.md", []) if line.startswith("+- ")]
+    # In CHANGELOG.md itself or in a file of `changelog.d/`, whose README shows examples.
+    entries = [
+        line
+        for path, lines in diff.items()
+        if path == "CHANGELOG.md"
+        or (path.startswith("changelog.d/") and path != "changelog.d/README.md")
+        for line in lines
+        if line.startswith("+- ")
+    ]
     if facts.author in DEPENDABOT or options.no_changelog:
         return Row("OK", "changelog", f"not recorded for this task ({len(entries)} added)")
     return Row("OK" if len(entries) == 1 else "BLOCK", "changelog", f"{len(entries)} entries added")
@@ -668,7 +676,7 @@ def main(argv: "Sequence[str] | None" = None) -> int:
     parser.add_argument(
         "--no-changelog",
         action="store_true",
-        help="the brief said this task records no CHANGELOG line (tests only, a follow-up)",
+        help="the brief said this task records no changelog entry (tests only, a follow-up)",
     )
     parser.add_argument(
         "--reviewed",

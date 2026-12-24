@@ -848,3 +848,24 @@ keeps it down, and every page that shows an example shows that set, the README i
 An example lettered over a picture of its own is shown as `--embed-images` builds it. An SVG
 shown as an image, as every page shows these, loads nothing from outside itself, so a picture
 the SVG only links would be missing from it.
+
+### Each pull request writes its changelog entry in a file of its own
+
+Every user-visible change adds `changelog.d/<name>.<kind>.md`, and a release gathers the files
+into `CHANGELOG.md` with `scripts/changelog_entries.py`. A line added to the CHANGELOG itself
+was where open pull requests collided: of 60 merged in eight days, the CHANGELOG alone caused
+8 of the 15 rebases that had a conflict to resolve.
+
+- **A script of our own**, on the standard library. towncrier has the same model, but in a
+  trial its `build` passed over a file with a misspelt kind and succeeded, and it would still
+  have needed our kinds, the upgrading note and the merge with lines already written. Ours
+  refuses, by name, anything it cannot place.
+- **Not `merge=union`**: in a local trial it merged everything, and put a fix and a feature
+  under Security, and after a release, new lines in the released section.
+- **Not notes from pull request titles or bodies**: the text would not be in the reviewed
+  diff, and release notes would depend on GitHub and on bodies that can be edited later.
+- **Procedure alone does not do it**: entries of one section still touch the same lines.
+
+A conflict also used to say that something had merged during a release. A pending file says
+nothing, so [releasing](../maintainer/releasing.md) checks that none is left before the tag.
+The release workflow is unchanged: it reads the finished section.

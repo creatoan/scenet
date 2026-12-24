@@ -1,0 +1,220 @@
+"""Gather the changelog entries that pull requests leave in `changelog.d/`.
+
+Each pull request writes its entry in a file of its own, `changelog.d/<what-it-is>.<kind>.md`, so
+that two open pull requests never edit the same lines of CHANGELOG.md; `changelog.d/README.md`
+says what goes in one. At release they are gathered into CHANGELOG.md, verbatim, and removed.
+
+    uv run python scripts/changelog_entries.py check              # every file can be gathered
+    uv run python scripts/changelog_entries.py show               # Unreleased, with them in it
+    uv run python scripts/changelog_entries.py release 0.2.0 2026-08-23
+    uv run python scripts/changelog_entries.py check --released   # none is left, before tagging
+
+Standard library only: the documentation build loads it too, to show the pending entries under
+Unreleased in "What's new".
+"""
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+#: A file name's kind, and the section it goes to, in the sections' order.
+KINDS = {
+    "added": "Added",
+    "breaking": "Changed (breaking)",
+    "changed": "Changed",
+    "deprecated": "Deprecated",
+    "removed": "Removed",
+    "fixed": "Fixed",
+    "security": "Security",
+    "known-limitations": "Known limitations",
+}
+#: The one kind with no section of its own: prose that opens the version's notes.
+UPGRADING = "upgrading"
+#: Every section Unreleased may already hold, in order. "Upgrading" was written as one once.
+SECTIONS = (*list(KINDS.values())[:-1], "Upgrading", KINDS["known-limitations"])
+
+#: What a release leaves under Unreleased, for a reader of the file on GitHub.
+POINTER = (
+    "Entries not yet released are in "
+    "[`changelog.d/`](https://github.com/creatoan/scenet/tree/main/changelog.d), and gathered in "
+    "the development site's "
+    "[What's new](https://creatoan.github.io/scenet/dev/explanation/whats_new.html)."
+)
+
+_NAME = re.compile(rf"[a-z0-9]+(?:-[a-z0-9]+)*\.({'|'.join([*KINDS, UPGRADING])})\.md")
+_HEADING = re.compile(r"^\s*#{1,6}(\s|$)", re.MULTILINE)
+_UNRELEASED = "## [Unreleased]\n"
+
+
+class EntryError(ValueError):
+    """A file or a section that cannot be gathered without losing or misplacing text."""
+
+
+def _pending(folder: Path) -> list[Path]:
+    """The entry files, by name. Dot files, which a file manager leaves, are not entries."""
+    if not folder.is_dir():
+        return []
+    found = [p for p in folder.iterdir() if p.name != "README.md" and not p.name.startswith(".")]
+    return sorted(found, key=lambda path: path.name)
+
+
+def _read(path: Path) -> tuple[str, str]:
+    """One file's kind, and its text without the final newline."""
+    named = _NAME.fullmatch(path.name)
+    if named is None:
+        kinds = ", ".join([*KINDS, UPGRADING])
+        raise EntryError(f"{path.name}: the name is <what-it-is>.<kind>.md, a kind of {kinds}")
+    kind = named.group(1)
+    try:
+        text = path.read_bytes().decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise EntryError(f"{path.name}: not UTF-8") from error
+    if "\r" in text:
+        raise EntryError(f"{path.name}: a carriage return; end lines with a newline alone")
+    if not text.strip():
+        raise EntryError(f"{path.name}: empty")
+    if not text.endswith("\n") or text.endswith("\n\n"):
+        raise EntryError(f"{path.name}: ends with exactly one newline")
+    if text.startswith("\n"):
+        raise EntryError(f"{path.name}: starts with a blank line")
+    if _HEADING.search(text):
+        raise EntryError(f"{path.name}: a heading; the file name says the section")
+    text = text.removesuffix("\n")
+    first, *rest = text.split("\n")
+    if kind != UPGRADING and (
+        not first.startswith("- ") or any(line and not line.startswith("  ") for line in rest)
+    ):
+        raise EntryError(f"{path.name}: one entry, starting `- `, its next lines indented two")
+    return kind, text
+
+
+def entries(folder: Path) -> dict[str, list[str]]:
+    """The pending entries of each kind, in the order of their file names.
+
+    Raises:
+        EntryError: A file cannot be gathered; the message names it.
+    """
+    found: dict[str, list[str]] = {}
+    for path in _pending(folder):
+        kind, text = _read(path)
+        found.setdefault(kind, []).append(text)
+    return found
+
+
+def _sections(body: str) -> tuple[str, dict[str, str]]:
+    """The lines before a body's first section, and the text of each section."""
+    opening, *parts = re.split(r"^### ", body.replace(POINTER, ""), flags=re.MULTILINE)
+    written: dict[str, str] = {}
+    for part in parts:
+        title, _, text = part.partition("\n")
+        if title not in SECTIONS or title in written:
+            raise EntryError(f"CHANGELOG.md: a section `### {title}` unknown, or there twice")
+        written[title] = text.strip("\n")
+    return opening.strip("\n"), written
+
+
+def _merged(found: dict[str, list[str]], *bodies: str) -> str:
+    """A version's notes: what the `bodies` already hold, with `found` added by section."""
+    parsed = [_sections(body) for body in bodies]
+    merged = [text for text in (*found.get(UPGRADING, []), *(o for o, _ in parsed)) if text]
+    added = {title: found.get(kind, []) for kind, title in KINDS.items()}
+    for title in SECTIONS:
+        written = [sections.get(title, "") for _, sections in parsed]
+        lines = [text for text in (*written, *added.get(title, [])) if text]
+        if lines:
+            merged.append(f"### {title}\n\n" + "\n".join(lines))
+    return "\n\n".join(merged)
+
+
+def _split(text: str) -> tuple[str, str, str]:
+    """What precedes Unreleased, its body, and the released versions."""
+    head, heading, rest = text.partition(_UNRELEASED)
+    if not heading:
+        raise EntryError("CHANGELOG.md: no `## [Unreleased]` heading")
+    older = re.search(r"^## \[", rest, re.MULTILINE)
+    start = older.start() if older else len(rest)
+    return head, rest[:start], rest[start:]
+
+
+def shown(text: str, folder: Path) -> str:
+    """CHANGELOG.md as the documentation shows it: the pending entries under Unreleased."""
+    found = entries(folder)
+    if not found or _UNRELEASED not in text:
+        return text
+    head, body, older = _split(text)
+    return f"{head}{_UNRELEASED}\n{_merged(found, body)}\n\n{older}"
+
+
+def released(text: str, folder: Path, version: str, date: str) -> str:
+    """CHANGELOG.md with Unreleased and the pending entries made the section of `version`.
+
+    A second run for the version at the top adds to its section: what was merged while its
+    release pull request was open.
+
+    Raises:
+        EntryError: A file cannot be gathered, or `version` is an earlier release.
+    """
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        raise EntryError(f"{version}: a version is written as 1.2.3")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+        raise EntryError(f"{date}: a date is written as 2026-08-23")
+    head, body, older = _split(text)
+    found = entries(folder)
+    bodies = [body]
+    heading = f"## [{version}]"
+    if older.startswith(heading):
+        _, _, older = older.partition("\n")
+        next_one = re.search(r"^## \[", older, re.MULTILINE)
+        start = next_one.start() if next_one else len(older)
+        bodies.insert(0, older[:start])
+        older = older[start:]
+    elif f"\n{heading}" in older:
+        raise EntryError(f"{version}: released already, before the newest release")
+    notes = _merged(found, *bodies)
+    return f"{head}{_UNRELEASED}\n{POINTER}\n\n{heading} - {date}\n\n{notes}\n\n{older}"
+
+
+def _check(folder: Path, *, none_pending: bool) -> None:
+    entries(folder)
+    left = [path.name for path in _pending(folder)]
+    if none_pending and left:
+        raise EntryError("not yet in CHANGELOG.md: " + ", ".join(left))
+
+
+def main(argv: list[str] | None = None, *, root: Path = ROOT) -> int:
+    """Run one command; 1, with the reason on stderr, when it cannot."""
+    parser = argparse.ArgumentParser(description="Gather the entries of changelog.d/.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    check = commands.add_parser("check", help="every file can be gathered")
+    check.add_argument("--released", action="store_true", help="and none is left pending")
+    commands.add_parser("show", help="print Unreleased, with the pending entries in it")
+    release = commands.add_parser("release", help="write them into CHANGELOG.md, and remove them")
+    release.add_argument("version", help="without a leading v, e.g. 0.2.0")
+    release.add_argument("date", help="the day of the release pull request, in UTC")
+    args = parser.parse_args(argv)
+
+    changelog, folder = root / "CHANGELOG.md", root / "changelog.d"
+    try:
+        if args.command == "check":
+            _check(folder, none_pending=args.released)
+        elif args.command == "show":
+            body = _merged(entries(folder), _split(changelog.read_text(encoding="utf-8"))[1])
+            # As bytes: a Windows console defaults to cp1252, which cannot print every entry.
+            sys.stdout.buffer.write(f"{body}\n".encode())
+        else:
+            gathered = _pending(folder)
+            text = changelog.read_text(encoding="utf-8")
+            changelog.write_bytes(released(text, folder, args.version, args.date).encode())
+            for path in gathered:
+                path.unlink()
+    except EntryError as error:
+        print(f"::error::{error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

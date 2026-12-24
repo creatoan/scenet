@@ -17,4 +17,4 @@ The tests and our automated review decide, whoever or whatever wrote the change.
 ## Before you submit
 
 - [ ] I have read [the terms you contribute under](https://github.com/creatoan/scenet/blob/main/CONTRIBUTING.md#the-terms-you-contribute-under), and I agree to them
-- [ ] Tests cover it, and the documentation and `CHANGELOG.md` follow where needed
+- [ ] Tests cover it, the documentation follows, and `changelog.d/` has an entry where a user would notice

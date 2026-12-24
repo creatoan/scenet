@@ -33,6 +33,8 @@ def diff_of(**files: list[str]) -> str:
     out: list[str] = []
     for name, lines in files.items():
         path = name.replace("__", "/").replace("_md", ".md").replace("_py", ".py")
+        path = path.replace("_d/", ".d/").replace("_fixed", ".fixed").replace("_added", ".added")
+        path = path.replace("_upgrading", ".upgrading")
         out += [f"diff --git a/{path} b/{path}", f"--- a/{path}", f"+++ b/{path}", "@@ -1 +1 @@"]
         out += lines
     return "\n".join(out) + "\n"
@@ -287,6 +289,35 @@ class TestVerdicts:
         assert rows(dc, none)["changelog"].verdict == "BLOCK"
         assert rows(dc, two)["changelog"].verdict == "BLOCK"
         assert rows(dc, none, no_changelog=True)["changelog"].verdict == "OK"
+
+    def test_a_file_in_changelog_d_is_an_entry(self, dc: ModuleType):
+        one = facts(dc, diff=diff_of(changelog_d__x_fixed_md=["+- one", "+  more"]))
+        assert rows(dc, one)["changelog"].verdict == "OK"
+
+    @pytest.mark.parametrize(
+        "added",
+        [
+            {"changelog_d__x_fixed_md": ["+- one"], "changelog_d__y_added_md": ["+- two"]},
+            {"changelog_d__x_fixed_md": ["+- one"], "CHANGELOG_md": ["+- two"]},
+            {"changelog_d__x_fixed_md": ["+- one", "+- two"]},
+        ],
+    )
+    def test_one_entry_in_all_whichever_way_it_is_written(
+        self, dc: ModuleType, added: dict[str, list[str]]
+    ):
+        assert rows(dc, facts(dc, diff=diff_of(**added)))["changelog"].verdict == "BLOCK"
+
+    def test_the_folders_readme_is_no_entry(self, dc: ModuleType):
+        readme = facts(dc, diff=diff_of(changelog_d__README_md=["+- an example"]))
+        assert rows(dc, readme)["changelog"].verdict == "BLOCK"
+
+    def test_an_upgrading_note_is_not_counted_as_the_entry(self, dc: ModuleType):
+        note = diff_of(changelog_d__x_fixed_md=["+- one"], changelog_d__x_upgrading_md=["+Do."])
+        assert rows(dc, facts(dc, diff=note))["changelog"].verdict == "OK"
+
+    def test_an_entry_file_is_always_allowed(self, dc: ModuleType):
+        f = facts(dc, files=["src/scenet/cli.py", "changelog.d/x.fixed.md"])
+        assert rows(dc, f)["declared files"].verdict == "OK"
 
     @pytest.mark.parametrize("author", ["app/dependabot", "dependabot[bot]"])
     def test_a_dependency_bot_needs_no_changelog_line(self, dc: ModuleType, author: str):

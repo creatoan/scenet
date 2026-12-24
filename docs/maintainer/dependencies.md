@@ -123,7 +123,7 @@ does fails the goldens, which is the point. Close it, and raise the ceiling on p
 4. Check Pyodide: `uv build --wheel`, then `npm run assets` and `npm run goldens` in
    `playground/`. Pyodide keeps its own build of the old version, so the same difference can
    show here.
-5. Add a line to `CHANGELOG.md` under Changed, saying what output moved.
+5. Add a `changed` entry in `changelog.d/`, saying what output moved.
 
 **The floor** is the build Pyodide ships, which is what the playground runs: it installs the
 wheel against those builds and can fetch nothing else, so a floor above one makes the wheel
