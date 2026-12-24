@@ -170,7 +170,7 @@ OLD_PYTHONS = {
 }
 LEAK_CHECK = (("SCENET_LEAK_CHECK", "1"),)
 CI_PYTHON = "uv run python scripts/check_python.py ${{ matrix.python }}"
-CI_PYTEST = "uv run pytest ${{ matrix.pytest-args }}"
+CI_PYTEST = "uv run pytest ${{ matrix.python != '3.14' && '--no-cov' || '' }}"
 CI_RANGES = "uv run python scripts/dependency_ranges.py ${{ matrix.end }}"
 RANGE_CHECKS = tuple(f"Goldens on the {end} dependencies" for end in ("lowest", "latest"))
 CI_CLEAN_RUN = (

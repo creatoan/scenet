@@ -1,5 +1,16 @@
 name: CI
 
+# Which jobs run when. A pull request and a run by hand run every job. Then each job runs
+# once more, not twice: the merge queue runs the required ones, on the commit that becomes
+# `main`, and the push to `main` runs only what the queue left out -- the Python 3.13
+# tests, the gallery diagnostics and the goldens at both ends of the dependency ranges.
+# tests/test_workflows.py holds this. It rests on nothing reaching `main` except through
+# the queue, which the ruleset lets nobody bypass; if that changes, the push must run
+# every job again.
+#
+# A job skipped by `if` reports success, a required one included, so a wrong condition
+# fails open: keep a required job's condition to the one written below, and give it no
+# `needs`.
 on:
   push:
     branches: [main]
@@ -45,16 +56,14 @@ jobs:
         # lists it to PyPI as supported, and a promise is only kept if something checks it.
         # tests/test_workflows.py holds this list to the classifiers.
         python: ["3.12", "3.13", "3.14"]
-        # Coverage, and its 90% branch gate, is measured on 3.14 alone. Before 3.14 it
-        # cannot use sys.monitoring for branches and falls back to its tracer, which took
-        # the tests on 3.12 from about 5 minutes to 11-14 -- a required check, so every
-        # pull request waited on it. The older legs still run every test, doctest and
-        # documentation example; they drop only the measurement.
-        include:
-          - python: "3.12"
-            pytest-args: --no-cov
-          - python: "3.13"
-            pytest-args: --no-cov
+        # The queue runs the two required legs, the push to main the one it left out.
+        # Excluded rather than skipped by `if`, which cannot read `matrix`, and would
+        # keep the leg names from being reported at all. No `include` here: it is applied
+        # after `exclude`, and would bring a dropped leg back.
+        exclude:
+          - python: ${{ github.event_name == 'merge_group' && '3.13' || 'none' }}
+          - python: ${{ github.event_name == 'push' && '3.12' || 'none' }}
+          - python: ${{ github.event_name == 'push' && '3.14' || 'none' }}
     # Every uv command in the job, not only the sync. Left to itself, `uv run` reads
     # .python-version (3.14), finds the 3.12 environment the sync made, and replaces it
     # with a 3.14 one holding the default groups only -- so this job ran its tests on
@@ -109,8 +118,13 @@ jobs:
         if: matrix.python == '3.14'
         run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ghostscript qpdf
 
+      # Coverage, and its 90% branch gate, is measured on 3.14 alone. Before 3.14 it
+      # cannot use sys.monitoring for branches and falls back to its tracer, which took
+      # the tests on 3.12 from about 5 minutes to 11-14 -- a required check, so every
+      # pull request waited on it. The older legs still run every test, doctest and
+      # documentation example; they drop only the measurement.
       - name: Tests, doctests and documentation examples
-        run: uv run pytest ${{ matrix.pytest-args }}
+        run: uv run pytest ${{ matrix.python != '3.14' && '--no-cov' || '' }}
         env:
           SCENET_REQUIRE_PRINT_TOOLS: ${{ matrix.python == '3.14' && '1' || '' }}
           SCENET_PLATES_DIR: ${{ matrix.python == '3.14' && 'print-plates' || '' }}
@@ -126,6 +140,7 @@ jobs:
 
   windows:
     name: Tests on Windows
+    if: github.event_name != 'push'
     # Output must be byte-identical on every platform, and Linux cannot show where it is
     # not: there, writing text never translates a line ending. On Windows it does, and
     # every file `scenet build` wrote came out with CRLF while this suite stayed green.
@@ -154,6 +169,7 @@ jobs:
 
   docs:
     name: Documentation
+    if: github.event_name != 'push'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
@@ -182,6 +198,7 @@ jobs:
 
   licenses:
     name: Dependency licenses
+    if: github.event_name != 'push'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
@@ -219,6 +236,7 @@ jobs:
 
   mutmut-clean:
     name: Mutation clean run (${{ matrix.shard }} of 4)
+    if: github.event_name != 'push'
     # The weekly mutation run broke four times in the same place (#139, #152, #193, #345):
     # mutmut's clean run, the suite run once in the mutants tree, where every mutated file
     # is rewritten and only what `also_copy` lists sits beside it. A test that reads the
@@ -258,6 +276,7 @@ jobs:
 
   typecheck-strict:
     name: Strict type check
+    if: github.event_name != 'push'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     # ty is pre-1.0 and is documented to miss some advanced typing patterns that pyright
@@ -280,6 +299,7 @@ jobs:
 
   examples:
     name: Gallery diagnostics
+    if: github.event_name != 'merge_group'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     # The gallery is the language's shop window and the playground's contents. A false
@@ -342,6 +362,7 @@ jobs:
   # third leg, are compared in the TypeScript job, which assembles them.
   dependency-ranges:
     name: Goldens on the ${{ matrix.end }} dependencies
+    if: github.event_name != 'merge_group'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     strategy:
@@ -362,6 +383,7 @@ jobs:
 
   package:
     name: Package
+    if: github.event_name != 'push'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     # What `release.yml` checks before it publishes, checked on every pull request
@@ -412,6 +434,7 @@ jobs:
 
   typescript:
     name: TypeScript
+    if: github.event_name != 'push'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     # The project rule is TypeScript wherever JavaScript would be used, with strict
@@ -480,6 +503,7 @@ jobs:
 
   editor-e2e:
     name: Editor end to end
+    if: github.event_name != 'push'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     # The extension in a real VS Code, the oldest `engines.vscode` admits: activation, a

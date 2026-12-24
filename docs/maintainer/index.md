@@ -20,7 +20,8 @@ this guide says why, and what happens after.
 
 ## The gates
 
-Everything below runs in CI on every push and pull request. Run them locally first.
+Everything below runs in CI on every pull request; [which event runs what](#which-event-runs-what)
+says where each job runs after that. Run them locally first.
 
 ```bash
 uv sync --all-groups
@@ -179,7 +180,7 @@ What has passed every other check and failed only on Windows:
 | `Dependency licenses` | Yes | The runtime dependencies against `.github/allowed-licenses.txt` |
 | `Strict type check` | Yes | `basedpyright` |
 | `Gallery diagnostics` | No | `check_gallery.py`, uploaded to code scanning |
-| `Package` | No | The sdist and wheel, `twine check --strict`, the wheel smoke test, the same bytes from two builds in two directories (`scripts/check_reproducible.py`) |
+| `Package` | Yes | The sdist and wheel, `twine check --strict`, the wheel smoke test, the same bytes from two builds in two directories (`scripts/check_reproducible.py`) |
 | `Goldens on the lowest dependencies` | No | The gallery compiled on each runtime dependency's floor, on Python 3.12, compared with every golden |
 | `Goldens on the latest dependencies` | No | The same on the newest version under each ceiling, on Python 3.14 |
 | `TypeScript` | Yes | The playground and the editor extension: typecheck, tests, build, `vsce package`; the goldens under Pyodide |
@@ -195,6 +196,27 @@ The first seventeen rows are `ci.yml`, the next three `codeql.yml`, and the last
 until it has a row. Which checks are required is the ruleset's, on GitHub, which no test
 can read. A check marked *No* still runs on every pull request, and a red one is fixed
 before merging all the same.
+
+### Which event runs what
+
+A pull request runs every job, and so does `ci.yml` run by hand, which is how to check
+`main` again in full: `gh workflow run ci.yml --ref main`. After the pull request, each
+job of `ci.yml` runs once more, on one of two events:
+
+| Event | What `ci.yml` runs |
+|---|---|
+| Merge queue (`merge_group`) | Its required checks, on the commit that becomes `main` |
+| Push to `main` | What the queue left out: the 3.13 tests, `Gallery diagnostics` and the goldens on both ends of the dependency ranges |
+
+So the CI badge in the README, which follows `main`, speaks for those three kinds of job
+alone. That rests on the queue being the only way into `main`: the ruleset lets nobody
+bypass it, and if that changes, the push must run every job again.
+
+A job skipped by `if` reports success, even a required one. A required job therefore has
+no `needs` and no condition but `github.event_name != 'push'`, which
+`tests/test_workflows.py` holds. `Dependency review` runs on pull requests and in the
+queue. `Playground end to end` is not required, so the queue does not run it: put its
+`merge_group` trigger back before the ruleset ever names it.
 
 ## The weekly runs, and who hears of a failure
 
@@ -242,7 +264,7 @@ The ruleset requires:
 | Rule | Why |
 |---|---|
 | Pull request required | Nothing reaches `main` without a diff somebody could have read |
-| Thirteen status checks green | The checks marked *Required* above |
+| Fourteen status checks green | The checks marked *Required* above |
 | Merge queue | Each change is checked again on top of the ones merged before it |
 | Branch up to date before merge | A green check against a stale base proves nothing |
 | Linear history | `main` stays bisectable; a regression can be found by halving |
