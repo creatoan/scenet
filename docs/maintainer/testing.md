@@ -451,16 +451,22 @@ forks one worker that runs a single test, which starts the thread, then another,
 mutant, that runs every test that looks at the whole process. Running all of them again would
 pass the job's time limit. A test file is one of them when it calls something
 `LOOKS_AT_THE_PROCESS` in `scripts/mutation.py` matches -- the collector's objects, the
-threads, `tracemalloc`, the process's own files and resources -- or imports a module of the
-tests that does, so a new test needs no listing; a new way of looking needs its pattern
-there. Its fixtures must not live in a `conftest.py`, which no test imports.
+threads, `tracemalloc`, the process's own files and resources -- under whatever name an import
+gave it, or imports a module of the tests that does, another test file among them. So a new
+test needs no listing; a new way of looking needs its pattern there. Its fixtures must not
+live in a `conftest.py`, which no test imports. The job also fails when such a file is among
+its tests and `mutmut` recorded no test under its name, rather than run nothing.
 
 What it does not see:
 
 - a test that fails only in a third worker or later, after the parent has gathered more;
 - a test that fails only beside a given mutant, or only among the few tests a mutant selects,
   because an earlier one of them left something behind;
-- a test that looks at the process in a way the pattern does not match;
+- a test that looks at the process in a way the pattern does not match, such as
+  `threading._dangling`, `gc.get_freeze_count()` or `resource.getrlimit(resource.RLIMIT_CPU)`,
+  which mutmut sets in each worker;
+- a test that fails because of where its output goes: this worker keeps its standard output
+  and error, to say what failed, where a mutant's writes them to `/dev/null`;
 - the environment, which mutmut does not change between one worker and the next.
 
 A mutant no test can kill, recorded as killed, is the sign of one. Run the suite on it by hand

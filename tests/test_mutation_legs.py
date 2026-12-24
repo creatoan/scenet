@@ -382,9 +382,7 @@ class TestTheCleanRun:
             "second worker on the runner",
         ]
 
-    def test_it_fails_when_the_second_worker_does(
-        self, mutation: ModuleType, capsys: pytest.CaptureFixture[str]
-    ):
+    def test_it_fails_when_the_check_does(self, mutation: ModuleType):
         class Main:
             def run_forced_fail_test(self, runner: object) -> None:
                 pass
@@ -398,7 +396,6 @@ class TestTheCleanRun:
         with pytest.raises(SystemExit) as stopped:
             mutation.clean_run(Main(), max_children=4, check=refuses)
         assert stopped.value.code == 1
-        assert "::error::" in capsys.readouterr().err
 
     def test_a_mutmut_that_never_reaches_the_forced_fail_test_fails(self, mutation: ModuleType):
         class Main:
@@ -441,21 +438,39 @@ class _Workers:
         self.asked.append("shutdown")
 
 
-#: A real runner of mutmut's, whose "tests" fail if the worker holds mutmut's own thread.
-_IN_A_REAL_WORKER = """
-import gc, sys, threading
+#: mutmut's own stats run, config and fork runner, on a tree of one test.
+_WITH_MUTMUT_ITSELF = """
+import sys
+from pathlib import Path
 sys.path.insert(0, sys.argv[1])
-from mutation import second_worker
+import mutation
+from mutmut.runners.harness import PytestRunner
 from mutmut.workers.isolation import ForkRunner
 
-class Looks:
-    def run_tests(self, *, mutant_name, tests):
-        held = [t for t in gc.get_objects() if isinstance(t, threading.Thread)]
-        timed = any("mutmut-timeout-checker" in t.name for t in held)
-        print("timed" if timed else "alone", flush=True)
-        return int(timed)
+mutation.ROOT = Path.cwd()
+runner = PytestRunner()
+assert runner.run_stats(tests=[]) == 0
+sys.exit(10 + mutation.check_a_second_worker(ForkRunner(max_workers=1, test_runner=runner)))
+"""
 
-sys.exit(10 + second_worker(ForkRunner(max_workers=1, test_runner=Looks()), {"a": 0.1}))
+#: A test of that tree: it passes unless the process holds mutmut's thread.
+_ALONE = """
+import gc
+import threading
+
+
+def test_alone():
+    held = [t for t in gc.get_objects() if isinstance(t, threading.Thread)]
+    assert not [t for t in held if "mutmut" in t.name]
+"""
+
+#: The same, without looking.
+_AT_EASE = """
+import gc
+
+
+def test_at_ease():
+    gc.collect()
 """
 
 
@@ -476,25 +491,88 @@ class TestTheSecondWorker:
         assert workers.debug, "a failure has to say which test it was"
 
     @pytest.mark.parametrize("codes", [(1,), (0, 1)], ids=["the first", "the second"])
-    def test_a_worker_that_fails_is_reported(self, mutation: ModuleType, codes: tuple[int, ...]):
+    def test_a_worker_that_fails_is_reported(
+        self, mutation: ModuleType, codes: tuple[int, ...], capsys: pytest.CaptureFixture[str]
+    ):
         workers = _Workers(*codes)
         assert mutation.second_worker(workers, self.DURATIONS) == 1
         assert workers.asked[-1] == "shutdown"
+        assert "::error::A test fails in a worker" in capsys.readouterr().err
 
-    def test_it_holds_the_thread_mutmut_holds(self):
+    def test_a_child_left_behind_is_not_taken_for_a_worker(self, mutation: ModuleType):
+        """mutmut waits for any child, and looks up the pid it got among its workers."""
+
+        class Stray(_Workers):
+            strays = 2
+
+            def wait_for_result(self) -> SimpleNamespace:
+                if self.strays:
+                    self.strays -= 1
+                    raise KeyError(4242)
+                return super().wait_for_result()
+
+        workers = Stray(0, 1)
+        assert mutation.second_worker(workers, self.DURATIONS) == 1
+        assert workers.strays == 0
+
+    def test_watchers_of_which_no_test_is_recorded_fail(
+        self, mutation: ModuleType, capsys: pytest.CaptureFixture[str]
+    ):
+        """Or a mutmut that named its tests another way would leave nothing to run."""
+        workers = _Workers()
+        assert mutation.second_worker(workers, None) == 1
+        assert workers.asked == []
+        assert "::error::" in capsys.readouterr().err
+
+    @pytest.mark.parametrize(
+        ("selection", "recorded", "expected"),
+        [
+            (["tests/"], "tests/test_a.py::test_one", {"tests/test_a.py::test_one": 1.0}),
+            (["tests/test_a.py"], "tests/test_a.py::T::t", {"tests/test_a.py::T::t": 1.0}),
+            (["tests/test_b.py"], "tests/test_b.py::test_two", {}),
+            (["tests/"], "mutants/tests/test_a.py::test_one", None),
+            (["tests/test_a.py"], "tests/test_b.py::test_two", None),
+        ],
+        ids=["all", "in the shard", "no watcher in the shard", "other ids", "no watcher ran"],
+    )
+    def test_the_recorded_tests_of_the_shard_s_watchers(
+        self,
+        mutation: ModuleType,
+        tmp_path: Path,
+        selection: list[str],
+        recorded: str,
+        expected: dict[str, float] | None,
+    ):
+        (tmp_path / "tests").mkdir()
+        (tmp_path / "tests" / "test_a.py").write_text("import gc\ngc.collect()\n", "utf-8")
+        (tmp_path / "tests" / "test_b.py").write_text("x = 1\n", encoding="utf-8")
+        assert mutation.watched({recorded: 1.0}, selection, tmp_path) == expected
+
+    @pytest.mark.parametrize(
+        ("source", "code"), [(_ALONE, 11), (_AT_EASE, 10)], ids=["fails", "passes"]
+    )
+    def test_with_mutmut_s_own_ids_and_runner(self, tmp_path: Path, source: str, code: int):
         if sys.platform == "win32":
             pytest.skip("mutmut exits on import on Windows: it needs fork()")
         pytest.importorskip("mutmut")
+        for tree in (tmp_path, tmp_path / "mutants"):
+            (tree / "tests").mkdir(parents=True)
+            (tree / "tests" / "test_a.py").write_text(source, encoding="utf-8")
+        (tmp_path / "pyproject.toml").write_text(
+            '[tool.mutmut]\nsource_paths = ["tests"]\n'
+            'pytest_add_cli_args_test_selection = ["tests/"]\n',
+            encoding="utf-8",
+        )
         done = subprocess.run(  # noqa: S603 -- this interpreter, on the script above
-            [sys.executable, "-c", _IN_A_REAL_WORKER, str(ROOT / "scripts")],
+            [sys.executable, "-c", _WITH_MUTMUT_ITSELF, str(ROOT / "scripts")],
+            cwd=tmp_path,
             capture_output=True,
             text=True,
-            timeout=120,
+            timeout=300,
             check=False,
         )
-        assert done.returncode == 11, done.stdout + done.stderr
-        said = [line for line in done.stdout.splitlines() if line in ("alone", "timed")]
-        assert said == ["alone", "timed"], "the first starts it, the second holds it"
+        assert done.returncode == code, done.stdout + done.stderr
+        assert "Running 1 tests" in done.stdout
 
     def test_with_no_test_to_run_no_worker_is_started(
         self, mutation: ModuleType, capsys: pytest.CaptureFixture[str]
@@ -533,6 +611,62 @@ class TestWhatLooksAtTheProcess:
         (tmp_path / "tests" / "test_b.py").write_text("x = 1\n", encoding="utf-8")
         assert mutation.process_watchers(tmp_path) == {"tests/test_a.py"}
 
+    @pytest.mark.parametrize(
+        "source",
+        [
+            "from gc import get_objects\n",
+            "from threading import enumerate as running\n",
+            "from resource import getrusage\n",
+            "from tracemalloc import take_snapshot\n",
+            "import gc as collector\ncollector.get_objects()\n",
+            "import threading as t\nx = t.active_count\n",
+        ],
+    )
+    def test_a_call_is_found_under_the_name_an_import_gives_it(
+        self, mutation: ModuleType, tmp_path: Path, source: str
+    ):
+        (tmp_path / "tests").mkdir()
+        (tmp_path / "tests" / "test_a.py").write_text(source, encoding="utf-8")
+        assert mutation.process_watchers(tmp_path) == {"tests/test_a.py"}
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            "from gc import disable\n",
+            "from threading import Thread\n",
+            "import gc as collector\ncollector.disable()\n",
+            "from .gc import get_objects\n",
+        ],
+    )
+    def test_another_name_of_those_modules_is_not(
+        self, mutation: ModuleType, tmp_path: Path, source: str
+    ):
+        (tmp_path / "tests").mkdir()
+        (tmp_path / "tests" / "test_a.py").write_text(source, encoding="utf-8")
+        assert mutation.process_watchers(tmp_path) == set()
+
+    def test_a_helper_is_found_however_it_is_imported(self, mutation: ModuleType, tmp_path: Path):
+        sources = {
+            "test_looks.py": "import gc\ngc.collect()\n",
+            "test_borrows.py": "from tests.test_looks import x\n",
+            "helpers.py": "import gc\ngc.collect()\n",
+            "test_dot_module.py": "from .helpers import x\n",
+            "test_dot_name.py": "from . import helpers\n",
+            "under/near.py": "from ..helpers import x\n",
+            "under/test_up.py": "from .near import x\n",
+            "test_neither.py": "from .other import x\n",
+        }
+        (tmp_path / "tests" / "under").mkdir(parents=True)
+        for name, source in sources.items():
+            (tmp_path / "tests" / name).write_text(source, encoding="utf-8")
+        assert mutation.process_watchers(tmp_path) == {
+            "tests/test_looks.py",
+            "tests/test_borrows.py",
+            "tests/test_dot_module.py",
+            "tests/test_dot_name.py",
+            "tests/under/test_up.py",
+        }
+
     def test_a_file_that_imports_a_helper_that_looks_is_found(
         self, mutation: ModuleType, tmp_path: Path
     ):
@@ -567,9 +701,8 @@ class TestWhatLooksAtTheProcess:
     @reads_the_source
     def test_no_conftest_looks(self, mutation: ModuleType):
         """Its fixtures reach tests that neither call nor import it, which nothing finds."""
-        looks = mutation.LOOKS_AT_THE_PROCESS
         conftests = [ROOT / "conftest.py", *(ROOT / "tests").rglob("conftest.py")]
-        assert [p for p in conftests if p.exists() and looks.search(p.read_text("utf-8"))] == []
+        assert [p for p in conftests if p.exists() and mutation.looks(p.read_text("utf-8"))] == []
 
     def test_only_their_tests_are_run_again(self, mutation: ModuleType):
         durations = {"tests/test_a.py::test_one[x::y]": 1.0, "tests/test_b.py::test_two": 2.0}
