@@ -472,6 +472,21 @@ What it does not see:
 A mutant no test can kill, recorded as killed, is the sign of one. Run the suite on it by hand
 before believing the score.
 
+**How the shards are split.** By what each test file costs there, so that none comes near the
+job's time limit while the others finish early. A file that reads the whole package, such as
+`tests/test_api_reference.py` or `tests/test_security_model.py`, takes about three minutes in
+the mutants tree and about one outside CI, whatever its size, so
+`SECONDS_OF_SLOW_TESTS` in `scripts/mutation.py` holds the ten costliest and every other file
+counts by its size. A new or renamed file needs nothing; a test fails when an entry's file is
+gone.
+
+The numbers come from the job's own step times. A shard takes a fixed part plus its files'
+costs, and runs with different files in a shard tell those costs apart: the last fit
+(2026-12-24) solved that by least squares over 236 shards of 59 runs, each cost held towards
+2.3 times what one local run had timed for the file, setup and teardown included. On runs
+left out of the fit it was wrong by 80 seconds on average, most of which is one runner being
+slower than another. Fit them again when one shard is regularly much slower than the others.
+
 **Why mutmut.** Our imports are slow -- numpy, shapely, kiwisolver, fontTools -- and the suite
 takes about 40 seconds. mutmut forks each mutant from a process that has already imported
 everything, runs only the tests that reach the mutated function, and resumes where it left

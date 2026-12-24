@@ -784,13 +784,42 @@ class TestTheCleanRunIsSharded:
         assert all(path.startswith("tests/") and path.endswith(".py") for path in files)
         assert len(files) == len(set(files))
 
-    def test_the_shards_are_near_one_size(self, mutation: ModuleType):
+    def test_the_shards_are_near_one_cost(self, mutation: ModuleType):
+        """Or one comes near the job's time limit while the others finish in half of it."""
         files = mutation.test_files()
-        sizes = [
-            sum((ROOT / path).stat().st_size for path in mutation.shard(files, number, of=4))
+        costs = [
+            sum(mutation.seconds_of(path) for path in mutation.shard(files, number, of=4))
             for number in range(1, 5)
         ]
-        assert max(sizes) < 1.25 * min(sizes)
+        assert max(costs) < 1.05 * min(costs)
+
+    def test_the_slowest_files_are_in_a_shard_each(self, mutation: ModuleType):
+        timed = mutation.SECONDS_OF_SLOW_TESTS
+        slowest = set(sorted(timed, key=timed.__getitem__)[-4:])
+        files = mutation.test_files()
+        shards = [mutation.shard(files, number, of=4) for number in range(1, 5)]
+        assert [len(slowest & set(one)) for one in shards] == [1, 1, 1, 1]
+
+    def test_every_timed_file_is_still_there(self, mutation: ModuleType):
+        """A file renamed or removed would be weighed by its size again, and nobody told."""
+        assert set(mutation.SECONDS_OF_SLOW_TESTS) - set(mutation.test_files()) == set()
+
+    def test_a_file_the_table_does_not_know_is_weighed_by_its_size(
+        self, mutation: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ):
+        """A new file, a renamed one, and a table whose files are all gone."""
+        (tmp_path / "tests").mkdir()
+        sizes = {"tests/test_big.py": 4000, "tests/test_new.py": 30, "tests/test_small.py": 20}
+        for path, size in sizes.items():
+            (tmp_path / path).write_bytes(b"#" * size)
+        monkeypatch.setattr(mutation, "ROOT", tmp_path)
+        assert mutation.seconds_of("tests/test_big.py") == 4000 * mutation.SECONDS_PER_BYTE
+        shards = [mutation.shard(list(sizes), number, of=2) for number in (1, 2)]
+        assert shards == [["tests/test_big.py"], ["tests/test_new.py", "tests/test_small.py"]]
+
+    def test_a_timed_file_weighs_what_the_table_says(self, mutation: ModuleType):
+        for path, seconds in mutation.SECONDS_OF_SLOW_TESTS.items():
+            assert mutation.seconds_of(path) == seconds
 
     def test_a_shard_number_out_of_range_is_refused(self, mutation: ModuleType):
         with pytest.raises(SystemExit, match="shard 5 of 4"):

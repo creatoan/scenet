@@ -250,21 +250,48 @@ def test_files() -> list[str]:
     return sorted(path.relative_to(ROOT).as_posix() for path in TESTS.rglob("test_*.py"))
 
 
-def shard(files: list[str], number: int, of: int) -> list[str]:
-    """One of `of` shards of the test files, numbered from 1, near one size in bytes.
+#: Seconds each of the slowest test files adds to a shard's clean run on CI, fitted from the
+#: times of 236 shards (59 runs of `push` and the merge queue, 2026-12-21 to 24), each
+#: shard's files read from its commit (`docs/maintainer/testing.md`). The next file by cost
+#: adds 30 s.
+SECONDS_OF_SLOW_TESTS: dict[str, int] = {
+    "tests/test_security_model.py": 178,
+    "tests/test_api_reference.py": 173,
+    "tests/test_api_docstrings.py": 162,
+    "tests/test_mcp_http.py": 105,
+    "tests/test_mcp_folders.py": 104,
+    "tests/test_golden.py": 68,
+    "tests/test_error_shape.py": 63,
+    "tests/test_bounded_messages.py": 57,
+    "tests/test_site.py": 55,
+    "tests/test_safe_yaml.py": 47,
+}
 
-    The largest file goes to the smallest shard, then the next largest, and so on: a file's
-    size is a fair guess at how long it runs, and the split stays the same until the files
-    change.
+#: Seconds a byte of any other test file adds: what the same fit left them, over their size.
+SECONDS_PER_BYTE = 0.00031
+
+
+def seconds_of(path: str) -> float:
+    """What a test file is expected to add to a clean run: as timed, or else by its size."""
+    timed = SECONDS_OF_SLOW_TESTS.get(path)
+    return (ROOT / path).stat().st_size * SECONDS_PER_BYTE if timed is None else float(timed)
+
+
+def shard(files: list[str], number: int, of: int) -> list[str]:
+    """One of `of` shards of the test files, numbered from 1, near one cost in time.
+
+    The costliest file goes to the shard that costs least so far, then the next costliest,
+    and so on (`seconds_of`), so the split stays the same until the files change.
     """
     if not 1 <= number <= of:
         sys.exit(f"there is no shard {number} of {of}")
     shards: list[list[str]] = [[] for _ in range(of)]
-    sizes = [0] * of
-    for path in sorted(files, key=lambda path: (-(ROOT / path).stat().st_size, path)):
-        smallest = sizes.index(min(sizes))
-        shards[smallest].append(path)
-        sizes[smallest] += (ROOT / path).stat().st_size
+    seconds = [0.0] * of
+    costs = {path: seconds_of(path) for path in files}
+    for path in sorted(files, key=lambda path: (-costs[path], path)):
+        cheapest = seconds.index(min(seconds))
+        shards[cheapest].append(path)
+        seconds[cheapest] += costs[path]
     return sorted(shards[number - 1])
 
 
