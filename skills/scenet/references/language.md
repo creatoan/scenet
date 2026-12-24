@@ -1259,8 +1259,10 @@ cast is drawn in front of it, lettered by the same rules as on any other backdro
 - **Only the size shapes the panel.** The compiler takes from the file how many pixels it has
   across and down, from its header: the solver never sees artwork, here as everywhere. It also
   counts a PNG's image data, inflating it a piece at a time and dropping it, so that a file cut
-  short is refused rather than drawn or printed. Only the print PDF carries the pixels,
-  unchanged, into the file it writes.
+  short is refused rather than drawn or printed. A JPEG's data is not decoded: the compiler looks
+  for its end marker, so a JPEG cut short is refused, and one damaged or missing data that still
+  ends with the marker is not caught. Only the print PDF carries the pixels, unchanged, into the
+  file it writes.
 - **A picture its EXIF says to turn is refused.** Renderers disagree on obeying that tag --
   Chromium turns an SVG `<image>` by it, others do not -- so such a picture would be upright in
   one viewer and on its side in the next. Save it with the pixels turned instead.

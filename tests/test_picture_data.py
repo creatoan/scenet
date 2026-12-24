@@ -1,4 +1,4 @@
-"""A PNG whose image data is not all there is refused, by `check`, `build` and print alike.
+"""A picture whose data is not all there is refused, by `check`, `build` and print alike.
 
 The size a PNG's header gives fixes how many bytes its image data inflates to. A file with
 fewer used to pass: the compiler read only the header, and print carried the compressed
@@ -8,7 +8,11 @@ check and remember what it said.
 
 Two values in a PNG only cross-check it: the zlib check value (Adler-32) at the end of the
 image data and the CRC of each chunk. A picture whose every byte is there and one of them
-wrong is drawn by browsers, Quartz, Ghostscript and pypdf, so neither refuses it.
+wrong is drawn by Chromium, Quartz, Ghostscript and pypdf, so neither refuses it.
+
+A JPEG's header fixes no length, and nothing here decodes one: what is looked for is the end
+marker, which a file cut short no longer has. Chromium leaves the last rows of a colour
+baseline JPEG without it unpainted, and Pillow refuses most files without it.
 
 Nothing here is timed. What the work costs is held by counting inflaters and by the memory
 traced while one runs.
@@ -29,7 +33,7 @@ from scenet.emit import pdf_images
 from scenet.emit.pdf_images import embed
 from scenet.errors import PanelSyntaxError, RenderError
 from scenet.images import IMAGE_RULE, load_image
-from tests.images import PNG_SIGNATURE, chunk, png, zeros
+from tests.images import PNG_SIGNATURE, chunk, png, segment, zeros
 
 #: A 20 by 20 picture of 8-bit RGB: twenty rows, each a filter byte and 60 bytes of samples.
 ROW, SIZE = 61, 20 * 61
@@ -480,3 +484,103 @@ class TestCheckAndBuildAgree:
         assert "p.panel.yaml:2:" in out + err
         assert f"image file 'p.png' {SHORT}" in out + err
         assert sorted(path.name for path in tmp_path.iterdir()) == ["p.panel.yaml", "p.png"]
+
+
+def _frame(marker: int = 0xC0) -> bytes:
+    """A frame header: 3 by 2 pixels of one 8-bit component."""
+    return segment(marker, struct.pack(">BHHB", 8, 2, 3, 1) + bytes([1, 0x11, 0]))
+
+
+SOI, EOI = b"\xff\xd8", b"\xff\xd9"
+SCAN_HEADER = segment(0xDA, bytes([1, 1, 0, 0, 63, 0]))
+#: Entropy-coded data: a byte of 255 written as two, and a restart marker.
+SCAN = b"\x12\xff\x00\x34\xff\xd0\x56\xff\x00"
+UNENDED = SOI + _frame() + SCAN_HEADER + SCAN
+#: Two scans with a table between them that holds the two bytes of an end marker.
+PROGRESSIVE = (
+    SOI + _frame(0xC2) + SCAN_HEADER + SCAN + segment(0xC4, EOI) + SCAN_HEADER + SCAN + EOI
+)
+
+NO_END = (
+    "is a JPEG with no end marker after its data, as a file cut short has none "
+    "(the marker is all that is looked for: the picture is not decoded)"
+)
+
+
+def _jpeg_refused(data: bytes) -> str:
+    """Why the loader refuses a JPEG, after the file's name; print says the same."""
+    with pytest.raises(PanelSyntaxError) as loaded:
+        load_image("p.jpg", {"p.jpg": data}, loc=("setting", "image"))
+    assert (loaded.value.rule, loaded.value.loc) == (IMAGE_RULE, ("setting", "image"))
+    said = loaded.value.detail.removeprefix("image file 'p.jpg' ")
+    with pytest.raises(RenderError) as printed:
+        embed(data, "image/jpeg", "p.jpg")
+    assert str(printed.value) == f"p.jpg {said}"
+    return said
+
+
+def _jpeg_accepted(data: bytes) -> None:
+    load_image("p.jpg", {"p.jpg": data}, loc=("setting", "image"))
+    assert embed(data, "image/jpeg", "p.jpg").data == data
+
+
+class TestJpegCutShort:
+    def test_the_whole_is_taken_and_without_its_end_marker_it_is_not(self):
+        _jpeg_accepted(UNENDED + EOI)
+        assert _jpeg_refused(UNENDED) == NO_END
+
+    @pytest.mark.parametrize("whole", [UNENDED + EOI, PROGRESSIVE], ids=["one", "two-scans"])
+    def test_cut_at_any_byte_after_its_frame_it_is_refused(self, whole: bytes):
+        _jpeg_accepted(whole)
+        for cut in range(len(SOI + _frame()), len(whole)):
+            assert _jpeg_refused(whole[:cut]) == NO_END, cut
+
+    def test_the_two_bytes_inside_a_segment_are_not_the_end(self):
+        """An EXIF thumbnail ends with them, ahead of the picture's own data."""
+        thumbnail = segment(0xE1, b"Exif" + bytes(2) + SOI + EOI)
+        data = SOI + thumbnail + _frame() + SCAN_HEADER + SCAN
+        _jpeg_accepted(data + EOI)
+        assert _jpeg_refused(data) == NO_END
+
+    @pytest.mark.parametrize(
+        "between",
+        [b"\xff", b"\xff\xff", b"\xff\x01", b"\xff\xd7", SOI, bytes(3)],
+        ids=["fill", "fills", "tem", "restart", "soi", "not-a-marker"],
+    )
+    def test_what_readers_step_over_before_the_end_is_stepped_over(self, between: bytes):
+        _jpeg_accepted(UNENDED + between + EOI)
+
+    @pytest.mark.parametrize(
+        "after",
+        [bytes(1), b"trailing", SOI + SCAN, EOI],
+        ids=["padding", "bytes", "a-second-picture-cut", "another-end"],
+    )
+    def test_what_comes_after_the_end_is_not_looked_at(self, after: bytes):
+        _jpeg_accepted(UNENDED + EOI + after)
+
+    def test_data_lost_from_a_file_that_still_ends_is_not_caught(self):
+        """The limit of looking for the marker, as the documentation says."""
+        _jpeg_accepted(SOI + _frame() + SCAN_HEADER + SCAN[:1] + EOI)
+
+    @pytest.mark.parametrize("command", [["check"], ["build"], ["build", "--pdf"]])
+    @pytest.mark.parametrize(
+        ("data", "status"), [(UNENDED + EOI, 0), (UNENDED, 1)], ids=["whole", "cut"]
+    )
+    def test_each_command(
+        self,
+        command: list[str],
+        data: bytes,
+        status: int,
+        *,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ):
+        monkeypatch.chdir(tmp_path)
+        (tmp_path / "p.jpg").write_bytes(data)
+        (tmp_path / "p.panel.yaml").write_text(PANEL.replace("p.png", "p.jpg"), encoding="utf-8")
+        assert main([*command, "p.panel.yaml"]) == status
+        said = "".join(capsys.readouterr())
+        assert (f"image file 'p.jpg' {NO_END}" in said) == (status == 1)
+        assert ("p.panel.yaml:2:" in said) == (status == 1)
+        assert (tmp_path / "p.pdf").exists() == ("--pdf" in command and status == 0)

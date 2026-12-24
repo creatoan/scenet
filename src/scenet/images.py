@@ -14,6 +14,10 @@ remembered for both. Only what is missing or cannot be undone is a fault: neithe
 check value (Adler-32) nor a chunk's CRC is compared, since a picture with every byte there
 is drawn whatever they say.
 
+A JPEG's header fixes no length, so only its end marker is looked for (`jpeg_data_fault`),
+which a file cut short no longer has. Nothing of the picture is decoded: data lost or
+damaged in a file that still ends with the marker is not caught.
+
 Two formats, PNG and JPEG, because they are what SVG 2 requires every viewer to draw.
 They are told apart by their first bytes, never by the file's name. Both headers take a
 few lines to read, so no imaging library is involved: one would have to pass the licence
@@ -30,6 +34,7 @@ Every failure -- the path, the file, the header, the orientation -- is rule
 """
 
 import hashlib
+import re
 import struct
 import threading
 import zlib
@@ -63,6 +68,13 @@ _FRAMES = frozenset(range(0xC0, 0xD0)) - {0xC4, 0xC8, 0xCC}
 
 #: Markers that stand alone, with no length after them: TEM, and the restart markers.
 _STANDALONE = frozenset({0x01, *range(0xD0, 0xD8)})
+
+#: A marker that may end a picture or begin a segment: not a byte of 255 written in the data
+#: (`FF 00`), not a restart marker, and the last of a run of fill bytes.
+_NEXT_MARKER = re.compile(rb"\xff[^\x00\xd0-\xd7\xff]")
+_END_OF_IMAGE: Final = 0xD9
+#: Of the markers that pattern matches, those with no length after them: TEM and SOI.
+_NO_LENGTH = frozenset({0x01, 0xD8})
 
 #: EXIF's Orientation tag, and the one value that means "as stored".
 _ORIENTATION = 0x0112
@@ -180,10 +192,12 @@ def load_image(declared: str, base: Folder | None, *, loc: tuple[str | int, ...]
     sha256 = hashlib.sha256(data).hexdigest()
     if media_type == PNG:
         fault = png_data_fault(data, sha256, ceiling=INFLATED_BYTES)
-        if fault is not None:
-            raise PanelSyntaxError(
-                f"image file {echo_quoted(declared)} {fault}", rule=IMAGE_RULE, loc=loc
-            )
+    else:
+        fault = jpeg_data_fault(data)
+    if fault is not None:
+        raise PanelSyntaxError(
+            f"image file {echo_quoted(declared)} {fault}", rule=IMAGE_RULE, loc=loc
+        )
     return SuppliedImage(
         href=declared,
         media_type=media_type,
@@ -257,6 +271,40 @@ def _png_chunks(data: bytes) -> bytes | None:
             exif = data[offset + 8 : offset + 8 + length]
         offset += 12 + length
     return exif
+
+
+def jpeg_data_fault(data: bytes) -> str | None:
+    """What shows that a JPEG's data is not all there: no end marker after it.
+
+    The segments are stepped over by their lengths, so the same two bytes inside one, as an
+    EXIF thumbnail has them, are not the end. Nothing is decoded, and what comes after the
+    end is not looked at.
+
+    Args:
+        data: The file's bytes, from its start marker.
+
+    Returns:
+        What is wrong, to follow the file's name, or `None`.
+
+    Example:
+        >>> from scenet.images import jpeg_data_fault
+        >>> jpeg_data_fault(bytes.fromhex("ffd8 ffd9")) is None
+        True
+        >>> jpeg_data_fault(bytes.fromhex("ffd8 ffda0002 12ff0034"))[:35]
+        'is a JPEG with no end marker after '
+    """
+    offset = 2
+    while marker := _NEXT_MARKER.search(data, offset):
+        code = marker[0][1]
+        if code == _END_OF_IMAGE:
+            return None
+        offset = marker.end()
+        if code not in _NO_LENGTH:
+            offset += int.from_bytes(data[offset : offset + 2])
+    return (
+        "is a JPEG with no end marker after its data, as a file cut short has none "
+        "(the marker is all that is looked for: the picture is not decoded)"
+    )
 
 
 def png_data_fault(data: bytes, sha256: str, *, ceiling: int) -> str | None:
