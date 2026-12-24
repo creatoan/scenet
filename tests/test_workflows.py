@@ -426,10 +426,15 @@ NOT_ON_PUSH = "github.event_name != 'push'"
 
 
 def _runs_on(job: dict[Any, Any], event: str) -> bool:
-    """A job's `if`, which in these workflows asks only which event it is not."""
+    """A job's `if`, which in these workflows asks only which event it is, or is not."""
     condition = job.get("if")
     if condition is None:
         return True
+    wanted = [
+        re.fullmatch(r"github\.event_name == '(\w+)'", part) for part in condition.split(" || ")
+    ]
+    if all(wanted):
+        return event in {part[1] for part in wanted if part}
     match = re.fullmatch(r"github\.event_name != '(\w+)'", condition)
     assert match, f"a condition this test cannot read: {condition}"
     return match[1] != event
@@ -537,9 +542,13 @@ class TestEachCommitIsTestedOnce:
     def test_every_job_runs_on_a_pull_request_and_then_in_one_place(self):
         everything = _checks("ci.yml", "pull_request")
         assert len({*everything}) == len(everything)
-        assert _checks("ci.yml", "workflow_dispatch") == everything
-        queue, main = _checks("ci.yml", "merge_group"), _checks("ci.yml", "push")
-        assert sorted(queue + main) == sorted(everything)
+
+        # The job that only fills the cache tests nothing, so it is no part of the count.
+        def tests_on(event: str) -> list[str]:
+            return [n for n in _checks("ci.yml", event) if not n.startswith("Dependency cache")]
+
+        assert tests_on("workflow_dispatch") == everything
+        assert sorted(tests_on("merge_group") + tests_on("push")) == sorted(everything)
 
     def test_the_gallery_findings_still_reach_code_scanning_from_main(self):
         assert "Gallery diagnostics" in _checks("ci.yml", "push")
@@ -555,6 +564,101 @@ class TestEachCommitIsTestedOnce:
         """A required check must run there; any other would only hold the queue up."""
         triggers = _triggers(_load("playground-e2e.yml"))
         assert ("merge_group" in triggers) == ("Playground end to end" in required_checks)
+
+
+# ---------------------------------------------------------------- the uv cache
+
+#: The one job that saves a uv cache, and the key suffix it shares with its readers.
+CACHE_JOB = ("ci.yml", "cache")
+CACHE_SUFFIX = "locked"
+
+#: The inputs of `setup-uv` that change the cache key: a reader has the writer's, or misses.
+KEY_INPUTS = (
+    "cache-suffix",
+    "cache-dependency-glob",
+    "cache-python",
+    "prune-cache",
+    "python-version",
+)
+
+
+def _uv_jobs() -> list[tuple[str, str, dict[Any, Any], dict[str, Any]]]:
+    """(workflow, job id, job, the `with` of its `setup-uv` step) for every such step."""
+    return [
+        (path.name, job_id, job, step.get("with", {}))
+        for path in sorted(WORKFLOWS.glob("*.yml"))
+        for job_id, job in _load(path.name)["jobs"].items()
+        for step in job.get("steps", [])
+        if str(step.get("uses", "")).startswith("astral-sh/setup-uv@")
+    ]
+
+
+def _installs_from_the_lock(job: dict[Any, Any]) -> bool:
+    return any("uv sync" in str(step.get("run", "")) for step in job.get("steps", []))
+
+
+def _cache_job() -> dict[Any, Any]:
+    return _load(CACHE_JOB[0])["jobs"][CACHE_JOB[1]]
+
+
+def test_only_the_cache_job_saves_a_uv_cache():
+    """A cache is never saved over once it exists, so whoever saves first decides it.
+
+    A job that installs less would leave every later job to download the rest, on every
+    run until the lock file changes.
+    """
+    saving = {
+        (workflow, job_id)
+        for workflow, job_id, _, inputs in _uv_jobs()
+        if inputs.get("save-cache") is not False
+    }
+    assert saving == {CACHE_JOB}
+
+
+def test_every_job_that_installs_from_the_lock_reads_the_key_the_cache_job_writes():
+    readers = [found for found in _uv_jobs() if _installs_from_the_lock(found[2])]
+    assert CACHE_JOB in {(workflow, job_id) for workflow, job_id, _, _ in readers}
+    for workflow, job_id, _, inputs in readers:
+        key = {name: inputs[name] for name in KEY_INPUTS if name in inputs}
+        assert key == {"cache-suffix": CACHE_SUFFIX}, (workflow, job_id)
+        assert inputs.get("enable-cache") is True, (workflow, job_id)
+
+
+def test_the_cache_job_installs_what_every_job_of_ci_needs():
+    job = _cache_job()
+    jobs = _load("ci.yml")["jobs"]
+    systems = {other["runs-on"] for other in jobs.values() if _installs_from_the_lock(other)}
+    assert set(job["strategy"]["matrix"]["os"]) == systems - {"${{ matrix.os }}"}
+
+    default = (WORKFLOWS.parents[1] / ".python-version").read_text(encoding="utf-8").strip()
+    pythons = re.fullmatch(
+        r"\$\{\{ matrix\.os == 'windows-latest' && '([\d. ]+)' \|\| '([\d. ]+)' \}\}",
+        job["env"]["PYTHONS"],
+    )
+    assert pythons
+    assert pythons[1].split() == [default]
+    # One cache holds the wheels of every interpreter the test matrix runs.
+    assert set(pythons[2].split()) == {default, *jobs["check"]["strategy"]["matrix"]["python"]}
+
+    setup, sync = job["steps"][-2:]
+    assert setup["id"] == "uv"
+    assert sync["if"] == "steps.uv.outputs.cache-hit != 'true'"
+    assert sync["shell"] == "bash"
+    assert (
+        'uv sync --frozen --all-groups --all-extras --no-group fuzz --python "$python"'
+        in sync["run"]
+    )
+
+
+def test_the_cache_job_tests_nothing_and_holds_nothing_up(required_checks: set[str]):
+    job = _cache_job()
+    events = ("pull_request", "merge_group", "push", "workflow_dispatch")
+    assert [event for event in events if _runs_on(job, event)] == ["push", "workflow_dispatch"]
+    assert not required_checks & set(_names("cache", job, "push"))
+    assert "needs" not in job
+    for other in _load("ci.yml")["jobs"].values():
+        assert "cache" not in [*[other.get("needs")], *other.get("needs", [])]
+    assert not any("pytest" in str(step.get("run", "")) for step in job["steps"])
 
 
 # ---------------------------------------------------------------- downloads

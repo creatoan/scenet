@@ -67,6 +67,8 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.10"
+          # Only the `cache` job of ci.yml saves a uv cache; see there.
+          save-cache: false
 
       # The script needs nothing outside the standard library to plan.
       - name: Plan the legs
@@ -101,6 +103,8 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-suffix: locked
+          save-cache: false
 
       # Every group, as CI's test jobs: mutmut's clean run is the whole suite, and a test
       # that needs a group this skips fails it before a single mutant is tried.
@@ -195,6 +199,8 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-suffix: locked
+          save-cache: false
 
       # Every group: the root conftest.py loads the documentation's example parsers,
       # which need `docs`, before a single property is collected.

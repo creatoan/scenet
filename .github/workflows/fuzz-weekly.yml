@@ -64,6 +64,9 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-suffix: locked
+          # Only the `cache` job of ci.yml saves a uv cache; see there.
+          save-cache: false
 
       - run: uv sync --frozen --group fuzz
 

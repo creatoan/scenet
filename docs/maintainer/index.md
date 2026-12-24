@@ -206,17 +206,28 @@ job of `ci.yml` runs once more, on one of two events:
 | Event | What `ci.yml` runs |
 |---|---|
 | Merge queue (`merge_group`) | Its required checks, on the commit that becomes `main` |
-| Push to `main` | What the queue left out: the 3.13 tests, `Gallery diagnostics` and the goldens on both ends of the dependency ranges |
+| Push to `main` | What the queue left out: the 3.13 tests, `Gallery diagnostics` and the goldens on both ends of the dependency ranges. And the job that fills the uv cache |
 
-So the CI badge in the README, which follows `main`, speaks for those three kinds of job
-alone. That rests on the queue being the only way into `main`: the ruleset lets nobody
-bypass it, and if that changes, the push must run every job again.
+So the CI badge in the README, which follows `main`, speaks for those jobs alone. That rests
+on the queue being the only way into `main`: the ruleset lets nobody bypass it, and if that
+changes, the push must run every job again.
 
 A job skipped by `if` reports success, even a required one. A required job therefore has
 no `needs` and no condition but `github.event_name != 'push'`, which
 `tests/test_workflows.py` holds. `Dependency review` runs on pull requests and in the
 queue. `Playground end to end` is not required, so the queue does not run it: put its
 `merge_group` trigger back before the ruleset ever names it.
+
+### The uv cache
+
+One job saves it: `cache` in `ci.yml`, on a push to `main` and by hand, once on Linux and once
+on Windows. When no cache exists yet for the lock file, it installs every locked dependency
+for every interpreter the tests run, and it tests nothing. Every other `setup-uv` step says
+`save-cache: false`. A cache is never saved over, so a job that installs less would otherwise
+decide what all the others find. After a change to `uv.lock` or `pyproject.toml`, each job
+downloads what it installs until that job has run on `main`. The jobs that only build
+download their build tools every time. To start again from nothing, change `cache-suffix` in
+the workflows, or delete the entries on GitHub under Actions, Caches.
 
 Every workflow that installs uv lets a download be silent for 60 seconds before uv starts it
 again, of four attempts (`UV_HTTP_TIMEOUT`; uv's default is 30), and only the weekly fuzzing

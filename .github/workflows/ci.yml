@@ -3,7 +3,8 @@ name: CI
 # Which jobs run when. A pull request and a run by hand run every job. Then each job runs
 # once more, not twice: the merge queue runs the required ones, on the commit that becomes
 # `main`, and the push to `main` runs only what the queue left out -- the Python 3.13
-# tests, the gallery diagnostics and the goldens at both ends of the dependency ranges.
+# tests, the gallery diagnostics and the goldens at both ends of the dependency ranges, and
+# fills the uv cache that every other job restores.
 # tests/test_workflows.py holds this. It rests on nothing reaching `main` except through
 # the queue, which the ruleset lets nobody bypass; if that changes, the push must run
 # every job again.
@@ -85,6 +86,8 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-suffix: locked
+          save-cache: false
 
       # --frozen installs exactly what uv.lock says without looking at pyproject.toml, so it
       # does not notice a stale lock. This does: it fails when uv.lock is not what the
@@ -159,6 +162,8 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-suffix: locked
+          save-cache: false
 
       - run: uv sync --frozen --all-groups --no-group fuzz
 
@@ -184,6 +189,8 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-suffix: locked
+          save-cache: false
 
       - run: uv sync --frozen --group docs
 
@@ -214,6 +221,8 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-suffix: locked
+          save-cache: false
 
       # Runtime dependencies only: these are what ship to users. Dev tooling is
       # never distributed, so it is deliberately out of scope here. Optional extras are
@@ -266,6 +275,8 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-suffix: locked
+          save-cache: false
 
       - name: Sync dependencies
         run: uv sync --frozen --all-groups --no-group fuzz
@@ -297,6 +308,8 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-suffix: locked
+          save-cache: false
       - run: uv sync --frozen --all-groups --no-group fuzz
       - run: uv run basedpyright
 
@@ -321,6 +334,8 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-suffix: locked
+          save-cache: false
       - run: uv sync --frozen
 
       # The status is captured rather than allowed to end the job, so the findings still
@@ -380,6 +395,8 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-suffix: locked
+          save-cache: false
       - run: uv sync --frozen
       - name: Compile the gallery and compare it with the goldens
         run: uv run python scripts/dependency_ranges.py ${{ matrix.end }}
@@ -403,6 +420,7 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          save-cache: false
 
       - name: Build sdist and wheel
         run: |
@@ -454,6 +472,7 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          save-cache: false
 
       # Built as well as typechecked. The worker imports are `?worker` deep paths, which
       # `vite/client` types with a wildcard, so `tsc` passes on a monaco-editor that no
@@ -525,6 +544,8 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-suffix: locked
+          save-cache: false
 
       # The suite sets the extension to `uv run scenet`, run from the repository.
       - run: uv sync --frozen
@@ -535,3 +556,41 @@ jobs:
           npm ci
           npm run build
           xvfb-run -a npm run e2e
+
+  # The only job that saves a uv cache; every other step says `save-cache: false`. A cache
+  # is never saved over, so whoever saves first decides what every later job finds: a job
+  # that installs less would leave the rest to be downloaded on every run until the lock
+  # file changes. It runs after a merge and by hand, tests nothing and is not required.
+  cache:
+    # GitHub adds the matrix value to the name; skipped on a pull request, it adds none.
+    name: Dependency cache
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04, windows-latest]
+    env:
+      # Every interpreter a job of this workflow runs, into one cache.
+      PYTHONS: ${{ matrix.os == 'windows-latest' && '3.14' || '3.12 3.13 3.14' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        id: uv
+        with:
+          version: "0.13.10"
+          enable-cache: true
+          cache-suffix: locked
+
+      # With a cache already there for this lock file, restoring it was the whole job.
+      - name: Install every locked dependency
+        if: steps.uv.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          for python in $PYTHONS; do
+            uv sync --frozen --all-groups --all-extras --no-group fuzz --python "$python"
+          done

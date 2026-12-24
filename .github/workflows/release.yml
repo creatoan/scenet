@@ -30,6 +30,9 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-suffix: locked
+          # Only the `cache` job of ci.yml saves a uv cache; see there.
+          save-cache: false
 
       - name: Tag must match the declared version
         run: |
@@ -66,6 +69,7 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          save-cache: false
 
       - name: Build sdist and wheel
         run: uv build
@@ -132,6 +136,8 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-suffix: locked
+          save-cache: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
