@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 import scenet
+from scenet.cli import main
 from scenet.compose import (
     CompositionError,
     looks_toward,
@@ -260,6 +261,24 @@ panels:
         # Only Bob's pose was overridden in the last panel; Alice is untouched.
         assert scene["closer"].cast["bob"].pose == "hands_on_hips"
         assert scene["closer"].cast["alice"].pose == scene["establishing"].cast["alice"].pose
+
+
+def test_a_panel_over_null_is_built_as_one_that_writes_no_over(tmp_path: Path):
+    """`null` takes a key away, `over` like any other: the same files, byte for byte."""
+    built: list[dict[str, bytes]] = []
+    for name, written in (("written", "    over: null\n"), ("not_written", "")):
+        folder = tmp_path / name
+        folder.mkdir()
+        source = folder / "x.scene.yaml"
+        source.write_text(
+            "cast: {alice: {reference: alice}}\npanels:\n  a: {}\n  b:\n"
+            "    camera: {shot: long_shot}\n" + written,
+            encoding="utf-8",
+        )
+        assert main(["build", str(source)]) == 0
+        built.append({p.name: p.read_bytes() for p in folder.iterdir() if p != source})
+    assert len(built[0]) >= 2
+    assert built[0] == built[1]
 
 
 class TestComicScript:
