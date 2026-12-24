@@ -394,7 +394,8 @@ thresholds; `path` mutates one file or glob instead, with none.
 
 Pull requests do not run mutants: a run takes far longer than a review should wait. They run
 the check **Mutation clean run** (`ci.yml`): mutmut up to its forced-fail test, every leg's
-files mutated together, in four shards of the test files, each a job of its own. Whole, it
+files mutated together, in four shards of the test files, each a job of its own, then a
+second worker (below). Whole, it
 ran 22 minutes: it is the suite three times over, and the stats pass three times slower with
 every function behind a trampoline. A shard leaves out the coverage pass, which only decides
 which lines get mutants. The weekly run broke four times in that step and nowhere else
@@ -412,6 +413,34 @@ breaks it:
 - **A child process of the stats run.** It inherits `MUTANT_UNDER_TEST=stats` and, importing
   a mutated module, looks for mutmut's configuration in its own working directory. The tests'
   `conftest.py` drops the variable in the stats run, which mutmut does not need.
+
+**A test that fails in a worker and nowhere else.** mutmut forks a worker for each mutant,
+and once it has forked the first it starts a thread to time them, so every later worker is
+forked with that thread, ended. A test that fails there counts every mutant that reaches it as
+killed, whatever the mutant does. One did, from
+[#545](https://github.com/creatoan/scenet/issues/545) on: it counted every ended thread the
+process held, mutmut's among them, and each score of a leg that reaches it was too high by
+the mutants only it "killed".
+
+So the clean run ends with that second worker: after the forced-fail test, mutmut's own runner
+forks one worker that runs a single test, which starts the thread, then another, with no
+mutant, that runs every test that looks at the whole process. Running all of them again would
+pass the job's time limit. A test file is one of them when it calls something
+`LOOKS_AT_THE_PROCESS` in `scripts/mutation.py` matches -- the collector's objects, the
+threads, `tracemalloc`, the process's own files and resources -- or imports a module of the
+tests that does, so a new test needs no listing; a new way of looking needs its pattern
+there. Its fixtures must not live in a `conftest.py`, which no test imports.
+
+What it does not see:
+
+- a test that fails only in a third worker or later, after the parent has gathered more;
+- a test that fails only beside a given mutant, or only among the few tests a mutant selects,
+  because an earlier one of them left something behind;
+- a test that looks at the process in a way the pattern does not match;
+- the environment, which mutmut does not change between one worker and the next.
+
+A mutant no test can kill, recorded as killed, is the sign of one. Run the suite on it by hand
+before believing the score.
 
 **Why mutmut.** Our imports are slow -- numpy, shapely, kiwisolver, fontTools -- and the suite
 takes about 40 seconds. mutmut forks each mutant from a process that has already imported

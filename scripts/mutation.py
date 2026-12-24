@@ -12,19 +12,25 @@ score falls below its threshold, or when it stops with mutants it never tried.
     python scripts/mutation.py clean-run --shard 1/4 --max-children 4
 
 `clean-run` is the pull request's check: `mutmut run` up to its forced-fail test, every
-leg's files mutated, and nothing after. A test that reads a generated file or the package's
-source text breaks there and nowhere else (#139, #152, #193, #345). Whole, it took 22
+leg's files mutated, and no mutant after. A test that reads a generated file or the package's
+source text breaks there and nowhere else (#139, #152, #193, #345). It then runs the tests
+that look at the whole process (threads, the collector's objects, open files) once more, in a
+worker forked after another, as mutmut runs every mutant but the first: a test that fails only
+there counts each later mutant that reaches it as killed. Whole, the clean run took 22
 minutes, so it runs as shards of the test files, each in a job of its own.
 """
 
 import argparse
+import ast
 import hashlib
+import io
 import json
 import re
 import sys
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 ROOT = Path(__file__).resolve().parent.parent
 PYPROJECT = ROOT / "pyproject.toml"
@@ -374,8 +380,133 @@ class _Stop(SystemExit):
     """Raised once the forced-fail test has passed, to leave `mutmut run` there."""
 
 
-def clean_run(main: _Mutmut, max_children: int) -> int:
-    """Run mutmut up to and including its forced-fail test, then stop.
+class _Result(Protocol):
+    """How a worker of mutmut's ended."""
+
+    @property
+    def exit_code(self) -> int: ...
+
+
+class _Runner(Protocol):
+    """What the second worker needs of mutmut's runner, `ForkRunner` on Linux and macOS."""
+
+    debug: bool
+
+    def startup(self) -> None: ...
+
+    def submit(
+        self, mutant_name: str, tests: list[str], cpu_time_limit: int, estimated_time: float, /
+    ) -> None: ...
+
+    def wait_for_result(self) -> _Result: ...
+
+    def shutdown(self) -> None: ...
+
+
+#: CPU seconds a worker of the check may take: far more than the suite does.
+_WORKER_CPU_SECONDS = 3600
+
+#: What a test calls when it looks at the whole process rather than at what it made.
+LOOKS_AT_THE_PROCESS = re.compile(
+    r"\bgc\.(collect|get_objects|get_referrers|get_referents|get_count|get_stats)\("
+    r"|\bthreading\.(enumerate|active_count)\("
+    r"|\bmultiprocessing\.active_children\("
+    r"|\btracemalloc\."
+    r"|\bsys\.(getrefcount|getallocatedblocks|_current_frames)\("
+    r"|\bgetrusage\("
+    r"|/proc/self\b|/dev/fd\b|\bpsutil\b"
+)
+
+
+def _imported(source: str) -> set[str]:
+    """Every module a file may be importing, by its full name."""
+    names: set[str] = set()
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            names.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            names.add(node.module)
+            names.update(f"{node.module}.{alias.name}" for alias in node.names)
+    return names
+
+
+def process_watchers(root: Path) -> set[str]:
+    """The test files that look at the whole process, as paths under `root`.
+
+    A file does if it calls one of `LOOKS_AT_THE_PROCESS`, or imports a module of the tests
+    that does: a new test is found without being listed anywhere.
+    """
+    files = sorted((root / "tests").rglob("*.py"))
+    sources = {path.relative_to(root): path.read_text(encoding="utf-8") for path in files}
+    looking = {path for path, source in sources.items() if LOOKS_AT_THE_PROCESS.search(source)}
+    imports = {path: _imported(source) for path, source in sources.items()}
+    while True:
+        helpers = {
+            ".".join(path.with_suffix("").parts)
+            for path in looking
+            if not path.name.startswith("test_")
+        }
+        more = {path for path, names in imports.items() if names & helpers} - looking
+        if not more:
+            return {path.as_posix() for path in looking if path.name.startswith("test_")}
+        looking |= more
+
+
+def watching(durations: Mapping[str, float], files: set[str]) -> dict[str, float]:
+    """The tests of those files, by the ids mutmut gives them."""
+    return {test: seconds for test, seconds in durations.items() if test.split("::")[0] in files}
+
+
+def second_worker(runner: object, durations: Mapping[str, float] | None = None) -> int:
+    """Run the tests that look at the whole process in a worker forked after another.
+
+    With no mutant, so that each of them passes unless the worker itself makes it fail.
+
+    mutmut starts a thread that times its workers once it has forked the first, so every
+    later worker is forked with one, ended. A test that looks at the whole process can fail
+    there and nowhere else, and mutmut counts a mutant whose tests fail as killed.
+
+    Args:
+        runner: mutmut's runner, as it is before the first mutant.
+        durations: Each test to run and the seconds it took; when not given, those of the
+            files `process_watchers` finds, from mutmut's own record. A worker runs the
+            quickest first and stops at the first failure.
+
+    Returns:
+        1 if a test failed in either worker, 0 if none did. The worker says which.
+    """
+    if durations is None:
+        from mutmut.state import state  # noqa: PLC0415  # mutmut forks: Linux and macOS
+
+        root = Path(__file__).resolve().parents[1]
+        durations = watching(state().duration_by_test, process_watchers(root))
+    tests = sorted(durations, key=durations.__getitem__)
+    if not tests:  # mutmut runs the whole suite for an empty list
+        print("No test here looks at the whole process: no second worker to run.")
+        return 0
+    print(f"Running {len(tests)} tests that look at the whole process in a second worker.")
+    workers = cast("_Runner", runner)
+    workers.debug = True  # or what a worker prints is thrown away
+    # A worker ends without flushing, and forks with whatever is still buffered here.
+    sys.stdout.flush()
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(line_buffering=True)
+    workers.startup()
+    try:
+        # The first is only there to make mutmut start its thread, so it runs one test.
+        for chosen in (tests[:1], tests):
+            workers.submit("", chosen, _WORKER_CPU_SECONDS, sum(durations[t] for t in chosen))
+            if workers.wait_for_result().exit_code != 0:
+                return 1
+        return 0
+    finally:
+        workers.shutdown()
+
+
+def clean_run(
+    main: _Mutmut, max_children: int, check: Callable[[object], int] = second_worker
+) -> int:
+    """Run mutmut up to and including its forced-fail test, check a worker, then stop.
 
     `mutmut run` copies the tree into `mutants/`, rewrites every file it mutates, runs the
     suite there twice -- collecting stats, then clean -- and checks that a forced failure
@@ -385,16 +516,26 @@ def clean_run(main: _Mutmut, max_children: int) -> int:
     Args:
         main: `mutmut.__main__`, or a stand-in with the same two functions.
         max_children: Processes mutmut may fork.
+        check: What to ask of the runner once the forced-fail test has passed: 0 to go on.
 
     Returns:
         1 if mutmut finished without reaching the forced-fail test, which means a new
-        mutmut no longer runs it there. Exits 0 once it has passed.
+        mutmut no longer runs it there. Exits 0 once it and the check have passed, and 1 if
+        the check has not.
     """
     forced_fail = main.run_forced_fail_test
 
     def stop_after(runner: object) -> None:
         forced_fail(runner)
         print("The suite passes in the mutants tree, and a forced failure fails it.")
+        if check(runner) != 0:
+            print(
+                "::error::A test fails in a worker forked after another, with no mutant: mutmut "
+                "would count every later mutant that reaches it as killed "
+                "(docs/maintainer/testing.md).",
+                file=sys.stderr,
+            )
+            raise _Stop(1)
         raise _Stop(0)
 
     main.run_forced_fail_test = stop_after  # type: ignore[method-assign]  # the seam
