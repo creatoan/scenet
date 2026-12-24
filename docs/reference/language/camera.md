@@ -41,7 +41,7 @@ How tightly the camera frames the cast, named by where the frame cuts the body, 
 | Values | `long_shot`, `full_shot`, `medium_full_shot` (since 0.14), `cowboy_shot` (since 0.14), `medium_shot`, `medium_close_up`, `close_up`, `big_close_up`, `extreme_close_up` |
 | Default | `medium_shot` |
 | Since | 0.1 |
-| Diagnostics | [`invalid-field`](../diagnostics.md#invalid-field), [`camera-retreated`](../diagnostics.md#camera-retreated), [`cropped-marks`](../diagnostics.md#cropped-marks), [`slant-cuts-face`](../diagnostics.md#slant-cuts-face) |
+| Diagnostics | [`invalid-field`](../diagnostics.md#invalid-field), [`camera-retreated`](../diagnostics.md#camera-retreated), [`cropped-marks`](../diagnostics.md#cropped-marks), [`cropped-feet`](../diagnostics.md#cropped-feet), [`slant-cuts-face`](../diagnostics.md#slant-cuts-face) |
 | In the gallery | [The camera retreats](../../gallery.md#the-camera-retreats) |
 <!-- /facts -->
 

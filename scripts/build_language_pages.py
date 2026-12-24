@@ -488,7 +488,7 @@ DIAGNOSTICS: dict[str, tuple[str, ...]] = {
     "panel.size": ("panel-geometry", "camera-retreated", "limit"),
     "panel.margin": ("panel-geometry",),
     "camera": ("figure-staging",),
-    "camera.shot": ("camera-retreated", "cropped-marks", "slant-cuts-face"),
+    "camera.shot": ("camera-retreated", "cropped-marks", "cropped-feet", "slant-cuts-face"),
     "setting.place": ("unknown-place", "conflicting-setting"),
     "setting.masses": ("conflicting-setting",),
     "setting.horizon": ("conflicting-setting",),

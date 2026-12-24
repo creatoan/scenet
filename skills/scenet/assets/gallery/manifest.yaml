@@ -559,6 +559,15 @@ examples:
     summary: "Sweat drops over the taller character run off the top, since the camera makes no room for marks, and a note says so."
     doc: reference/diagnostics.md#cropped-marks
     notes: [cropped-marks]
+  - id: feet-cut-off
+    file: 75-feet-cut-off.panel.yaml
+    title: "Feet cut off"
+    kind: panel
+    group: What Scenet tells you
+    summary: "A long shot composed on a child cuts the adult beside them at the feet, since neither is given a ground, and a note says so."
+    doc: reference/diagnostics.md#cropped-feet
+    notes: [cropped-feet]
+    files: [puppets/pip.puppet.yaml]
   - id: an-inset-over-a-face
     file: 60-an-inset-over-a-face.scene.yaml
     title: "An inset over a face"

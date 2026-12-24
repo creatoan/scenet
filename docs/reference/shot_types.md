@@ -168,7 +168,9 @@ Each of these is a limit on the camera's one scale. It takes the tighter of them
 width the cast needs, in one retreat from the shot asked for, with a
 [`camera-retreated`](diagnostics.md#camera-retreated) note. Heights are measured by landmarks,
 head top to feet, not by the drawing. Figures of one height are not moved, and a figure that
-shares no ground is framed alone, its head under the top of the panel.
+shares no ground is framed alone, its head under the top of the panel. So at a `long_shot` or a
+`full_shot`, one much taller than the first of the cast has its feet below the frame, and a
+[`cropped-feet`](diagnostics.md#cropped-feet) note says so.
 
 ## A panel with nobody in it
 

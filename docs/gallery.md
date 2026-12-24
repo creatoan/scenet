@@ -484,6 +484,12 @@ A picture fitted to cover a tall panel crops Ana's mouth away, so her tail stops
 
 Sweat drops over the taller character run off the top, since the camera makes no room for marks, and a note says so.
 
+### Feet cut off
+
+[![Long shot. Pip, left, looking at Alice; Alice, right. Pip: Where did your feet go?](images/gallery/75-feet-cut-off.svg)](gallery/feet-cut-off.md)
+
+A long shot composed on a child cuts the adult beside them at the feet, since neither is given a ground, and a note says so.
+
 ### An inset over a face
 
 [![A page of 2 panels. Medium shot. A street by day. Alice, centre left, looking at Bob; Bob, centre right, arms crossed. Alice: We'll miss the start. Close-up. A street by day. Bob, centre, bored. Caption: 9:14.](images/gallery/60-an-inset-over-a-face.page-1.svg)](gallery/an-inset-over-a-face.md)

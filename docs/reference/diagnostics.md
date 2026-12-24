@@ -71,6 +71,7 @@ puppet the gallery has beside it, which the playground has beside every document
 | [`word-limit`](#word-limit) | note | A balloon, caption or panel holds more words than a letterer fits well |
 | [`bold-italic-stand-in`](#bold-italic-stand-in) | note | No bold italic face is named, so another face stands in for it |
 | [`camera-retreated`](#camera-retreated) | note | The camera stepped back so the cast would fit in the frame |
+| [`cropped-feet`](#cropped-feet) | note | A long or full shot cuts a figure at the feet |
 | [`cropped-marks`](#cropped-marks) | note | A character's marks run off the panel at this framing |
 | [`cropped-mouth`](#cropped-mouth) | note | A speaking figure's mouth is cropped out of the panel by the picture's fit |
 | [`curved-tail`](#curved-tail) | note | A balloon's tail bends around a face |
@@ -2246,6 +2247,54 @@ panel: {size: [1200, 400]}
 camera: {shot: close_up}
 cast: {alice: {reference: alice}, bob: {reference: bob}}
 staging: [alice left_of bob]
+```
+
+### `cropped-feet`
+
+| | |
+|---|---|
+| Level | note |
+| Says | A long or full shot cuts a figure at the feet |
+| Keys | [`camera.shot`](language/camera.md#camerashot) |
+| Since | 0.17 |
+| In the gallery | [Feet cut off](../gallery.md#feet-cut-off) |
+
+**Why it happens.** A shot is composed on the first of the cast, and a figure that shares no ground with them is framed alone, its head under the top of the panel. So one much taller than the first -- an adult written after a child or a dog -- runs off the bottom, at a `long_shot` or a `full_shot`, which are asked for to show the whole body. At a tighter shot the body is cut by what the shot is, and nothing is said.
+
+**How to fix it.** Write `ground_shared_with` between the figure and the first of the cast, under `staging:`, so that the camera keeps everybody's feet in; or ask for a tighter shot, such as `medium_full_shot`. Or keep it, if the cut is what you mean.
+
+Checked as `cropped-feet.panel.yaml`:
+
+```{scenet-example}
+:gives: cropped-feet
+:beside: examples/gallery
+
+# Pip is a child and written first, so the full shot is composed on pip: alice runs off the bottom.
+panel: {size: [900, 900]}
+camera: {shot: full_shot}
+cast:
+  pip: {reference: puppets/pip.puppet.yaml, at: left_third}
+  alice: {reference: alice, at: right_third}
+```
+
+`scenet build cropped-feet.panel.yaml` says:
+
+```text
+note: the feet of alice are below the frame: the full_shot is composed on pip, and a taller figure that shares no ground with pip runs off the bottom; stand them on one ground with `ground_shared_with` under `staging:`, or ask for a tighter shot
+```
+
+Fixed:
+
+```{scenet-example}
+:beside: examples/gallery
+
+# A tighter shot cuts a body by what it is. To keep both whole instead, write
+# `staging: [pip ground_shared_with alice]`, and the camera steps back.
+panel: {size: [900, 900]}
+camera: {shot: medium_full_shot}
+cast:
+  pip: {reference: puppets/pip.puppet.yaml, at: left_third}
+  alice: {reference: alice, at: right_third}
 ```
 
 ### `cropped-marks`

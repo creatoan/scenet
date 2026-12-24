@@ -17,7 +17,14 @@ from pydantic import ValidationError
 from shapely.geometry import Point, Polygon
 
 from scenet.assets.artwork import LoadedContract, load_contract, pictureless, undrawn
-from scenet.assets.contract import PuppetLibrary, default_library, library_for
+from scenet.assets.contract import (
+    DEFAULT_POSE,
+    Landmark,
+    PuppetLibrary,
+    PuppetSpec,
+    default_library,
+    library_for,
+)
 from scenet.assets.emanata import SINGULAR, build_emanata
 from scenet.assets.face import ResolvedDisc, ResolvedStroke, build_face
 from scenet.assets.kinematics import ResolvedPuppet, resolve
@@ -73,7 +80,18 @@ from scenet.frontends.registry import Frontend, extensions, frontend_for, fronte
 from scenet.geom import BBox, Vector, rounded
 from scenet.geom import Point as GeomPoint
 from scenet.images import SuppliedImage, load_image
-from scenet.ir import DocumentIR, Face, Fit, Mark, PanelIR, PanelSpec, SayEvent, SettingSpec, Side
+from scenet.ir import (
+    DocumentIR,
+    Face,
+    Fit,
+    Mark,
+    PanelIR,
+    PanelSpec,
+    SayEvent,
+    SettingSpec,
+    ShotType,
+    Side,
+)
 from scenet.lettering import (
     MISSING_GLYPH_RULE,
     Font,
@@ -91,7 +109,7 @@ from scenet.paths import (
     track_dependencies,
 )
 from scenet.places import place_of
-from scenet.safe_yaml import echo, echo_quoted
+from scenet.safe_yaml import echo, echo_few, echo_quoted
 from scenet.solve.backdrop import ResolvedBackdrop, solve_backdrop
 from scenet.solve.balloons import place_script
 from scenet.solve.camera import CameraSolution, Retreat
@@ -113,6 +131,7 @@ CompileNoteRule = Literal[
     "curved-tail",
     "cropped-mouth",
     "cropped-marks",
+    "cropped-feet",
     "inset-covers-face",
     "slant-cuts-face",
     "italic-stand-in",
@@ -137,8 +156,9 @@ class CompileNote:
 
     Attributes:
         rule: What kind of decision it was, by its stable name: one of `camera-retreated`,
-            `curved-tail`, `cropped-mouth`, `cropped-marks`, `inset-covers-face`,
-            `slant-cuts-face`, `italic-stand-in` and `bold-italic-stand-in`, each explained
+            `curved-tail`, `cropped-mouth`, `cropped-marks`, `cropped-feet`,
+            `inset-covers-face`, `slant-cuts-face`, `italic-stand-in` and
+            `bold-italic-stand-in`, each explained
             in the diagnostics reference. A plain string: a later release may add a name, and
             a caller that matches on them keeps a case for one it does not know.
         message: The sentence that says so, as
@@ -174,11 +194,13 @@ class Trace:
             picture draws: the artist framed it, and the camera does not run.
         placements: Where the solver stood each actor, before posing, in cast order.
         posed: Each actor's puppet, posed, scaled and placed, by actor id.
+        cut_at_the_feet: The actors a long or full shot cuts at the feet, in cast order.
     """
 
     camera: CameraSolution | None
     placements: tuple[Placement, ...]
     posed: dict[str, ResolvedPuppet]
+    cut_at_the_feet: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -274,6 +296,8 @@ class CompileResult:
                     f"'{camera.shot.value}' framing {_RETREATED_SO[camera.retreated_for]}",
                 )
             )
+        if camera is not None and self.trace.cut_at_the_feet:
+            notes.append(_cut_at_the_feet_note(camera, self.trace))
         for balloon in self.core.balloons:
             if balloon.tail.is_curved:
                 notes.append(
@@ -348,6 +372,64 @@ def _cropped_mouths(core: PanelCore) -> list[CompileNote]:
                 )
             )
     return notes
+
+
+def _cut_at_the_feet_note(camera: CameraSolution, trace: Trace) -> CompileNote:
+    """The one note that names every figure a long or full shot cuts at the feet."""
+    first = echo(trace.placements[0].actor_id)
+    names = ", ".join(echo_few(trace.cut_at_the_feet))
+    return CompileNote(
+        rule="cropped-feet",
+        message=f"the feet of {names} are below the frame: the {camera.shot.value} is composed "
+        f"on {first}, and a taller figure that shares no ground with {first} runs off the "
+        "bottom; stand them on one ground with `ground_shared_with` under `staging:`, or ask "
+        "for a tighter shot",
+    )
+
+
+#: How far past a line a solved position may be and still be on it: positions are snapped to a
+#: millionth, and this is far above that and far below a pixel.
+_SNAPPED = 1e-4
+
+#: The shots that are asked for in order to show the whole body.
+_SHOW_THE_FEET = frozenset({ShotType.LONG_SHOT, ShotType.FULL_SHOT})
+
+
+def _below_the_frame(
+    camera: CameraSolution,
+    placements: Sequence[Placement],
+    posed: dict[str, ResolvedPuppet],
+    library: PuppetLibrary,
+    top: float,
+) -> tuple[str, ...]:
+    """The actors a long or full shot cuts at the feet, in cast order.
+
+    Args:
+        camera: The framing, whose `shot` is the one asked for.
+        placements: Where each actor stands, in cast order.
+        posed: Each actor's puppet, posed and placed.
+        library: Where each actor's puppet is found.
+        top: Where the frame the reader sees begins: below 0 only in a bled panel.
+    """
+    if camera.shot not in _SHOW_THE_FEET:
+        return ()
+    bottom = top + camera.panel_height + _SNAPPED
+    return tuple(
+        placement.actor_id
+        for placement in placements
+        if posed[placement.actor_id].landmarks[Landmark.FEET] > bottom
+        # A pose can fold the legs up into the frame, leaving nothing of them to cut.
+        and posed[placement.actor_id].bounds.bottom > bottom
+        and _drawn_with_feet(library.get(placement.reference))
+    )
+
+
+def _drawn_with_feet(puppet: PuppetSpec) -> bool:
+    """Whether the puppet, standing, is drawn down to its feet line: a bust is not."""
+    standing = resolve(
+        puppet, pose=DEFAULT_POSE, facing_right=True, scale=1.0, origin=GeomPoint(0.0, 0.0)
+    )
+    return standing.bounds.bottom >= standing.landmarks[Landmark.FEET] - _SNAPPED
 
 
 def _named_faces(core: PanelCore) -> list[tuple[str, Disc]]:
@@ -1095,7 +1177,16 @@ def _compile_ir(
     )
     return CompileResult(
         core=core,
-        trace=Trace(camera=camera, placements=placements, posed=posed),
+        trace=Trace(
+            camera=camera,
+            placements=placements,
+            posed=posed,
+            cut_at_the_feet=()
+            if camera is None
+            else _below_the_frame(
+                camera, placements, posed, library, staged_in.y if staged_in is not None else 0.0
+            ),
+        ),
         resources={
             **{font.sha256: font.data for face, font in declared.items() if face in core.fonts},
             **({image.sha256: image.data} if image is not None else {}),

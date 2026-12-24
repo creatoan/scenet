@@ -1650,6 +1650,14 @@
   "74-a-panel-with-nobody-in-it.page-1.svg": "b408bd9e61d5245080594437d1a429dd6c7948ae78d8af92fccce8f0340f2ba3",
   "74-a-panel-with-nobody-in-it.pdf": "047c687f223245d6cc3ce7382446f979a58ea17bea10c3485983c3843589e342",
   "74-a-panel-with-nobody-in-it.strip.svg": "f89edfce8e2202630737cee976b1df52c72f11c9f62f3439cbac2cdad37da8a8",
+  "75-feet-cut-off.boxes.json": "897bb981c0d52f88233656ac65b11303b72787835a792ea7281c056376e27ba9",
+  "75-feet-cut-off.debug.svg": "d83492e28101b8a29925fcaac707264f1e78834e9db881fe50da960efb882e11",
+  "75-feet-cut-off.depth.svg": "c285e92b17678b6f273b19fedd32d7c8cb0e46e79bfd58306cb1ca82ab99f42e",
+  "75-feet-cut-off.mask.svg": "b0f9a083aae050262e2efeb620381bf976564eafe226535b44abc640172b4941",
+  "75-feet-cut-off.pdf": "7dafe96345b96a772f7b11f58e7019cb9f2714810f4f679753cdbbf7be73c524",
+  "75-feet-cut-off.pose.json": "08b5bb39d6a938b7b943e3e79def89bad069633b57362c2c21916d3afa9ea34a",
+  "75-feet-cut-off.semantics.json": "14ffb65e860a0867d26982a47b762f3c86cf8fec9c89545bafac802f4ddd4f06",
+  "75-feet-cut-off.svg": "ea32ba5ae49c0299e77978f036d3b8cfab2d3632224f9cab14fcaf1b53c35f63",
   "embedded/34-supplied-art.arrival.svg": "2599f4b714a998651b54c781ca2311b2dc90d2b3aade6393fd5981354644edd1",
   "embedded/34-supplied-art.framed.svg": "444b0e6067042adb7aad7e82aba5ba676b8ce4446f2c95615d327045b98e90e1",
   "embedded/34-supplied-art.strip.svg": "1254efa3b162fd041e78aabc755ed96ada89c06022af1750ba336e2fd2757b59",
@@ -2028,6 +2036,8 @@
   "live-text/74-a-panel-with-nobody-in-it.page-1.svg": "878e07ba4bf2957727f950b6e3f4301d0eeba5d73110194f94ee81494947a9e2",
   "live-text/74-a-panel-with-nobody-in-it.pdf": "96bdf72e84c63d7e6527ace5a12db451cc4175a2958637ace5c3931a7988346b",
   "live-text/74-a-panel-with-nobody-in-it.strip.svg": "c3a9b78b3b28acaccb0c03bd4627168e72c18414808e7b8b31cb0630f284390d",
+  "live-text/75-feet-cut-off.pdf": "efc6f0d72b087eafc4bb8f7c0e187aef547c1391f831382e794d5d0a2f82fcb2",
+  "live-text/75-feet-cut-off.svg": "3d79382e471228ed2a53cea97bdde6b9f5fa9bd9c314f4a16cb0d3fb26d65a04",
   "no-aria/01-two-characters.svg": "1ed5c1772f0260bb95e4a47ecb91f47330015193305662b69b820a18cfe4606c",
   "no-aria/02-shot-ladder.big_close_up.svg": "804a246cab5045424c29ada9db3f953fdfd56bf9ea6a7803d53b782720ab3624",
   "no-aria/02-shot-ladder.close_up.svg": "51c758fb3043056b87c76089f8fec20ead28ec59847170962cf3209c1e791812",
@@ -2310,5 +2320,6 @@
   "no-aria/74-a-panel-with-nobody-in-it.establishing.svg": "4bf50989fe2e0a3a5c5ca4b7ae380da3c419b41b93f13848966e3c44ee66695d",
   "no-aria/74-a-panel-with-nobody-in-it.lamp.svg": "3bb26006281aef47ac7c3173b5692e7c22845a71f028ca30f0ad2ef8573e5208",
   "no-aria/74-a-panel-with-nobody-in-it.page-1.svg": "34ccc152847c918a8358bcf0e93fffcad69906b325608011641ca3783d68a743",
-  "no-aria/74-a-panel-with-nobody-in-it.strip.svg": "7d1bb22cba8dbd21f76ca2532ff35590ad62948e2d5894e5665d15e7b05b42f8"
+  "no-aria/74-a-panel-with-nobody-in-it.strip.svg": "7d1bb22cba8dbd21f76ca2532ff35590ad62948e2d5894e5665d15e7b05b42f8",
+  "no-aria/75-feet-cut-off.svg": "26db1e638b527046a1a9020130b08e1d8d99272b5568ccbc0ade473b6881590a"
 }

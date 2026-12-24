@@ -934,6 +934,23 @@ COMPILE_NOTES: dict[CompileNoteRule, Rule] = {
         help="Ask for a looser shot, or give the marks to somebody they fit around.",
         level="note",
     ),
+    "cropped-feet": Rule(
+        summary="A long or full shot cuts a figure at the feet",
+        description=(
+            "A shot is composed on the first of the cast, and a figure that shares no ground "
+            "with them is framed alone, its head under the top of the panel. So one much "
+            "taller than the first -- an adult written after a child or a dog -- runs off "
+            "the bottom, at a `long_shot` or a `full_shot`, which are asked for to show the "
+            "whole body. At a tighter shot the body is cut by what the shot is, and nothing "
+            "is said."
+        ),
+        help=(
+            "Write `ground_shared_with` between the figure and the first of the cast, under "
+            "`staging:`, so that the camera keeps everybody's feet in; or ask for a tighter "
+            "shot, such as `medium_full_shot`. Or keep it, if the cut is what you mean."
+        ),
+        level="note",
+    ),
     "inset-covers-face": Rule(
         summary="An inset is drawn over a face",
         description=(

@@ -303,6 +303,8 @@
   "examples/gallery/73-panels-that-bleed.scene.yaml --deep": [],
   "examples/gallery/74-a-panel-with-nobody-in-it.scene.yaml": [],
   "examples/gallery/74-a-panel-with-nobody-in-it.scene.yaml --deep": [],
+  "examples/gallery/75-feet-cut-off.panel.yaml": [],
+  "examples/gallery/75-feet-cut-off.panel.yaml --deep": [],
   "tests/finding_corpus/a-book.scene.yaml": [
     {
       "fingerprint": "fc1e7187840f928216ec7fd255af5054",
@@ -9078,6 +9080,46 @@
       "source": "tests/rule_corpus/conflicting-setting.panel.yaml"
     }
   ],
+  "tests/rule_corpus/cropped-feet.panel.yaml": [
+    {
+      "fingerprint": "b8fb459d746cbe0d56dea8ee5e702dd8",
+      "level": "error",
+      "message": "puppet file 'puppets/pip.puppet.yaml' was not found beside the document",
+      "path": [
+        "cast",
+        "pip",
+        "reference"
+      ],
+      "region": [
+        5,
+        20,
+        5,
+        43
+      ],
+      "rule": "puppet-file",
+      "source": "tests/rule_corpus/cropped-feet.panel.yaml"
+    }
+  ],
+  "tests/rule_corpus/cropped-feet.panel.yaml --deep": [
+    {
+      "fingerprint": "b8fb459d746cbe0d56dea8ee5e702dd8",
+      "level": "error",
+      "message": "puppet file 'puppets/pip.puppet.yaml' was not found beside the document",
+      "path": [
+        "cast",
+        "pip",
+        "reference"
+      ],
+      "region": [
+        5,
+        20,
+        5,
+        43
+      ],
+      "rule": "puppet-file",
+      "source": "tests/rule_corpus/cropped-feet.panel.yaml"
+    }
+  ],
   "tests/rule_corpus/cropped-marks.panel.yaml": [],
   "tests/rule_corpus/cropped-marks.panel.yaml --deep": [],
   "tests/rule_corpus/cropped-mouth.panel.yaml": [
@@ -9490,6 +9532,46 @@
   ],
   "tests/rule_corpus/fixed/conflicting-setting.panel.yaml": [],
   "tests/rule_corpus/fixed/conflicting-setting.panel.yaml --deep": [],
+  "tests/rule_corpus/fixed/cropped-feet.panel.yaml": [
+    {
+      "fingerprint": "88c390264c41a8140ca1bab2cd01fa16",
+      "level": "error",
+      "message": "puppet file 'puppets/pip.puppet.yaml' was not found beside the document",
+      "path": [
+        "cast",
+        "pip",
+        "reference"
+      ],
+      "region": [
+        6,
+        20,
+        6,
+        43
+      ],
+      "rule": "puppet-file",
+      "source": "tests/rule_corpus/fixed/cropped-feet.panel.yaml"
+    }
+  ],
+  "tests/rule_corpus/fixed/cropped-feet.panel.yaml --deep": [
+    {
+      "fingerprint": "88c390264c41a8140ca1bab2cd01fa16",
+      "level": "error",
+      "message": "puppet file 'puppets/pip.puppet.yaml' was not found beside the document",
+      "path": [
+        "cast",
+        "pip",
+        "reference"
+      ],
+      "region": [
+        6,
+        20,
+        6,
+        43
+      ],
+      "rule": "puppet-file",
+      "source": "tests/rule_corpus/fixed/cropped-feet.panel.yaml"
+    }
+  ],
   "tests/rule_corpus/fixed/cropped-marks.panel.yaml": [],
   "tests/rule_corpus/fixed/cropped-marks.panel.yaml --deep": [],
   "tests/rule_corpus/fixed/cropped-mouth.panel.yaml": [

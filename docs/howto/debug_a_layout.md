@@ -44,6 +44,7 @@ why it happens, what to do about it, and a panel that gives it beside the same p
 | [`curved-tail`](../reference/diagnostics.md#curved-tail) | A balloon's tail bends around a face |
 | [`cropped-mouth`](../reference/diagnostics.md#cropped-mouth) | A speaking figure's mouth is cropped out of the panel by the picture's fit |
 | [`cropped-marks`](../reference/diagnostics.md#cropped-marks) | A character's marks run off the panel at this framing |
+| [`cropped-feet`](../reference/diagnostics.md#cropped-feet) | A long or full shot cuts a figure at the feet |
 | [`inset-covers-face`](../reference/diagnostics.md#inset-covers-face) | An inset is drawn over a face |
 | [`slant-cuts-face`](../reference/diagnostics.md#slant-cuts-face) | A slanted gutter cuts across a face |
 | [`italic-stand-in`](../reference/diagnostics.md#italic-stand-in) | No italic face is named, so the regular face stands in for it |

@@ -1,0 +1,27 @@
+# Feet cut off by a long shot: a note, not an error.
+#
+# A shot is composed on the first of the cast, and a figure that shares no ground with
+# them is framed alone, its head under the top of the panel. Pip is a child and is written
+# first, so this long shot is sized to Pip: Alice, much taller, runs off the bottom, and
+# the compiler says so -- `cropped-feet`.
+#
+# To keep both whole, add `- pip ground_shared_with alice` under `staging:`. They then
+# stand on one ground, the camera steps back, and a `camera-retreated` note says so.
+
+panel: {size: [1000, 700]}
+camera: {shot: long_shot}
+
+cast:
+  pip:   {reference: puppets/pip.puppet.yaml, at: left_third}
+  alice: {reference: alice, at: right_third, facing: left}
+
+staging:
+  - pip left_of alice
+  - pip looking_at alice
+
+script:
+  - say: {by: pip, text: "Where did your feet go?"}
+
+# Try this: delete the "# " that starts the last line. A line with nothing said is no line
+# at all: `text` is required, and leaving it out is the error `missing-field`, there.
+#   - say: {by: alice}

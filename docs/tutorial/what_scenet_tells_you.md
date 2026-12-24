@@ -136,7 +136,8 @@ The other compile notes are decisions of the same kind, each shown by an example
 a tail that had to bend round a balloon,
 [`curved-tail`](../reference/diagnostics.md#curved-tail); a mouth the frame cuts away,
 [`cropped-mouth`](../reference/diagnostics.md#cropped-mouth); marks run off the panel,
-[`cropped-marks`](../reference/diagnostics.md#cropped-marks); an inset over a face,
+[`cropped-marks`](../reference/diagnostics.md#cropped-marks); a tall figure a full shot cuts at the
+feet, [`cropped-feet`](../reference/diagnostics.md#cropped-feet); an inset over a face,
 [`inset-covers-face`](../reference/diagnostics.md#inset-covers-face); a slant through one,
 [`slant-cuts-face`](../reference/diagnostics.md#slant-cuts-face); and a face that stands in
 for one you did not name,
@@ -241,6 +242,8 @@ uncommented, makes it an error.
   `cropped-mouth`.
 - [Marks cut off](https://creatoan.github.io/scenet/playground/#example=marks-cut-off):
   `cropped-marks`.
+- [Feet cut off](https://creatoan.github.io/scenet/playground/#example=feet-cut-off):
+  `cropped-feet`.
 - [An inset over a face](https://creatoan.github.io/scenet/playground/#example=an-inset-over-a-face):
   `inset-covers-face`.
 - [A slant through a face](https://creatoan.github.io/scenet/playground/#example=a-slant-through-a-face):

@@ -1,0 +1,7 @@
+# A tighter shot cuts a body by what it is. To keep both whole instead, write
+# `staging: [pip ground_shared_with alice]`, and the camera steps back.
+panel: {size: [900, 900]}
+camera: {shot: medium_full_shot}
+cast:
+  pip: {reference: puppets/pip.puppet.yaml, at: left_third}
+  alice: {reference: alice, at: right_third}
