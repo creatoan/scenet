@@ -59,7 +59,7 @@ from scenet.namespace import (
     stripped,
 )
 from scenet.paths import read_document
-from scenet.safe_yaml import ProfileError, carrier, describe, is_json_file, load
+from scenet.safe_yaml import ProfileError, carrier, describe, echo, is_json_file, load
 
 
 def _load_document(text: str, source: Path | None) -> dict[str, Any]:
@@ -449,7 +449,7 @@ def _validate_panels(data: dict[str, Any], source: Path | None) -> dict[str, Pan
     _refuse_too_many(panels, source)
     for name, document in panels.items():
         if not isinstance(document, dict):
-            raise PanelSyntaxError(f"panel '{name}' must be a mapping", source=source)
+            raise PanelSyntaxError(f"panel '{echo(str(name))}' must be a mapping", source=source)
         problem = IDENTIFIERS.problem(str(name))
         if problem is not None:
             # Refused here, where `scenet check` refuses it, rather than when its file is
@@ -511,7 +511,7 @@ def _validate_panels(data: dict[str, Any], source: Path | None) -> dict[str, Pan
             # Each fault keeps its own message and is named by its panel apart, as `check`
             # reports it.
             raise PanelSyntaxError(
-                f"in panel '{name}': {exc.detail}",
+                f"in panel '{echo(str(name))}': {exc.detail}",
                 source=source,
                 rule=exc.rule,
                 panel=name,

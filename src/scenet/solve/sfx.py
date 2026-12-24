@@ -32,6 +32,7 @@ from shapely.geometry.base import BaseGeometry
 from scenet.errors import SfxPlacementError
 from scenet.geom import BBox, Point
 from scenet.ir import Face, PlacementZone, SfxEvent, SfxSize
+from scenet.safe_yaml import echo
 from scenet.solve.choice import cheapest
 from scenet.solve.speakers import NOBODY, Bystanders, Speaker
 from scenet.solve.text import FontMetrics, Typeface, lettered
@@ -394,7 +395,7 @@ def place_effects(
         )
         if best is None:
             raise SfxPlacementError(
-                f"no legal position for sound effect {order} ({event.text!r}): every "
+                f"no legal position for sound effect {order} ({echo(repr(event.text))}): every "
                 "candidate either covered a face, left the panel, lay under an inset or "
                 "overlapped another sound effect; make it smaller or shorter",
                 loc=("script", order),

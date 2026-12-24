@@ -36,7 +36,7 @@ import importlib
 import math
 import re
 import unicodedata
-from collections.abc import Hashable
+from collections.abc import Hashable, Iterable
 from typing import IO, Any, ClassVar, cast
 
 import yaml
@@ -340,8 +340,11 @@ def _mistyped_flag(written: str) -> str | None:
 def _as_decimal(written: str) -> tuple[str | None, int | None]:
     """The decimal a number-like text spells, and what YAML 1.1 read it as when that differs.
 
-    `(None, None)` for text that is no number at all, or that is a number already.
+    `(None, None)` for text that is no number at all, or that is longer than a message would
+    show: nobody meant a number that long, and Python writes out no integer past 4,300 digits.
     """
+    if len(written) > _ECHO_LIMIT:
+        return None, None
     based = _BASED.fullmatch(written)
     if based is not None:
         digits = based["digits"].replace("_", "")
@@ -1041,6 +1044,49 @@ def echo(text: str) -> str:
         cut -= 1
     # A run of nothing but marks has no place to cut cleanly: cut it where it is.
     return shown[: cut or max(start for start in starts if start <= _ECHO_LIMIT)] + "..."
+
+
+#: How many names a message lists, and how many characters of them: a list longer in either
+#: ends in how many more there are.
+_NAMED_LIMIT = 20
+_LIST_LIMIT = 5 * _ECHO_LIMIT
+
+
+def echo_few(names: Iterable[str]) -> list[str]:
+    """Names of the document's for a message to join: a few, then how many more.
+
+    Twenty at most, and no more than 400 characters of them, each cut as `echo` cuts it: so a
+    message is no longer for a document's having more panels or actors, or longer names.
+
+    Example:
+        >>> from scenet.safe_yaml import echo_few
+        >>> ", ".join(echo_few(["one", "two"]))
+        'one, two'
+        >>> echo_few(str(number) for number in range(1000))[-2:]
+        ['19', 'and 980 more']
+    """
+    every = list(names)
+    shown: list[str] = []
+    length = 0
+    for name in every[:_NAMED_LIMIT]:
+        said = echo(name)
+        length += len(said)
+        if length > _LIST_LIMIT:
+            break
+        shown.append(said)
+    left = len(every) - len(shown)
+    return [*shown, f"and {left} more"] if left else shown
+
+
+def echo_names(names: Iterable[str]) -> str:
+    """The names a document could have written, sorted, as a message says them.
+
+    Example:
+        >>> from scenet.safe_yaml import echo_names
+        >>> echo_names({"bob", "alice"})
+        "['alice', 'bob']"
+    """
+    return f"[{', '.join(echo_few(repr(name) for name in sorted(names)))}]"
 
 
 #: The bidirectional controls, which reorder how a line of text reads.

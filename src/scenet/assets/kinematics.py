@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 
 from scenet.assets.contract import BlobPart, BonePart, Feature, Landmark, PuppetSpec
 from scenet.geom import BBox, Circle, Point, Vector
+from scenet.safe_yaml import echo, echo_names
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,7 +98,8 @@ class ResolvedPuppet:
         """
         if name not in self.anchors:
             raise KeyError(
-                f"puppet '{self.name}' has no anchor '{name}'; has {sorted(self.anchors)}"
+                f"puppet '{echo(self.name)}' has no anchor '{echo(name)}'; has "
+                f"{echo_names(self.anchors)}"
             )
         return self.anchors[name]
 

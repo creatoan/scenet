@@ -96,6 +96,7 @@ from scenet.frontends.common import (
     pruned,
     rule_for_pydantic,
     said_by,
+    spelled_place,
     value_at,
 )
 from scenet.frontends.positions import (
@@ -142,7 +143,7 @@ from scenet.namespace import (
 )
 from scenet.paths import Folder, MarkerError, NamedFileError, read_bounded, reading_within
 from scenet.pipeline import CompileNoteRule, compile_ir, compile_text
-from scenet.safe_yaml import ProfileError, carrier, describe, is_json_file, load
+from scenet.safe_yaml import ProfileError, carrier, describe, echo, is_json_file, load
 from scenet.solve.page import resolve_frames
 
 __all__ = [
@@ -1944,8 +1945,8 @@ def _diagnose_panel(
         Diagnostic(
             rule="dropped-relation",
             message=(
-                f"'{relation_text(item.relation)}' does not apply in this panel, which leaves "
-                f"{item.actor} out of it"
+                f"'{echo(relation_text(item.relation))}' does not apply in this panel, which "
+                f"leaves {echo(item.actor)} out of it"
             ),
             path=(*prefix, "staging", item.index),
             source=source,
@@ -2212,7 +2213,7 @@ def _diagnose_scene(
             found.append(
                 Diagnostic(
                     rule="invalid-field",
-                    message=f"panel '{name}' must be a mapping",
+                    message=f"panel '{echo(str(name))}' must be a mapping",
                     path=("panels", name),
                     source=source,
                     region=locate(text, ("panels", name)) or DOCUMENT_START,
@@ -2837,7 +2838,7 @@ class _ScriptReduced(_Reduced):
         at: bool,
         said: dict[str, Any] | None = None,
     ) -> Diagnostic | None:
-        where = ".".join(str(part) for part in loc) or "<root>"
+        where = spelled_place(loc)
         # The path names the panel, as every other finding in a panel's directives does;
         # a fault in the front matter is in no panel: it is at the front matter's own path,
         # and said once for all of them (see `_once_at_the_default`).
@@ -2964,6 +2965,12 @@ def _without_panel(message: str, panel: str) -> str:
     return re.sub(rf"^line \d+: in PANEL {re.escape(panel)}(?:, at [^:]+)?: ", "", message)
 
 
+#: How many panels a fault in a default says the messages of, and in how many characters past
+#: the first, before how many more differ.
+_PANELS_SAID = 5
+_PANELS_LENGTH = 1_100
+
+
 def _once_at_the_default(entries: Iterable[_Entry]) -> list[Diagnostic]:
     """The findings of a document's panels, a fault in a default reported once.
 
@@ -3020,9 +3027,13 @@ def _once_at_the_default(entries: Iterable[_Entry]) -> list[Diagnostic]:
         if len(said_by_all[entry]) > 1:
             item = dataclasses.replace(item, allowed=None, suggestion=None)
         if len(said) > 1:
-            item = dataclasses.replace(
-                item, message="; ".join(f"in panel {panel}: {message}" for panel, message in said)
-            )
+            each = [f"in panel {echo(panel)}: {message}" for panel, message in said[:_PANELS_SAID]]
+            while len(each) > 1 and sum(map(len, each)) > _PANELS_LENGTH:
+                each.pop()
+            others = len(said) - len(each)
+            if others:
+                each.append(f"and otherwise in {others} more panel{'' if others == 1 else 's'}")
+            item = dataclasses.replace(item, message="; ".join(each))
         merged.append(item)
     return merged
 

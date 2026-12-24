@@ -91,6 +91,7 @@ from scenet.paths import (
     track_dependencies,
 )
 from scenet.places import place_of
+from scenet.safe_yaml import echo
 from scenet.solve.backdrop import ResolvedBackdrop, solve_backdrop
 from scenet.solve.balloons import place_script
 from scenet.solve.camera import CameraSolution
@@ -524,7 +525,7 @@ def _stand_in_notes(
             CompileNote(
                 rule="italic-stand-in",
                 message="no italic face is named in lettering.font, so italic captions are set in "
-                f"{regular.family} {regular.style}; name one as `italic:`",
+                f"{echo(regular.family)} {echo(regular.style)}; name one as `italic:`",
             )
         )
     stressed = any(
@@ -539,7 +540,7 @@ def _stand_in_notes(
             CompileNote(
                 rule="bold-italic-stand-in",
                 message="no bold italic face is named in lettering.font, so emphasis is set in "
-                f"{used.family} {used.style}; name one as `bold_italic:`",
+                f"{echo(used.family)} {echo(used.style)}; name one as `bold_italic:`",
             )
         )
     return tuple(notes)
@@ -1433,8 +1434,8 @@ def _compile(
     except SourceError as exc:
         if isinstance(source, str) and where is None and _names_a_file(source):
             exc.add_note(
-                f"{source!r} was compiled as a document's text; to compile the file it "
-                f"names, pass Path({source!r})"
+                f"{echo(repr(source))} was compiled as a document's text; to compile the file it "
+                f"names, pass Path({echo(repr(source))})"
             )
         raise
 

@@ -42,6 +42,7 @@ from scenet.ir import (
     SettingSpec,
     SfxEvent,
 )
+from scenet.safe_yaml import echo, echo_few, echo_names
 
 __all__ = [
     "ID_KEY",
@@ -167,18 +168,18 @@ def resolve_overrides(panels: dict[str, dict[str, Any]]) -> dict[str, dict[str, 
         at = ("panels", name, OVER_KEY)
         if not isinstance(parent_name, str):
             raise CompositionError(
-                f"panel '{name}': 'over' must name a single panel, "
+                f"panel '{echo(name)}': 'over' must name a single panel, "
                 f"found {type(parent_name).__name__}",
                 loc=at,
             )
         if parent_name not in panels:
             raise CompositionError(
-                f"panel '{name}' is over '{parent_name}', which does not exist; "
-                f"declared panels are {sorted(panels)}",
+                f"panel '{echo(name)}' is over '{echo(parent_name)}', which does not exist; "
+                f"declared panels are {echo_names(panels)}",
                 loc=at,
             )
         if parent_name in seen or parent_name == name:
-            chain = " -> ".join([*seen, name, parent_name])
+            chain = " -> ".join(echo_few([*seen, name, parent_name]))
             raise CompositionError(f"'over' chain is cyclic: {chain}", loc=at)
         inherited = {
             key: value
@@ -737,7 +738,7 @@ def _member(member: dict[str, Any], at: Loc, faults: list[FormFault]) -> dict[st
         faults.append(
             FormFault(
                 f"a member with `{REMOVE_KEY}: true` is left out, so it says nothing else: "
-                f"delete {', '.join(f'`{key}`' for key in rest)}, or `{REMOVE_KEY}`",
+                f"delete {', '.join(echo_few(f'`{key}`' for key in rest))}, or `{REMOVE_KEY}`",
                 "invalid-field",
                 (*at, REMOVE_KEY),
             )
@@ -774,7 +775,7 @@ def _named(
         if not isinstance(name, str):
             faults.append(
                 FormFault(
-                    f"a {what}'s `{ID_KEY}` is text: quote it, `{ID_KEY}: '{name}'`",
+                    f"a {what}'s `{ID_KEY}` is text: quote it, `{ID_KEY}: '{echo(str(name))}'`",
                     "invalid-identifier",
                     (*at, index, ID_KEY),
                 )
@@ -783,7 +784,7 @@ def _named(
         if name in named:
             faults.append(
                 FormFault(
-                    f"{what} '{name}' is item {named[name][0]} and item {index} of `{key}`; "
+                    f"{what} '{echo(name)}' is item {named[name][0]} and item {index} of `{key}`; "
                     f"each {what} is listed once, with everything it says",
                     "duplicate-key",
                     (*at, index, ID_KEY),
@@ -804,10 +805,10 @@ def _unnamed(item: dict[str, Any], key: str) -> str:
     if len(item) == 1:
         ((name, value),) = item.items()
         if isinstance(value, dict) and isinstance(name, str) and name not in _FIELDS[key]:
-            fields = ", ".join(f"{field}: ..." for field in value)
-            written = f"{{{ID_KEY}: {name}{', ' + fields if fields else ''}}}"
+            fields = ", ".join(echo_few(f"{field}: ..." for field in value))
+            written = f"{{{ID_KEY}: {echo(name)}{', ' + fields if fields else ''}}}"
             return (
-                f"this item is written as the mapping form writes a {what}, `{name}:` and "
+                f"this item is written as the mapping form writes a {what}, `{echo(name)}:` and "
                 f"what it says: in the list form, write `{written}`, or write the whole "
                 f"`{key}` as a mapping"
             )

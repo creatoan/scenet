@@ -41,7 +41,7 @@ from scenet.errors import RuleViolationError
 from scenet.findings import Diagnostic
 from scenet.identifiers import LABEL_WORDS, Grammar
 from scenet.limits import LIMIT_RULE, LIMITS, past
-from scenet.safe_yaml import as_written, mistyped
+from scenet.safe_yaml import as_written, echo, echo_few, echo_names, mistyped
 
 __all__ = [
     "AnchorX",
@@ -798,8 +798,8 @@ def _an_id_is_text(value: object) -> object:
         written = as_written(value)
         what = "a yes-or-no" if isinstance(value, bool) else "a number"
         raise RuleViolationError(
-            f"an actor id is a name, and {written} unquoted is {what}; write '{written}', in "
-            "quotes",
+            f"an actor id is a name, and {echo(str(written))} unquoted is {what}; write "
+            f"'{echo(str(written))}', in quotes",
             rule="invalid-identifier",
         )
     return value
@@ -1693,7 +1693,7 @@ def _check_not_reflexive(relation: Relation) -> None:
     """`Relation.check_not_reflexive`, outside the class so that mutmut mutates it."""
     if relation.subject == relation.object:
         raise RuleViolationError(
-            f"relation '{relation.predicate}' cannot relate '{relation.subject}' to itself",
+            f"relation '{relation.predicate}' cannot relate '{echo(relation.subject)}' to itself",
             rule="reflexive-relation",
         )
 
@@ -1766,7 +1766,7 @@ def _check_off_panel(value: object) -> object:
     sides = ", ".join(f"'{side.value}'" for side in Side)
     raise ValueError(
         f"off_panel is true, false, or the side of the frame the speaker is on: {sides}; "
-        f"not {value!r}"
+        f"not {echo(repr(value))}"
     )
 
 
@@ -2271,8 +2271,8 @@ def _reference_faults(panel: PanelIR, cut: frozenset[str]) -> list[RuleViolation
             if event.source is not None and event.source not in named:
                 faults.append(
                     RuleViolationError(
-                        f"sound effect {index} comes from unknown actor '{event.source}'; "
-                        f"cast is {sorted(known)}",
+                        f"sound effect {index} comes from unknown actor '{echo(event.source)}'; "
+                        f"cast is {echo_names(known)}",
                         rule="unknown-actor",
                         loc=("script", index, event.verb, "from"),
                     )
@@ -2286,7 +2286,7 @@ def _reference_faults(panel: PanelIR, cut: frozenset[str]) -> list[RuleViolation
             if event.by in known:
                 faults.append(
                     RuleViolationError(
-                        f"script entry {index} is spoken from off panel by '{event.by}', "
+                        f"script entry {index} is spoken from off panel by '{echo(event.by)}', "
                         "who is drawn in this panel; leave them out of the cast, or drop "
                         "off_panel",
                         rule="off-panel-speaker",
@@ -2297,8 +2297,8 @@ def _reference_faults(panel: PanelIR, cut: frozenset[str]) -> list[RuleViolation
         if event.by not in named:
             faults.append(
                 RuleViolationError(
-                    f"script entry {index} is spoken by unknown actor '{event.by}'; "
-                    f"cast is {sorted(known)}. If they speak from outside the panel, "
+                    f"script entry {index} is spoken by unknown actor '{echo(event.by)}'; "
+                    f"cast is {echo_names(known)}. If they speak from outside the panel, "
                     "say so with off_panel",
                     rule="unknown-actor",
                     loc=("script", index, event.verb, "by"),
@@ -2315,16 +2315,16 @@ def _unknown_in_staging(
     index: int,
 ) -> RuleViolationError:
     """One staging relation's unknown actors, one or both, as one fault: one to a place."""
-    names = " and ".join(f"'{actor}' as {role}" for role, actor in unknown)
+    names = " and ".join(f"'{echo(actor)}' as {role}" for role, actor in unknown)
     actors = "actor" if len(unknown) == 1 else "actors"
     message = (
         f"staging relation '{relation.predicate}' names unknown {actors} {names}; "
-        f"cast is {sorted(known)}"
+        f"cast is {echo_names(known)}"
     )
     for _, actor in unknown:
         if actor in heard:
             message += (
-                f". '{actor}' speaks from off panel, and only looking_at may name "
+                f". '{echo(actor)}' speaks from off panel, and only looking_at may name "
                 "somebody who is not drawn"
             )
     return RuleViolationError(message, rule="unknown-actor", loc=("staging", index))
@@ -2397,7 +2397,7 @@ def _cycles(
                 if colour[neighbour] == _ON_STACK:
                     faults.append(
                         RuleViolationError(
-                            f"{what} ordering is cyclic around '{neighbour}'; "
+                            f"{what} ordering is cyclic around '{echo(neighbour)}'; "
                             f"{relations} relations must form a consistent order",
                             rule="ordering-cycle",
                             loc=("staging", wrote[node, neighbour]),
@@ -2420,9 +2420,9 @@ def _figure_faults(panel: PanelIR) -> list[RuleViolationError]:
         if member.reference is not None:
             faults.append(
                 RuleViolationError(
-                    f"cast member {actor!r} names a puppet and a figure the picture draws; "
-                    "it is one or the other. Over an inherited member, write "
-                    "`reference: null`",
+                    f"cast member {echo(repr(actor))} names a puppet and a figure the picture "
+                    "draws; it is one or the other. Over an inherited member, write `reference: "
+                    "null`",
                     rule="conflicting-cast",
                     loc=("cast", actor, "reference"),
                 )
@@ -2439,7 +2439,7 @@ def _figure_faults(panel: PanelIR) -> list[RuleViolationError]:
         if key is not None:
             faults.append(
                 RuleViolationError(
-                    f"cast member {actor!r} is a figure the picture draws, which nobody "
+                    f"cast member {echo(repr(actor))} is a figure the picture draws, which nobody "
                     f"poses or places, so {key!r} does not apply to it",
                     rule="conflicting-cast",
                     loc=("cast", actor, key),
@@ -2449,9 +2449,9 @@ def _figure_faults(panel: PanelIR) -> list[RuleViolationError]:
     if puppets:
         faults.append(
             RuleViolationError(
-                f"the cast mixes puppets ({', '.join(puppets)}) with figures the picture "
-                f"draws ({', '.join(figures)}); a panel's cast is all one or all the other, "
-                "since staging would place a puppet over a painted face it cannot see",
+                f"the cast mixes puppets ({', '.join(echo_few(puppets))}) with figures the picture "
+                f"draws ({', '.join(echo_few(figures))}); a panel's cast is all one or all the "
+                "other, since staging would place a puppet over a painted face it cannot see",
                 rule="conflicting-cast",
                 loc=("cast", puppets[0], "reference"),
             )
@@ -2461,7 +2461,8 @@ def _figure_faults(panel: PanelIR) -> list[RuleViolationError]:
         if figure in played:
             faults.append(
                 RuleViolationError(
-                    f"figure {figure!r} is played by {played[figure]!r} already; one figure "
+                    f"figure {echo(repr(figure))} is played by "
+                    f"{echo(repr(played[figure]))} already; one figure "
                     "the picture draws is one person",
                     rule="conflicting-cast",
                     loc=("cast", actor, "figure"),
@@ -2477,8 +2478,8 @@ def _figure_faults(panel: PanelIR) -> list[RuleViolationError]:
         if named is not None:
             faults.append(
                 RuleViolationError(
-                    f"staging relation '{relation.predicate}' names {named!r}, a figure the "
-                    "picture draws: the artist already placed and staged everyone in it",
+                    f"staging relation '{relation.predicate}' names {echo(repr(named))}, a figure "
+                    "the picture draws: the artist already placed and staged everyone in it",
                     rule="figure-staging",
                     loc=("staging", index),
                 )
@@ -2942,14 +2943,14 @@ def check_placements(layout: PageLayout, panels: Sequence[str]) -> None:
                 loc = ("pages", page_index, "tiers", tier_index, *within)
                 if use not in known:
                     raise RuleViolationError(
-                        f"page {page_index + 1} places panel '{use}', which "
-                        f"`panels:` does not define; it has {sorted(known)}",
+                        f"page {page_index + 1} places panel '{echo(use)}', which "
+                        f"`panels:` does not define; it has {echo_names(known)}",
                         rule="page-layout",
                         loc=loc,
                     )
                 if use in placed:
                     raise RuleViolationError(
-                        f"panel '{use}' is placed twice; a panel has one frame, "
+                        f"panel '{echo(use)}' is placed twice; a panel has one frame, "
                         "so it can be on one page once",
                         rule="page-layout",
                         loc=loc,

@@ -38,6 +38,7 @@ from pydantic import AfterValidator, BeforeValidator, Field, StrictInt, WithJson
 from scenet.errors import RuleViolationError
 from scenet.identifiers import EXTENSION_PREFIX
 from scenet.ir import Strict, Text
+from scenet.safe_yaml import echo
 
 __all__ = [
     "ASSET_KEYS",
@@ -179,8 +180,8 @@ def language_fault(head: dict[str, Any]) -> RuleViolationError | None:
     if not isinstance(value, int) or isinstance(value, bool) or value <= LANGUAGE:
         return None
     return RuleViolationError(
-        f"written for Scenet language {value}; this is language {LANGUAGE}. Compile it with "
-        f"a later Scenet, one that reads language {value}",
+        f"written for Scenet language {echo(str(value))}; this is language {LANGUAGE}. Compile it "
+        f"with a later Scenet, one that reads language {echo(str(value))}",
         rule="language-version",
         loc=(VERSION_KEY,),
     )

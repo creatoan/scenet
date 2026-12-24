@@ -70,7 +70,7 @@ from scenet.errors import (
 from scenet.frontends.common import errors_of
 from scenet.frontends.positions import Position, Region, locate
 from scenet.namespace import ASSET_KEYS, AssetHead, language_fault, split_head, stripped
-from scenet.safe_yaml import ProfileError, carrier, describe, is_json_file, load
+from scenet.safe_yaml import ProfileError, carrier, describe, echo, is_json_file, load
 
 __all__ = [
     "MARKER",
@@ -222,8 +222,8 @@ def marker_fault(marker: Path) -> MarkerError | None:
         if written.strip() and not written.lstrip().startswith("#")
     )
     return MarkerError(
-        f"scenet.toml holds {key!r}, and a scenet.toml holds nothing yet: it marks the root "
-        "of a project, and what it may say is kept for a later version of Scenet",
+        f"scenet.toml holds {echo(repr(key))}, and a scenet.toml holds nothing yet: it marks the "
+        "root of a project, and what it may say is kept for a later version of Scenet",
         marker=marker,
         line=line,
         rule="not-yet",
@@ -650,8 +650,8 @@ def read_relative(
             return read_bounded(path, bound)
         except NotRegularFileError as exc:
             raise PanelSyntaxError(
-                f"{what} file {declared!r} is not a regular file; a folder, a device or a "
-                "pipe is never read",
+                f"{what} file {echo(repr(declared))} is not a regular file; a folder, a device or "
+                "a pipe is never read",
                 rule=rule,
                 loc=loc,
             ) from exc
@@ -664,7 +664,8 @@ def read_relative(
         except (OSError, ValueError) as exc:
             reason = exc.strerror if isinstance(exc, OSError) else None
             raise PanelSyntaxError(
-                f"{what} file {declared!r} cannot be read: {reason or type(exc).__name__}",
+                f"{what} file {echo(repr(declared))} cannot be read: "
+                f"{reason or type(exc).__name__}",
                 rule=rule,
                 loc=loc,
             ) from exc
@@ -690,8 +691,8 @@ def _outside(
     declared: str, *, what: str, rule: str, loc: tuple[str | int, ...]
 ) -> PanelSyntaxError:
     return PanelSyntaxError(
-        f"{what} file {declared!r} is outside the root folder, the only one this compile reads "
-        f"from{OUTSIDE_HINT}",
+        f"{what} file {echo(repr(declared))} is outside the root folder, the only one this compile "
+        f"reads from{OUTSIDE_HINT}",
         rule=rule,
         loc=loc,
     )
@@ -701,8 +702,8 @@ def _too_large(
     declared: str, limit: int, *, what: str, rule: str, loc: tuple[str | int, ...]
 ) -> PanelSyntaxError:
     return PanelSyntaxError(
-        f"{what} file {declared!r} is larger than {limits.describe(limit)}, the most Scenet "
-        f"reads of one {what} file",
+        f"{what} file {echo(repr(declared))} is larger than {limits.describe(limit)}, the most "
+        f"Scenet reads of one {what} file",
         rule=rule,
         loc=loc,
     )
@@ -720,7 +721,7 @@ def _not_found(
     declared: str, *, what: str, rule: str, loc: tuple[str | int, ...]
 ) -> PanelSyntaxError:
     return NotBesideError(
-        f"{what} file {declared!r} was not found beside the document", rule=rule, loc=loc
+        f"{what} file {echo(repr(declared))} was not found beside the document", rule=rule, loc=loc
     )
 
 
@@ -728,7 +729,7 @@ def _no_folder(
     declared: str, *, what: str, rule: str, loc: tuple[str | int, ...]
 ) -> PanelSyntaxError:
     return PanelSyntaxError(
-        f"the {what} {declared!r} is read from beside the document, and this document "
+        f"the {what} {echo(repr(declared))} is read from beside the document, and this document "
         "has no folder: it was compiled from text, not from a file",
         rule=rule,
         loc=loc,
@@ -748,8 +749,8 @@ def check_relative(declared: str, *, what: str, rule: str, loc: tuple[str | int,
     control = _CONTROL.search(declared)
     if control is not None:
         raise PanelSyntaxError(
-            f"the {what} path {declared!r} contains U+{ord(control.group()):04X}, a control "
-            "character a file name cannot hold on every system; delete it",
+            f"the {what} path {echo(repr(declared))} contains U+{ord(control.group()):04X}, a "
+            "control character a file name cannot hold on every system; delete it",
             rule=rule,
             loc=loc,
         )
@@ -757,8 +758,8 @@ def check_relative(declared: str, *, what: str, rule: str, loc: tuple[str | int,
         raise PanelSyntaxError(f"the {what} path is empty", rule=rule, loc=loc)
     if PurePosixPath(declared).is_absolute() or PureWindowsPath(declared).anchor:
         raise PanelSyntaxError(
-            f"the {what} path {declared!r} is absolute; write it relative to the folder the "
-            "document is in, so the document and its files compile the same anywhere",
+            f"the {what} path {echo(repr(declared))} is absolute; write it relative to the folder "
+            "the document is in, so the document and its files compile the same anywhere",
             rule=rule,
             loc=loc,
         )
@@ -766,8 +767,8 @@ def check_relative(declared: str, *, what: str, rule: str, loc: tuple[str | int,
     # so a path written with one opened its file on one machine and not on the next.
     if "\\" in declared:
         raise PanelSyntaxError(
-            f"the {what} path {declared!r} has a backslash in it; write / between folders, "
-            "which every system reads the same way",
+            f"the {what} path {echo(repr(declared))} has a backslash in it; write / between "
+            "folders, which every system reads the same way",
             rule=rule,
             loc=loc,
         )
@@ -820,7 +821,9 @@ class NamedFileError(PanelSyntaxError):
         self.inner = inner
         self.region = region
         line = f", line {region.start.line}" if region is not None else ""
-        super().__init__(f"{self.KIND} {file!r}{line}: {message}", rule=self.RULE, loc=loc)
+        super().__init__(
+            f"{self.KIND} {echo(repr(file))}{line}: {message}", rule=self.RULE, loc=loc
+        )
 
 
 def read_model[M: BaseModel](
@@ -920,7 +923,7 @@ def read_model[M: BaseModel](
         else:
             inner = _untagged(tuple(first["loc"]), tags)
             message = unknown_key if first["type"] == "extra_forbidden" else first["msg"]
-        where = ".".join(str(part) for part in inner)
+        where = ".".join(echo(str(part)) for part in inner)
         if not quoted:
             where, message = "", _unquoted(first["type"], unknown_key, inner)
         raise error(
