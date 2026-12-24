@@ -418,7 +418,7 @@ breaks it:
 and once it has forked the first it starts a thread to time them, so every later worker is
 forked with that thread, ended. A test that fails there counts every mutant that reaches it as
 killed, whatever the mutant does. One did, from
-[#545](https://github.com/creatoan/scenet/pull/545) on: it counted every ended thread the
+[#545](https://github.com/creatoan/scenet/issues/545) on: it counted every ended thread the
 process held, mutmut's among them, and each score of a leg that reaches it was too high by
 the mutants only it "killed".
 
