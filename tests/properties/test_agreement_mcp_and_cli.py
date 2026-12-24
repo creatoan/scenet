@@ -9,25 +9,35 @@ Both are called as a user calls them: `scenet check` through :func:`scenet.cli.m
 file, its report written with `-o`, and the tool through its Python function on the
 file's text. With `deep` and `--deep` too, the compile included.
 
-**The one difference, named and bounded.** `validate` with `deep` also reports the
+**Two differences, named and bounded.** `validate` with `deep` also reports the
 compiler's notes -- a camera that stepped back, a tail that bent -- because over MCP there
 is no `build` run to print them (`docs/reference/mcp.md`, `deep`), while `check --deep`
 leaves them to `scenet build` (`docs/reference/cli.md`, `--deep`). So past everything
 `check --deep` reports, `validate` may add those notes and nothing else: exactly the
 notes compiling the document gives, panel by panel, in order.
+
+And a document sent as text has no folder. So where it names a file -- a picture, a font,
+a puppet -- `validate` says that there is no folder to read it from, and `check`, which has
+the file's, says what it found there: nothing of that name, a folder, a path outside the
+root. Only the message differs, and only for a path the document holds: each side must say
+exactly what reading that path says, without a folder and in the file's.
 """
 
 import tempfile
+from collections.abc import Iterator
 from contextlib import suppress
 from pathlib import Path
 
-from hypothesis import currently_in_test_context, event, given
+import pytest
+from hypothesis import currently_in_test_context, event, example, given
 from hypothesis import strategies as st
 
 import scenet
 from scenet.cli import main
-from scenet.errors import ScenetError
+from scenet.errors import PanelSyntaxError, ScenetError
 from scenet.mcp import Finding, validate
+from scenet.paths import read_relative
+from scenet.safe_yaml import load
 from tests.strategies import DrawnScript, Mutant, mutants, scenes, scripts
 
 #: #369, fixed by #599, which this property found: with `deep`, `check` compiled every panel
@@ -46,6 +56,9 @@ SEAM_369 = (
 
 #: The rules' namespace in a finding over MCP, which `check`'s text report leaves off.
 NAMESPACE = "scenet/"
+
+#: Each kind of file a document names, by the rule its faults are reported under.
+FILE_RULES = {"image-file": "image", "font-file": "font", "puppet-file": "puppet"}
 
 
 def _event(value: str) -> None:
@@ -94,12 +107,66 @@ def _compile_notes(text: str, syntax: str) -> list[str]:
     return []
 
 
+def _texts(value: object) -> Iterator[str]:
+    """Every text a document holds as a value: any of them may be read as a path."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for held in value.values():
+            yield from _texts(held)
+    elif isinstance(value, list):
+        for held in value:
+            yield from _texts(held)
+
+
+def _refusal(path: str, base: Path | None, rule: str) -> str | None:
+    """What reading a path a document names is refused with, or `None` when it is read."""
+    try:
+        read_relative(path, base, what=FILE_RULES[rule], rule=rule)
+    except PanelSyntaxError as exc:
+        return str(exc)
+    return None
+
+
+def _for_want_of_a_folder(text: str, name: str, syntax: str) -> dict[str, list[tuple[str, str]]]:
+    """By rule, what each path of the document is refused with: as text, then as a file.
+
+    Only where the two differ, which is where the text has no folder: a path that is wrong
+    in itself -- absolute, say -- is refused in the same words. None for a comic script: the
+    ones drawn here name no file, so nothing about them may differ.
+    """
+    paths: set[str] = set()
+    if syntax == "yaml":
+        with suppress(ScenetError):
+            paths.update(_texts(load(text)))
+    refused: dict[str, list[tuple[str, str]]] = {rule: [] for rule in FILE_RULES}
+    with tempfile.TemporaryDirectory() as folder:
+        # The folder `check` reads from: the document alone.
+        (Path(folder) / name).write_text(text, encoding="utf-8", newline="")
+        for rule, pairs in refused.items():
+            for path in sorted(paths):
+                as_text = _refusal(path, None, rule)
+                as_file = _refusal(path, Path(folder), rule)
+                if as_text is not None and as_file is not None and as_text != as_file:
+                    pairs.append((as_text, as_file))
+    return refused
+
+
 def _assert_agree(text: str, name: str, syntax: str, *, deep: bool) -> None:
     status, checked, prefix = _checked(text, name, deep=deep)
     report = validate(text, syntax=syntax, deep=deep)  # pyright: ignore[reportArgumentType] -- a syntax's name
-    told = [_as_check_writes(item) for item in report.findings]
+    # The first difference: a file named by text that has no folder to read it from.
+    refused = _for_want_of_a_folder(text, name, syntax)
+    told: list[str] = []
+    for item in report.findings:
+        written = _as_check_writes(item)
+        for as_text, as_file in refused.get(item.rule.removeprefix(NAMESPACE), ()):
+            if as_text in written:
+                _event("a file is named by text with no folder")
+                written = written.replace(as_text, as_file)
+        told.append(written)
     _event(f"deep={deep}: {'valid' if report.valid else 'invalid'}")
-    # The one difference: past what `check --deep` says, the compiler's notes.
+    # The second: past what `check --deep` says, the compiler's notes.
     notes = _compile_notes(text, syntax) if deep and report.valid else []
     said = told[: len(told) - len(notes)]
     assert told[len(said) :] == notes
@@ -109,7 +176,22 @@ def _assert_agree(text: str, name: str, syntax: str, *, deep: bool) -> None:
     assert status == (0 if report.valid else 1)
 
 
+#: What exploring found: a mutation wrote a picture into a document that named no file.
+A_PICTURE_ADDED = Mutant(
+    {
+        "panel": {"size": [360, 360]},
+        "camera": {"shot": "big_close_up", "angle": "low"},
+        "cast": {name: {"reference": "alice"} for name in ("on", "no", "yes")},
+        "staging": ["no left_of yes"],
+        "setting": {"place": "alley", "time": "dawn", "weather": "clear", "image": "words"},
+    },
+    ("add to a dict",),
+)
+
+
 @given(mutants(), st.booleans())
+@example(mutant=A_PICTURE_ADDED, deep=False)
+@example(mutant=A_PICTURE_ADDED, deep=True)
 def test_mcp_and_cli_agree_about_a_panel(mutant: Mutant, deep: bool):
     _assert_agree(mutant.text, "agreement.panel.yaml", "yaml", deep=deep)
 
@@ -132,3 +214,59 @@ def test_mcp_and_cli_agree_about_a_script(drawn: DrawnScript, deep: bool, data: 
 def test_a_panel_the_solver_cannot_fit_beside_a_broken_page():
     """Reported by both, or by neither: the case #599 fixed."""
     _assert_agree(SEAM_369, "agreement.scene.yaml", "yaml", deep=True)
+
+
+#: A document that names a file of each kind, and where: the line, the column and the rule.
+NAMES_A_FILE = {
+    "image": (
+        "cast: {alice: {reference: alice}}\nsetting: {image: words}\n",
+        "2:18: image-file",
+        "words",
+    ),
+    "font": (
+        "cast: {alice: {reference: alice}}\nlettering: {font: words.ttf}\n",
+        "2:19: font-file",
+        "words.ttf",
+    ),
+    "puppet": (
+        "cast: {alice: {reference: words.puppet.yaml}}\n",
+        "1:27: puppet-file",
+        "words.puppet.yaml",
+    ),
+}
+
+
+@pytest.mark.parametrize("deep", [False, True], ids=["cheap", "deep"])
+@pytest.mark.parametrize("what", NAMES_A_FILE)
+def test_a_file_named_by_text_that_has_no_folder(what: str, deep: bool):
+    """The words each says, and that nothing else differs."""
+    text, place, path = NAMES_A_FILE[what]
+    status, checked, prefix = _checked(text, "agreement.panel.yaml", deep=deep)
+    not_found = f"{place}: {what} file '{path}' was not found beside the document"
+    assert (status, checked) == (1, f"{prefix}{not_found}\n")
+    (told,) = validate(text, deep=deep).findings
+    assert _as_check_writes(told) == (
+        f"{place}: the {what} '{path}' is read from beside the document, and this document "
+        "has no folder: it was compiled from text, not from a file"
+    )
+    # Sent with a file beside it, though another, it has a folder, and nothing differs.
+    (told,) = validate(text, deep=deep, files={"other.png": "eA=="}).findings
+    assert _as_check_writes(told) == not_found
+    _assert_agree(text, "agreement.panel.yaml", "yaml", deep=deep)
+
+
+@pytest.mark.parametrize("deep", [False, True], ids=["cheap", "deep"])
+@pytest.mark.parametrize(
+    "path",
+    ["a/words", "../words", ".", "w" * 300, "/words", "a\\words", " "],
+    ids=["below", "outside", "folder", "too-long", "absolute", "backslash", "empty"],
+)
+def test_every_kind_of_file_at_once_in_a_scene(path: str, deep: bool):
+    """Whatever `check` finds at the path, and in each panel that names it."""
+    text = (
+        f"cast: {{alice: {{reference: '{path}.puppet.yaml'}}, bob: {{reference: nobody}}}}\n"
+        f"setting: {{image: '{path}'}}\n"
+        f"panels:\n  a: {{lettering: {{font: '{path}'}}}}\n"
+        f"  b: {{lettering: {{font: {{regular: '{path}'}}}}}}\n"
+    )
+    _assert_agree(text, "agreement.scene.yaml", "yaml", deep=deep)
