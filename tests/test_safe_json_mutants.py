@@ -5,29 +5,14 @@ the one before it was put: between the two characters of a CRLF, say.
 """
 
 import pytest
-from yaml.nodes import Node
 
-from scenet.safe_json import _Reader  # pyright: ignore[reportPrivateUsage]
-
-
-class _Bounded(_Reader):
-    """A reader that fails after a few values, where one that loses its place reads for ever."""
-
-    values = 0
-
-    def value(self) -> Node:
-        self.values += 1
-        assert self.values < 8, "the reader went back and read a member again"
-        return super().value()
+from scenet.safe_json import _Reader, compose  # pyright: ignore[reportPrivateUsage]
 
 
+@pytest.mark.usefixtures("reader_that_ends")
 @pytest.mark.parametrize("text", ["[1,2]", '{"a":1,"b":2}'], ids=["a-list", "an-object"])
 def test_each_member_after_a_comma_is_read_once(text: str) -> None:
-    # As small as a test can be: mutmut runs a mutant's tests fastest first, and every other
-    # test that reads two members would loop with such a mutant rather than fail.
-    reader = _Bounded(text)
-    reader.value()
-    assert reader.values == 3
+    assert len(compose(text).value) == 2
 
 
 def _marks(text: str, *places: int) -> list[tuple[int, int]]:
