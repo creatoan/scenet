@@ -41,6 +41,8 @@ from tests.test_marks import _drawn, _painted
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLDEN = ROOT / "tests" / "golden" / "core"
+#: The panel's schema as format 2.0 published it.
+EARLIER = ROOT / "scripts" / "schemas" / "core" / "2.0" / "panel.schema.json"
 
 SOURCE = """\
 cast:
@@ -193,6 +195,24 @@ class TestReading:
             warnings.simplefilter("error")
             core = _read(payload)
         assert core.to_json() == _text(_payload())
+
+    def test_what_this_version_added_reads_in_a_document_marked_with_the_one_before(self):
+        """A reader checks a document against its own version; its schema, against the one named."""
+        payload = _with_parts()
+        payload["actors"][0]["body_plan"] = "quadruped"
+        marked = {
+            **payload,
+            "format_version": "2.0",
+            "$schema": payload["$schema"].replace("/2.1/", "/2.0/"),
+        }
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            core = _read(marked)
+        assert isinstance(core.actors[0].drawing, CoreParts)
+        assert core.to_json() == _text(payload)
+        earlier = Draft202012Validator(json.loads(EARLIER.read_text(encoding="utf-8")))
+        refused = {".".join(map(str, error.absolute_path)) for error in earlier.iter_errors(marked)}
+        assert refused == {"actors.0", "actors.0.drawing"}
 
 
 def _read_items(items: list[dict[str, Any]]) -> tuple[Any, ...]:

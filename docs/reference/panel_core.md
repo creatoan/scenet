@@ -59,7 +59,9 @@ Every Core document, of every kind, starts with four keys, which a writer MUST w
   Scenet reads all three: a [Book Core](#book-core) holds a whole document's panels and pages.
 - **`format_version`** is `"major.minor"`, in quotes: each number in ASCII digits, nine at most,
   with no leading zero, so each version is written one way. This page documents **2.1**. A
-  reader writes back its own version, whichever minor it read.
+  writer MUST name a version that has everything it writes: a reader of the version named refuses
+  what a later one added, and so does that version's schema. A reader writes back its own
+  version, whichever minor it read.
 - **`units`** is `0.1mm`: one unit of every length, position and size is a tenth of a millimetre,
   which is what a unit prints as. A reader MUST refuse any other value.
 
@@ -87,7 +89,7 @@ document at all; the minor only adds what a reader that does not know it can lea
 | format 1 (`"format_version": 1`, or no version, no `format` and no `$schema`) | Upgrades it: the key words below are added, each actor's `capsules`, `blobs`, `face_marks` and `emanata` move under `drawing`, and each balloon and caption gets the `setting` its emitters used to work out, in the shipped faces. What it draws does not change. An actor that already has a `drawing` is refused, where it is: format 1 had none, so this is a document of format 2 that lost its header, and its drawings would be wiped. A format 1 Core lettered in a font of its own is refused, since the font is not in it: compile the source again. |
 | a Book Core with no header | Refuses it: format 1 had no books, so there is none to upgrade. |
 | of a major it does not know (`3.0`, `99`) | Refuses it, naming the version the document says and the version this reads. |
-| of this major and this minor (`2.1`), or an older one (`2.0`) | Reads it. An unknown key is a typo and is refused, where it is. Written back, it is 2.1. |
+| of this major and this minor (`2.1`), or an older one (`2.0`) | Reads it. A key or a `kind` that a later minor added, up to the reader's own, is read as what it is: a document marked 2.0 that carries `parts` is drawn from them. An unknown key is a typo and is refused, where it is. Written back, it is 2.1. |
 | of this major and a newer minor (`2.3`) | Reads it. A key it does not know is left out and reported once -- *written by a newer Scenet (2.3); this reads 2.1* -- not refused; every other mistake is refused as it is at 2.1. Written back, it is 2.1. |
 | not `major.minor`, naming no `format`, or naming one that is not the one asked for | Refuses it, saying which. |
 | requiring an extension it does not implement | Refuses it, naming the extension. |
@@ -121,9 +123,10 @@ keys sorted and each number in Python's shortest form, so `1e2` is written `100.
 written `1.1`, and a duplicated key keeps its last value. A document written by Scenet reads and
 writes back byte for byte.
 
-Both are left out when empty. Every other key of every object is still checked: an unknown one,
-at the document's own minor version, is refused, because a hand edit that did nothing should say
-so.
+Both are left out when empty. Every other key of every object is still checked. An unknown key is
+one the reader's own version does not have, whichever version the document names, and it is
+refused, because a hand edit that did nothing should say so -- unless the document is of a newer
+minor, whose unknown keys are left out and reported.
 
 ### Names the language knows, and a Core does not check
 
