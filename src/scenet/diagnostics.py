@@ -594,6 +594,8 @@ RULES: dict[str, Rule] = {
             "folder the document is in. It must be a relative path written with `/`, the "
             "file must be there, and it must be a PNG or JPEG whose header gives its size "
             "and whose EXIF does not turn it -- renderers disagree on obeying that. A "
+            "PNG's image data must be whole too: enough of it for that size, readable, and "
+            "each row filtered in a way PNG defines. A "
             "document compiled from text with no file behind it has no folder, and so can "
             "name no picture unless the picture is sent with it."
         ),
