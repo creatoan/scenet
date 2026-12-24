@@ -789,7 +789,7 @@ How tightly the camera frames the cast, named by where the frame cuts the body, 
 | Values | `long_shot`, `full_shot`, `medium_full_shot` (since 0.14), `cowboy_shot` (since 0.14), `medium_shot`, `medium_close_up`, `close_up`, `big_close_up`, `extreme_close_up` |
 | Default | `medium_shot` |
 | Since | 0.1 |
-| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`camera-retreated`](https://creatoan.github.io/scenet/reference/diagnostics.html#camera-retreated), [`cropped-marks`](https://creatoan.github.io/scenet/reference/diagnostics.html#cropped-marks), [`slant-cuts-face`](https://creatoan.github.io/scenet/reference/diagnostics.html#slant-cuts-face) |
+| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`camera-retreated`](https://creatoan.github.io/scenet/reference/diagnostics.html#camera-retreated), [`cropped-marks`](https://creatoan.github.io/scenet/reference/diagnostics.html#cropped-marks), [`cropped-feet`](https://creatoan.github.io/scenet/reference/diagnostics.html#cropped-feet), [`slant-cuts-face`](https://creatoan.github.io/scenet/reference/diagnostics.html#slant-cuts-face) |
 | In the gallery | [The camera retreats](https://creatoan.github.io/scenet/gallery.html#the-camera-retreats) |
 <!-- /facts -->
 

@@ -82,6 +82,7 @@ NOTE_SENTENCES = {
     "curved-tail": "needed a curved tail",
     "cropped-mouth": "mouth is outside the panel",
     "cropped-marks": "the camera makes no room for marks",
+    "cropped-feet": "are below the frame",
     "inset-covers-face": "an inset covers",
     "slant-cuts-face": "the slanted edge of this panel",
     "italic-stand-in": "no italic face is named",

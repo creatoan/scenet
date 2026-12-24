@@ -260,7 +260,7 @@ print("refused" if refused else "accepted", sorted(COMPILE_NOTES))
 ```
 
 ```text
-accepted ['bold-italic-stand-in', 'camera-retreated', 'cropped-marks', 'cropped-mouth', 'curved-tail', 'inset-covers-face', 'italic-stand-in', 'slant-cuts-face']
+accepted ['bold-italic-stand-in', 'camera-retreated', 'cropped-feet', 'cropped-marks', 'cropped-mouth', 'curved-tail', 'inset-covers-face', 'italic-stand-in', 'slant-cuts-face']
 ```
 
 A [`Book`](../../reference/api/public/Book.md) has the notes of each of its panels, on each

@@ -1115,7 +1115,7 @@ How tightly the camera frames the cast, named by where the frame cuts the body, 
 | Values | `long_shot`, `full_shot`, `medium_full_shot` (since 0.14), `cowboy_shot` (since 0.14), `medium_shot`, `medium_close_up`, `close_up`, `big_close_up`, `extreme_close_up` |
 | Default | `medium_shot` |
 | Since | 0.1 |
-| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`camera-retreated`](https://creatoan.github.io/scenet/reference/diagnostics.html#camera-retreated), [`cropped-marks`](https://creatoan.github.io/scenet/reference/diagnostics.html#cropped-marks), [`slant-cuts-face`](https://creatoan.github.io/scenet/reference/diagnostics.html#slant-cuts-face) |
+| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`camera-retreated`](https://creatoan.github.io/scenet/reference/diagnostics.html#camera-retreated), [`cropped-marks`](https://creatoan.github.io/scenet/reference/diagnostics.html#cropped-marks), [`cropped-feet`](https://creatoan.github.io/scenet/reference/diagnostics.html#cropped-feet), [`slant-cuts-face`](https://creatoan.github.io/scenet/reference/diagnostics.html#slant-cuts-face) |
 | In the gallery | [The camera retreats](https://creatoan.github.io/scenet/gallery.html#the-camera-retreats) |
 <!-- /facts -->
 
@@ -5684,7 +5684,9 @@ Each of these is a limit on the camera's one scale. It takes the tighter of them
 width the cast needs, in one retreat from the shot asked for, with a
 [`camera-retreated`](https://creatoan.github.io/scenet/reference/diagnostics.html#camera-retreated) note. Heights are measured by landmarks,
 head top to feet, not by the drawing. Figures of one height are not moved, and a figure that
-shares no ground is framed alone, its head under the top of the panel.
+shares no ground is framed alone, its head under the top of the panel. So at a `long_shot` or a
+`full_shot`, one much taller than the first of the cast has its feet below the frame, and a
+[`cropped-feet`](https://creatoan.github.io/scenet/reference/diagnostics.html#cropped-feet) note says so.
 
 ## A panel with nobody in it
 
@@ -6400,6 +6402,7 @@ puppet the gallery has beside it, which the playground has beside every document
 | [`word-limit`](#word-limit) | note | A balloon, caption or panel holds more words than a letterer fits well |
 | [`bold-italic-stand-in`](#bold-italic-stand-in) | note | No bold italic face is named, so another face stands in for it |
 | [`camera-retreated`](#camera-retreated) | note | The camera stepped back so the cast would fit in the frame |
+| [`cropped-feet`](#cropped-feet) | note | A long or full shot cuts a figure at the feet |
 | [`cropped-marks`](#cropped-marks) | note | A character's marks run off the panel at this framing |
 | [`cropped-mouth`](#cropped-mouth) | note | A speaking figure's mouth is cropped out of the panel by the picture's fit |
 | [`curved-tail`](#curved-tail) | note | A balloon's tail bends around a face |
@@ -8330,6 +8333,49 @@ panel: {size: [1200, 400]}
 camera: {shot: close_up}
 cast: {alice: {reference: alice}, bob: {reference: bob}}
 staging: [alice left_of bob]
+```
+
+### `cropped-feet`
+
+| | |
+|---|---|
+| Level | note |
+| Says | A long or full shot cuts a figure at the feet |
+| Keys | [`camera.shot`](https://creatoan.github.io/scenet/reference/language/camera.html#camerashot) |
+| Since | 0.17 |
+| In the gallery | [Feet cut off](https://creatoan.github.io/scenet/gallery.html#feet-cut-off) |
+
+**Why it happens.** A shot is composed on the first of the cast, and a figure that shares no ground with them is framed alone, its head under the top of the panel. So one much taller than the first -- an adult written after a child or a dog -- runs off the bottom, at a `long_shot` or a `full_shot`, which are asked for to show the whole body. At a tighter shot the body is cut by what the shot is, and nothing is said.
+
+**How to fix it.** Write `ground_shared_with` between the figure and the first of the cast, under `staging:`, so that the camera keeps everybody's feet in; or ask for a tighter shot, such as `medium_full_shot`. Or keep it, if the cut is what you mean.
+
+Checked as `cropped-feet.panel.yaml`:
+
+```yaml
+# Pip is a child and written first, so the full shot is composed on pip: alice runs off the bottom.
+panel: {size: [900, 900]}
+camera: {shot: full_shot}
+cast:
+  pip: {reference: puppets/pip.puppet.yaml, at: left_third}
+  alice: {reference: alice, at: right_third}
+```
+
+`scenet build cropped-feet.panel.yaml` says:
+
+```text
+note: the feet of alice are below the frame: the full_shot is composed on pip, and a taller figure that shares no ground with pip runs off the bottom; stand them on one ground with `ground_shared_with` under `staging:`, or ask for a tighter shot
+```
+
+Fixed:
+
+```yaml
+# A tighter shot cuts a body by what it is. To keep both whole instead, write
+# `staging: [pip ground_shared_with alice]`, and the camera steps back.
+panel: {size: [900, 900]}
+camera: {shot: medium_full_shot}
+cast:
+  pip: {reference: puppets/pip.puppet.yaml, at: left_third}
+  alice: {reference: alice, at: right_third}
 ```
 
 ### `cropped-marks`
@@ -13887,6 +13933,184 @@ script:
 # Try this: delete the "# " that starts the last line. A line with nothing said is no line
 # at all: `text` is required, and leaving it out is the error `missing-field`, there.
 #   - say: {by: alice}
+```
+
+## Feet cut off
+
+A long shot composed on a child cuts the adult beside them at the feet, since neither is given a ground, and a note says so.
+
+It gives the note `cropped-feet`: no fault, since a note never stops a document.
+
+`75-feet-cut-off.panel.yaml`
+
+```yaml
+# Feet cut off by a long shot: a note, not an error.
+#
+# A shot is composed on the first of the cast, and a figure that shares no ground with
+# them is framed alone, its head under the top of the panel. Pip is a child and is written
+# first, so this long shot is sized to Pip: Alice, much taller, runs off the bottom, and
+# the compiler says so -- `cropped-feet`.
+#
+# To keep both whole, add `- pip ground_shared_with alice` under `staging:`. They then
+# stand on one ground, the camera steps back, and a `camera-retreated` note says so.
+
+panel: {size: [1000, 700]}
+camera: {shot: long_shot}
+
+cast:
+  pip:   {reference: puppets/pip.puppet.yaml, at: left_third}
+  alice: {reference: alice, at: right_third, facing: left}
+
+staging:
+  - pip left_of alice
+  - pip looking_at alice
+
+script:
+  - say: {by: pip, text: "Where did your feet go?"}
+
+# Try this: delete the "# " that starts the last line. A line with nothing said is no line
+# at all: `text` is required, and leaving it out is the error `missing-field`, there.
+#   - say: {by: alice}
+```
+
+The puppet its cast names, `puppets/pip.puppet.yaml`, beside it:
+
+```yaml
+# Pip: a child, five heads tall, and the gallery's own puppet -- Scenet does not ship it.
+#
+# A document casts it by its path, relative to the document, as it names a font or a
+# picture: `reference: puppets/pip.puppet.yaml`. The `name:` below is what a message calls it.
+#
+# What sets it apart from alice and bob, who are both seven and a half heads tall:
+#
+# - Five heads, not seven and a half. A head is the same 100 units as alice's, so the body
+#   below it is shorter, and the head is big for it -- a child's proportion. At the same
+#   shot, a camera that framed by fractions of the panel instead of by landmarks in heads
+#   would get pip visibly wrong.
+# - Big eyes, set low in the face, a small nose and a small mouth.
+# - A knot of hair on top of the head: a blob, as the head is, so pip reads as pip even at
+#   a distance, where a face is too small to draw.
+#
+# Values are native units, one head being 100; landmarks are measured down from the top of
+# the head, and each joint's offset from its parent's. The root sits at the waist.
+
+name: pip
+units_per_head: 100
+root: root
+root_landmark: waist
+
+landmarks:
+  head_top: 0
+  eyes: 50
+  chin: 100
+  shoulders: 120
+  chest: 165
+  waist: 245
+  mid_thigh: 320
+  knees: 375
+  feet: 500
+
+joints:
+  root: {parent: null, offset: [0, 0]}
+  spine: {parent: root, offset: [0, -80]}
+  neck: {parent: spine, offset: [0, -45]}
+  head: {parent: neck, offset: [0, -70]}
+
+  shoulder_l: {parent: neck, offset: [-26, 4]}
+  shoulder_r: {parent: neck, offset: [26, 4]}
+  elbow_l: {parent: shoulder_l, offset: [0, 62]}
+  elbow_r: {parent: shoulder_r, offset: [0, 62]}
+  wrist_l: {parent: elbow_l, offset: [0, 55]}
+  wrist_r: {parent: elbow_r, offset: [0, 55]}
+
+  hip_l: {parent: root, offset: [-20, 8]}
+  hip_r: {parent: root, offset: [20, 8]}
+  knee_l: {parent: hip_l, offset: [0, 122]}
+  knee_r: {parent: hip_r, offset: [0, 122]}
+  ankle_l: {parent: knee_l, offset: [0, 125]}
+  ankle_r: {parent: knee_r, offset: [0, 125]}
+
+parts:
+  - {from: neck, to: root, width: 64}
+  - {from: shoulder_l, to: elbow_l, width: 22}
+  - {from: elbow_l, to: wrist_l, width: 18}
+  - {from: shoulder_r, to: elbow_r, width: 22}
+  - {from: elbow_r, to: wrist_r, width: 18}
+  - {from: hip_l, to: knee_l, width: 28}
+  - {from: knee_l, to: ankle_l, width: 24}
+  - {from: hip_r, to: knee_r, width: 28}
+  - {from: knee_r, to: ankle_r, width: 24}
+  - {at: head, radius: 50}
+  - {at: head, radius: 16, offset: [0, -56]}   # the knot of hair
+
+anchors:
+  head_top: {joint: head, offset: [0, -50]}
+  eyes: {joint: head, offset: [0, 0]}
+  mouth: {joint: head, offset: [0, 26]}
+  feet: {joint: root, offset: [0, 255]}
+
+face:
+  joint: head
+  radius: 60
+  # Feature points ride the head joint, so they mirror and scale with it. `size` means an
+  # eye's radius, a brow's or mouth's half-width, a nose's length.
+  features:
+    brow_l: {offset: [-19, -22], size: 10}
+    brow_r: {offset: [19, -22], size: 10}
+    eye_l:  {offset: [-19, -2], size: 12}
+    eye_r:  {offset: [19, -2], size: 12}
+    nose:   {offset: [0, 12], size: 6}
+    mouth:  {offset: [0, 26], size: 12}
+
+gaze:
+  origin: eyes
+
+poses:
+  standing_neutral:
+    elbow_l: -5
+    elbow_r: 5
+
+  waving:
+    elbow_l: -5
+    elbow_r: -150
+    wrist_r: 35
+
+  arms_up:
+    elbow_l: 155
+    wrist_l: -20
+    elbow_r: -155
+    wrist_r: 20
+
+  # The core poses every person declares, so a document that keeps to them works with pip:
+  # the same joints as the shipped puppets, so the same angles.
+  arms_crossed:
+    elbow_l: -25
+    wrist_l: -75
+    elbow_r: 25
+    wrist_r: 75
+
+  pointing:
+    elbow_r: -85
+    wrist_r: 0
+    elbow_l: -8
+
+  hands_on_hips:
+    elbow_l: 20
+    wrist_l: -110
+    elbow_r: -20
+    wrist_r: 110
+
+expressions:
+  neutral:  {}
+  happy:    {mouth: smile}
+  surprise: {brow: raised,     eyes: wide, mouth: open}
+  scared:   {brow: angled_out, eyes: wide, mouth: small}
+  sad:      {brow: angled_out, eyes: half, mouth: frown}
+  angry:    {brow: angled_in,  eyes: narrowed, mouth: frown}
+  bored:    {brow: lowered,    eyes: half, mouth: flat}
+  coy:      {brow: raised,     eyes: narrowed, mouth: small}
+  laughing: {brow: raised,     eyes: closed, mouth: grin}
+  shouting: {brow: angled_in,  eyes: wide, mouth: open}
 ```
 
 ## An inset over a face

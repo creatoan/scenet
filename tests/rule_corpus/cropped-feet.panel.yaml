@@ -1,0 +1,6 @@
+# Pip is a child and written first, so the full shot is composed on pip: alice runs off the bottom.
+panel: {size: [900, 900]}
+camera: {shot: full_shot}
+cast:
+  pip: {reference: puppets/pip.puppet.yaml, at: left_third}
+  alice: {reference: alice, at: right_third}
