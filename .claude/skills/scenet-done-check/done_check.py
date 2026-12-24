@@ -247,6 +247,43 @@ def lines_by_file(diff: str) -> "dict[str, list[str]]":
     return found
 
 
+def headers_by_file(diff: str) -> "dict[str, list[str]]":
+    """What git says of each file before its first hunk: new, deleted, renamed from where."""
+    found: dict[str, list[str]] = {}
+    current = ""
+    for line in diff.splitlines():
+        if line.startswith("diff --git "):
+            current = line.split(" b/", 1)[-1]
+            found[current] = []
+        elif line.startswith("@@"):
+            current = ""
+        elif current:
+            found[current].append(line)
+    return found
+
+
+def _is_entry(path: str) -> bool:
+    """Whether `path` is a changelog entry's file; the folder's README shows examples only."""
+    return (
+        path.startswith("changelog.d/") and path.endswith(".md") and path != "changelog.d/README.md"
+    )
+
+
+def _entry_files(diff: str) -> "tuple[list[str], list[str]]":
+    """The entry files a diff adds, and the pending ones it edits, renames or deletes."""
+    added: list[str] = []
+    touched: list[str] = []
+    for path, header in headers_by_file(diff).items():
+        source = next(
+            (h.removeprefix("rename from ") for h in header if h.startswith("rename from ")), path
+        )
+        if _is_entry(path) and any(h.startswith("new file mode") for h in header):
+            added.append(path)
+        elif _is_entry(source):
+            touched.append(source)
+    return added, touched
+
+
 def matches(path: str, globs: "Sequence[str]") -> bool:
     """Whether `path` matches a glob; `*` crosses folders, and a trailing `/**` means the same."""
     return any(fnmatch.fnmatchcase(path, glob.replace("/**", "/*")) for glob in globs)
@@ -350,18 +387,21 @@ def _goldens(facts: Facts, options: Options, diff: dict[str, list[str]]) -> Row:
 def _changelog(facts: Facts, options: Options, diff: dict[str, list[str]]) -> Row:
     if facts.diff is None:
         return Row("FLAG", "changelog", "not checked: the diff is too large")
-    # In CHANGELOG.md itself or in a file of `changelog.d/`, whose README shows examples.
-    entries = [
-        line
-        for path, lines in diff.items()
-        if path == "CHANGELOG.md"
-        or (path.startswith("changelog.d/") and path != "changelog.d/README.md")
-        for line in lines
-        if line.startswith("+- ")
-    ]
+    # A line of CHANGELOG.md, or a file of its own; an `upgrading` note goes beside an entry.
+    added, _ = _entry_files(facts.diff)
+    entries = [line for line in diff.get("CHANGELOG.md", []) if line.startswith("+- ")]
+    entries += [path for path in added if not path.endswith(".upgrading.md")]
     if facts.author in DEPENDABOT or options.no_changelog:
         return Row("OK", "changelog", f"not recorded for this task ({len(entries)} added)")
     return Row("OK" if len(entries) == 1 else "BLOCK", "changelog", f"{len(entries)} entries added")
+
+
+def _pending_entries(facts: Facts) -> list[Row]:
+    _, touched = _entry_files(facts.diff or "")
+    if not touched:
+        return []
+    detail = "edits, renames or deletes another's pending entry: " + ", ".join(touched)
+    return [Row("FLAG", "pending entries", detail)]
 
 
 def _prepush(facts: Facts) -> Row:
@@ -428,6 +468,7 @@ def evaluate(facts: Facts, options: Options) -> "list[Row]":
     diff = lines_by_file(facts.diff or "")
     rows = [_checks(facts), _history(facts), *_mergeable(facts), _scope(facts, options)]
     rows += [_goldens(facts, options, diff), _changelog(facts, options, diff), _prepush(facts)]
+    rows += _pending_entries(facts)
     rows += _risk(facts, diff)
     if facts.diff is None:
         detail = "too large for GitHub to send (over 300 files or 20,000 lines): review by hand"

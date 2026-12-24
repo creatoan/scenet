@@ -7,7 +7,7 @@ says what goes in one. At release they are gathered into CHANGELOG.md, verbatim,
     uv run python scripts/changelog_entries.py check              # every file can be gathered
     uv run python scripts/changelog_entries.py show               # Unreleased, with them in it
     uv run python scripts/changelog_entries.py release 0.2.0 2026-08-23
-    uv run python scripts/changelog_entries.py check --released   # none is left, before tagging
+    uv run python scripts/changelog_entries.py check --released   # nothing is left, before tagging
 
 Standard library only: the documentation build loads it too, to show the pending entries under
 Unreleased in "What's new".
@@ -15,6 +15,8 @@ Unreleased in "What's new".
 
 import argparse
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -54,10 +56,18 @@ class EntryError(ValueError):
 
 
 def _pending(folder: Path) -> list[Path]:
-    """The entry files, by name. Dot files, which a file manager leaves, are not entries."""
+    """The entry files, by name.
+
+    A dot file, which a file manager leaves, is not one; a hidden Markdown file is listed, to be
+    refused rather than left out.
+    """
     if not folder.is_dir():
         return []
-    found = [p for p in folder.iterdir() if p.name != "README.md" and not p.name.startswith(".")]
+    found = [
+        p
+        for p in folder.iterdir()
+        if p.name != "README.md" and (p.suffix == ".md" or not p.name.startswith("."))
+    ]
     return sorted(found, key=lambda path: path.name)
 
 
@@ -68,6 +78,8 @@ def _read(path: Path) -> tuple[str, str]:
         kinds = ", ".join([*KINDS, UPGRADING])
         raise EntryError(f"{path.name}: the name is <what-it-is>.<kind>.md, a kind of {kinds}")
     kind = named.group(1)
+    if not path.is_file():  # a folder, or a link to nothing
+        raise EntryError(f"{path.name}: not a file")
     try:
         text = path.read_bytes().decode("utf-8")
     except UnicodeDecodeError as error:
@@ -129,6 +141,10 @@ def _merged(found: dict[str, list[str]], *bodies: str) -> str:
     return "\n\n".join(merged)
 
 
+def _numbers(version: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in version.split("."))
+
+
 def _split(text: str) -> tuple[str, str, str]:
     """What precedes Unreleased, its body, and the released versions."""
     head, heading, rest = text.partition(_UNRELEASED)
@@ -155,7 +171,7 @@ def released(text: str, folder: Path, version: str, date: str) -> str:
     release pull request was open.
 
     Raises:
-        EntryError: A file cannot be gathered, or `version` is an earlier release.
+        EntryError: A file cannot be gathered, or `version` is below the newest release.
     """
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         raise EntryError(f"{version}: a version is written as 1.2.3")
@@ -165,23 +181,61 @@ def released(text: str, folder: Path, version: str, date: str) -> str:
     found = entries(folder)
     bodies = [body]
     heading = f"## [{version}]"
+    newest = re.match(r"## \[(\d+\.\d+\.\d+)\]", older)
+    if newest and _numbers(version) < _numbers(newest.group(1)):
+        raise EntryError(f"{version}: below {newest.group(1)}, the newest release")
     if older.startswith(heading):
         _, _, older = older.partition("\n")
         next_one = re.search(r"^## \[", older, re.MULTILINE)
         start = next_one.start() if next_one else len(older)
         bodies.insert(0, older[:start])
         older = older[start:]
-    elif f"\n{heading}" in older:
-        raise EntryError(f"{version}: released already, before the newest release")
     notes = _merged(found, *bodies)
     return f"{head}{_UNRELEASED}\n{POINTER}\n\n{heading} - {date}\n\n{notes}\n\n{older}"
 
 
-def _check(folder: Path, *, none_pending: bool) -> None:
+def _tagged(root: Path, version: str) -> bool:
+    """Whether `v<version>` is a tag of the checkout at `root`, whose section is then published."""
+    if not (root / ".git").exists():
+        return False
+    git = shutil.which("git")
+    if git is None:
+        raise EntryError(f"git is not there to say whether v{version} is tagged")
+    listed = subprocess.run(  # noqa: S603 -- git, found on PATH; the version is three numbers
+        [git, "tag", "--list", f"v{version}"], cwd=root, capture_output=True, check=False
+    )
+    if listed.returncode:
+        raise EntryError(f"git cannot say whether v{version} is tagged")
+    return bool(listed.stdout.strip())
+
+
+def _check(root: Path, *, released_all: bool) -> None:
+    folder = root / "changelog.d"
     entries(folder)
+    if not released_all:
+        return
     left = [path.name for path in _pending(folder)]
-    if none_pending and left:
+    if left:
         raise EntryError("not yet in CHANGELOG.md: " + ", ".join(left))
+    body = _split((root / "CHANGELOG.md").read_text(encoding="utf-8"))[1]
+    written = body.replace(POINTER, "").strip()
+    if written:
+        first = written.splitlines()[0]
+        raise EntryError(f"CHANGELOG.md: not yet released, under Unreleased: {first[:80]}")
+
+
+def _release(root: Path, version: str, date: str) -> None:
+    changelog, folder = root / "CHANGELOG.md", root / "changelog.d"
+    gathered = _pending(folder)
+    text = changelog.read_text(encoding="utf-8")
+    written = released(text, folder, version, date)  # also refuses a malformed version
+    if _tagged(root, version):
+        raise EntryError(f"{version}: v{version} is tagged, so its section is published")
+    changelog.write_bytes(written.encode())
+    for path in gathered:
+        path.unlink()
+    if f"\n## [{version}]" in text:
+        print(f"CHANGELOG.md: adds to the section of {version}, now dated {date}")
 
 
 def main(argv: list[str] | None = None, *, root: Path = ROOT) -> int:
@@ -189,7 +243,9 @@ def main(argv: list[str] | None = None, *, root: Path = ROOT) -> int:
     parser = argparse.ArgumentParser(description="Gather the entries of changelog.d/.")
     commands = parser.add_subparsers(dest="command", required=True)
     check = commands.add_parser("check", help="every file can be gathered")
-    check.add_argument("--released", action="store_true", help="and none is left pending")
+    check.add_argument(
+        "--released", action="store_true", help="and nothing is left to release, before a tag"
+    )
     commands.add_parser("show", help="print Unreleased, with the pending entries in it")
     release = commands.add_parser("release", help="write them into CHANGELOG.md, and remove them")
     release.add_argument("version", help="without a leading v, e.g. 0.2.0")
@@ -199,17 +255,13 @@ def main(argv: list[str] | None = None, *, root: Path = ROOT) -> int:
     changelog, folder = root / "CHANGELOG.md", root / "changelog.d"
     try:
         if args.command == "check":
-            _check(folder, none_pending=args.released)
+            _check(root, released_all=args.released)
         elif args.command == "show":
             body = _merged(entries(folder), _split(changelog.read_text(encoding="utf-8"))[1])
             # As bytes: a Windows console defaults to cp1252, which cannot print every entry.
             sys.stdout.buffer.write(f"{body}\n".encode())
         else:
-            gathered = _pending(folder)
-            text = changelog.read_text(encoding="utf-8")
-            changelog.write_bytes(released(text, folder, args.version, args.date).encode())
-            for path in gathered:
-                path.unlink()
+            _release(root, args.version, args.date)
     except EntryError as error:
         print(f"::error::{error}", file=sys.stderr)
         return 1

@@ -8,10 +8,11 @@ place is refused by name rather than left out.
 
 import importlib.util
 import re
-import runpy
+import shutil
+import subprocess
 import sys
 from pathlib import Path
-from types import ModuleType, SimpleNamespace
+from types import ModuleType
 
 import pytest
 
@@ -300,19 +301,175 @@ def test_the_folder_explains_itself_with_an_example_of_each_kind(ce: ModuleType)
     assert examples == {*ce.KINDS, "upgrading"}
 
 
-def test_the_documentation_build_gathers_them(tmp_path: Path):
-    """`include-read` is how What's new shows what is merged and not yet released."""
-    root = project(tmp_path, a_fixed="- A.\n")
-    noted: list[Path] = []
-    app = SimpleNamespace(
-        srcdir=str(root / "docs"), env=SimpleNamespace(note_dependency=noted.append)
-    )
-    conf = runpy.run_path(str(ROOT / "docs" / "conf.py"))
-    content = [EMPTY]
-    conf["_pending_entries"](app, Path("../CHANGELOG.md"), "explanation/whats_new", content)
-    assert "### Fixed\n\n- A.\n" in content[0]
-    assert set(noted) == {root / "changelog.d", *(root / "changelog.d").iterdir()}
+#: The project's own conf.py, minus what needs the network or the package's API.
+_CONF = """\
+import runpy
 
-    content = ["another file"]
-    conf["_pending_entries"](app, Path("../AGENTS.md"), "explanation/whats_new", content)
-    assert content == ["another file"]
+globals().update(
+    {{k: v for k, v in runpy.run_path({conf!r}).items() if not k.startswith("__")}}
+)
+extensions = ["myst_parser"]
+intersphinx_mapping = {{}}
+templates_path = [{templates!r}]
+html_static_path = [{static!r}]
+"""
+
+
+def test_the_documentation_build_gathers_them(tmp_path: Path):
+    """A real build of a page that includes the CHANGELOG, as What's new does: the pending
+    entry is in the HTML only if docs/conf.py connected its `include-read` handler."""
+    root = project(tmp_path, a_fixed="- A pending entry.\n")
+    source = root / "docs"
+    source.mkdir()
+    conf = _CONF.format(
+        conf=str(ROOT / "docs" / "conf.py"),
+        templates=str(ROOT / "docs" / "_templates"),
+        static=str(ROOT / "docs" / "_static"),
+    )
+    (source / "conf.py").write_text(conf, encoding="utf-8")
+    (source / "index.md").write_text(
+        "# New\n\n```{include} ../CHANGELOG.md\n:start-line: 1\n```\n", encoding="utf-8"
+    )
+    output = tmp_path / "html"
+    result = subprocess.run(  # noqa: S603 -- this interpreter, with literal arguments
+        [*(sys.executable, "-m", "sphinx", "-q"), "-d", tmp_path / "doctrees", source, output],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "A pending entry." in (output / "index.html").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "written",
+    ["- Written the old way.\n", "### Fixed\n\n- Old way.\n", "A note.\n"],
+)
+def test_check_released_refuses_text_left_under_unreleased(
+    ce: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str], written: str
+):
+    """A pull request merged between the release and the tag, its line written the old way."""
+    text = f"{HEAD}## [Unreleased]\n\n{ce.POINTER}\n\n{written}\n{OLDER}"
+    root = project(tmp_path, text)
+    assert ce.main(["check", "--released"], root=root) == 1
+    assert "Unreleased" in capsys.readouterr().err
+    assert ce.main(["check"], root=root) == 0
+
+
+def test_check_released_passes_what_a_release_leaves(ce: ModuleType, tmp_path: Path):
+    root = project(tmp_path, a_fixed="- A.\n")
+    released(ce, root)
+    assert ce.main(["check", "--released"], root=root) == 0
+
+
+def test_check_released_names_a_single_pending_entry(
+    ce: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
+    root = project(tmp_path, a_fixed="- A.\n")
+    assert ce.main(["check", "--released"], root=root) == 1
+    assert "a.fixed.md" in capsys.readouterr().err
+
+
+def git(root: Path, *args: str) -> None:
+    found = shutil.which("git")
+    assert found is not None
+    identity = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+    subprocess.run(  # noqa: S603 -- git, found on PATH, with literal arguments
+        [found, *identity, "-c", "tag.gpgSign=false", *args],
+        cwd=root,
+        check=True,
+        capture_output=True,
+    )
+
+
+def test_a_version_that_is_tagged_is_never_written_again(
+    ce: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
+    root = project(tmp_path, a_fixed="- A.\n")
+    text = released(ce, root)
+    git(root, "init", "-q")
+    git(root, "commit", "-q", "--allow-empty", "-m", "x")
+    git(root, "tag", "v0.2.0")
+    (root / "changelog.d" / "late.fixed.md").write_bytes(b"- Late.\n")
+    assert ce.main(["release", "0.2.0", "2026-02-03"], root=root) == 1
+    assert "v0.2.0" in capsys.readouterr().err
+    assert (root / "CHANGELOG.md").read_bytes().decode() == text
+    assert "late.fixed.md" in pending(root)
+    assert released(ce, root, version="0.3.0") != text
+
+
+@pytest.mark.parametrize("version", ["0.0.9", "0.1.0"])
+def test_a_version_below_the_newest_section_is_refused(
+    ce: ModuleType, tmp_path: Path, version: str
+):
+    text = EMPTY.replace(OLDER, f"## [0.1.5] - 2026-01-02\n\nNewer.\n\n{OLDER}")
+    root = project(tmp_path, text, a_fixed="- A.\n")
+    assert ce.main(["release", version, "2026-02-02"], root=root) == 1
+    assert "a.fixed.md" in pending(root)
+
+
+def test_versions_are_compared_as_numbers(ce: ModuleType, tmp_path: Path):
+    root = project(tmp_path, EMPTY.replace("[0.1.0]", "[0.9.0]"), a_fixed="- A.\n")
+    assert "## [0.10.0]" in released(ce, root, version="0.10.0")
+
+
+def test_adding_to_a_section_that_exists_is_said(
+    ce: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
+    root = project(tmp_path, a_fixed="- A.\n")
+    released(ce, root)
+    assert "adds to" not in capsys.readouterr().out
+    (root / "changelog.d" / "late.fixed.md").write_bytes(b"- Late.\n")
+    released(ce, root)
+    assert "adds to the section of 0.2.0" in capsys.readouterr().out
+
+
+def test_a_second_release_keeps_a_line_written_under_unreleased(ce: ModuleType, tmp_path: Path):
+    root = project(tmp_path, a_fixed="- A.\n")
+    text = released(ce, root)
+    line = f"{ce.POINTER}\n\n### Fixed\n\n- Written by hand.\n"
+    (root / "CHANGELOG.md").write_bytes(text.replace(f"{ce.POINTER}\n", line).encode())
+    again = released(ce, root)
+    assert again.count("- Written by hand.") == 1
+    assert again.index("## [0.2.0]") < again.index("- A.\n- Written by hand.")
+
+
+def test_a_file_that_is_not_utf8_is_refused_by_name(
+    ce: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
+    root = project(tmp_path)
+    (root / "changelog.d" / "a.fixed.md").write_bytes(b"- \xff.\n")
+    assert ce.main(["check"], root=root) == 1
+    assert "a.fixed.md: not UTF-8" in capsys.readouterr().err
+
+
+def test_a_dot_file_is_skipped_unless_it_is_markdown(
+    ce: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
+    root = project(tmp_path)
+    (root / "changelog.d" / ".DS_Store").write_bytes(b"\x00")
+    assert ce.main(["check"], root=root) == 0
+    (root / "changelog.d" / ".hidden.fixed.md").write_bytes(b"- A.\n")
+    assert ce.main(["check"], root=root) == 1
+    assert ".hidden.fixed.md" in capsys.readouterr().err
+
+
+def test_a_folder_named_like_an_entry_is_refused_by_name(
+    ce: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
+    root = project(tmp_path)
+    (root / "changelog.d" / "a.fixed.md").mkdir()
+    assert ce.main(["check"], root=root) == 1
+    assert "a.fixed.md: not a file" in capsys.readouterr().err
+
+
+def test_a_broken_link_is_refused_by_name(
+    ce: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
+    root = project(tmp_path)
+    try:
+        (root / "changelog.d" / "a.fixed.md").symlink_to(root / "nothing")
+    except OSError:  # Windows, without the right to make links
+        pytest.skip("cannot make a symbolic link here")
+    assert ce.main(["check"], root=root) == 1
+    assert "a.fixed.md: not a file" in capsys.readouterr().err

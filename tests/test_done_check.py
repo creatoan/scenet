@@ -35,7 +35,11 @@ def diff_of(**files: list[str]) -> str:
         path = name.replace("__", "/").replace("_md", ".md").replace("_py", ".py")
         path = path.replace("_d/", ".d/").replace("_fixed", ".fixed").replace("_added", ".added")
         path = path.replace("_upgrading", ".upgrading")
-        out += [f"diff --git a/{path} b/{path}", f"--- a/{path}", f"+++ b/{path}", "@@ -1 +1 @@"]
+        out += [f"diff --git a/{path} b/{path}"]
+        # An entry file is, unless a test says otherwise, one the pull request adds.
+        if path.startswith("changelog.d/"):
+            out += ["new file mode 100644"]
+        out += [f"--- a/{path}", f"+++ b/{path}", "@@ -1 +1 @@"]
         out += lines
     return "\n".join(out) + "\n"
 
@@ -299,13 +303,49 @@ class TestVerdicts:
         [
             {"changelog_d__x_fixed_md": ["+- one"], "changelog_d__y_added_md": ["+- two"]},
             {"changelog_d__x_fixed_md": ["+- one"], "CHANGELOG_md": ["+- two"]},
-            {"changelog_d__x_fixed_md": ["+- one", "+- two"]},
         ],
     )
     def test_one_entry_in_all_whichever_way_it_is_written(
         self, dc: ModuleType, added: dict[str, list[str]]
     ):
         assert rows(dc, facts(dc, diff=diff_of(**added)))["changelog"].verdict == "BLOCK"
+
+    @pytest.mark.parametrize(
+        "header",
+        [
+            [],  # reworded
+            ["deleted file mode 100644"],
+            ["similarity index 90%", "rename from changelog.d/y.fixed.md", "rename to x"],
+        ],
+    )
+    def test_somebody_elses_pending_entry_is_no_entry_and_is_flagged(
+        self, dc: ModuleType, header: list[str]
+    ):
+        path = "changelog.d/y.fixed.md"
+        lines = [f"diff --git a/{path} b/{path}", *header, "@@ -1 +1 @@", "-- old", "+- new"]
+        touched = "\n".join(lines) + "\n"
+        alone = rows(dc, facts(dc, diff=touched))
+        assert alone["changelog"].verdict == "BLOCK"
+        assert alone["pending entries"].verdict == "FLAG"
+        assert path in alone["pending entries"].detail
+        with_own = diff_of(changelog_d__x_fixed_md=["+- one"]) + touched
+        assert rows(dc, facts(dc, diff=with_own))["changelog"].verdict == "OK"
+        release = rows(dc, facts(dc, diff=touched), no_changelog=True)
+        assert release["pending entries"].verdict == "FLAG"
+
+    def test_no_pending_entry_row_when_none_is_touched(self, dc: ModuleType):
+        own = diff_of(changelog_d__x_fixed_md=["+- one"])
+        assert "pending entries" not in rows(dc, facts(dc, diff=own))
+
+    def test_an_upgrading_note_alone_is_no_entry_however_it_is_written(self, dc: ModuleType):
+        note = diff_of(changelog_d__x_upgrading_md=["+- Rename it."])
+        assert rows(dc, facts(dc, diff=note))["changelog"].verdict == "BLOCK"
+
+    def test_an_upgrading_note_with_bullets_beside_the_entry_is_fine(self, dc: ModuleType):
+        both = diff_of(
+            changelog_d__x_fixed_md=["+- one"], changelog_d__x_upgrading_md=["+- a", "+- b"]
+        )
+        assert rows(dc, facts(dc, diff=both))["changelog"].verdict == "OK"
 
     def test_the_folders_readme_is_no_entry(self, dc: ModuleType):
         readme = facts(dc, diff=diff_of(changelog_d__README_md=["+- an example"]))

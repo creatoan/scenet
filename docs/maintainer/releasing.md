@@ -13,7 +13,8 @@ A release is a pull request, a tag and one click:
 1. Bump the version, and set it everywhere a test holds to it.
 2. Write the CHANGELOG section.
 3. Merge both through a pull request.
-4. Tag the merged commit on `main`, and push the tag.
+4. On the merged commit on `main`, run `changelog_entries.py check --released`; then tag it,
+   and push the tag.
 5. Approve the `pypi` deployment when the release run asks.
 
 The version first:
@@ -70,9 +71,10 @@ git switch main && git pull
 uv run python scripts/changelog_entries.py check --released
 ```
 
-If it names a file, run `release` again with the same version, which adds to the section, in a
+It names what is left: a file in `changelog.d/`, or a line written by hand under
+`[Unreleased]`. Then run `release` again with the same version, which adds to the section, in a
 small pull request, and check again. Do this before the tag: once `v0.2.0` exists, it is
-protected.
+protected, and `release` refuses to write that section again.
 
 Then tag that commit:
 
