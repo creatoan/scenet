@@ -241,6 +241,18 @@ class TestAKindANewerMinorAdds:
             core = _read(payload)
         assert core.to_json() == _text(_with_parts([ITEMS[0]]))
 
+    def test_a_shape_is_refused_whichever_minor_names_it(self):
+        """A kind can be left out whole; a figure with one shape missing is another figure.
+
+        So a newer minor adds no shape inside `parts`, and one it names is a typo there too.
+        """
+        payload = _with_parts([ITEMS[1], {**ITEMS[0], "shape": "ellipse"}])
+        payload["format_version"] = "2.2"
+        assert _refusal(payload) == (
+            'invalid Panel Core:\n  at actors.0.drawing.items.1: "shape" is "ellipse", '
+            'and the format has "capsule" or "disc" or "polygon" here'
+        )
+
 
 #: Edits of a drawing's first part, or of the drawing: each refused by the reader and the schema.
 REFUSED: list[tuple[str, dict[str, Any]]] = [
