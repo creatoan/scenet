@@ -13,7 +13,7 @@ does.
 
 import difflib
 import re
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -119,7 +119,12 @@ class Pruned:
         return tuple(written)
 
 
-def pruned(document: dict[str, Any], locs: "list[Loc] | tuple[Loc, ...]") -> Pruned:
+def pruned(
+    document: dict[str, Any],
+    locs: "list[Loc] | tuple[Loc, ...]",
+    *,
+    stand_in: Callable[[object], dict[str, Any]] | None = None,
+) -> Pruned:
     """The document with what each path names deleted: the deepest part of it that is there.
 
     A path is followed as far as the document goes. A step naming a script entry's verb --
@@ -131,6 +136,8 @@ def pruned(document: dict[str, Any], locs: "list[Loc] | tuple[Loc, ...]") -> Pru
     Args:
         document: A panel, in surface form or as `normalise` writes it.
         locs: The places to delete, in pydantic's `loc` form.
+        stand_in: What to leave where a script entry is deleted whole, given that entry, so
+            that no entry after it moves. Left out, the entries after it move up.
 
     Example:
         >>> from scenet.frontends.common import pruned
@@ -149,6 +156,17 @@ def pruned(document: dict[str, Any], locs: "list[Loc] | tuple[Loc, ...]") -> Pru
         targets.append(target)
         removed.append(reported)
     kept: dict[Loc, tuple[int, ...]] = {}
+    script = document.get("script")
+    if stand_in is not None and isinstance(script, list):
+        written: list[Any] = script  # pyright: ignore[reportUnknownVariableType] -- parsed YAML
+        document = {
+            **document,
+            "script": [
+                stand_in(entry) if ("script", index) in targets else entry
+                for index, entry in enumerate(written)
+            ],
+        }
+        targets = [target for target in targets if target[:1] != ("script",) or len(target) != 2]
     left = _without(document, (), set(targets), kept)
     assert isinstance(left, dict)  # noqa: S101 -- a mapping copied is a mapping
     return Pruned(left, tuple(removed), kept)

@@ -39,7 +39,7 @@ every unrelated edit.
 
 import dataclasses
 import re
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -1583,13 +1583,38 @@ def _whole(rule: str, loc: tuple[str | int, ...]) -> tuple[str | int, ...]:
     return loc
 
 
+def _in_place_of_written(entry: object) -> dict[str, Any]:
+    """What stands where a script entry was deleted, as a document writes one.
+
+    So the entries after it keep the index the author gave them, in every message that says
+    one. A caption, which needs nobody cast; and never lettered, for a panel with a fault is
+    not compiled, nor its words counted. Nothing said of it is reported: it is at a place
+    deleted.
+    """
+    del entry  # one `normalise` refused: it says nothing of the entries beside it
+    return {"caption": {"text": "x"}}
+
+
+def _in_place_of_read(entry: object) -> dict[str, Any]:
+    """The same, as `normalise` writes one: for a caption, of its kind and its speaker.
+
+    A run of one speaker's captions closes its quotation on the last alone, so the caption
+    before it is lettered by them.
+    """
+    said: dict[str, Any] = entry if isinstance(entry, dict) else {}  # pyright: ignore[reportUnknownVariableType] -- parsed YAML
+    kept = ("kind", "by") if said.get("verb") == "caption" else ()
+    return {"verb": "caption", "text": "x", **{key: said[key] for key in kept if key in said}}
+
+
 class _Reduced:
     """A panel checked stage by stage, each fault reported and then deleted from a copy.
 
     So one run reports every fault: a fault stops its own stage, never a later one,
     which checks what is left. A path into what is left is read back to the panel as
-    written, for deleting a list's item moves the items after it. What a later stage would
-    say of a place a fault was deleted from is not said: it would be the deletion's doing.
+    written, for deleting a list's item moves the items after it -- but for a script's
+    entries, which messages count: one deleted has a stand-in left in its place. What a
+    later stage would say of a place a fault was deleted from is not said: it would be the
+    deletion's doing.
     """
 
     def __init__(
@@ -1619,9 +1644,14 @@ class _Reduced:
         """Whether anything at or under `path` was deleted."""
         return any(removed[: len(path)] == path for removed in self.removed)
 
-    def _cut(self, document: dict[str, Any], locs: list[tuple[str | int, ...]]) -> Pruned | None:
+    def _cut(
+        self,
+        document: dict[str, Any],
+        locs: list[tuple[str | int, ...]],
+        stand_in: Callable[[object], dict[str, Any]] | None = None,
+    ) -> Pruned | None:
         """Delete what the faults name, or `None` when one names the panel as a whole."""
-        cut = pruned(document, locs)
+        cut = pruned(document, locs, stand_in=stand_in)
         if () in cut.removed:
             return None
         self.removed += [self.back(loc) for loc in cut.removed]
@@ -1670,10 +1700,13 @@ class _Reduced:
         """Whether a finding at `loc`, as written, is about something the reduction deleted.
 
         At or under a deleted place, or above one; or a member deleted whole, named again,
-        or any name once the whole cast was: there is nobody to know it against.
+        or any name once the whole cast was: there is nobody to know it against. But a
+        script too long is so as written, for one of its entries deleted still counts.
         """
+        counted = rule == LIMIT_RULE and loc == ("script",)
         return any(
-            loc[: len(removed)] == removed or removed[: len(loc)] == loc for removed in self.removed
+            loc[: len(removed)] == removed or (removed[: len(loc)] == loc and not counted)
+            for removed in self.removed
         ) or (rule == "unknown-actor" and (("cast",) in self.removed or self._names_one_gone(loc)))
 
     def _report(
@@ -1755,7 +1788,11 @@ class _Reduced:
                     # it, which is all `normalise` can say: the cast's keys say why.
                     self.found += self._unusable(data)
                 self._report(exc.rule, exc.detail, exc.loc)
-                cut = self._cut(data, [_whole(exc.rule, exc.loc)]) if exc.loc else None
+                cut = (
+                    self._cut(data, [_whole(exc.rule, exc.loc)], _in_place_of_written)
+                    if exc.loc
+                    else None
+                )
                 if cut is None:
                     return None
                 data = self._stand_in(cut.document)
@@ -1806,11 +1843,12 @@ class _Reduced:
     ) -> tuple[PanelIR, dict[str, Any]] | None:
         """The panel once what `locs` name is deleted, and what validation then refuses.
 
-        Silently: the faults at `locs` are reported already. With `later`, the checks across
+        Silently: the faults at `locs` are reported already. All but a script too long, which
+        validation says only once each entry is right. With `later`, the checks across
         the panel's fields wait, as they do for its first validation.
         """
         for _ in range(_REDUCTIONS):
-            cut = self._cut(normalised, locs)
+            cut = self._cut(normalised, locs, _in_place_of_read)
             if cut is None:
                 return None
             normalised = self._stand_in(cut.document)
@@ -1820,6 +1858,12 @@ class _Reduced:
                 )
             except ValidationError as exc:
                 locs = [rule_for_pydantic(error)[1] for error in errors_of(exc)]
+                if ("script",) in locs:
+                    self.found += [
+                        item
+                        for item in self._first_validation(exc)
+                        if item.rule == LIMIT_RULE and item.path[-1:] == ("script",)
+                    ]
             except ScenetError:
                 return None
             else:

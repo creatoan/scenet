@@ -74,6 +74,40 @@ class TestPruned:
         assert left.document == {"script": [{"verb": "say", "by": "a1"}]}
         assert left.removed == (("script", 0),)
 
+    def test_a_stand_in_keeps_every_script_entry_where_it_was(self) -> None:
+        left = pruned(
+            {**_script(4), "staging": ["x", "y"]},
+            [("script", 0), ("script", 2, "caption"), ("script", 3, "say", "by"), ("staging", 0)],
+            stand_in=lambda _: {"verb": "caption"},
+        )
+        assert left.document == {
+            "script": [
+                {"verb": "caption"},
+                {"verb": "say", "by": "a1"},
+                {"verb": "caption"},
+                {"verb": "say"},
+            ],
+            "staging": ["y"],
+        }
+        assert left.removed == (
+            ("script", 0),
+            ("script", 2),
+            ("script", 3, "say", "by"),
+            ("staging", 0),
+        )
+        assert left.kept == {("staging",): (1,)}
+        assert left.where(("script", 3, "say")) == ("script", 3, "say")
+
+    def test_a_stand_in_is_for_an_entry_not_for_the_whole_script(self) -> None:
+        document = {**_script(2), "cast": {"a": {}}}
+        left = pruned(document, [("script",)], stand_in=lambda _: {"verb": "x"})
+        assert left.document == {"cast": {"a": {}}}
+
+    def test_the_document_given_is_not_changed_by_a_stand_in(self) -> None:
+        document = _script(2)
+        pruned(document, [("script", 0)], stand_in=lambda _: {"verb": "caption"})
+        assert document == _script(2)
+
     def test_a_fault_at_the_root_leaves_nothing(self) -> None:
         for loc in [(), ("nowhere",)]:
             left = pruned({"cast": {}}, [loc])
