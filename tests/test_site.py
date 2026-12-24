@@ -38,7 +38,11 @@ DOCS = ROOT / "docs"
 
 
 def _load(name: str) -> ModuleType:
-    """Import a script from `scripts/`, which is not a package."""
+    """Import a script from `scripts/`, which is not a package.
+
+    A script imports its neighbours by name, as it does when it is run: `scripts/` is on the
+    path while it loads, so no test counts on another having loaded them first.
+    """
     if name in sys.modules:
         return sys.modules[name]
     spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
@@ -46,7 +50,11 @@ def _load(name: str) -> ModuleType:
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     sys.modules[name] = module
-    spec.loader.exec_module(module)
+    sys.path.insert(0, str(SCRIPTS))
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.path.remove(str(SCRIPTS))
     return module
 
 
@@ -352,7 +360,6 @@ def _contents(root: Path) -> dict[str, bytes]:
 class TestPublishedSchemas:
     def test_every_schema_the_editor_ships_is_published(self):
         """A document's schema comment names the site's copy, so none may be left off it."""
-        _load("build_spec")
         build_site = _load("build_site")
         shipped = sorted(path.name for path in (ROOT / "editor" / "schemas").glob("*.json"))
         assert sorted(build_site.PUBLISHED_SCHEMAS) == shipped
