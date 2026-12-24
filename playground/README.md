@@ -87,10 +87,14 @@ dependency to watch. Dependabot is told to ignore every monaco-editor from 0.55.
 (`>=0.55.0`): naming each minor let 0.58 through, and it failed the build the same way. Once
 `monaco-yaml` ships the fix, raise monaco-editor by hand and drop that rule.
 
-**`dompurify` is overridden forward to ^3.5.0.** monaco-editor 0.54.0 pins 3.1.7 exactly,
-and even 0.57.0 pins 3.4.15; advisories affect everything up to 3.4.17. npm's own
-`audit fix --force` suggests *downgrading* monaco to 0.53 instead, which fixes nothing.
+**`dompurify` is overridden forward to ^3.5.0, and the build puts it in Monaco's place.**
+monaco-editor 0.54.0 asks for 3.1.7 exactly, and imports neither that nor what an override
+installs: it imports a copy vendored among its own files. So `package.json`'s override says
+which DOMPurify is locked, and `scripts/monaco-dompurify.ts` makes the page, its workers and
+`npm run dev` import that one. A vendored copy loaded all the same is a build error, and
+`scripts/monaco-dompurify.test.ts` reads the version in the served files, so a Monaco update
+that changes how it imports the copy fails rather than shipping it.
 
-Dependabot cannot move the override either. Its security update for dompurify fails as
-`update_not_possible`, because the only path it finds downgrades monaco-editor, so a new
+Dependabot reads the lock file, not the bundle. Its security update for dompurify also fails
+as `update_not_possible`, because the only path it finds downgrades monaco-editor, so a new
 DOMPurify advisory means raising the floor here by hand, the lockfile with it.
