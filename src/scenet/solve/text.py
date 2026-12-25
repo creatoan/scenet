@@ -604,8 +604,8 @@ class _FaceLock:
 
 
 #: The most one glyph may expand to before its face is refused, counted over everything it
-#: draws: the points and parts of a TrueType or variable composite, or the numbers, operators
-#: and calls of a CFF charstring with its subroutines. The largest glyph of the fonts a Mac
+#: draws: the points and parts of a TrueType composite, or the numbers, operators and calls
+#: of a CFF charstring with its subroutines. The largest glyph of the fonts a Mac
 #: comes with counts 6,022. How long fontTools takes over one contour, which grows with the
 #: square of its points, is :data:`MAX_CONTOUR_POINTS`'s to bound.
 MAX_GLYPH_WORK = 16_384
@@ -639,8 +639,29 @@ class TooLargeError(MalformedAssetError):
 
     def __init__(self, what: str, *, source: Path | None = None) -> None:
         """Say what of the face is past which bound, and keep that for a finding's words."""
-        super().__init__(f"this font is too large to letter with: {what}", source=source)
+        why = f"is too large to letter with: {what}"
+        super().__init__(f"this font {why}", source=source, rule="font-file")
+        #: What a message about the font says of it.
+        self.why = why
         self.what = what
+
+
+class VariableCompositesError(MalformedAssetError):
+    """A face with a `VARC` table, refused as it is opened, the table unread.
+
+    Its glyphs may be drawn from others moved along the face's axes, which leaves their own
+    outlines empty, and what fontTools does for one is not told by the parts it names.
+    """
+
+    #: What a message about the font says of it.
+    why = (
+        "draws letters from variable composites (its `VARC` table), which Scenet does not "
+        "draw: use a version of the font without them"
+    )
+
+    def __init__(self, *, source: Path | None = None) -> None:
+        """Refuse the face read from `source`."""
+        super().__init__(f"this font {self.why}", source=source, rule="font-file")
 
 
 class _Size(NamedTuple):
@@ -681,31 +702,10 @@ class _Expansion:
         known = self._parts.get(name)
         if known is None:
             _within(0, level)
-            known = self._walk(name, level)
+            known = self._outline(name, level)
             self._parts[name] = known
         _within(known.work, level + known.height)
         return known
-
-    def _walk(self, name: str, level: int) -> _Size:
-        if "VARC" in self._font:
-            table: Any = self._font["VARC"].table
-            if name in table.Coverage.glyphs:
-                return self._variable(table, name, level)
-        return self._outline(name, level)
-
-    def _variable(self, table: Any, name: str, level: int) -> _Size:  # noqa: ANN401 -- fontTools builds these dynamically
-        """A variable composite: every component, and every condition asked of one."""
-        record = table.VarCompositeGlyphs.VarCompositeGlyph[table.Coverage.glyphs.index(name)]
-        total = _Size(0, 0, 0)
-        for part in record.components:
-            if part.conditionIndex is not None:
-                condition = table.ConditionList.ConditionTable[part.conditionIndex]
-                work = _condition(condition, total.work, 0)
-                total = _Size(work, total.height, total.charge + work - total.work)
-            # A component naming its own glyph is that glyph's plain outline.
-            read = self._outline if part.glyphName == name else self._glyph
-            total = _with(total, read(part.glyphName, level + 1), level)
-        return total
 
     def _outline(self, name: str, level: int) -> _Size:
         """A glyph of the outline table `getGlyphSet` draws from: CFF2, CFF, then TrueType."""
@@ -762,22 +762,6 @@ def _within(work: int, level: int) -> None:
         )
 
 
-#: A condition table's formats that hold other conditions: a list of them, or one.
-_ALL_OF, _ANY_OF, _NOT = 3, 4, 5
-
-
-def _condition(condition: Any, work: int, level: int) -> int:  # noqa: ANN401 -- fontTools builds these dynamically
-    """`work` and one for each table of a condition: fontTools evaluates it as a tree."""
-    work += 1
-    _within(work, level)
-    if condition is None or condition.Format not in {_ALL_OF, _ANY_OF, _NOT}:
-        return work
-    inner = condition.ConditionTable
-    for each in [inner] if condition.Format == _NOT else inner:
-        work = _condition(each, work, level + 1)
-    return work
-
-
 class _Accents(NullPen):
     """Draws nothing, and keeps the glyphs `endchar` names as a base and its accent."""
 
@@ -792,7 +776,9 @@ class _Measured(T2OutlineExtractor):
     """Runs a charstring and its subroutines to count them.
 
     fontTools' own drawing interpreter, so that what is counted is what is drawn: the same
-    operators, the same stack and every `endchar`.
+    operators, the same stack and every `endchar`. It runs at the face's default location,
+    where Scenet draws: only a `VARC` component draws elsewhere, reading `blend` another
+    way, and a face with that table is refused.
     """
 
     def __init__(self, charstring: Any) -> None:  # noqa: ANN401 -- fontTools builds these dynamically
@@ -884,7 +870,7 @@ class FontMetrics:
                 `FileNotFoundError`, when it is not there.
             MalformedAssetError: The file is not a TrueType or OpenType font, or has no
                 usable Unicode character map, so no text could be measured against it at
-                all. Also a `ValueError`.
+                all, or it has a `VARC` table. Also a `ValueError`.
         """
         self.path = path
         # Read whole, once. What a font *is* is its bytes: Panel Core names a face by
@@ -925,6 +911,8 @@ class FontMetrics:
     def _open(self, data: bytes) -> None:
         """Parse the font and read the tables every measurement needs."""
         self._font = TTFont(io.BytesIO(data), lazy=True)
+        if "VARC" in self._font:
+            raise VariableCompositesError(source=Path(self.path))
         # fontTools builds table objects dynamically, so `unitsPerEm` exists at runtime
         # but not in any stub. Both checkers are told, each in its own dialect.
         head = self._font["head"]
@@ -1002,6 +990,7 @@ class FontMetrics:
         return MalformedAssetError(
             f"not a TrueType or OpenType font that can be drawn: its {part} cannot be read",
             source=Path(self.path),
+            rule="font-file",
         )
 
     @staticmethod

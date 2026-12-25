@@ -5192,7 +5192,7 @@ and one past any of them is refused under `font-file` as too large to letter wit
 | Bound | Value | What it counts |
 |---|---|---|
 | A glyph | 16 384 | Its points and parts, or its charstring's numbers, operators and calls, however deep they sit |
-| A glyph's nesting | 64 | The parts, subroutines or conditions one inside another |
+| A glyph's nesting | 64 | The parts or subroutines one inside another |
 | A contour | 3 000 | The points of one contour of a TrueType glyph: drawing it takes time that grows with their square |
 | A face's letters | 8 000 000 | The points and parts of each distinct glyph, added up over the letters the face is read with, or those print embeds from it; a contour counts its points squared over 256 more |
 
@@ -5200,9 +5200,9 @@ The largest glyph of any face on a Mac counts 6 022 points and parts, the longes
 TrueType face there has 1 439 points, and the 10 000 heaviest characters of the heaviest Chinese,
 Japanese or Korean face add up to about 6 000 000.
 
-A glyph at both of its bounds is drawn in about 0.1 s. A document that writes many distinct
-letters of such a face still waits for each of them: the face's bound is on what it is read with
-and what print embeds, not on what a document writes.
+A glyph at both of its bounds is drawn in 0.1 to 0.4 s on the computers it was timed on. A
+document that writes many distinct letters of such a face still waits for each of them: the
+face's bound is on what it is read with and what print embeds, not on what a document writes.
 
 These bounds are not in `Limits`, and a host cannot change them. A face's kerning tables are not
 held to them.

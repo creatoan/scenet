@@ -3,7 +3,8 @@
 A composite glyph names other glyphs, a CFF charstring calls subroutines, and a colour glyph
 paints other colour glyphs, so forty levels that each name the next one twice are a million
 million parts in two kilobytes. Each way fontTools has of expanding a glyph is built here as
-such a font. Nothing here is timed: what fontTools is asked to do is counted, and a count that
+such a font, but variable composites: a face that has a `VARC` table is refused whole, its
+table unread. Nothing here is timed: what fontTools is asked to do is counted, and a count that
 runs away stops the test, which without the bound it would do before its first hour.
 """
 
@@ -26,8 +27,6 @@ from fontTools.ttLib import TTFont, getTableClass, newTable, ttGlyphSet
 from fontTools.ttLib.tables import _g_l_y_f, otTables
 from fontTools.ttLib.tables.DefaultTable import DefaultTable
 from fontTools.ttLib.tables.TupleVariation import TupleVariation
-from fontTools.varLib import models
-from fontTools.varLib.varStore import VarStoreInstancer
 
 from scenet import Font
 from scenet.diagnostics import diagnose_source
@@ -81,20 +80,6 @@ class _Counter:
 
         self._patch.setattr(owner, name, counted)
 
-    def measure(self, owner: Any, name: str, most: int) -> None:
-        """Count the values handed to a sequence type, however few calls hand them."""
-        real = getattr(owner, name)
-        key = f"{owner.__name__}.{name}"
-        self.calls[key] = 0
-
-        def counted(values: Any) -> Any:
-            self.calls[key] += len(values)
-            if self.calls[key] > most:
-                raise _RanAway(key)
-            return real(values)
-
-        self._patch.setattr(owner, name, counted)
-
 
 @pytest.fixture
 def work(monkeypatch: pytest.MonkeyPatch) -> _Counter:
@@ -106,10 +91,6 @@ def work(monkeypatch: pytest.MonkeyPatch) -> _Counter:
     counter.watch(ttGlyphSet._TTGlyphVARC, "_draw", 1_000)
     counter.watch(otTables.Paint, "iterPaintSubTables", 1_000)
     counter.watch(subset.Subsetter, "subset", 1_000)
-    # What only a component that moves an axis asks for: blends, tuples and axis values.
-    counter.watch(VarStoreInstancer, "interpolateFromDeltas", 2 * MAX_GLYPH_WORK)
-    counter.watch(models, "supportScalar", 2 * MAX_GLYPH_WORK)
-    counter.measure(ttGlyphSet, "Vector", 10 * MAX_GLYPH_WORK)
     return counter
 
 
@@ -253,7 +234,6 @@ def _accents_twice(at: str = PROBED) -> bytes:
 def _variable(
     builder: FontBuilder,
     composites: dict[str, list[Any]],
-    condition: Any,
     axes: list[list[int]] | None = None,
 ) -> bytes:
     """A `VARC` table: each glyph of `composites` drawn from its components."""
@@ -265,10 +245,6 @@ def _variable(
     if axes is not None:
         table.AxisIndicesList = tables.AxisIndicesList()
         table.AxisIndicesList.Item = axes
-    if condition is not None:
-        table.ConditionList = tables.ConditionList()
-        table.ConditionList.ConditionTable = [condition]
-        table.ConditionList.ConditionCount = 1
     table.VarCompositeGlyphs = tables.VarCompositeGlyphs()
     records = []
     for components in composites.values():
@@ -281,42 +257,10 @@ def _variable(
     return _saved(builder)
 
 
-def _component(name: str, condition: int | None = None) -> Any:
+def _component(name: str) -> Any:
     part: Any = tables.VarComponent()
     part.glyphName = name
-    part.conditionIndex = condition
     return part
-
-
-def _variable_composites(at: str = PROBED) -> bytes:
-    names = [f"c{index}" for index in range(LEVELS)]
-    order = [".notdef", "leaf", *names]
-    builder = _builder(order, {ord(at): names[-1]}, truetype=True)
-    builder.setupGlyf({name: TTGlyphPen(None).glyph() for name in order})
-    below = ["leaf", *names]
-    composites = {
-        name: [_component(part), _component(part)] for name, part in zip(names, below, strict=False)
-    }
-    return _variable(builder, composites, None)
-
-
-def _variable_conditions(at: str = PROBED) -> bytes:
-    """One variable composite whose condition is an AND of one AND, twice, level on level.
-
-    Fifteen levels, not forty: fontTools walks the whole tree to write it. That is already
-    past the bound, at sixty-five thousand conditions to evaluate.
-    """
-    order = [".notdef", "leaf", "c"]
-    builder = _builder(order, {ord(at): "c"}, truetype=True)
-    builder.setupGlyf({name: TTGlyphPen(None).glyph() for name in order})
-    condition: Any = tables.ConditionTable()
-    condition.Format, condition.DefaultValue, condition.VarIdx = 2, 1, 0xFFFFFFFF
-    for _ in range(15):
-        both: Any = tables.ConditionTable()
-        both.Format, both.ConditionCount = 3, 2
-        both.ConditionTable = [condition, condition]
-        condition = both
-    return _variable(builder, {"c": [_component("leaf", 0)]}, condition)
 
 
 def _cff2(at: str = PROBED) -> bytes:
@@ -355,7 +299,7 @@ def _blended(program: list[Any], at: str, *, subroutines: list[list[Any]], regio
         subroutine.private = face.topDictIndex[0].FDArray[0].Private
         subroutine.globalSubrs = face.GlobalSubrs
         face.GlobalSubrs.append(subroutine)
-    return _variable(builder, {"c": [_moved("g")]}, None, [[0]])
+    return _variable(builder, {"c": [_moved("g")]}, [[0]])
 
 
 def _blend_of_minus_one(at: str = PROBED) -> bytes:
@@ -385,7 +329,7 @@ def _many_axis_values(at: str = PROBED) -> bytes:
     composites = {"x": [_moved("leaf", 100_000)]}
     for below, name in itertools.pairwise(["x", *names]):
         composites[name] = [_component(below), _component(below)]
-    return _variable(builder, composites, None, [[0] * 100_000])
+    return _variable(builder, composites, [[0] * 100_000])
 
 
 def _many_deltas(at: str = PROBED) -> bytes:
@@ -399,7 +343,7 @@ def _many_deltas(at: str = PROBED) -> bytes:
     builder.setupGvar(
         {"leaf": [TupleVariation({"wght": (0, 1.0, 1.0)}, moves) for _ in range(4_000)]}
     )
-    return _variable(builder, {"c": [_moved("leaf") for _ in range(2_000)]}, None, [[0]])
+    return _variable(builder, {"c": [_moved("leaf") for _ in range(2_000)]}, [[0]])
 
 
 BOMBS: dict[str, Callable[[str], bytes]] = {
@@ -408,13 +352,79 @@ BOMBS: dict[str, Callable[[str], bytes]] = {
     "cff2": _cff2,
     "seac": _accents,
     "seac-twice": _accents_twice,
-    "varc": _variable_composites,
-    "varc-conditions": _variable_conditions,
-    "varc-blend-of-minus-one": _blend_of_minus_one,
-    "varc-blends": _blends_of_no_region,
-    "varc-axis-values": _many_axis_values,
-    "varc-deltas": _many_deltas,
 }
+
+
+def _referring(
+    cmap: dict[int, str] | None = None, *, own: bool = False, table: bool = True
+) -> bytes:
+    """`c` drawn from `leaf` through `VARC`, its own outline empty, as such faces are mostly
+    built; `own` draws an outline of its own beside the part, and `table` can leave the
+    `VARC` table out of the same face."""
+    order = [".notdef", "leaf", "c"]
+    builder = _builder(order, cmap or {ord(PROBED): "c"}, truetype=True)
+    glyphs: dict[str, Any] = {name: TTGlyphPen(None).glyph() for name in order}
+    glyphs["leaf"] = _outline(3)
+    if own:
+        glyphs["c"] = _outline(3)
+    builder.setupGlyf(glyphs, calcGlyphBounds=False)
+    if not table:
+        return _saved(builder)
+    parts = [_component("c")] if own else []
+    return _variable(builder, {"c": [*parts, _component("leaf")]})
+
+
+#: Faces with a `VARC` table: sound ones, and four whose drawing did not end though each
+#: glyph counted as small, being drawn with data a count of the parts never reads.
+VARIABLE_COMPOSITES: dict[str, Callable[[], bytes]] = {
+    "empty-fallbacks": _referring,
+    "own-outline-and-part": lambda: _referring(own=True),
+    "outside-the-probe": lambda: _referring({ord(PROBED): "leaf", ord(LATER): "c"}),
+    "blend-of-minus-one": _blend_of_minus_one,
+    "blends-of-no-region": _blends_of_no_region,
+    "axis-values": _many_axis_values,
+    "gvar-tuples": _many_deltas,
+}
+
+VARC_WORDS = (
+    "draws letters from variable composites (its `VARC` table), which Scenet does not draw: "
+    "use a version of the font without them"
+)
+
+
+@pytest.mark.parametrize("face", VARIABLE_COMPOSITES.values(), ids=list(VARIABLE_COMPOSITES))
+def test_a_face_with_variable_composites_is_refused_and_its_table_never_read(
+    face: Callable[[], bytes], work: _Counter
+):
+    data = face()
+    work.watch(getTableClass("VARC"), "decompile", 0)
+    with pytest.raises(MalformedAssetError) as raised:
+        Font.from_bytes(data)
+    assert (raised.value.rule, raised.value.detail) == ("font-file", f"this font {VARC_WORDS}")
+
+
+def test_the_finding_for_variable_composites_is_at_the_key_that_names_them():
+    (finding,) = diagnose_source(
+        "lettering: {font: {regular: fonts/a.ttf, italic: fonts/b.ttf}}\n"
+        "cast: {alice: {reference: alice}}\n"
+        "script: [{say: {by: alice, text: Hello.}}]\n",
+        base={"fonts/a.ttf": OTHER_REGULAR.read_bytes(), "fonts/b.ttf": _referring()},
+    )
+    assert (finding.rule, finding.path) == ("font-file", ("lettering", "font", "italic"))
+    assert finding.message == f"font file 'fonts/b.ttf' {VARC_WORDS}"
+
+
+def test_the_same_face_without_the_table_draws_its_own_outline():
+    data = _referring(own=True, table=False)
+    assert Font.from_bytes(data)
+    assert FontMetrics(data=data).outline(PROBED).count("Z") == 1
+
+
+def test_bytes_too_large_to_letter_with_are_said_to_be(work: _Counter):
+    with pytest.raises(MalformedAssetError) as raised:
+        Font.from_bytes(_composites())
+    assert raised.value.rule == "font-file"
+    assert raised.value.detail.startswith("this font is too large to letter with: a glyph of it")
 
 
 @pytest.fixture(params=BOMBS.values(), ids=list(BOMBS))
@@ -454,8 +464,9 @@ class TestALaterLetter:
         metrics = FontMetrics(Path("fonts/a.ttf"), data=bomb(LATER))
         metrics.probe()
         for _ in range(2):
-            with pytest.raises(MalformedAssetError, match=r"is too large to letter with"):
+            with pytest.raises(MalformedAssetError, match=r"is too large to letter with") as raised:
                 getattr(metrics, read)(LATER)
+            assert raised.value.rule == "font-file"
 
     def test_print_refuses_it_before_the_subsetter_walks_it(
         self, bomb: Callable[[str], bytes], work: _Counter
@@ -464,8 +475,9 @@ class TestALaterLetter:
         with pytest.raises(RenderError, match=r"cannot be embedded in print"):
             pdf_font(metrics, LATER)
         assert work.calls["Subsetter.subset"] == 0
-        with pytest.raises(MalformedAssetError, match=r"is too large to letter with"):
+        with pytest.raises(MalformedAssetError, match=r"is too large to letter with") as raised:
             metrics.refuse_unbounded(LATER)
+        assert raised.value.rule == "font-file"
 
 
 @pytest.mark.parametrize(
@@ -560,15 +572,6 @@ def test_print_adds_no_glyph_of_its_own(table: str, work: _Counter):
     """The subsetter adds the glyphs some tables name, which nothing counted."""
     font = pdf_font(FontMetrics(Path("fonts/a.ttf"), data=_beside(table)), PROBED)
     assert table not in TTFont(io.BytesIO(font.program))
-
-
-def test_print_never_reads_variable_composites(monkeypatch: pytest.MonkeyPatch):
-    """The subsetter reads a `VARC` table whole, each shared condition once for every parent."""
-    metrics = FontMetrics(Path("fonts/a.ttf"), data=_conditional(3, _negated(1)))
-    metrics.probe()
-    counter = _Counter(monkeypatch)
-    counter.watch(getTableClass("VARC"), "decompile", 0)
-    assert "VARC" not in TTFont(io.BytesIO(pdf_font(metrics, PROBED).program))
 
 
 def test_print_keeps_the_tables_it_reads_and_no_other():
@@ -678,64 +681,8 @@ def _and_empty(points: int) -> bytes:
     return _saved(builder)
 
 
-def _true() -> Any:
-    condition: Any = tables.ConditionTable()
-    condition.Format, condition.DefaultValue, condition.VarIdx = 2, 1, 0xFFFFFFFF
-    return condition
-
-
-def _holding(form: int, *inner: Any) -> Any:
-    """A condition of conditions: all of them (3), any of them (4), or not the one (5)."""
-    condition: Any = tables.ConditionTable()
-    condition.Format = form
-    if form == 5:
-        condition.ConditionTable = inner[0]
-    else:
-        condition.ConditionTable, condition.ConditionCount = list(inner), len(inner)
-    return condition
-
-
-def _negated(times: int) -> Any:
-    condition = _true()
-    for _ in range(times):
-        condition = _holding(5, condition)
-    return condition
-
-
-def _composed(
-    composites: dict[str, list[Any]], at: str, *, points: int = 3, condition: Any = None
-) -> bytes:
-    """A variable-composite face: `leaf` and each composite's own outline of so many points."""
-    order = [".notdef", "leaf", *composites]
-    builder = _builder(order, {ord(PROBED): at}, truetype=True)
-    glyphs = {name: _outline(points) for name in order}
-    builder.setupGlyf(glyphs, calcGlyphBounds=False)
-    return _variable(builder, composites, condition)
-
-
-def _conditional(points: int, condition: Any) -> bytes:
-    """Two components of one leaf, the second under a condition."""
-    components = [_component("leaf"), _component("leaf", 0)]
-    return _composed({"c": components}, "c", points=points, condition=condition)
-
-
-def _variable_chain(levels: int) -> bytes:
-    names = [f"c{index}" for index in range(levels)]
-    composites = {name: [_component(below)] for below, name in itertools.pairwise(["leaf", *names])}
-    return _composed(composites, names[-1])
-
-
-#: Six condition tables: not all of a true one and either of two.
-def _six() -> Any:
-    return _holding(5, _holding(3, _true(), _holding(4, _true(), _true())))
-
-
 class TestASoundFace:
     """Each way of building a glyph draws, when it is within the bounds."""
-
-    def test_variable_composites(self):
-        data = _conditional(3, _holding(4, _true(), _holding(3, _true(), _negated(2))))
-        assert FontMetrics(data=data).outline(PROBED).count("Z") == 2
 
     def test_a_seac_accent(self):
         assert FontMetrics(data=_accented(10)).outline(PROBED).count("Z") == 1
@@ -822,24 +769,6 @@ class TestASoundFace:
         # A `seac` glyph is its own charstring and both of those it names.
         (lambda: _accented(MAX_GLYPH_WORK - 12), lambda: _accented(MAX_GLYPH_WORK - 11)),
         (lambda: _accent_chain(MAX_GLYPH_NESTING), lambda: _accent_chain(MAX_GLYPH_NESTING + 1)),
-        # Two components and six condition tables, then seven.
-        (
-            lambda: _conditional(MAX_GLYPH_WORK // 2 - 4, _six()),
-            lambda: _conditional(MAX_GLYPH_WORK // 2 - 4, _holding(5, _six())),
-        ),
-        # A component that names its own glyph is that glyph's plain outline.
-        (
-            lambda: _composed({"c": [_component("c")]}, "c", points=MAX_GLYPH_WORK - 1),
-            lambda: _composed({"c": [_component("c")]}, "c", points=MAX_GLYPH_WORK),
-        ),
-        (
-            lambda: _variable_chain(MAX_GLYPH_NESTING),
-            lambda: _variable_chain(MAX_GLYPH_NESTING + 1),
-        ),
-        (
-            lambda: _conditional(3, _negated(MAX_GLYPH_NESTING)),
-            lambda: _conditional(3, _negated(MAX_GLYPH_NESTING + 1)),
-        ),
     ],
     ids=[
         "points-and-parts",
@@ -851,10 +780,6 @@ class TestASoundFace:
         "empty-part",
         "seac",
         "seac-deep",
-        "conditions",
-        "own-outline",
-        "variable-deep",
-        "conditions-deep",
     ],
 )
 def test_a_glyph_is_refused_one_past_the_bound_and_not_at_it(
@@ -890,8 +815,9 @@ def test_one_subroutine_is_read_one_way():
     """
     metrics = FontMetrics(data=_masked(2, 10))
     assert metrics.outline(PROBED) == ""
-    with pytest.raises(MalformedAssetError, match=r"its outlines cannot be read$"):
+    with pytest.raises(MalformedAssetError, match=r"its outlines cannot be read$") as raised:
         metrics.outline(LATER)
+    assert raised.value.rule == "font-file"
 
 
 def test_a_long_subroutine_is_refused_before_it_is_read(work: _Counter):
@@ -924,11 +850,10 @@ def _part_of_itself() -> bytes:
     "data",
     [
         _part_of_itself,
-        lambda: _composed({"a": [_component("b")], "b": [_component("a")]}, "a"),
         lambda: _saved(_strings({"A": [0, 0, _code("A"), _code("A"), "endchar"]}, "A")),
         lambda: _subroutines(levels=0, calls=1, itself=True),
     ],
-    ids=["composite", "variable", "seac", "subroutine"],
+    ids=["composite", "seac", "subroutine"],
 )
 def test_a_glyph_that_is_a_part_of_itself_is_refused_by_the_bound(data: Callable[[], bytes]):
     """By the bound, at the same depth wherever it is asked from: never by Python's own."""
@@ -964,23 +889,10 @@ def _accent_ladder() -> bytes:
     return _saved(_strings(programs, "low", b=names[-1]))
 
 
-def _variable_ladder() -> bytes:
-    """The same, in variable composites."""
-    names = [f"c{index}" for index in range(MAX_GLYPH_NESTING)]
-    order = [".notdef", "leaf", *names, "low", "high"]
-    builder = _builder(order, {ord(PROBED): "low", ord("B"): "high"}, truetype=True)
-    builder.setupGlyf({name: _outline(3) for name in order}, calcGlyphBounds=False)
-    composites = {
-        name: [_component(below)]
-        for name, below in zip([*names, "low", "high"], ["leaf", *names, names[-2]], strict=False)
-    }
-    return _variable(builder, composites, None)
-
-
 @pytest.mark.parametrize(
     "ladder",
-    [_composite_ladder, _accent_ladder, _variable_ladder],
-    ids=["composites", "seac", "variable"],
+    [_composite_ladder, _accent_ladder],
+    ids=["composites", "seac"],
 )
 def test_a_part_met_again_is_counted_again_at_its_own_depth(ladder: Callable[[], bytes]):
     """What a part expands to is counted once and remembered; how deep it sits is not."""
