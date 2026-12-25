@@ -130,7 +130,8 @@ class TestAFileInsideTheRootIsNeverOutside:
     def test_the_root_in_another_case_is_the_root(
         self, work: Path, shouted: Path, monkeypatch: pytest.MonkeyPatch
     ):
-        """On macOS `cd COMICS` enters `comics` and stays spelled `COMICS`."""
+        """On macOS a path typed in full keeps its case, `/proj/COMICS/x`, links followed or
+        not, while the working directory after `cd COMICS` is the disk's own `comics`."""
         path = _write(work / "sub" / "x.panel.yaml")
         monkeypatch.chdir(shouted)
         typed = [path, shouted / "sub" / "x.panel.yaml", Path("sub/x.panel.yaml")]
@@ -199,6 +200,11 @@ class TestNoRoot:
         assert to_sarif(found) == to_sarif(found, root=work)
 
 
+def _under_latin_1(name: str) -> bytes:
+    """`os.fsencode`, in a process whose locale is Latin-1."""
+    return name.encode("latin-1", "surrogateescape")
+
+
 class TestAUriIsAUri:
     """SARIF 2.1.0 section 3.10: a `uri` is in the form RFC 3986 gives, so what a name may
     hold and a URI may not is percent-encoded, from its UTF-8 (3.10.4)."""
@@ -241,6 +247,30 @@ class TestAUriIsAUri:
         assert len(fingerprint) == 32
         ((uri, _),) = _files(to_sarif([item], root=Path.cwd() / "deeper"))
         assert re.fullmatch(rf"outside/[0-9a-f]{{12}}/{name}\.panel\.yaml", uri)
+
+    def test_a_name_is_its_bytes_whatever_the_locale(self, monkeypatch: pytest.MonkeyPatch):
+        """Linux names a file in bytes, which Python reads in the locale's encoding: `é` in
+        UTF-8 is `Ã©` to a process under Latin-1. It is one file, with one uri and one alert."""
+        latin = "\u00e9".encode().decode("latin-1")
+        read = [Path(f"{name}.panel.yaml") for name in ("\u00e9", latin)]
+        items = [Diagnostic(rule="syntax", message="m", source=source) for source in read]
+        utf_8 = _files(to_sarif([items[0]], root=Path.cwd()))
+        monkeypatch.setattr(os, "fsencode", _under_latin_1)
+        assert _files(to_sarif([items[1]], root=Path.cwd())) == utf_8
+        assert utf_8[0][0] == "%C3%A9.panel.yaml"
+
+    def test_a_name_the_locale_cannot_write_is_in_utf_8(self, monkeypatch: pytest.MonkeyPatch):
+        """No file on the disk has one; the name a caller gives a text may."""
+        monkeypatch.setattr(os, "fsencode", _under_latin_1)
+        item = Diagnostic(rule="syntax", message="m", source=Path("\u30a8.panel.yaml"))
+        ((uri, _),) = _files(to_sarif([item], root=Path.cwd()))
+        assert uri == "%E3%82%A8.panel.yaml"
+
+    def test_a_name_no_file_can_have_is_reported_as_it_is(self):
+        """Only a finding built by hand has one: no path holding a NUL can be looked up."""
+        item = Diagnostic(rule="syntax", message="m", source=Path("x\0.panel.yaml"))
+        ((uri, _),) = _files(to_sarif([item], root=Path.cwd()))
+        assert uri == "x%00.panel.yaml"
 
     def test_text_that_came_from_no_file_has_a_valid_uri(self):
         item = Diagnostic(rule="syntax", message="m")

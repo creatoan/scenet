@@ -13,7 +13,6 @@ compiler that runs the checks. It is documented, and imported, as
 import hashlib
 import json
 import os
-import sys
 from dataclasses import dataclass, field
 from pathlib import Path, PurePath
 from typing import Literal
@@ -129,12 +128,10 @@ class Diagnostic:
         Returns:
             A hex digest, stable across runs, platforms and releases.
         """
-        parts = [
-            self.rule,
-            json.dumps(list(self.path), ensure_ascii=False, separators=(",", ":")),
-            reported_path(self.source, root=root) if self.source else "",
-        ]
-        return _digest("\n".join(parts))[:32]
+        place = json.dumps(list(self.path), ensure_ascii=False, separators=(",", ":"))
+        file = reported_path(self.source, root=root) if self.source else ""
+        said = f"{self.rule}\n{place}\n".encode("utf-8", "surrogatepass")
+        return hashlib.sha256(said + _name_bytes(file)).hexdigest()[:32]
 
 
 def allowed_shown(item: Diagnostic) -> list[str] | None:
@@ -156,13 +153,17 @@ def suggestion_shown(item: Diagnostic) -> str | None:
 Diagnostic.__module__ = "scenet.diagnostics"
 
 
-def _digest(text: str) -> str:
-    """The SHA-256 of a text's UTF-8, in hex.
+def _name_bytes(path: str) -> bytes:
+    """A path's name on the disk, as bytes: UTF-8, but for a name that is not.
 
-    A file name that is not Unicode, which Linux allows, reaches Python with lone surrogates
-    in it. They are let through, so that such a name is one file's like any other.
+    Linux names a file in bytes, and Python reads them in the locale's encoding, so the text
+    of one name depends on the locale and its bytes do not. A name the locale cannot write
+    is no file's, only what a caller called a text, and is in UTF-8.
     """
-    return hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()
+    try:
+        return os.fsencode(path)
+    except UnicodeEncodeError:
+        return path.encode("utf-8", "surrogatepass")
 
 
 def outside_folder(folder: PurePath, root: PurePath) -> str:
@@ -185,7 +186,7 @@ def outside_folder(folder: PurePath, root: PurePath) -> str:
     except ValueError:
         # Another Windows drive: there is no way to it from the root.
         way = folder
-    return f"outside/{_digest(way.as_posix())[:12]}"
+    return f"outside/{hashlib.sha256(_name_bytes(way.as_posix())).hexdigest()[:12]}"
 
 
 def _identity(path: Path) -> object:
@@ -201,9 +202,9 @@ def _identity(path: Path) -> object:
 def _spelled_as(root: Path, path: Path) -> Path:
     """The root, with the folders it shares with a path spelled as the path spells them.
 
-    macOS and Windows take `COMICS` for `comics`, and neither the working directory nor a
-    followed link is given back in the spelling the disk holds, so spelling alone would put
-    a file outside the root it is in.
+    macOS takes `COMICS` for `comics`, and a path typed in full keeps the case it was typed
+    in, links followed or not, while the working directory has the disk's: spelling alone
+    would put a file outside the root it is in.
     """
     shared = {_identity(folder): folder for folder in reversed([path, *path.parents])}
     for folder in (root, *root.parents):
@@ -226,9 +227,13 @@ def reported_path(source: Path, *, root: Path | None) -> str:
     Returns:
         The path from the root of a file inside it, its links followed. For a file a link
         inside the root leads out to, the path of the link. For any other, its name in the
-        folder `outside_folder` gives.
+        folder `outside_folder` gives. A path that cannot be looked up, one holding a NUL,
+        is its name.
     """
-    path = source.resolve()
+    try:
+        path = source.resolve()
+    except ValueError:
+        return source.name
     base = (Path.cwd() if root is None else root).resolve()
     top = _spelled_as(base, path)
     if path.is_relative_to(top):
@@ -247,8 +252,7 @@ def uri_for(source: Path | None, *, root: Path | None) -> str:
 
     SARIF 2.1.0 section 3.10 asks for a URI as RFC 3986 writes one, so a space, a `#` or a
     letter out of ASCII is its UTF-8 in percent-encoding. A byte of a name that is not
-    Unicode is that byte, as `Path.as_uri` writes it; the encoding is named, not the
-    locale's, so that a report does not depend on where it was written.
+    Unicode is that byte, as `Path.as_uri` writes it.
 
     Args:
         source: The file, or `None` for in-memory text.
@@ -258,4 +262,4 @@ def uri_for(source: Path | None, *, root: Path | None) -> str:
         A relative URI reference.
     """
     path = "<string>" if source is None else reported_path(source, root=root)
-    return quote(path, safe="/", encoding="utf-8", errors=sys.getfilesystemencodeerrors())
+    return quote(_name_bytes(path), safe="/")
