@@ -451,20 +451,41 @@ forks one worker that runs a single test, which starts the thread, then another,
 mutant, that runs every test that looks at the whole process. Running all of them again would
 pass the job's time limit. A test file is one of them when it calls something
 `LOOKS_AT_THE_PROCESS` in `scripts/mutation.py` matches -- the collector's objects, the
-threads, `tracemalloc`, the process's own files and resources -- or imports a module of the
-tests that does, so a new test needs no listing; a new way of looking needs its pattern
-there. Its fixtures must not live in a `conftest.py`, which no test imports.
+threads, `tracemalloc`, the process's own files and resources -- under whatever name an import
+gave it, or imports a module of the tests that does, another test file among them. So a new
+test needs no listing; a new way of looking needs its pattern there. Its fixtures must not
+live in a `conftest.py`, which no test imports. The job also fails when such a file is among
+its tests and `mutmut` recorded no test under its name, rather than run nothing.
 
 What it does not see:
 
 - a test that fails only in a third worker or later, after the parent has gathered more;
 - a test that fails only beside a given mutant, or only among the few tests a mutant selects,
   because an earlier one of them left something behind;
-- a test that looks at the process in a way the pattern does not match;
+- a test that looks at the process in a way the pattern does not match, such as
+  `threading._dangling`, `gc.get_freeze_count()` or `resource.getrlimit(resource.RLIMIT_CPU)`,
+  which mutmut sets in each worker;
+- a test that fails because of where its output goes: this worker keeps its standard output
+  and error, to say what failed, where a mutant's writes them to `/dev/null`;
 - the environment, which mutmut does not change between one worker and the next.
 
 A mutant no test can kill, recorded as killed, is the sign of one. Run the suite on it by hand
 before believing the score.
+
+**How the shards are split.** By what each test file costs there, so that none comes near the
+job's time limit while the others finish early. A file that reads the whole package, such as
+`tests/test_api_reference.py` or `tests/test_security_model.py`, takes about three minutes in
+the mutants tree and about one outside CI, whatever its size, so
+`SECONDS_OF_SLOW_TESTS` in `scripts/mutation.py` holds the ten costliest and every other file
+counts by its size. A new or renamed file needs nothing; a test fails when an entry's file is
+gone.
+
+The numbers come from the job's own step times. A shard takes a fixed part plus its files'
+costs, and runs with different files in a shard tell those costs apart: the last fit
+(2026-12-24) solved that by least squares over 236 shards of 59 runs, each cost held towards
+2.3 times what one local run had timed for the file, setup and teardown included. On runs
+left out of the fit it was wrong by 80 seconds on average, most of which is one runner being
+slower than another. Fit them again when one shard is regularly much slower than the others.
 
 **Why mutmut.** Our imports are slow -- numpy, shapely, kiwisolver, fontTools -- and the suite
 takes about 40 seconds. mutmut forks each mutant from a process that has already imported

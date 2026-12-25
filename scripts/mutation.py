@@ -27,9 +27,9 @@ import io
 import json
 import re
 import sys
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, Protocol, cast
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -250,21 +250,48 @@ def test_files() -> list[str]:
     return sorted(path.relative_to(ROOT).as_posix() for path in TESTS.rglob("test_*.py"))
 
 
-def shard(files: list[str], number: int, of: int) -> list[str]:
-    """One of `of` shards of the test files, numbered from 1, near one size in bytes.
+#: Seconds each of the slowest test files adds to a shard's clean run on CI, fitted from the
+#: times of 236 shards (59 runs of `push` and the merge queue, 2026-12-21 to 24), each
+#: shard's files read from its commit (`docs/maintainer/testing.md`). The next file by cost
+#: adds 30 s.
+SECONDS_OF_SLOW_TESTS: dict[str, int] = {
+    "tests/test_security_model.py": 178,
+    "tests/test_api_reference.py": 173,
+    "tests/test_api_docstrings.py": 162,
+    "tests/test_mcp_http.py": 105,
+    "tests/test_mcp_folders.py": 104,
+    "tests/test_golden.py": 68,
+    "tests/test_error_shape.py": 63,
+    "tests/test_bounded_messages.py": 57,
+    "tests/test_site.py": 55,
+    "tests/test_safe_yaml.py": 47,
+}
 
-    The largest file goes to the smallest shard, then the next largest, and so on: a file's
-    size is a fair guess at how long it runs, and the split stays the same until the files
-    change.
+#: Seconds a byte of any other test file adds: what the same fit left them, over their size.
+SECONDS_PER_BYTE = 0.00031
+
+
+def seconds_of(path: str) -> float:
+    """What a test file is expected to add to a clean run: as timed, or else by its size."""
+    timed = SECONDS_OF_SLOW_TESTS.get(path)
+    return (ROOT / path).stat().st_size * SECONDS_PER_BYTE if timed is None else float(timed)
+
+
+def shard(files: list[str], number: int, of: int) -> list[str]:
+    """One of `of` shards of the test files, numbered from 1, near one cost in time.
+
+    The costliest file goes to the shard that costs least so far, then the next costliest,
+    and so on (`seconds_of`), so the split stays the same until the files change.
     """
     if not 1 <= number <= of:
         sys.exit(f"there is no shard {number} of {of}")
     shards: list[list[str]] = [[] for _ in range(of)]
-    sizes = [0] * of
-    for path in sorted(files, key=lambda path: (-(ROOT / path).stat().st_size, path)):
-        smallest = sizes.index(min(sizes))
-        shards[smallest].append(path)
-        sizes[smallest] += (ROOT / path).stat().st_size
+    seconds = [0.0] * of
+    costs = {path: seconds_of(path) for path in files}
+    for path in sorted(files, key=lambda path: (-costs[path], path)):
+        cheapest = seconds.index(min(seconds))
+        shards[cheapest].append(path)
+        seconds[cheapest] += costs[path]
     return sorted(shards[number - 1])
 
 
@@ -418,35 +445,63 @@ LOOKS_AT_THE_PROCESS = re.compile(
 )
 
 
-def _imported(source: str) -> set[str]:
-    """Every module a file may be importing, by its full name."""
+def looks(source: str) -> bool:
+    """Whether a file calls something `LOOKS_AT_THE_PROCESS` matches, under whatever name.
+
+    `from gc import get_objects` and `import gc as collector` count as the call written out.
+    """
+    if LOOKS_AT_THE_PROCESS.search(source):
+        return True
+    nodes = list(ast.walk(ast.parse(source)))
+    renamed = {
+        alias.asname: alias.name
+        for node in nodes
+        if isinstance(node, ast.Import)
+        for alias in node.names
+        if alias.asname
+    }
+    written_out = [
+        f"{node.module}.{alias.name}("
+        for node in nodes
+        if isinstance(node, ast.ImportFrom) and not node.level
+        for alias in node.names
+    ] + [
+        f"{renamed[node.value.id]}.{node.attr}("
+        for node in nodes
+        if isinstance(node, ast.Attribute)
+        and isinstance(node.value, ast.Name)
+        and node.value.id in renamed
+    ]
+    return any(LOOKS_AT_THE_PROCESS.search(call) for call in written_out)
+
+
+def _imported(source: str, package: tuple[str, ...]) -> set[str]:
+    """Every module a file of `package` may be importing, by its full name."""
     names: set[str] = set()
     for node in ast.walk(ast.parse(source)):
         if isinstance(node, ast.Import):
             names.update(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            names.add(node.module)
-            names.update(f"{node.module}.{alias.name}" for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            base = package[: len(package) - node.level + 1] if node.level else ()
+            module = ".".join((*base, *((node.module,) if node.module else ())))
+            names.add(module)
+            names.update(f"{module}.{alias.name}" for alias in node.names)
     return names
 
 
 def process_watchers(root: Path) -> set[str]:
     """The test files that look at the whole process, as paths under `root`.
 
-    A file does if it calls one of `LOOKS_AT_THE_PROCESS`, or imports a module of the tests
-    that does: a new test is found without being listed anywhere.
+    A file does if `looks` says so, or if it imports a module of the tests that does,
+    another test file among them: a new test is found without being listed anywhere.
     """
     files = sorted((root / "tests").rglob("*.py"))
     sources = {path.relative_to(root): path.read_text(encoding="utf-8") for path in files}
-    looking = {path for path, source in sources.items() if LOOKS_AT_THE_PROCESS.search(source)}
-    imports = {path: _imported(source) for path, source in sources.items()}
+    looking = {path for path, source in sources.items() if looks(source)}
+    imports = {path: _imported(source, path.parent.parts) for path, source in sources.items()}
     while True:
-        helpers = {
-            ".".join(path.with_suffix("").parts)
-            for path in looking
-            if not path.name.startswith("test_")
-        }
-        more = {path for path, names in imports.items() if names & helpers} - looking
+        modules = {".".join(path.with_suffix("").parts) for path in looking}
+        more = {path for path, names in imports.items() if names & modules} - looking
         if not more:
             return {path.as_posix() for path in looking if path.name.startswith("test_")}
         looking |= more
@@ -457,7 +512,33 @@ def watching(durations: Mapping[str, float], files: set[str]) -> dict[str, float
     return {test: seconds for test, seconds in durations.items() if test.split("::")[0] in files}
 
 
-def second_worker(runner: object, durations: Mapping[str, float] | None = None) -> int:
+def watched(
+    durations: Mapping[str, float], selection: Sequence[str], root: Path
+) -> dict[str, float] | None:
+    """The recorded tests of the watchers among the files and directories mutmut was given.
+
+    None when such a file is among them and no test of one is recorded: the ids are not what
+    `watching` reads them as, and running nothing would pass.
+    """
+    files = {
+        file
+        for file in process_watchers(root)
+        if any(PurePosixPath(file).is_relative_to(chosen) for chosen in selection)
+    }
+    found = watching(durations, files)
+    return found if found or not files else None
+
+
+def _ending(workers: _Runner) -> int:
+    """How the worker ended. mutmut waits for any child, so one a test left behind is skipped."""
+    while True:
+        try:
+            return workers.wait_for_result().exit_code
+        except KeyError:  # the pid of no worker of its own
+            continue
+
+
+def second_worker(runner: object, durations: Mapping[str, float] | None) -> int:
     """Run the tests that look at the whole process in a worker forked after another.
 
     With no mutant, so that each of them passes unless the worker itself makes it fail.
@@ -468,18 +549,21 @@ def second_worker(runner: object, durations: Mapping[str, float] | None = None) 
 
     Args:
         runner: mutmut's runner, as it is before the first mutant.
-        durations: Each test to run and the seconds it took; when not given, those of the
-            files `process_watchers` finds, from mutmut's own record. A worker runs the
-            quickest first and stops at the first failure.
+        durations: Each test to run and the seconds it took, as `watched` gives them. A
+            worker runs the quickest first and stops at the first failure.
 
     Returns:
-        1 if a test failed in either worker, 0 if none did. The worker says which.
+        1 if a test failed in either worker or `watched` found none to run, 0 otherwise. It
+        says why on standard error; the worker names the test.
     """
     if durations is None:
-        from mutmut.state import state  # noqa: PLC0415  # mutmut forks: Linux and macOS
-
-        root = Path(__file__).resolve().parents[1]
-        durations = watching(state().duration_by_test, process_watchers(root))
+        print(
+            "::error::A file that looks at the whole process is among the tests, and mutmut "
+            "recorded no test under its name: the second worker has nothing to run "
+            "(docs/maintainer/testing.md).",
+            file=sys.stderr,
+        )
+        return 1
     tests = sorted(durations, key=durations.__getitem__)
     if not tests:  # mutmut runs the whole suite for an empty list
         print("No test here looks at the whole process: no second worker to run.")
@@ -496,15 +580,30 @@ def second_worker(runner: object, durations: Mapping[str, float] | None = None) 
         # The first is only there to make mutmut start its thread, so it runs one test.
         for chosen in (tests[:1], tests):
             workers.submit("", chosen, _WORKER_CPU_SECONDS, sum(durations[t] for t in chosen))
-            if workers.wait_for_result().exit_code != 0:
+            if _ending(workers) != 0:
+                print(
+                    "::error::A test fails in a worker forked after another, with no mutant: "
+                    "mutmut would count every later mutant that reaches it as killed "
+                    "(docs/maintainer/testing.md).",
+                    file=sys.stderr,
+                )
                 return 1
         return 0
     finally:
         workers.shutdown()
 
 
+def check_a_second_worker(runner: object) -> int:
+    """`second_worker`, on what mutmut recorded of the tests it was given."""
+    from mutmut.configuration import config  # noqa: PLC0415  # mutmut forks: Linux and macOS
+    from mutmut.state import state  # noqa: PLC0415
+
+    selection = config().pytest_add_cli_args_test_selection
+    return second_worker(runner, watched(state().duration_by_test, selection, ROOT))
+
+
 def clean_run(
-    main: _Mutmut, max_children: int, check: Callable[[object], int] = second_worker
+    main: _Mutmut, max_children: int, check: Callable[[object], int] = check_a_second_worker
 ) -> int:
     """Run mutmut up to and including its forced-fail test, check a worker, then stop.
 
@@ -528,15 +627,7 @@ def clean_run(
     def stop_after(runner: object) -> None:
         forced_fail(runner)
         print("The suite passes in the mutants tree, and a forced failure fails it.")
-        if check(runner) != 0:
-            print(
-                "::error::A test fails in a worker forked after another, with no mutant: mutmut "
-                "would count every later mutant that reaches it as killed "
-                "(docs/maintainer/testing.md).",
-                file=sys.stderr,
-            )
-            raise _Stop(1)
-        raise _Stop(0)
+        raise _Stop(1 if check(runner) else 0)
 
     main.run_forced_fail_test = stop_after  # type: ignore[method-assign]  # the seam
     main._run((), max_children)  # pyright: ignore[reportPrivateUsage]

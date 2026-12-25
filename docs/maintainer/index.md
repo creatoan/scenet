@@ -171,7 +171,7 @@ What has passed every other check and failed only on Windows:
 | `Lint, types and tests (Python 3.13)` | No | The suite, without coverage |
 | `Lint, types and tests (Python 3.14)` | Yes | Format, lint, `ty`, and the suite with its coverage gate |
 | `Tests on Windows` | Yes | The suite, where writing text can change line endings |
-| `Mutation clean run (1 of 4)` | Yes | mutmut up to its forced-fail test: a quarter of the test files in the mutants tree, every leg's files mutated |
+| `Mutation clean run (1 of 4)` | Yes | mutmut up to its forced-fail test, then the tests that look at the whole process in a second worker: a quarter of the test files in the mutants tree, every leg's files mutated |
 | `Mutation clean run (2 of 4)` | Yes | The second quarter |
 | `Mutation clean run (3 of 4)` | Yes | The third quarter |
 | `Mutation clean run (4 of 4)` | Yes | The fourth quarter |
