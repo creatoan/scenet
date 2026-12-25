@@ -807,15 +807,16 @@ class TestErrorsThatEscapeTheCompiler:
 
 
 class TestUriHandling:
+    """How a report names a file; `tests/test_finding_files.py` holds the rest."""
+
     def test_a_path_outside_the_root_does_not_leak_an_absolute_path(self, tmp_path: Path):
         """Absolute paths in output are forbidden outright -- they break determinism."""
         uri = _uri_for(tmp_path / "elsewhere.panel.yaml", root=Path.cwd())
-        assert not Path(uri).is_absolute()
-        assert uri == "elsewhere.panel.yaml"
+        assert re.fullmatch(r"outside/[0-9a-f]{12}/elsewhere\.panel\.yaml", uri)
 
     def test_in_memory_text_is_named_rather_than_left_blank(self):
         """SARIF rejects an empty string for a required property."""
-        assert _uri_for(None, root=None) == "<string>"
+        assert _uri_for(None, root=None) == "%3Cstring%3E"
 
 
 class TestRegionsSarifWillAccept:

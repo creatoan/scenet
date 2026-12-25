@@ -36,8 +36,10 @@ refusal to fork the compiler.
 So do diagnostics. A schema cannot see an actor that is not in the cast, an ordering
 cycle, or a pose the puppet lacks; `scenet check` can, and reports them as SARIF. The
 extension runs it when a panel, scene or comic script is opened or saved, and shows each
-finding where the report puts it, with its rule as the code. Nothing is reimplemented, so
-the editor reports exactly what the command line does.
+finding where the report puts it, with its rule as the code. A finding in a file outside the
+folder the check runs in, whose place the report does not say, goes on the first line of the
+document and names the file. Nothing is reimplemented, so the editor reports exactly what the
+command line does.
 
 ## Highlighting comic scripts
 

@@ -74,8 +74,12 @@ steps have run. The upload runs with `if: always()`; it is skipped for pull requ
 from forks because their token cannot write code-scanning results. The SVGs are available
 from the workflow run's **Artifacts** section.
 
-Each finding includes a stable `ruleId` and fingerprint, allowing code scanning to track
-alerts across runs.
+Code scanning tracks an alert across runs by its rule, its file and a hash of the text at its
+line, which the upload step adds to the report. For the first two to stay the same, run
+`scenet check` from the top of the repository, as above: each file is then named by its path
+in the repository, and a file outside the folder the check runs in
+[is not](../reference/cli.md#files). The fingerprint Scenet writes beside them is for
+[other tools that read the report](../reference/cli.md#fingerprints).
 
 ## Code scanning availability
 

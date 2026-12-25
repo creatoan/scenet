@@ -74,12 +74,17 @@ export function sarifToDiagnostics(log: unknown, options: MappingOptions): Map<s
         continue;
       }
       const physical = recordAt(arrayOf(result["locations"]).find(isRecord), "physicalLocation");
-      const file = fileOf(stringAt(recordAt(physical, "artifactLocation"), "uri"), options);
-      const region = recordAt(physical, "region");
+      const uri = stringAt(recordAt(physical, "artifactLocation"), "uri");
+      const outside = outsideName(uri);
+      const file = outside === undefined ? fileOf(uri, options) : options.checkedFile;
+      const written = recordAt(physical, "region");
+      // A region of a file that is not shown says nothing of the one that is.
+      const region = outside === undefined ? written : undefined;
+      const text = stringAt(recordAt(result, "message"), "text") ?? "(no message)";
       const rule = stringAt(result, "ruleId") ?? ruleAt(rules, result["ruleIndex"]);
       const spec: DiagnosticSpec = {
         ...rangeOf(region, file, codePoints, options),
-        message: stringAt(recordAt(result, "message"), "text") ?? "(no message)",
+        message: outside === undefined ? text : elsewhere(outside, numberAt(written, "startLine"), text),
         severity: severityOf(result, rules),
         rule,
         help: helpOf(rules, result, rule),
@@ -90,6 +95,23 @@ export function sarifToDiagnostics(log: unknown, options: MappingOptions): Map<s
   return found;
 }
 
+/**
+ * The name of a file outside the folder `scenet check` ran in, which it reports as
+ * `outside/<12 hex digits>/<name>`: a puppet in a folder beside the document's, say.
+ *
+ * The digits tell two folders apart and do not say where either is, so there is no file to
+ * show the finding on. It goes on the document that was checked, the one that names it.
+ */
+function outsideName(uri: string | undefined): string | undefined {
+  const name = uri === undefined ? undefined : /^outside\/[0-9a-f]{12}\/([^/]+)$/.exec(uri)?.[1];
+  return name === undefined ? undefined : decoded(name);
+}
+
+/** What a finding in a file that cannot be shown says: which file, where in it, and what. */
+function elsewhere(name: string, line: number | undefined, text: string): string {
+  return `In ${name}${line === undefined ? "" : `, line ${line}`}, outside the folder checked: ${text}`;
+}
+
 /** A result's file: a relative uri against the run's directory, or a `file:` uri. */
 function fileOf(uri: string | undefined, options: MappingOptions): string {
   if (uri === undefined) {
@@ -98,13 +120,18 @@ function fileOf(uri: string | undefined, options: MappingOptions): string {
   if (uri.startsWith("file:")) {
     return fileURLToPath(uri);
   }
-  let path = uri;
-  try {
-    path = decodeURIComponent(uri);
-  } catch {
-    // Not percent-encoded after all: Scenet writes plain relative paths.
-  }
+  const path = decoded(uri);
   return isAbsolute(path) ? path : resolve(options.cwd, path);
+}
+
+function decoded(uri: string): string {
+  try {
+    return decodeURIComponent(uri);
+  } catch {
+    // Not percent-encoded after all, as Scenet 0.16 and older wrote a name holding a `%`,
+    // or a name that is not Unicode.
+    return uri;
+  }
 }
 
 /**
