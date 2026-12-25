@@ -588,7 +588,7 @@ class CoreImage(CoreModel):
             `data:` URI of it is labelled.
         sha256: The digest of its bytes, which is what it is known by: an embedding
             renderer is handed bytes by digest, and refuses a Core naming bytes it was
-            not given, as it refuses a font.
+            not given, or another file handed under that digest, as it refuses a font.
         pixels: Its size, `(width, height)`, read from its header.
         fit: How it fills the panel.
         preserve_aspect_ratio: The same fit in SVG's words, `xMidYMid slice` for `cover`
