@@ -10,9 +10,11 @@ import hashlib
 import io
 import re
 import struct
+import tracemalloc
 import zlib
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 import pytest
 from pypdf import PdfReader
@@ -1516,3 +1518,64 @@ class TestASecondHeaderAfterTheEnd:
         data = _png(pixels, kind=6)
         later = chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 0, 8, 6, 0, 0, 0))
         assert embed(data + later, "image/png", "p.png") == embed(data, "image/png", "p.png")
+
+
+#: What print decodes, each as the arguments of `_png`: the pictures it does not carry as
+#: their own data.
+_DECODED_SHAPES: dict[str, dict[str, Any]] = {
+    "rgba": {"kind": 6},
+    "rgba-16": {"kind": 6, "depth": 16},
+    "grey-alpha": {"kind": 4},
+    "interlaced-rgb": {"kind": 2, "interlaced": True},
+    "interlaced-grey-1": {"kind": 0, "depth": 1, "interlaced": True},
+    "palette-trns": {"kind": 3, "extra": chunk(b"PLTE", bytes(6)) + chunk(b"tRNS", b"\x80")},
+}
+
+
+def _lengthened(data: bytes, more: bytes) -> bytes:
+    """A PNG with `more` inflated after its image data, in one IDAT."""
+    start = data.index(b"IDAT") - 4
+    end = data.index(b"IEND") - 4
+    image = zlib.compress(zlib.decompress(_idat(data)) + more)
+    return data[:start] + chunk(b"IDAT", image) + data[end:]
+
+
+class TestDataPastWhatThePictureNeeds:
+    """A reader stops at the last row, so print does too: it took #507's refusal back."""
+
+    @pytest.mark.parametrize("shape", list(_DECODED_SHAPES))
+    def test_it_prints_as_the_picture_without_it(self, shape: str):
+        given = _DECODED_SHAPES[shape]
+        sample = 1 if given["kind"] == 3 or given.get("depth") == 1 else 200
+        channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[given["kind"]]
+        pixels = [[(sample * ((x + y) % 2),) * channels for x in range(9)] for y in range(10)]
+        exact = _png(pixels, **given)
+        # Five bytes of a filter type PNG does not define: past the last row, nothing is read.
+        longer = _lengthened(exact, b"\x09" * 5)
+        assert longer != exact
+        assert embed(longer, "image/png", "p.png") == embed(exact, "image/png", "p.png")
+
+    @pytest.mark.parametrize(
+        ("width", "height", "kind"), [(0, 0, 6), (1, 0, 6), (0, 0, 2), (1, 0, 4)]
+    )
+    def test_a_picture_of_no_pixels_is_inflated_no_further(
+        self, width: int, height: int, kind: int
+    ):
+        """Its header gives nought bytes, and nought is what zlib reads as no limit at all.
+
+        No document can name one: the loader refuses a picture with no width or height.
+        """
+        header = struct.pack(">IIBBBBB", width, height, 8, kind, 0, 0, 0)
+        bomb = (
+            PNG_SIGNATURE
+            + chunk(b"IHDR", header)
+            + chunk(b"IDAT", zlib.compress(bytes(32 * 2**20), 9))
+            + chunk(b"IEND", b"")
+        )
+        tracemalloc.start()
+        try:
+            embed(bomb, "image/png", "p.png")
+            _, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+        assert peak < 2**22

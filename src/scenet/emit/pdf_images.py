@@ -321,11 +321,12 @@ def _decoded(png: _Png, name: str) -> Embedded:
 
 
 def _inflated(png: _Png, name: str, *, splitting: bool) -> bytes:
-    """The image data inflated, to exactly the size its header gives, or refused.
+    """The image data inflated, as far as the size its header gives, or refused when short.
 
-    Never inflated further than that, and one byte: a few kilobytes of zeros can inflate to
-    gigabytes, and its header says how many bytes a picture of its size holds. A header that
-    says more than print inflates, or decodes, is refused before zlib is asked for anything.
+    Never inflated further than that: a few kilobytes of zeros can inflate to gigabytes, and
+    its header says how many bytes a picture of its size holds. What follows the last row is
+    not read, as a reader leaves it. A header that says more than print inflates, or decodes,
+    is refused before zlib is asked for anything.
     """
     size = _data_size(png)
     if size > INFLATED_BYTES:
@@ -341,11 +342,10 @@ def _inflated(png: _Png, name: str, *, splitting: bool) -> bytes:
     try:
         # Past its header, so the check value is not compared: as the loader reads it.
         check_zlib_header(png.data[:2])
-        raw = inflater.decompress(memoryview(png.data)[2:], size + 1)
+        # zlib reads a limit of nought as none, and a picture of no pixels gives that size.
+        raw = inflater.decompress(memoryview(png.data)[2:], max(size, 1))[:size]
     except zlib.error as exc:
         raise RenderError(f"{name} {data_unreadable(exc)}") from exc
-    if len(raw) > size:
-        raise _mismatch(png, name, "inflates past")
     if len(raw) < size:
         raise _mismatch(png, name, "falls short of")
     offset = 0
