@@ -6,6 +6,8 @@ on Windows, signal 0 is CTRL_C_EVENT.
 """
 
 import importlib.util
+import io
+import shutil
 import subprocess
 import sys
 import time
@@ -158,7 +160,6 @@ class TestOneWaiterOfEachKind:
         (tmp_path / "junk.pid").write_text("not a pid", encoding="utf-8")
         assert waiter.holder(tmp_path / "junk.pid") is None
 
-    @pytest.mark.skipif(sys.platform == "win32", reason="the waiter asks `ps`, which Windows lacks")
     def test_a_dead_or_unrelated_process_is_not_a_waiter(self, waiter: ModuleType, tmp_path: Path):
         gone = subprocess.Popen([sys.executable, "-c", "pass"])
         gone.wait()
@@ -178,7 +179,6 @@ class TestOneWaiterOfEachKind:
             unrelated.terminate()
             unrelated.wait()
 
-    @pytest.mark.skipif(sys.platform == "win32", reason="the waiter asks `ps`, which Windows lacks")
     def test_a_live_waiter_is_named(self, waiter: ModuleType, tmp_path: Path):
         # Past 80 columns before the marker, where procps' `ps` cuts a line it does not print to
         # a terminal: a waiter run by its full path is that long.
@@ -193,13 +193,13 @@ class TestOneWaiterOfEachKind:
             live.terminate()
             live.wait()
 
-    @pytest.mark.skipif(sys.platform == "win32", reason="the waiter asks `ps`, which Windows lacks")
     def test_a_command_line_is_read_whole_however_long(self, waiter: ModuleType):
         code = "import time; time.sleep(60)  # " + "x" * 300
         live = subprocess.Popen([sys.executable, "-c", code, "the-end"])  # noqa: S603
         try:
             line = await_command_line(waiter, live.pid, "the-end")
-            assert line.rstrip().endswith("x" * 300 + " the-end")
+            # Not one string: Windows keeps the quotes around the code.
+            assert "x" * 300 in line
         finally:
             live.terminate()
             live.wait()
@@ -282,6 +282,128 @@ class TestOneWaiterOfEachKind:
         ]
 
 
+def status_script(waiter: ModuleType, monkeypatch: pytest.MonkeyPatch, root: Path, body: str) -> None:
+    """A `scripts/status.sh` of our own, run by the waiter as it runs the real one."""
+    (root / "scripts").mkdir()
+    (root / "scripts" / "status.sh").write_text(body, encoding="utf-8", newline="\n")
+    monkeypatch.setattr(waiter, "ROOT", root)
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="needs the bash that comes with git")
+class TestTheStatusScript:
+    """Really run: on Windows a bare `bash` is WSL's, which is not the one that can run it."""
+
+    def test_it_runs_and_its_output_is_the_state(
+        self, waiter: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ):
+        status_script(waiter, monkeypatch, tmp_path, "echo '#1 green'\n")
+        assert waiter.live_state() == "#1 green\n"
+
+    def test_a_title_beyond_ascii_is_read_as_utf_8(
+        self, waiter: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ):
+        status_script(waiter, monkeypatch, tmp_path, "echo 'caf\u00e9 \u2192 \u2713'\n")
+        assert waiter.live_state() == "caf\u00e9 \u2192 \u2713\n"
+
+    def test_why_it_failed_is_kept(
+        self, waiter: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ):
+        status_script(waiter, monkeypatch, tmp_path, "echo 'no network' >&2\nexit 3\n")
+        failures: list[str] = []
+        assert waiter.live_state(failures) == ""
+        assert failures == ["status.sh exited 3: no network"]
+
+
+def test_a_bash_that_cannot_start_is_a_failure_with_its_reason(
+    waiter: ModuleType, monkeypatch: pytest.MonkeyPatch
+):
+    def run(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        raise FileNotFoundError("no such program")
+
+    monkeypatch.setattr(waiter, "shell", lambda: "bash")
+    monkeypatch.setattr(waiter.subprocess, "run", run)
+    failures: list[str] = []
+    assert waiter.live_state(failures) == ""
+    assert failures == ["status.sh could not be run: no such program"]
+
+
+class TestAStateThatCannotBeRead:
+    def test_it_does_not_wait_an_hour_in_silence(self, waiter: ModuleType):
+        clock = Clock()
+        said = waiter.watch(looks(""), 60, clock.now, clock.nap)
+        assert said.startswith("UNREADABLE")
+        assert clock.time - 1_000.0 == (waiter.TRIES - 1) * waiter.POLL
+
+    def test_one_failed_first_look_is_tried_again(self, waiter: ModuleType):
+        clock = Clock()
+        said = waiter.watch(looks("", "#1 running", "#1 green"), 60, clock.now, clock.nap)
+        assert said == "CHANGED\n#1 green"
+
+    def test_the_change_waiter_exits_with_the_reason_and_frees_its_lock(
+        self,
+        waiter: ModuleType,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+    ):
+        def lock(kind: str) -> Path:
+            return tmp_path / f"{kind}.pid"
+
+        def failing(failures: list[str]) -> str:
+            failures.append("status.sh exited 1: no network")
+            return ""
+
+        monkeypatch.setattr(waiter, "lock", lock)
+        monkeypatch.setattr(waiter, "live_state", failing)
+        monkeypatch.setattr(waiter.time, "sleep", Clock().nap)
+        assert waiter.main([]) == 1
+        said = capsys.readouterr().out
+        assert said.startswith("UNREADABLE")
+        assert "status.sh exited 1: no network" in said
+        assert not (tmp_path / "change.pid").exists()
+
+    def test_the_reset_waiter_says_why_it_has_no_state(
+        self,
+        waiter: ModuleType,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+    ):
+        def lock(kind: str) -> Path:
+            return tmp_path / f"{kind}.pid"
+
+        def failing(failures: list[str]) -> str:
+            failures.append("status.sh exited 1: no network")
+            return ""
+
+        monkeypatch.setattr(waiter, "lock", lock)
+        monkeypatch.setattr(waiter, "live_state", failing)
+        assert waiter.main(["--until", "2000-01-01T00:00:00Z"]) == 0
+        said = capsys.readouterr().out
+        assert said.startswith("RESET")
+        assert "status.sh exited 1: no network" in said
+
+
+def test_it_prints_beyond_ascii_to_a_pipe_in_a_narrow_encoding(
+    waiter: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+):
+    """A Windows pipe is cp1252 by default, which has no arrow."""
+    raw = io.BytesIO()
+    monkeypatch.setattr(waiter.sys, "stdout", io.TextIOWrapper(raw, encoding="cp1252"))
+
+    def lock(kind: str) -> Path:
+        return tmp_path / f"{kind}.pid"
+
+    def watch(*args: object) -> str:
+        return "CHANGED\n#1 a \u2192 b"
+
+    monkeypatch.setattr(waiter, "lock", lock)
+    monkeypatch.setattr(waiter, "watch", watch)
+    assert waiter.main([]) == 0
+    waiter.sys.stdout.flush()
+    assert "a \u2192 b" in raw.getvalue().decode("utf-8")
+
+
 def test_the_live_state_ignores_the_ledger(waiter: ModuleType, monkeypatch: pytest.MonkeyPatch):
     """The orchestrator writes its own ledger: that must not wake it."""
     seen: dict[str, object] = {}
@@ -291,6 +413,7 @@ def test_the_live_state_ignores_the_ledger(waiter: ModuleType, monkeypatch: pyte
         return subprocess.CompletedProcess(command, 0, stdout="state\n", stderr="")
 
     monkeypatch.setenv("SCENET_LEDGER", "ledger.md")
+    monkeypatch.setattr(waiter, "shell", lambda: "bash")
     monkeypatch.setattr(waiter.subprocess, "run", run)
     assert waiter.live_state() == "state\n"
     env = seen["env"]
@@ -304,5 +427,6 @@ def test_a_failed_status_script_is_an_empty_state(
     def run(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
         return subprocess.CompletedProcess(command, 1, stdout="half a table", stderr="no network")
 
+    monkeypatch.setattr(waiter, "shell", lambda: "bash")
     monkeypatch.setattr(waiter.subprocess, "run", run)
     assert waiter.live_state() == ""
