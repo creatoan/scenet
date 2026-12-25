@@ -606,8 +606,8 @@ class _FaceLock:
 #: The most one glyph may expand to before its face is refused, counted over everything it
 #: draws: the points and parts of a TrueType or variable composite, or the numbers, operators
 #: and calls of a CFF charstring with its subroutines. The largest glyph of the fonts a Mac
-#: comes with counts 6,022. fontTools draws a contour in time that grows with the square of
-#: its points, so the bound is also what keeps one letter under half a second.
+#: comes with counts 6,022. How long fontTools takes over one contour, which grows with the
+#: square of its points, is :data:`MAX_CONTOUR_POINTS`'s to bound.
 MAX_GLYPH_WORK = 16_384
 
 #: How deep a glyph's parts, or its subroutines, may nest: HarfBuzz's `HB_MAX_NESTING_LEVEL`.

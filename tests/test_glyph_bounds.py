@@ -25,6 +25,9 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont, getTableClass, newTable, ttGlyphSet
 from fontTools.ttLib.tables import _g_l_y_f, otTables
 from fontTools.ttLib.tables.DefaultTable import DefaultTable
+from fontTools.ttLib.tables.TupleVariation import TupleVariation
+from fontTools.varLib import models
+from fontTools.varLib.varStore import VarStoreInstancer
 
 from scenet import Font
 from scenet.diagnostics import diagnose_source
@@ -78,6 +81,20 @@ class _Counter:
 
         self._patch.setattr(owner, name, counted)
 
+    def measure(self, owner: Any, name: str, most: int) -> None:
+        """Count the values handed to a sequence type, however few calls hand them."""
+        real = getattr(owner, name)
+        key = f"{owner.__name__}.{name}"
+        self.calls[key] = 0
+
+        def counted(values: Any) -> Any:
+            self.calls[key] += len(values)
+            if self.calls[key] > most:
+                raise _RanAway(key)
+            return real(values)
+
+        self._patch.setattr(owner, name, counted)
+
 
 @pytest.fixture
 def work(monkeypatch: pytest.MonkeyPatch) -> _Counter:
@@ -89,6 +106,10 @@ def work(monkeypatch: pytest.MonkeyPatch) -> _Counter:
     counter.watch(ttGlyphSet._TTGlyphVARC, "_draw", 1_000)
     counter.watch(otTables.Paint, "iterPaintSubTables", 1_000)
     counter.watch(subset.Subsetter, "subset", 1_000)
+    # What only a component that moves an axis asks for: blends, tuples and axis values.
+    counter.watch(VarStoreInstancer, "interpolateFromDeltas", 2 * MAX_GLYPH_WORK)
+    counter.watch(models, "supportScalar", 2 * MAX_GLYPH_WORK)
+    counter.measure(ttGlyphSet, "Vector", 10 * MAX_GLYPH_WORK)
     return counter
 
 
@@ -229,13 +250,21 @@ def _accents_twice(at: str = PROBED) -> bytes:
     return _saved(builder)
 
 
-def _variable(builder: FontBuilder, composites: dict[str, list[Any]], condition: Any) -> bytes:
+def _variable(
+    builder: FontBuilder,
+    composites: dict[str, list[Any]],
+    condition: Any,
+    axes: list[list[int]] | None = None,
+) -> bytes:
     """A `VARC` table: each glyph of `composites` drawn from its components."""
     table: Any = tables.VARC()
     table.Version = 0x00010000
     table.Coverage = tables.Coverage()
     table.Coverage.glyphs = list(composites)
     table.MultiVarStore = table.AxisIndicesList = table.ConditionList = None
+    if axes is not None:
+        table.AxisIndicesList = tables.AxisIndicesList()
+        table.AxisIndicesList.Item = axes
     if condition is not None:
         table.ConditionList = tables.ConditionList()
         table.ConditionList.ConditionTable = [condition]
@@ -294,6 +323,85 @@ def _cff2(at: str = PROBED) -> bytes:
     return _subroutines(at, outlines="CFF2")
 
 
+def _moved(name: str, values: int = 1) -> Any:
+    """A component that sets the face's one axis, so many times over."""
+    part = _component(name)
+    part.axisIndicesIndex, part.axisValues = 0, (0.5,) * values
+    return part
+
+
+def _with_an_axis(builder: FontBuilder) -> None:
+    builder.setupNameTable({"familyName": "Deep", "styleName": "Regular"})
+    builder.setupFvar([("wght", 100, 400, 900, "Weight")], [])
+
+
+def _blended(program: list[Any], at: str, *, subroutines: list[list[Any]], regions: bool) -> bytes:
+    """A variable composite of a `CFF2` glyph it draws away from the default, where
+    fontTools' interpreter reads `blend` another way than at it."""
+    builder = _builder([".notdef", "g", "c"], {ord(at): "c"}, truetype=False)
+    _with_an_axis(builder)
+    strings = {
+        ".notdef": psCharStrings.T2CharString(program=[]),
+        "g": psCharStrings.T2CharString(program=program),
+        "c": psCharStrings.T2CharString(program=[]),
+    }
+    builder.setupCFF2(strings, regions=[{"wght": (0, 1, 1)}])
+    face: Any = builder.font["CFF2"].cff
+    if not regions:
+        data = face.topDictIndex[0].VarStore.otVarStore.VarData[0]
+        data.VarRegionIndex, data.VarRegionCount, data.NumShorts = [], 0, 0
+    for each in subroutines:
+        subroutine = psCharStrings.T2CharString(program=each)
+        subroutine.private = face.topDictIndex[0].FDArray[0].Private
+        subroutine.globalSubrs = face.GlobalSubrs
+        face.GlobalSubrs.append(subroutine)
+    return _variable(builder, {"c": [_moved("g")]}, None, [[0]])
+
+
+def _blend_of_minus_one(at: str = PROBED) -> bytes:
+    """`blend` of minus one number: at the default the first of the stack stays, away from
+    it every one does, so two readings call two subroutines. Only the second expands."""
+    bias = 107
+    subroutines = [
+        [level - 1 - bias, "callgsubr"] * 2 if level else [] for level in range(LEVELS + 1)
+    ]
+    program = [0, 0, "rmoveto", -bias, LEVELS - bias, -1, "blend", "callgsubr"]
+    return _blended(program, at, subroutines=subroutines, regions=True)
+
+
+def _blends_of_no_region(at: str = PROBED) -> bytes:
+    """`blend`s that keep their 8,000 numbers: each is walked again by each of 4,000."""
+    program = [0, 0, "rmoveto", *[0] * 8_000, *[8_000, "blend"] * 4_000, "rlineto"]
+    return _blended(program, at, subroutines=[], regions=False)
+
+
+def _many_axis_values(at: str = PROBED) -> bytes:
+    """A component that sets an axis 100,000 times over, met two thousand times."""
+    names = [f"c{index}" for index in range(11)]
+    order = [".notdef", "leaf", "x", *names]
+    builder = _builder(order, {ord(at): names[-1]}, truetype=True)
+    _with_an_axis(builder)
+    builder.setupGlyf({name: _outline(3) for name in order}, calcGlyphBounds=False)
+    composites = {"x": [_moved("leaf", 100_000)]}
+    for below, name in itertools.pairwise(["x", *names]):
+        composites[name] = [_component(below), _component(below)]
+    return _variable(builder, composites, None, [[0] * 100_000])
+
+
+def _many_deltas(at: str = PROBED) -> bytes:
+    """A glyph of 4,000 `gvar` tuples, applied again by each of 2,000 components."""
+    order = [".notdef", "leaf", "c"]
+    builder = _builder(order, {ord(at): "c"}, truetype=True)
+    _with_an_axis(builder)
+    builder.setupGlyf({name: _outline(3) for name in order}, calcGlyphBounds=False)
+    builder.setupHorizontalMetrics(dict.fromkeys(order, (500, 0)))
+    moves = [(1, 0), *[(0, 0)] * 6]
+    builder.setupGvar(
+        {"leaf": [TupleVariation({"wght": (0, 1.0, 1.0)}, moves) for _ in range(4_000)]}
+    )
+    return _variable(builder, {"c": [_moved("leaf") for _ in range(2_000)]}, None, [[0]])
+
+
 BOMBS: dict[str, Callable[[str], bytes]] = {
     "glyf": _composites,
     "cff": _subroutines,
@@ -302,6 +410,10 @@ BOMBS: dict[str, Callable[[str], bytes]] = {
     "seac-twice": _accents_twice,
     "varc": _variable_composites,
     "varc-conditions": _variable_conditions,
+    "varc-blend-of-minus-one": _blend_of_minus_one,
+    "varc-blends": _blends_of_no_region,
+    "varc-axis-values": _many_axis_values,
+    "varc-deltas": _many_deltas,
 }
 
 
