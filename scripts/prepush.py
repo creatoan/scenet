@@ -45,6 +45,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import IO
 
+if sys.platform == "win32":
+    import ctypes
+    from ctypes import wintypes
+
 ROOT = Path(__file__).resolve().parent.parent
 #: Where the steps' logs and their extra environments live; `.gitignore` leaves it out.
 STATE = Path(".prepush")
@@ -643,6 +647,57 @@ def _peak(rusage: object) -> int:
     return size if sys.platform == "darwin" else size * 1024
 
 
+if sys.platform == "win32":
+    #: `CreateProcess`'s flag: the process is held until resumed, so it is in its job before it
+    #: can start another.
+    _HELD = 0x00000004
+    #: The rights a job needs of a process, and resuming it: terminate, set quota, suspend/resume.
+    _RIGHTS = 0x0001 | 0x0100 | 0x0800
+
+    _kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    _kernel32.CreateJobObjectW.argtypes = (ctypes.c_void_p, wintypes.LPCWSTR)
+    _kernel32.CreateJobObjectW.restype = wintypes.HANDLE
+    _kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    _kernel32.OpenProcess.restype = wintypes.HANDLE
+    _kernel32.AssignProcessToJobObject.argtypes = (wintypes.HANDLE, wintypes.HANDLE)
+    _kernel32.TerminateJobObject.argtypes = (wintypes.HANDLE, wintypes.UINT)
+    _kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+    _ntdll = ctypes.WinDLL("ntdll")
+    _ntdll.NtResumeProcess.argtypes = (wintypes.HANDLE,)
+    _ntdll.NtResumeProcess.restype = wintypes.LONG
+else:
+    _HELD = 0
+
+
+def _release(process: subprocess.Popen[bytes]) -> int | None:
+    """Let a step's process run; on Windows, first put it in a job of its own.
+
+    The job holds the process and everything it starts, which Windows otherwise leaves running
+    when the process is stopped. Returns the job's handle, or None where there is none.
+    """
+    if sys.platform != "win32":
+        return None
+    # The pid is still this process's: `Popen` holds it open.
+    handle = _kernel32.OpenProcess(_RIGHTS, False, process.pid)
+    job = _kernel32.CreateJobObjectW(None, None)
+    if job and not _kernel32.AssignProcessToJobObject(job, handle):
+        _kernel32.CloseHandle(job)
+        job = None
+    resumed = _ntdll.NtResumeProcess(handle) >= 0
+    _kernel32.CloseHandle(handle)
+    if not resumed:
+        process.kill()
+        message = f"process {process.pid} could not be resumed"
+        raise OSError(message)
+    return job
+
+
+def _forget(job: int | None) -> None:
+    """Close a job's handle. What is still in the job goes on running."""
+    if sys.platform == "win32" and job:
+        _kernel32.CloseHandle(job)
+
+
 class _Runner:
     """Runs the steps, a few at a time, and stops them all at the first failure."""
 
@@ -655,14 +710,15 @@ class _Runner:
         self.echo = echo
         self.stopping = threading.Event()
         self.lock = threading.Lock()
-        self.processes: set[subprocess.Popen[bytes]] = set()
+        #: The running processes, each with its job on Windows.
+        self.processes: dict[subprocess.Popen[bytes], int | None] = {}
         self.started = time.monotonic()
 
     def _stop_all(self) -> None:
         self.stopping.set()
         with self.lock:
-            for process in list(self.processes):
-                _terminate(process)
+            for process, job in list(self.processes.items()):
+                _terminate(process, job)
 
     def _wait(self, process: subprocess.Popen[bytes]) -> tuple[int, int | None]:
         if hasattr(os, "wait4"):
@@ -690,16 +746,17 @@ class _Runner:
                     stderr=subprocess.STDOUT,
                     stdin=subprocess.DEVNULL,
                     start_new_session=sys.platform != "win32",
+                    creationflags=_HELD,
                 )
+                self.processes[process] = _release(process)
             except OSError as error:
                 log.write(f"{error}\n".encode())
                 return 127, None
-            self.processes.add(process)
         try:
             return self._wait(process)
         finally:
             with self.lock:
-                self.processes.discard(process)
+                _forget(self.processes.pop(process, None))
 
     def run(self, decision: Decision, context: Context) -> Result:
         step = decision.step
@@ -741,11 +798,13 @@ class _Runner:
         return Result(step, outcome, seconds, peak, decision.reason, log_path)
 
 
-def _terminate(process: subprocess.Popen[bytes]) -> None:
+def _terminate(process: subprocess.Popen[bytes], job: int | None) -> None:
     """Stop a step's process and everything it started."""
     with contextlib.suppress(ProcessLookupError, PermissionError):
         if sys.platform != "win32" and hasattr(os, "killpg"):
             os.killpg(process.pid, signal.SIGTERM)
+        elif sys.platform == "win32" and job:
+            _kernel32.TerminateJobObject(job, 1)
         else:
             process.terminate()
 

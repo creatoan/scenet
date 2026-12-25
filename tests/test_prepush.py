@@ -10,6 +10,7 @@ the contributor's guide, so that neither drifts from it.
 
 import importlib.util
 import re
+import socket
 import sys
 from pathlib import Path
 from types import ModuleType
@@ -260,6 +261,51 @@ class TestRunning:
         outcomes = {result.step.name: result.outcome for result in results}
         assert outcomes == {"bad": "failed", "slow": "stopped", "later": "not run"}
         assert prepush.exit_code(results) == 1
+
+    def test_a_stopped_step_takes_the_processes_it_started_with_it(
+        self, prepush: ModuleType, tmp_path: Path
+    ):
+        # The step's child connects here and then waits to hear from us, so its connection ends
+        # when it does: nothing has to signal it or look for it.
+        with socket.create_server(("127.0.0.1", 0)) as server:
+            server.settimeout(20)
+            started = (tmp_path / "child-started").as_posix()
+            child = (
+                "import socket\n"
+                f"held = socket.create_connection(('127.0.0.1', {server.getsockname()[1]}))\n"
+                f"open({started!r}, 'w').close()\n"
+                "held.recv(1)"
+            )
+            steps = [
+                _step(
+                    prepush,
+                    "slow",
+                    "import subprocess, sys, time\n"
+                    f"subprocess.Popen([sys.executable, '-c', {child!r}])\n"
+                    "time.sleep(60)",
+                ),
+                _step(
+                    prepush,
+                    "bad",
+                    "import os, time\n"
+                    "end = time.monotonic() + 60\n"
+                    f"while not os.path.exists({started!r}) and time.monotonic() < end:\n"
+                    "    time.sleep(0.01)\n"
+                    "raise SystemExit(1)",
+                ),
+            ]
+            results = _run(prepush, tmp_path, steps, jobs=2)
+            assert [result.outcome for result in results] == ["stopped", "failed"]
+            held, _ = server.accept()
+            with held:  # closing it lets a child that was left running end by itself
+                held.settimeout(10)
+                try:
+                    heard = held.recv(1)
+                except ConnectionError:  # Windows resets the connection of a killed process
+                    heard = b""
+                except TimeoutError:
+                    pytest.fail("the step's child is still running")
+            assert heard == b""
 
     def test_keep_going_runs_everything(self, prepush: ModuleType, tmp_path: Path):
         steps = [

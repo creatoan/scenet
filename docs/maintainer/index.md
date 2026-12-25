@@ -76,7 +76,7 @@ uv run python scripts/prepush.py --windows
 
 Each step runs the commands of the job it replays, as the workflows write them, and a test
 holds the two together: a new command in `ci.yml` fails it until a step replays it. The first
-failing step stops the rest unless `--keep-going` is passed. **A failing step blocks the
+failing step stops the rest, and every process they started, unless `--keep-going` is passed. **A failing step blocks the
 push. A step you did not run is named in the pull request's description.**
 
 What it adds to CI:
