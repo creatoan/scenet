@@ -556,7 +556,8 @@ class RenderError(ScenetError, ValueError):
       back in `resources=`, or a shipped face of another release -- drawing its lettering in
       another face would draw text that does not fit the balloons measured for it; or the
       bytes under that digest are another file;
-    - a supplied picture is to be embedded or printed, and its bytes are not in `resources=`;
+    - a supplied picture is to be embedded or printed, and its bytes are not in `resources=`,
+      or the bytes under its digest are another file;
     - a page places a panel that was not given;
     - there is nothing to draw: no panels for a strip, no pages for a spread;
     - panels or pages read in two directions are laid side by side;

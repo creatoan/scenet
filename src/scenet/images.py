@@ -330,8 +330,7 @@ def png_data_fault(data: bytes, sha256: str, *, ceiling: int) -> str | None:
 
     Returns:
         The end of a sentence that begins with the file's name, or `None`. Data longer than
-        the picture needs is no fault: a reader stops at the last row. Nor is there one to
-        find in a pair of colour type and depth PNG does not define, which give no length.
+        the picture needs is no fault: a reader stops at the last row.
 
     Example:
         >>> from scenet.images import png_data_fault
@@ -377,6 +376,11 @@ def png_passes(
     return passes
 
 
+def data_undefined_pair(kind: int, depth: int) -> str:
+    """A colour type and bit depth PNG does not define, as the end of a sentence."""
+    return f"is a PNG of colour type {kind} at {depth} bits, which PNG does not define"
+
+
 def data_mismatch(said: str, width: int, height: int) -> str:
     """Image data of the wrong length, as the end of a sentence; `said` is which way."""
     return f"is a PNG whose image data {said} the {width} by {height} pixels its header gives"
@@ -416,14 +420,23 @@ def check_zlib_header(header: bytes | bytearray) -> None:
         raise zlib.error("its zlib header is not one PNG allows")
 
 
-def _read_image_data(data: bytes, ceiling: int) -> str | None:
-    """Inflate a PNG's image data a piece at a time, count it, and drop it."""
+def _header_fault(data: bytes) -> str | None:
+    """What is wrong with a PNG before any of its image data is inflated."""
     if len(data) < 29 or struct.unpack(">I", data[8:12])[0] < 13:
         return "is a PNG whose header ends before it gives the picture's size"
     if next(_image_data(data), None) is None:
         return "is a PNG with no image data in it"
+    depth, kind = data[24], data[25]
+    return None if depth in DEPTHS.get(kind, ()) else data_undefined_pair(kind, depth)
+
+
+def _read_image_data(data: bytes, ceiling: int) -> str | None:
+    """Inflate a PNG's image data a piece at a time, count it, and drop it."""
+    fault = _header_fault(data)
+    if fault is not None:
+        return fault
     width, height, depth, kind, _, _, interlace = struct.unpack(">IIBBBBB", data[16:29])
-    if depth not in DEPTHS.get(kind, ()) or not width or not height:
+    if not width or not height:
         return None
     #: Each pass as where it starts in the inflated data, its rows, and a row's length.
     passes: list[tuple[int, int, int]] = []

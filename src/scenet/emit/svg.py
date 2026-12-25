@@ -9,6 +9,7 @@ byte-identical across platforms, whose float repr differs in the last digit.
 """
 
 import base64
+import hashlib
 from collections.abc import Mapping, Sequence
 from urllib.parse import quote
 from xml.sax.saxutils import escape, quoteattr
@@ -126,7 +127,7 @@ def render(
     Raises:
         RenderError: The Core was lettered in a font not handed back in `resources`, the
             bytes under a face's digest are another file, or a supplied picture is to be
-            embedded and its bytes are not in `resources`.
+            embedded and its bytes are not in `resources`, or are another file's.
 
     Note:
         The renderer makes no layout decision: everything it draws is in the Core. Glyph
@@ -345,15 +346,17 @@ def image_href(image: CoreImage, embed: Mapping[str, bytes] | None = None) -> st
         The value of `xlink:href`.
 
     Raises:
-        RenderError: There is something to embed from, and not these bytes.
+        RenderError: There is something to embed from, and not these bytes: none under the
+            picture's digest, or another file's.
 
     Example:
+        >>> from hashlib import sha256
         >>> from scenet.core import Box, CoreImage
         >>> from scenet.emit.svg import image_href
         >>> image = CoreImage(
         ...     href="art/p 1.png",
         ...     media_type="image/png",
-        ...     sha256="0" * 64,
+        ...     sha256=sha256(b"PNG").hexdigest(),
         ...     pixels=(1, 1),
         ...     fit="cover",
         ...     preserve_aspect_ratio="xMidYMid slice",
@@ -361,7 +364,7 @@ def image_href(image: CoreImage, embed: Mapping[str, bytes] | None = None) -> st
         ... )
         >>> image_href(image)
         'art/p%201.png'
-        >>> image_href(image, {"0" * 64: b"PNG"})
+        >>> image_href(image, {image.sha256: b"PNG"})
         'data:image/png;base64,UE5H'
     """
     if embed is None:
@@ -373,7 +376,29 @@ def image_href(image: CoreImage, embed: Mapping[str, bytes] | None = None) -> st
             "and those bytes are not in `resources=` to embed; pass the "
             "resources its compile returned"
         )
+    check_picture(image, data)
     return f"data:{image.media_type};base64,{base64.b64encode(data).decode('ascii')}"
+
+
+def check_picture(image: CoreImage, data: bytes) -> None:
+    """Refuse bytes that are not the picture the Core names, as a face's are.
+
+    Asked on every call, of whatever was handed over: a picture is known by its digest, and
+    drawing other bytes under it would letter a picture the panel was not compiled for.
+
+    Args:
+        image: The picture, as Panel Core records it.
+        data: The bytes given under its digest.
+
+    Raises:
+        RenderError: Their digest is another.
+    """
+    if hashlib.sha256(data).hexdigest() != image.sha256:
+        raise RenderError(
+            f"the panel is drawn over {echo_quoted(image.href)} (sha256 {image.sha256[:12]}...), "
+            "and the bytes given under that digest in `resources=` are another file; pass the "
+            "resources its compile returned"
+        )
 
 
 def _render_mass(mass: CoreMass, id_prefix: str) -> str:

@@ -403,7 +403,7 @@ inside it under `contain`. Change `box` and the picture moves.
 `href` is the path exactly as the document wrote it, relative to the document: the one fact about
 where the file was that reaches any output, because a linked SVG needs it. `sha256` is what the
 picture is known by, as a font is — a renderer asked to embed it is handed bytes by digest and
-refuses a Core naming bytes it was not given. `preserve_aspect_ratio` is the fit in SVG's own
+refuses a Core naming bytes it was not given, or another file handed under that digest. `preserve_aspect_ratio` is the fit in SVG's own
 words, recorded so the emitter copies it. A backdrop of masses has no `image` key.
 
 A picture that draws its own people has an [artwork contract](asset_contract.md#artwork-contracts)
