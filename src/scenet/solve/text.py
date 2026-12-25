@@ -15,6 +15,7 @@ of that file, so a drawing in any other is refused.
 import functools
 import hashlib
 import io
+import itertools
 import math
 import re
 import threading
@@ -22,11 +23,10 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from importlib.resources import files
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, NamedTuple, Protocol
 
-from fontTools.encodings.StandardEncoding import StandardEncoding
-from fontTools.misc.psCharStrings import SimpleT2Decompiler
-from fontTools.pens.basePen import BasePen
+from fontTools.misc.psCharStrings import T2OutlineExtractor
+from fontTools.pens.basePen import BasePen, NullPen
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.ttLib import TTFont
 
@@ -613,6 +613,46 @@ MAX_GLYPH_WORK = 16_384
 #: How deep a glyph's parts, or its subroutines, may nest: HarfBuzz's `HB_MAX_NESTING_LEVEL`.
 MAX_GLYPH_NESTING = 64
 
+#: The most points one contour of a TrueType glyph may hold. fontTools draws a contour in time
+#: that grows with the square of its points: at this bound a glyph takes some 0.1 s, and at
+#: 16,000 points in one contour 0.5 s. The longest contour in the 1,033,436 simple glyphs of
+#: every TrueType face on a Mac has 1,439.
+MAX_CONTOUR_POINTS = 3_000
+
+
+#: What the letters a face is read with, or those print embeds from it, may add up to. Each
+#: distinct glyph counts its points and parts, and for a contour its points squared over 256
+#: too, after the time it takes to draw. The 10,000 heaviest characters of the heaviest CJK
+#: face on a Mac add up to about 6,000,000, and no document letters as many.
+MAX_FACE_WORK = 8_000_000
+
+#: The divisor of a contour's squared points.
+_CONTOUR = 256
+
+
+class TooLargeError(MalformedAssetError):
+    """A face past a bound: a contour, a glyph, or its letters together.
+
+    Raised as the `MalformedAssetError` it is. A class of its own only so that a finding can
+    say the face is too large, where any other says it cannot be read.
+    """
+
+    def __init__(self, what: str, *, source: Path | None = None) -> None:
+        """Say what of the face is past which bound, and keep that for a finding's words."""
+        super().__init__(f"this font is too large to letter with: {what}", source=source)
+        self.what = what
+
+
+class _Size(NamedTuple):
+    """What one glyph expands to."""
+
+    #: Its points and parts, or its charstring's numbers and operators.
+    work: int
+    #: How deep its parts go.
+    height: int
+    #: What it counts against the face's budget.
+    charge: int
+
 
 class _Expansion:
     """What each glyph of one face expands to, counted without drawing it.
@@ -625,84 +665,99 @@ class _Expansion:
 
     def __init__(self, font: TTFont) -> None:
         self._font = font
-        #: What each composite looked at expands to: its work, and how deep it goes.
-        self._parts: dict[str, tuple[int, int]] = {}
+        #: What each glyph looked at expands to.
+        self._parts: dict[str, _Size] = {}
 
-    def check(self, name: str) -> None:
-        """Refuse a glyph that expands past the bounds.
+    def check(self, name: str) -> int:
+        """What a glyph counts against the face's budget, refusing one past the bounds.
 
         Raises:
-            MalformedAssetError: It does. A glyph fontTools cannot read raises what it raises.
+            TooLargeError: It is past them. A glyph fontTools cannot read raises what it raises.
         """
-        self._glyph(name, 0)
+        return self._glyph(name, 0).charge
 
-    def _glyph(self, name: str, level: int) -> tuple[int, int]:
-        """A glyph's work and height, met `level` parts below the glyph being checked."""
+    def _glyph(self, name: str, level: int) -> _Size:
+        """What a glyph expands to, met `level` parts below the glyph being checked."""
         known = self._parts.get(name)
         if known is None:
             _within(0, level)
             known = self._walk(name, level)
             self._parts[name] = known
-        _within(known[0], level + known[1])
+        _within(known.work, level + known.height)
         return known
 
-    def _walk(self, name: str, level: int) -> tuple[int, int]:
+    def _walk(self, name: str, level: int) -> _Size:
         if "VARC" in self._font:
             table: Any = self._font["VARC"].table
             if name in table.Coverage.glyphs:
                 return self._variable(table, name, level)
         return self._outline(name, level)
 
-    def _variable(self, table: Any, name: str, level: int) -> tuple[int, int]:  # noqa: ANN401 -- fontTools builds these dynamically
+    def _variable(self, table: Any, name: str, level: int) -> _Size:  # noqa: ANN401 -- fontTools builds these dynamically
         """A variable composite: every component, and every condition asked of one."""
         record = table.VarCompositeGlyphs.VarCompositeGlyph[table.Coverage.glyphs.index(name)]
-        work = height = 0
+        total = _Size(0, 0, 0)
         for part in record.components:
             if part.conditionIndex is not None:
                 condition = table.ConditionList.ConditionTable[part.conditionIndex]
-                work = _condition(condition, work, 0)
+                work = _condition(condition, total.work, 0)
+                total = _Size(work, total.height, total.charge + work - total.work)
             # A component naming its own glyph is that glyph's plain outline.
             read = self._outline if part.glyphName == name else self._glyph
-            more, deeper = read(part.glyphName, level + 1)
-            work, height = work + 1 + more, max(height, deeper + 1)
-            _within(work, level)
-        return work, height
+            total = _with(total, read(part.glyphName, level + 1), level)
+        return total
 
-    def _outline(self, name: str, level: int) -> tuple[int, int]:
+    def _outline(self, name: str, level: int) -> _Size:
         """A glyph of the outline table `getGlyphSet` draws from: CFF2, CFF, then TrueType."""
         for tag in ("CFF2", "CFF "):
             if tag in self._font:
                 return self._charstring(tag, name, level)
         glyphs: Any = self._font["GLYF" if "GLYF" in self._font else "glyf"]
         glyph = glyphs[name]
-        if not glyph.isComposite():
-            return (len(glyph.coordinates) if glyph.numberOfContours > 0 else 0), 0
-        work = height = 0
-        for part in glyph.components:
-            more, deeper = self._glyph(part.glyphName, level + 1)
-            work, height = work + 1 + more, max(height, deeper + 1)
-            _within(work, level)
-        return work, height
+        if glyph.isComposite():
+            total = _Size(0, 0, 0)
+            for part in glyph.components:
+                total = _with(total, self._glyph(part.glyphName, level + 1), level)
+            return total
+        if glyph.numberOfContours <= 0:
+            return _Size(0, 0, 0)
+        ends = [-1, *glyph.endPtsOfContours]
+        contours = [end - before for before, end in itertools.pairwise(ends)]
+        if max(contours) > MAX_CONTOUR_POINTS:
+            raise TooLargeError(
+                f"one contour of a glyph of it has more than {MAX_CONTOUR_POINTS:,} points"
+            )
+        points = len(glyph.coordinates)
+        return _Size(points, 0, points + sum(held**2 for held in contours) // _CONTOUR)
 
-    def _charstring(self, tag: str, name: str, level: int) -> tuple[int, int]:
-        """A charstring run for its length, and the two glyphs a `seac` accent is made of."""
+    def _charstring(self, tag: str, name: str, level: int) -> _Size:
+        """A charstring run for its length, and the glyphs `seac` accents are made of."""
         table: Any = self._font[tag]
         charstring = table.cff[0].CharStrings[name]
-        run = _Measured(charstring.private, charstring.globalSubrs)
+        run = _Measured(charstring)
         run.execute(charstring)
-        work, height = run.work, 0
-        for part in run.accented:
-            more, deeper = self._glyph(part, level + 1)
-            work, height = work + 1 + more, max(height, deeper + 1)
-            _within(work, level)
-        return work, height
+        total = _Size(run.work, 0, run.work)
+        for part in run.accents.names:
+            total = _with(total, self._glyph(part, level + 1), level)
+        return total
+
+
+def _with(total: _Size, part: _Size, level: int) -> _Size:
+    """A glyph's size with one more part, refused as soon as it is past the bounds."""
+    grown = _Size(
+        total.work + 1 + part.work,
+        max(total.height, part.height + 1),
+        total.charge + 1 + part.charge,
+    )
+    _within(grown.work, level)
+    return grown
 
 
 def _within(work: int, level: int) -> None:
     """Refuse work, or a depth, past the bounds."""
     if work > MAX_GLYPH_WORK or level > MAX_GLYPH_NESTING:
-        raise MalformedAssetError(
-            f"a glyph expands to more than {MAX_GLYPH_WORK} points and parts, "
+        raise TooLargeError(
+            f"a glyph of it expands to more than {MAX_GLYPH_WORK:,} points and parts, "
             f"or nests more than {MAX_GLYPH_NESTING} deep"
         )
 
@@ -723,26 +778,53 @@ def _condition(condition: Any, work: int, level: int) -> int:  # noqa: ANN401 --
     return work
 
 
-class _Measured(SimpleT2Decompiler):
-    """Runs a charstring and its subroutines to count them, drawing nothing."""
+class _Accents(NullPen):
+    """Draws nothing, and keeps the glyphs `endchar` names as a base and its accent."""
 
-    def __init__(self, private: Any, global_subrs: Any) -> None:  # noqa: ANN401 -- fontTools builds these dynamically
-        super().__init__(getattr(private, "Subrs", []), global_subrs, private)
+    def __init__(self) -> None:
+        self.names: list[str] = []
+
+    def addComponent(self, glyphName: str, transformation: Any) -> None:  # noqa: ANN401, N802, N803 -- fontTools' signature
+        self.names.append(glyphName)
+
+
+class _Measured(T2OutlineExtractor):
+    """Runs a charstring and its subroutines to count them.
+
+    fontTools' own drawing interpreter, so that what is counted is what is drawn: the same
+    operators, the same stack and every `endchar`.
+    """
+
+    def __init__(self, charstring: Any) -> None:  # noqa: ANN401 -- fontTools builds these dynamically
+        self.accents = _Accents()
+        private = charstring.private
+        super().__init__(
+            self.accents,
+            getattr(private, "Subrs", []),
+            charstring.globalSubrs,
+            private.nominalWidthX,
+            private.defaultWidthX,
+            private,
+        )
         self.work = 0
-        #: The glyphs `endchar` names as a base and its accent.
-        self.accented: list[str] = []
+        #: What the charstrings still running are at least, by their length.
+        self.running = 0
 
-    def execute(self, charString: Any, *, pushToStack: Any = None) -> None:  # noqa: ANN401, N803 -- fontTools' signature
+    def execute(self, charString: Any) -> None:  # noqa: ANN401, N803 -- fontTools' signature
+        # A number or an operator is at most eight bytes, a hint mask included, so a
+        # charstring too long for the bound is refused before a byte of it is read.
+        size = (
+            len(charString.bytecode) // 8
+            if charString.needsDecompilation()
+            else len(charString.program)
+        )
         # The charstring itself, then one level for each subroutine called inside another.
-        _within(self.work, len(self.callingStack))
-        super().execute(charString, pushToStack=pushToStack)
+        _within(self.work + self.running + size, len(self.callingStack))
+        self.running += size
+        super().execute(charString)
+        self.running -= size
         self.work += 1 + len(charString.program)
         _within(self.work, 0)
-
-    def op_endchar(self, index: int) -> None:
-        operands = self.popall()
-        if len(operands) >= 4:
-            self.accented = [StandardEncoding[code] for code in operands[-2:]]
 
 
 class FontMetrics:
@@ -833,7 +915,7 @@ class FontMetrics:
         # characters its cmap sends to one. So is each glyph that could not be drawn.
         self._outlines: dict[str, str] = {}
         self._pdf_paths: dict[str, str] = {}
-        self._undrawable: set[str] = set()
+        self._undrawable: dict[str, str | None] = {}
         self._expansion = _Expansion(self._font)
         self._kerned: dict[tuple[str, str], int] = {}
         self._present: dict[str, bool] = {}
@@ -896,6 +978,8 @@ class FontMetrics:
                         subtable.read()
         except Exception as exc:
             raise self._unreadable("kerning") from exc
+        # Every letter of the probe is counted before the first is drawn.
+        self._count(_PROBED)
         self.glyph_outlines(_PROBED)
 
     def _lookups(self) -> list[tuple["_PairTable", ...]]:
@@ -1134,23 +1218,41 @@ class FontMetrics:
         return self._drawing(character, self._pdf_paths, _pdf_path)
 
     def refuse_unbounded(self, characters: str) -> None:
-        """Refuse the face if a glyph these characters are set with expands past the bounds.
+        """Refuse the face if the glyphs these characters are set with are past its bounds.
 
-        What print asks before a face's glyphs go into a PDF, where nothing draws them:
-        fontTools' subsetter runs every subroutine of a CFF glyph. `.notdef` goes into every
-        subset, so it is asked about too.
+        Each glyph is counted, without drawing it, and together against the face's budget.
+        `.notdef` goes into every subset print makes, so it is counted too. This is what
+        print asks before a face's glyphs go into a PDF, where nothing draws them:
+        fontTools' subsetter runs every subroutine of a CFF glyph.
 
         Raises:
-            MalformedAssetError: A glyph does, or cannot be read.
+            MalformedAssetError: A glyph or the face is past a bound, or a glyph cannot
+                be read.
         """
-        names = {self._font.getGlyphOrder()[0]}
-        names.update(self._cmap[ord(character)] for character in characters if self.has(character))
+        self._count(characters, notdef=True)
+
+    def _count(self, characters: str, *, notdef: bool = False) -> None:
+        total = 0
         with self._reading:
             try:
+                names = {self._cmap[ord(each)] for each in characters if self.has(each)}
+                if notdef:
+                    names.add(self._font.getGlyphOrder()[0])
                 for name in sorted(names):
-                    self._expansion.check(name)
+                    total += self._expansion.check(name)
+                    if total > MAX_FACE_WORK:
+                        break
+            except TooLargeError as exc:
+                raise self._too_large(exc.what) from exc
             except Exception as exc:
                 raise self._unreadable("outlines") from exc
+        if total > MAX_FACE_WORK:
+            raise self._too_large(
+                f"its letters add up to more than {MAX_FACE_WORK:,} points and parts"
+            )
+
+    def _too_large(self, what: str) -> TooLargeError:
+        return TooLargeError(what, source=Path(self.path))
 
     def _drawing(self, character: str, kept: dict[str, str], draw: "_Draw") -> str:
         """A character's glyph as `draw` writes it, drawn once and then kept by glyph name.
@@ -1172,7 +1274,7 @@ class FontMetrics:
             return found
         with self._reading:
             if name in self._undrawable:
-                raise self._unreadable("outlines")
+                raise self._refusal(self._undrawable[name])
             try:
                 glyph_set = self._font.getGlyphSet()
                 path = ""
@@ -1180,10 +1282,15 @@ class FontMetrics:
                     self._expansion.check(name)
                     path = draw(glyph_set, name)
             except Exception as exc:
-                self._undrawable.add(name)
-                raise self._unreadable("outlines") from exc
+                what = exc.what if isinstance(exc, TooLargeError) else None
+                self._undrawable[name] = what
+                raise self._refusal(what) from exc
         kept[name] = path
         return path
+
+    def _refusal(self, too_large: str | None) -> MalformedAssetError:
+        """The refusal of a glyph: that it is too large, or that it cannot be read."""
+        return self._unreadable("outlines") if too_large is None else self._too_large(too_large)
 
 
 class _Draw(Protocol):

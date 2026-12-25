@@ -38,6 +38,7 @@ from scenet.solve.text import (
     CLOSING_QUOTE,
     OPENING_QUOTE,
     FontMetrics,
+    TooLargeError,
     Typeface,
     ignorable,
     is_space,
@@ -118,11 +119,14 @@ def load_font(declared: str, base: Folder | None, *, loc: tuple[str | int, ...])
     # and the bytes came from whoever wrote the document. Whatever the failure, the
     # answer to the author is the same.
     except Exception as exc:
+        why = (
+            f"is too large to letter with: {exc.what}"
+            if isinstance(exc, TooLargeError)
+            else "is not a font that can be measured: a TrueType or OpenType file with a "
+            "Unicode character map is needed"
+        )
         raise PanelSyntaxError(
-            f"font file {echo_quoted(declared)} is not a font that can be measured: a TrueType or "
-            "OpenType file with a Unicode character map is needed",
-            rule=FONT_RULE,
-            loc=loc,
+            f"font file {echo_quoted(declared)} {why}", rule=FONT_RULE, loc=loc
         ) from exc
 
 
