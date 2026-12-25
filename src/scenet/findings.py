@@ -13,8 +13,9 @@ compiler that runs the checks. It is documented, and imported, as
 import hashlib
 import json
 from dataclasses import dataclass, field
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePath
 from typing import Literal
+from urllib.parse import quote
 
 from scenet.frontends.positions import Region
 from scenet.safe_yaml import echo
@@ -114,12 +115,14 @@ class Diagnostic:
         say what is wrong and where; the path enters as JSON, so that a name holding a
         dot is never taken for two steps.
 
-        The file enters as the uri the result reports, not as the path was typed: an
-        editor passes absolute paths and CI relative ones, and one file under one uri
-        has to be one alert.
+        The file enters as the path the result reports, not as it was typed: an editor
+        passes absolute paths and CI relative ones, and one file under one uri has to be
+        one alert. It is that path before it is percent-encoded, which is how a uri is
+        spelled and not which file it is.
 
         Args:
-            root: Directory the reported uri is relative to, as given to `to_sarif`.
+            root: Directory the reported path is relative to, as given to `to_sarif`:
+                the working directory when it is `None`.
 
         Returns:
             A hex digest, stable across runs, platforms and releases.
@@ -127,9 +130,9 @@ class Diagnostic:
         parts = [
             self.rule,
             json.dumps(list(self.path), ensure_ascii=False, separators=(",", ":")),
-            uri_for(self.source, root=root) if self.source else "",
+            reported_path(self.source, root=root) if self.source else "",
         ]
-        return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()[:32]
+        return _digest("\n".join(parts))[:32]
 
 
 def allowed_shown(item: Diagnostic) -> list[str] | None:
@@ -151,27 +154,71 @@ def suggestion_shown(item: Diagnostic) -> str | None:
 Diagnostic.__module__ = "scenet.diagnostics"
 
 
-def uri_for(source: Path | None, *, root: Path | None) -> str:
-    """A relative, forward-slashed URI for a source file.
+def _digest(text: str) -> str:
+    """The SHA-256 of a text's UTF-8, in hex.
+
+    A file name that is not Unicode, which Linux allows, reaches Python with lone surrogates
+    in it. They are let through, so that such a name is one file's like any other.
+    """
+    return hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()
+
+
+def outside_folder(folder: PurePath, root: PurePath) -> str:
+    """What a folder outside the root is called in a report: `outside/` and a digest.
+
+    The digest tells two folders apart without saying where either is: a path that climbs
+    out of the root can spell a home folder, and a SARIF consumer should reject a path that
+    holds `..` (section 3.10.2). It is of the way from the root to the folder, and so is the
+    same on every machine where the two lie alike.
+
+    Args:
+        folder: The folder, absolute, its links followed.
+        root: The root, likewise.
+
+    Returns:
+        `outside/` and twelve hex digits.
+    """
+    try:
+        way = folder.relative_to(root, walk_up=True)
+    except ValueError:
+        # Another Windows drive: there is no way to it from the root.
+        way = folder
+    return f"outside/{_digest(way.as_posix())[:12]}"
+
+
+def reported_path(source: Path, *, root: Path | None) -> str:
+    """The path a report gives a file, forward-slashed, and never absolute.
 
     Absolute paths are forbidden in Scenet's output -- they break determinism and, here,
     they also break code scanning's matching of a result to a file in the repository.
 
     Args:
-        source: The file, or `None` for in-memory text.
-        root: Directory to make the path relative to, usually the working directory.
+        source: The file.
+        root: Directory to make the path relative to; the working directory when `None`.
 
     Returns:
-        A relative POSIX-style path.
+        The path from the root of a file inside it; for any other, its name in the folder
+        `outside_folder` gives.
     """
-    if source is None:
-        return "<string>"
-    path = source
-    if root is not None:
-        try:
-            path = source.resolve().relative_to(root.resolve())
-        except ValueError:
-            # Outside the root -- fall back to the bare name rather than leaking an
-            # absolute path into the document.
-            path = Path(source.name)
-    return PurePosixPath(*path.parts).as_posix() if path.parts else source.name
+    path = source.resolve()
+    top = (Path.cwd() if root is None else root).resolve()
+    if path.is_relative_to(top):
+        return path.relative_to(top).as_posix()
+    return f"{outside_folder(path.parent, top)}/{path.name}"
+
+
+def uri_for(source: Path | None, *, root: Path | None) -> str:
+    """A file's `uri` in a SARIF report: its reported path, percent-encoded.
+
+    SARIF 2.1.0 section 3.10 asks for a URI as RFC 3986 writes one, so a space, a `#` or a
+    letter out of ASCII is its UTF-8 in percent-encoding.
+
+    Args:
+        source: The file, or `None` for in-memory text.
+        root: Directory the path is relative to, as for `reported_path`.
+
+    Returns:
+        A relative URI reference.
+    """
+    path = "<string>" if source is None else reported_path(source, root=root)
+    return quote(path, safe="/", errors="surrogatepass")

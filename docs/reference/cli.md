@@ -575,24 +575,46 @@ editor underlines the whole line. The text format prints column 1.
 Columns count Unicode code points, and the SARIF run says so with `columnKind`. An editor
 that counts UTF-16 code units, as VS Code does, converts them.
 
+### Files
+
+A SARIF result's `uri` is the file's path from the working directory, with links followed,
+forward slashes and percent-encoding: `é #1.panel.yaml` is `%C3%A9%20%231.panel.yaml`.
+
+A file outside the working directory, such as a puppet file in a folder beside it, is
+`outside/<digest>/<name>`: `outside/61b4c98bfb92/x.panel.yaml` for `../a/x.panel.yaml`. The
+twelve hex digits are a digest of the way from the working directory to the file's folder, so
+two files of one name in two folders stay two, the same layout gives the same digits on every
+machine, and the report says nothing of where the folder is. No path in the report is absolute
+or holds `..`, which
+[a SARIF consumer should reject](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html).
+A viewer cannot open such a file from the report: run the check from a folder that holds every
+file, usually the top of the repository, to have each under its own path. The text format prints the path as
+you typed it.
+
 ### Fingerprints
 
 Each result carries a `partialFingerprints` entry under `scenetDiagnostic/v2`, derived
 from the rule, the structural path and the file — deliberately **not** from the line
 number. A fingerprint keyed on position changes whenever anybody adds a comment at the top
-of the file, which turns one long-standing alert into a new alert on every edit, and
-de-duplicating alerts is the entire point of the field.
+of the file, which turns one long-standing finding into a new one on every edit, and
+telling the same finding from a new one is the entire point of the field.
 
 Nor is it derived from the message, whose wording is not a contract: a reworded message
-keeps its alert. `scenetDiagnostic/v1` hashed the message too; the change of key re-raised
-every alert once.
+keeps its fingerprint. `scenetDiagnostic/v1` hashed the message too.
 
 There is one result per rule and place, and a fault in a default -- the `cast` or `staging` every panel
 inherits, a script's front matter -- is reported once, at the default's own path, whatever the
 panels that find it say.
 
-The file enters as the `uri` the result reports, not as you typed it, so `a.panel.yaml`
-and its absolute path give one fingerprint.
+The file enters as the path the result reports, before its percent-encoding, and not as you
+typed it, so `a.panel.yaml` and its absolute path give one fingerprint.
+
+This key is for a tool that reads it: compare it to follow a finding from one report to the
+next. GitHub code scanning has one of its own. Its `upload-sarif` action
+[adds `primaryLocationLineHash`](https://github.com/github/codeql-action/blob/main/src/fingerprints.ts),
+made from the text at the finding's line, when the report has none and the file is in the
+checkout. GitHub does not say which other keys it reads, so do not count on this one to
+decide which of its alerts are new.
 
 ### Examples
 

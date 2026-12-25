@@ -3503,7 +3503,9 @@ def to_sarif(found: list[Diagnostic], *, root: Path | None = None) -> dict[str, 
 
     Args:
         found: The findings, in the order they should appear.
-        root: Directory to report paths relative to, usually the working directory.
+        root: Directory to report paths relative to: the working directory when `None`. A
+            file outside it is reported as `outside/`, a digest of its folder and its name,
+            so that no path in the report is absolute or climbs out of the root.
 
     Returns:
         A JSON-serialisable SARIF document. A clean run still produces a full document
