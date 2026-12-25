@@ -16,9 +16,10 @@ from typing import Any
 import pytest
 
 import scenet
-from scenet.core import BOOK_CORE_SCHEMA, BookCore, PanelCore
+from scenet.core import BOOK_CORE_SCHEMA, BookCore, CoreImage, PanelCore
+from scenet.emit import pdf as pdf_writer
 from scenet.emit.pdf import render_pdf
-from scenet.errors import CoreSyntaxError
+from scenet.errors import CoreSyntaxError, RenderError
 from tests.cores import book_of
 from tests.under_mutmut import reads_the_source
 
@@ -200,8 +201,18 @@ def test_the_digest_the_compiler_wrote_is_accepted(payload: dict[str, Any], path
     PanelCore.from_json(json.dumps(payload))
 
 
-def test_a_picture_is_named_in_a_pdf_only_by_what_a_pdf_name_holds():
-    """Past the reader too: a digest set on a Core in Python is escaped as a PDF name is."""
+def _unchecked(image: CoreImage, data: bytes) -> None:
+    """In place of print's digest check."""
+
+
+def test_a_picture_is_named_in_a_pdf_only_by_what_a_pdf_name_holds(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """Past the reader too: a digest set on a Core in Python never reaches a PDF as written.
+
+    It is no file's digest, so print refuses the bytes held under it. Behind that check the
+    name is still escaped as a PDF name is, which is held here with the check set aside.
+    """
     book = scenet.compile(ROOT / "examples" / "gallery" / "34-supplied-art.scene.yaml")
     core = book.panels["arrival"].core
     assert core.backdrop is not None
@@ -210,6 +221,9 @@ def test_a_picture_is_named_in_a_pdf_only_by_what_a_pdf_name_holds():
     image = core.backdrop.image.model_copy(update={"sha256": hostile})
     edited = core.model_copy(update={"backdrop": core.backdrop.model_copy(update={"image": image})})
     images = {hostile: book.resources[core.backdrop.image.sha256]}
+    with pytest.raises(RenderError, match="are another file"):
+        render_pdf(book_of((), {"arrival": edited}), resources={**book.resources, **images})
+    monkeypatch.setattr(pdf_writer, "check_picture", _unchecked)
     pdf = render_pdf(book_of((), {"arrival": edited}), resources={**book.resources, **images})
     assert b"(HI)Tj" not in pdf
     assert b"/Ima#28HI#29Tj#2FImb#3E#3E#2FX " in pdf

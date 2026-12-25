@@ -6,6 +6,7 @@ of an ordinary length. Each document of the rule corpus breaks one rule; here ea
 values, keys and words is made long in turn, which reaches the messages of nearly every rule.
 """
 
+import hashlib
 import json
 import re
 import warnings
@@ -573,11 +574,27 @@ class TestDrawingACore:
         core = self.framed()
         assert core.backdrop is not None
         assert core.backdrop.image is not None
+        held = b"no picture"
+        image = core.backdrop.image.model_copy(update={"sha256": hashlib.sha256(held).hexdigest()})
+        backdrop = core.backdrop.model_copy(update={"image": image})
+        core = core.model_copy(update={"backdrop": backdrop})
         with pytest.raises(RenderError, match=r"^a/xxx") as caught:
-            render_pdf(
-                book_of([], {"one": core}), resources={core.backdrop.image.sha256: b"no picture"}
-            )
+            render_pdf(book_of([], {"one": core}), resources={image.sha256: held})
         assert len(str(caught.value)) <= BOUND
+
+    def test_a_picture_whose_bytes_are_another_file_s(self):
+        core = self.framed()
+        assert core.backdrop is not None
+        assert core.backdrop.image is not None
+        resources = {core.backdrop.image.sha256: b"another"}
+        for draw in (
+            lambda: render(core, resources=resources, embed_images=True),
+            lambda: render_pdf(book_of([], {"one": core}), resources=resources),
+        ):
+            with pytest.raises(RenderError, match="is drawn over 'a/xxx") as caught:
+                draw()
+            assert "another file" in str(caught.value)
+            assert len(str(caught.value)) <= BOUND
 
     def test_what_print_notes(self):
         core = self.framed()

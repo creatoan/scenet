@@ -57,7 +57,7 @@ from scenet.emit.marks import (
 from scenet.emit.pdf_fonts import WIDTH_PLACES, Part, pdf_font, refusal
 from scenet.emit.pdf_fonts import width as advance_width
 from scenet.emit.pdf_images import Embedded, embed
-from scenet.emit.svg import GLYPH_SCALE_PLACES, fmt
+from scenet.emit.svg import GLYPH_SCALE_PLACES, check_picture, fmt
 from scenet.emit.turbulence import VEIL_STEP, veil_alpha
 from scenet.errors import RenderError
 from scenet.ir import Direction
@@ -355,8 +355,8 @@ def render_pdf(
 
     Raises:
         RenderError: A page places a panel the book does not hold, a Core names a font or a
-            picture whose bytes are not in `resources`, or a picture is one no PDF reader
-            decodes.
+            picture whose bytes are not in `resources` or are another file's, or a picture is
+            one no PDF reader decodes.
 
     Note:
         A page unit prints as 0.1 mm, and lettering is on the black plate. No PDF/X
@@ -438,6 +438,7 @@ def _embedded(image: CoreImage, resources: Mapping[str, bytes] | None) -> Embedd
             f"the panel is drawn over {echo_quoted(image.href)} (sha256 {image.sha256[:12]}...), "
             "and those bytes are not in `resources=`; pass the resources its compile returned"
         )
+    check_picture(image, data)
     return embed(data, image.media_type, image.href)
 
 

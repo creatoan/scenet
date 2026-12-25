@@ -57,6 +57,7 @@ from scenet.images import (
     check_zlib_header,
     data_filtered_by,
     data_mismatch,
+    data_undefined_pair,
     data_unreadable,
     jpeg_data_fault,
     png_data_fault,
@@ -209,9 +210,7 @@ def _chunks(data: bytes, name: str) -> _Png:
         raise RenderError(f"{name} is a PNG with no image data in it")
     width, height, depth, colour, _, _, interlace = header
     if depth not in DEPTHS.get(colour, ()):
-        raise RenderError(
-            f"{name} is a PNG of colour type {colour} at {depth} bits, which PNG does not define"
-        )
+        raise RenderError(f"{name} {data_undefined_pair(colour, depth)}")
     return _Png(width, height, depth, colour, interlace == 1, palette, transparency, bytes(image))
 
 

@@ -223,9 +223,40 @@ class TestEveryByteThereAndACheckValueWrong:
         with pytest.raises(PanelSyntaxError, match="falls short of the 13 by 11 pixels"):
             load_image("p.png", {"p.png": picture(size - 1)}, loc=())
 
-    def test_a_pair_png_does_not_define_has_no_length_to_check(self):
-        """Print refuses it for the pair; the loader reads only its size, as before."""
-        load_image("p.png", {"p.png": _picture(b"x", colour=5)}, loc=())
+
+#: Pairs of colour type and bit depth PNG does not define.
+UNDEFINED = [(0, 3), (2, 4), (3, 16), (4, 4), (6, 4), (5, 8), (7, 8), (2, 0)]
+
+
+class TestAColourTypeAndDepthPngDoesNotDefine:
+    """No reader tried draws one; print refused it, and `check` and `build` took it."""
+
+    @pytest.mark.parametrize(("colour", "depth"), UNDEFINED)
+    def test_it_is_refused_in_print_s_words(self, colour: int, depth: int):
+        data = _picture(zlib.compress(bytes(SIZE)), colour=colour, depth=depth)
+        assert _refused(data) == (
+            f"is a PNG of colour type {colour} at {depth} bits, which PNG does not define"
+        )
+
+    def test_having_no_image_data_is_said_first_by_both(self):
+        assert _refused(_picture(colour=5)) == "is a PNG with no image data in it"
+
+    @pytest.mark.parametrize("command", [["check"], ["build"], ["build", "--pdf"]])
+    def test_each_command(
+        self,
+        command: list[str],
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ):
+        monkeypatch.chdir(tmp_path)
+        (tmp_path / "p.png").write_bytes(_picture(zlib.compress(bytes(SIZE)), colour=5))
+        (tmp_path / "p.panel.yaml").write_text(PANEL, encoding="utf-8")
+        assert main([*command, "p.panel.yaml"]) == 1
+        out, err = capsys.readouterr()
+        assert "p.panel.yaml:2:" in out + err
+        assert "image file 'p.png' is a PNG of colour type 5 at 8 bits" in out + err
+        assert sorted(path.name for path in tmp_path.iterdir()) == ["p.panel.yaml", "p.png"]
 
 
 class TestRowFilters:

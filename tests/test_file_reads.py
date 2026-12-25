@@ -328,14 +328,17 @@ class TestADecompressionBomb:
     def test_a_colour_type_or_depth_png_has_not_is_refused(
         self, comic: Path, colour: int, depth: int, capsys: pytest.CaptureFixture[str]
     ):
-        """It was a `KeyError` from inside the PDF writer: an internal error, for a bad file."""
+        """It was a `KeyError` from inside the PDF writer: an internal error, for a bad file.
+
+        Refused now as the picture is read, at the line that names it, so `check` says it too.
+        """
         status, _ = self._build(comic, _png(1, 1, colour, b"\0\0", depth=depth))
         err = capsys.readouterr().err
         assert status == 1
         assert "internal error" not in err
         assert err == (
-            f"scenet: art/a.png is a PNG of colour type {colour} at {depth} bits, which PNG "
-            "does not define\n"
+            "scenet: p.panel.yaml:3:18: image-file: image file 'art/a.png' is a PNG of colour "
+            f"type {colour} at {depth} bits, which PNG does not define\n"
         )
 
 

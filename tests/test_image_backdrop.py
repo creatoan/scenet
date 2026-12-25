@@ -10,6 +10,8 @@ checked here: it costs a balloon nothing to sit on it, it does not move the came
 a generated description names no place and no hour, only the weather drawn over it.
 """
 
+import base64
+import hashlib
 import json
 from pathlib import Path
 
@@ -18,6 +20,10 @@ from pydantic import ValidationError
 
 import scenet
 from scenet.core import CoreBackdrop, CoreImage, PanelCore
+from scenet.emit.pdf import render_pdf
+from scenet.emit.strip import render_strip
+from scenet.emit.svg import render
+from scenet.errors import RenderError
 from scenet.frontends.yaml_front import parse_panel
 from scenet.geom import BBox
 from scenet.ir import Fit, SettingSpec, Weather
@@ -252,3 +258,52 @@ class TestTheDescription:
             "setting: {image: art/street.png}\ndescription: A brick street at dusk, painted.\n"
         )
         assert core.description == "A brick street at dusk, painted."
+
+
+#: What both renderers say of bytes that are not the picture whose digest the Core records.
+ANOTHER = (
+    "and the bytes given under that digest in `resources=` are another file; "
+    "pass the resources its compile returned"
+)
+
+
+class TestBytesThatAreNotThePictureTheCoreNames:
+    """A picture is known by its digest, as a font is: other bytes under it are refused."""
+
+    @staticmethod
+    def _book(name: str) -> tuple[scenet.Book, str, dict[str, bytes]]:
+        """A panel over a picture, that picture's digest, and resources with another in it."""
+        text = f"{CAST}{SCRIPT}setting: {{image: {name}}}\n"
+        book = scenet.compile(text, base=FILES)
+        digest = hashlib.sha256(FILES[name]).hexdigest()
+        other = png(96, 64) if name.endswith(".png") else jpeg(64, 96)
+        return book, digest, {**book.resources, digest: other}
+
+    @pytest.mark.parametrize("name", list(FILES))
+    @pytest.mark.parametrize("renderer", ["svg", "strip", "pdf"])
+    def test_every_renderer_that_reads_them_refuses(self, name: str, renderer: str):
+        book, digest, resources = self._book(name)
+        core = book.core.panels[0].core
+        draw = {
+            "svg": lambda: render(core, resources=resources, embed_images=True),
+            "strip": lambda: render_strip([("one", core)], resources=resources, embed_images=True),
+            "pdf": lambda: render_pdf(book.core, resources=resources),
+        }[renderer]
+        with pytest.raises(RenderError) as refused:
+            draw()
+        assert str(refused.value) == (
+            f"the panel is drawn over '{name}' (sha256 {digest[:12]}...), {ANOTHER}"
+        )
+
+    @pytest.mark.parametrize("name", list(FILES))
+    def test_a_linked_picture_is_not_read(self, name: str):
+        book, _, resources = self._book(name)
+        core = book.core.panels[0].core
+        assert render(core, resources=resources) == render(core)
+
+    @pytest.mark.parametrize("name", list(FILES))
+    def test_the_bytes_the_core_names_are_drawn(self, name: str):
+        book, _, _ = self._book(name)
+        core = book.core.panels[0].core
+        svg = render(core, resources=book.resources, embed_images=True)
+        assert base64.b64encode(FILES[name]).decode("ascii") in svg
