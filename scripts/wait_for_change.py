@@ -53,8 +53,9 @@ def holder(path: Path) -> "int | None":
 def command_line(pid: int) -> str:
     """The command line of a running process, whole; "" if there is no such process.
 
-    Windows is asked through PowerShell: Git's `ps` knows neither `-o` nor Windows pids. Linux has it in /proc, which is never cut. Elsewhere `ps`, whose BSD and macOS builds print a
-    piped line whole; procps' `ps`, which would cut it at 80 columns, is only ever on Linux.
+    Windows is asked through PowerShell: Git's `ps` knows neither `-o` nor Windows pids.
+    Linux has it in /proc, which is never cut. Elsewhere `ps`, whose BSD and macOS builds print
+    a piped line whole; procps' `ps`, which would cut it at 80 columns, is only ever on Linux.
     """
     if sys.platform == "win32":
         # Written as is: PowerShell's own output would wrap a long line.

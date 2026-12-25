@@ -282,7 +282,9 @@ class TestOneWaiterOfEachKind:
         ]
 
 
-def status_script(waiter: ModuleType, monkeypatch: pytest.MonkeyPatch, root: Path, body: str) -> None:
+def status_script(
+    waiter: ModuleType, monkeypatch: pytest.MonkeyPatch, root: Path, body: str
+) -> None:
     """A `scripts/status.sh` of our own, run by the waiter as it runs the real one."""
     (root / "scripts").mkdir()
     (root / "scripts" / "status.sh").write_text(body, encoding="utf-8", newline="\n")
