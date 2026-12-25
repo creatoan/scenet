@@ -129,7 +129,7 @@ class TestTheWordLimitsInAScript:
         script = f"{self.FRONT}PANEL 1\nBOB\n{words(20)}\n{words(6)}\n"
         (found,) = diagnose_script(script, source=Path("x.script"))
         assert (found.rule, found.level) == ("word-limit", "note")
-        assert found.path == ("1", "script", 0, "say", "text")
+        assert found.path == ("panels", "1", "script", 0, "say", "text")
         assert found.region is not None
         assert found.region.start.line == 5
 
@@ -137,7 +137,7 @@ class TestTheWordLimitsInAScript:
         speech = f"BOB\n{words(17)}\n\n"
         script = f"{self.FRONT}PANEL 1\n{speech * 3}"
         (found,) = diagnose_script(script, source=Path("x.script"))
-        assert found.path == ("1", "script")
+        assert found.path == ("panels", "1", "script")
         assert found.region is not None
         assert found.region.start.line == 4
 

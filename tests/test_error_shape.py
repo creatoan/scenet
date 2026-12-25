@@ -307,7 +307,7 @@ class TestAPanelIsNamedByTheError:
             scenet.compile(script, syntax="script")
         exc = caught.value
         assert exc.panel == "2"
-        assert exc.loc == ("2", "cast", "ALICE", "pose")
+        assert exc.loc == ("panels", "2", "cast", "ALICE", "pose")
 
     def test_check_points_at_the_panel_it_names(self):
         """The deep check of a scene read which panel from the error, not from a message."""

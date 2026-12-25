@@ -326,7 +326,7 @@ BEN: Wait.
     @pytest.mark.parametrize(
         ("instead", "path", "line"),
         [
-            ("@cast: {ANA: {figure: ana}}", ("2", "cast", "ANA", "figure"), 15),
+            ("@cast: {ANA: {figure: ana}}", ("panels", "2", "cast", "ANA", "figure"), 15),
             ("A room.", ("cast", "ANA", "figure"), 3),
         ],
         ids=["written-by-the-panel", "from-the-front-matter"],
@@ -346,13 +346,13 @@ BEN: Wait.
         del files["art/q.art.yaml"]
         script = self.SCRIPT.replace("\nBEN: Wait.\n", "")
         found = _one(diagnose_script(script, base=files), "artwork-contract")
-        assert found.path == ("2", "setting", "image")
+        assert found.path == ("panels", "2", "setting", "image")
         assert found.region is not None
         assert _line(script, found) == "@setting: {image: art/q.png}"
 
     def test_a_line_by_a_figure_its_panels_picture_does_not_draw_is_found_at_its_line(self):
         found = _one(diagnose_script(self.SCRIPT, base=self._files()), "unknown-figure")
-        assert found.path == ("2", "script", 1, "say", "by")
+        assert found.path == ("panels", "2", "script", 1, "say", "by")
         assert _line(self.SCRIPT, found) == "BEN: Wait."
 
 

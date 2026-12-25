@@ -147,7 +147,7 @@ def test_a_note_names_the_relation_written_not_its_place_among_those_kept():
     """A relation dropped after one about somebody the panel never drew, which is no note."""
     text = _script(["A left_of B", "A left_of C"], "").replace("C: Hi.", "C (OP): Hi.")
     assert [(item.rule, item.path) for item in diagnose(text, syntax="script")] == [
-        ("dropped-relation", ("1", "staging", 1))
+        ("dropped-relation", ("panels", "1", "staging", 1))
     ]
 
 

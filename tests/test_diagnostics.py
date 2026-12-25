@@ -1213,7 +1213,7 @@ class TestScriptCastFindings:
         script = "PANEL 1\n@cast: {ALICE: {reference: nobody}}\nALICE\nHello.\n"
         (found,) = diagnose_script(script)
         assert found.rule == "unknown-puppet"
-        assert found.path == ("1", "cast", "ALICE", "reference")
+        assert found.path == ("panels", "1", "cast", "ALICE", "reference")
         assert found.region is not None
         assert found.region.start.line == 2
 
@@ -1221,7 +1221,7 @@ class TestScriptCastFindings:
         script = "PANEL 1\n@lettering: {font: fonts/missing.ttf}\n"
         (found,) = diagnose_script(script)
         assert found.rule == "font-file"
-        assert found.path == ("1", "lettering", "font")
+        assert found.path == ("panels", "1", "lettering", "font")
         assert found.region is not None
         assert found.region.start.line == 2
 
@@ -1231,10 +1231,10 @@ class TestScriptCastFindings:
     @pytest.mark.parametrize(
         ("name", "rule", "path", "line"),
         [
-            ("a-puppet", "unknown-puppet", ("2", "cast", "ALICE", "reference"), 10),
-            ("a-pose", "unknown-pose", ("2", "cast", "ALICE", "pose"), 10),
-            ("a-font", "font-file", ("2", "lettering", "font"), 9),
-            ("a-picture", "image-file", ("2", "setting", "image"), 9),
+            ("a-puppet", "unknown-puppet", ("panels", "2", "cast", "ALICE", "reference"), 10),
+            ("a-pose", "unknown-pose", ("panels", "2", "cast", "ALICE", "pose"), 10),
+            ("a-font", "font-file", ("panels", "2", "lettering", "font"), 9),
+            ("a-picture", "image-file", ("panels", "2", "setting", "image"), 9),
         ],
     )
     def test_a_panel_override_is_reported_at_its_directive(self, name, rule, path, line):
@@ -1258,7 +1258,7 @@ class TestScriptCastFindings:
         assert front.path == ("cast", "ALICE", "reference")
         assert front.region is not None
         assert front.region.start.line == 2
-        assert panel.path == ("2", "cast", "ALICE", "reference")
+        assert panel.path == ("panels", "2", "cast", "ALICE", "reference")
         assert panel.region is not None
         assert panel.region.start.line == 9
 
@@ -1271,7 +1271,7 @@ class TestScriptCastFindings:
         )
         front, panel = diagnose_script(script)
         assert front.path == ("cast", "ALICE", "reference")
-        assert panel.path == ("2", "cast", "ALICE", "reference")
+        assert panel.path == ("panels", "2", "cast", "ALICE", "reference")
 
     def test_a_panel_override_of_another_key_leaves_the_front_matter_fault_there(self):
         script = (
@@ -1465,7 +1465,7 @@ class TestWhereAnInheritedFaultIsReported:
             f"PANEL 1\n{directive}\nALICE\nHello.\n\nPANEL 2\n@over: 1\nALICE\nAgain.\n"
         )
         found = diagnose_script(script)
-        assert [(item.rule, item.path[0]) for item in found] == [(rule, "1"), (rule, "2")]
+        assert [(item.rule, item.panel) for item in found] == [(rule, "1"), (rule, "2")]
         assert [item.region.start.line for item in found if item.region] == [5, 9]
 
     def test_a_panel_over_another_on_a_later_page_reports_at_its_heading(self):
@@ -1476,7 +1476,7 @@ class TestWhereAnInheritedFaultIsReported:
             "PANEL 2\n@over: 1\nALICE\nAgain.\n"
         )
         found = diagnose_script(script)
-        assert [(item.rule, item.path[0]) for item in found] == [
+        assert [(item.rule, item.panel) for item in found] == [
             ("unknown-puppet", "2-1"),
             ("unknown-puppet", "2-2"),
         ]

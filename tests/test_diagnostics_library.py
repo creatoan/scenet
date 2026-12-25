@@ -243,7 +243,7 @@ class TestTheFindingsAPI:
         noted = [
             item for item in diagnose_script(text, deep=deep) if item.rule == "dropped-relation"
         ]
-        assert [item.path for item in noted] == [("1", "staging", 0), ("1", "staging", 1)]
+        assert [item.path for item in noted] == [("panels", "1", "staging", 0), ("panels", "1", "staging", 1)]
 
     @pytest.mark.parametrize("deep", [False, True], ids=["cheap", "deep"])
     def test_two_relations_dropped_with_one_actor_are_two_notes_with_two_paths(self, deep: bool):
