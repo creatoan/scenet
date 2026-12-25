@@ -67,7 +67,7 @@ def render_page(
     Raises:
         RenderError: The book has no page `index`, the page places a panel the book does not
             hold, a Core names a font not in `resources`, or a picture is to be embedded and
-            its bytes are not in `resources`.
+            its bytes are not in `resources`, or are another file's.
 
     Note:
         A page is drawn at its own size, in page units; each panel at its frame. Nothing is
@@ -163,7 +163,8 @@ def render_pages(
     Raises:
         RenderError: There are no pages, a page places a panel the book does not hold, a
             Core names a font not in `resources`, a picture is to be embedded and its bytes
-            are not in `resources`, or the pages are not all read the same way.
+            are not in `resources` or are another file's, or the pages are not all read the
+            same way.
 
     Note:
         The spread opens as the pages are read: from the right for pages read right to left.

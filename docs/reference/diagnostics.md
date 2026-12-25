@@ -1364,7 +1364,7 @@ staging:
 | Keys | None: it is about the whole document, not about one key |
 | Since | 0.14 |
 
-**Why it happens.** The Core is fine; the call is not. A Core lettered in a font that is not one Scenet ships was rendered without that font's bytes in `resources=`, or with another file's bytes under its digest; a picture embedded or printed without its bytes in `resources=`; a page placing a panel that was not given; nothing to draw; panels read in two directions laid side by side; or a picture the print PDF cannot carry. The error is a `RenderError`.
+**Why it happens.** The Core is fine; the call is not. A Core lettered in a font that is not one Scenet ships was rendered without that font's bytes in `resources=`, or with another file's bytes under its digest; a picture embedded or printed without its bytes in `resources=`, or with another file's under its digest; a page placing a panel that was not given; nothing to draw; panels read in two directions laid side by side; or a picture the print PDF cannot carry. The error is a `RenderError`.
 
 **How to fix it.** Hand the renderer what the compile handed back, `Book.resources` as `resources=`, and every panel a page places.
 

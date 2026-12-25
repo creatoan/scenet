@@ -384,12 +384,15 @@ def render_pdf(
         else list(panels.values())
     )
     pictures = {
-        _picture_name(core.backdrop.image): core.backdrop.image
+        core.backdrop.image.sha256: core.backdrop.image
         for core in drawn
         if core.backdrop is not None and core.backdrop.image is not None
     }
+    # Each digest has its bytes asked for and checked before it is carried under its name,
+    # which holds only its first 16 digits: gathered by name, the last of two that begin
+    # alike would be the only one looked at.
     document = _Document(
-        pictures={name: _embedded(image, resources) for name, image in pictures.items()}
+        pictures={_picture_name(image): _embedded(image, resources) for image in pictures.values()}
     )
     lettering = _Resources(resources, live_text, document.faces, document.veils)
     if pages:

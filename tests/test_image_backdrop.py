@@ -29,6 +29,7 @@ from scenet.geom import BBox
 from scenet.ir import Fit, SettingSpec, Weather
 from scenet.solve.backdrop import fit_box, seed_for, solve_backdrop
 from scenet.solve.describe import describe
+from tests.cores import book_of
 from tests.images import jpeg, png
 
 PANEL = BBox(0.0, 0.0, 1200.0, 600.0)
@@ -307,3 +308,26 @@ class TestBytesThatAreNotThePictureTheCoreNames:
         core = book.core.panels[0].core
         svg = render(core, resources=book.resources, embed_images=True)
         assert base64.b64encode(FILES[name]).decode("ascii") in svg
+
+    @pytest.mark.parametrize("forged_first", [True, False], ids=["first", "last"])
+    @pytest.mark.parametrize("given", [True, False], ids=["other-bytes", "no-bytes"])
+    def test_print_checks_every_picture_though_two_are_named_alike(
+        self, forged_first: bool, given: bool
+    ):
+        """A PDF names a picture by its digest's first 16 digits; each digest is still checked."""
+        book, digest, _ = self._book("art/street.png")
+        core = book.core.panels[0].core
+        assert core.backdrop is not None
+        assert core.backdrop.image is not None
+        alike = digest[:16] + "0" * 48
+        image = core.backdrop.image.model_copy(update={"sha256": alike})
+        backdrop = core.backdrop.model_copy(update={"image": image})
+        forged = PanelCore.from_json(core.model_copy(update={"backdrop": backdrop}).to_json())
+        panels = [("forged", forged), ("real", core)]
+        resources = {**book.resources, **({alike: png(96, 64)} if given else {})}
+        why = "are another file" if given else "are not in `resources=`"
+        with pytest.raises(RenderError, match=why) as refused:
+            render_pdf(
+                book_of([], dict(panels if forged_first else panels[::-1])), resources=resources
+            )
+        assert alike[:12] in str(refused.value)
