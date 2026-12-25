@@ -18,6 +18,7 @@ fixed run covers it from then on. `docs/maintainer/testing.md` has the details.
 """
 
 import os
+from collections.abc import Iterator
 from pathlib import Path
 from weakref import WeakKeyDictionary
 
@@ -26,6 +27,7 @@ from hypothesis import HealthCheck, settings
 from hypothesis.database import DirectoryBasedExampleDatabase
 from yaml.nodes import Node
 
+import scenet.mcp
 from scenet.safe_json import _Reader  # pyright: ignore[reportPrivateUsage]
 from tests.under_mutmut import keep_the_stats_in_this_process
 
@@ -65,6 +67,19 @@ def pytest_configure(config: pytest.Config) -> None:
     keep_the_stats_in_this_process()
     if os.environ.get("SCENET_LEAK_CHECK"):
         config.pluginmanager.import_plugin("tests.leaks")
+
+
+@pytest.fixture(autouse=True)
+def _server_settings_of_a_new_process() -> Iterator[None]:
+    """After each test, the MCP server's settings as a process starts with them.
+
+    `build_server` sets its limits, `--root` and `--output` for the whole process. Left behind,
+    they are what the next test that calls a tool as a function is served with, so what that
+    test finds depends on the one run before it: after a server given a root, a document sent
+    as text had a folder.
+    """
+    yield
+    vars(scenet.mcp._SERVED).update(vars(scenet.mcp._Served()))
 
 
 @pytest.fixture

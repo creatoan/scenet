@@ -106,17 +106,6 @@ def report(result: CallToolResult) -> dict[str, Any]:
     return result.structured_content
 
 
-@pytest.fixture(autouse=True)
-def _served(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Put back the folders a test's server was built with, which are the module's own.
-
-    `build_server` sets them for the process, as it sets the limits: left behind, the next
-    test that calls a tool as a function would read the last test's temporary folder.
-    """
-    for name in ("limits", "root", "output"):
-        monkeypatch.setattr(scenet.mcp._SERVED, name, getattr(scenet.mcp._SERVED, name))
-
-
 @pytest.fixture
 def folders(tmp_path: Path) -> tuple[Path, Path]:
     """A root with a picture in it, and an empty output folder."""
