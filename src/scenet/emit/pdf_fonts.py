@@ -55,7 +55,9 @@ BITMAP_ONLY = 0x0200
 WIDTH_PLACES = 6
 
 #: Tables print never reads from a subset: positions are the PDF's, not the face's layout
-#: tables', and the default instance of a variable face is the one that was measured.
+#: tables', the default instance of a variable face is the one that was measured, and a
+#: letter is printed as its outline, never its colour layers -- which the subsetter would
+#: walk, however many paints they name.
 UNREAD = (
     "GSUB",
     "GPOS",
@@ -70,6 +72,8 @@ UNREAD = (
     "VVAR",
     "MVAR",
     "STAT",
+    "COLR",
+    "CPAL",
 )
 
 #: The most entries one `beginbfchar` block of a CMap may hold.
@@ -259,6 +263,8 @@ def _embedded(metrics: FontMetrics, characters: tuple[str, ...]) -> PdfFont:
         if code is not None and code not in text:
             text[code] = character
     codes = sorted(text)
+    # Nothing has drawn these glyphs: the subsetter is the first to walk them.
+    metrics.refuse_unbounded("".join(text.values()))
     source = TTFont(io.BytesIO(metrics.data))
     whole = embedding(_fs_type(source)) is Embedding.WHOLE
     postscript = _postscript_name(source)

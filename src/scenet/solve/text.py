@@ -24,6 +24,8 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any, Protocol
 
+from fontTools.encodings.StandardEncoding import StandardEncoding
+from fontTools.misc.psCharStrings import SimpleT2Decompiler
 from fontTools.pens.basePen import BasePen
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.ttLib import TTFont
@@ -601,6 +603,148 @@ class _FaceLock:
         return (_FaceLock, ())
 
 
+#: The most one glyph may expand to before its face is refused, counted over everything it
+#: draws: the points and parts of a TrueType or variable composite, or the numbers, operators
+#: and calls of a CFF charstring with its subroutines. The largest glyph of the fonts a Mac
+#: comes with counts 6,022. fontTools draws a contour in time that grows with the square of
+#: its points, so the bound is also what keeps one letter under half a second.
+MAX_GLYPH_WORK = 16_384
+
+#: How deep a glyph's parts, or its subroutines, may nest: HarfBuzz's `HB_MAX_NESTING_LEVEL`.
+MAX_GLYPH_NESTING = 64
+
+
+class _Expansion:
+    """What each glyph of one face expands to, counted without drawing it.
+
+    fontTools follows a glyph's parts and subroutines each time it meets them, so a file of
+    two kilobytes whose forty levels each name the next twice is a million million parts.
+    Parts are counted once each and remembered; subroutines are run for their length alone.
+    Either stops as soon as it is past the bound, however much is left to expand.
+    """
+
+    def __init__(self, font: TTFont) -> None:
+        self._font = font
+        #: What each composite looked at expands to: its work, and how deep it goes.
+        self._parts: dict[str, tuple[int, int]] = {}
+
+    def check(self, name: str) -> None:
+        """Refuse a glyph that expands past the bounds.
+
+        Raises:
+            MalformedAssetError: It does. A glyph fontTools cannot read raises what it raises.
+        """
+        self._glyph(name, 0)
+
+    def _glyph(self, name: str, level: int) -> tuple[int, int]:
+        """A glyph's work and height, met `level` parts below the glyph being checked."""
+        known = self._parts.get(name)
+        if known is None:
+            _within(0, level)
+            known = self._walk(name, level)
+            self._parts[name] = known
+        _within(known[0], level + known[1])
+        return known
+
+    def _walk(self, name: str, level: int) -> tuple[int, int]:
+        if "VARC" in self._font:
+            table: Any = self._font["VARC"].table
+            if name in table.Coverage.glyphs:
+                return self._variable(table, name, level)
+        return self._outline(name, level)
+
+    def _variable(self, table: Any, name: str, level: int) -> tuple[int, int]:  # noqa: ANN401 -- fontTools builds these dynamically
+        """A variable composite: every component, and every condition asked of one."""
+        record = table.VarCompositeGlyphs.VarCompositeGlyph[table.Coverage.glyphs.index(name)]
+        work = height = 0
+        for part in record.components:
+            if part.conditionIndex is not None:
+                condition = table.ConditionList.ConditionTable[part.conditionIndex]
+                work = _condition(condition, work, 0)
+            # A component naming its own glyph is that glyph's plain outline.
+            read = self._outline if part.glyphName == name else self._glyph
+            more, deeper = read(part.glyphName, level + 1)
+            work, height = work + 1 + more, max(height, deeper + 1)
+            _within(work, level)
+        return work, height
+
+    def _outline(self, name: str, level: int) -> tuple[int, int]:
+        """A glyph of the outline table `getGlyphSet` draws from: CFF2, CFF, then TrueType."""
+        for tag in ("CFF2", "CFF "):
+            if tag in self._font:
+                return self._charstring(tag, name, level)
+        glyphs: Any = self._font["GLYF" if "GLYF" in self._font else "glyf"]
+        glyph = glyphs[name]
+        if not glyph.isComposite():
+            return (len(glyph.coordinates) if glyph.numberOfContours > 0 else 0), 0
+        work = height = 0
+        for part in glyph.components:
+            more, deeper = self._glyph(part.glyphName, level + 1)
+            work, height = work + 1 + more, max(height, deeper + 1)
+            _within(work, level)
+        return work, height
+
+    def _charstring(self, tag: str, name: str, level: int) -> tuple[int, int]:
+        """A charstring run for its length, and the two glyphs a `seac` accent is made of."""
+        table: Any = self._font[tag]
+        charstring = table.cff[0].CharStrings[name]
+        run = _Measured(charstring.private, charstring.globalSubrs)
+        run.execute(charstring)
+        work, height = run.work, 0
+        for part in run.accented:
+            more, deeper = self._glyph(part, level + 1)
+            work, height = work + 1 + more, max(height, deeper + 1)
+            _within(work, level)
+        return work, height
+
+
+def _within(work: int, level: int) -> None:
+    """Refuse work, or a depth, past the bounds."""
+    if work > MAX_GLYPH_WORK or level > MAX_GLYPH_NESTING:
+        raise MalformedAssetError(
+            f"a glyph expands to more than {MAX_GLYPH_WORK} points and parts, "
+            f"or nests more than {MAX_GLYPH_NESTING} deep"
+        )
+
+
+#: A condition table's formats that hold other conditions: a list of them, or one.
+_ALL_OF, _ANY_OF, _NOT = 3, 4, 5
+
+
+def _condition(condition: Any, work: int, level: int) -> int:  # noqa: ANN401 -- fontTools builds these dynamically
+    """`work` and one for each table of a condition: fontTools evaluates it as a tree."""
+    work += 1
+    _within(work, level)
+    if condition is None or condition.Format not in {_ALL_OF, _ANY_OF, _NOT}:
+        return work
+    inner = condition.ConditionTable
+    for each in [inner] if condition.Format == _NOT else inner:
+        work = _condition(each, work, level + 1)
+    return work
+
+
+class _Measured(SimpleT2Decompiler):
+    """Runs a charstring and its subroutines to count them, drawing nothing."""
+
+    def __init__(self, private: Any, global_subrs: Any) -> None:  # noqa: ANN401 -- fontTools builds these dynamically
+        super().__init__(getattr(private, "Subrs", []), global_subrs, private)
+        self.work = 0
+        #: The glyphs `endchar` names as a base and its accent.
+        self.accented: list[str] = []
+
+    def execute(self, charString: Any, *, pushToStack: Any = None) -> None:  # noqa: ANN401, N803 -- fontTools' signature
+        # The charstring itself, then one level for each subroutine called inside another.
+        _within(self.work, len(self.callingStack))
+        super().execute(charString, pushToStack=pushToStack)
+        self.work += 1 + len(charString.program)
+        _within(self.work, 0)
+
+    def op_endchar(self, index: int) -> None:
+        operands = self.popall()
+        if len(operands) >= 4:
+            self.accented = [StandardEncoding[code] for code in operands[-2:]]
+
+
 class FontMetrics:
     """Advance widths and pair kerning, read straight from the font's own tables.
 
@@ -690,6 +834,7 @@ class FontMetrics:
         self._outlines: dict[str, str] = {}
         self._pdf_paths: dict[str, str] = {}
         self._undrawable: set[str] = set()
+        self._expansion = _Expansion(self._font)
         self._kerned: dict[tuple[str, str], int] = {}
         self._present: dict[str, bool] = {}
         self.family = _name(self._font, FAMILY_NAME) or self.sha256[:ANONYMOUS_FAMILY_DIGITS]
@@ -988,8 +1133,29 @@ class FontMetrics:
         """
         return self._drawing(character, self._pdf_paths, _pdf_path)
 
+    def refuse_unbounded(self, characters: str) -> None:
+        """Refuse the face if a glyph these characters are set with expands past the bounds.
+
+        What print asks before a face's glyphs go into a PDF, where nothing draws them:
+        fontTools' subsetter runs every subroutine of a CFF glyph. `.notdef` goes into every
+        subset, so it is asked about too.
+
+        Raises:
+            MalformedAssetError: A glyph does, or cannot be read.
+        """
+        names = {self._font.getGlyphOrder()[0]}
+        names.update(self._cmap[ord(character)] for character in characters if self.has(character))
+        with self._reading:
+            try:
+                for name in sorted(names):
+                    self._expansion.check(name)
+            except Exception as exc:
+                raise self._unreadable("outlines") from exc
+
     def _drawing(self, character: str, kept: dict[str, str], draw: "_Draw") -> str:
         """A character's glyph as `draw` writes it, drawn once and then kept by glyph name.
+
+        A glyph is counted before it is drawn: see :class:`_Expansion`.
 
         fontTools fails on a damaged glyph once and then hands back a drawing of whatever it
         read, so a glyph that could not be drawn is remembered and refused each time,
@@ -1009,7 +1175,10 @@ class FontMetrics:
                 raise self._unreadable("outlines")
             try:
                 glyph_set = self._font.getGlyphSet()
-                path = draw(glyph_set, name) if name in glyph_set else ""
+                path = ""
+                if name in glyph_set:
+                    self._expansion.check(name)
+                    path = draw(glyph_set, name)
             except Exception as exc:
                 self._undrawable.add(name)
                 raise self._unreadable("outlines") from exc
