@@ -65,7 +65,7 @@ class TestSarif:
             "locations": [
                 {
                     "physicalLocation": {
-                        "artifactLocation": {"uri": "<string>"},
+                        "artifactLocation": {"uri": "%3Cstring%3E"},
                         "region": {
                             "startLine": 2,
                             "startColumn": 3,

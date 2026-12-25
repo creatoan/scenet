@@ -578,7 +578,8 @@ that counts UTF-16 code units, as VS Code does, converts them.
 ### Files
 
 A SARIF result's `uri` is the file's path from the working directory, with links followed,
-forward slashes and percent-encoding: `é #1.panel.yaml` is `%C3%A9%20%231.panel.yaml`.
+forward slashes and percent-encoding: `un café.panel.yaml` is `un%20caf%C3%A9.panel.yaml`.
+Text checked from Python with no file is `%3Cstring%3E`, which is `<string>` encoded.
 
 A file outside the working directory, such as a puppet file in a folder beside it, is
 `outside/<digest>/<name>`: `outside/61b4c98bfb92/x.panel.yaml` for `../a/x.panel.yaml`. The
