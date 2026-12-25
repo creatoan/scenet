@@ -565,7 +565,7 @@ def as_staged(loc: Loc, staged: Sequence[int] | None) -> Loc:
     return ("staging", staged[index], *loc[2:])
 
 
-def _staged(error: ErrorDetails, staged: Sequence[int]) -> ErrorDetails:
+def _staged(error: ErrorDetails, staged: Sequence[int] | None) -> ErrorDetails:
     """A pydantic error at its relation as written, and so the rule a validator broke in it."""
     context = error.get("ctx") or {}
     broken = context.get("error")
@@ -628,7 +628,7 @@ def errors_of(
     Returns:
         Its errors, in pydantic's order, less the echoes.
     """
-    errors = exc.errors() if staged is None else [_staged(item, staged) for item in exc.errors()]
+    errors = [_staged(item, staged) for item in exc.errors()]
     errors = [
         error
         for error in errors
@@ -876,9 +876,9 @@ def _without_branches(loc: Loc) -> Loc:
     return tuple(
         step
         for index, step in enumerate(loc)
+        # The slice is empty at the first step, which follows nothing.
         if not (
-            index > 0
-            and loc[index - 1] == "bleed"
+            loc[index - 1 : index] == ("bleed",)
             and isinstance(step, str)
             and (step == "bool" or "[" in step)
         )
@@ -898,35 +898,56 @@ def _subject(loc: Loc, authored: bool) -> str:
         item = _ITEMS.get(str(parent)) if authored else None
         return item or f"an item of '{echo(str(parent))}'"
     if last == KEY:
-        return f"a name in '{echo(str(parent))}'"
+        # pydantic's step for a key is followed by this one: the mapping is the one before.
+        return f"a name in '{echo(str(loc[len(loc) - 3]))}'"
     if authored and isinstance(parent, str) and parent in _NAMED:
         return f"{_NAMED[parent]} '{echo(last)}'"
     return f"'{echo(last)}'"
 
 
-def _as_in(key: str | int, examples: dict[str, str], authored: bool) -> str:
-    """`, as in 'key: value'`, for a key that has an example and a document an author wrote."""
-    example = examples.get(str(key)) if authored else None
-    return "" if example is None else f", as in '{key}: {example}'"
+def _example(loc: Loc, examples: dict[str, str], authored: bool) -> str:
+    """`'key: value'`, to say for the key at `loc`; `""` if there is nothing to say.
+
+    Nothing is said of a key with no example, or for a document no author wrote.
+    """
+    for key in loc[-1:] if authored else ():
+        example = examples.get(str(key))
+        if example is not None:
+            return f"'{key}: {example}'"
+    return ""
 
 
-def _to_write(key: str | int, examples: dict[str, str], authored: bool) -> str:
-    """`: write 'key: value'`, as `_as_in` says an example."""
-    example = examples.get(str(key)) if authored else None
-    return "" if example is None else f": write '{key}: {example}'"
+def _as_in(loc: Loc, examples: dict[str, str], authored: bool) -> str:
+    """`, as in 'key: value'`, after what a value is."""
+    said = _example(loc, examples, authored)
+    return f", as in {said}" if said else ""
+
+
+def _to_write(loc: Loc, authored: bool) -> str:
+    """`: write 'key: value'`, after what is missing or too long."""
+    said = _example(loc, EXAMPLES, authored)
+    return f": write {said}" if said else ""
 
 
 def _left_out(loc: Loc, authored: bool) -> str:
     """What a key left out, or a value of a pair, is: what needs it, and what to write."""
     holder, key = _subject(loc[:-1], authored), loc[-1]
     if isinstance(key, int):
-        return f"{holder} is missing a value{_to_write(loc[-2], EXAMPLES, authored)}"
+        return f"{holder} is missing a value{_to_write(loc[:-1], authored)}"
     if key == "reference" and loc[-3:-2] == ("cast",):
         return (
             f"{holder} needs 'reference', a puppet, or 'figure', a drawing"
-            f"{_to_write(key, EXAMPLES, authored)}"
+            f"{_to_write(loc, authored)}"
         )
-    return f"{holder} needs '{echo(key)}'{_to_write(key, EXAMPLES, authored)}"
+    return f"{holder} needs '{echo(key)}'{_to_write(loc, authored)}"
+
+
+def _item_shape(what: str, listed: str, authored: bool) -> str:
+    """What an item of a list that is no mapping is: a mapping, or in `staging` a sentence."""
+    shape = "a sentence" if listed == "staging" else "a mapping"
+    example = EXAMPLES.get(listed) if authored else None
+    # A list's example holds one item, which is said without its brackets.
+    return f"{what} is {shape}" + ("" if example is None else f", as in '{example[1:-1]}'")
 
 
 def _wrong_shape(loc: Loc, authored: bool) -> str:
@@ -936,15 +957,11 @@ def _wrong_shape(loc: Loc, authored: bool) -> str:
         return f"{what} is a mapping of keys"
     last, parent = loc[-1], loc[-2] if len(loc) > 1 else None
     if isinstance(last, int):
-        if parent == "staging":
-            example = EXAMPLES["staging"][1:-1]
-            return f"{what} is a sentence{f', as in {example!r}' if authored else ''}"
-        listed = EXAMPLES.get(str(parent), "")[1:-1]
-        return f"{what} is a mapping{f', as in {listed!r}' if authored and listed else ''}"
+        return _item_shape(what, str(parent), authored)
     if parent == "cast":
         example = f", as in '{echo(last)}: {{reference: alice}}'" if authored else ""
         return f"{what} is a mapping{example}"
-    return f"{what} takes a mapping{_as_in(last, EXAMPLES, authored)}"
+    return f"{what} takes a mapping{_as_in(loc, EXAMPLES, authored)}"
 
 
 def _nearest_values(written: object, offered: tuple[str, ...]) -> tuple[str | None, list[str]]:
@@ -976,7 +993,6 @@ def _out_of_set(
     said = f"{what} is one of {', '.join(echo_few(offered))}"
     narrator = str(written).casefold() in _NARRATION
     if loc[-2:] == ("say", "kind") and narrator:
-        suggestion = None
         said += (
             "; for a narrator's box, write a caption entry instead: "
             "'- caption: {text: \"Meanwhile\"}'"
@@ -992,30 +1008,31 @@ def _items(count: int, noun: str = "item") -> str:
 
 def _of_a_type(kind: str, loc: Loc, written: object, authored: bool) -> str | None:
     """What a key left out, or a value of another type, is; `None` for any other fault."""
-    what, last = _subject(loc, authored), loc[-1] if loc else ""
+    what = _subject(loc, authored)
     if kind == "missing":
         return _left_out(loc, authored)
     if kind in _NOT_A_MAPPING:
         return _wrong_shape(loc, authored)
     if kind in _NOT_A_LIST:
-        return f"{what} takes a list{_as_in(last, EXAMPLES, authored)}"
+        return f"{what} takes a list{_as_in(loc, EXAMPLES, authored)}"
     if kind in _NOT_A_NUMBER:
-        return f"{what} takes a number{_as_in(last, NUMBER_EXAMPLES, authored)}"
-    return _not_text(what, last, written, authored) if kind == "string_type" else None
+        return f"{what} takes a number{_as_in(loc, NUMBER_EXAMPLES, authored)}"
+    return _not_text(loc, written, authored) if kind == "string_type" else None
 
 
-def _not_text(what: str, last: str | int, written: object, authored: bool) -> str:
+def _not_text(loc: Loc, written: object, authored: bool) -> str:
     """What a value that is no text is."""
+    what = _subject(loc, authored)
     if isinstance(written, bool):
         return f"{what} takes text, not true or false: put it in quotes"
     if isinstance(written, (int, float)):
         return f"{what} takes text, not a number: put it in quotes"
-    return f"{what} takes text{_as_in(last, EXAMPLES, authored)}"
+    return f"{what} takes text{_as_in(loc, EXAMPLES, authored)}"
 
 
 def _of_a_measure(kind: str, loc: Loc, context: dict[str, Any], authored: bool) -> str | None:
     """What a value past a bound, or of too few or too many, is; `None` for any other fault."""
-    what, last = _subject(loc, authored), loc[-1] if loc else ""
+    what = _subject(loc, authored)
     if kind in _SAID_BOUNDS:
         key, how = _SAID_BOUNDS[kind]
         return f"{what} {how.format(context[key])}"
@@ -1024,7 +1041,7 @@ def _of_a_measure(kind: str, loc: Loc, context: dict[str, Any], authored: bool) 
     if kind == "too_long":
         return (
             f"{what} takes at most {_items(context['max_length'])}, "
-            f"not {context['actual_length']}{_to_write(last, EXAMPLES, authored)}"
+            f"not {context['actual_length']}{_to_write(loc, authored)}"
         )
     if kind == "string_too_short":
         return f"{what} needs at least {_items(context['min_length'], 'character')}"
@@ -1037,9 +1054,9 @@ def _words_for(error: ErrorDetails, authored: bool) -> tuple[str, dict[str, Any]
     """What a fault pydantic found is, in the language's words, and what to add to its `ctx`."""
     kind, context = error["type"], error.get("ctx") or {}
     loc = _without_branches(tuple(error["loc"]))
-    what, last = _subject(loc, authored), loc[-1] if loc else ""
+    what = _subject(loc, authored)
     written = error.get("input")
-    if last == "bleed" and kind in {"bool_type", "tuple_type"}:
+    if loc[-1:] == ("bleed",) and kind in {"bool_type", "tuple_type"}:
         sides = ", ".join(side.value for side in Side)
         return f"{what} is true, false, or a list of sides: {sides}", {}
     if kind in {"enum", "literal_error"}:
@@ -1074,7 +1091,8 @@ def _in_our_words(errors: list[ErrorDetails], *, authored: bool) -> list[ErrorDe
         changed = error.copy()
         changed["msg"] = said
         if added:
-            changed["ctx"] = {**(error.get("ctx") or {}), **added}
+            # Only a value out of a set adds anything, and nothing reads what pydantic put there.
+            changed["ctx"] = added
         worded.append(changed)
     return worded
 
