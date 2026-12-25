@@ -117,6 +117,7 @@ from scenet.frontends.script_front import (
     PanelLines,
     RefusedPanel,
     ScriptDocument,
+    from_front_matter,
     normalise_text,
     note_findings,
     parse_script_document,
@@ -1461,7 +1462,7 @@ def _diagnose_script_letters(
             Diagnostic(
                 rule=MISSING_GLYPH_RULE,
                 message=item.message,
-                path=(name, *item.path),
+                path=("panels", name, *item.path),
                 source=source,
                 region=whole_line(lines, written.events[int(item.path[1])]),
             )
@@ -2807,6 +2808,7 @@ def _diagnose_script(
             Diagnostic(
                 rule=exc.rule,
                 message=exc.detail,
+                path=exc.loc,
                 source=source,
                 region=whole_line(lines, exc.line or 1)
                 if exc.columns is None or exc.line is None
@@ -2854,7 +2856,7 @@ def _diagnose_script(
                 Diagnostic(
                     rule="word-limit",
                     message=message,
-                    path=(name, *path),
+                    path=("panels", name, *path),
                     source=source,
                     region=whole_line(lines, line),
                 )
@@ -2869,7 +2871,8 @@ def _diagnose_script(
                 Diagnostic(
                     rule=exc.rule,
                     message=exc.detail,
-                    path=exc.loc or ((exc.panel,) if exc.panel is not None else ()),
+                    path=exc.loc,
+                    panel=exc.panel,
                     source=source,
                     region=whole_line(lines, document.lines[exc.panel].heading)
                     if exc.panel in document.lines
@@ -2937,7 +2940,7 @@ class _ScriptReduced(_Reduced):
         # The path names the panel, as every other finding in a panel's directives does;
         # a fault in the front matter is in no panel: it is at the front matter's own path,
         # and said once for all of them (see `_once_at_the_default`).
-        shared = _from_front_matter(loc, self.declared, self.through)
+        shared = from_front_matter(loc, self.declared, self.through)
         if shared:
             # By the place itself: two long ones can be shown alike, cut.
             if (rule, loc, message) in self.said:
@@ -2950,7 +2953,7 @@ class _ScriptReduced(_Reduced):
             message=f"line {line}: in PANEL {self.name}, at {where}: {message}"
             if at
             else f"line {line}: in PANEL {self.name}: {message}",
-            path=loc if shared else (self.name, *loc),
+            path=loc if shared else ("panels", self.name, *loc),
             source=self.source,
             region=whole_line(self.page, line),
             **(said or {}),
@@ -3138,19 +3141,6 @@ def _once_at_the_default(entries: Iterable[_Entry]) -> list[Diagnostic]:
     return merged
 
 
-def _from_front_matter(
-    path: tuple[str | int, ...], declared: dict[str, Any], written: dict[str, Any]
-) -> bool:
-    """Whether a fault a panel found is the front matter's, to report once, there.
-
-    It is when the front matter writes the value at `path` and the panel's directives, with
-    those it inherits through `@over:` (`_written_through`), do not write it again. A panel
-    that overrides it -- `@cast: {ALICE: {reference: nobody}}` over a front-matter `ALICE`
-    -- has a fault of its own, at its directive.
-    """
-    return has_path(declared, path) and not has_path(written, path)
-
-
 def _diagnose_script_setting(
     text: str,
     document: ScriptDocument,
@@ -3172,14 +3162,14 @@ def _diagnose_script_setting(
         for item in _kept(
             reduced, name, _diagnose_setting(panel, front, source, prefix=(), base=base)
         ):
-            if _from_front_matter(item.path, declared, _written_through(document, name)):
+            if from_front_matter(item.path, declared, _written_through(document, name)):
                 found.append((item, name))
                 continue
             found.append(
                 (
                     dataclasses.replace(
                         item,
-                        path=(name, *item.path),
+                        path=("panels", name, *item.path),
                         source=source,
                         region=whole_line(
                             lines, written.directives.get(("setting",), written.heading)
@@ -3219,7 +3209,7 @@ def _diagnose_script_figures(
             if item.source != source:
                 found.append((item, name))
                 continue
-            if _from_front_matter(item.path, declared, _written_through(document, name)):
+            if from_front_matter(item.path, declared, _written_through(document, name)):
                 found.append((item, name))
                 continue
             head = item.path[0] if item.path else None
@@ -3233,7 +3223,7 @@ def _diagnose_script_figures(
                 (
                     dataclasses.replace(
                         item,
-                        path=(name, *item.path),
+                        path=("panels", name, *item.path),
                         source=source,
                         region=whole_line(lines, line),
                     ),
@@ -3267,14 +3257,14 @@ def _diagnose_script_lettering(
             name,
             _diagnose_lettering(panel, declared, front, source, prefix=(), base=base),
         ):
-            if _from_front_matter(item.path, declared, _written_through(document, name)):
+            if from_front_matter(item.path, declared, _written_through(document, name)):
                 found.append((item, name))
             else:
                 found.append(
                     (
                         dataclasses.replace(
                             item,
-                            path=(name, *item.path),
+                            path=("panels", name, *item.path),
                             source=source,
                             region=whole_line(
                                 lines, written.directives.get(("lettering",), written.heading)
@@ -3326,7 +3316,7 @@ def _diagnose_script_cast(
                     (
                         dataclasses.replace(
                             item,
-                            path=(name, *item.path),
+                            path=("panels", name, *item.path),
                             source=source,
                             region=whole_line(
                                 lines, written.directives.get(("cast",), written.heading)

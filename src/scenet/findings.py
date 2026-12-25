@@ -36,7 +36,9 @@ class Diagnostic:
         message: The same text the prose diagnostic shows, so the two renderings of a
             finding cannot drift apart.
         path: Location within the document, in pydantic's `loc` form. Structural rather
-            than positional, which is what lets a fingerprint survive an edit above it.
+            than positional, which is what lets a fingerprint survive an edit above it. In a
+            panel of a scene or a comic script it starts `("panels", name, ...)`; in a list of
+            panels, with the panel's index for its name.
         source: File the finding is in, or `None` for a string compiled in memory.
         region: Where in the text it is, if that could be determined.
         allowed: Every value that would have been taken where the fault is, when the
@@ -49,7 +51,7 @@ class Diagnostic:
             this contract.
         suggestion: The one of `allowed` nearest to what was written, if one is near. When
             `allowed` is set and does not hold it, it is not kept.
-        panel: The panel of a scene it is in, by the name the compiler gives it; `None` for
+        panel: The panel of a scene or a comic script it is in, by the name the compiler gives it; `None` for
             anything else, and for an item of a list of panels that has no `id` of its own.
             Said beside the message and never in it. Read from the path when that holds the
             name, `("panels", "two", ...)`; a panel written in a list is at an index there,

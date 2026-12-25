@@ -187,10 +187,12 @@
   ],
   "examples/gallery/55-not-read-as-dialogue.script": [
     {
-      "fingerprint": "9f4ad5d32421fca1cb08632ade65cadd",
+      "fingerprint": "adeb4bbb99b694fe06e7cdb3e1d67843",
       "level": "note",
       "message": "line 34: 'THOE:' is set like a line of dialogue, but THOE is not in this panel's cast, so the line is read as prose. If THOE speaks, add them to the cast",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "line",
         7
@@ -207,10 +209,12 @@
   ],
   "examples/gallery/55-not-read-as-dialogue.script --deep": [
     {
-      "fingerprint": "9f4ad5d32421fca1cb08632ade65cadd",
+      "fingerprint": "adeb4bbb99b694fe06e7cdb3e1d67843",
       "level": "note",
       "message": "line 34: 'THOE:' is set like a line of dialogue, but THOE is not in this panel's cast, so the line is read as prose. If THOE speaks, add them to the cast",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "line",
         7
@@ -1574,10 +1578,12 @@
       "source": "tests/finding_corpus/a-figure-a-panel-poses.script"
     },
     {
-      "fingerprint": "80c64f08fe15dd2b464838f68fdd8591",
+      "fingerprint": "2cf84bc50201586a1607940f1a27eae0",
       "level": "error",
       "message": "line 7: in PANEL 1: cast member 'ANA' is a figure the picture draws, which nobody poses or places, so 'pose' does not apply to it. Over an inherited member, write `pose: null`",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "cast",
         "ANA",
@@ -1612,10 +1618,12 @@
       "source": "tests/finding_corpus/a-figure-a-panel-poses.script"
     },
     {
-      "fingerprint": "80c64f08fe15dd2b464838f68fdd8591",
+      "fingerprint": "2cf84bc50201586a1607940f1a27eae0",
       "level": "error",
       "message": "line 7: in PANEL 1: cast member 'ANA' is a figure the picture draws, which nobody poses or places, so 'pose' does not apply to it. Over an inherited member, write `pose: null`",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "cast",
         "ANA",
@@ -1633,10 +1641,12 @@
   ],
   "tests/finding_corpus/a-figure-a-script-panel-casts.script": [
     {
-      "fingerprint": "657ddc90f9ba4151ab8481d7004f8f5f",
+      "fingerprint": "64290df069f244fee5da6ffae0afc40e",
       "level": "error",
       "message": "'DORA' speaks in script entry 0, as figure 'dora', which '../../examples/gallery/art/figures.png' does not draw: its contract declares ana, ben, carl. Check the name, or say the line from off panel, leaving the member out of this panel's cast",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "script",
         0,
@@ -1655,10 +1665,12 @@
   ],
   "tests/finding_corpus/a-figure-a-script-panel-casts.script --deep": [
     {
-      "fingerprint": "657ddc90f9ba4151ab8481d7004f8f5f",
+      "fingerprint": "64290df069f244fee5da6ffae0afc40e",
       "level": "error",
       "message": "'DORA' speaks in script entry 0, as figure 'dora', which '../../examples/gallery/art/figures.png' does not draw: its contract declares ana, ben, carl. Check the name, or say the line from off panel, leaving the member out of this panel's cast",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "script",
         0,
@@ -2327,10 +2339,12 @@
   ],
   "tests/finding_corpus/a-font-a-script-panel-names.script": [
     {
-      "fingerprint": "809046f43962e728f08ef7189052c2d3",
+      "fingerprint": "2cc3712a1370cb2c279fd1608caec48b",
       "level": "error",
       "message": "font file 'fonts/missing.ttf' was not found beside the document",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "lettering",
         "font"
@@ -2347,10 +2361,12 @@
   ],
   "tests/finding_corpus/a-font-a-script-panel-names.script --deep": [
     {
-      "fingerprint": "809046f43962e728f08ef7189052c2d3",
+      "fingerprint": "2cc3712a1370cb2c279fd1608caec48b",
       "level": "error",
       "message": "font file 'fonts/missing.ttf' was not found beside the document",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "lettering",
         "font"
@@ -2367,10 +2383,12 @@
   ],
   "tests/finding_corpus/a-font-a-script-panel-overrides.script": [
     {
-      "fingerprint": "d600a70a81b867504ea59dba1a5d7a5e",
+      "fingerprint": "df7ca37758866c2be01a0d6f33ebb150",
       "level": "error",
       "message": "font file 'fonts/missing.ttf' was not found beside the document",
+      "panel": "2",
       "path": [
+        "panels",
         "2",
         "lettering",
         "font"
@@ -2387,10 +2405,12 @@
   ],
   "tests/finding_corpus/a-font-a-script-panel-overrides.script --deep": [
     {
-      "fingerprint": "d600a70a81b867504ea59dba1a5d7a5e",
+      "fingerprint": "df7ca37758866c2be01a0d6f33ebb150",
       "level": "error",
       "message": "font file 'fonts/missing.ttf' was not found beside the document",
+      "panel": "2",
       "path": [
+        "panels",
         "2",
         "lettering",
         "font"
@@ -2741,10 +2761,12 @@
   ],
   "tests/finding_corpus/a-front-matter-never-closed.script": [
     {
-      "fingerprint": "e40643a471ab44c375f47297dc1bee48",
+      "fingerprint": "e470d7b4e5070c08f018d776a1e810a9",
       "level": "error",
       "message": "line 4: in PANEL 1, at script.0.say.by: script entry 0 is spoken by unknown actor 'ALICE'; cast is []. If they speak from outside the panel, say so with off_panel",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "script",
         0,
@@ -2763,10 +2785,12 @@
   ],
   "tests/finding_corpus/a-front-matter-never-closed.script --deep": [
     {
-      "fingerprint": "e40643a471ab44c375f47297dc1bee48",
+      "fingerprint": "e470d7b4e5070c08f018d776a1e810a9",
       "level": "error",
       "message": "line 4: in PANEL 1, at script.0.say.by: script entry 0 is spoken by unknown actor 'ALICE'; cast is []. If they speak from outside the panel, say so with off_panel",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "script",
         0,
@@ -2878,10 +2902,12 @@
       "source": "tests/finding_corpus/a-front-matter-staging-of-figures-one-panel-poses.script"
     },
     {
-      "fingerprint": "0ef0d2d7dc54a844c86c6aa5db3769e6",
+      "fingerprint": "2dd4e74607221010c8ec5c842abfa45b",
       "level": "error",
       "message": "line 14: in PANEL 2, at cast.A.reference: the cast mixes puppets (A) with figures the picture draws (B); a panel's cast is all one or all the other, since staging would place a puppet over a painted face it cannot see",
+      "panel": "2",
       "path": [
+        "panels",
         "2",
         "cast",
         "A",
@@ -2952,10 +2978,12 @@
       "source": "tests/finding_corpus/a-front-matter-staging-of-figures-one-panel-poses.script"
     },
     {
-      "fingerprint": "0ef0d2d7dc54a844c86c6aa5db3769e6",
+      "fingerprint": "2dd4e74607221010c8ec5c842abfa45b",
       "level": "error",
       "message": "line 14: in PANEL 2, at cast.A.reference: the cast mixes puppets (A) with figures the picture draws (B); a panel's cast is all one or all the other, since staging would place a puppet over a painted face it cannot see",
+      "panel": "2",
       "path": [
+        "panels",
         "2",
         "cast",
         "A",
@@ -3919,10 +3947,12 @@
   ],
   "tests/finding_corpus/a-note-on-the-last-line.script": [
     {
-      "fingerprint": "4c4e6d2b6f4ee72b528e079a2d044f04",
+      "fingerprint": "0ae6d22b735c4093c3e8d2d7c187146e",
       "level": "note",
       "message": "line 8: 'CAROL:' is set like a line of dialogue, but CAROL is not in this panel's cast, so the line is read as part of the speech above. If CAROL speaks, add them to the cast",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "line",
         3
@@ -3939,10 +3969,12 @@
   ],
   "tests/finding_corpus/a-note-on-the-last-line.script --deep": [
     {
-      "fingerprint": "4c4e6d2b6f4ee72b528e079a2d044f04",
+      "fingerprint": "0ae6d22b735c4093c3e8d2d7c187146e",
       "level": "note",
       "message": "line 8: 'CAROL:' is set like a line of dialogue, but CAROL is not in this panel's cast, so the line is read as part of the speech above. If CAROL speaks, add them to the cast",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "line",
         3
@@ -4284,10 +4316,12 @@
   ],
   "tests/finding_corpus/a-panel-with-a-bad-field.script": [
     {
-      "fingerprint": "d8151a80077eef20dfbba7a668d4a8df",
+      "fingerprint": "6ea63afd999089cacae6601fbee8a35c",
       "level": "error",
       "message": "line 5: in PANEL 1, at panel: panel size must be positive",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "panel"
       ],
@@ -4303,10 +4337,12 @@
   ],
   "tests/finding_corpus/a-panel-with-a-bad-field.script --deep": [
     {
-      "fingerprint": "d8151a80077eef20dfbba7a668d4a8df",
+      "fingerprint": "6ea63afd999089cacae6601fbee8a35c",
       "level": "error",
       "message": "line 5: in PANEL 1, at panel: panel size must be positive",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "panel"
       ],
@@ -4404,10 +4440,12 @@
   ],
   "tests/finding_corpus/a-picture-a-panel-cannot-find.script": [
     {
-      "fingerprint": "c415aea267a37fb92143440fd9bcd9de",
+      "fingerprint": "7cbf7456b4f710e57702efa3564ca248",
       "level": "error",
       "message": "image file 'art/missing.png' was not found beside the document",
+      "panel": "2",
       "path": [
+        "panels",
         "2",
         "setting",
         "image"
@@ -4424,10 +4462,12 @@
   ],
   "tests/finding_corpus/a-picture-a-panel-cannot-find.script --deep": [
     {
-      "fingerprint": "c415aea267a37fb92143440fd9bcd9de",
+      "fingerprint": "7cbf7456b4f710e57702efa3564ca248",
       "level": "error",
       "message": "image file 'art/missing.png' was not found beside the document",
+      "panel": "2",
       "path": [
+        "panels",
         "2",
         "setting",
         "image"
@@ -4444,10 +4484,12 @@
   ],
   "tests/finding_corpus/a-picture-a-script-panel-overrides.script": [
     {
-      "fingerprint": "74f677468e144368c837d498fb026fc7",
+      "fingerprint": "170bafe8c5b385bb6f8edab5bdbac393",
       "level": "error",
       "message": "image file 'art/missing.png' was not found beside the document",
+      "panel": "2",
       "path": [
+        "panels",
         "2",
         "setting",
         "image"
@@ -4464,10 +4506,12 @@
   ],
   "tests/finding_corpus/a-picture-a-script-panel-overrides.script --deep": [
     {
-      "fingerprint": "74f677468e144368c837d498fb026fc7",
+      "fingerprint": "170bafe8c5b385bb6f8edab5bdbac393",
       "level": "error",
       "message": "image file 'art/missing.png' was not found beside the document",
+      "panel": "2",
       "path": [
+        "panels",
         "2",
         "setting",
         "image"
@@ -4560,10 +4604,12 @@
   ],
   "tests/finding_corpus/a-pose-a-script-panel-overrides.script": [
     {
-      "fingerprint": "bd7bab0d405ebed1d058dd5de3647ea9",
+      "fingerprint": "2c7f6c5ddb9cb28c795dd09ca533f1a1",
       "level": "error",
       "message": "puppet 'alice' has no pose 'flying'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']",
+      "panel": "2",
       "path": [
+        "panels",
         "2",
         "cast",
         "ALICE",
@@ -4581,10 +4627,12 @@
   ],
   "tests/finding_corpus/a-pose-a-script-panel-overrides.script --deep": [
     {
-      "fingerprint": "bd7bab0d405ebed1d058dd5de3647ea9",
+      "fingerprint": "2c7f6c5ddb9cb28c795dd09ca533f1a1",
       "level": "error",
       "message": "puppet 'alice' has no pose 'flying'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']",
+      "panel": "2",
       "path": [
+        "panels",
         "2",
         "cast",
         "ALICE",
@@ -4602,10 +4650,12 @@
   ],
   "tests/finding_corpus/a-puppet-a-script-panel-overrides.script": [
     {
-      "fingerprint": "6f65218ce2c624009e16ad5b0cd3b858",
+      "fingerprint": "bf48b627b6730da24c5193c6e42ed466",
       "level": "error",
       "message": "unknown character 'nobody'; the library has ['alice', 'bob']",
+      "panel": "2",
       "path": [
+        "panels",
         "2",
         "cast",
         "ALICE",
@@ -4623,10 +4673,12 @@
   ],
   "tests/finding_corpus/a-puppet-a-script-panel-overrides.script --deep": [
     {
-      "fingerprint": "6f65218ce2c624009e16ad5b0cd3b858",
+      "fingerprint": "bf48b627b6730da24c5193c6e42ed466",
       "level": "error",
       "message": "unknown character 'nobody'; the library has ['alice', 'bob']",
+      "panel": "2",
       "path": [
+        "panels",
         "2",
         "cast",
         "ALICE",
@@ -4754,10 +4806,12 @@
   ],
   "tests/finding_corpus/a-relation-dropped-by-a-panel-s-cast.script": [
     {
-      "fingerprint": "f67879af7a1afa3dc255a927eaae73a9",
+      "fingerprint": "aacdd4753c2d602c0ba00ab228fa4e66",
       "level": "note",
       "message": "line 13: 'ALICE left_of BOB' does not apply in PANEL 2, which leaves BOB out of it",
+      "panel": "2",
       "path": [
+        "panels",
         "2",
         "staging",
         0
@@ -4774,10 +4828,12 @@
   ],
   "tests/finding_corpus/a-relation-dropped-by-a-panel-s-cast.script --deep": [
     {
-      "fingerprint": "f67879af7a1afa3dc255a927eaae73a9",
+      "fingerprint": "aacdd4753c2d602c0ba00ab228fa4e66",
       "level": "note",
       "message": "line 13: 'ALICE left_of BOB' does not apply in PANEL 2, which leaves BOB out of it",
+      "panel": "2",
       "path": [
+        "panels",
         "2",
         "staging",
         0
@@ -4794,10 +4850,12 @@
   ],
   "tests/finding_corpus/a-relation-dropped-over-a-panel.script": [
     {
-      "fingerprint": "de36240614a63de0d398c370ef3db608",
+      "fingerprint": "fb1cdc446a880a76b9fc03dbd109fa02",
       "level": "note",
       "message": "line 14: 'ALICE left_of BOB' does not apply in PANEL 2, where ALICE speaks from off panel and is not drawn",
+      "panel": "2",
       "path": [
+        "panels",
         "2",
         "staging",
         0
@@ -4814,10 +4872,12 @@
   ],
   "tests/finding_corpus/a-relation-dropped-over-a-panel.script --deep": [
     {
-      "fingerprint": "de36240614a63de0d398c370ef3db608",
+      "fingerprint": "fb1cdc446a880a76b9fc03dbd109fa02",
       "level": "note",
       "message": "line 14: 'ALICE left_of BOB' does not apply in PANEL 2, where ALICE speaks from off panel and is not drawn",
+      "panel": "2",
       "path": [
+        "panels",
         "2",
         "staging",
         0
@@ -4834,10 +4894,12 @@
   ],
   "tests/finding_corpus/a-removal-inherited-over-a-panel.script": [
     {
-      "fingerprint": "c58a100890fa1e78a1d93a1695e80442",
+      "fingerprint": "fbc2285a68818745f8380977bb52485b",
       "level": "note",
       "message": "line 13: 'ALICE left_of BOB' does not apply in PANEL 2, which leaves BOB out of it",
+      "panel": "2",
       "path": [
+        "panels",
         "2",
         "staging",
         0
@@ -4852,10 +4914,12 @@
       "source": "tests/finding_corpus/a-removal-inherited-over-a-panel.script"
     },
     {
-      "fingerprint": "d6685af4a5c01f126fb398dc9d5c4f1c",
+      "fingerprint": "dbb161faa66a9ae10ded1178def35866",
       "level": "note",
       "message": "line 18: 'ALICE left_of BOB' does not apply in PANEL 3, which leaves BOB out of it",
+      "panel": "3",
       "path": [
+        "panels",
         "3",
         "staging",
         0
@@ -4872,10 +4936,12 @@
   ],
   "tests/finding_corpus/a-removal-inherited-over-a-panel.script --deep": [
     {
-      "fingerprint": "c58a100890fa1e78a1d93a1695e80442",
+      "fingerprint": "fbc2285a68818745f8380977bb52485b",
       "level": "note",
       "message": "line 13: 'ALICE left_of BOB' does not apply in PANEL 2, which leaves BOB out of it",
+      "panel": "2",
       "path": [
+        "panels",
         "2",
         "staging",
         0
@@ -4890,10 +4956,12 @@
       "source": "tests/finding_corpus/a-removal-inherited-over-a-panel.script"
     },
     {
-      "fingerprint": "d6685af4a5c01f126fb398dc9d5c4f1c",
+      "fingerprint": "dbb161faa66a9ae10ded1178def35866",
       "level": "note",
       "message": "line 18: 'ALICE left_of BOB' does not apply in PANEL 3, which leaves BOB out of it",
+      "panel": "3",
       "path": [
+        "panels",
         "3",
         "staging",
         0
@@ -5074,10 +5142,12 @@
   "tests/finding_corpus/a-script-panel-with-no-room.script": [],
   "tests/finding_corpus/a-script-panel-with-no-room.script --deep": [
     {
-      "fingerprint": "b1f8f3e29a8f0d96a393f97e2521a226",
+      "fingerprint": "89318d901e4ddbb5cea64fbe7ccd829e",
       "level": "error",
       "message": "no legal position for balloon 0 spoken by 'ALICE': every candidate either covered a face, left the panel, overlapped another balloon, lay under an inset, or broke reading order",
+      "panel": "2",
       "path": [
+        "panels",
         "2",
         "script",
         0
@@ -5132,10 +5202,12 @@
   "tests/finding_corpus/a-script-with-its-own-files.script --deep": [],
   "tests/finding_corpus/a-script-with-no-front-matter.script": [
     {
-      "fingerprint": "8165e2ca8562999267b2c559053e4168",
+      "fingerprint": "3ed4bc0e669f1c782825dd27b0fa4287",
       "level": "error",
       "message": "unknown character 'nobody'; the library has ['alice', 'bob']",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "cast",
         "ALICE",
@@ -5153,10 +5225,12 @@
   ],
   "tests/finding_corpus/a-script-with-no-front-matter.script --deep": [
     {
-      "fingerprint": "8165e2ca8562999267b2c559053e4168",
+      "fingerprint": "3ed4bc0e669f1c782825dd27b0fa4287",
       "level": "error",
       "message": "unknown character 'nobody'; the library has ['alice', 'bob']",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "cast",
         "ALICE",
@@ -5672,10 +5746,12 @@
   ],
   "tests/finding_corpus/a-voice-over-with-nothing-under-it.script": [
     {
-      "fingerprint": "5e3832d6e8b8a745fde24fc48b56f773",
+      "fingerprint": "ad82d471e8ff6efacc3dd7467af3a25a",
       "level": "note",
       "message": "line 5: ALICE is a cue with nothing said under it: the line after it is blank, or is not a line of dialogue. Write the line under the cue, or delete it",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "cue",
         1
@@ -5692,10 +5768,12 @@
   ],
   "tests/finding_corpus/a-voice-over-with-nothing-under-it.script --deep": [
     {
-      "fingerprint": "5e3832d6e8b8a745fde24fc48b56f773",
+      "fingerprint": "ad82d471e8ff6efacc3dd7467af3a25a",
       "level": "note",
       "message": "line 5: ALICE is a cue with nothing said under it: the line after it is blank, or is not a line of dialogue. Write the line under the cue, or delete it",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "cue",
         1
@@ -5968,10 +6046,12 @@
   ],
   "tests/finding_corpus/an-off-panel-voice-after-a-caption.script": [
     {
-      "fingerprint": "c838209615e811e831bb6de8360d8a4b",
+      "fingerprint": "f8bcf56cf48ce430935917a361f8ed16",
       "level": "note",
       "message": "line 12: 'ALICE left_of BOB' does not apply in PANEL 1, where ALICE speaks from off panel and is not drawn",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "staging",
         0
@@ -5988,10 +6068,12 @@
   ],
   "tests/finding_corpus/an-off-panel-voice-after-a-caption.script --deep": [
     {
-      "fingerprint": "c838209615e811e831bb6de8360d8a4b",
+      "fingerprint": "f8bcf56cf48ce430935917a361f8ed16",
       "level": "note",
       "message": "line 12: 'ALICE left_of BOB' does not apply in PANEL 1, where ALICE speaks from off panel and is not drawn",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "staging",
         0
@@ -6908,10 +6990,12 @@
   ],
   "tests/finding_corpus/not-a-speaker-inside-speech.script": [
     {
-      "fingerprint": "6e9563c4a1882b12ed0393999f9d9e01",
+      "fingerprint": "faed52e1ce2db3d4407ed2e89d8956bf",
       "level": "note",
       "message": "line 7: 'CAROL:' is set like a line of dialogue, but CAROL is not in this panel's cast, so the line is read as part of the speech above. If CAROL speaks, add them to the cast",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "line",
         3
@@ -6928,10 +7012,12 @@
   ],
   "tests/finding_corpus/not-a-speaker-inside-speech.script --deep": [
     {
-      "fingerprint": "6e9563c4a1882b12ed0393999f9d9e01",
+      "fingerprint": "faed52e1ce2db3d4407ed2e89d8956bf",
       "level": "note",
       "message": "line 7: 'CAROL:' is set like a line of dialogue, but CAROL is not in this panel's cast, so the line is read as part of the speech above. If CAROL speaks, add them to the cast",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "line",
         3
@@ -7086,10 +7172,15 @@
   ],
   "tests/finding_corpus/over-a-panel-that-is-not-there.script": [
     {
-      "fingerprint": "11d4d07d8790e0c769c9b1ae7cf468c0",
+      "fingerprint": "8c86e0c6cb343d4efb65c2eb56915d1a",
       "level": "error",
       "message": "line 9: panel '2' is over '7', which does not exist; declared panels are ['1', '2']",
-      "path": [],
+      "panel": "2",
+      "path": [
+        "panels",
+        "2",
+        "over"
+      ],
       "region": [
         9,
         1,
@@ -7102,10 +7193,15 @@
   ],
   "tests/finding_corpus/over-a-panel-that-is-not-there.script --deep": [
     {
-      "fingerprint": "11d4d07d8790e0c769c9b1ae7cf468c0",
+      "fingerprint": "8c86e0c6cb343d4efb65c2eb56915d1a",
       "level": "error",
       "message": "line 9: panel '2' is over '7', which does not exist; declared panels are ['1', '2']",
-      "path": [],
+      "panel": "2",
+      "path": [
+        "panels",
+        "2",
+        "over"
+      ],
       "region": [
         9,
         1,
@@ -8002,10 +8098,12 @@
   ],
   "tests/finding_corpus/too-many-words-on-the-last-line.script": [
     {
-      "fingerprint": "d2082b51f23dac8bbde3c09fb6cdda4a",
+      "fingerprint": "25870161941397101f410d3c5488b8d4",
       "level": "note",
       "message": "this balloon holds 26 words; Dark Horse asks for about 25 a balloon or caption at most",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "script",
         0,
@@ -8024,10 +8122,12 @@
   ],
   "tests/finding_corpus/too-many-words-on-the-last-line.script --deep": [
     {
-      "fingerprint": "d2082b51f23dac8bbde3c09fb6cdda4a",
+      "fingerprint": "25870161941397101f410d3c5488b8d4",
       "level": "note",
       "message": "this balloon holds 26 words; Dark Horse asks for about 25 a balloon or caption at most",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "script",
         0,
@@ -8182,10 +8282,12 @@
   ],
   "tests/finding_corpus/two-faults-out-of-order.script": [
     {
-      "fingerprint": "7aed532c5ad26a5b9a11577271370ee8",
+      "fingerprint": "103a4710f8c414b4f31655060a5f1e5d",
       "level": "error",
       "message": "line 6: in PANEL 1, at cast.BOB.facing: Input should be 'left' or 'right'",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "cast",
         "BOB",
@@ -8201,10 +8303,12 @@
       "source": "tests/finding_corpus/two-faults-out-of-order.script"
     },
     {
-      "fingerprint": "333e672ee8778f58aa6ee7dfcfceec9c",
+      "fingerprint": "0add0f590665b6b32142c4f720e5816a",
       "level": "error",
       "message": "line 7: in PANEL 1, at panel: panel size must be positive",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "panel"
       ],
@@ -8220,10 +8324,12 @@
   ],
   "tests/finding_corpus/two-faults-out-of-order.script --deep": [
     {
-      "fingerprint": "7aed532c5ad26a5b9a11577271370ee8",
+      "fingerprint": "103a4710f8c414b4f31655060a5f1e5d",
       "level": "error",
       "message": "line 6: in PANEL 1, at cast.BOB.facing: Input should be 'left' or 'right'",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "cast",
         "BOB",
@@ -8239,10 +8345,12 @@
       "source": "tests/finding_corpus/two-faults-out-of-order.script"
     },
     {
-      "fingerprint": "333e672ee8778f58aa6ee7dfcfceec9c",
+      "fingerprint": "0add0f590665b6b32142c4f720e5816a",
       "level": "error",
       "message": "line 7: in PANEL 1, at panel: panel size must be positive",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "panel"
       ],
@@ -8258,10 +8366,12 @@
   ],
   "tests/finding_corpus/two-faults-whose-rules-sort-against-their-lines.script": [
     {
-      "fingerprint": "55ed24010fa9661dfc6b94ad1eb64bc8",
+      "fingerprint": "35d7a396147fe1d2de79222d0870c11d",
       "level": "error",
       "message": "line 6: in PANEL 1, at panel: panel size must be positive",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "panel"
       ],
@@ -8275,10 +8385,12 @@
       "source": "tests/finding_corpus/two-faults-whose-rules-sort-against-their-lines.script"
     },
     {
-      "fingerprint": "49e4231a2ebad6223c5c3bd2d2d0098c",
+      "fingerprint": "e7e6c94250329451c7056cec9c399394",
       "level": "error",
       "message": "line 7: in PANEL 1, at cast.BOB.facing: Input should be 'left' or 'right'",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "cast",
         "BOB",
@@ -8296,10 +8408,12 @@
   ],
   "tests/finding_corpus/two-faults-whose-rules-sort-against-their-lines.script --deep": [
     {
-      "fingerprint": "55ed24010fa9661dfc6b94ad1eb64bc8",
+      "fingerprint": "35d7a396147fe1d2de79222d0870c11d",
       "level": "error",
       "message": "line 6: in PANEL 1, at panel: panel size must be positive",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "panel"
       ],
@@ -8313,10 +8427,12 @@
       "source": "tests/finding_corpus/two-faults-whose-rules-sort-against-their-lines.script"
     },
     {
-      "fingerprint": "49e4231a2ebad6223c5c3bd2d2d0098c",
+      "fingerprint": "e7e6c94250329451c7056cec9c399394",
       "level": "error",
       "message": "line 7: in PANEL 1, at cast.BOB.facing: Input should be 'left' or 'right'",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "cast",
         "BOB",
@@ -8482,10 +8598,12 @@
   ],
   "tests/finding_corpus/two-panels-missing-their-pictures.script": [
     {
-      "fingerprint": "a94a0bea3d3a0bc476756373570ac5b8",
+      "fingerprint": "7e8347cf5124cb5054118ef8cb33e9b4",
       "level": "error",
       "message": "image file 'art/missing-one.png' was not found beside the document",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "setting",
         "image"
@@ -8500,10 +8618,12 @@
       "source": "tests/finding_corpus/two-panels-missing-their-pictures.script"
     },
     {
-      "fingerprint": "8f02befa47830e4855a7e77d91ef75fb",
+      "fingerprint": "1cddd83089614e32a116072c27e359db",
       "level": "error",
       "message": "image file 'art/missing-two.png' was not found beside the document",
+      "panel": "2",
       "path": [
+        "panels",
         "2",
         "setting",
         "image"
@@ -8520,10 +8640,12 @@
   ],
   "tests/finding_corpus/two-panels-missing-their-pictures.script --deep": [
     {
-      "fingerprint": "a94a0bea3d3a0bc476756373570ac5b8",
+      "fingerprint": "7e8347cf5124cb5054118ef8cb33e9b4",
       "level": "error",
       "message": "image file 'art/missing-one.png' was not found beside the document",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "setting",
         "image"
@@ -8538,10 +8660,12 @@
       "source": "tests/finding_corpus/two-panels-missing-their-pictures.script"
     },
     {
-      "fingerprint": "8f02befa47830e4855a7e77d91ef75fb",
+      "fingerprint": "1cddd83089614e32a116072c27e359db",
       "level": "error",
       "message": "image file 'art/missing-two.png' was not found beside the document",
+      "panel": "2",
       "path": [
+        "panels",
         "2",
         "setting",
         "image"
@@ -9232,10 +9356,12 @@
   ],
   "tests/rule_corpus/dropped-relation.script": [
     {
-      "fingerprint": "84a5c87cf7f48e5c3ef7ac93ca129dfe",
+      "fingerprint": "4a010d39745f7cc90368f22c79eed8bf",
       "level": "note",
       "message": "line 10: 'ALICE left_of BOB' does not apply in PANEL 1, where ALICE speaks from off panel and is not drawn",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "staging",
         0
@@ -9252,10 +9378,12 @@
   ],
   "tests/rule_corpus/dropped-relation.script --deep": [
     {
-      "fingerprint": "84a5c87cf7f48e5c3ef7ac93ca129dfe",
+      "fingerprint": "4a010d39745f7cc90368f22c79eed8bf",
       "level": "note",
       "message": "line 10: 'ALICE left_of BOB' does not apply in PANEL 1, where ALICE speaks from off panel and is not drawn",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "staging",
         0
@@ -10224,10 +10352,12 @@
   ],
   "tests/rule_corpus/looks-like-dialogue.script": [
     {
-      "fingerprint": "8f95c48d2538a4822d83eea9316155d3",
+      "fingerprint": "966e5c72c0a9f397fd2eec71c7998d25",
       "level": "note",
       "message": "line 9: ALICE is a cue with nothing said under it: the line after it is blank, or is not a line of dialogue. Write the line under the cue, or delete it",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "cue",
         2
@@ -10244,10 +10374,12 @@
   ],
   "tests/rule_corpus/looks-like-dialogue.script --deep": [
     {
-      "fingerprint": "8f95c48d2538a4822d83eea9316155d3",
+      "fingerprint": "966e5c72c0a9f397fd2eec71c7998d25",
       "level": "note",
       "message": "line 9: ALICE is a cue with nothing said under it: the line after it is blank, or is not a line of dialogue. Write the line under the cue, or delete it",
+      "panel": "1",
       "path": [
+        "panels",
         "1",
         "cue",
         2

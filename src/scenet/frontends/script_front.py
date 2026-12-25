@@ -40,7 +40,7 @@ per-panel settings as `@` directives. ::
 import copy
 import re
 import unicodedata
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -68,6 +68,7 @@ from scenet.compose import (
 from scenet.errors import CompositionError, PanelSyntaxError, ScriptSyntaxError
 from scenet.findings import Diagnostic
 from scenet.frontends.common import (
+    as_staged,
     errors_of,
     normalise,
     normalise_layout,
@@ -77,7 +78,14 @@ from scenet.frontends.common import (
     spelled_place,
     summarise,
 )
-from scenet.frontends.positions import DOCUMENT_START, KEY, Region, locate, whole_line
+from scenet.frontends.positions import (
+    DOCUMENT_START,
+    KEY,
+    Region,
+    has_path,
+    locate,
+    whole_line,
+)
 from scenet.identifiers import LABEL_WORDS
 from scenet.ir import (
     IDENTIFIERS,
@@ -772,7 +780,7 @@ class ScriptNote:
         message: What was noticed, phrased for whoever wrote the script.
         line: One-based line it is on.
         path: Where it is, structurally, so a finding's fingerprint survives an edit above
-            it: the panel's name and what in it, or the page's.
+            it: `("panels", ...)` with the panel's name and what in it, or the page's.
     """
 
     rule: str
@@ -1260,7 +1268,7 @@ class _Reader:
                 rule=note.rule,
                 message=f"line {note.line}: {note.message}",
                 line=note.line,
-                path=(names[id(note.draft)], *note.tail) if note.draft else note.tail,
+                path=("panels", names[id(note.draft)], *note.tail) if note.draft else note.tail,
             )
             for note in self.notes
         ]
@@ -2397,7 +2405,7 @@ def _off_panel(
                         f"{name}, where {echo(named)} speaks from off panel and is not drawn"
                     ),
                     line=line,
-                    path=(name, "staging", index),
+                    path=("panels", name, "staging", index),
                 )
             )
         document["staging"] = kept
@@ -2529,6 +2537,7 @@ def _composed(
             source=source,
             line=line,
             rule="composition",
+            loc=exc.loc,
         ) from exc
 
 
@@ -2575,7 +2584,7 @@ def _validate(
                     f"{name}, which leaves {echo(item.actor)} out of it"
                 ),
                 line=line,
-                path=(name, "staging", at[item.index]),
+                path=("panels", name, "staging", at[item.index]),
             )
             for item in dropped
         )
@@ -2592,13 +2601,51 @@ def _validate(
                 source=source,
                 line=line,
                 rule=exc.rule,
+                loc=_in_the_script(as_staged(exc.loc, written), name, front_matter, composed[name]),
+                panel=name,
             ) from exc
         except ValidationError as exc:
             if refused is not None:
                 refused[name] = RefusedPanel(combined, written)
                 continue
-            raise _first_fault(exc, name, draft, source, written) from exc
+            raise _first_fault(
+                exc,
+                name,
+                draft,
+                source,
+                written,
+                place=lambda loc, name=name: _in_the_script(
+                    loc, name, front_matter, composed[name]
+                ),
+            ) from exc
     return result
+
+
+def from_front_matter(
+    path: tuple[str | int, ...], declared: Mapping[str, Any], written: Mapping[str, Any]
+) -> bool:
+    """Whether a fault a panel found is the front matter's, to report once, there.
+
+    It is when the front matter writes the value at `path` and the panel's directives, with
+    those it inherits through `@over:`, do not write it again. A panel that overrides it --
+    `@cast: {ALICE: {reference: nobody}}` over a front-matter `ALICE` -- has a fault of its
+    own, at its directive.
+
+    Example:
+        >>> from scenet.frontends.script_front import from_front_matter
+        >>> declared = {"cast": {"ALICE": {"reference": "nobody"}}}
+        >>> at = ("cast", "ALICE", "reference")
+        >>> from_front_matter(at, declared, {}), from_front_matter(at, declared, declared)
+        (True, False)
+    """
+    return has_path(declared, path) and not has_path(written, path)
+
+
+def _in_the_script(
+    loc: tuple[str | int, ...], name: str, declared: Mapping[str, Any], written: Mapping[str, Any]
+) -> tuple[str | int, ...]:
+    """A path in a panel as one in the script: under the panel, or in the front matter."""
+    return loc if from_front_matter(loc, declared, written) else ("panels", name, *loc)
 
 
 def _first_fault(
@@ -2607,6 +2654,8 @@ def _first_fault(
     draft: _PanelDraft,
     source: Path | None,
     staged: Sequence[int],
+    *,
+    place: Callable[[tuple[str | int, ...]], tuple[str | int, ...]],
 ) -> ScriptSyntaxError:
     """The fault validation found that comes first in the script, with its rule and line.
 
@@ -2616,7 +2665,7 @@ def _first_fault(
     wherever they were written. The rule is known (the frontend reads it exactly as
     `scenet check` reads a YAML document's), and so is the line each event and directive
     is on. One finding, the first in reading order, as the script frontend always gives:
-    fixing it shows the next.
+    fixing it shows the next. `place` makes a path in the panel one in the script.
     """
     faults: list[tuple[int, str, tuple[str | int, ...], str]] = []
     for error in errors_of(exc, model=PanelIR, staged=staged):
@@ -2632,6 +2681,8 @@ def _first_fault(
         source=source,
         line=line,
         rule=rule,
+        loc=place(loc),
+        panel=name,
     )
 
 

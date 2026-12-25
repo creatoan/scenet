@@ -425,9 +425,9 @@ published schema — are what make a generate/validate/repair loop work.
 : One line per finding on stderr, `file:line:column: rule: message`, or
   `file:line:column: note: rule: message` for a note, where GCC and Clang put a
   severity. What a person reads. `file: ok` follows on stdout for each document when
-  none has an error, notes or not. A finding in a panel of a scene says so after its rule,
-  `rule: [panel three] message`, and SARIF carries the same panel as a logical location;
-  the message itself is unchanged.
+  none has an error, notes or not. A finding in a panel of a scene or a comic script says
+  so after its rule, `rule: [panel three] message`, and SARIF carries the same panel as a
+  logical location; the message itself is unchanged.
   *Since 0.3.*
 
 `--format sarif`
@@ -618,6 +618,10 @@ keeps its fingerprint. `scenetDiagnostic/v1` hashed the message too.
 There is one result per rule and place, and a fault in a default -- the `cast` or `staging` every panel
 inherits, a script's front matter -- is reported once, at the default's own path, whatever the
 panels that find it say.
+
+A panel's own path starts with `panels` and its name, in a comic script as in a scene: a pose in
+`PANEL 1` is at `("panels", "1", "cast", "ALICE", "pose")`, and one in the front matter at
+`("cast", "ALICE", "pose")`, in no panel.
 
 The file enters as the path the result reports, before its percent-encoding, and not as you
 typed it, so `a.panel.yaml` and its absolute path give one fingerprint.

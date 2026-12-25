@@ -141,7 +141,7 @@ def compiling(
         source: The document's file, or `None` to keep the one already named.
         panel: The panel being compiled, or `None` to keep the one already named.
         prefix: The path to that panel from the top of the document, after the one already
-            named: `("panels", "two")` in a scene, `("two",)` in a comic script.
+            named: `("panels", "two")` in a scene or a comic script.
     """
     outer = _COMPILING.get()
     token = _COMPILING.set(
@@ -681,6 +681,7 @@ class ScriptSyntaxError(PanelSyntaxError):
         rule: str | None = None,
         columns: tuple[int, int] | None = None,
         loc: tuple[str | int, ...] = (),
+        panel: str | None = None,
     ) -> None:
         """Build the error, keeping the line number as data as well as prose.
 
@@ -690,11 +691,13 @@ class ScriptSyntaxError(PanelSyntaxError):
             line: One-based line the fault is on, if known.
             rule: Catalogue identifier, when the parser knows which rule was broken.
             columns: Where on that line the fault is, for one in the front matter.
-            loc: Where in the script, from its panel's name, when the parser knows.
+            loc: Where in the script, when the parser knows: `("panels", "1", ...)` in a
+                panel, by its label, and from its top in the front matter.
+            panel: The label of the panel it was found in, when it was found reading one.
         """
         self.line = line
         self.columns = columns
-        super().__init__(message, source=source, rule=rule, loc=loc)
+        super().__init__(message, source=source, rule=rule, loc=loc, panel=panel)
 
     def _region(self) -> Region | None:
         """The line it is on, and the columns when it knows them."""

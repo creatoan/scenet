@@ -197,7 +197,8 @@ def exceeded(
     Args:
         panels: The document's panels, as read: panel name to its `PanelIR`.
         limits: The limits to hold it to.
-        scene: Whether the document is a scene, whose panels are found under `panels`.
+        scene: Whether the document holds panels under `panels`, as a scene and a comic script
+            do; a lone panel's values are found from its top.
 
     Example:
         >>> from scenet import parse_scene
