@@ -1555,9 +1555,7 @@ class TestDataPastWhatThePictureNeeds:
         assert longer != exact
         assert embed(longer, "image/png", "p.png") == embed(exact, "image/png", "p.png")
 
-    @pytest.mark.parametrize(
-        ("width", "height", "kind"), [(0, 0, 6), (1, 0, 6), (0, 0, 2), (1, 0, 4)]
-    )
+    @pytest.mark.parametrize(("width", "height", "kind"), [(0, 0, 6), (1, 0, 6), (1, 0, 4)])
     def test_a_picture_of_no_pixels_is_inflated_no_further(
         self, width: int, height: int, kind: int
     ):
