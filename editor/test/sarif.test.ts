@@ -112,6 +112,23 @@ describe("captured from scenet check", () => {
     });
   });
 
+  test("a file outside the folder checked is shown on the document, which names it", () => {
+    // The report does not say where such a file is, so there is no document to open.
+    const checked = source("unknown-actor.panel.yaml");
+    const mapped = map(captured("outside"), checked);
+    assert.deepEqual(problems(mapped), { "unknown-actor.panel.yaml": ["0:0-0:18 error scenet/unknown-actor"] });
+    assert.match(
+      mapped.get(checked)?.[0]?.message ?? "",
+      /^In pip beside\.panel\.yaml, line 4, outside the folder checked: script entry 0 is spoken by unknown actor 'bpb'/,
+    );
+  });
+
+  test("a folder that is only called outside is a folder", () => {
+    const uri = "outside/notes/x.panel.yaml";
+    const result = { ruleId: "r", message: { text: "m" }, locations: [{ physicalLocation: { artifactLocation: { uri } } }] };
+    assert.deepEqual([...map(log(result)).keys()], [join(FIXTURES, "outside", "notes", "x.panel.yaml")]);
+  });
+
   test("a column past an emoji counts UTF-16 code units, as the editor does", () => {
     // The checker counts code points; each emoji is one of those and two code units.
     const line = lineText(source("astral.panel.yaml"), 3) ?? "";

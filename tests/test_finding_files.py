@@ -7,6 +7,7 @@ same one however its path was typed, and no name of a folder outside the root is
 
 import hashlib
 import json
+import os
 import re
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
@@ -107,6 +108,83 @@ class TestAFileOutsideTheRoot:
         )
 
 
+def _link(link: Path, to: Path) -> None:
+    try:
+        link.symlink_to(to, target_is_directory=to.is_dir())
+    except OSError:
+        pytest.skip("symbolic links need a privilege here")
+
+
+class TestAFileInsideTheRootIsNeverOutside:
+    """An editor maps a uri to the file it shows: one that says `outside/` of a file inside
+    loses the finding, and a faulty document looks clean."""
+
+    @pytest.fixture
+    def shouted(self, work: Path) -> Path:
+        """`work` by another spelling, `proj/COMICS`, where case does not tell folders apart."""
+        folder = work.parent / "COMICS"
+        if not folder.exists():
+            pytest.skip("the file system tells `COMICS` from `comics`")
+        return folder
+
+    def test_the_root_in_another_case_is_the_root(
+        self, work: Path, shouted: Path, monkeypatch: pytest.MonkeyPatch
+    ):
+        """On macOS `cd COMICS` enters `comics` and stays spelled `COMICS`."""
+        path = _write(work / "sub" / "x.panel.yaml")
+        monkeypatch.chdir(shouted)
+        typed = [path, shouted / "sub" / "x.panel.yaml", Path("sub/x.panel.yaml")]
+        for root in (work, shouted, None):
+            reports = [_files(to_sarif(diagnose_file(one), root=root)) for one in typed]
+            assert [uri for ((uri, _),) in reports] == ["sub/x.panel.yaml"] * 3
+            assert reports[1:] == reports[:1] * 2
+
+    def test_a_folder_above_in_another_case_does_not_move_a_file_outside(
+        self, work: Path, shouted: Path
+    ):
+        """The digest is of the way from the root, whichever way the two were spelled."""
+        path = _write(work / "a" / "x.panel.yaml")
+        (work / "b").mkdir()
+        found = diagnose_file(path)
+        ((uri, _),) = _files(to_sarif(found, root=work / "b"))
+        assert uri == f"outside/{hashlib.sha256(b'../a').hexdigest()[:12]}/x.panel.yaml"
+        assert to_sarif(found, root=shouted / "b") == to_sarif(found, root=work / "b")
+
+    def test_a_link_to_a_file_outside_is_named_as_the_link(self, work: Path):
+        _write(work.parent / "a" / "x.panel.yaml")
+        (work / "sub").mkdir()
+        _link(work / "sub" / "out.panel.yaml", work.parent / "a" / "x.panel.yaml")
+        for typed in (Path("sub/out.panel.yaml"), work / "sub" / "out.panel.yaml"):
+            ((uri, _),) = _files(to_sarif(diagnose_file(typed), root=work))
+            assert uri == "sub/out.panel.yaml"
+
+    def test_so_is_a_file_in_a_linked_folder(self, work: Path):
+        _write(work.parent / "a" / "x.panel.yaml")
+        _link(work / "linked", work.parent / "a")
+        ((uri, _),) = _files(to_sarif(diagnose_file(Path("linked/x.panel.yaml")), root=work))
+        assert uri == "linked/x.panel.yaml"
+
+    def test_a_link_to_a_file_inside_is_that_file(self, work: Path):
+        """One file is one alert, and code scanning shows nothing on a link."""
+        path = _write(work / "x.panel.yaml")
+        _link(work / "also.panel.yaml", path)
+        found = diagnose_file(work / "also.panel.yaml")
+        assert _files(to_sarif(found, root=work)) == _files(
+            to_sarif(diagnose_file(path), root=work)
+        )
+
+    def test_climbing_out_through_a_link_is_not_a_place_inside(self, work: Path):
+        """`linked/../x` is beside the folder the link leads to, not `x` in the root."""
+        _write(work.parent / "far" / "x.panel.yaml")
+        (work.parent / "far" / "a").mkdir()
+        _link(work / "linked", work.parent / "far" / "a")
+        there = Path("linked") / ".." / "x.panel.yaml"
+        if os.name == "nt":
+            pytest.skip("Windows takes `..` out before it follows a link")
+        ((uri, _),) = _files(to_sarif(diagnose_file(there), root=work))
+        assert uri == f"outside/{hashlib.sha256(b'../far').hexdigest()[:12]}/x.panel.yaml"
+
+
 class TestNoRoot:
     """`to_sarif(found)`: the root is the working directory, as for `scenet check`."""
 
@@ -155,11 +233,14 @@ class TestAUriIsAUri:
         """Linux allows one, and Python reads it as lone surrogates: the whole report was
         lost to a `UnicodeEncodeError`."""
         item = Diagnostic(rule="syntax", message="m", source=Path("\udcff") / "\udcfe.panel.yaml")
+        # The byte itself, as `Path.as_uri` writes it. Windows has no bytes in a name, and
+        # `as_uri` writes the surrogate there.
+        folder, name = ("%ED%B3%BF", "%ED%B3%BE") if os.name == "nt" else ("%FF", "%FE")
         ((uri, fingerprint),) = _files(to_sarif([item], root=Path.cwd()))
-        assert re.fullmatch(r"(%[0-9A-F]{2})+/(%[0-9A-F]{2})+\.panel\.yaml", uri)
+        assert uri == f"{folder}/{name}.panel.yaml"
         assert len(fingerprint) == 32
         ((uri, _),) = _files(to_sarif([item], root=Path.cwd() / "deeper"))
-        assert re.fullmatch(r"outside/[0-9a-f]{12}/(%[0-9A-F]{2})+\.panel\.yaml", uri)
+        assert re.fullmatch(rf"outside/[0-9a-f]{{12}}/{name}\.panel\.yaml", uri)
 
     def test_text_that_came_from_no_file_has_a_valid_uri(self):
         item = Diagnostic(rule="syntax", message="m")

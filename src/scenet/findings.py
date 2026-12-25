@@ -12,6 +12,8 @@ compiler that runs the checks. It is documented, and imported, as
 
 import hashlib
 import json
+import os
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path, PurePath
 from typing import Literal
@@ -186,6 +188,31 @@ def outside_folder(folder: PurePath, root: PurePath) -> str:
     return f"outside/{_digest(way.as_posix())[:12]}"
 
 
+def _identity(path: Path) -> object:
+    """What two spellings of one file or folder have in common; the path if it is not there."""
+    try:
+        found = path.stat()
+    except (OSError, ValueError):
+        return path
+    # Some network file systems number nothing, and there every file would be the same one.
+    return (found.st_dev, found.st_ino) if found.st_ino else path
+
+
+def _spelled_as(root: Path, path: Path) -> Path:
+    """The root, with the folders it shares with a path spelled as the path spells them.
+
+    macOS and Windows take `COMICS` for `comics`, and neither the working directory nor a
+    followed link is given back in the spelling the disk holds, so spelling alone would put
+    a file outside the root it is in.
+    """
+    shared = {_identity(folder): folder for folder in reversed([path, *path.parents])}
+    for folder in (root, *root.parents):
+        found = shared.get(_identity(folder))
+        if found is not None:
+            return found / root.relative_to(folder)
+    return root
+
+
 def reported_path(source: Path, *, root: Path | None) -> str:
     """The path a report gives a file, forward-slashed, and never absolute.
 
@@ -197,13 +224,21 @@ def reported_path(source: Path, *, root: Path | None) -> str:
         root: Directory to make the path relative to; the working directory when `None`.
 
     Returns:
-        The path from the root of a file inside it; for any other, its name in the folder
-        `outside_folder` gives.
+        The path from the root of a file inside it, its links followed. For a file a link
+        inside the root leads out to, the path of the link. For any other, its name in the
+        folder `outside_folder` gives.
     """
     path = source.resolve()
-    top = (Path.cwd() if root is None else root).resolve()
+    base = (Path.cwd() if root is None else root).resolve()
+    top = _spelled_as(base, path)
     if path.is_relative_to(top):
         return path.relative_to(top).as_posix()
+    # Taking `..` out of what was written can name another file, when it follows a link.
+    written = Path(os.path.abspath(source))  # noqa: PTH100 -- `resolve` follows the link
+    if _identity(written) == _identity(path):
+        there = _spelled_as(base, written)
+        if written.is_relative_to(there):
+            return written.relative_to(there).as_posix()
     return f"{outside_folder(path.parent, top)}/{path.name}"
 
 
@@ -211,7 +246,9 @@ def uri_for(source: Path | None, *, root: Path | None) -> str:
     """A file's `uri` in a SARIF report: its reported path, percent-encoded.
 
     SARIF 2.1.0 section 3.10 asks for a URI as RFC 3986 writes one, so a space, a `#` or a
-    letter out of ASCII is its UTF-8 in percent-encoding.
+    letter out of ASCII is its UTF-8 in percent-encoding. A byte of a name that is not
+    Unicode is that byte, as `Path.as_uri` writes it; the encoding is named, not the
+    locale's, so that a report does not depend on where it was written.
 
     Args:
         source: The file, or `None` for in-memory text.
@@ -221,4 +258,4 @@ def uri_for(source: Path | None, *, root: Path | None) -> str:
         A relative URI reference.
     """
     path = "<string>" if source is None else reported_path(source, root=root)
-    return quote(path, safe="/", errors="surrogatepass")
+    return quote(path, safe="/", encoding="utf-8", errors=sys.getfilesystemencodeerrors())

@@ -577,20 +577,30 @@ that counts UTF-16 code units, as VS Code does, converts them.
 
 ### Files
 
-A SARIF result's `uri` is the file's path from the working directory, with links followed,
-forward slashes and percent-encoding: `un café.panel.yaml` is `un%20caf%C3%A9.panel.yaml`.
+A SARIF result's `uri` is the file's path from the working directory, with forward slashes
+and percent-encoding: `un café.panel.yaml` is `un%20caf%C3%A9.panel.yaml`.
 Text checked from Python with no file is `%3Cstring%3E`, which is `<string>` encoded.
 
 A file outside the working directory, such as a puppet file in a folder beside it, is
 `outside/<digest>/<name>`: `outside/61b4c98bfb92/x.panel.yaml` for `../a/x.panel.yaml`. The
 twelve hex digits are a digest of the way from the working directory to the file's folder, so
 two files of one name in two folders stay two, the same layout gives the same digits on every
-machine, and the report says nothing of where the folder is. No path in the report is absolute
-or holds `..`, which
+machine, and the `uri` says nothing of where the folder is. No `uri` is absolute or holds
+`..`, which
 [a SARIF consumer should reject](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html).
 A viewer cannot open such a file from the report: run the check from a folder that holds every
 file, usually the top of the repository, to have each under its own path. The text format
-prints a document's path as you typed it.
+prints a document's path as you typed it, and a message in either format quotes a path as the
+document wrote it.
+
+One file reached by two names, through a link, is reported by one of them:
+
+- A link to a file inside the working directory is that file, under its own path.
+- A link inside the working directory to a file outside it, or a file in a linked folder, has
+  the path of the link. Two such links to one file are two files in the report.
+
+How the path to the working directory is spelled does not matter, `COMICS` or `comics` on a
+disk that takes them for one. Below it, a path is written in the case you typed.
 
 ### Fingerprints
 
@@ -611,11 +621,11 @@ The file enters as the path the result reports, before its percent-encoding, and
 typed it, so `a.panel.yaml` and its absolute path give one fingerprint.
 
 This key is for a tool that reads it: compare it to follow a finding from one report to the
-next. GitHub code scanning has one of its own. Its `upload-sarif` action
-[adds `primaryLocationLineHash`](https://github.com/github/codeql-action/blob/main/src/fingerprints.ts),
-made from the text at the finding's line, when the report has none and the file is in the
-checkout. GitHub does not say which other keys it reads, so do not count on this one to
-decide which of its alerts are new.
+next. GitHub code scanning does not: it
+[only uses `primaryLocationLineHash`](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/sarif-support),
+which its `upload-sarif` action
+[makes from the text at the finding's line](https://github.com/github/codeql-action/blob/main/src/fingerprints.ts)
+when the report has none and the file is in the checkout.
 
 ### Examples
 
