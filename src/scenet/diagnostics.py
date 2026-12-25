@@ -121,7 +121,7 @@ from scenet.frontends.script_front import (
     note_findings,
     parse_script_document,
 )
-from scenet.frontends.yaml_front import panel_written_at
+from scenet.frontends.yaml_front import panels_written
 from scenet.images import IMAGE_RULE, load_image
 from scenet.ir import (
     CROSS_FIELD_LATER,
@@ -2642,12 +2642,13 @@ def _diagnose_source(
     # The keyed collections, lowered to the mapping form the rest reads, before anything is
     # merged; each item at fault is one finding, and is left out of what is checked.
     lowering = lowered(data)
+    names = panels_written(lowering)
     forms = [
         Diagnostic(
             rule=fault.rule,
             message=fault.message,
             path=fault.loc,
-            panel=panel_written_at(lowering, fault.loc),
+            panel=names.get(fault.loc[:2]),
             source=source,
             region=locate(text, fault.loc) or DOCUMENT_START,
         )
@@ -2656,16 +2657,17 @@ def _diagnose_source(
     checked = _diagnose_lowered(
         head, lowering.document, text, source, base=base, library=library, deep=deep
     )
-    # Each finding at the value as the document writes it: `cast[2].at` in a list form. It
-    # keeps its panel's name, which an index in its path would not say. A finding in another
-    # file -- an artwork contract -- has a path of its own.
+    # Each finding at the value as the document writes it: `cast[2].at` in a list form, whose
+    # panel is named by the item it is in. A finding in another file -- an artwork contract --
+    # has a path of its own.
     return _in_source_order(
         forms
         + [
-            dataclasses.replace(item, path=lowering.where(item.path))
+            dataclasses.replace(item, path=path, panel=names.get(path[:2]))
             if item.source == source
             else item
             for item in checked
+            for path in (lowering.where(item.path),)
         ]
     )
 

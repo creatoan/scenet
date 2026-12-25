@@ -18,6 +18,7 @@ from scenet.compose import (
     NOT_DEFAULTS,
     PANELS_SHAPE,
     FormFault,
+    Loc,
     Lowered,
     lowered,
     merge,
@@ -171,21 +172,23 @@ def _misformed(found: Lowered, fault: FormFault, source: Path | None) -> PanelSy
         rule=fault.rule,
         message=fault.message,
         path=fault.loc,
-        panel=panel_written_at(found, fault.loc),
+        panel=panels_written(found).get(fault.loc[:2]),
     )
     return PanelSyntaxError(fault.message, source=source, findings=[finding])
 
 
-def panel_written_at(found: Lowered, loc: tuple[str | int, ...]) -> str | None:
-    """The name of the panel a place in a list of panels is in, or `None` for any other.
+def panels_written(found: Lowered) -> dict[Loc, str]:
+    """The name of each panel written in a list, by its place there: `("panels", 1)`.
 
-    A fault in how a list is written is found at an index, `panels[1]`, before the panel has
-    its name. An item left out for its `id` -- none, or another panel's -- has none.
+    What a finding's path does not say, as it holds the index. An item whose `id` names no
+    panel is not here: none, another panel's, or one that is not an identifier, which no
+    panel compiles under. Made once for a document, however many faults look in it.
     """
-    for place, written in found.written.items():
-        if place[0] == "panels" and written == loc[:2]:
-            return str(place[1])
-    return None
+    return {
+        written: str(place[1])
+        for place, written in found.written.items()
+        if len(place) == 2 and place[0] == "panels" and IDENTIFIERS.problem(str(place[1])) is None
+    }
 
 
 def _as_written(
@@ -193,10 +196,15 @@ def _as_written(
 ) -> PanelSyntaxError | CompositionError:
     """The same fault, pointed at the value as the document writes it.
 
-    That is `cast[2].at`, in a list form. A fault pointed there already is given back as it
-    is.
+    That is `cast[2].at`, in a list form, whose panel is named by the item it is in. A fault
+    pointed there already is given back as it is.
     """
-    findings = [replace(item, path=found.where(item.path)) for item in exc.findings]
+    names = panels_written(found)
+    findings = [
+        replace(item, path=path, panel=names.get(path[:2]))
+        for item in exc.findings
+        for path in (found.where(item.path),)
+    ]
     if findings == list(exc.findings) or type(exc) not in (PanelSyntaxError, CompositionError):
         return exc
     return type(exc)(exc.detail, source=exc.source, panel=exc.panel, findings=findings)

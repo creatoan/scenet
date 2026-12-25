@@ -4,12 +4,17 @@ A finding's path keeps the place the document writes, `panels[1]`, and so cannot
 panel that is: the name is held apart, and every report reads it from there.
 """
 
+from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 import scenet
+from scenet import diagnostics
 from scenet.cli import main
+from scenet.compose import Loc, Lowered, lowered
 from scenet.diagnostics import Diagnostic, diagnose_source, to_sarif
 from scenet.errors import ScenetError
 
@@ -85,6 +90,27 @@ class TestWhichPanel:
             scenet.compile(text)
         assert [item.panel for item in caught.value.findings] == [None]
 
+    @pytest.mark.parametrize(
+        "written",
+        [
+            pytest.param("''", id="empty"),
+            pytest.param("a b", id="a space"),
+            pytest.param("../two", id="reserved characters"),
+            pytest.param("sfx", id="a reserved word"),
+        ],
+    )
+    def test_an_id_that_is_no_identifier_names_no_panel(self, written: str):
+        """Nothing compiles under it: `[panel ]` would name a panel there cannot be.
+
+        Neither for the `id` itself, nor for what the item holds: a value, or a list form.
+        """
+        for cast, rule in ((BAD, "unknown-pose"), ("cast: [{reference: alice}]", "missing-field")):
+            text = f"panels: [{{id: one, {GOOD}}}, {{id: {written}, {cast}}}]\n"
+            assert _panels(text) == [("invalid-identifier", None), (rule, None)]
+            with pytest.raises(ScenetError) as caught:
+                scenet.compile(text)
+            assert [item.panel for item in caught.value.findings] == [None]
+
     def test_a_default_is_no_panel_s(self):
         text = f"{BAD}\npanels: [{{id: one}}, {{id: two}}]\n"
         assert _panels(text) == [("unknown-pose", None)]
@@ -115,6 +141,45 @@ class TestWhichPanel:
         assert _panels(BAD + "\n") == [("unknown-pose", None)]
 
 
+class _Counted(dict[Loc, Loc]):
+    """Where each member was written, counting each one read by going through them."""
+
+    read = 0
+
+    def _each(self, entries: Iterator[Any]) -> Iterator[Any]:
+        for entry in entries:
+            self.read += 1
+            yield entry
+
+    def __iter__(self) -> Iterator[Loc]:
+        return self._each(super().__iter__())
+
+    def items(self) -> Any:
+        return self._each(iter(super().items()))
+
+
+class TestWhatItCosts:
+    def test_the_list_is_gone_through_once_whatever_the_number_of_faults(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        """Once a fault, a document of 60,000 items took minutes. Counted, not timed."""
+        seen: list[_Counted] = []
+
+        def counting(document: dict[str, Any]) -> Lowered:
+            found = lowered(document)
+            seen.append(_Counted(found.written))
+            return Lowered(found.document, found.faults, seen[-1])
+
+        monkeypatch.setattr(diagnostics, "lowered", counting)
+        faulty = ", ".join(f"{{id: p{n}, cast: [{{reference: alice}}]}}" for n in range(20))
+        found = diagnose_source(f"panels: [{faulty}]\n")
+        assert [item.panel for item in found if item.rule == "missing-field"] == [
+            f"p{n}" for n in range(20)
+        ]
+        (written,) = seen
+        assert written.read == len(written)
+
+
 class TestTheField:
     def test_it_is_no_part_of_what_a_finding_is_equal_by_or_of_its_fingerprint(self):
         plain = Diagnostic(rule="unknown-pose", message="m", path=PLACE)
@@ -126,3 +191,11 @@ class TestTheField:
         path = ("panels", "two", "cast")
         assert Diagnostic(rule="unknown-pose", message="m", path=path).panel == "two"
         assert Diagnostic(rule="unknown-pose", message="m", path=PLACE).panel is None
+
+    def test_one_given_another_path_keeps_its_panel_until_told_otherwise(self):
+        """As the field says: `replace` cannot tell a name given from one read off the path."""
+        item = Diagnostic(rule="unknown-pose", message="m", path=("panels", "two", "cast"))
+        moved = ("panels", "one", "cast")
+        assert replace(item, path=moved).panel == "two"
+        assert replace(item, path=moved, panel=None).panel == "one"
+        assert replace(item, path=("cast",), panel=None).panel is None

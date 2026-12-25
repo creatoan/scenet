@@ -50,10 +50,13 @@ class Diagnostic:
         suggestion: The one of `allowed` nearest to what was written, if one is near. When
             `allowed` is set and does not hold it, it is not kept.
         panel: The panel of a scene it is in, by the name the compiler gives it; `None` for
-            anything else, and for an item of a list of panels that has no `id` of its own.
-            Said beside the message and never in it. Read from the path when that holds the
-            name, `("panels", "two", ...)`; a panel written in a list is at an index there,
-            which is not a name, so whoever finds a fault in one gives it.
+            anything else, and for an item of a list of panels with no `id` a panel can
+            have. Said beside the message and never in it. Read from the path when that
+            holds the name, `("panels", "two", ...)`; a panel written in a list is at an
+            index there, which is not a name, so whoever finds a fault in one gives it.
+            Read when the finding is built, and stored: `dataclasses.replace(found,
+            path=...)` keeps the panel it had, so give `panel=None` with the new path to
+            have it read again.
 
     Example:
         >>> import scenet
