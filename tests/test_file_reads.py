@@ -6,8 +6,8 @@ climb out of its folder with `..` on purpose. What it may not do any more:
 - name something that is not a regular file -- a folder, a device, a pipe -- which hung or
   exhausted memory;
 - name a file larger than Scenet reads (`scenet.limits`), which was read whole;
-- carry a PNG whose image data inflates past what its header says, which was decompressed
-  whole when building a PDF;
+- carry a PNG whose image data inflates past what its header says, which was inflated whole
+  when building a PDF;
 - under `--root` (`root=` in the API), reach any file outside that folder, through `..` or a
   symbolic link;
 - have a file it names quoted back in a message, when that file was read from disk.
@@ -36,7 +36,7 @@ import scenet.limits
 from scenet.cli import build_parser, main
 from scenet.diagnostics import Diagnostic, diagnose_file, diagnose_script, diagnose_source
 from scenet.emit.pdf_images import embed
-from scenet.errors import PanelSyntaxError, RenderError
+from scenet.errors import PanelSyntaxError
 from scenet.frontends.positions import Position, Region
 from scenet.frontends.yaml_front import parse_panel
 from scenet.lettering import load_font
@@ -262,16 +262,16 @@ def _png(width: int, height: int, colour: int, raw: bytes, *, depth: int = 8) ->
 
 
 class TestADecompressionBomb:
-    """A PNG with alpha is split for print, not decoded; its data inflates to exactly what its
-    header says, or the print is refused, and no more than that is ever inflated."""
+    """A PNG with alpha is split for print, not decoded; no more of its data is inflated than
+    its header says, and data that falls short of that is refused."""
 
     def test_no_more_than_the_header_s_size_is_ever_held(self):
-        """Refused after inflating 32 MiB would still be refused; it would not be bounded."""
+        """Inflating all 32 MiB and keeping five bytes would print the same, unbounded."""
         bomb = _png(1, 1, 6, bytes(32 * 2**20))
+        exact = embed(_png(1, 1, 6, bytes(5)), "image/png", "a.png")
         tracemalloc.start()
         try:
-            with pytest.raises(RenderError, match="inflates past"):
-                embed(bomb, "image/png", "a.png")
+            assert embed(bomb, "image/png", "a.png") == exact
             _, peak = tracemalloc.get_traced_memory()
         finally:
             tracemalloc.stop()
@@ -293,21 +293,19 @@ class TestADecompressionBomb:
     def test_data_that_inflates_past_its_header(
         self, comic: Path, capsys: pytest.CaptureFixture[str]
     ):
-        """One RGBA pixel is five bytes; this inflates to 32 MiB of zeros, six of them read.
+        """One RGBA pixel is five bytes; this inflates to 32 MiB of zeros, five of them read.
 
-        Not larger: building the input is the test's own cost, and the bound holds whatever
-        the size, since no more than one byte past the header's is ever inflated.
+        It prints, as a reader draws it. Not larger: building the input is the test's own
+        cost, and the bound holds whatever the size, since nothing past the header's is ever
+        inflated.
         """
         bomb = _png(1, 1, 6, bytes(32 * 2**20))
         assert len(bomb) < 2**17
         status, seconds = self._build(comic, bomb)
-        assert status == 1
+        assert status == 0
         assert seconds < SECONDS
-        assert capsys.readouterr().err == (
-            "scenet: art/a.png is a PNG whose image data inflates past the 1 by 1 pixels its "
-            "header gives\n"
-        )
-        assert not (comic / "p.pdf").exists()
+        assert capsys.readouterr().err == ""
+        assert (comic / "p.pdf").is_file()
 
     def test_data_that_falls_short_of_its_header(
         self, comic: Path, capsys: pytest.CaptureFixture[str]

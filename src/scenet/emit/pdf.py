@@ -355,8 +355,9 @@ def render_pdf(
 
     Raises:
         RenderError: A page places a panel the book does not hold, a Core names a font or a
-            picture whose bytes are not in `resources` or are another file's, or a picture is
-            one no PDF reader decodes.
+            picture whose bytes are not in `resources` or are another file's, two pictures
+            have digests that begin with the same 16 digits, or a picture is one no PDF
+            reader decodes.
 
     Note:
         A page unit prints as 0.1 mm, and lettering is on the black plate. No PDF/X
@@ -388,12 +389,7 @@ def render_pdf(
         for core in drawn
         if core.backdrop is not None and core.backdrop.image is not None
     }
-    # Each digest has its bytes asked for and checked before it is carried under its name,
-    # which holds only its first 16 digits: gathered by name, the last of two that begin
-    # alike would be the only one looked at.
-    document = _Document(
-        pictures={_picture_name(image): _embedded(image, resources) for image in pictures.values()}
-    )
+    document = _Document(pictures=_carried(pictures.values(), resources))
     lettering = _Resources(resources, live_text, document.faces, document.veils)
     if pages:
         for page in pages:
@@ -432,6 +428,32 @@ def _name(text: str) -> str:
         chr(byte) if 0x21 <= byte <= 0x7E and chr(byte) not in "()<>[]{}/%#" else f"#{byte:02X}"
         for byte in text.encode()
     )
+
+
+def _carried(
+    images: Iterable[CoreImage], resources: Mapping[str, bytes] | None
+) -> dict[str, Embedded]:
+    """The pictures of a PDF by resource name, `images` being one for each digest.
+
+    Each has its bytes asked for and checked before its name is looked at, which holds only
+    the first 16 digits of the digest: two that begin alike cannot both be carried, and the
+    second would be drawn as the first.
+    """
+    named: dict[str, CoreImage] = {}
+    carried: dict[str, Embedded] = {}
+    for image in images:
+        embedded = _embedded(image, resources)
+        name = _picture_name(image)
+        other = named.setdefault(name, image)
+        if other is not image:
+            raise RenderError(
+                f"the pictures {echo_quoted(other.href)} (sha256 {other.sha256[:12]}...) and "
+                f"{echo_quoted(image.href)} (sha256 {image.sha256[:12]}...) would be carried "
+                "under one name in the PDF, which keeps the first 16 digits of a digest; save "
+                "one of them again, so that its bytes differ, and compile again"
+            )
+        carried[name] = embedded
+    return carried
 
 
 def _embedded(image: CoreImage, resources: Mapping[str, bytes] | None) -> Embedded:

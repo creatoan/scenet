@@ -20,6 +20,7 @@ from pydantic import ValidationError
 
 import scenet
 from scenet.core import CoreBackdrop, CoreImage, PanelCore
+from scenet.emit import pdf as pdf_writer
 from scenet.emit.pdf import render_pdf
 from scenet.emit.strip import render_strip
 from scenet.emit.svg import render
@@ -331,3 +332,45 @@ class TestBytesThatAreNotThePictureTheCoreNames:
                 book_of([], dict(panels if forged_first else panels[::-1])), resources=resources
             )
         assert alike[:12] in str(refused.value)
+
+
+def _one_name(image: CoreImage) -> str:
+    """Every picture under one name, as two whose digests share the digits a name holds."""
+    return "Imalike"
+
+
+class TestTwoPicturesNamedAlike:
+    """A PDF has one picture for a name, so a second under it would be drawn as the first.
+
+    No pair of real files sharing the digits is at hand: the name is made to be shared.
+    """
+
+    @staticmethod
+    def _compiled(*names: str) -> tuple[dict[str, bytes], list[PanelCore]]:
+        """A panel over each picture named, and the files their Cores name."""
+        books = [
+            scenet.compile(f"{CAST}{SCRIPT}setting: {{image: {name}}}\n", base=FILES)
+            for name in names
+        ]
+        resources = {key: data for book in books for key, data in book.resources.items()}
+        return resources, [book.core.panels[0].core for book in books]
+
+    def test_two_different_pictures_are_refused(self, monkeypatch: pytest.MonkeyPatch):
+        resources, cores = self._compiled(*FILES)
+        monkeypatch.setattr(pdf_writer, "_picture_name", _one_name)
+        with pytest.raises(RenderError) as refused:
+            render_pdf(book_of([], {"a": cores[0], "b": cores[1]}), resources=resources)
+        first = hashlib.sha256(FILES["art/street.png"]).hexdigest()
+        second = hashlib.sha256(FILES["art/tall.jpg"]).hexdigest()
+        assert str(refused.value) == (
+            f"the pictures 'art/street.png' (sha256 {first[:12]}...) and 'art/tall.jpg' "
+            f"(sha256 {second[:12]}...) would be carried under one name in the PDF, which "
+            "keeps the first 16 digits of a digest; save one of them again, so that its bytes "
+            "differ, and compile again"
+        )
+
+    def test_one_picture_on_two_panels_is_carried_once(self, monkeypatch: pytest.MonkeyPatch):
+        resources, cores = self._compiled("art/street.png")
+        monkeypatch.setattr(pdf_writer, "_picture_name", _one_name)
+        pdf = render_pdf(book_of([], {"a": cores[0], "b": cores[0]}), resources=resources)
+        assert pdf.count(b"/Subtype /Image") == 1

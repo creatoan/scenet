@@ -467,6 +467,34 @@ def _read_image_data(data: bytes, ceiling: int) -> str | None:
     return data_filtered_by(unknown) if unknown else None
 
 
+def png_inflated(data: bytes, stop: int) -> bytes:
+    """A PNG's image data, inflated as far as `stop` bytes and no further.
+
+    `png_data_fault` counts these same pieces: the chunks are fed to zlib in the same
+    portions, and nothing past the one that gave the last byte asked for is looked at. So what
+    it reads without a fault, this can hold.
+
+    Args:
+        data: The file, a PNG.
+        stop: The most bytes to give; nought gives none.
+
+    Returns:
+        The inflated bytes, fewer than `stop` when the data holds fewer.
+
+    Raises:
+        zlib.error: The data cannot be read as far as that.
+
+    Example:
+        >>> import zlib
+        >>> from scenet.images import png_inflated
+        >>> stream = zlib.compress(b"abcdef")
+        >>> chunk = len(stream).to_bytes(4) + b"IDAT" + stream + bytes(4)
+        >>> png_inflated(bytes.fromhex("89504e470d0a1a0a") + chunk, 3)
+        b'abc'
+    """
+    return b"".join(_inflated_pieces(_image_data(data), stop))
+
+
 def _image_data(data: bytes) -> Iterator[memoryview]:
     """The bytes of each IDAT chunk before the IEND that has any, without copying them."""
     view = memoryview(data)

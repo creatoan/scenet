@@ -10,9 +10,11 @@ import hashlib
 import io
 import re
 import struct
+import tracemalloc
 import zlib
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 import pytest
 from pypdf import PdfReader
@@ -23,7 +25,8 @@ from scenet.emit import pdf_images
 from scenet.emit.pdf import print_notes, printed_panels, render_pdf
 from scenet.emit.pdf_images import Embedded, _data_size, _Png, embed
 from scenet.emit.pdf_images import _paeth as paeth_predictor
-from scenet.errors import RenderError
+from scenet.errors import PanelSyntaxError, RenderError
+from scenet.images import load_image
 from tests.cores import book_of
 from tests.images import PNG_SIGNATURE, chunk, jpeg
 
@@ -1516,3 +1519,103 @@ class TestASecondHeaderAfterTheEnd:
         data = _png(pixels, kind=6)
         later = chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 0, 8, 6, 0, 0, 0))
         assert embed(data + later, "image/png", "p.png") == embed(data, "image/png", "p.png")
+
+
+#: What print decodes, each as the arguments of `_png`: the pictures it does not carry as
+#: their own data.
+_DECODED_SHAPES: dict[str, dict[str, Any]] = {
+    "rgba": {"kind": 6},
+    "rgba-16": {"kind": 6, "depth": 16},
+    "grey-alpha": {"kind": 4},
+    "interlaced-rgb": {"kind": 2, "interlaced": True},
+    "interlaced-grey-1": {"kind": 0, "depth": 1, "interlaced": True},
+    "palette-trns": {"kind": 3, "extra": chunk(b"PLTE", bytes(6)) + chunk(b"tRNS", b"\x80")},
+}
+
+
+def _lengthened(data: bytes, more: bytes) -> bytes:
+    """A PNG with `more` inflated after its image data, in one IDAT."""
+    start = data.index(b"IDAT") - 4
+    end = data.index(b"IEND") - 4
+    image = zlib.compress(zlib.decompress(_idat(data)) + more)
+    return data[:start] + chunk(b"IDAT", image) + data[end:]
+
+
+class TestDataPastWhatThePictureNeeds:
+    """A reader stops at the last row, so print does too: it took #507's refusal back."""
+
+    @pytest.mark.parametrize("shape", list(_DECODED_SHAPES))
+    def test_it_prints_as_the_picture_without_it(self, shape: str):
+        given = _DECODED_SHAPES[shape]
+        sample = 1 if given["kind"] == 3 or given.get("depth") == 1 else 200
+        channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[given["kind"]]
+        pixels = [[(sample * ((x + y) % 2),) * channels for x in range(9)] for y in range(10)]
+        exact = _png(pixels, **given)
+        # Five bytes of a filter type PNG does not define: past the last row, nothing is read.
+        longer = _lengthened(exact, b"\x09" * 5)
+        assert longer != exact
+        assert embed(longer, "image/png", "p.png") == embed(exact, "image/png", "p.png")
+
+    @pytest.mark.parametrize(("width", "height", "kind"), [(0, 0, 6), (1, 0, 6), (1, 0, 4)])
+    def test_a_picture_of_no_pixels_is_inflated_no_further(
+        self, width: int, height: int, kind: int
+    ):
+        """Its header gives nought bytes, and nought is what zlib reads as no limit at all.
+
+        No document can name one: the loader refuses a picture with no width or height.
+        """
+        header = struct.pack(">IIBBBBB", width, height, 8, kind, 0, 0, 0)
+        bomb = (
+            PNG_SIGNATURE
+            + chunk(b"IHDR", header)
+            + chunk(b"IDAT", zlib.compress(bytes(32 * 2**20), 9))
+            + chunk(b"IEND", b"")
+        )
+        tracemalloc.start()
+        try:
+            embed(bomb, "image/png", "p.png")
+            _, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+        assert peak < 2**22
+
+
+def _stored_then_garbage(width: int, first: int) -> bytes:
+    """One RGBA row in a stored block that is not the last, and bytes that are no block.
+
+    zlib asked for the row and handed all of it at once reads on into the next block header
+    and fails; fed 16 KiB at a time, it is never handed what follows a row that ends a portion.
+    The image data is one IDAT, or `first` bytes of it and then the rest.
+    """
+    row = bytes(1 + 4 * width)
+    stream = b"\x78\x01" + struct.pack("<BHH", 0, len(row), len(row) ^ 0xFFFF) + row
+    stream += b"\x07" * 64
+    bodies = [stream[:first], stream[first:]] if first else [stream]
+    return (
+        PNG_SIGNATURE
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", width, 1, 8, 6, 0, 0, 0))
+        + b"".join(chunk(b"IDAT", body) for body in bodies)
+        + chunk(b"IEND", b"")
+    )
+
+
+class TestPrintReadsAsCheckDoes:
+    """Both inflate the same chunks in the same portions, so they stop at the same byte."""
+
+    #: A width whose stored row ends exactly where a 16 KiB portion does, and the bytes of
+    #: the image data in a first IDAT of its own, which moves where the portions start.
+    @pytest.mark.parametrize(("width", "first"), [(4094, 0), (4119, 100)], ids=["one", "two"])
+    def test_what_follows_a_row_that_ends_a_portion_is_read_by_neither(
+        self, width: int, first: int
+    ):
+        longer = _stored_then_garbage(width, first)
+        exact = _png([[(0, 0, 0, 0)] * width], kind=6)
+        load_image("p.png", {"p.png": longer}, loc=())
+        assert embed(longer, "image/png", "p.png").mask == embed(exact, "image/png", "p.png").mask
+
+    def test_what_follows_within_a_portion_is_refused_by_both(self):
+        longer = _stored_then_garbage(4000, 0)
+        with pytest.raises(PanelSyntaxError, match="cannot be read"):
+            load_image("p.png", {"p.png": longer}, loc=())
+        with pytest.raises(RenderError, match="cannot be read"):
+            embed(longer, "image/png", "p.png")
