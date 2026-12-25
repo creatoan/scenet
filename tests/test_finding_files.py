@@ -56,9 +56,7 @@ class TestAFileOutsideTheRoot:
     ):
         _write(work.parent / "a" / "x.panel.yaml")
         _write(work.parent / "b" / "x.panel.yaml")
-        assert (
-            main(["check", "--format", "sarif", "../a/x.panel.yaml", "../b/x.panel.yaml"]) == 1
-        )
+        assert main(["check", "--format", "sarif", "../a/x.panel.yaml", "../b/x.panel.yaml"]) == 1
         (one, first), (two, second) = _files(json.loads(capsys.readouterr().out))
         assert one != two
         assert first != second

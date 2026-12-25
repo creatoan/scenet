@@ -588,8 +588,8 @@ machine, and the report says nothing of where the folder is. No path in the repo
 or holds `..`, which
 [a SARIF consumer should reject](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html).
 A viewer cannot open such a file from the report: run the check from a folder that holds every
-file, usually the top of the repository, to have each under its own path. The text format prints the path as
-you typed it.
+file, usually the top of the repository, to have each under its own path. The text format
+prints a document's path as you typed it.
 
 ### Fingerprints
 
