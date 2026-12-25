@@ -15,7 +15,9 @@ checkout. They cost nothing while they wait; their exit is what wakes you.
 - **Change waiter**, whenever anything is in flight (a session working, a PR of ours open or
   queued, a reviewer running): no arguments. It exits with `CHANGED` when `scripts/status.sh`
   moves (a check finishes, a push, a merge, the queue takes or drops a PR, a conflict, a scheduled
-  failure), or with `HEARTBEAT` after 60 minutes.
+  failure), or with `HEARTBEAT` after 60 minutes. It exits with `UNREADABLE` and the reason when
+  `status.sh` fails at each of its first three looks: nothing is being watched then, so read the
+  reason and fix it before arming the waiter again.
 - **Reset waiter**, whenever a session is working: `--until <5-hour reset + 5 min, ISO, with Z>`.
   It exits with `RESET`. The window can go from 75 % to spent in under an hour, and nothing else
   resumes a turn the limit cut, yours or a session's.
