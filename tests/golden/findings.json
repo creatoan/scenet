@@ -595,7 +595,7 @@
     {
       "fingerprint": "a9d5a4856645b38b3479dc0817bc1d5a",
       "level": "error",
-      "message": "Input should be a valid dictionary or instance of Column",
+      "message": "a column is a mapping, as in '{panels: [{use: a}]}'",
       "path": [
         "pages",
         0,
@@ -618,7 +618,7 @@
     {
       "fingerprint": "a9d5a4856645b38b3479dc0817bc1d5a",
       "level": "error",
-      "message": "Input should be a valid dictionary or instance of Column",
+      "message": "a column is a mapping, as in '{panels: [{use: a}]}'",
       "path": [
         "pages",
         0,
@@ -1017,9 +1017,20 @@
   ],
   "tests/finding_corpus/a-default-no-panel-overrides.scene.yaml": [
     {
+      "allowed": [
+        "long_shot",
+        "full_shot",
+        "medium_full_shot",
+        "cowboy_shot",
+        "medium_shot",
+        "medium_close_up",
+        "close_up",
+        "big_close_up",
+        "extreme_close_up"
+      ],
       "fingerprint": "49a47d425ed4445215f678e8817725e0",
       "level": "error",
-      "message": "Input should be 'long_shot', 'full_shot', 'medium_full_shot', 'cowboy_shot', 'medium_shot', 'medium_close_up', 'close_up', 'big_close_up' or 'extreme_close_up'",
+      "message": "'shot' is one of long_shot, full_shot, medium_full_shot, cowboy_shot, medium_shot, medium_close_up, close_up, big_close_up, extreme_close_up",
       "path": [
         "camera",
         "shot"
@@ -1036,9 +1047,20 @@
   ],
   "tests/finding_corpus/a-default-no-panel-overrides.scene.yaml --deep": [
     {
+      "allowed": [
+        "long_shot",
+        "full_shot",
+        "medium_full_shot",
+        "cowboy_shot",
+        "medium_shot",
+        "medium_close_up",
+        "close_up",
+        "big_close_up",
+        "extreme_close_up"
+      ],
       "fingerprint": "49a47d425ed4445215f678e8817725e0",
       "level": "error",
-      "message": "Input should be 'long_shot', 'full_shot', 'medium_full_shot', 'cowboy_shot', 'medium_shot', 'medium_close_up', 'close_up', 'big_close_up' or 'extreme_close_up'",
+      "message": "'shot' is one of long_shot, full_shot, medium_full_shot, cowboy_shot, medium_shot, medium_close_up, close_up, big_close_up, extreme_close_up",
       "path": [
         "camera",
         "shot"
@@ -1667,7 +1689,7 @@
     {
       "fingerprint": "81e6ff728529df9980ecbfaa87d396df",
       "level": "error",
-      "message": "Input should be a valid dictionary or instance of CastMember",
+      "message": "cast member 'b' is a mapping, as in 'b: {reference: alice}'",
       "path": [
         "cast",
         "b"
@@ -1703,7 +1725,7 @@
     {
       "fingerprint": "81e6ff728529df9980ecbfaa87d396df",
       "level": "error",
-      "message": "Input should be a valid dictionary or instance of CastMember",
+      "message": "cast member 'b' is a mapping, as in 'b: {reference: alice}'",
       "path": [
         "cast",
         "b"
@@ -3555,7 +3577,7 @@
     {
       "fingerprint": "372e11b037a175e4e879cdb8662aa1a4",
       "level": "error",
-      "message": "Field required",
+      "message": "cast member 'b' needs 'reference', a puppet, or 'figure', a drawing: write 'reference: alice'",
       "path": [
         "cast",
         "b",
@@ -3603,7 +3625,7 @@
     {
       "fingerprint": "372e11b037a175e4e879cdb8662aa1a4",
       "level": "error",
-      "message": "Field required",
+      "message": "cast member 'b' needs 'reference', a puppet, or 'figure', a drawing: write 'reference: alice'",
       "path": [
         "cast",
         "b",
@@ -3623,7 +3645,7 @@
     {
       "fingerprint": "4330c332c30799cd5597a09b06594231",
       "level": "error",
-      "message": "Field required",
+      "message": "cast member 'a' needs 'reference', a puppet, or 'figure', a drawing: write 'reference: alice'",
       "path": [
         "cast",
         "a",
@@ -3671,7 +3693,7 @@
     {
       "fingerprint": "4330c332c30799cd5597a09b06594231",
       "level": "error",
-      "message": "Field required",
+      "message": "cast member 'a' needs 'reference', a puppet, or 'figure', a drawing: write 'reference: alice'",
       "path": [
         "cast",
         "a",
@@ -3745,9 +3767,13 @@
       "suggestion": "reference"
     },
     {
+      "allowed": [
+        "left",
+        "right"
+      ],
       "fingerprint": "2ef5677b0b3c3a60373028c352bd4ef4",
       "level": "error",
-      "message": "Input should be 'left' or 'right'",
+      "message": "'facing' is one of left, right",
       "path": [
         "cast",
         "b",
@@ -3793,9 +3819,13 @@
       "suggestion": "reference"
     },
     {
+      "allowed": [
+        "left",
+        "right"
+      ],
       "fingerprint": "2ef5677b0b3c3a60373028c352bd4ef4",
       "level": "error",
-      "message": "Input should be 'left' or 'right'",
+      "message": "'facing' is one of left, right",
       "path": [
         "cast",
         "b",
@@ -3815,7 +3845,7 @@
     {
       "fingerprint": "306f24816ecb65236dbba75c3e315100",
       "level": "error",
-      "message": "Field required",
+      "message": "cast member 'a' needs 'reference', a puppet, or 'figure', a drawing: write 'reference: alice'",
       "path": [
         "cast",
         "a",
@@ -3862,7 +3892,7 @@
     {
       "fingerprint": "306f24816ecb65236dbba75c3e315100",
       "level": "error",
-      "message": "Field required",
+      "message": "cast member 'a' needs 'reference', a puppet, or 'figure', a drawing: write 'reference: alice'",
       "path": [
         "cast",
         "a",
@@ -3985,7 +4015,7 @@
     {
       "fingerprint": "0481cc179abc93db4ec453ccba212d29",
       "level": "error",
-      "message": "Input should be a valid dictionary or instance of PageSpec",
+      "message": "a page is a mapping, as in '{tiers: [{panels: [{use: a}]}]}'",
       "path": [
         "pages",
         0
@@ -4004,7 +4034,7 @@
     {
       "fingerprint": "0481cc179abc93db4ec453ccba212d29",
       "level": "error",
-      "message": "Input should be a valid dictionary or instance of PageSpec",
+      "message": "a page is a mapping, as in '{tiers: [{panels: [{use: a}]}]}'",
       "path": [
         "pages",
         0
@@ -4325,9 +4355,20 @@
       "source": "tests/finding_corpus/a-panel-with-its-own-direction.scene.yaml"
     },
     {
+      "allowed": [
+        "long_shot",
+        "full_shot",
+        "medium_full_shot",
+        "cowboy_shot",
+        "medium_shot",
+        "medium_close_up",
+        "close_up",
+        "big_close_up",
+        "extreme_close_up"
+      ],
       "fingerprint": "12c0b1a52713f1435c6ba86deadbc8e2",
       "level": "error",
-      "message": "Input should be 'long_shot', 'full_shot', 'medium_full_shot', 'cowboy_shot', 'medium_shot', 'medium_close_up', 'close_up', 'big_close_up' or 'extreme_close_up'",
+      "message": "'shot' is one of long_shot, full_shot, medium_full_shot, cowboy_shot, medium_shot, medium_close_up, close_up, big_close_up, extreme_close_up",
       "path": [
         "panels",
         "two",
@@ -4364,9 +4405,20 @@
       "source": "tests/finding_corpus/a-panel-with-its-own-direction.scene.yaml"
     },
     {
+      "allowed": [
+        "long_shot",
+        "full_shot",
+        "medium_full_shot",
+        "cowboy_shot",
+        "medium_shot",
+        "medium_close_up",
+        "close_up",
+        "big_close_up",
+        "extreme_close_up"
+      ],
       "fingerprint": "12c0b1a52713f1435c6ba86deadbc8e2",
       "level": "error",
-      "message": "Input should be 'long_shot', 'full_shot', 'medium_full_shot', 'cowboy_shot', 'medium_shot', 'medium_close_up', 'close_up', 'big_close_up' or 'extreme_close_up'",
+      "message": "'shot' is one of long_shot, full_shot, medium_full_shot, cowboy_shot, medium_shot, medium_close_up, close_up, big_close_up, extreme_close_up",
       "path": [
         "panels",
         "two",
@@ -5262,6 +5314,17 @@
   ],
   "tests/finding_corpus/a-shot-called-wide.panel.yaml": [
     {
+      "allowed": [
+        "long_shot",
+        "full_shot",
+        "medium_full_shot",
+        "cowboy_shot",
+        "medium_shot",
+        "medium_close_up",
+        "close_up",
+        "big_close_up",
+        "extreme_close_up"
+      ],
       "fingerprint": "9c4f5279800334742ee155b2906897bb",
       "level": "error",
       "message": "'wide' is no longer a shot: write 'long_shot', the same shot",
@@ -5276,11 +5339,23 @@
         13
       ],
       "rule": "invalid-field",
-      "source": "tests/finding_corpus/a-shot-called-wide.panel.yaml"
+      "source": "tests/finding_corpus/a-shot-called-wide.panel.yaml",
+      "suggestion": "long_shot"
     }
   ],
   "tests/finding_corpus/a-shot-called-wide.panel.yaml --deep": [
     {
+      "allowed": [
+        "long_shot",
+        "full_shot",
+        "medium_full_shot",
+        "cowboy_shot",
+        "medium_shot",
+        "medium_close_up",
+        "close_up",
+        "big_close_up",
+        "extreme_close_up"
+      ],
       "fingerprint": "9c4f5279800334742ee155b2906897bb",
       "level": "error",
       "message": "'wide' is no longer a shot: write 'long_shot', the same shot",
@@ -5295,7 +5370,8 @@
         13
       ],
       "rule": "invalid-field",
-      "source": "tests/finding_corpus/a-shot-called-wide.panel.yaml"
+      "source": "tests/finding_corpus/a-shot-called-wide.panel.yaml",
+      "suggestion": "long_shot"
     }
   ],
   "tests/finding_corpus/a-shot-without-its-suffix.script": [
@@ -6820,7 +6896,7 @@
     {
       "fingerprint": "0a00f0c31f18b6b8403281f871c50dd0",
       "level": "error",
-      "message": "Input should be a valid dictionary",
+      "message": "'meta' takes a mapping",
       "path": [
         "meta"
       ],
@@ -6838,7 +6914,7 @@
     {
       "fingerprint": "0a00f0c31f18b6b8403281f871c50dd0",
       "level": "error",
-      "message": "Input should be a valid dictionary",
+      "message": "'meta' takes a mapping",
       "path": [
         "meta"
       ],
@@ -8084,9 +8160,20 @@
   ],
   "tests/finding_corpus/two-faults-in-one-camera.panel.yaml": [
     {
+      "allowed": [
+        "long_shot",
+        "full_shot",
+        "medium_full_shot",
+        "cowboy_shot",
+        "medium_shot",
+        "medium_close_up",
+        "close_up",
+        "big_close_up",
+        "extreme_close_up"
+      ],
       "fingerprint": "20b3df0dc2b753255a48049adb7a6922",
       "level": "error",
-      "message": "Input should be 'long_shot', 'full_shot', 'medium_full_shot', 'cowboy_shot', 'medium_shot', 'medium_close_up', 'close_up', 'big_close_up' or 'extreme_close_up'",
+      "message": "'shot' is one of long_shot, full_shot, medium_full_shot, cowboy_shot, medium_shot, medium_close_up, close_up, big_close_up, extreme_close_up",
       "path": [
         "camera",
         "shot"
@@ -8101,9 +8188,14 @@
       "source": "tests/finding_corpus/two-faults-in-one-camera.panel.yaml"
     },
     {
+      "allowed": [
+        "low",
+        "eye_level",
+        "high"
+      ],
       "fingerprint": "edf039efc4280c1d18414b7670d945d5",
       "level": "error",
-      "message": "Input should be 'low', 'eye_level' or 'high'",
+      "message": "'angle' is one of low, eye_level, high",
       "path": [
         "camera",
         "angle"
@@ -8120,9 +8212,20 @@
   ],
   "tests/finding_corpus/two-faults-in-one-camera.panel.yaml --deep": [
     {
+      "allowed": [
+        "long_shot",
+        "full_shot",
+        "medium_full_shot",
+        "cowboy_shot",
+        "medium_shot",
+        "medium_close_up",
+        "close_up",
+        "big_close_up",
+        "extreme_close_up"
+      ],
       "fingerprint": "20b3df0dc2b753255a48049adb7a6922",
       "level": "error",
-      "message": "Input should be 'long_shot', 'full_shot', 'medium_full_shot', 'cowboy_shot', 'medium_shot', 'medium_close_up', 'close_up', 'big_close_up' or 'extreme_close_up'",
+      "message": "'shot' is one of long_shot, full_shot, medium_full_shot, cowboy_shot, medium_shot, medium_close_up, close_up, big_close_up, extreme_close_up",
       "path": [
         "camera",
         "shot"
@@ -8137,9 +8240,14 @@
       "source": "tests/finding_corpus/two-faults-in-one-camera.panel.yaml"
     },
     {
+      "allowed": [
+        "low",
+        "eye_level",
+        "high"
+      ],
       "fingerprint": "edf039efc4280c1d18414b7670d945d5",
       "level": "error",
-      "message": "Input should be 'low', 'eye_level' or 'high'",
+      "message": "'angle' is one of low, eye_level, high",
       "path": [
         "camera",
         "angle"
@@ -8156,9 +8264,13 @@
   ],
   "tests/finding_corpus/two-faults-out-of-order.script": [
     {
+      "allowed": [
+        "left",
+        "right"
+      ],
       "fingerprint": "7aed532c5ad26a5b9a11577271370ee8",
       "level": "error",
-      "message": "line 6: in PANEL 1, at cast.BOB.facing: Input should be 'left' or 'right'",
+      "message": "line 6: in PANEL 1, at cast.BOB.facing: 'facing' is one of left, right",
       "path": [
         "1",
         "cast",
@@ -8194,9 +8306,13 @@
   ],
   "tests/finding_corpus/two-faults-out-of-order.script --deep": [
     {
+      "allowed": [
+        "left",
+        "right"
+      ],
       "fingerprint": "7aed532c5ad26a5b9a11577271370ee8",
       "level": "error",
-      "message": "line 6: in PANEL 1, at cast.BOB.facing: Input should be 'left' or 'right'",
+      "message": "line 6: in PANEL 1, at cast.BOB.facing: 'facing' is one of left, right",
       "path": [
         "1",
         "cast",
@@ -8249,9 +8365,13 @@
       "source": "tests/finding_corpus/two-faults-whose-rules-sort-against-their-lines.script"
     },
     {
+      "allowed": [
+        "left",
+        "right"
+      ],
       "fingerprint": "49e4231a2ebad6223c5c3bd2d2d0098c",
       "level": "error",
-      "message": "line 7: in PANEL 1, at cast.BOB.facing: Input should be 'left' or 'right'",
+      "message": "line 7: in PANEL 1, at cast.BOB.facing: 'facing' is one of left, right",
       "path": [
         "1",
         "cast",
@@ -8287,9 +8407,13 @@
       "source": "tests/finding_corpus/two-faults-whose-rules-sort-against-their-lines.script"
     },
     {
+      "allowed": [
+        "left",
+        "right"
+      ],
       "fingerprint": "49e4231a2ebad6223c5c3bd2d2d0098c",
       "level": "error",
-      "message": "line 7: in PANEL 1, at cast.BOB.facing: Input should be 'left' or 'right'",
+      "message": "line 7: in PANEL 1, at cast.BOB.facing: 'facing' is one of left, right",
       "path": [
         "1",
         "cast",
@@ -8386,7 +8510,7 @@
     {
       "fingerprint": "541895bdf88e5ee8498bcce56907304b",
       "level": "error",
-      "message": "Input should be a valid dictionary or instance of PageSpec",
+      "message": "a page is a mapping, as in '{tiers: [{panels: [{use: a}]}]}'",
       "path": [
         "pages",
         0
@@ -8403,7 +8527,7 @@
     {
       "fingerprint": "c226039adb65feea7909667fd409dc01",
       "level": "error",
-      "message": "Input should be a valid dictionary or instance of PageSpec",
+      "message": "a page is a mapping, as in '{tiers: [{panels: [{use: a}]}]}'",
       "path": [
         "pages",
         1
@@ -8422,7 +8546,7 @@
     {
       "fingerprint": "541895bdf88e5ee8498bcce56907304b",
       "level": "error",
-      "message": "Input should be a valid dictionary or instance of PageSpec",
+      "message": "a page is a mapping, as in '{tiers: [{panels: [{use: a}]}]}'",
       "path": [
         "pages",
         0
@@ -8439,7 +8563,7 @@
     {
       "fingerprint": "c226039adb65feea7909667fd409dc01",
       "level": "error",
-      "message": "Input should be a valid dictionary or instance of PageSpec",
+      "message": "a page is a mapping, as in '{tiers: [{panels: [{use: a}]}]}'",
       "path": [
         "pages",
         1
@@ -9998,9 +10122,20 @@
   "tests/rule_corpus/inset-covers-face.scene.yaml --deep": [],
   "tests/rule_corpus/invalid-field.panel.yaml": [
     {
+      "allowed": [
+        "long_shot",
+        "full_shot",
+        "medium_full_shot",
+        "cowboy_shot",
+        "medium_shot",
+        "medium_close_up",
+        "close_up",
+        "big_close_up",
+        "extreme_close_up"
+      ],
       "fingerprint": "b95c575da9dbeb5269c103c90035a58c",
       "level": "error",
-      "message": "Input should be 'long_shot', 'full_shot', 'medium_full_shot', 'cowboy_shot', 'medium_shot', 'medium_close_up', 'close_up', 'big_close_up' or 'extreme_close_up'",
+      "message": "'shot' is one of long_shot, full_shot, medium_full_shot, cowboy_shot, medium_shot, medium_close_up, close_up, big_close_up, extreme_close_up",
       "path": [
         "camera",
         "shot"
@@ -10017,9 +10152,20 @@
   ],
   "tests/rule_corpus/invalid-field.panel.yaml --deep": [
     {
+      "allowed": [
+        "long_shot",
+        "full_shot",
+        "medium_full_shot",
+        "cowboy_shot",
+        "medium_shot",
+        "medium_close_up",
+        "close_up",
+        "big_close_up",
+        "extreme_close_up"
+      ],
       "fingerprint": "b95c575da9dbeb5269c103c90035a58c",
       "level": "error",
-      "message": "Input should be 'long_shot', 'full_shot', 'medium_full_shot', 'cowboy_shot', 'medium_shot', 'medium_close_up', 'close_up', 'big_close_up' or 'extreme_close_up'",
+      "message": "'shot' is one of long_shot, full_shot, medium_full_shot, cowboy_shot, medium_shot, medium_close_up, close_up, big_close_up, extreme_close_up",
       "path": [
         "camera",
         "shot"
@@ -10234,7 +10380,7 @@
     {
       "fingerprint": "955a0adf5f35665a41f114310ea85b09",
       "level": "error",
-      "message": "Field required",
+      "message": "cast member 'alice' needs 'reference', a puppet, or 'figure', a drawing: write 'reference: alice'",
       "path": [
         "cast",
         "alice",
@@ -10254,7 +10400,7 @@
     {
       "fingerprint": "955a0adf5f35665a41f114310ea85b09",
       "level": "error",
-      "message": "Field required",
+      "message": "cast member 'alice' needs 'reference', a puppet, or 'figure', a drawing: write 'reference: alice'",
       "path": [
         "cast",
         "alice",

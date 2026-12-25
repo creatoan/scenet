@@ -272,12 +272,12 @@ class TestOneRuleEverywhere:
 
 
 class TestWhatIsLeftAlone:
-    def test_without_a_model_the_message_is_the_librarys(self):
+    def test_without_a_model_no_key_is_quoted(self):
         # What is read from disk -- an asset, a Core file -- is never worded from the keys.
         with pytest.raises(ValidationError) as caught:
             PanelIR.model_validate({"cmaera": {}})
         (error,) = errors_of(caught.value)
-        assert error["msg"] == "Extra inputs are not permitted"
+        assert error["msg"] == "unknown key"
         (worded,) = errors_of(caught.value, model=PanelIR)
         assert worded["msg"].startswith("unknown key 'cmaera'")
 

@@ -751,7 +751,7 @@ class CoreSyntaxError(SourceError):
         ... except CoreSyntaxError as exc:
         ...     print(exc)
         invalid Panel Core:
-          at height: Field required
+          at height: the document needs 'height'
 
     See Also:
         :meth:`PanelCore.to_json <scenet.core.PanelCore.to_json>`, what reads back.

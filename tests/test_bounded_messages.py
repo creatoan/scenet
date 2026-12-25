@@ -264,14 +264,14 @@ class TestANumberInAnotherBase:
     def test_one_of_thousands_of_digits_is_an_ordinary_finding(self, written: str):
         (item,) = said(f"panel: {{size: [{written}, 1]}}")
         assert (item.rule, item.path) == ("invalid-field", ("panel", "size", 0))
-        assert item.message == "Input should be a valid number"
+        assert item.message == "a side of 'size' takes a number"
 
     def test_one_that_can_be_shown_is_still_rewritten(self):
         shown = "0x" + "f" * 78
         (item,) = said(f"panel: {{size: [{shown}, 1]}}")
         assert item.message.endswith(f"write {16**78 - 1}")
         (longer,) = said(f"panel: {{size: [{shown}f, 1]}}")
-        assert longer.message == "Input should be a valid number"
+        assert longer.message == "a side of 'size' takes a number"
 
 
 def test_what_a_compile_raises_and_notes_is_bounded_too():
