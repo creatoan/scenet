@@ -17,6 +17,7 @@ from scenet.compose import (
     DIRECTION_KEY,
     NOT_DEFAULTS,
     PANELS_SHAPE,
+    FormFault,
     Lowered,
     lowered,
     merge,
@@ -160,9 +161,31 @@ def _read_document(
         raise PanelSyntaxError(str(fault), source=source, rule=fault.rule, loc=fault.loc)
     found = lowered(data)
     if found.faults:
-        first = found.faults[0]
-        raise PanelSyntaxError(first.message, source=source, rule=first.rule, loc=first.loc)
+        raise _misformed(found, found.faults[0], source)
     return found.document, shape, found, head.get(META_KEY) or {}
+
+
+def _misformed(found: Lowered, fault: FormFault, source: Path | None) -> PanelSyntaxError:
+    """The error for an item of a list form written wrong."""
+    finding = Diagnostic(
+        rule=fault.rule,
+        message=fault.message,
+        path=fault.loc,
+        panel=panel_written_at(found, fault.loc),
+    )
+    return PanelSyntaxError(fault.message, source=source, findings=[finding])
+
+
+def panel_written_at(found: Lowered, loc: tuple[str | int, ...]) -> str | None:
+    """The name of the panel a place in a list of panels is in, or `None` for any other.
+
+    A fault in how a list is written is found at an index, `panels[1]`, before the panel has
+    its name. An item left out for its `id` -- none, or another panel's -- has none.
+    """
+    for place, written in found.written.items():
+        if place[0] == "panels" and written == loc[:2]:
+            return str(place[1])
+    return None
 
 
 def _as_written(
@@ -545,7 +568,12 @@ def _in_the_scene(
     """
     path = finding.path
     inherited = path and not has_path(document, path) and has_path(defaults, path)
-    return replace(finding, path=path if inherited else ("panels", name, *path), source=source)
+    return replace(
+        finding,
+        path=path if inherited else ("panels", name, *path),
+        source=source,
+        panel=None if inherited else name,
+    )
 
 
 def load_scene(path: Path) -> dict[str, PanelIR]:

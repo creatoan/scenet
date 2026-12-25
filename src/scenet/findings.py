@@ -49,6 +49,11 @@ class Diagnostic:
             this contract.
         suggestion: The one of `allowed` nearest to what was written, if one is near. When
             `allowed` is set and does not hold it, it is not kept.
+        panel: The panel of a scene it is in, by the name the compiler gives it; `None` for
+            anything else, and for an item of a list of panels that has no `id` of its own.
+            Said beside the message and never in it. Read from the path when that holds the
+            name, `("panels", "two", ...)`; a panel written in a list is at an index there,
+            which is not a name, so whoever finds a fault in one gives it.
 
     Example:
         >>> import scenet
@@ -74,9 +79,17 @@ class Diagnostic:
     region: Region | None = field(default=None, compare=False)
     allowed: tuple[str, ...] | None = field(default=None, compare=False)
     suggestion: str | None = field(default=None, compare=False)
+    panel: str | None = field(default=None, compare=False)
 
     def __post_init__(self) -> None:
-        """Say no set longer than `MAX_ALLOWED`, and no suggestion the set does not hold."""
+        """Say no set longer than `MAX_ALLOWED`, and no suggestion the set does not hold.
+
+        The panel is read from the path when it was not given. One that moves to another
+        path is built with `panel=None`, or it would keep the name of the panel it left.
+        """
+        if self.panel is None and len(self.path) > 1 and self.path[0] == "panels":
+            name = self.path[1]
+            object.__setattr__(self, "panel", name if isinstance(name, str) else None)
         if self.allowed is not None and len(self.allowed) > MAX_ALLOWED:
             object.__setattr__(self, "allowed", None)
         elif self.allowed is not None and self.suggestion not in {*self.allowed, None}:
@@ -90,17 +103,6 @@ class Diagnostic:
         from scenet.diagnostics import RULES  # noqa: PLC0415 -- see above
 
         return RULES[self.rule].level
-
-    @property
-    def panel(self) -> str | None:
-        """The panel of a scene it is in, by name; `None` for anything else.
-
-        Read from the path, so that it is said beside the message and never in it: the
-        path is what a fingerprint is made of, and the message is not.
-        """
-        if len(self.path) > 1 and self.path[0] == "panels":
-            return str(self.path[1])
-        return None
 
     def fingerprint(self, *, root: Path | None = None) -> str:
         """A stable identity for this finding, for `partialFingerprints`.

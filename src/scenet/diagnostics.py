@@ -121,6 +121,7 @@ from scenet.frontends.script_front import (
     note_findings,
     parse_script_document,
 )
+from scenet.frontends.yaml_front import panel_written_at
 from scenet.images import IMAGE_RULE, load_image
 from scenet.ir import (
     CROSS_FIELD_LATER,
@@ -2210,6 +2211,7 @@ def _at_the_panels_masses(
                 return dataclasses.replace(
                     item,
                     path=path,
+                    panel=current,
                     source=source,
                     region=locate(text, path) or DOCUMENT_START,
                 )
@@ -2479,6 +2481,7 @@ def _scene_entries(
                     shared = dataclasses.replace(
                         item,
                         path=rest,
+                        panel=None,  # a default is no one panel's
                         source=source,
                         region=locate(text, pointed_at(item.rule, rest)) or DOCUMENT_START,
                     )
@@ -2644,6 +2647,7 @@ def _diagnose_source(
             rule=fault.rule,
             message=fault.message,
             path=fault.loc,
+            panel=panel_written_at(lowering, fault.loc),
             source=source,
             region=locate(text, fault.loc) or DOCUMENT_START,
         )
@@ -2652,8 +2656,9 @@ def _diagnose_source(
     checked = _diagnose_lowered(
         head, lowering.document, text, source, base=base, library=library, deep=deep
     )
-    # Each finding at the value as the document writes it: `cast[2].at` in a list form. A
-    # finding in another file -- an artwork contract -- has a path of its own.
+    # Each finding at the value as the document writes it: `cast[2].at` in a list form. It
+    # keeps its panel's name, which an index in its path would not say. A finding in another
+    # file -- an artwork contract -- has a path of its own.
     return _in_source_order(
         forms
         + [
