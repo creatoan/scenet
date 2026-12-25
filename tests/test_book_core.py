@@ -337,7 +337,10 @@ class TestWhatHoldsABookTogether:
     def test_a_panel_entry_without_its_core_is_refused_where_it_is(self):
         payload = _payload()
         payload["panels"].append({"id": "four"})
-        assert _refused(payload) == "invalid Book Core:\n  at panels.3.core: Field required"
+        assert (
+            _refused(payload)
+            == "invalid Book Core:\n  at panels.3.core: an item of 'panels' needs 'core'"
+        )
 
     def test_a_book_of_nothing_is_read(self):
         """No panels and no pages: a book of nothing, which reads, as a page of no frames does."""

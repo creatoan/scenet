@@ -23,6 +23,12 @@ DENY = (
     "Field required",
     "Input should be a valid",
     "Input should be '",
+    "Input should",
+    "Tuple should",
+    "List should",
+    "String should",
+    "valid dictionary",
+    "instance of",
     "<unicode string>",
     "while parsing",
     "while scanning",
@@ -90,7 +96,7 @@ ROWS: dict[str, tuple[Mistake, bool]] = {
     ),
     "say-without-by": (
         Mistake(_doc(say="{text: Hello}"), "missing-field", 0, 0, ("by", "say")),
-        False,
+        True,
     ),
     "speaker-for-by": (
         Mistake(
@@ -106,7 +112,7 @@ ROWS: dict[str, tuple[Mistake, bool]] = {
         Mistake(
             _doc().replace("[420, 560]", "1000x800"), "invalid-field", 1, 0, ("size", "size: [")
         ),
-        False,
+        True,
     ),
     "colon-in-unquoted-text": (
         Mistake(_doc(say="{by: alice, text: Wait: what?}"), "syntax", 6, 0, ("quote",)),
@@ -180,7 +186,7 @@ ROWS: dict[str, tuple[Mistake, bool]] = {
             0,
             ("shot", "did you mean", "close_up"),
         ),
-        False,
+        True,
     ),
     "at-left": (
         Mistake(
@@ -190,7 +196,7 @@ ROWS: dict[str, tuple[Mistake, bool]] = {
             0,
             ("did you mean", "left_edge", "left_third"),
         ),
-        False,
+        True,
     ),
     "kind-narration": (
         Mistake(
@@ -200,7 +206,7 @@ ROWS: dict[str, tuple[Mistake, bool]] = {
             0,
             ("kind", "caption"),
         ),
-        False,
+        True,
     ),
     "by-differs-by-case": (
         Mistake(
@@ -313,22 +319,12 @@ def _denied(messages: Sequence[str]) -> list[tuple[str, str]]:
     return [(phrase, message) for message in messages for phrase in DENY if phrase in message]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="#368: messages in the mistake table still carry library wording",
-)
 def test_no_message_in_the_mistake_table_carries_a_library_phrase() -> None:
     messages = [m for row, _ in ROWS.values() for m in _messages(_check(row.text))]
     assert messages, "the table must produce messages to scan"
     assert _denied(messages) == []
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="#368: messages for the rule corpus still carry library wording",
-)
 def test_no_message_for_the_rule_corpus_carries_a_library_phrase() -> None:
     documents = sorted(
         path

@@ -533,7 +533,7 @@ class TestReadModel:
         fault = _puppet_fault("", _base("sent", tmp_path, KID.replace("  eyes: 50", "  eyes: x")))
         assert fault.inner == ("landmarks", "eyes")
         assert fault.args[0] == (
-            "puppet file 'p.puppet.yaml', line 7: landmarks.eyes: Input should be a valid number"
+            "puppet file 'p.puppet.yaml', line 7: landmarks.eyes: 'eyes' takes a number"
         )
 
     def test_a_missing_key_is_named(self, tmp_path: Path):

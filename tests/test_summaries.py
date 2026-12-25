@@ -15,5 +15,5 @@ def test_a_fault_of_the_whole_document_is_at_its_root():
     with pytest.raises(ValidationError) as caught:
         PanelIR.model_validate(3)
     assert summarise(caught.value) == (
-        "invalid panel:\n  at <root>: Input should be a valid dictionary or instance of PanelIR"
+        "invalid panel:\n  at <root>: the document is a mapping of keys"
     )
