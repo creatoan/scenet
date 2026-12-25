@@ -54,13 +54,13 @@ from scenet.images import (
     INFLATED_BYTES,
     PALETTE,
     RGBA,
-    check_zlib_header,
     data_filtered_by,
     data_mismatch,
     data_undefined_pair,
     data_unreadable,
     jpeg_data_fault,
     png_data_fault,
+    png_inflated,
     png_passes,
 )
 from scenet.safe_yaml import echo
@@ -172,7 +172,10 @@ class _Png:
     interlaced: bool
     palette: bytes
     transparency: bytes | None
+    #: The image data of every `IDAT`, joined, as a picture is carried.
     data: bytes
+    #: The file they came from, whose image data is inflated chunk by chunk.
+    file: bytes = b""
 
 
 def _chunks(data: bytes, name: str) -> _Png:
@@ -211,7 +214,9 @@ def _chunks(data: bytes, name: str) -> _Png:
     width, height, depth, colour, _, _, interlace = header
     if depth not in DEPTHS.get(colour, ()):
         raise RenderError(f"{name} {data_undefined_pair(colour, depth)}")
-    return _Png(width, height, depth, colour, interlace == 1, palette, transparency, bytes(image))
+    return _Png(
+        width, height, depth, colour, interlace == 1, palette, transparency, bytes(image), data
+    )
 
 
 def _png(data: bytes, name: str) -> Embedded:
@@ -325,8 +330,9 @@ def _inflated(png: _Png, name: str, *, splitting: bool) -> bytes:
 
     Never inflated further than that: a few kilobytes of zeros can inflate to gigabytes, and
     its header says how many bytes a picture of its size holds. What follows the last row is
-    not read, as a reader leaves it. A header that says more than print inflates, or decodes,
-    is refused before zlib is asked for anything.
+    not read, as a reader leaves it, and it is read as `check` reads it, so print takes what
+    that does. A header that says more than print inflates, or decodes, is refused before
+    zlib is asked for anything.
     """
     size = _data_size(png)
     if size > INFLATED_BYTES:
@@ -338,12 +344,8 @@ def _inflated(png: _Png, name: str, *, splitting: bool) -> bytes:
         rows = sum(rows for rows, _ in _layouts(png))
         if decoded + ROW_BYTES * rows > DECODED_BYTES:
             raise _too_many_rows(png, name, rows)
-    inflater = zlib.decompressobj(-zlib.MAX_WBITS)
     try:
-        # Past its header, so the check value is not compared: as the loader reads it.
-        check_zlib_header(png.data[:2])
-        # zlib reads a limit of nought as none, and a picture of no pixels gives that size.
-        raw = inflater.decompress(memoryview(png.data)[2:], max(size, 1))[:size]
+        raw = png_inflated(png.file, size)
     except zlib.error as exc:
         raise RenderError(f"{name} {data_unreadable(exc)}") from exc
     if len(raw) < size:

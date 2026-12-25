@@ -25,7 +25,8 @@ from scenet.emit import pdf_images
 from scenet.emit.pdf import print_notes, printed_panels, render_pdf
 from scenet.emit.pdf_images import Embedded, _data_size, _Png, embed
 from scenet.emit.pdf_images import _paeth as paeth_predictor
-from scenet.errors import RenderError
+from scenet.errors import PanelSyntaxError, RenderError
+from scenet.images import load_image
 from tests.cores import book_of
 from tests.images import PNG_SIGNATURE, chunk, jpeg
 
@@ -1577,3 +1578,44 @@ class TestDataPastWhatThePictureNeeds:
         finally:
             tracemalloc.stop()
         assert peak < 2**22
+
+
+def _stored_then_garbage(width: int, first: int) -> bytes:
+    """One RGBA row in a stored block that is not the last, and bytes that are no block.
+
+    zlib asked for the row and handed all of it at once reads on into the next block header
+    and fails; fed 16 KiB at a time, it is never handed what follows a row that ends a portion.
+    The image data is one IDAT, or `first` bytes of it and then the rest.
+    """
+    row = bytes(1 + 4 * width)
+    stream = b"\x78\x01" + struct.pack("<BHH", 0, len(row), len(row) ^ 0xFFFF) + row
+    stream += b"\x07" * 64
+    bodies = [stream[:first], stream[first:]] if first else [stream]
+    return (
+        PNG_SIGNATURE
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", width, 1, 8, 6, 0, 0, 0))
+        + b"".join(chunk(b"IDAT", body) for body in bodies)
+        + chunk(b"IEND", b"")
+    )
+
+
+class TestPrintReadsAsCheckDoes:
+    """Both inflate the same chunks in the same portions, so they stop at the same byte."""
+
+    #: A width whose stored row ends exactly where a 16 KiB portion does, and the bytes of
+    #: the image data in a first IDAT of its own, which moves where the portions start.
+    @pytest.mark.parametrize(("width", "first"), [(4094, 0), (4119, 100)], ids=["one", "two"])
+    def test_what_follows_a_row_that_ends_a_portion_is_read_by_neither(
+        self, width: int, first: int
+    ):
+        longer = _stored_then_garbage(width, first)
+        exact = _png([[(0, 0, 0, 0)] * width], kind=6)
+        load_image("p.png", {"p.png": longer}, loc=())
+        assert embed(longer, "image/png", "p.png").mask == embed(exact, "image/png", "p.png").mask
+
+    def test_what_follows_within_a_portion_is_refused_by_both(self):
+        longer = _stored_then_garbage(4000, 0)
+        with pytest.raises(PanelSyntaxError, match="cannot be read"):
+            load_image("p.png", {"p.png": longer}, loc=())
+        with pytest.raises(RenderError, match="cannot be read"):
+            embed(longer, "image/png", "p.png")
