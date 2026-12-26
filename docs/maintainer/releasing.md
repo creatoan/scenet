@@ -44,8 +44,8 @@ The changelog section is what each pull request left in
 
 Where the minor number jumps, as from `0.17` to `1.0`, what was said to come in `0.18` came
 in `1.0`: the command says so in the `since.toml` files, the status page and the command-line
-reference, and writes the generated pages again. It then lists each line that still names
-`0.18`, which is a person's to rewrite.
+reference, and writes the generated pages again, for a candidate of `1.0.0` too. It then lists
+each line that still names `0.18`, which is a person's to rewrite.
 
 Then edit the section. **Write it for people.** These become the release notes verbatim. A
 list of commit subjects is not release notes — it is a list of commit subjects. The command
@@ -70,6 +70,8 @@ It is not the latest release, and nothing is to treat it as one:
 - it gets the version and a changelog section of its own; the pin in the CI how-to and every
   *not yet released* stay as they are. The extension is versioned `1.0.0-rc.1`, since npm
   and the VS Code packager take semantic versions only;
+- what first appears in it is *since 1.0*, never since `1.0.0rc1`: the scripts that read the
+  release tags for that leave a candidate's out, so no page moves when it is tagged;
 - PyPI installs it only when asked, by `pip install scenet==1.0.0rc1`;
 - the documentation site never serves it, at the root, under `/v1.0/` or in the version
   switcher, though its site is built and attached to its GitHub release like any other;
