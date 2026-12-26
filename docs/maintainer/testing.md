@@ -1276,13 +1276,18 @@ here:
 | `geometry.py` `border` 22, 38 | the current line `None` instead of empty | `current or [...]` and `if current` read both as empty. |
 
 **`paths`** -- the scheduled run `50801750862` left 24 survivors; `tests/test_paths_mutants.py`
-kills 17, and run `50922530633` measured the leg at 7 survivors of 1,041. One of those (`from_bytes`
-13, a message checked in pieces) has a whole-message test since. These 6 are accepted, numbered as in the run:
+kills 17, and run `50922530633` measured the leg at 7 survivors of 1,041. Lettering grew past that
+measure, and run [`52016442262`](https://github.com/creatoan/scenet/actions/runs/52016442262) found
+96.8%, 39 survivors of 1,205. `tests/test_paths_leg_mutants.py` kills 28
+([#579](https://github.com/creatoan/scenet/issues/579)). These 11 are accepted, numbered as in that
+run:
 
 | Mutant | Change | Why it cannot change an output |
 |---|---|---|
+| `draw_lettering` 13, 16, 17; `missing_glyphs` 11, 14, 15 | `zip(text.text, text.faces, strict=True)` not strict | `Styled` refuses a text and faces of two lengths as it is built. |
+| `_toml_fault` 5 | the pattern without `re.DOTALL` | Every message of `tomllib` is one line: what it quotes, it quotes as `repr` writes it. |
 | `NamedFileError.__init__` 10, 13 | `rule=self.RULE` to `rule=None`, or dropped | The base class falls back to the class's own `RULE`, which is the value passed. |
-| `_parsed` 7, 10, 11 | the placeholder path `Path("font")` changed or always taken | Only given to `FontMetrics`, and the next lines replace it with the face's name when there is no path; the placeholder reaches no output. |
+| `missing_glyphs` 60 | the text passed as quoted for every entry | Only a spoken caption is lettered with marks its text does not hold; in any other, a mark that is missing is one the text holds, and is not said to be Scenet's. |
 | `_lacking` 9 | `quoted or ""` to `quoted or "XXXX"` | Only read when `quoted` is not `None`, and the only characters tested against it are the two curly quotes, which `"XXXX"` does not hold either. |
 
 ### Past `solve/` and `emit/`
