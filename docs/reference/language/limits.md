@@ -54,9 +54,14 @@ The largest glyph of any face on a Mac counts 6 022 points and parts, the longes
 TrueType face there has 1 439 points, and the 10 000 heaviest characters of the heaviest Chinese,
 Japanese or Korean face add up to about 6 000 000.
 
-A glyph at both of its bounds is drawn in 0.1 to 0.4 s on the computers it was timed on. A
-document that writes many distinct letters of such a face still waits for each of them: the
-face's bound is on what it is read with and what print embeds, not on what a document writes.
+A glyph at both of its bounds is drawn in up to about half a second on the computers it was
+timed on. A document that writes many distinct letters of such a face still waits for each of
+them: the face's bound is on what it is read with and what print embeds, not on what a document
+writes.
+
+Each letter a document writes in a font of its own is drawn as the document is compiled or
+checked, so `scenet check` refuses what `scenet build` would, a letter the face cannot draw at
+all included.
 
 These bounds are not in `Limits`, and a host cannot change them. A face's kerning tables are not
 held to them.
