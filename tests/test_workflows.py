@@ -427,7 +427,7 @@ class TestWhatTheTagCheckRefuses:
 class TestZizmorAuditsEveryWorkflow:
     """zizmor reads the workflows for what gets a repository taken over (#399)."""
 
-    COMMAND = "uv run zizmor --offline .github/workflows"
+    COMMAND = "uv run zizmor --offline --strict-collection .github/workflows"
 
     @pytest.fixture(scope="class")
     @classmethod
@@ -446,6 +446,39 @@ class TestZizmorAuditsEveryWorkflow:
         job = _load("ci.yml")["jobs"]["check"]
         assert "continue-on-error" not in job
         assert job.get("if", NOT_ON_PUSH) == NOT_ON_PUSH
+
+    @staticmethod
+    def _audit(tmp_path: Path, workflow: str) -> int:
+        """The command of the CI step, on a folder holding this one workflow."""
+        zizmor = shutil.which("zizmor", path=str(Path(sys.executable).parent))
+        assert zizmor is not None, "uv sync --all-groups installs zizmor beside the interpreter"
+        folder = tmp_path / ".github" / "workflows"
+        folder.mkdir(parents=True)
+        (folder / "one.yml").write_text(workflow, encoding="utf-8")
+        flags = TestZizmorAuditsEveryWorkflow.COMMAND.split()[3:-1]
+        return subprocess.run(  # noqa: S603 -- the locked zizmor, on a temporary folder
+            [zizmor, *flags, str(folder)], capture_output=True, check=False
+        ).returncode
+
+    READABLE = "on: push\npermissions: {}\njobs:\n  a:\n    name: a\n    runs-on: x\n"
+    STEPS = "    steps:\n      - run: echo\n"
+
+    def test_it_passes_a_workflow_it_can_read(self, tmp_path: Path):
+        assert self._audit(tmp_path, self.READABLE + self.STEPS) == 0
+
+    @pytest.mark.parametrize(
+        "workflow",
+        [
+            READABLE.replace("on: push", "on: nosuchevent") + STEPS,
+            READABLE.replace("permissions: {}", "permissions: {contents: admin}") + STEPS,
+            READABLE + "    timeout-minutes: [5]\n" + STEPS,
+            "on: push\njobs: [\n",
+        ],
+        ids=["unknown event", "unknown permission", "list for a number", "broken YAML"],
+    )
+    def test_a_workflow_it_cannot_read_fails_it(self, tmp_path: Path, workflow: str):
+        """Without `--strict-collection` it warns, skips the file and exits 0."""
+        assert self._audit(tmp_path, workflow) != 0
 
     def test_it_is_locked_like_the_other_tools(self):
         root = WORKFLOWS.parents[1]
@@ -470,6 +503,30 @@ class TestZizmorAuditsEveryWorkflow:
         root = WORKFLOWS.parents[1]
         for folder in (root, root / ".github"):
             assert not [*folder.glob("zizmor.y*ml"), *folder.glob(".zizmor.y*ml")]
+
+
+#: A command that fetches a tool before running it, at the start of a command of a script.
+FETCHES = re.compile(r"(?:^|[;&|]\s*|\bxvfb-run(?: -a)? )(npx|uvx|uv pip install|pip install)\b")
+
+
+@pytest.mark.parametrize("path", sorted(WORKFLOWS.glob("*.yml")), ids=lambda p: p.name)
+def test_no_workflow_runs_a_tool_of_whatever_release_is_newest(path: Path):
+    """What builds or checks what is published is locked, as the actions are pinned (#399).
+
+    `npx --no-install` runs what `npm ci` installed from the lockfile and downloads nothing, where
+    `npx --yes` would fetch the newest release once the dependency was gone.
+    """
+    for command in _commands(path.name):
+        found = FETCHES.search(command)
+        if found is None:
+            continue
+        tool = found[1]
+        if tool == "npx":
+            assert "npx --no-install " in command, command
+        elif tool == "uvx":
+            assert "==" in command, command
+        else:
+            assert "==" in command or "--constraint" in command, command
 
 
 class TestTheReleaseBuildsItsSite:

@@ -115,9 +115,10 @@ jobs:
 
       # What can get a repository taken over through its workflows (#399). Offline, so that a
       # red run comes from this tree and the zizmor uv.lock pins, not from a server's answer.
+      # Strict: a workflow it cannot read fails the step, where zizmor alone would skip it.
       - name: Audit the workflows
         if: matrix.python == '3.14'
-        run: uv run zizmor --offline .github/workflows
+        run: uv run zizmor --offline --strict-collection .github/workflows
 
       - name: Types
         if: matrix.python == '3.14'
@@ -241,7 +242,9 @@ jobs:
 
       - name: Check licenses are permissive
         run: |
-          uv pip install pip-licenses
+          # pip-licenses and what it needs, at the releases and hashes uv.lock holds.
+          uv export --quiet --only-dev --no-emit-project --output-file "$RUNNER_TEMP/dev-pins.txt"
+          uv pip install --constraint "$RUNNER_TEMP/dev-pins.txt" pip-licenses
           # --no-sync is essential: a bare `uv run` re-syncs the project and would
           # reinstall the dev dependencies that --no-dev just pruned, silently
           # checking the wrong environment.
@@ -493,7 +496,7 @@ jobs:
           npm ci
           npm run typecheck
           npm run test
-          npx vite build
+          npx --no-install vite build
 
       # The step that actually assembles the playground, run here so that breaking it
       # fails a pull request rather than the Pages deploy after merge.
@@ -530,7 +533,7 @@ jobs:
           npm run typecheck
           npm run build
           npm test
-          npx --yes @vscode/vsce package --no-dependencies --out "$RUNNER_TEMP/scenet.vsix"
+          npx --no-install vsce package --no-dependencies --out "$RUNNER_TEMP/scenet.vsix"
 
   editor-e2e:
     name: Editor end to end

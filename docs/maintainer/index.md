@@ -28,7 +28,7 @@ uv sync --all-groups
 uv run python scripts/check_python.py
 uv run ruff format --check .
 uv run ruff check .
-uv run zizmor --offline .github/workflows
+uv run zizmor --offline --strict-collection .github/workflows
 uv run ty check
 uv run basedpyright
 uv run pytest
@@ -43,7 +43,9 @@ examples give on purpose.
 [`zizmor`](https://docs.zizmor.sh/) audits the workflows for what gets a repository taken
 over: a token left behind in a checkout, a value spliced into a script, a cache read by what
 is published. It runs offline, so that a red run comes from the tree and the release `uv.lock`
-pins, which leaves out the audits that ask GitHub's API. A finding is fixed; one that cannot
+pins, which leaves out the audits that ask GitHub's API. `--strict-collection` makes a
+workflow it cannot read a failure: alone, it warns, skips the file and passes. A finding is
+fixed; one that cannot
 be is ignored by a `# zizmor: ignore[rule] reason` comment on its own line, never by a
 configuration file, and `tests/test_workflows.py` holds both. A workflow of this repository
 is called as `$/.github/workflows/name.yml`, read at the commit that is running.

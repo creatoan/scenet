@@ -91,7 +91,7 @@ jobs:
       # without the download's checks, and a fresh one costs well under a minute.
       - name: Install Chromium
         working-directory: playground
-        run: npx playwright install --with-deps chromium
+        run: npx --no-install playwright install --with-deps chromium
 
       - name: Run the tests in Chromium
         working-directory: playground

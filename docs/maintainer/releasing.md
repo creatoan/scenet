@@ -84,8 +84,8 @@ git push origin v0.2.0
 ```
 
 Pushing the tag is what starts everything. **Tag only a green `main`** — the release
-workflow re-runs every gate anyway, but discovering a failure after the tag exists means
-deleting a tag, and `v*` tags are protected against exactly that.
+workflow re-runs every gate anyway, but a tag it refuses stays: a `v*` tag can be neither
+deleted nor moved ([what to do then](#if-something-goes-wrong)).
 
 Green means both runs of `ci.yml` on that commit, the merge queue's and the push's, since
 each runs only its part of the jobs ([which event runs what](index.md#which-event-runs-what)):
@@ -175,8 +175,8 @@ JSON
 ```
 
 **What you give up.** PyPI never allows re-uploading a version — not after a delete, not
-ever — so an accidental or mistaken tag burns that number permanently, and the click is
-what makes a tag reversible right up to the last moment. What you keep is not nothing:
+ever — so an accidental or mistaken tag would publish, and burn that number for good: the
+click is what stops it, up to the last moment. What you keep is not nothing:
 `verify` still runs format, lint, types and the full suite before anything is published,
 the tagged commit must be on `main`, the tag must match `project.version`, the CHANGELOG
 must have a section for it, and `v*` tags are protected against deletion.
@@ -359,15 +359,22 @@ re-rehearse the same version.
 
 ## If something goes wrong
 
-**The tag is not on `main`.** `verify` fails before anything is published. Delete the tag
-as below, then tag the merged commit on `main`.
+**The release refused the tag.** `verify` fails before anything is published: the tagged
+commit is not on `main`, the tag does not match `project.version`, or a gate is red. The tag
+stays on GitHub. The `release tags` ruleset forbids deleting and moving a `v*` tag, and lets
+nobody bypass it, the maintainer included. There are two ways out:
 
-**The tag does not match `project.version`.** `verify` fails before anything is published.
-Delete the tag, fix, re-tag:
+- **Release the next patch version**, and leave the refused tag without a release. Bump the
+  version as in [Cutting a release](#cutting-a-release). The refused version's CHANGELOG
+  section was never published: give its heading, and its link at the foot of the file, the
+  new version. Then tag the merged commit on `main`.
+- **Or lift the rule for that tag**, which only the maintainer can: disable the `release tags`
+  ruleset (Settings → Rules → Rulesets), delete the tag, enable the ruleset again, then tag
+  the merged commit on `main`.
 
-```bash
-git tag -d v0.2.0 && git push origin :refs/tags/v0.2.0
-```
+  ```bash
+  git tag -d v0.2.0 && git push origin :refs/tags/v0.2.0
+  ```
 
 **Published to PyPI, then found a bug.** You cannot replace it. Yank the release on PyPI —
 which hides it from new installs while leaving it available to anyone who pinned it — and

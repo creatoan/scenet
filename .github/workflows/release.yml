@@ -127,7 +127,7 @@ jobs:
         run: |
           npm ci
           npm run build
-          npx --yes @vscode/vsce package --no-dependencies --out scenet.vsix
+          npx --no-install vsce package --no-dependencies --out scenet.vsix
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

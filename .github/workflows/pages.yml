@@ -24,7 +24,7 @@ on:
   # creates the release with GITHUB_TOKEN, and events that token causes start no workflow.
   # Not a job in release.yml either: it would run on the tag, and the github-pages
   # environment deploys from main only. `workflow_run` runs on main.
-  workflow_run: # zizmor: ignore[dangerous-triggers] takes no code, ref or artifact from the run; main is built
+  workflow_run: # zizmor: ignore[dangerous-triggers] takes no code, ref or workflow artifact from the run; main is built
     workflows: [Release]
     types: [completed]
   workflow_dispatch:

@@ -243,7 +243,7 @@ STEPS: tuple[Step, ...] = (
     Step(
         name="zizmor",
         checks=LINT_314,
-        commands=(_command("uv run zizmor --offline .github/workflows"),),
+        commands=(_command("uv run zizmor --offline --strict-collection .github/workflows"),),
         modes=ALWAYS,
         what="zizmor over the workflows, offline",
     ),
@@ -410,7 +410,7 @@ STEPS: tuple[Step, ...] = (
             _command("npm ci", "playground"),
             _command("npm run typecheck", "playground"),
             _command("npm run test", "playground"),
-            _command("npx vite build", "playground"),
+            _command("npx --no-install vite build", "playground"),
             _command("uv build --wheel"),
             _command("npm run assets", "playground"),
             _command("npm run goldens", "playground"),
@@ -430,9 +430,9 @@ STEPS: tuple[Step, ...] = (
             _command("npm run build", "editor"),
             _command("npm test", "editor"),
             _command(
-                'npx --yes @vscode/vsce package --no-dependencies --out "$RUNNER_TEMP/scenet.vsix"',
+                'npx --no-install vsce package --no-dependencies --out "$RUNNER_TEMP/scenet.vsix"',
                 "editor",
-                argv="npx --yes @vscode/vsce package --no-dependencies --out {work}/scenet.vsix",
+                argv="npx --no-install vsce package --no-dependencies --out {work}/scenet.vsix",
             ),
             _command("xvfb-run -a npm run e2e", "editor", argv="{display} npm run e2e"),
         ),
@@ -1157,9 +1157,12 @@ def licenses() -> int:
         for line in allowed_file.read_text(encoding="utf-8").splitlines()
         if line and not line.startswith("#")
     )
+    pins = str(ROOT / STATE / "dev-pins.txt")
+    export = ["uv", "export", "--frozen", "--quiet", "--only-dev", "--no-emit-project"]
     return _first_failure(
         lambda: _run(["uv", "sync", "--frozen", "--no-dev", "--all-extras"], env=env),
-        lambda: _run(["uv", "pip", "install", "pip-licenses"], env=env),
+        lambda: _run([*export, "--output-file", pins]),
+        lambda: _run(["uv", "pip", "install", "--constraint", pins, "pip-licenses"], env=env),
         lambda: _run(
             ["uv", "run", "--no-sync", "pip-licenses", "--format=markdown", "--with-urls"], env=env
         ),
