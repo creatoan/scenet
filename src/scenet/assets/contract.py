@@ -74,6 +74,7 @@ __all__ = [
     "Landmark",
     "LineWeight",
     "MouthState",
+    "Painted",
     "PuppetFileError",
     "PuppetLibrary",
     "PuppetSpec",

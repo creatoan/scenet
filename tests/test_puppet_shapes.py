@@ -228,7 +228,7 @@ class TestTheSolverSeesNoPaint:
         )
 
     def test_no_module_of_the_solver_imports_a_part_or_its_paint(self):
-        named = {"BonePart", "BlobPart", "ShapePart", "Part", "Fill", "LineWeight"}
+        named = {"BonePart", "BlobPart", "ShapePart", "Part", "Fill", "Hue", "LineWeight"}
         for path in sorted((ROOT / "src" / "scenet" / "solve").glob("*.py")):
             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
                 if isinstance(node, ast.ImportFrom):
@@ -379,7 +379,9 @@ class TestTheSchema:
 
 def test_parts_built_in_python_are_taken():
     parts = (
-        BonePart(from_joint="neck", to_joint="root", width=9.0, line=LineWeight.BOLD),
+        BonePart.model_validate(
+            {"from_joint": "neck", "to_joint": "root", "width": 9.0, "line": LineWeight.BOLD}
+        ),
         BlobPart(at="head", radius=9.0, fill=Fill.MID),
         ShapePart(at="head", points=((0.0, 0.0), (9.0, 0.0), (0.0, 9.0)), smooth=True),
     )
