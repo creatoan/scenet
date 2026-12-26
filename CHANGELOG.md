@@ -10,27 +10,132 @@ below 1.0 means.
 
 ## [Unreleased]
 
-- **`scenet --version`, `check` and `build` start faster** (about 45, 25 and 28 ms of about 240, 240 and 290): printing, the exports for image models, the diagnostics and the schema are loaded by the command that uses them, and `scenet.render_pdf`, `scenet.render_conditioning` and `scenet.Conditioning` by the first use of the name. `scenet.__all__` and every name in it are unchanged, and no output moves.
+Entries not yet released are in [`changelog.d/`](https://github.com/creatoan/scenet/tree/main/changelog.d), and gathered in the development site's [What's new](https://creatoan.github.io/scenet/dev/explanation/whats_new.html).
+
+## [0.17.0] - 2026-12-26
+
+**Upgrading from 0.16.0.** The language, the Python names in `scenet.__all__` and the Core format
+(2.0) stay as they were. Three things can show:
+
+- **Layouts move** where figures share a ground line: see the first entry under Fixed.
+- **Some files are now refused**: a JPEG with no end marker; a PNG with image data missing or
+  unreadable, or with a colour type and bit depth PNG does not define; a font with a `VARC`
+  table, with glyphs past the new size limits, or with damaged class kerning; and, from
+  Python, bytes in `resources` that are not the picture the Core names.
+- **Some finding fingerprints change once**: of findings in files outside the folder
+  `scenet check` ran in, and of those about a relation that follows a dropped one.
+
+### Added
+
 - **`scenet build` takes several sources, as `scenet check` does**: `scenet build a.panel.yaml b.scene.yaml -o out/` builds each in one process, in the order given, each as it would be built alone, so the fonts, their kerning and the puppet library load once; the gallery's 74 documents build in 1.4 s against 24.6 s one process at a time. With several sources `-o` names a folder, two documents that would write the same file, however its path is spelled, or one that would write over a file another reads, are refused before anything is written, a document that fails does not stop the others (the status is the highest of theirs), and each message and note names its document. One source builds as it did, byte for byte.
+- **A long or full shot that cuts a figure at the feet now says so**, with a `cropped-feet` note: a
+  figure that shares no ground is framed alone, so one much taller than the first of the cast ran
+  off the bottom with nothing said. No layout moves.
+
+### Changed
+
+- **A font that draws letters from variable composites is refused.** A face with a `VARC`
+  table is now the finding `font-file`, which says so; 0.16 drew it in the SVG but printed
+  its composite letters blank in a PDF with live text. Use a version of the font without
+  the table.
+- **Print embeds only the tables a PDF reader draws with.** The live-text PDF of a face with
+  other tables, such as `COLR`, `MATH` or Apple's `bsln` and `prop`, has other bytes and the
+  same picture, and a face with an `SVG ` table, or with tables print could not read, such as
+  Apple's Cochin and Geneva, now prints. Every other output keeps its bytes.
+- **`scenet --version`, `check` and `build` start faster** (about 45, 25 and 28 ms of about 240, 240 and 290): printing, the exports for image models, the diagnostics and the schema are loaded by the command that uses them, and `scenet.render_pdf`, `scenet.render_conditioning` and `scenet.Conditioning` by the first use of the name. `scenet.__all__` and every name in it are unchanged, and no output moves.
 - **A glyph's outline is drawn once per face, then looked up**: each face keeps the outlines it has drawn, for SVG and for print, by glyph, so never more than the face has glyphs however many characters its character map sends to one; every letter set used to draw its glyphs again (8,720 draws for 479 glyphs over the gallery). A build of a 600-panel book takes half the time, the gallery in one process about a quarter less. A glyph fontTools could not draw is now refused each time it is asked for, where a second request was handed whatever fontTools had read of it. No output moves.
-- **A golden that frames a face wrongly now fails the test suite**: every Panel Core golden is checked to have each face's centre in its panel, and each drawn face inside the margins, or centred where it is wider than them. Ten goldens once held a wrong framing (#651). The package is unchanged and no output moves.
 - **Kerning reads a class row when a pair first needs it**: the first measurement of a face no longer reads every row of its class kerning (246 rows of Source Sans Regular, some 25 ms in every process that letters text and 5 MiB held), only the rows the text needs; the probe of an author's face still reads them all, and now also refuses a damaged one that puts a glyph in a class it has no row for, which passed it and then failed with Python's own `IndexError`; a font damaged that way, which compiled before when the text avoided the bad glyph, is now refused for every document naming it. No output moves.
+- **A golden that frames a face wrongly now fails the test suite**: every Panel Core golden is checked to have each face's centre in its panel, and each drawn face inside the margins, or centred where it is wider than them. Ten goldens once held a wrong framing (#651). The package is unchanged and no output moves.
+- **For contributors: fuzzing fails on a wrong answer, not only on a crash or a blown budget**
+  (#378): a finding placed outside its document, a message longer than sixteen echo lengths, two
+  findings with one fingerprint, and a PNG whose pixels or mask in the PDF differ from what
+  Pillow decodes each fail the oracle. The run on every pull request also draws whole PNGs of
+  every shape.
 
 ### Fixed
 
 - **Figures sharing a ground line are all framed** (layout moves). A short figure beside a tall one no longer drops below a close shot's panel, face and all, with nothing said, and a taller one is no longer cut off at the top. The ground line now hangs from the group's first member in cast order, as the first member is the one the camera frames, where it hung from the first id alphabetically, so what an actor is called no longer decides where the ground is. The camera steps back where a shorter figure's chin would be below the panel, or, at a long or full shot, where anybody's feet would be lower than the footroom, and the `camera-retreated` note says which. Two gallery panels, `12-sequence.closer` and `31-dark-horse.3`, move down until the taller head is in.
-- **`scenet check` puts a comic script's `missing-glyph` finding at its own line again.** In a panel where another fault made the check leave out an earlier cue, the finding named a cue above the one with the letter, on the command line and in SARIF.
+- **A small font built to make Scenet expand its glyphs without end is refused.** A glyph of a
+  few hundred bytes could name millions of parts, through composite glyphs, CFF subroutines
+  or `seac` accents, and loading, drawing or printing with the font did not
+  end. A glyph may now expand to 16,384 points and parts, nested 64 deep, a contour may hold
+  3,000 points, and the letters a face is read with, or print embeds from it, may add up to
+  8,000,000; past any of them the face is refused (`font-file`) as too large to letter with.
+  Each glyph is bounded, not the number of them a document writes, and kerning tables are not
+  bounded by this.
+- **A JPEG cut short is refused by `check`, `build` and print.** A file that lost its end was
+  accepted: Chromium paints only the part that is there, and print carried it into a PDF with
+  the rest of the picture missing. A JPEG with no end marker is now a finding under
+  `image-file`, at the line that names the picture. A JPEG that lacks only the marker is refused
+  too: some readers draw it whole, but Chromium leaves the last rows of a baseline one unpainted
+  and Pillow refuses most. Save it again. Only the marker is looked for: the picture is not
+  decoded, so one damaged or missing data that still ends with the marker is accepted.
 - **A PNG whose image data is not all there is refused by `check`, `build` and print.** A picture with fewer rows than its header gives, or with no image data, was accepted, and print carried it into a PDF no reader can decode. It is now a finding under `image-file`, at the line that names the picture, and so is image data zlib cannot read or a row filtered by anything PNG does not define. The data is inflated a piece at a time, counted and dropped, once for each picture, no further than 160 MiB: for the largest picture that far reaches (91 MiB of file) `check` and `build --pdf` take about 0.4 s more CPU time, for a page of A4 at 300 dpi some tens of milliseconds, and for a small picture nothing that shows. Data longer than the picture needs is still accepted, and so is a picture with all its data whose zlib check value (Adler-32) or chunk CRC is wrong.
-- **On Windows, a refusal over two outputs whose names differ only in case names both** (panels `One` and `one`): the message ends "(and ...)" with the other spelling, as it already did on Linux and macOS, where the message does not change.
+- **A PNG of a colour type and bit depth that PNG does not define is refused by `check` and
+  `build`.** Only print refused it, so `check` passed and the SVG showed the viewer's
+  broken-picture sign over the whole panel. It is now a finding under `image-file`, at the line
+  that names the picture, in the words print uses.
+- **A picture handed to a renderer must be the one the Panel Core names.** `render` with
+  `embed_images=True`, strips, pages and print took whatever bytes `resources` held under the
+  picture's digest, so another file was drawn without a word. They now raise `RenderError`, as
+  for a font. A linked SVG reads no picture and is unaffected.
+- **Print checks the bytes of every picture, also of two whose digests begin alike.** A PDF names
+  a picture by the first 16 digits of its digest, and of two panels sharing them only the last
+  was checked, so the other was drawn with its picture. It takes a Core edited by hand or in
+  Python.
+- **Print refuses two pictures it would name alike.** A PDF names a picture by the first 16
+  digits of its digest, so of two different pictures sharing them one was carried and drawn in
+  both places. It is now a `RenderError`. No two files do so by chance.
+- **Print takes a PNG with more data than its header needs, as browsers do.** `check` passed
+  such a picture and the SVG showed it, but `build --pdf` refused it when it had alpha or was
+  interlaced. Print now stops inflating at the size the header gives, so what it holds is no
+  more than before.
+- **Compiling in several threads no longer fails, or measures lines wrongly, while a font is first
+  being read.** The threads share the parsed faces, and fontTools reads a face as it is asked: two
+  threads reading at once raised `MalformedAssetError` saying a shipped face could not be drawn,
+  or, with no error, measured lines wrongly for the rest of the process. What a face reads after it
+  is opened is now read by one thread at a time, each face on its own; no output moves.
+- **A SARIF report names each file as itself** ([#625](https://github.com/creatoan/scenet/issues/625)):
+  two files of one name outside the folder `scenet check` ran in had one `uri` and one
+  fingerprint, and a fault in `../puppets/pip.puppet.yaml` was reported in `pip.puppet.yaml`,
+  even when the folder held its own. Such a file is now `outside/<digest>/<name>`, where the
+  digest tells folders apart without naming them. Every `uri` is percent-encoded, as SARIF asks,
+  so a space, a `#` or an accent in a file's name no longer breaks it; `to_sarif` without `root`
+  reports paths from the working directory and never an absolute `uri`; a folder typed in another
+  case on macOS is still that folder; and a file name that is not Unicode no longer ends the
+  report in an error. The fingerprints of findings in files outside that folder change once;
+  those of files inside it do not.
+  The VS Code extension shows a finding in a file outside on the first line of the document
+  checked, with the file's name and line: it was put on a file that did not exist.
+- **A finding about a line of a script names the entry the author wrote.** When `scenet check`
+  left out a faulty entry to go on with the rest, a later finding counted without it:
+  `script entry 1` for the third, though its line and path were right. A script over the limit
+  of 100 entries now says so in the same run as a fault in one of them. The rules, paths and
+  regions of the other findings do not change.
+- **A staging fault is at the relation the author wrote, whatever was dropped before it.** A
+  panel that leaves somebody out, by `null`, by having them speak from off panel or, in a comic
+  script, by not drawing them, drops the relations that name them; the relations left were then
+  counted from the first, so a fault in one was said at an earlier one: its path was wrong, and
+  in YAML its line, in `scenet check`, `scenet build`, SARIF and MCP. One fault in a scene's
+  default staging could also be two findings. The fingerprints of those findings change, since
+  they named another relation's place, and so do those of a comic script's `dropped-relation`
+  notes that follow a relation about somebody the panel does not draw. An unknown key after a
+  relation dropped or an entry `check` left out is now shown at the key, as anywhere else, and
+  no longer at its value.
+- **`scenet check` puts a comic script's `missing-glyph` finding at its own line again.** In a panel where another fault made the check leave out an earlier cue, the finding named a cue above the one with the letter, on the command line and in SARIF.
 - **A finding's region no longer ends on a line the file does not have.** In a YAML document with no final newline, a finding about a block that ends the file -- an unknown verb, an item with no `id` -- ended on the line after the last; it now ends where the file does, in SARIF, in MCP and in Python. A file that ends with a newline keeps its regions.
-- **A number of thousands of digits in a comic script no longer stops Scenet with an internal error.** `PANEL`, `PAGE`, `(N panels)`, `@over:` and `@tiers:` read a number of any length: a label that long is refused as any long name is (`invalid-identifier`), at its heading, and a tier of ten digits or more as `page-layout`, at its line.
 - **No message grows with the text, the names or the panels it reports on.** A place, a pose, a cast id, a path, a staging sentence, a script's directive or any other piece of a document that a message repeats is cut at 80 characters, with its control characters written out, as an unknown key already was; a list of names stops at twenty, or at 400 characters of them, and says how many more there are; and a fault in a scene's default names the first panels that differ on it, five at most, then how many others. A number in another base with thousands of digits, `0xfff...` where a number goes, is an ordinary finding, no longer an internal error. What reading a Core refuses or notes, and what drawing or printing one does, is cut the same way. Rules, paths, regions and fingerprints do not change, nor does a message of an ordinary length.
+- **A number of thousands of digits in a comic script no longer stops Scenet with an internal error.** `PANEL`, `PAGE`, `(N panels)`, `@over:` and `@tiers:` read a number of any length: a label that long is refused as any long name is (`invalid-identifier`), at its heading, and a tier of ten digits or more as `page-layout`, at its line.
+- **The scene schema takes `over: null` in a panel**, which `scenet check` and `scenet build` already
+  read as no `over` at all: `null` takes a key away. An editor that validates against the schema
+  no longer marks it.
+- **On Windows, a refusal over two outputs whose names differ only in case names both** (panels `One` and `one`): the message ends "(and ...)" with the other spelling, as it already did on Linux and macOS, where the message does not change.
 
 ### Security
 
 - **From 0.17.0, nothing a document says makes the playground request anything from another site.** The playgrounds of earlier releases, which the site still serves under `/vX.Y/`, are as they were built. Its editor has the two schemas the playground ships and requests no other. A document whose first line names the published panel or scene schema is answered with them; one naming any other address, a release's `/vX.Y/` schema included, is told that it could not be loaded, and gets no hover or completion.
-- **The documentation is built with docutils 0.23.2**, which fixes TeX injection through image URIs and XSS through image alt text (Dependabot alerts #26 and #27). A development dependency only; the package is unchanged.
 - **The playground now really ships DOMPurify 3.5.2.** 0.16.0's entry said so and was wrong: the override moved only the lock file, and the built playground still held 3.1.7, the copy `monaco-editor` vendors among its own files. The build now uses the locked package in its place. The two advisories that entry named (Dependabot alerts #21 and #22) concern an option Monaco never sets. The playground only; the package is unchanged, and the playgrounds of releases already published stay as they were built.
+- **The documentation is built with docutils 0.23.2**, which fixes TeX injection through image URIs and XSS through image alt text (Dependabot alerts #26 and #27). A development dependency only; the package is unchanged.
 
 ## [0.16.0] - 2026-12-22
 
