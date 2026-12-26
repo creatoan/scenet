@@ -106,10 +106,11 @@ Thresholds: a new leg's threshold is its measured score rounded down to a whole 
 lower an existing threshold** without the maintainer's explicit go, and say in the report if the
 change would have needed it.
 
-**Release prep:** follow `docs/maintainer/releasing.md` up to, not including, the tag; gather the
-entries with `uv run python scripts/changelog_entries.py release <version> <date>`. Stop with
-the PR green; the tag and the publishing approval are the maintainer's. Check each security
-line of the notes against what is shipped.
+**Release prep:** follow `docs/maintainer/releasing.md` up to, not including, the tag; set the
+version and gather the entries with `uv run python scripts/prepare_release.py <version> [date]`
+(a release candidate is written `1.0.0rc1`), then read what it wrote and write the opening of
+the CHANGELOG section. Stop with the PR green; the tag and the publishing approval are the
+maintainer's. Check each security line of the notes against what is shipped.
 
 **Docs only:** the cheapest model that writes clearly; `sphinx-build -W`; every example pasteable;
 no `changelog.d/` entry unless the docs change what a user can do.

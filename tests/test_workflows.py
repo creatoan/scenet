@@ -529,6 +529,76 @@ def test_no_workflow_runs_a_tool_of_whatever_release_is_newest(path: Path):
             assert "==" in command or "--constraint" in command, command
 
 
+def _step_script(job: str, name: str) -> str:
+    (step,) = (s for s in _load("release.yml")["jobs"][job]["steps"] if s.get("name") == name)
+    return step["run"]
+
+
+class TestAReleaseCandidateIsNotTheLatest:
+    """`1.0.0rc1` is a release to try: nothing takes it for the latest one (#403)."""
+
+    def test_the_registry_job_leaves_it_out(self):
+        """The registry orders versions by semver, and takes a non-semver one for the latest."""
+        condition = _load("release.yml")["jobs"]["registry"]["if"]
+        assert "&& !contains(github.ref_name, 'rc')" in condition
+
+    def test_the_registry_workflow_refuses_it_by_hand_too(self):
+        job = _load("registry.yml")["jobs"]["publish"]
+        assert job["if"] == "${{ !contains(inputs.tag, 'rc') }}"
+
+
+@pytest.mark.skipif(find_bash() is None, reason="needs a bash to run the step's script")
+class TestWhatTheReleaseSaysOfACandidate:
+    """The two steps' own scripts, with a `gh` that only writes down what it was asked."""
+
+    #: Before the script: `release view` answers as `RELEASE_EXISTS` says.
+    FAKE_GH = """gh() {
+  printf '%s\\n' "$*" >> gh.log
+  [ "$2" != view ] || [ -n "$RELEASE_EXISTS" ]
+}
+"""
+
+    @staticmethod
+    def _run(tmp_path: Path, script: str, **env: str) -> None:
+        bash = find_bash()
+        assert bash is not None
+        path = tmp_path / "step.sh"
+        path.write_text(script, encoding="utf-8", newline="\n")
+        subprocess.run(  # noqa: S603 -- the workflow's own script, in a temporary folder
+            [str(bash), "-e", "step.sh"],
+            cwd=tmp_path,
+            env={**os.environ, "GITHUB_REPOSITORY": "creatoan/scenet", **env},
+            check=True,
+            capture_output=True,
+        )
+
+    @pytest.mark.parametrize("exists", ["", "yes"], ids=["created", "edited"])
+    @pytest.mark.parametrize(("tag", "pre"), [("v1.0.0rc1", True), ("v1.0.0", False)])
+    def test_only_a_candidate_is_a_github_prerelease(
+        self, tmp_path: Path, tag: str, pre: bool, exists: str
+    ):
+        """A pre-release is never shown as "Latest", created or written again by a re-run."""
+        (tmp_path / "dist").mkdir()
+        (tmp_path / "dist" / "scenet.whl").touch()
+        script = self.FAKE_GH + _step_script("github-release", "Publish or update the release")
+        self._run(tmp_path, script, GITHUB_REF_NAME=tag, RELEASE_EXISTS=exists)
+        calls = (tmp_path / "gh.log").read_text(encoding="utf-8").splitlines()
+        verb = "release edit" if exists else "release create"
+        (written,) = (call for call in calls if call.startswith(verb))
+        assert ("--prerelease" in written.split()) is pre
+
+    @pytest.mark.parametrize(("version", "linked"), [("1.0.0rc1", False), ("1.0.0", True)])
+    def test_its_notes_link_no_page_the_site_does_not_serve(
+        self, tmp_path: Path, version: str, linked: bool
+    ):
+        """`/v1.0/` exists from `1.0.0` on; how to install the candidate is still said."""
+        script = _step_script("github-release", "Append installation instructions")
+        self._run(tmp_path, script, GITHUB_REF_NAME=f"v{version}", PUBLISHED="success")
+        notes = (tmp_path / "release-notes.md").read_text(encoding="utf-8")
+        assert f"pip install scenet=={version}" in notes
+        assert ("creatoan.github.io/scenet/v1.0/" in notes) is linked
+
+
 class TestTheReleaseBuildsItsSite:
     """Pages serves every release from the site attached to it, built by the release."""
 

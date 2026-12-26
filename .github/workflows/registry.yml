@@ -39,6 +39,8 @@ permissions:
 jobs:
   publish:
     name: List ${{ inputs.tag }} in the registry
+    # Never a release candidate, run by hand or not: the registry would take it for the latest.
+    if: ${{ !contains(inputs.tag, 'rc') }}
     runs-on: ubuntu-26.04
     permissions:
       contents: read
