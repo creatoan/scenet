@@ -1294,7 +1294,7 @@ the upgrade to the original, face by face, and a damaged one to a refusal.
 after the first: 96.6%, 26 survivors and the 5 no test reaches. Three of them, in
 `_shipped_where_unnamed`, were on lines a damaged run takes, and a test kills them since. Run
 [`52003010349`](https://github.com/creatoan/scenet/actions/runs/52003010349) measured it at 96.5%
-once parts were in the Core ([#682](https://github.com/creatoan/scenet/pull/682)): 39 survivors and
+once parts were in the Core ([#682](https://github.com/creatoan/scenet/issues/682)): 39 survivors and
 the 5 no test reaches, of 1,267. `tests/test_core_mutants.py` kills what it can of them
 ([#579](https://github.com/creatoan/scenet/issues/579)), calling the two functions that run only as
 `core.py` is imported. The rest are accepted below, numbered from that run; the numbers shift when
