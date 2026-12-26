@@ -30,6 +30,7 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+from pydantic_core import PydanticCustomError
 
 from scenet.errors import (
     FileReadError,
@@ -157,6 +158,15 @@ def _fault(message: str, *loc: str | int) -> RuleViolationError:
     return RuleViolationError(message, rule=PUPPET_RULE, loc=loc)
 
 
+def _refused(message: str) -> PydanticCustomError:
+    """The value of one key, refused in these words alone.
+
+    A validator of one key does not know where in the file the key is, and pydantic does. It
+    would put "Value error, " before the message of a plain `ValueError`.
+    """
+    return PydanticCustomError("puppet_value", "{said}", {"said": message})
+
+
 def _at_most(values: object, limit: int, said: str) -> object:
     """Refuse a list longer than `limit`, saying both numbers as every other limit does.
 
@@ -164,7 +174,7 @@ def _at_most(values: object, limit: int, said: str) -> object:
     read every entry, and it names no limit.
     """
     if isinstance(values, (list, tuple)) and len(values) > limit:
-        raise ValueError(f"{said.format(limit=limit)} in Scenet, and this one {len(values)}")
+        raise _refused(f"{said.format(limit=limit)} in Scenet, and this one {len(values)}")
     return values
 
 
@@ -303,10 +313,10 @@ class Painted(Strict):
             The hue, untouched.
 
         Raises:
-            ValueError: It is `black`, `white`, `grey`, `gray` or `skin`.
+            PydanticCustomError: It is `black`, `white`, `grey`, `gray` or `skin`.
         """
         if isinstance(hue, str) and hue in _NOT_A_HUE:
-            raise ValueError(_NOT_A_HUE[hue])
+            raise _refused(_NOT_A_HUE[hue])
         return hue
 
     @field_validator("hue")
@@ -318,13 +328,13 @@ class Painted(Strict):
             The hue, untouched.
 
         Raises:
-            ValueError: The part's fill is one no hue colours.
+            PydanticCustomError: The part's fill is one no hue colours.
         """
         # A fill that was refused itself is not here, and is its own error.
         fill = info.data.get("fill", Fill.FIGURE)
         if hue is not None and fill not in HUED_FILLS:
             taken = [each.value for each in HUED_FILLS]
-            raise ValueError(
+            raise _refused(
                 f"`fill: {fill.value}` takes no hue; the fills that do are "
                 f"{', '.join(taken[:-1])} and {taken[-1]}"
             )
@@ -382,7 +392,7 @@ class ShapePart(Painted):
             The points, untouched.
 
         Raises:
-            ValueError: There are more than `SHAPE_POINTS`.
+            PydanticCustomError: There are more than `SHAPE_POINTS`.
         """
         return _at_most(points, SHAPE_POINTS, "a shape has at most {limit} points")
 
@@ -677,7 +687,7 @@ class PuppetSpec(Strict):
             The parts, untouched.
 
         Raises:
-            ValueError: There are more than `PUPPET_PARTS`.
+            PydanticCustomError: There are more than `PUPPET_PARTS`.
         """
         return _at_most(parts, PUPPET_PARTS, "a puppet has at most {limit} parts")
 

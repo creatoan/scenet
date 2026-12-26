@@ -199,7 +199,7 @@ class TestWhatAPartMaySay:
         assert said in str(caught.value)
         with pytest.raises(ValidationError) as refused:
             _with({"at": "head", "radius": 5, "fill": fill, "hue": "red"})
-        assert [error["msg"] for error in refused.value.errors()] == [f"Value error, {said}"]
+        assert [error["msg"] for error in refused.value.errors()] == [said]
 
     def test_the_fault_is_at_the_hue(self):
         with pytest.raises(scenet.ScenetError) as caught:
@@ -228,7 +228,7 @@ class TestWhatAPartMaySay:
             _with({"at": "head", "radius": 5, "hue": word})
         (error,) = caught.value.errors()
         assert error["loc"][-1] == "hue"
-        assert error["msg"] == f"Value error, {said}"
+        assert error["msg"] == said
 
     @pytest.mark.parametrize("value", ["teal", "#ff0000", 3, ["red"]])
     def test_any_other_word_lists_the_eight(self, value: object):

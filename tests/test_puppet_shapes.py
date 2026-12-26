@@ -201,7 +201,7 @@ class TestHowManyThereMayBe:
 
     def test_one_part_more_is_refused_with_the_count_and_the_limit(self):
         said, where = self._said(self._parts(201))
-        assert "a puppet has at most 200 parts in Scenet, and this one 201" in said
+        assert said.endswith("parts: a puppet has at most 200 parts in Scenet, and this one 201")
         assert where == ("parts",)
 
     def test_one_point_more_is_refused_with_the_count_and_the_limit(self):
@@ -216,7 +216,7 @@ class TestHowManyThereMayBe:
         (error,) = caught.value.errors()
         have = len(default_library().get("alice").parts)
         assert error["msg"] == (
-            f"Value error, a puppet has at most 200 parts in Scenet, and this one {have + 500}"
+            f"a puppet has at most 200 parts in Scenet, and this one {have + 500}"
         )
 
     @pytest.mark.parametrize("value", [3, "many", None, {"at": "head"}])
