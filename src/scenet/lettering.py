@@ -137,54 +137,91 @@ def draw_lettering(
     family: Typeface,
     font: FontSpec | None,
     *,
-    given: FontMetrics | None = None,
+    given: bool = False,
 ) -> None:
     """Draw each letter the script sets in a face Scenet does not ship.
 
     Reading a face draws the letters of most lettering. Any other was first drawn by a
     renderer, where one past a bound or damaged was no finding about the document: it is
-    drawn here, and kept, so that `check` refuses what `build` would.
+    drawn here, and kept, so that `check` refuses what `build` would. Each file's letters
+    are counted against its budget before any is drawn.
+
+    Called once no character of the script is missing from its face, which is said first.
 
     Args:
-        script: A panel's script, every character of which its face has or may lack.
+        script: A panel's script.
         family: The family it is lettered in.
         font: The faces the document declares, whose keys a finding names.
-        given: The face a caller gave in place of the regular one, which no key named.
+        given: Whether a caller gave the regular face, which no key names.
 
     Raises:
         PanelSyntaxError: Rule `font-file`, at the key that declared the face.
         MalformedAssetError: Rule `font-file`, for a face no key of the document declared.
     """
-    shipped = set(SHIPPED_FACES.values())
     # Each letter of each face once, in the order first met: a panel says most of them often.
     met: dict[tuple[Face, str], None] = {}
     for index in range(len(script)):
         text = lettered(script, index)
         met.update(dict.fromkeys(zip(text.faces, text.text, strict=True)))
+    # By the bytes of its file, as print embeds it: each letter with the face first setting it.
+    shipped = set(SHIPPED_FACES.values())
+    files: dict[str, tuple[FontMetrics, dict[str, Face]]] = {}
     for face, character in met:
-        metrics = family.face(face)
-        if metrics.path in shipped:
+        # No renderer draws any other white space: a line breaks there, or a space is drawn.
+        if character.isspace() and character != " ":
             continue
-        try:
-            metrics.outline(character)
-        except MalformedAssetError as exc:
-            why = (
-                exc.why
-                if isinstance(exc, TooLargeError)
-                else "cannot be drawn: its outlines cannot be read"
-            )
-            why += f" (drawing {character!r}, U+{ord(character):04X})"
-            if font is None or metrics is given:
-                raise MalformedAssetError(f"this font {why}", rule=FONT_RULE) from exc
-            # A face no key names is standing in: italic for bold italic, or regular.
-            role = face if getattr(font, face.value) is not None else Face.REGULAR
-            if face is Face.BOLD_ITALIC and font.bold_italic is None and font.italic:
-                role = Face.ITALIC
-            raise PanelSyntaxError(
-                f"font file {echo_quoted(getattr(font, role.value))} {why}",
-                rule=FONT_RULE,
-                loc=("lettering", "font", role.value),
-            ) from exc
+        metrics = family.face(face)
+        if metrics.path not in shipped:
+            files.setdefault(metrics.sha256, (metrics, {}))[1].setdefault(character, face)
+    for metrics, letters in files.values():
+        found = metrics.unbounded("".join(letters))
+        if found is not None:
+            character, refusal = found
+            face = letters[character] if character else next(iter(letters.values()))
+            raise _undrawn(refusal, character, face, font, given=given)
+    for metrics, letters in files.values():
+        for character, face in letters.items():
+            try:
+                metrics.outline(character)
+            except MalformedAssetError as exc:
+                raise _undrawn(exc, character, face, font, given=given) from exc
+
+
+def _undrawn(
+    refusal: MalformedAssetError,
+    character: str,
+    face: Face,
+    font: FontSpec | None,
+    *,
+    given: bool,
+) -> MalformedAssetError | PanelSyntaxError:
+    """The finding for a face that cannot draw a letter of a panel, or all of its letters.
+
+    Args:
+        refusal: What the face said.
+        character: The letter it is of, or `""` for what the letters add up to.
+        face: The face that set it.
+        font: The faces the document declares.
+        given: Whether a caller gave the regular face.
+    """
+    why = (
+        refusal.why
+        if isinstance(refusal, TooLargeError)
+        else "cannot be drawn: its outlines cannot be read"
+    )
+    if character:
+        why += f" (drawing {character!r}, U+{ord(character):04X})"
+    if font is None or (given and face is Face.REGULAR):
+        return MalformedAssetError(f"this font {why}", rule=FONT_RULE)
+    # A face no key names is standing in: italic for bold italic, or regular.
+    role = face if getattr(font, face.value) is not None else Face.REGULAR
+    if face is Face.BOLD_ITALIC and font.bold_italic is None and font.italic:
+        role = Face.ITALIC
+    return PanelSyntaxError(
+        f"font file {echo_quoted(getattr(font, role.value))} {why}",
+        rule=FONT_RULE,
+        loc=("lettering", "font", role.value),
+    )
 
 
 def _recalled(digest: str) -> FontMetrics | None:

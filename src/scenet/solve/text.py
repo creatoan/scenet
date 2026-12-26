@@ -1228,25 +1228,47 @@ class FontMetrics:
         """
         self._count(characters, notdef=True)
 
-    def _count(self, characters: str, *, notdef: bool = False) -> None:
+    def unbounded(
+        self, characters: str, *, notdef: bool = False
+    ) -> tuple[str, MalformedAssetError] | None:
+        """Why the glyphs of these characters are past the face's bounds, if they are.
+
+        Each glyph is counted, without drawing it, in the order its character is first
+        given, `.notdef` last, and no further than past the face's budget.
+
+        Returns:
+            `None` within the bounds. Else the refusal, and the character refused by itself:
+            `""` when it is `.notdef`, or what the glyphs add up to.
+        """
         total = 0
+        character = ""
         with self._reading:
             try:
-                names = {self._cmap[ord(each)] for each in characters if self.has(each)}
+                named: dict[str, str] = {}
+                for each in characters:
+                    if self.has(each):
+                        named.setdefault(self._cmap[ord(each)], each)
                 if notdef:
-                    names.add(self._font.getGlyphOrder()[0])
-                for name in sorted(names):
+                    named.setdefault(self._font.getGlyphOrder()[0], "")
+                for name, first in named.items():
+                    character = first  # what a refusal from here on is of
                     total += self._expansion.check(name)
                     if total > MAX_FACE_WORK:
                         break
             except TooLargeError as exc:
-                raise self._too_large(exc.what) from exc
-            except Exception as exc:
-                raise self._unreadable("outlines") from exc
+                return character, self._too_large(exc.what)
+            except Exception:
+                return character, self._unreadable("outlines")
         if total > MAX_FACE_WORK:
-            raise self._too_large(
+            return "", self._too_large(
                 f"its letters add up to more than {MAX_FACE_WORK:,} points and parts"
             )
+        return None
+
+    def _count(self, characters: str, *, notdef: bool = False) -> None:
+        found = self.unbounded(characters, notdef=notdef)
+        if found is not None:
+            raise found[1]
 
     def _too_large(self, what: str) -> TooLargeError:
         return TooLargeError(what, source=Path(self.path))

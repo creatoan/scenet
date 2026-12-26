@@ -30,7 +30,7 @@ puppet the gallery has beside it, which the playground has beside every document
 | [`duplicate-panel`](#duplicate-panel) | error | Two panels in a comic script have the same name |
 | [`figure-staging`](#figure-staging) | error | Staging or a camera for figures a picture draws |
 | [`file-read`](#file-read) | error | A file a call names cannot be read |
-| [`font-file`](#font-file) | error | A declared font file cannot be read |
+| [`font-file`](#font-file) | error | A declared font file cannot be read, or cannot draw its letters |
 | [`host-limits`](#host-limits) | error | A host asked for limits that are none |
 | [`image-file`](#image-file) | error | A supplied picture cannot be read |
 | [`internal`](#internal) | error | The compiler failed in a way it does not have a rule for |
@@ -601,13 +601,13 @@ No document gives it on purpose. A call gives it, not a document: it is the rule
 | | |
 |---|---|
 | Level | error |
-| Says | A declared font file cannot be read |
+| Says | A declared font file cannot be read, or cannot draw its letters |
 | Keys | [`lettering.font`](language/lettering.md#letteringfont), [`lettering.font.bold_italic`](language/lettering.md#letteringfontbold_italic), [`lettering.font.display`](language/lettering.md#letteringfontdisplay), [`lettering.font.italic`](language/lettering.md#letteringfontitalic), [`lettering.font.regular`](language/lettering.md#letteringfontregular) |
 | Since | 0.11 |
 
-**Why it happens.** `lettering.font` names font files, read relative to the folder the document is in. Each must be a relative path, the file must be there, and it must be a TrueType or OpenType font with a Unicode character map, since lettering is measured against it. Its glyphs may expand only so far: a face is too large to letter with when a glyph of it has more than 16,384 points and parts, nests more than 64 deep or draws a contour of more than 3,000 points, or when the letters it is read with, or that print embeds, add up to more than 8,000,000 points and parts. A face that draws letters from variable composites, with its `VARC` table, is refused too. A document compiled from text with no file behind it has no folder, and so can name no font. In a comic script, a font a panel names in its own `@lettering:` directive is reported at that directive's line.
+**Why it happens.** `lettering.font` names font files, read relative to the folder the document is in. Each must be a relative path, the file must be there, and it must be a TrueType or OpenType font with a Unicode character map, since lettering is measured against it. Its glyphs may expand only so far: a face is too large to letter with when a glyph of it has more than 16,384 points and parts, nests more than 64 deep or draws a contour of more than 3,000 points, or when the letters it is read with, or that print embeds, add up to more than 8,000,000 points and parts. A face that draws letters from variable composites, with its `VARC` table, is refused too. A face can read and still fail at a letter the document writes: each is drawn as the document is checked, after its glyphs are counted together against the same 8,000,000, and one that is too large, or damaged, is named. A document compiled from text with no file behind it has no folder, and so can name no font. In a comic script, a font a panel names in its own `@lettering:` directive is reported at that directive's line.
 
-**How to fix it.** Check the path against the document's folder, write it relative to that folder, or point it at a .ttf or .otf file.
+**How to fix it.** Check the path against the document's folder, write it relative to that folder, or point it at a .ttf or .otf file. Where the finding names a letter, or says the letters add up to too much, write without that letter or letter in another face.
 
 Checked as `font-file.panel.yaml`:
 

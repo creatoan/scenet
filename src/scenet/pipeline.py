@@ -592,8 +592,7 @@ def _every_letter_drawn(
     if found:
         path, message = found[0]
         raise error(message, rule=MISSING_GLYPH_RULE, loc=path)
-    given = None if font is None else measured(font)
-    draw_lettering(panel.script, family, panel.lettering.font, given=given)
+    draw_lettering(panel.script, family, panel.lettering.font, given=font is not None)
 
 
 def _core_runs(block: TextBlock, base: Face) -> tuple[tuple[CoreRun, ...], ...]:

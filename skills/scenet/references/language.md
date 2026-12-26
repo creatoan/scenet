@@ -5194,20 +5194,24 @@ and one past any of them is refused under `font-file` as too large to letter wit
 | A glyph | 16 384 | Its points and parts, or its charstring's numbers, operators and calls, however deep they sit |
 | A glyph's nesting | 64 | The parts or subroutines one inside another |
 | A contour | 3 000 | The points of one contour of a TrueType glyph: drawing it takes time that grows with their square |
-| A face's letters | 8 000 000 | The points and parts of each distinct glyph, added up over the letters the face is read with, or those print embeds from it; a contour counts its points squared over 256 more |
+| A face's letters | 8 000 000 | The points and parts of each distinct glyph, added up over the letters the face is read with, those one panel writes in it, or those print embeds from it; a contour counts its points squared over 256 more |
 
 The largest glyph of any face on a Mac counts 6 022 points and parts, the longest contour of any
 TrueType face there has 1 439 points, and the 10 000 heaviest characters of the heaviest Chinese,
 Japanese or Korean face add up to about 6 000 000.
 
 A glyph at both of its bounds is drawn in up to about half a second on the computers it was
-timed on. A document that writes many distinct letters of such a face still waits for each of
-them: the face's bound is on what it is read with and what print embeds, not on what a document
-writes.
+timed on.
 
 Each letter a document writes in a font of its own is drawn as the document is compiled or
 checked, so `scenet check` refuses what `scenet build` would, a letter the face cannot draw at
-all included.
+all included. The distinct letters each panel writes in one font file are counted against the
+face's 8 000 000 before any of them is drawn. A panel near that bound, in a face made to reach
+it, still takes tens of seconds to check.
+
+Print counts what it embeds from a face over the whole document, so panels that each stay within
+the bound can pass it together there: `--live-text` then says so, and a build without it letters
+them in outlines.
 
 These bounds are not in `Limits`, and a host cannot change them. A face's kerning tables are not
 held to them.

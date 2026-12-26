@@ -680,7 +680,7 @@ RULES: dict[str, Rule] = {
         ),
     ),
     "font-file": Rule(
-        summary="A declared font file cannot be read",
+        summary="A declared font file cannot be read, or cannot draw its letters",
         description=(
             "`lettering.font` names font files, read relative to the folder the document "
             "is in. Each must be a relative path, the file must be there, and it must be a "
@@ -691,6 +691,9 @@ RULES: dict[str, Rule] = {
             "is read with, or that print embeds, add up to more than 8,000,000 points and "
             "parts. A face that draws letters from variable composites, with its `VARC` table, "
             "is refused too. "
+            "A face can read and still fail at a letter the document writes: each is drawn as "
+            "the document is checked, after its glyphs are counted together against the same "
+            "8,000,000, and one that is too large, or damaged, is named. "
             "A document compiled from text with no file behind it has "
             "no folder, and so can name no font. In a comic script, "
             "a font a panel names in its own `@lettering:` directive "
@@ -698,7 +701,9 @@ RULES: dict[str, Rule] = {
         ),
         help=(
             "Check the path against the document's folder, write it relative to that "
-            "folder, or point it at a .ttf or .otf file."
+            "folder, or point it at a .ttf or .otf file. Where the finding names a letter, "
+            "or says the letters add up to too much, write without that letter or letter in "
+            "another face."
         ),
     ),
     "missing-glyph": Rule(
@@ -1523,7 +1528,9 @@ def _diagnose_lettering(
         return []
     try:
         family = typeface_for(panel.lettering, base).typeface
-        draw_lettering(panel.script, family, panel.lettering.font)
+        # A letter a face lacks is said first, as `build` says it: that pass comes after.
+        if not missing_glyphs(panel.script, family):
+            draw_lettering(panel.script, family, panel.lettering.font)
     except ScenetError as exc:
         loc = exc.loc or ("lettering", "font")
         written = loc if has_path(data, loc) else loc[:2]
