@@ -102,9 +102,10 @@ puppet; it may declare more of its own.
 A part's keys say which kind it is: `from` and `to` make a bone, `at` with a `radius` a blob, and
 `at` with `points` a shape, a closed outline that turns with its joint. A part is checked only as
 the kind it is written as, and one that uses the keys of two kinds, or of none, is a single error
-saying so. Each may name a [`fill`](language/puppet.md#partsfill) and a
-[`line`](language/puppet.md#partsline). Those are artwork: the solver is given the hull around the
-parts, which holds every point of a shape, and nothing of how they are filled or outlined.
+saying so. Each may name a [`fill`](language/puppet.md#partsfill), a
+[`hue`](language/puppet.md#partshue) and a [`line`](language/puppet.md#partsline). Those are
+artwork: the solver is given the hull around the parts, which holds every point of a shape, and
+nothing of how they are filled, coloured or outlined.
 
 ## Body plans
 

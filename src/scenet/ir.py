@@ -633,8 +633,9 @@ class Palette(StrEnum):
     rain is inked or papered, how a caption is lettered -- is made on the grey. Panel Core
     keeps the grey where it always did and adds the colour beside it.
 
-    Only the ladder is tinted: the masses of a setting, the veil and the falling rain.
-    Snow, the paper, the figures and all lettering stay as they are in every palette.
+    Only the compiler's own greys are tinted: the masses of a setting, the veil, the falling
+    rain, a `warm` caption's box, and the parts of a puppet that name a `hue`. Snow, the paper,
+    every other figure and all lettering stay as they are in every palette.
 
     A closed set of names, not a colour field, for the reason `CaptionTone` is one: an
     open colour would be the language's one open vocabulary, and would let a value break

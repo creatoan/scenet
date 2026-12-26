@@ -153,7 +153,7 @@ as, and is what lettering was placed around. How it is drawn is its **`drawing`*
 
 - **`mannequin`**, whose members are `capsules`, `blobs`, `face_marks` and `emanata`: limbs, then
   masses, all in one grey inside one line. A puppet whose [parts](language/puppet.md#parts) are
-  bones, then blobs, with no fill or line of their own, is written as one, and so is a `drawing`
+  bones, then blobs, with no fill, hue or line of their own, is written as one, and so is a `drawing`
   that names no `kind`.
 - **`parts`** (since 2.1), whose members are `items`, `face_marks` and `emanata`: shapes of the
   figure's own, each with its fill and its line. Every other puppet is written as these, one item

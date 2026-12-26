@@ -100,6 +100,8 @@ MERGED = {
     ("ShapePart", "offset"): ("BlobPart", "offset"),
     ("BlobPart", "fill"): ("BonePart", "fill"),
     ("ShapePart", "fill"): ("BonePart", "fill"),
+    ("BlobPart", "hue"): ("BonePart", "hue"),
+    ("ShapePart", "hue"): ("BonePart", "hue"),
     ("BlobPart", "line"): ("BonePart", "line"),
     ("ShapePart", "line"): ("BonePart", "line"),
 }

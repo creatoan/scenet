@@ -102,6 +102,7 @@ in. A name in angle brackets is the author's: `cast.<id>.pose` is `pose` under a
 | [`parts[].at`](puppet.md#partsat) | puppet | The joint it is centred on. | 0.13 |
 | [`parts[].fill`](puppet.md#partsfill) | puppet | The value it is filled with, from pale to dark. | 0.18 |
 | [`parts[].from`](puppet.md#partsfrom) | puppet | The joint the bone starts at. | 0.13 |
+| [`parts[].hue`](puppet.md#partshue) | puppet | The colour that value turns to in a tinted panel, as light as the fill's grey. | 0.18 |
 | [`parts[].line`](puppet.md#partsline) | puppet | How heavy the ink line around it is. | 0.18 |
 | [`parts[].offset`](puppet.md#partsoffset) | puppet | Where its centre is from that joint, in the puppet's own units. | 0.13 |
 | [`parts[].points`](puppet.md#partspoints) | puppet | Its corners, in order, each from that joint in the puppet's own units. The last joins the first. | 0.18 |

@@ -39,9 +39,11 @@ perspective in colour as well as in value, and the painters' warm light and cool
 Chroma is capped at what a screen can show at each lightness, and that cap, not a tuning, is what
 drains the colour out of the dark end of night and out of a noon sky.
 
-**What it tints:** the masses of a setting, the veil of fog or cloud, falling rain, and the box of a
-[`warm` caption](script.md#captiontone). **What it never tints:** snow, which is white by convention, the paper, the
-puppets, a supplied picture, and all lettering — balloons, the words in captions, and sound effects.
+**What it tints:** the masses of a setting, the veil of fog or cloud, falling rain, the box of a
+[`warm` caption](script.md#captiontone), and the parts of a puppet that name a
+[`hue`](puppet.md#partshue). **What it never tints:** snow, which is white by convention, the paper,
+a puppet's parts that name no hue, as none in the built-in library does, a supplied picture, and all
+lettering — balloons, the words in captions, and sound effects.
 Lettering stays on the black plate a printer wants it on.
 
 **Every decision is made on the grey.** Which rung a mass takes, whether rain is inked or papered,
@@ -60,8 +62,8 @@ convention: the flashback in grey.
 
 ![A page in colour, the street at dusk with a yellow caption; its middle panel, ten years earlier, in grey](../../images/gallery/41-flashback.page-1.svg)
 
-A palette with nothing to tint — no `setting`, or a supplied picture under a clear sky — is not a
-mistake and is not reported: it is a choice for the whole document, and changing it never makes a
+A palette with nothing to tint — no `setting` and no hue, or a supplied picture under a clear sky —
+is not a mistake and is not reported: it is a choice for the whole document, and changing it never makes a
 document invalid.
 
 **`mono` is the default**, so no panel written before palettes existed draws any differently.

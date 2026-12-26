@@ -73,6 +73,11 @@ parts:
   - {at: head, points: [[-54, -10], [0, -70], [54, -10], [0, -34]], smooth: true, fill: dark, line: thin}
 ```
 
+In a panel drawn in `palette: tinted`, a part with a `hue` is in colour: `red`, `orange`,
+`yellow`, `green`, `blue`, `purple`, `pink` or `brown`, each as light as the part's `fill`. Skin is
+`brown`, with the fill for how light it is. Tell two characters apart by fill and silhouette, never
+by hue alone: in black and white, and to some readers in colour, two hues on one fill are the same.
+
 They are the only place appearance enters. The solver sees them only as the outline around them, which staging
 spaces characters by and a balloon pays to cover; never as a drawing.
 

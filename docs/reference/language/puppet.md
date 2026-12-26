@@ -275,9 +275,9 @@ What is drawn, back to front, each part over the ones before it:
 
 A part's keys say which kind it is. It is checked only as the kind it is written as, and one that
 uses the keys of two kinds, or of none, is a single error saying so. Any part may say how it is
-drawn, with [`fill`](#partsfill) and [`line`](#partsline). A puppet has at most 200 parts. What the
-solver sees of them is the outline around them all, never a fill or a line, so neither ever moves a
-character or a balloon. See [the example](#a-puppet-file), and a shape in the
+drawn, with [`fill`](#partsfill), [`hue`](#partshue) and [`line`](#partsline). A puppet has at most
+200 parts. What the solver sees of them is the outline around them all, never a fill, a hue or a
+line, so none of them ever moves a character or a balloon. See [the example](#a-puppet-file), and a shape in the
 [asset contract](../asset_contract.md#body-plans).
 
 ## `parts[].from`
@@ -433,19 +433,71 @@ The value it is filled with, from pale to dark.
 |---|---|
 | Where | A puppet file, a `.puppet.yaml`. Not in a comic script |
 | Type | a name |
-| Values | `paper`, `light`, `figure`, `mid`, `dark`, `ink` |
+| Values | `paper`, `figure`, `light`, `mid`, `dark`, `ink` |
 | Default | `figure` |
 | Since | 0.18 |
 | Diagnostics | [`puppet-file`](../diagnostics.md#puppet-file) |
 <!-- /facts -->
 
-How light or dark a part is, from pale to dark: `paper`, `light`, `figure`, `mid`, `dark`, `ink`.
-`figure` is the pale grey every part is filled with unless it says otherwise, `paper` is the
-panel's white and `ink` the black of its lines. It is a name, not a colour code, and it is the same
-at every hour and under every [palette](palette.md).
+How light or dark a part is, from pale to dark: `paper`, `figure`, `light`, `mid`, `dark`, `ink`.
+`paper` is the panel's white and `ink` the black of its lines. `figure` is the pale grey every part
+is filled with unless it says otherwise, and `light` is the next one down: a light grey, but darker
+than `figure`. It is a name, not a colour code, and it is as light at every hour and under every
+[palette](palette.md); a [`hue`](#partshue) makes it a colour in a tinted one. The order of the fills
+is a promise, and the exact greys are not: a later version may move one.
+
+On `dark` the ink lines of a part, and of a face drawn on it, still show but only just, and on `ink`
+they do not.
 
 [The example](#a-puppet-file) has bones and blobs alone; the dog in the
 [asset contract](../asset_contract.md#body-plans) has an ear written this way.
+
+## `parts[].hue`
+
+<!-- facts: parts[].hue -->
+The colour that value turns to in a tinted panel, as light as the fill's grey.
+
+| | |
+|---|---|
+| Where | A puppet file, a `.puppet.yaml`. Not in a comic script |
+| Type | a name |
+| Values | `red`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink`, `brown` |
+| Default | none |
+| Since | 0.18 |
+| Diagnostics | [`puppet-file`](../diagnostics.md#puppet-file) |
+<!-- /facts -->
+
+What colour a part's [`fill`](#partsfill) turns to in a panel drawn in
+[`palette: tinted`](palette.md). The colour is as light as the fill's grey, so a figure reads the
+same in colour, in a `mono` panel and in the `scenet build --mono` edition, and both of those draw
+the grey. It is the same at every hour: a green coat is that green at noon and at midnight.
+
+The fill decides how light the colour is, so one hue is several colours:
+
+| `hue` | `figure` | `light` | `mid` | `dark` |
+|---|---|---|---|---|
+| `red` | pale pink | salmon | brick red | dark red |
+| `orange` | pale peach | orange | burnt orange | russet |
+| `yellow` | light yellow | gold | ochre | dark olive |
+| `green` | pale green | light green | green | dark green |
+| `blue` | pale blue | sky blue | blue | navy |
+| `purple` | pale lilac | lilac | purple | dark purple |
+| `pink` | pale rose | pink | raspberry | dark raspberry |
+| `brown` | beige | tan | brown | dark brown |
+
+A hue without a `fill` is on `figure`. `paper` and `ink` take none, and a part that asks for one is
+an error whatever the palette: white has no room for a colour, and ink is printed as solid black.
+
+**Skin is `brown`, with the fill for how light it is.** The darkest skin is darker than `dark`, and
+no fill matches it.
+
+**Tell characters apart by fill and silhouette, never by hue alone.** Two hues on one fill are
+equally light, so they are one grey in `mono`, and to some colour-blind readers one colour: red and
+green, green and brown, blue and purple. Two different fills are told apart by everybody.
+
+A word keeps its colour family for good. The exact colours may change in a later version.
+
+No part of [the example](#a-puppet-file) names a hue, so it is grey in every palette.
 
 ## `parts[].line`
 

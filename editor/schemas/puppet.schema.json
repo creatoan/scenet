@@ -47,6 +47,16 @@
     "BlobPart": {
       "additionalProperties": false,
       "description": "A rounded mass -- the head, or a torso -- centred on a joint.",
+      "if": {
+        "properties": {
+          "hue": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hue"
+        ]
+      },
       "patternProperties": {
         "^x-": {
           "description": "An extension: a key a tool writes, which Scenet ignores."
@@ -66,6 +76,18 @@
           "$ref": "#/$defs/Fill",
           "default": "figure",
           "description": "The value it is filled with, from pale to dark."
+        },
+        "hue": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Hue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The colour that value turns to in a tinted panel, as light as the fill's grey."
         },
         "line": {
           "$ref": "#/$defs/LineWeight",
@@ -102,6 +124,18 @@
         "at",
         "radius"
       ],
+      "then": {
+        "properties": {
+          "fill": {
+            "enum": [
+              "figure",
+              "light",
+              "mid",
+              "dark"
+            ]
+          }
+        }
+      },
       "title": "BlobPart",
       "type": "object"
     },
@@ -117,6 +151,16 @@
     "BonePart": {
       "additionalProperties": false,
       "description": "A limb segment drawn as a capsule between two joints.",
+      "if": {
+        "properties": {
+          "hue": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hue"
+        ]
+      },
       "patternProperties": {
         "^x-": {
           "description": "An extension: a key a tool writes, which Scenet ignores."
@@ -136,6 +180,18 @@
             "number",
             "boolean"
           ]
+        },
+        "hue": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Hue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The colour that value turns to in a tinted panel, as light as the fill's grey."
         },
         "line": {
           "$ref": "#/$defs/LineWeight",
@@ -163,6 +219,18 @@
         "to",
         "width"
       ],
+      "then": {
+        "properties": {
+          "fill": {
+            "enum": [
+              "figure",
+              "light",
+              "mid",
+              "dark"
+            ]
+          }
+        }
+      },
       "title": "BonePart",
       "type": "object"
     },
@@ -402,8 +470,8 @@
       "description": "The value a part is filled with, from pale to dark: a name, never a colour code.",
       "enum": [
         "paper",
-        "light",
         "figure",
+        "light",
         "mid",
         "dark",
         "ink"
@@ -433,6 +501,21 @@
       },
       "title": "GazeSpec",
       "type": "object"
+    },
+    "Hue": {
+      "description": "The colour family a part's fill turns to in a tinted panel: a name, never a colour code.",
+      "enum": [
+        "red",
+        "orange",
+        "yellow",
+        "green",
+        "blue",
+        "purple",
+        "pink",
+        "brown"
+      ],
+      "title": "Hue",
+      "type": "string"
     },
     "JointSpec": {
       "additionalProperties": false,
@@ -527,6 +610,16 @@
     "ShapePart": {
       "additionalProperties": false,
       "description": "A closed outline at a joint -- hair, an ear, the hem of a coat -- which turns with it.",
+      "if": {
+        "properties": {
+          "hue": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hue"
+        ]
+      },
       "patternProperties": {
         "^x-": {
           "description": "An extension: a key a tool writes, which Scenet ignores."
@@ -546,6 +639,18 @@
           "$ref": "#/$defs/Fill",
           "default": "figure",
           "description": "The value it is filled with, from pale to dark."
+        },
+        "hue": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Hue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The colour that value turns to in a tinted panel, as light as the fill's grey."
         },
         "line": {
           "$ref": "#/$defs/LineWeight",
@@ -602,6 +707,18 @@
         "at",
         "points"
       ],
+      "then": {
+        "properties": {
+          "fill": {
+            "enum": [
+              "figure",
+              "light",
+              "mid",
+              "dark"
+            ]
+          }
+        }
+      },
       "title": "ShapePart",
       "type": "object"
     }

@@ -128,6 +128,14 @@ class TestTheWords:
     def test_every_fill_but_paper_and_ink_takes_one(self):
         assert tuple(fill for fill in Fill if fill not in {Fill.PAPER, Fill.INK}) == HUED_FILLS
 
+    def test_the_reference_describes_each_on_each_fill(self):
+        page = (ROOT / "docs" / "reference" / "language" / "puppet.md").read_text(encoding="utf-8")
+        table = page.split("| `hue` |")[1].split("\n\n")[0].splitlines()
+        cells = [[cell.strip(" `") for cell in row.strip("|").split("|")] for row in table]
+        assert tuple(cells[0]) == tuple(fill.value for fill in HUED_FILLS)
+        assert tuple(row[0] for row in cells[2:]) == WORDS
+        assert all(len(row) == 1 + len(HUED_FILLS) and all(row) for row in cells[2:])
+
     def test_a_part_that_names_none_has_none(self):
         assert all(part.hue is None for part in default_library().get("alice").parts)
 
