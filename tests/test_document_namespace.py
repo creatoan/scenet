@@ -20,6 +20,7 @@ from typing import Any
 import pytest
 from jsonschema import Draft202012Validator
 from jsonschema.protocols import Validator
+from pydantic import ValidationError
 
 import scenet
 from scenet import parse_scene_document, render
@@ -41,6 +42,7 @@ from scenet.namespace import (
     EXTENSION_PREFIX,
     LANGUAGE,
     NOT_YET_KEYS,
+    AssetHead,
     Meta,
     is_extension,
     without_extensions,
@@ -367,6 +369,7 @@ META_TAKEN = {
     "a day": "{date: 2024-02-29}",
     "a quoted year": "{date: '2024'}",
     "no creators": "{creators: []}",
+    "a hundred creators": "{creators: [" + ", ".join(["{name: a}"] * 100) + "]}",
     "a creator of no role": "{creators: [{name: Ana}]}",
     "nulls": "{title: null, rights: null, identifier: null, creators: null, date: null}",
     "a role of null": "{creators: [{name: Ana, role: null}]}",
@@ -416,6 +419,30 @@ META_REFUSED: dict[str, tuple[str, str, tuple[str | int, ...]]] = {
     ),
 }
 
+#: A `meta:` refused by a rule of Scenet's own, and all that is said of it.
+META_SAID = {
+    "true": (
+        "{title: true}",
+        "'true' is a flag, not text: quote it, or leave the key out",
+    ),
+    "false": (
+        "{date: false}",
+        "'false' is a flag, not text: quote it, or leave the key out",
+    ),
+    "blank": (
+        "{title: ' '}",
+        "the text is empty or only white space: write it, or leave the key out",
+    ),
+    "no date": (
+        "{date: 2024-13}",
+        "'2024-13' is not a date: write a year, `2024`, a month, `2024-05`, or a day, `2024-05-31`",
+    ),
+    "too many creators": (
+        "{creators: [" + ", ".join(["{name: a}"] * 101) + "]}",
+        "a document names at most 100 creators, and this one 101",
+    ),
+}
+
 #: A date written each of its three ways.
 DATES = ("2024", "2024-05", "2024-05-01")
 
@@ -447,6 +474,19 @@ class TestTheShapeOfMeta:
         with pytest.raises(ScriptSyntaxError) as raised:
             parse_script_document(script)
         assert raised.value.rule == rule
+
+    @pytest.mark.parametrize(("meta", "said"), list(META_SAID.values()), ids=list(META_SAID))
+    def test_what_it_says(self, meta: str, said: str):
+        (found,) = _check(f"meta: {meta}\n" + CAST)
+        assert found.message == said
+
+    @pytest.mark.parametrize("written", ["Ana", ["a"], 3])
+    def test_a_meta_that_is_no_mapping_is_a_fault_of_that_type(self, written: object):
+        """The type is what tells a reader of the error that a mapping was wanted."""
+        with pytest.raises(ValidationError) as caught:
+            AssetHead.model_validate({"meta": written})
+        (error,) = caught.value.errors()
+        assert (error["type"], error["loc"]) == ("dict_type", ("meta",))
 
     def test_an_unknown_key_is_said_as_any_other_is(self):
         (found,) = _check("meta: {written-by: Ana}\n" + CAST)
