@@ -100,9 +100,13 @@ in. A name in angle brackets is the author's: `cast.<id>.pose` is `pose` under a
 | [`panels[].width`](page.md#panelswidth) | scene | The panel's share of its tier's width, relative to its neighbours. | 0.10 |
 | [`parts`](puppet.md#parts) | puppet | The shapes the body is drawn from, back to front. | 0.13 |
 | [`parts[].at`](puppet.md#partsat) | puppet | The joint it is centred on. | 0.13 |
+| [`parts[].fill`](puppet.md#partsfill) | puppet | The value it is filled with, from pale to dark. | 0.18 |
 | [`parts[].from`](puppet.md#partsfrom) | puppet | The joint the bone starts at. | 0.13 |
+| [`parts[].line`](puppet.md#partsline) | puppet | How heavy the ink line around it is. | 0.18 |
 | [`parts[].offset`](puppet.md#partsoffset) | puppet | Where its centre is from that joint, in the puppet's own units. | 0.13 |
+| [`parts[].points`](puppet.md#partspoints) | puppet | Its corners, in order, each from that joint in the puppet's own units. The last joins the first. | 0.18 |
 | [`parts[].radius`](puppet.md#partsradius) | puppet | Its radius, in the puppet's own units. | 0.13 |
+| [`parts[].smooth`](puppet.md#partssmooth) | puppet | Whether its corners are rounded into one closed curve. | 0.18 |
 | [`parts[].to`](puppet.md#partsto) | puppet | The joint the bone ends at. | 0.13 |
 | [`parts[].width`](puppet.md#partswidth) | puppet | How thick it is drawn, in the puppet's own units. | 0.13 |
 | [`poses`](puppet.md#poses) | puppet | Named poses, each a set of joint angles. Every puppet declares the core poses of its body plan: a human, `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`; a quadruped, `standing_neutral`, `sitting`, `lying`, `running`; it may declare more of its own. | 0.13 |

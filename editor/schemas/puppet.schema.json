@@ -62,6 +62,16 @@
             "boolean"
           ]
         },
+        "fill": {
+          "$ref": "#/$defs/Fill",
+          "default": "figure",
+          "description": "The value it is filled with, from pale to dark."
+        },
+        "line": {
+          "$ref": "#/$defs/LineWeight",
+          "default": "regular",
+          "description": "How heavy the ink line around it is."
+        },
         "offset": {
           "default": [
             0.0,
@@ -113,6 +123,11 @@
         }
       },
       "properties": {
+        "fill": {
+          "$ref": "#/$defs/Fill",
+          "default": "figure",
+          "description": "The value it is filled with, from pale to dark."
+        },
         "from": {
           "description": "The joint the bone starts at.",
           "title": "From",
@@ -121,6 +136,11 @@
             "number",
             "boolean"
           ]
+        },
+        "line": {
+          "$ref": "#/$defs/LineWeight",
+          "default": "regular",
+          "description": "How heavy the ink line around it is."
         },
         "to": {
           "description": "The joint the bone ends at.",
@@ -378,6 +398,19 @@
       "title": "FeatureSpec",
       "type": "object"
     },
+    "Fill": {
+      "description": "The value a part is filled with, from pale to dark: a name, never a colour code.",
+      "enum": [
+        "paper",
+        "light",
+        "figure",
+        "mid",
+        "dark",
+        "ink"
+      ],
+      "title": "Fill",
+      "type": "string"
+    },
     "GazeSpec": {
       "additionalProperties": false,
       "description": "Where a character's line of sight starts.",
@@ -466,6 +499,17 @@
       "title": "Landmark",
       "type": "string"
     },
+    "LineWeight": {
+      "description": "How heavy the ink line around a part is.",
+      "enum": [
+        "none",
+        "thin",
+        "regular",
+        "bold"
+      ],
+      "title": "LineWeight",
+      "type": "string"
+    },
     "MouthState": {
       "description": "What the mouth is doing.",
       "enum": [
@@ -479,6 +523,87 @@
       ],
       "title": "MouthState",
       "type": "string"
+    },
+    "ShapePart": {
+      "additionalProperties": false,
+      "description": "A closed outline at a joint -- hair, an ear, the hem of a coat -- which turns with it.",
+      "patternProperties": {
+        "^x-": {
+          "description": "An extension: a key a tool writes, which Scenet ignores."
+        }
+      },
+      "properties": {
+        "at": {
+          "description": "The joint it is attached to.",
+          "title": "At",
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ]
+        },
+        "fill": {
+          "$ref": "#/$defs/Fill",
+          "default": "figure",
+          "description": "The value it is filled with, from pale to dark."
+        },
+        "line": {
+          "$ref": "#/$defs/LineWeight",
+          "default": "regular",
+          "description": "How heavy the ink line around it is."
+        },
+        "offset": {
+          "default": [
+            0.0,
+            0.0
+          ],
+          "description": "How far the whole outline is moved from that joint, in the puppet's own units.",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Offset",
+          "type": "array"
+        },
+        "points": {
+          "description": "Its corners, in order, each from that joint in the puppet's own units. The last joins the first.",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "maxItems": 200,
+          "minItems": 3,
+          "title": "Points",
+          "type": "array"
+        },
+        "smooth": {
+          "default": false,
+          "description": "Whether its corners are rounded into one closed curve.",
+          "title": "Smooth",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "at",
+        "points"
+      ],
+      "title": "ShapePart",
+      "type": "object"
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -949,9 +1074,13 @@
           },
           {
             "$ref": "#/$defs/BlobPart"
+          },
+          {
+            "$ref": "#/$defs/ShapePart"
           }
         ]
       },
+      "maxItems": 200,
       "title": "Parts",
       "type": "array"
     },

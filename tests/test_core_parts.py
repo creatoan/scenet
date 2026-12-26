@@ -2,8 +2,8 @@
 
 A `mannequin` is limbs, then masses, every one the same grey inside the same line. A drawing
 of `parts` is an ordered list of capsules, discs and polygons, each with a fill, the fill's
-twin in the panel's palette, and the width of its line. No compile writes one yet, so every
-document here is made by hand.
+twin in the panel's palette, and the width of its line. Every document here is made by
+hand; `tests/test_puppet_shapes.py` has what a puppet file compiles to.
 """
 
 import json

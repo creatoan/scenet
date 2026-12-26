@@ -789,8 +789,8 @@ class CoreParts(CoreModel):
     """How a figure is drawn from parts of its own: an ordered list of filled shapes.
 
     What a :class:`CoreMannequin <scenet.core.CoreMannequin>` cannot say: a silhouette, a
-    fill or a line of a part's own, or a mass behind a limb. New in format 2.1; no puppet is
-    drawn this way yet.
+    fill or a line of a part's own, or a mass behind a limb. New in format 2.1, and
+    what a puppet that a mannequin cannot say compiles to.
 
     Attributes:
         kind: Always `parts`: what says this is the shape a figure is drawn from. Never left

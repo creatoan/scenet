@@ -152,11 +152,12 @@ as, and is what lettering was placed around. How it is drawn is its **`drawing`*
 `kind` says what the rest means. There are two:
 
 - **`mannequin`**, whose members are `capsules`, `blobs`, `face_marks` and `emanata`: limbs, then
-  masses, all in one grey inside one line. It is the only kind this Scenet writes, and what a
-  `drawing` that names no `kind` is.
+  masses, all in one grey inside one line. A puppet whose [parts](language/puppet.md#parts) are
+  bones, then blobs, with no fill or line of their own, is written as one, and so is a `drawing`
+  that names no `kind`.
 - **`parts`** (since 2.1), whose members are `items`, `face_marks` and `emanata`: shapes of the
-  figure's own, each with its fill and its line. A reader reads and draws it; no compile writes it
-  yet.
+  figure's own, each with its fill and its line. Every other puppet is written as these, one item
+  for each of its parts, in their order.
 
 A `kind` is a value of the format, as a key is, not a name for information: unlike the names above
 it decides what is drawn, so at 2.1 any other `kind` -- `mannequinn` -- is refused where it is

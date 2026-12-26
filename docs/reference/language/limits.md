@@ -24,7 +24,8 @@ A panel unit is a tenth of a millimetre printed, so a panel of 10 000 units is a
 | `document_bytes` | 8 388 608 | The bytes of a document in UTF-8, and of a puppet file or an artwork contract, 8 MiB |
 
 An identifier, an actor id or a panel name, is at most 64 characters; see
-[identifiers](identifiers.md).
+[identifiers](identifiers.md). A [puppet file](puppet.md#parts) has at most 200 parts, and a shape
+among them at most 200 corners: more is a finding of `puppet-file`, and a host cannot change either.
 
 A file is refused by its size before a byte of it is read: a picture, a font, a puppet file or an
 artwork contract larger than its bound is a finding of the file's own rule (`image-file`,

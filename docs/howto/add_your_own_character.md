@@ -28,8 +28,7 @@ any editor with a YAML language server does with this on the first line:
 ```
 
 It completes every key, landmark, face feature and expression state, and flags a key misspelt,
-a landmark or `standing_neutral` missing, or a part that is neither a whole bone nor a whole
-blob. `scenet schema --puppet` prints the same schema. What it cannot see — landmarks out of
+a landmark or `standing_neutral` missing, or a part that is not a whole bone, blob or shape. `scenet schema --puppet` prints the same schema. What it cannot see — landmarks out of
 order, a joint that does not exist — is the rest of the table below, which `scenet check`
 reports.
 
@@ -62,8 +61,19 @@ bending `elbow_r` swings the upper arm and carries the forearm and hand with it.
 angles swing toward screen left, before the figure is mirrored to face the other way.
 
 **`parts`** are what gets drawn — a capsule between two joints, or a blob at one, which may
-sit off its joint by an `offset`, as pip's knot of hair does. They are the only place
-appearance enters. The solver sees them only as the outline around them, which staging
+sit off its joint by an `offset`, as pip's knot of hair does. For hair, an ear or the hem of a
+coat, a part may be a shape instead: `at` a joint, with the `points` of its outline, and
+`smooth: true` to round them. Any part may name a `fill`, from `paper` to `ink`, and a `line`,
+from `none` to `bold`:
+
+```{code-block} yaml
+:caption: Part of a puppet file
+
+parts:
+  - {at: head, points: [[-54, -10], [0, -70], [54, -10], [0, -34]], smooth: true, fill: dark, line: thin}
+```
+
+They are the only place appearance enters. The solver sees them only as the outline around them, which staging
 spaces characters by and a balloon pays to cover; never as a drawing.
 
 **`anchors`** are named attachment points. Two are load-bearing: `mouth`, where a balloon
@@ -203,7 +213,7 @@ wrong produces a figure that is subtly wrong with nothing to point at:
 | One of a pair of features without the other | "is declared without its pair" |
 | Expressions with no features to move | "declares expressions but no face features" |
 
-| A part written with the keys of both a bone and a blob, or of neither | "a part is a bone, ... or a blob" |
+| A part written with the keys of two kinds, or of none | "a part is a bone, ... or a shape" |
 | A key misspelt, or written twice | "not a key a puppet has here", "appears twice" |
 | Two files in one directory declaring the same `name:` | "duplicate puppet name" |
 

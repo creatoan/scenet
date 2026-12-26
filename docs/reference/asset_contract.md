@@ -99,9 +99,12 @@ Every puppet declares the [core vocabulary](language/puppet.md#the-core-vocabula
 every puppet with a face its core expressions, so a document that keeps to them works with any
 puppet; it may declare more of its own.
 
-A part's keys say which kind it is: `from` and `to` make a bone, `at` makes a blob. A part is
-checked only as the kind it is written as, and one that uses the keys of both kinds, or of
-neither, is a single error saying so.
+A part's keys say which kind it is: `from` and `to` make a bone, `at` with a `radius` a blob, and
+`at` with `points` a shape, a closed outline that turns with its joint. A part is checked only as
+the kind it is written as, and one that uses the keys of two kinds, or of none, is a single error
+saying so. Each may name a [`fill`](language/puppet.md#partsfill) and a
+[`line`](language/puppet.md#partsline). Those are artwork: the solver is given the hull around the
+parts, which holds every point of a shape, and nothing of how they are filled or outlined.
 
 ## Body plans
 
@@ -152,6 +155,7 @@ parts:
   - {from: neck, to: fore_l, width: 22}
   - {from: neck, to: head, width: 40}
   - {at: head, radius: 50}
+  - {at: head, points: [[-34, -40], [-4, -46], [-22, 34], [-52, 20]], smooth: true, fill: dark}  # an ear
 
 anchors:
   head_top: {joint: head, offset: [0, -50]}

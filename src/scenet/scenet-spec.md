@@ -4820,10 +4820,19 @@ The shapes the body is drawn from, back to front.
 | Diagnostics | [`puppet-file`](https://creatoan.github.io/scenet/reference/diagnostics.html#puppet-file) |
 <!-- /facts -->
 
-What is drawn, back to front: each part a **bone**, a capsule between two joints, or a **blob**, a
-disc at one. A part's keys say which kind it is: `from` and `to` make a bone, `at` makes a blob. A
-part is checked only as the kind it is written as, and one that uses the keys of both kinds, or of
-neither, is a single error saying so. See [the example](#a-puppet-file).
+What is drawn, back to front, each part over the ones before it:
+
+- a **bone**, a capsule between two joints, written with `from`, `to` and `width`;
+- a **blob**, a disc at a joint, written with `at` and `radius`;
+- a **shape**, a closed outline at a joint, written with `at` and `points`: hair, an ear, the hem of
+  a coat.
+
+A part's keys say which kind it is. It is checked only as the kind it is written as, and one that
+uses the keys of two kinds, or of none, is a single error saying so. Any part may say how it is
+drawn, with [`fill`](#partsfill) and [`line`](#partsline). A puppet has at most 200 parts. What the
+solver sees of them is the outline around them all, never a fill or a line, so neither ever moves a
+character or a balloon. See [the example](#a-puppet-file), and a shape in the
+[asset contract](https://creatoan.github.io/scenet/reference/asset_contract.html#body-plans).
 
 ### `parts[].from`
 
@@ -4889,8 +4898,8 @@ The joint it is centred on.
 | Diagnostics | [`puppet-file`](https://creatoan.github.io/scenet/reference/diagnostics.html#puppet-file) |
 <!-- /facts -->
 
-The joint a blob is centred on -- the head, or the chest of a round torso. See
-[the example](#a-puppet-file).
+The joint a blob is centred on -- the head, or the chest of a round torso -- or a shape is attached
+to. The part turns with it. See [the example](#a-puppet-file).
 
 ### `parts[].radius`
 
@@ -4923,7 +4932,87 @@ Where its centre is from that joint, in the puppet's own units.
 | Diagnostics | [`puppet-file`](https://creatoan.github.io/scenet/reference/diagnostics.html#puppet-file) |
 <!-- /facts -->
 
-Where a blob's centre is from its joint, before posing. See [the example](#a-puppet-file).
+Where a blob's centre is from its joint, before posing, or how far a shape's whole outline is moved
+from it. See [the example](#a-puppet-file).
+
+### `parts[].points`
+
+<!-- facts: parts[].points -->
+Its corners, in order, each from that joint in the puppet's own units. The last joins the first.
+
+| | |
+|---|---|
+| Where | A puppet file, a `.puppet.yaml`. Not in a comic script |
+| Type | a list of `[number, number]` |
+| Default | none: required |
+| Since | 0.18 |
+| Diagnostics | [`puppet-file`](https://creatoan.github.io/scenet/reference/diagnostics.html#puppet-file) |
+<!-- /facts -->
+
+A shape's corners, in order, each `[x, y]` from its joint in the puppet's units, with y downward,
+as the figure is at rest and facing right. The last joins the first. A shape turns, mirrors and
+scales with its joint, so hair drawn on `head` follows every nod. Three corners at least, and 200 at
+most. See [the asset contract](https://creatoan.github.io/scenet/reference/asset_contract.html#body-plans) for one in a whole puppet.
+
+### `parts[].smooth`
+
+<!-- facts: parts[].smooth -->
+Whether its corners are rounded into one closed curve.
+
+| | |
+|---|---|
+| Where | A puppet file, a `.puppet.yaml`. Not in a comic script |
+| Type | `true` or `false` |
+| Default | `false` |
+| Since | 0.18 |
+| Diagnostics | [`puppet-file`](https://creatoan.github.io/scenet/reference/diagnostics.html#puppet-file) |
+<!-- /facts -->
+
+`true` rounds the corners into one closed curve. The curve goes through the middle of each side and
+bends toward each corner without reaching it, so it stays inside the outline the corners make: for a
+sharper turn, put two corners close together. See
+[the asset contract](https://creatoan.github.io/scenet/reference/asset_contract.html#body-plans).
+
+### `parts[].fill`
+
+<!-- facts: parts[].fill -->
+The value it is filled with, from pale to dark.
+
+| | |
+|---|---|
+| Where | A puppet file, a `.puppet.yaml`. Not in a comic script |
+| Type | a name |
+| Values | `paper`, `light`, `figure`, `mid`, `dark`, `ink` |
+| Default | `figure` |
+| Since | 0.18 |
+| Diagnostics | [`puppet-file`](https://creatoan.github.io/scenet/reference/diagnostics.html#puppet-file) |
+<!-- /facts -->
+
+How light or dark a part is, from pale to dark: `paper`, `light`, `figure`, `mid`, `dark`, `ink`.
+`figure` is the pale grey every part is filled with unless it says otherwise, `paper` is the
+panel's white and `ink` the black of its lines. It is a name, not a colour code, and it is the same
+at every hour and under every [palette](#palette). See
+[the asset contract](https://creatoan.github.io/scenet/reference/asset_contract.html#body-plans).
+
+### `parts[].line`
+
+<!-- facts: parts[].line -->
+How heavy the ink line around it is.
+
+| | |
+|---|---|
+| Where | A puppet file, a `.puppet.yaml`. Not in a comic script |
+| Type | a name |
+| Values | `none`, `thin`, `regular`, `bold` |
+| Default | `regular` |
+| Since | 0.18 |
+| Diagnostics | [`puppet-file`](https://creatoan.github.io/scenet/reference/diagnostics.html#puppet-file) |
+<!-- /facts -->
+
+How heavy the ink line around a part is: `none`, `thin`, `regular` or `bold`. A line is as wide in a
+close-up as in a wide shot, as a pen's is: 1.5, 3 and 5 panel units. A bone's or a blob's `none`
+lets it run into what it overlaps with no edge between them. See
+[the asset contract](https://creatoan.github.io/scenet/reference/asset_contract.html#body-plans).
 
 ### `anchors`
 
@@ -5496,7 +5585,8 @@ A panel unit is a tenth of a millimetre printed, so a panel of 10 000 units is a
 | `document_bytes` | 8 388 608 | The bytes of a document in UTF-8, and of a puppet file or an artwork contract, 8 MiB |
 
 An identifier, an actor id or a panel name, is at most 64 characters; see
-[identifiers](#identifiers).
+[identifiers](#identifiers). A [puppet file](#parts) has at most 200 parts, and a shape
+among them at most 200 corners: more is a finding of `puppet-file`, and a host cannot change either.
 
 A file is refused by its size before a byte of it is read: a picture, a font, a puppet file or an
 artwork contract larger than its bound is a finding of the file's own rule (`image-file`,
