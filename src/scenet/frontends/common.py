@@ -1077,6 +1077,12 @@ def _words_for(error: ErrorDetails, authored: bool) -> tuple[str, dict[str, Any]
     return said, {}
 
 
+#: The kinds of error whose message Scenet wrote, so it is kept as it is: what a validator of
+#: the language raises, and the custom kinds the package makes. A new custom kind is named here,
+#: or its words are replaced by `_words_for`'s; `tests/test_own_words.py` reads the source for it.
+OUR_OWN_KINDS = frozenset({"value_error", "assertion_error", "part_kind", "puppet_value"})
+
+
 def _in_our_words(errors: list[ErrorDetails], *, authored: bool) -> list[ErrorDetails]:
     """Each message pydantic wrote, in the language's words; `ctx` carries what it allows.
 
@@ -1084,7 +1090,7 @@ def _in_our_words(errors: list[ErrorDetails], *, authored: bool) -> list[ErrorDe
     """
     worded: list[ErrorDetails] = []
     for error in errors:
-        if error["type"] in {"value_error", "assertion_error"}:
+        if error["type"] in OUR_OWN_KINDS:
             worded.append(error)
             continue
         said, added = _words_for(error, authored)
@@ -1413,7 +1419,7 @@ def first_fault(exc: ValidationError) -> tuple[str | None, tuple[str | int, ...]
 #: What pydantic finds wrong with a value only once the rest of its panel is there: a key
 #: left out, and a validator's rule, which may be over several keys. Every other fault is
 #: the value's own -- its type, its words, its bounds, a key it does not have.
-_NEEDS_THE_PANEL = frozenset({"missing", "value_error", "assertion_error"})
+_NEEDS_THE_PANEL = OUR_OWN_KINDS | {"missing"}
 
 
 def faults_of_defaults(defaults: dict[str, Any]) -> list[ErrorDetails]:

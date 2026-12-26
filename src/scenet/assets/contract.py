@@ -162,7 +162,8 @@ def _refused(message: str) -> PydanticCustomError:
     """The value of one key, refused in these words alone.
 
     A validator of one key does not know where in the file the key is, and pydantic does. It
-    would put "Value error, " before the message of a plain `ValueError`.
+    would put "Value error, " before the message of a plain `ValueError`. Its kind is one of
+    `OUR_OWN_KINDS`, whose words are kept.
     """
     return PydanticCustomError("puppet_value", "{said}", {"said": message})
 
