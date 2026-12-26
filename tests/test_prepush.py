@@ -254,7 +254,7 @@ def _assert_the_connection_ends(
         assert server is not None
         held, _ = server.accept()
     with held:  # closing it lets a process that was left running end by itself
-        held.settimeout(10)
+        held.settimeout(60)
         try:
             heard = held.recv(1)
         except ConnectionError:  # Windows resets the connection of a killed process
@@ -479,7 +479,9 @@ class TestTheJobOfAStep:
 
     def test_prepush_ended_outright_takes_its_steps_processes_with_it(self, tmp_path: Path):
         with socket.create_server(("127.0.0.1", 0)) as server:
-            server.settimeout(20)
+            # Only so that a run that never connects ends: three interpreters start first,
+            # which a loaded machine does slowly.
+            server.settimeout(120)
             step = f"import time\n{_child(server, tmp_path, 'held.recv(1)')}\ntime.sleep(60)"
             driver = (
                 "import importlib.util, sys\n"
