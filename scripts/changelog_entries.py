@@ -11,7 +11,8 @@ says what goes in one. At release they are gathered into CHANGELOG.md, verbatim,
 
 A release candidate, `1.0.0rc1`, gets a section of its own, the notes of its GitHub release.
 The final release takes the sections of its candidates into its own, so that its notes say
-everything since the release before.
+everything since the release before. The links at the foot of CHANGELOG.md are written with the
+sections, one for each version.
 
 `scripts/prepare_release.py` runs `release` with the rest of what a release changes.
 
@@ -20,6 +21,8 @@ Unreleased in "What's new".
 """
 
 import argparse
+import datetime
+import itertools
 import re
 import shutil
 import subprocess
@@ -57,6 +60,10 @@ _HEADING = re.compile(r"^\s*#{1,6}(\s|$)", re.MULTILINE)
 _UNRELEASED = "## [Unreleased]\n"
 #: A release, or a release candidate of one.
 _VERSION = r"\d+\.\d+\.\d+(?:rc[1-9]\d*)?"
+#: The links at the foot, from Unreleased's: its address, then one line for each version.
+_FOOT = re.compile(
+    r"^\[Unreleased\]: (\S+)/compare/\S+\.\.\.HEAD\n(?:\[\d[^\]\n]*\]: \S+\n)*", re.MULTILINE
+)
 
 
 class EntryError(ValueError):
@@ -182,6 +189,39 @@ def shown(text: str, folder: Path) -> str:
     return f"{head}{_UNRELEASED}\n{_merged(found, body)}\n\n{older}"
 
 
+def _linked(text: str) -> str:
+    """CHANGELOG.md with the links at its foot written from its headings.
+
+    Each version links what it changed since the one below it, and Unreleased what has changed
+    since the newest.
+    """
+    foot = _FOOT.search(text)
+    if foot is None:
+        return text
+    site = foot[1]
+    versions = re.findall(rf"^## \[({_VERSION})\]", text, re.MULTILINE)
+    links = [f"[Unreleased]: {site}/compare/v{versions[0]}...HEAD"]
+    links += [
+        f"[{newer}]: {site}/compare/v{older}...v{newer}"
+        for newer, older in itertools.pairwise(versions)
+    ]
+    links.append(f"[{versions[-1]}]: {site}/releases/tag/v{versions[-1]}")
+    return text[: foot.start()] + "".join(f"{link}\n" for link in links) + text[foot.end() :]
+
+
+def _check_date(date: str, older: str) -> None:
+    """Refuse a date the calendar lacks, or one before the newest release's in `older`."""
+    try:  # `fromisoformat` alone takes `20260823` too
+        day = datetime.date.fromisoformat(date).isoformat()
+    except ValueError:
+        day = None
+    if day != date:
+        raise EntryError(f"{date}: a date is a day of the calendar, written as 2026-08-23")
+    newest = re.match(r"## \[[^\]]*\] - (\d{4}-\d{2}-\d{2})", older)
+    if newest and date < newest[1]:
+        raise EntryError(f"{date}: before {newest[1]}, the date of the newest release")
+
+
 def released(text: str, folder: Path, version: str, date: str) -> str:
     """CHANGELOG.md with Unreleased and the pending entries made the section of `version`.
 
@@ -190,13 +230,13 @@ def released(text: str, folder: Path, version: str, date: str) -> str:
     candidates, which go.
 
     Raises:
-        EntryError: A file cannot be gathered, or `version` is below the newest release.
+        EntryError: A file cannot be gathered, `version` is below the newest release, or `date`
+            is not a day on or after that release's.
     """
     if not re.fullmatch(_VERSION, version):
         raise EntryError(f"{version}: a version is written as 1.2.3, or 1.2.3rc1")
-    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
-        raise EntryError(f"{date}: a date is written as 2026-08-23")
     head, body, older = _split(text)
+    _check_date(date, older)
     found = entries(folder)
     heading = f"## [{version}]"
     newest = re.match(rf"## \[({_VERSION})\]", older)
@@ -210,7 +250,7 @@ def released(text: str, folder: Path, version: str, date: str) -> str:
         candidate, older = _first_section(older)
         bodies.insert(0, candidate)  # the newest stands first in the file: the oldest, here
     notes = _merged(found, *bodies)
-    return f"{head}{_UNRELEASED}\n{POINTER}\n\n{heading} - {date}\n\n{notes}\n\n{older}"
+    return _linked(f"{head}{_UNRELEASED}\n{POINTER}\n\n{heading} - {date}\n\n{notes}\n\n{older}")
 
 
 def _tagged(root: Path, version: str) -> bool:
@@ -247,8 +287,8 @@ def release(root: Path, version: str, date: str) -> None:
     """Gather the entries of `root`'s `changelog.d/` into its CHANGELOG.md, and remove them.
 
     Raises:
-        EntryError: A file cannot be gathered, or `version` is below the newest release or
-            already tagged. Nothing is written.
+        EntryError: A file cannot be gathered, `version` is below the newest release or
+            already tagged, or `date` will not do. Nothing is written.
     """
     changelog, folder = root / "CHANGELOG.md", root / "changelog.d"
     gathered = _pending(folder)

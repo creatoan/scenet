@@ -18,9 +18,12 @@ A release is one command, a pull request, a tag and one click:
 5. Approve the `pypi` deployment when the release run asks.
 
 The command takes the version, without a leading `v`, and the day of the release pull
-request, in UTC (today unless given):
+request, in UTC (today unless given). It refuses a day the calendar lacks, or one before the last
+release's. Install everything first: a release that is not the next minor one writes pages with
+the documentation's tools.
 
 ```bash
+uv sync --all-groups
 uv run python scripts/prepare_release.py 0.2.0 2026-08-23
 ```
 
@@ -34,7 +37,7 @@ tags and publishes nothing. It writes:
 | [`editor/package.json`](https://github.com/creatoan/scenet/blob/main/editor/package.json) and its lockfile | the extension's version |
 | [Build and check a comic in CI](../howto/build_in_ci.md) | the `scenet==` pin its workflow installs, and the release it was last checked with |
 | [What Scenet does today](../explanation/status.md) | *not yet released* comes off what this release holds |
-| `CHANGELOG.md`, `changelog.d/` | the version's section, gathered from the entries, which go |
+| `CHANGELOG.md`, `changelog.d/` | the version's section, gathered from the entries, which go, and the links at its foot |
 
 The changelog section is what each pull request left in
 [`changelog.d/`](https://github.com/creatoan/scenet/blob/main/changelog.d/README.md), under
@@ -46,7 +49,8 @@ What is new on `main` is said to come in the next minor release, `0.18`. Where i
 another, `1.0`, or `0.17` in a patch release `0.17.1`, the command says so in the
 `since.toml` files, the status page and the command-line reference, and writes the generated
 pages again, for a candidate too. It then lists each line that still names `0.18`, which is a
-person's to rewrite.
+person's to rewrite. If the pages cannot be written, run the same command again once the cause
+is gone.
 
 The release workflow runs the whole suite on the tag itself, so what the scripts read from the
 tags must be the same just before a tag, on it and after it: they take the version of
@@ -60,32 +64,6 @@ say, above the first heading.
 ```bash
 uv sync --all-groups && uv run pytest
 ```
-
-### A release candidate
-
-A candidate is a release to try, written `1.0.0rc1`: the next is `1.0.0rc2`. The command is
-the same:
-
-```bash
-uv run python scripts/prepare_release.py 1.0.0rc1
-```
-
-It is not the latest release, and nothing is to treat it as one:
-
-- it gets the version and a changelog section of its own; the pin in the CI how-to and every
-  *not yet released* stay as they are. The extension is versioned `1.0.0-rc.1`, since npm
-  and the VS Code packager take semantic versions only;
-- what first appears in it is *since 1.0*, never since `1.0.0rc1`: the scripts that read the
-  release tags for that leave a candidate's out, so no page moves when it is tagged;
-- PyPI installs it only when asked, by `pip install scenet==1.0.0rc1`;
-- the documentation site never serves it, at the root, under `/v1.0/` or in the version
-  switcher, though its site is built and attached to its GitHub release like any other;
-- the final release, `prepare_release.py 1.0.0`, takes the candidates' sections into its own,
-  so that its notes say everything since the release before.
-
-**Do not tag a candidate yet.** Two things are still up to the workflows: `release.yml` must
-create its GitHub release as a pre-release, or GitHub shows it as the latest, and must not
-list it in the MCP registry, which would make it the server's latest version.
 
 `main` is protected, so the version bump and changelog go through a pull request like
 anything else:
@@ -138,6 +116,41 @@ Nothing about the package itself should surprise you at this point: every pull r
 already builds the sdist and the wheel, checks with `twine check --strict` that PyPI can
 render the description, runs the same wheel smoke test as the release (`scripts/smoke_wheel.py`),
 and builds the wheel again from the sdist alone. That is CI's **Package** job.
+
+### A release candidate
+
+A candidate is a release to try, written `1.0.0rc1`: the next is `1.0.0rc2`. The command is
+the same:
+
+```bash
+uv run python scripts/prepare_release.py 1.0.0rc1
+```
+
+It is not the latest release, and nothing is to treat it as one:
+
+- it gets the version and a changelog section of its own; the pin in the CI how-to and every
+  *not yet released* stay as they are. The extension is versioned `1.0.0-rc.1`, since npm
+  and the VS Code packager take semantic versions only;
+- what first appears in it is *since 1.0*, never since `1.0.0rc1`: the scripts that read the
+  release tags for that leave a candidate's out, so no page moves when it is tagged;
+- PyPI installs it only when asked, by `pip install scenet==1.0.0rc1`;
+- the documentation site never serves it, at the root, under `/v1.0/` or in the version
+  switcher, though its site is built and attached to its GitHub release like any other;
+- the final release, `prepare_release.py 1.0.0`, takes the candidates' sections into its own,
+  so that its notes say everything since the release before.
+
+Once `main` is at a candidate, a fix goes into the next candidate: an older minor release gets
+no patch release.
+
+**Do not tag a candidate yet.** Four things are still up to the workflows:
+
+- `release.yml` must create its GitHub release as a pre-release, or GitHub shows it as the
+  latest;
+- its notes must not link `/v1.0/` documentation and playground, which do not exist until
+  1.0.0;
+- it must not list the candidate in the MCP registry, which would make it the server's latest
+  version;
+- `registry.yml`, run by hand, must refuse a candidate's tag for the same reason.
 
 ## What happens next
 

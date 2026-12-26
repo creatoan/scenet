@@ -166,7 +166,8 @@ def prepare(root: Path, text: str, date: str, regenerate: Callable[[Path], None]
     """Make the checkout at `root` the release `text`.
 
     Raises:
-        ReleaseError: The version cannot be released, or a file cannot take it.
+        ReleaseError: The version cannot be released, or a file cannot take it, and nothing
+            is written; or the rest is done and the generated pages could not be written.
         changelog_entries.EntryError: The changelog cannot be gathered.
     """
     try:
@@ -194,8 +195,13 @@ def prepare(root: Path, text: str, date: str, regenerate: Callable[[Path], None]
         (root / name).write_bytes(content.encode("utf-8"))
 
     if skipped:
-        if any(name in written for name in SINCE):
+        try:  # even where this run renumbered nothing: an earlier one may have stopped here
             regenerate(root)
+        except subprocess.CalledProcessError as error:
+            raise ReleaseError(
+                "the generated pages are not written. Run `uv sync --all-groups`, then run the "
+                "same command again"
+            ) from error
         left = _still_naming(root, skipped)
         if left:
             print(f"These lines still name {skipped}; this release is {new.minor_name}:")

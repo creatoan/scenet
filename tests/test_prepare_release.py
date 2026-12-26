@@ -77,7 +77,7 @@ CHANGELOG = """\
 
 ## [Unreleased]
 
-## [0.17.0] - 2026-12-26
+## [0.17.0] - 2026-01-02
 
 ### Fixed
 
@@ -88,6 +88,10 @@ CHANGELOG = """\
 ### Added
 
 - **An older thing.**
+
+[Unreleased]: https://github.com/creatoan/scenet/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/creatoan/scenet/compare/v0.16.0...v0.17.0
+[0.16.0]: https://github.com/creatoan/scenet/releases/tag/v0.16.0
 """
 
 FILES = {
@@ -194,6 +198,10 @@ def test_a_release_gathers_the_changelog(project: Path):
         project, "CHANGELOG.md"
     )
     assert not (project / "changelog.d" / "a.added.md").exists()
+    assert (
+        "[Unreleased]: https://github.com/creatoan/scenet/compare/v0.18.0...HEAD\n"
+        "[0.18.0]: https://github.com/creatoan/scenet/compare/v0.17.0...v0.18.0\n"
+    ) in _read(project, "CHANGELOG.md")
 
 
 def test_a_minor_release_takes_the_not_yet_released_marks_off(project: Path):
@@ -269,7 +277,25 @@ def test_the_final_release_after_a_candidate(project: Path):
         "### Fixed\n\n- **Found by the candidate.**\n\n## [0.17.0]" in changelog
     )
     assert "| New | `novelty` | 1.0 |" in _read(project, "docs/explanation/status.md")
-    assert generators.runs == 0, "the candidate wrote the numbers"
+    assert generators.runs == 1, "nothing to renumber, but the pages may not be written yet"
+
+
+def test_pages_that_were_not_written_are_written_by_the_next_run(
+    project: Path, capsys: pytest.CaptureFixture[str]
+):
+    """The numbers are in the `since` files by then: the second run changes none of them."""
+
+    def broken(root: Path) -> None:
+        raise subprocess.CalledProcessError(1, ["build_api_pages.py"])
+
+    assert prepare.main(["1.0.0rc1", "2027-01-02"], root=project, regenerate=broken) == 1
+    said = capsys.readouterr().err
+    assert "uv sync --all-groups" in said
+    assert "run the same command again" in said
+
+    generators = Regenerated()
+    assert prepare.main(["1.0.0rc1", "2027-01-02"], root=project, regenerate=generators) == 0
+    assert generators.runs == 1
 
 
 def test_a_second_run_adds_to_the_section_and_changes_nothing_else(project: Path):
@@ -388,4 +414,8 @@ def test_it_makes_the_release_that_was_made_by_hand(tmp_path: Path):
     real = _git("show", f"{RELEASE}:CHANGELOG.md").decode("utf-8")
     assert _entries(made) == _entries(real)
     assert made.split("## [0.17.0]")[0] == real.split("## [0.17.0]")[0]
-    assert made.split("## [0.16.0]")[1] == real.split("## [0.16.0]")[1]
+    # The links at the foot are the one thing the hand forgot.
+    older, foot = made.split("## [0.16.0]")[1].split("\n[Unreleased]: ")
+    assert older == real.split("## [0.16.0]")[1].split("\n[Unreleased]: ")[0]
+    site = "https://github.com/creatoan/scenet/compare"
+    assert foot.startswith(f"{site}/v0.17.0...HEAD\n[0.17.0]: {site}/v0.16.0...v0.17.0\n")
