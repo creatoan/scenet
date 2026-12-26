@@ -7,6 +7,7 @@ apart: a panel is under `panels`, as in a scene, and what is not under it is in 
 
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -14,7 +15,7 @@ import scenet
 from scenet.cli import main
 from scenet.diagnostics import Diagnostic, diagnose_script, to_sarif
 from scenet.errors import ScenetError
-from scenet.frontends.script_front import parse_script_ir
+from scenet.frontends.script_front import from_front_matter, parse_script_ir
 
 pytest.importorskip("mcp")
 
@@ -64,6 +65,16 @@ class TestCheckAndCompileAgree:
         text = f"{FRONT}PANEL 1\n@staging: [ALICE sideways of BOB]\nALICE\nHi.\nBOB\nHo.\n"
         _agree(text, "invalid-field", ("panels", "1", "staging", 0), "1")
 
+    def test_a_relation_a_panel_stages_over_the_front_matter_s(self):
+        front = FRONT.removesuffix("---\n") + "staging: [ALICE left_of BOB]\n---\n"
+        text = f"{front}PANEL 1\n@staging: [ALICE sideways of BOB]\nALICE\nHi.\nBOB\nHo.\n"
+        _agree(text, "invalid-field", ("panels", "1", "staging", 0), "1")
+        assert _raised(text).panel == "1"
+
+    def test_a_speaker_nobody_cast(self):
+        text = f"{FRONT}PANEL 1\nCARL\nHi.\n"
+        _agree(text, "unknown-actor", ("panels", "1", "script", 0, "say", "by"), "1")
+
     def test_an_over_that_names_no_panel_to_be_over(self):
         text = f"{FRONT}PANEL 1\n@over: 1\nALICE\nHi.\n"
         _agree(text, "composition", ("panels", "1", "over"), "1")
@@ -105,6 +116,38 @@ class TestTheFrontMatterIsInNoPanel:
     def test_a_page_is_in_no_panel(self):
         text = f"{FRONT}PAGE ONE (TWO PANELS)\n\nPANEL 1\nALICE\nHi.\n"
         assert _checked(text) == [("panel-count", ("page", "1", 0), None)]
+
+
+@pytest.mark.parametrize(
+    ("declared", "written", "shared"),
+    [
+        ({"cast": {"A": {}}}, {}, True),
+        ({"cast": {"A": {}}}, {"cast": {"A": {}}}, False),
+        ({}, {"cast": {"A": {}}}, False),
+        # Written nowhere, as a field that is missing is: not the front matter's.
+        ({}, {}, False),
+    ],
+)
+def test_the_front_matter_s_own_is_what_it_alone_writes(
+    declared: dict[str, Any], written: dict[str, Any], shared: bool
+):
+    assert from_front_matter(("cast", "A"), declared, written) is shared
+
+
+@pytest.mark.parametrize(
+    "panel",
+    [
+        pytest.param("EVE (O.S.)\nHm.\n\nBOB\nHo.\n", id="off panel"),
+        pytest.param("@cast: {EVE: null}\nBOB\nHo.\n", id="left out"),
+    ],
+)
+def test_a_relation_no_longer_applying_is_at_its_entry_in_the_front_matter_s_list(panel: str):
+    """The second as written, the first being about nobody the panel draws."""
+    text = (
+        "---\ncast: {EVE: {reference: alice}, CARL: {reference: bob}, BOB: {reference: bob}}\n"
+        f"staging: [CARL left_of BOB, EVE left_of BOB]\n---\nPANEL 1\n{panel}"
+    )
+    assert _checked(text) == [("dropped-relation", ("panels", "1", "staging", 1), "1")]
 
 
 #: A cue with nothing said under it, in the second panel: a note, so the script compiles.
