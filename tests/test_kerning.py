@@ -39,6 +39,7 @@ from scenet.solve.text import (
     Typeface,
     _ClassPairs,
     _gpos_kerning,
+    _KerningWork,
     _pair_table,
     _x_advance,
     load_metrics,
@@ -283,7 +284,7 @@ class TestTheGposTableInFull:
         lists = {"ScriptList": object(), "FeatureList": object(), "LookupList": object()}
         lists[missing] = None
         font: Any = {"GPOS": SimpleNamespace(table=SimpleNamespace(**lists))}
-        assert _gpos_kerning(font) == []
+        assert _gpos_kerning(font, _KerningWork()) == []
 
 
 class _Row:
