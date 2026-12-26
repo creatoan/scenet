@@ -567,6 +567,10 @@ class TestAFolderTheGuardCannotName:
             'env --chdir="$WT" gh pr merge 1',
             "cd $WT && cd docs && gh pr merge 1",
             'bash -c "cd $WT && gh pr merge 1"',
+            'bash -c "cd $(cat where) && gh pr merge 1"',
+            'bash -c "cd `cat where` && gh pr merge 1"',
+            'eval "cd $(cat where)" && gh pr merge 1',
+            "eval cd $(cat where) && gh pr merge 1",
         ],
     )
     @pytest.mark.parametrize("checkout", [CHECKOUT, WIN_CHECKOUT], ids=["posix", "windows"])
@@ -583,6 +587,16 @@ class TestAFolderTheGuardCannotName:
             pytest.fail(f"read a branch in {directory!r}")
 
         assert guard.decide(command, WORKTREE, read) is not None
+
+    def test_a_push_from_there_says_what_to_do_instead(self, guard: ModuleType):
+        command = 'cd "$(git rev-parse --show-toplevel)" && git push'
+        reason = guard.decide(command, WORKTREE, own_branch)
+        assert reason is not None
+        assert "folder" in reason
+        assert "plain `git push`" in reason
+        assert guard.decide("cd $WT && git push origin main", WORKTREE, own_branch) == (
+            "push to main"
+        )
 
     @pytest.mark.parametrize(
         "command",
@@ -627,6 +641,34 @@ class TestAChangeOfFolderThatEndsWithItsShell:
         text = command.format(wt=worktree, co=checkout)
         assert guard.decide(text, checkout, own_branch) is not None, text
 
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "cd .claude && (cd ..) && cd worktrees/x && gh pr merge 1",
+            "cd .claude && (cd /tmp) && cd worktrees/x && gh pr merge 1",
+            'cd .claude && bash -c "cd .." && cd worktrees/x && gh pr merge 1',
+        ],
+    )
+    @pytest.mark.parametrize("checkout", [CHECKOUT, WIN_CHECKOUT], ids=["posix", "windows"])
+    def test_a_move_outside_every_worktree_is_undone_too(
+        self, guard: ModuleType, command: str, checkout: str
+    ):
+        assert guard.decide(command, checkout, own_branch) is not None, command
+
+    def test_many_subshells_do_not_lengthen_the_path(
+        self, guard: ModuleType, monkeypatch: pytest.MonkeyPatch
+    ):
+        """Each one that did made the file system resolve a longer path: seconds for a line."""
+        asked: list[str] = []
+
+        def resolved(path: str) -> str:
+            asked.append(path)
+            return path
+
+        monkeypatch.setattr(guard.os.path, "realpath", resolved)
+        assert guard.decide("(cd docs && ls); " * 100, CHECKOUT, own_branch) is None
+        assert max(path.count("docs") for path in asked) == 1
+
     def test_nor_does_it_change_the_branch_read(self, guard: ModuleType):
         def read(directory: str) -> str:
             return "claude/other" if directory.endswith("/other") else "claude/task-1a2b3c"
@@ -656,6 +698,11 @@ class TestAChangeOfFolderThatEndsWithItsShell:
             'echo "$(echo ${x%(*})"; gh pr merge 1',
             'echo "$(echo ${x// (/})"; gh pr merge 1',
             'echo "$([[ a =~ (a) ]] && echo)"; gh pr merge 1',
+            'echo "$(echo ${x%;(*})"; gh pr merge 1',
+            'echo "$(echo ${x%|(*})"; gh pr merge 1',
+            'echo "$(echo ${x%&(*})"; gh pr merge 1',
+            'echo "$(echo ${x%%;(*})" && git push origin main',
+            'echo "$(echo "${x:-";("}")"; gh pr merge 1',
         ],
     )
     def test_a_parenthesis_that_opens_no_subshell_swallows_nothing(
@@ -692,6 +739,21 @@ class TestAsAHook:
         assert output["permissionDecision"] == "deny"
         assert "comment" in output["permissionDecisionReason"]
         assert "report" in output["permissionDecisionReason"]  # what to do instead
+
+    @pytest.mark.parametrize(
+        "command",
+        ["cd a\0b && git push origin main", "echo " + "$(" * 2000 + ")" * 2000],
+        ids=["a NUL in a folder", "too deeply nested"],
+    )
+    def test_a_command_that_breaks_the_guard_is_refused_in_a_worktree(self, command: str):
+        done = self.run({"tool_name": "Bash", "cwd": WORKTREE, "tool_input": {"command": command}})
+        assert done.returncode == 0, done.stderr
+        assert json.loads(done.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+    def test_what_breaks_it_in_the_checkout_is_left_alone(self):
+        command = "echo " + "$(" * 2000 + ")" * 2000
+        done = self.run({"tool_name": "Bash", "cwd": CHECKOUT, "tool_input": {"command": command}})
+        assert (done.returncode, done.stdout) == (0, ""), done.stderr
 
     def test_the_always_flag_is_read_from_the_command_line(self):
         event = {"tool_name": "Bash", "cwd": CHECKOUT, "tool_input": {"command": "gh pr merge 1"}}

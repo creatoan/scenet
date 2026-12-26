@@ -23,15 +23,23 @@ In a worktree it refuses:
 It reads the command the way a shell does: quotes and heredocs are text, and a command is seen
 through `env`, `time`, `sudo`, a subshell, `$(...)`, backticks and `bash -c '...'`. It is a
 guardrail against mistakes, not a sandbox: a command assembled where it cannot read it, such as
-`bash -c "$(...)"` or a script it runs, passes. It fails open: input it cannot parse blocks
-nothing. Anyone changing this file changes what runs on every agent's machine, so a reviewer
-reads it line by line.
+`bash -c "$(...)"` or a script it runs, passes. It fails open on input that is not a hook event;
+a command it fails to read is refused where the session is guarded. Anyone changing this file
+changes what runs on every agent's machine, so a reviewer reads it line by line.
 
 It follows `cd`, `pushd`, `env -C` and `git -C` to the folder a command runs in. In a session
 whose directory is a Windows one, `D:/x`, `d:/x`, the same with backslashes and Git Bash's `/d/x`
 are one folder. A folder it cannot name, because the shell rewrites the word first (`$X`,
 `$(...)`, `~`, a glob), is judged as inside a worktree, and leaving a worktree in a subshell, a
 pipeline or a nested shell does not count once that shell is over.
+
+Not covered:
+
+- a `cd` that did not run (after `||`, in a branch not taken, in a function's body, to a folder
+  that is not there) is followed as if it had;
+- `CDPATH=... cd x`;
+- a command hidden in double quotes behind `<(`, `a=(` or `case`, which would take real tracking
+  of parentheses.
 """
 
 import itertools
@@ -58,6 +66,11 @@ FOLDER_BUILTINS = ("cd", "pushd", "popd")
 OWN_BRANCH_PREFIX = "claude/"
 PROTECTED = ("main", "master")
 MAX_DEPTH = 5
+NOT_OWN = "push to a branch that is not the session's own (the one checked out, claude/*)"
+UNREAD_FOLDER = (
+    "a push from a folder the guard cannot read (`cd` to it by name, or run a plain `git push` "
+    "with no `cd` before it)"
+)
 
 #: `gh <group> <verb>` pairs that are public or irreversible, and what to call them.
 GH_VERBS: dict[tuple[str, str], str] = {
@@ -189,8 +202,14 @@ class _Scanner:
     """
 
     def __init__(
-        self, text: str, scope: "tuple[int, ...]" = (), ids: "Iterator[int] | None" = None
+        self,
+        text: str,
+        scope: "tuple[int, ...]" = (),
+        ids: "Iterator[int] | None" = None,
+        *,
+        parens: bool = True,
     ) -> None:
+        self.parens = parens  # whether a `(` may open a subshell
         self.text = text
         self.pos = 0
         self.segments: list[Simple] = []
@@ -245,7 +264,8 @@ class _Scanner:
     def _double_quoted(self) -> "tuple[str, bool]":
         """The text inside `"..."`, and whether the shell rewrites it.
 
-        A command substitution in it is read as commands.
+        A command substitution in it is read as commands, and leaves `$()` in the text: a shell
+        given that text must not find a bare `cd` where a folder was to be worked out.
         """
         self.pos += 1
         out = ""
@@ -261,9 +281,11 @@ class _Scanner:
             elif char == "$" and self._peek(1) == "(":
                 self.pos += 2
                 self._run(closing=True)
+                out += "$()"
                 expanded = True
             elif char == "`":
                 self._backticks()
+                out += "$()"
                 expanded = True
             else:
                 out += char
@@ -274,7 +296,12 @@ class _Scanner:
     def _backticks(self) -> None:
         end = self.text.find("`", self.pos + 1)
         stop = len(self.text) if end < 0 else end
-        inner = _Scanner(self.text[self.pos + 1 : stop], (*self.scope, next(self.ids)), self.ids)
+        inner = _Scanner(
+            self.text[self.pos + 1 : stop],
+            (*self.scope, next(self.ids)),
+            self.ids,
+            parens=self.parens,
+        )
         self.segments.extend(inner.commands())
         self.pos = stop + 1
 
@@ -356,7 +383,8 @@ class _Scanner:
             elif char == "(":
                 # A subshell begins where a command may. A `(` elsewhere, as in `${x%(*}`,
                 # has no `)` of its own, and counting it would swallow what follows.
-                subshell = not in_word and all(before in KEYWORDS for before in segment)
+                subshell = self.parens and not in_word
+                subshell = subshell and all(before in KEYWORDS for before in segment)
                 end_segment()
                 if subshell:
                     self.scope = (*self.scope, next(self.ids))
@@ -391,11 +419,11 @@ class _Scanner:
             elif char == "$" and self._peek(1) == "(":
                 self.pos += 2
                 self._run(closing=True)
-                in_word = quoted = expanded = True
+                word, in_word, quoted, expanded = word + "$()", True, True, True
                 continue
             elif char == "`":
                 self._backticks()
-                in_word = quoted = expanded = True
+                word, in_word, quoted, expanded = word + "$()", True, True, True
                 continue
             elif (
                 char == "<"
@@ -416,9 +444,9 @@ class _Scanner:
         self.scope = outer
 
 
-def commands(text: str) -> "list[Simple]":
-    """The simple commands of a command line."""
-    return _Scanner(text).commands()
+def commands(text: str, *, parens: bool = True) -> "list[Simple]":
+    """The simple commands of a command line; `parens`: whether a `(` opens a subshell."""
+    return _Scanner(text, parens=parens).commands()
 
 
 def _env_words(words: "list[str]", moves: "list[str]") -> "list[str]":
@@ -551,7 +579,7 @@ def api_problem(words: "list[str]") -> "str | None":  # noqa: PLR0911 -- one rea
             return f"graphql query read from a file {unreadable}"
         if any(re.search(r"\w=@", word) for word in words):
             return f"graphql query read from a file {unreadable}"
-        if "query=" in words:
+        if any(w.startswith("query=") and not w[6:].replace("$()", "") for w in words):
             return f"graphql query built by a substitution {unreadable}"
         if any(_mutates(word.split("=", 1)[1]) for word in words if word.startswith("query=")):
             return "graphql mutation (a GitHub API write)"
@@ -657,7 +685,7 @@ def push_problem(args: "list[str]", branch: str) -> "str | None":  # noqa: PLR09
         if destination in PROTECTED or branch in PROTECTED:
             return "push to main"
         if not branch.startswith(OWN_BRANCH_PREFIX) or destination != branch:
-            return "push to a branch that is not the session's own (the one checked out, claude/*)"
+            return NOT_OWN
     return None
 
 
@@ -748,9 +776,9 @@ class _Context:
     def leave(self, before: "str | None") -> None:
         """A shell of its own is over, and its `cd` with it.
 
-        Only the way out of a worktree is undone: a way into one stays, which refuses more.
+        But a way into a worktree stays, which refuses more.
         """
-        if in_worktree(before):
+        if in_worktree(before) or not in_worktree(self.cwd):
             self.cwd = before
 
     def follow(self, words: "list[str]") -> None:
@@ -841,7 +869,10 @@ def _command_problem(  # noqa: PLR0911, PLR0912 -- one reason each
         if refusal is not None:
             return refusal
         if subcommand == "push":
-            return push_problem(args, "" if where is None else context.branch(where))
+            if where is not None:
+                return push_problem(args, context.branch(where))
+            reason = push_problem(args, "")
+            return UNREAD_FOLDER if reason == NOT_OWN else reason
         if subcommand == "tag":
             return tag_problem(args)
         if subcommand == "config":
@@ -860,9 +891,30 @@ def _command_problem(  # noqa: PLR0911, PLR0912 -- one reason each
     return GH_VERBS.get((plain[0], plain[1])) if len(plain) > 1 else None
 
 
+def _reading(found: "list[Simple]") -> "list[tuple[list[str], str, bool, bool]]":
+    return [(simple.words, simple.feed[0], simple.piped, simple.isolated) for simple in found]
+
+
 def check(command: str, context: _Context, depth: int = 0) -> "str | None":
-    """The reason a command is refused, or None. Follows `cd` through the line."""
+    """The reason a command is refused, or None. Follows `cd` through the line.
+
+    A `(` that `${...}` or a quote hides from the scanner would make it lose the `)` that ends a
+    substitution, and with it the rest of the line. So a line is also read with no `(` opening a
+    subshell, when that reads it differently, and what either reading refuses is refused.
+    """
     found = commands(command)
+    blunt = commands(command, parens=False)
+    if _reading(blunt) != _reading(found):
+        before = context.cwd
+        reason = _check(blunt, context, depth)
+        if reason is not None:
+            return reason
+        context.cwd = before
+    return _check(found, context, depth)
+
+
+def _check(found: "list[Simple]", context: _Context, depth: int) -> "str | None":
+    """`check` for one reading of a line."""
     entered: list[tuple[int, str | None]] = []  # each open subshell, and the folder before it
     for index, simple in enumerate(found):
         ids = [scope for scope, _ in entered]
@@ -932,7 +984,7 @@ def git_branch(directory: str) -> str:
             check=False,
             timeout=5,
         )
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, ValueError, subprocess.SubprocessError):
         return ""
     return done.stdout.strip()
 
@@ -948,7 +1000,12 @@ def main() -> int:
         return 0  # unreadable input never blocks work
     if tool != "Bash":
         return 0
-    reason = decide(command, cwd, git_branch, always="--always" in sys.argv[1:])
+    always = "--always" in sys.argv[1:]
+    try:
+        reason = decide(command, cwd, git_branch, always=always)
+    except Exception:  # whatever stops the guard must not allow the command
+        guarded = always or in_worktree(cwd)
+        reason = "a command the guard failed to read" if guarded else None
     if reason is not None:
         message = (
             f"Scenet guard: {reason} is not allowed in an agent's session. "

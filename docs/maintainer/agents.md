@@ -153,8 +153,8 @@ remove the guard for everyone, delete the entry in `.claude/settings.json` in a 
 The hook has no opinion in a maintainer's own checkout, so a maintainer can still comment, tag,
 release and merge there. It is a guardrail against mistakes, not a sandbox: a command assembled
 where it cannot read it, such as `bash -c "$(...)"` or a script it runs, gets through, and it is
-no substitute for the branch protection on `main`. It fails open: input it cannot parse blocks
-nothing.
+no substitute for the branch protection on `main`. It fails open on input that is not a hook
+event; a command it fails to read is refused in a worktree.
 
 **What the guard does not do.** It stops accidents; it is not a boundary against an agent that
 means to get round it. It reads commands, so it does not see:
