@@ -405,8 +405,15 @@ job's time limit. One job mutating everything stopped finishing -- three weekly 
 cancelled at 120 minutes ([#345](https://github.com/creatoan/scenet/issues/345)). Each leg runs
 from nothing, every time: mutmut can resume from a kept `mutants/`, but it re-tests only the
 functions whose code changed, so a survivor a new test now kills would stay one, and triage
-would be done against a list that is no longer true. A file under a mutated directory belongs to exactly one leg,
-and `tests/test_mutation_legs.py` fails on a new one until it is given one.
+would be done against a list that is no longer true. A file under a mutated directory belongs to
+exactly one leg, or a half of it to each of two, and `tests/test_mutation_legs.py` fails on a new
+one until it is given one.
+
+**A file split in two.** A leg's path may end in `::functions` or `::methods`: the functions written
+at the module's level, or the methods of its classes. The job's `narrow` step marks the other half
+`# pragma: no mutate block` in its own checkout, so mutmut makes no mutant there, and numbers the
+rest as it does in the whole file. Every mutant is of the one half or the other, whatever is added
+to the file, which the same test holds by counting mutmut's own mutants.
 
 Each leg's job summary gives its score and lists its survivors. Its `mutmut-results-<leg>`
 artifact holds the same list, and `survivors.diff`: every survivor's change, as `mutmut show`
@@ -529,7 +536,8 @@ up the cap long before they use the memory. `tracemalloc`'s peak shows what one 
 `safe_json.py`, `schema.py`, `safe_yaml.py`, `images.py`, `paths.py`, `lettering.py` and
 `assets/contract.py` and `assets/artwork.py`, mutates only lines the tests cover, and runs mutants without the
 coverage floor, doctests or the documentation examples. To run one leg locally, narrow it
-first, as its job does, and restore the file after:
+first, as its job does, and restore `pyproject.toml`, and the source a half of which it marked,
+after:
 
 ```bash
 uv run python scripts/mutation.py matrix          # every leg, its paths and threshold
@@ -621,7 +629,8 @@ gallery are what guard them.
 |---|---|---|---|---|---|---|
 | `solve/balloons` | `solve/balloons.py` | 1,351 | 16 | 98.8% | 97% | [`49476265604`](https://github.com/creatoan/scenet/actions/runs/49476265604) |
 | `solve/backdrop` | `solve/backdrop.py` | 1,060 | 8 | 99.2% | 99% | [`49476265604`](https://github.com/creatoan/scenet/actions/runs/49476265604) |
-| `solve/text` | `solve/text.py` | 839 | 86 | 89.7% | 89% | [`44108642164`](https://github.com/creatoan/scenet/actions/runs/44108642164) |
+| `solve/text functions` | `solve/text.py`, its functions | 839 | 86 | 89.7% | 89% | [`44108642164`](https://github.com/creatoan/scenet/actions/runs/44108642164) |
+| `solve/text methods` | `solve/text.py`, its methods | 839 | 86 | 89.7% | 89% | [`44108642164`](https://github.com/creatoan/scenet/actions/runs/44108642164) |
 | `solve/staging` | `solve/__init__.py`, `solve/camera.py`, `solve/choice.py`, `solve/figures.py`, `solve/speakers.py`, `solve/staging.py` | 448 | 11 | 97.5% | 97% | [`44108642164`](https://github.com/creatoan/scenet/actions/runs/44108642164) |
 | `solve/page` | `solve/describe.py`, `solve/lines.py`, `solve/page.py`, `solve/sfx.py` | 1,414 | 46 | 96.7% | 96% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
 | `emit/pdf` | `emit/pdf.py` | 1,388 | 32 | 97.7% | 97% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
@@ -674,6 +683,14 @@ any function in `solve/` or `emit/` runs both. They compare the outputs only now
 measured on their own by
 [`44108642164`](https://github.com/creatoan/scenet/actions/runs/44108642164), in which no leg
 took more than 90 minutes.
+
+Once a glyph's expansion was bounded ([#718](https://github.com/creatoan/scenet/issues/718)),
+`solve/text.py` alone had 1,523 mutants, and run
+[`51830248328`](https://github.com/creatoan/scenet/actions/runs/51830248328) cut it at 180 minutes
+with 6 untried ([#579](https://github.com/creatoan/scenet/issues/579)). 27 of those minutes are
+mutmut's coverage, stats and clean runs, which each job pays again; the rest goes mostly on the
+functions most of the suite reaches, whose every mutant costs a long run of tests. It is two legs
+now, its functions and its methods.
 
 ### Baseline
 

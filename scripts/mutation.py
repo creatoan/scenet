@@ -6,7 +6,7 @@ score falls below its threshold, or when it stops with mutants it never tried.
 `docs/maintainer/testing.md` gives the same table, and a test holds the two together.
 
     python scripts/mutation.py matrix [--legs NAME,...] [--path GLOB]
-    python scripts/mutation.py narrow PATH...
+    python scripts/mutation.py narrow PATH[::functions|::methods]...
     python scripts/mutation.py report mutants/mutmut-cicd-stats.json
     python scripts/mutation.py gate mutants/mutmut-cicd-stats.json --threshold 90
     python scripts/mutation.py clean-run --shard 1/4 --max-children 4
@@ -27,6 +27,7 @@ import io
 import json
 import re
 import sys
+import tokenize
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -40,6 +41,11 @@ ONLY_MUTATE = re.compile(r"^only_mutate = \[[^\]]*\]", re.MULTILINE)
 #: The tests mutmut runs, and whether it mutates only the lines they cover.
 TEST_SELECTION = re.compile(r"^pytest_add_cli_args_test_selection = \[[^\]]*\]", re.MULTILINE)
 COVERED_LINES = re.compile(r"^mutate_only_covered_lines = \w+", re.MULTILINE)
+#: The halves a file may be split into between two legs: a leg's path names its half after `::`.
+PARTS = ("functions", "methods")
+#: What tells mutmut to pass over a function, or over every method of a class, on its `def` or
+#: `class` line.
+NO_MUTATE = "  # pragma: no mutate block"
 
 
 @dataclass(frozen=True)
@@ -48,7 +54,8 @@ class Leg:
 
     Attributes:
         name: What the job is called, and the row of the table in `testing.md`.
-        paths: The files it mutates, as `only_mutate` patterns.
+        paths: The files it mutates, as `only_mutate` patterns; `::functions` or `::methods`
+            after one leaves it half of the file (`left_to`).
         threshold: The lowest score that passes, in whole percent.
         score: The share of mutants killed when it was last measured, in percent.
         mutants: How many mutants that run tried.
@@ -74,14 +81,18 @@ def _in(directory: str, *names: str) -> tuple[str, ...]:
     return tuple(f"src/scenet/{directory}{name}" for name in names)
 
 
-#: Every file `[tool.mutmut]` mutates, in exactly one leg each, sized to finish from nothing
-#: well inside the job's 180 minutes on a four-core runner. About 17 minutes go on syncing
-#: and on mutmut's coverage, stats and clean runs; then a mutant takes from under a second
-#: to minutes, by how much of the suite reaches the function it changed.
+#: Every file `[tool.mutmut]` mutates, in exactly one leg each, or a half of it in each of two,
+#: sized to finish from nothing well inside the job's 180 minutes on a four-core runner. Up to
+#: half an hour goes on syncing and on mutmut's coverage, stats and clean runs; then a mutant
+#: takes from under a second to minutes, by how much of the suite reaches the function it
+#: changed.
 LEGS: tuple[Leg, ...] = (
     Leg("solve/balloons", _in("solve/", "balloons.py"), 97, 98.8, 1351, 16, 49476265604),
     Leg("solve/backdrop", _in("solve/", "backdrop.py"), 99, 99.2, 1060, 8, 49476265604),
-    Leg("solve/text", _in("solve/", "text.py"), 89, 89.7, 839, 86, 44108642164),
+    Leg(
+        "solve/text functions", _in("solve/", "text.py::functions"), 89, 89.7, 839, 86, 44108642164
+    ),
+    Leg("solve/text methods", _in("solve/", "text.py::methods"), 89, 89.7, 839, 86, 44108642164),
     Leg(
         "solve/staging",
         _in(
@@ -240,6 +251,60 @@ def narrowed(text: str, paths: list[str]) -> str:
     if count != 1:
         sys.exit("pyproject.toml has no only_mutate line to narrow")
     return replaced
+
+
+def left_to(source: str, part: str) -> str:
+    """`source` with mutmut told to pass over what is not in `part`.
+
+    `functions` are the functions written at the module's level, `methods` the methods of its
+    classes. Every mutant is of the one or the other, so the two halves hold each mutant once,
+    whatever is added to the file, and mutmut numbers each one as it does in the whole file.
+    """
+    if part not in PARTS:
+        sys.exit(f"no half {part!r} of a file: {' or '.join(PARTS)}")
+    other = ast.ClassDef if part == "functions" else (ast.FunctionDef, ast.AsyncFunctionDef)
+    lines = source.split("\n")
+    for node in ast.parse(source).body:
+        if isinstance(node, other):
+            lines[_header_end(lines, node.lineno - 1)] += NO_MUTATE
+    return "\n".join(lines)
+
+
+def _header_end(lines: list[str], start: int) -> int:
+    """The line holding the colon that ends the `def` or `class` header starting at `start`."""
+    rest = io.StringIO("\n".join(lines[start:]))
+    depth = 0
+    for token in tokenize.generate_tokens(rest.readline):
+        if token.type != tokenize.OP:
+            continue
+        if token.string in "([{":
+            depth += 1
+        elif token.string in ")]}":
+            depth -= 1
+        elif token.string == ":" and not depth:
+            return start + token.start[0] - 1
+    sys.exit(f"the header on line {start + 1} has no end")
+
+
+def narrow(root: Path, paths: list[str]) -> None:
+    """Have mutmut mutate these paths alone, in the checkout at `root`.
+
+    `pyproject.toml` takes the files, and a file of which only one half is asked for has the
+    other marked in it. Both change files git tracks: a job's checkout is thrown away after.
+    """
+    halves: dict[str, set[str]] = {}
+    for path in paths:
+        file, _, part = path.partition("::")
+        halves.setdefault(file, set()).add(part)
+    pyproject = root / "pyproject.toml"
+    text = narrowed(pyproject.read_text(encoding="utf-8"), list(halves))
+    pyproject.write_text(text, encoding="utf-8", newline="\n")
+    for file, parts in halves.items():
+        part = next(iter(parts))
+        if len(parts) == 1 and part:
+            source = root / file
+            marked = left_to(source.read_text(encoding="utf-8"), part)
+            source.write_text(marked, encoding="utf-8", newline="\n")
 
 
 # ---------------------------------------------------------------- the pull request's shards
@@ -645,8 +710,8 @@ def main() -> None:
     plan = commands.add_parser("matrix", help="print the workflow's matrix as JSON")
     plan.add_argument("--legs", default="")
     plan.add_argument("--path", default="")
-    narrow = commands.add_parser("narrow", help="set only_mutate in pyproject.toml")
-    narrow.add_argument("paths", nargs="+")
+    narrowing = commands.add_parser("narrow", help="have mutmut mutate these paths alone")
+    narrowing.add_argument("paths", nargs="+")
     report = commands.add_parser("report", help="print the job summary's score")
     report.add_argument("stats", type=Path)
     hold = commands.add_parser("gate", help="fail below the threshold, or if unfinished")
@@ -660,8 +725,7 @@ def main() -> None:
     if args.command == "matrix":
         print(matrix(args.legs, args.path))
     elif args.command == "narrow":
-        text = PYPROJECT.read_text(encoding="utf-8")
-        PYPROJECT.write_text(narrowed(text, args.paths), encoding="utf-8", newline="\n")
+        narrow(ROOT, args.paths)
     elif args.command == "report":
         if args.stats.is_file():
             print(Score.of(json.loads(args.stats.read_text(encoding="utf-8"))).markdown())
