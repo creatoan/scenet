@@ -22,6 +22,7 @@ from scenet.core import (
     _schema_address,
 )
 from scenet.errors import CoreSyntaxError, RuleViolationError
+from scenet.ir import Face
 
 SCENE = (
     "cast: {a: {reference: alice}}\n"
@@ -49,7 +50,7 @@ def _nested(levels: int) -> dict[str, Any]:
 
 class TestRunsThatDoNotSpellTheirLine:
     def test_both_are_quoted(self) -> None:
-        runs = ((CoreRun(text="a", face="regular"),),)
+        runs = ((CoreRun(text="a", face=Face.REGULAR),),)
         with pytest.raises(ValueError, match=r"^the runs of line 0 spell 'a', not 'ab'$"):
             _check_runs(("ab",), runs)
 
