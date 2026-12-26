@@ -396,9 +396,7 @@ class TestWhatTheTagCheckRefuses:
     def test_a_commit_off_main_is_refused(self, tmp_path: Path, remote: dict[str, str]):
         assert self._refused(self._clone(tmp_path, remote), remote["off main"])
 
-    def test_an_annotated_tag_is_read_as_its_commit(
-        self, tmp_path: Path, remote: dict[str, str]
-    ):
+    def test_an_annotated_tag_is_read_as_its_commit(self, tmp_path: Path, remote: dict[str, str]):
         clone = self._clone(tmp_path, remote)
         for name, commit in (("on", "behind"), ("off", "off main")):
             self._git(clone, "tag", "--annotate", "--message", name, name, remote[commit])
@@ -413,9 +411,7 @@ class TestWhatTheTagCheckRefuses:
         self._git(clone, "tag", "origin/main", remote["off main"])
         assert self._refused(clone, remote["off main"])
 
-    def test_it_refuses_when_main_was_not_fetched(
-        self, tmp_path: Path, remote: dict[str, str]
-    ):
+    def test_it_refuses_when_main_was_not_fetched(self, tmp_path: Path, remote: dict[str, str]):
         clone = self._clone(tmp_path, remote)
         self._git(clone, "update-ref", "-d", "refs/remotes/origin/main")
         assert self._refused(clone, remote["tip"])
