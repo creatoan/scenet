@@ -2404,8 +2404,12 @@ def _diagnose_scene(
         deep=deep and not paged,
         base=base,
     )
+    # Looked for in a set: a finding in every panel, compared with each before it, would make
+    # the check quadratic.
+    said = set(found)
     for item in _once_at_the_default(entries):
-        if item not in found:
+        if item not in said:
+            said.add(item)
             found.append(item)
     found.extend(_unread_defaults(defaults, found, text, source))
 
@@ -3108,24 +3112,25 @@ def _once_at_the_default(entries: Iterable[_Entry]) -> list[Diagnostic]:
     ] = {}
     # Each distinct message, and the panels that say it, in the order they do.
     told: dict[tuple[str, tuple[str | int, ...], Path | None], dict[str, list[str]]] = {}
-    found: list[Diagnostic | tuple[str, tuple[str | int, ...], Path | None]] = []
+    # In the order found, each once: a dictionary, whose keys are not gone through to find one.
+    found: dict[Diagnostic | tuple[str, tuple[str | int, ...], Path | None], None] = {}
     for item, panel in entries:
         if panel is None:
-            if item not in found:
-                found.append(item)
+            found.setdefault(item)
             continue
         key = (item.rule, item.path, item.source)
         said_by_all.setdefault(key, set()).add((item.allowed, item.suggestion))
         said = told.setdefault(key, {})
         if not said:
             first[key] = item
-            found.append(key)
+            found[key] = None
         message = _without_panel(item.message, panel)
         said.setdefault(message, []).append(panel)
     merged: list[Diagnostic] = []
+    shared: set[Diagnostic] = set()
     for entry in found:
         if isinstance(entry, Diagnostic):
-            if entry not in merged:
+            if entry not in shared:
                 merged.append(entry)
             continue
         item, said = first[entry], told[entry]
@@ -3143,6 +3148,7 @@ def _once_at_the_default(entries: Iterable[_Entry]) -> list[Diagnostic]:
                 each.append(f"and otherwise in {others} more panel{'' if others == 1 else 's'}")
             item = dataclasses.replace(item, message="; ".join(each))
         merged.append(item)
+        shared.add(item)
     return merged
 
 

@@ -162,7 +162,11 @@ class TestWhatItCosts:
     def test_the_list_is_gone_through_once_whatever_the_number_of_faults(
         self, monkeypatch: pytest.MonkeyPatch
     ):
-        """Once a fault, a document of 60,000 items took minutes. Counted, not timed."""
+        """Once a fault, a document of 60,000 items took minutes. Counted, not timed.
+
+        Whether the fault is found reading the lists or checking a panel, whose finding is then
+        given its place in the list.
+        """
         seen: list[_Counted] = []
 
         def counting(document: dict[str, Any]) -> Lowered:
@@ -171,10 +175,12 @@ class TestWhatItCosts:
             return Lowered(found.document, found.faults, seen[-1])
 
         monkeypatch.setattr(diagnostics, "lowered", counting)
-        faulty = ", ".join(f"{{id: p{n}, cast: [{{reference: alice}}]}}" for n in range(20))
+        faults = {"missing-field": "cast: [{reference: alice}]", "unknown-pose": BAD}
+        kinds = list(faults) * 10
+        faulty = ", ".join(f"{{id: p{n}, {faults[kind]}}}" for n, kind in enumerate(kinds))
         found = diagnose_source(f"panels: [{faulty}]\n")
-        assert [item.panel for item in found if item.rule == "missing-field"] == [
-            f"p{n}" for n in range(20)
+        assert [(item.rule, item.panel) for item in found if item.rule in faults] == [
+            (kind, f"p{n}") for n, kind in enumerate(kinds)
         ]
         (written,) = seen
         assert written.read == len(written)

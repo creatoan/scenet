@@ -16,7 +16,7 @@ Marks are 0-based; SARIF is 1-based. The conversion happens once, here, at the b
 
 import functools
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import yaml
 
@@ -122,10 +122,38 @@ def _mark_to_region(node: yaml.Node, text: str) -> Region:
     )
 
 
-def _step(node: yaml.Node, step: str | int) -> tuple[yaml.Node, yaml.Node | None] | None:
+#: A node by the name it is written under, with the node of that name.
+type _Named = dict[str, tuple[yaml.Node, yaml.Node]]
+
+
+@dataclass(frozen=True, slots=True)
+class _Tree:
+    """A document's node tree, and what each node stepped into names.
+
+    A node's names are read from its entries once, the first time a path steps into it, so
+    a finding in every panel does not go through every panel for each. Kept by the node's
+    `id`, which is its own for as long as the tree that holds it is.
+    """
+
+    root: yaml.Node
+    _named: dict[int, _Named] = field(default_factory=dict[int, _Named])
+
+    def named(self, node: yaml.MappingNode | yaml.SequenceNode) -> _Named:
+        """What a node holds, by name: a mapping's values, or a list form's items."""
+        found = self._named.get(id(node))
+        if found is None:
+            found = _values(node) if isinstance(node, yaml.MappingNode) else _named_items(node)
+            self._named[id(node)] = found
+        return found
+
+
+def _step(
+    tree: _Tree, node: yaml.Node, step: str | int
+) -> tuple[yaml.Node, yaml.Node | None] | None:
     """Take one step into a composed node tree.
 
     Args:
+        tree: The tree the node is in.
         node: The node to step from.
         step: A mapping key, a sequence index, or the name an item of a list form gives
             itself.
@@ -137,32 +165,36 @@ def _step(node: yaml.Node, step: str | int) -> tuple[yaml.Node, yaml.Node | None
         of a value that is not the shape the schema expected.
     """
     if isinstance(node, yaml.MappingNode):
-        for key, value in node.value:
-            # Compare as text: YAML keys arrive as scalar nodes, and `1` written as a
-            # key is the string "1" here whether the path step is an int or a str.
-            if isinstance(key, yaml.ScalarNode) and key.value == str(step):
-                return value, key
-        return None
-
-    if isinstance(node, yaml.SequenceNode) and isinstance(step, int):
-        if 0 <= step < len(node.value):
-            return node.value[step], None
-        return None
+        # Compared as text: YAML keys arrive as scalar nodes, and `1` written as a key is
+        # the string "1" here whether the path step is an int or a str.
+        return tree.named(node).get(str(step))
 
     if isinstance(node, yaml.SequenceNode):
+        if isinstance(step, int):
+            return (node.value[step], None) if 0 <= step < len(node.value) else None
         # A panel or an actor of a list form, `[{name: one, ...}]`, named as the mapping
         # form names it once the list is lowered (`scenet.compose.lowered`).
-        return _named_item(node, step)
+        return tree.named(node).get(step)
 
     return None
+
+
+def _values(node: yaml.MappingNode) -> _Named:
+    """Each value of a mapping under its key, the first of a key written twice."""
+    named: _Named = {}
+    for key, value in node.value:
+        if isinstance(key, yaml.ScalarNode):
+            named.setdefault(key.value, (value, key))
+    return named
 
 
 #: The key an item of a list form is named by: `scenet.compose.ID_KEY`.
 _NAMING_KEYS = ("id",)
 
 
-def _named_item(node: yaml.SequenceNode, step: str | int) -> tuple[yaml.Node, yaml.Node] | None:
-    """The item of a list form that names itself `step`, and the node of its name."""
+def _named_items(node: yaml.SequenceNode) -> _Named:
+    """Each item of a list form under the name it gives itself, the first of two of a name."""
+    named: _Named = {}
     for item in node.value:
         if not isinstance(item, yaml.MappingNode):
             continue
@@ -171,10 +203,9 @@ def _named_item(node: yaml.SequenceNode, step: str | int) -> tuple[yaml.Node, ya
                 isinstance(key, yaml.ScalarNode)
                 and key.value in _NAMING_KEYS
                 and isinstance(value, yaml.ScalarNode)
-                and value.value == str(step)
             ):
-                return item, value
-    return None
+                named.setdefault(value.value, (item, value))
+    return named
 
 
 def whole_line(lines: list[str], line: int) -> Region:
@@ -239,18 +270,18 @@ def locate(text: str, path: tuple[str | int, ...]) -> Region | None:
         >>> key.start.column, key.end.column
         (8, 13)
     """
-    node = _composed(text)
-    if node is None:
+    tree = _composed(text)
+    if tree is None:
         return None
 
-    deepest = node
+    deepest = tree.root
     key: yaml.Node | None = None
     above: yaml.Node | None = None
     for step in path:
         if step == KEY and key is not None:
             # The key itself rather than its value: an actor id or a panel name refused.
             return _mark_to_region(key, text)
-        stepped = _step(deepest, step)
+        stepped = _step(tree, deepest, step)
         if stepped is None:
             break
         child, key = stepped
@@ -273,7 +304,7 @@ _FAST_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 
 @functools.lru_cache(maxsize=8)
-def _composed(text: str) -> yaml.Node | None:
+def _composed(text: str) -> _Tree | None:
     """The document's node tree, composed once however many findings locate in it.
 
     Never changed by a caller: a node is read, not written. `None` for text that does not
@@ -281,9 +312,10 @@ def _composed(text: str) -> yaml.Node | None:
     """
     try:
         # A JSON document is composed into the same node tree, marked the same way (#354).
-        return compose_json(text) if is_json(text) else yaml.compose(text, Loader=_FAST_LOADER)
+        node = compose_json(text) if is_json(text) else yaml.compose(text, Loader=_FAST_LOADER)
     except yaml.YAMLError:
         return None
+    return None if node is None else _Tree(node)
 
 
 def syntax_error_region(exc: yaml.YAMLError) -> Region:
