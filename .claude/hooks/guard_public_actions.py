@@ -37,11 +37,13 @@ Not covered:
 
 - a `cd` that did not run (after `||`, in a branch not taken, in a function's body, to a folder
   that is not there) is followed as if it had;
+- a `cd` inside a group that is in a pipeline or in the background is followed;
 - `CDPATH=... cd x`;
 - a command hidden in double quotes behind `<(`, `a=(` or `case`, which would take real tracking
   of parentheses.
 """
 
+import functools
 import itertools
 import json
 import os
@@ -67,6 +69,10 @@ OWN_BRANCH_PREFIX = "claude/"
 PROTECTED = ("main", "master")
 MAX_DEPTH = 5
 NOT_OWN = "push to a branch that is not the session's own (the one checked out, claude/*)"
+UNREAD_BRANCH = (
+    "a push where the branch of this folder could not be read (git did not answer in time, or no "
+    "branch is checked out); try again"
+)
 UNREAD_FOLDER = (
     "a push from a folder the guard cannot read (`cd` to it by name, or run a plain `git push` "
     "with no `cd` before it)"
@@ -208,8 +214,10 @@ class _Scanner:
         ids: "Iterator[int] | None" = None,
         *,
         parens: bool = True,
+        marked: bool = True,
     ) -> None:
         self.parens = parens  # whether a `(` may open a subshell
+        self.marked = marked  # whether a substitution leaves `$()` behind, or nothing
         self.text = text
         self.pos = 0
         self.segments: list[Simple] = []
@@ -264,8 +272,7 @@ class _Scanner:
     def _double_quoted(self) -> "tuple[str, bool]":
         """The text inside `"..."`, and whether the shell rewrites it.
 
-        A command substitution in it is read as commands, and leaves `$()` in the text: a shell
-        given that text must not find a bare `cd` where a folder was to be worked out.
+        A command substitution in it is read as commands, and leaves its mark in the text.
         """
         self.pos += 1
         out = ""
@@ -281,17 +288,25 @@ class _Scanner:
             elif char == "$" and self._peek(1) == "(":
                 self.pos += 2
                 self._run(closing=True)
-                out += "$()"
+                out += self._mark()
                 expanded = True
             elif char == "`":
                 self._backticks()
-                out += "$()"
+                out += self._mark()
                 expanded = True
             else:
                 out += char
                 self.pos += 1
                 expanded = expanded or char == "$"
         return out, expanded
+
+    def _mark(self) -> str:
+        """What a substitution leaves where it stood.
+
+        `$()` keeps a shell given the text from finding a bare `cd` where a folder was to be worked
+        out; nothing keeps a word it is glued to whole, as one that prints nothing does.
+        """
+        return "$()" if self.marked else ""
 
     def _backticks(self) -> None:
         end = self.text.find("`", self.pos + 1)
@@ -301,6 +316,7 @@ class _Scanner:
             (*self.scope, next(self.ids)),
             self.ids,
             parens=self.parens,
+            marked=self.marked,
         )
         self.segments.extend(inner.commands())
         self.pos = stop + 1
@@ -416,14 +432,15 @@ class _Scanner:
                 word, in_word, quoted = word + text, True, True
                 expanded = expanded or rewritten
                 continue
-            elif char == "$" and self._peek(1) == "(":
-                self.pos += 2
-                self._run(closing=True)
-                word, in_word, quoted, expanded = word + "$()", True, True, True
-                continue
-            elif char == "`":
-                self._backticks()
-                word, in_word, quoted, expanded = word + "$()", True, True, True
+            elif char == "`" or (char == "$" and self._peek(1) == "("):
+                if char == "`":
+                    self._backticks()
+                else:
+                    self.pos += 2
+                    self._run(closing=True)
+                expanded = True
+                if self.marked:  # else, alone, it is no word at all, as in the shell
+                    word, in_word, quoted = word + self._mark(), True, True
                 continue
             elif (
                 char == "<"
@@ -444,9 +461,12 @@ class _Scanner:
         self.scope = outer
 
 
-def commands(text: str, *, parens: bool = True) -> "list[Simple]":
-    """The simple commands of a command line; `parens`: whether a `(` opens a subshell."""
-    return _Scanner(text, parens=parens).commands()
+def commands(text: str, *, parens: bool = True, marked: bool = True) -> "list[Simple]":
+    """The simple commands of a command line.
+
+    `parens`: whether a `(` opens a subshell. `marked`: whether a substitution leaves `$()`.
+    """
+    return _Scanner(text, parens=parens, marked=marked).commands()
 
 
 def _env_words(words: "list[str]", moves: "list[str]") -> "list[str]":
@@ -704,6 +724,12 @@ def _names_worktree(path: str) -> bool:
     return WORKTREES.search(path.replace("\\", "/").rstrip("/") + "/") is not None
 
 
+@functools.cache
+def _realpath(directory: str) -> str:
+    """`os.path.realpath`, asked once in a run: nested subshells ask about one folder often."""
+    return os.path.realpath(directory)
+
+
 def in_worktree(directory: "str | None") -> bool:
     """Whether a directory is inside a session's worktree; one that cannot be named is.
 
@@ -714,7 +740,7 @@ def in_worktree(directory: "str | None") -> bool:
     if not (directory.startswith("/") or PurePath(directory).is_absolute()):
         return False
     try:
-        return _names_worktree(os.path.realpath(directory))
+        return _names_worktree(_realpath(directory))
     except (OSError, ValueError):
         return False
 
@@ -760,7 +786,7 @@ class _Context:
         self, cwd: str, branch: "Callable[[str], str]", *, session: bool, windows: bool
     ) -> None:
         self.cwd: str | None = cwd
-        self.branch = branch
+        self.branch = functools.cache(branch)  # a line may be read more than once
         self.session = session
         self.windows = windows
 
@@ -870,7 +896,9 @@ def _command_problem(  # noqa: PLR0911, PLR0912 -- one reason each
             return refusal
         if subcommand == "push":
             if where is not None:
-                return push_problem(args, context.branch(where))
+                branch = context.branch(where)
+                reason = push_problem(args, branch)
+                return UNREAD_BRANCH if reason == NOT_OWN and not branch else reason
             reason = push_problem(args, "")
             return UNREAD_FOLDER if reason == NOT_OWN else reason
         if subcommand == "tag":
@@ -898,18 +926,24 @@ def _reading(found: "list[Simple]") -> "list[tuple[list[str], str, bool, bool]]"
 def check(command: str, context: _Context, depth: int = 0) -> "str | None":
     """The reason a command is refused, or None. Follows `cd` through the line.
 
-    A `(` that `${...}` or a quote hides from the scanner would make it lose the `)` that ends a
-    substitution, and with it the rest of the line. So a line is also read with no `(` opening a
-    subshell, when that reads it differently, and what either reading refuses is refused.
+    A line is read in each way it may be meant, and what any reading refuses is refused:
+
+    - a substitution may print nothing, and the word it is glued to (`$(true)gh`) is then whole;
+    - a `(` that `${...}` or a quote hides would make the scanner lose the `)` that ends a
+      substitution, and the rest of the line with it, so no `(` opens a subshell in one reading.
+      (A subshell's `cd` then counts for the line, so `$((...))` in quotes can refuse a push.)
     """
     found = commands(command)
-    blunt = commands(command, parens=False)
-    if _reading(blunt) != _reading(found):
-        before = context.cwd
-        reason = _check(blunt, context, depth)
-        if reason is not None:
-            return reason
-        context.cwd = before
+    seen = [_reading(found)]
+    before = context.cwd
+    for parens, marked in ((False, True), (True, False), (False, False)):
+        other = commands(command, parens=parens, marked=marked)
+        if _reading(other) not in seen:
+            seen.append(_reading(other))
+            reason = _check(other, context, depth)
+            if reason is not None:
+                return reason
+            context.cwd = before
     return _check(found, context, depth)
 
 
@@ -966,6 +1000,7 @@ def decide(
     (`cd` or `git -C` into it), not for one that merely names the path. `always` guards every
     command: the read-only advisors run it, wherever they are spawned from.
     """
+    _realpath.cache_clear()
     cwd = cwd.replace("\\", "/")
     windows = DRIVE.match(cwd) is not None or cwd.startswith("//")
     session = always or in_worktree(cwd)

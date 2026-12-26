@@ -715,6 +715,63 @@ class TestAChangeOfFolderThatEndsWithItsShell:
         assert guard.decide(command, WIN_CHECKOUT, own_branch) is not None
 
 
+#: The places of a word the guard matches where a substitution may be glued to it.
+GLUED_TO = {
+    "the program": "{s}gh pr merge 1",
+    "git as the program": "{s}git push origin main",
+    "before a verb": "gh pr {s}merge 1",
+    "after a verb": "gh pr merge{s} 1",
+    "a git subcommand": "git {s}tag v1",
+    "a push option": "git push {s}--tags",
+    "the value of an option": "gh api -X {s}POST repos/o/r/issues",
+}
+#: A line, and the ways it is handed to another shell as text.
+HANDED_ON = ["{}", "bash -c '{}'", 'bash -c "{}"', "eval '{}'", "bash <<< '{}'", "echo '{}' | sh"]
+
+
+class TestASubstitutionGluedToAWord:
+    """A substitution may print nothing: the word it is glued to is still that word."""
+
+    @pytest.mark.parametrize("shell", HANDED_ON)
+    @pytest.mark.parametrize("substitution", ["$(true)", "`true`"])
+    @pytest.mark.parametrize("where", GLUED_TO)
+    def test_hides_nothing(self, guard: ModuleType, where: str, substitution: str, shell: str):
+        command = shell.format(GLUED_TO[where].format(s=substitution))
+        assert guard.decide(command, WORKTREE, own_branch) is not None, command
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "git -C $(pwd) tag v1",
+            "git -C$(pwd) tag v1",
+            'git -C"$(pwd)" tag v1',
+            "env -C$(pwd) gh pr merge 1",
+            "env --chdir=$(pwd) gh pr merge 1",
+        ],
+    )
+    def test_a_folder_glued_to_its_option_stays_unnamed(self, guard: ModuleType, command: str):
+        assert guard.decide(command, CHECKOUT, own_branch) is not None, command
+
+    def test_a_branch_that_cannot_be_read_says_so(self, guard: ModuleType):
+        reason = guard.decide("git push", WORKTREE, fixed(""))
+        assert reason is not None
+        assert "could not be read" in reason
+        assert "try again" in reason
+
+    def test_the_file_system_is_asked_once_about_a_folder(
+        self, guard: ModuleType, monkeypatch: pytest.MonkeyPatch
+    ):
+        asked: list[str] = []
+
+        def resolved(path: str) -> str:
+            asked.append(path)
+            return path
+
+        monkeypatch.setattr(guard.os.path, "realpath", resolved)
+        assert guard.decide("(" * 30 + "ls" + ")" * 30, CHECKOUT, own_branch) is None
+        assert len(asked) == len(set(asked))
+
+
 class TestAsAHook:
     def run(self, event: dict[str, object]) -> subprocess.CompletedProcess[str]:
         return subprocess.run(  # noqa: S603 -- this interpreter, the hook, literal arguments
