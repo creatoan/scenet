@@ -133,6 +133,10 @@ class _Tree:
     A node's names are read from its entries once, the first time a path steps into it, so
     a finding in every panel does not go through every panel for each. Kept by the node's
     `id`, which is its own for as long as the tree that holds it is.
+
+    Threads share a tree, with no lock: names are kept only once all are read, by one
+    assignment, and the nodes never change. Two threads that read one node at a time each
+    keep the same names.
     """
 
     root: yaml.Node

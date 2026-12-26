@@ -150,3 +150,48 @@ class TestWhatAPathNames:
         """Two documents of one shape: the names are the tree's own."""
         assert locate("{a: {n: 1}}", ("a", "n")) == locate("{b: {n: 1}}", ("b", "n"))
         assert locate("{a: {n: 1}}", ("b",)) == locate("{a: {n: 1}}", ())
+
+
+class _Interrupted(list[Any]):
+    """A node's entries, whose first reader is overtaken by another after one entry."""
+
+    def __init__(self, entries: list[Any], other: Callable[[], object]) -> None:
+        super().__init__(entries)
+        self.other = other
+        self.overtaken: list[object] = []
+
+    def __iter__(self) -> Iterator[Any]:
+        first, *rest = super().__iter__()
+        yield first
+        if not self.overtaken:
+            self.overtaken.append(None)
+            self.overtaken[0] = self.other()
+        yield from rest
+
+
+class TestThreadsShareATree:
+    """What a second thread finds while the first is still reading a node's names.
+
+    Played in one thread, at the moment that matters, so that it happens on every run.
+    """
+
+    @pytest.mark.parametrize(
+        ("text", "column"),
+        [
+            pytest.param("{a: 1, b: 2, c: 3}", 17, id="mapping"),
+            pytest.param("[{id: a}, {id: b}, {id: c}]", 20, id="list"),
+        ],
+    )
+    def test_neither_sees_names_half_read(self, text: str, column: int):
+        positions._composed.cache_clear()
+        tree = positions._composed(text)
+        assert tree is not None
+        entries = _Interrupted(tree.root.value, lambda: locate(text, ("c",)))
+        tree.root.value = entries
+
+        found = locate(text, ("c",))
+        positions._composed.cache_clear()
+
+        assert found is not None
+        assert found.start.column == column
+        assert entries.overtaken == [found]
