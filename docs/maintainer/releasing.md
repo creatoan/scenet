@@ -134,6 +134,9 @@ It is not the latest release, and nothing is to treat it as one:
 - what first appears in it is *since 1.0*, never since `1.0.0rc1`: the scripts that read the
   release tags for that leave a candidate's out, so no page moves when it is tagged;
 - PyPI installs it only when asked, by `pip install scenet==1.0.0rc1`;
+- its GitHub release is a pre-release, whose notes link no `/v1.0/` page, and it is not
+  listed in the MCP registry: the release leaves it out, and `registry.yml` run by hand
+  skips its tag;
 - the documentation site never serves it, at the root, under `/v1.0/` or in the version
   switcher, though its site is built and attached to its GitHub release like any other;
 - the final release, `prepare_release.py 1.0.0`, takes the candidates' sections into its own,
@@ -141,16 +144,6 @@ It is not the latest release, and nothing is to treat it as one:
 
 Once `main` is at a candidate, a fix goes into the next candidate: an older minor release gets
 no patch release.
-
-**Do not tag a candidate yet.** Four things are still up to the workflows:
-
-- `release.yml` must create its GitHub release as a pre-release, or GitHub shows it as the
-  latest;
-- its notes must not link `/v1.0/` documentation and playground, which do not exist until
-  1.0.0;
-- it must not list the candidate in the MCP registry, which would make it the server's latest
-  version;
-- `registry.yml`, run by hand, must refuse a candidate's tag for the same reason.
 
 ## What happens next
 
