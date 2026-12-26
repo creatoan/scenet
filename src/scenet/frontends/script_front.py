@@ -2081,10 +2081,11 @@ def _check_head(
         try:
             DocumentHead.model_validate(head)
         except ValidationError as exc:
-            rule, loc = rule_for_pydantic(errors_of(exc)[0])
-            message = str(errors_of(exc)[0]["msg"]).removeprefix("Value error, ")
+            first = errors_of(exc, model=DocumentHead)[0]
+            rule, loc = rule_for_pydantic(first)
+            message = str(first["msg"]).removeprefix("Value error, ")
             raise _front_matter_fault(
-                f"in the front matter, '{echo(str(loc[0]))}': {message}",
+                f"in the front matter, '{spelled_place(loc)}': {message}",
                 text,
                 offset,
                 loc,

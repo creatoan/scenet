@@ -155,7 +155,9 @@ def _read_document(
             DocumentHead.model_validate(head)
         except ValidationError as exc:
             raise PanelSyntaxError(
-                summarise(exc, what="document"), source=source, findings=findings_of(exc)
+                summarise(exc, what="document", model=DocumentHead),
+                source=source,
+                findings=findings_of(exc, model=DocumentHead),
             ) from exc
         fault = kind_fault(head, shape)
     if fault is not None:

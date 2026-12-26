@@ -88,9 +88,6 @@ DOCUMENT_TOP = ("kind", "include", "defaults")
 #: card of its own.
 ENTRIES = {"CastEntry": ("CastMember", "id"), "PanelEntry": ("Panel", "id")}
 
-#: Keys that hold a mapping of anything, whose keys no rule says are unknown.
-FREE_MAPPINGS = ("meta",)
-
 #: Keys of two models that mean one thing, by the model and key, and the card that has both.
 MERGED = {
     ("StackedPanel", "use"): ("PanelPlacement", "use"),
@@ -289,8 +286,10 @@ def cards() -> dict[str, Card]:
                 (occurrence.owner, occurrence.key), (occurrence.owner, occurrence.key)
             )
             family = FAMILY[kind]
-            if occurrence.path in HEAD_KEYS:
-                family, owner = ANY_FAMILY, ANY_OWNER
+            # A key of `meta`'s is every document's too, and keeps its own model's name.
+            if re.split(r"[.\[]", occurrence.path, maxsplit=1)[0] in HEAD_KEYS:
+                family = ANY_FAMILY
+                owner = ANY_OWNER if occurrence.path in HEAD_KEYS else owner
             identity = (family, owner, key)
             for card in found.values():
                 if (card.family, card.owner, card.key) == identity:
@@ -400,7 +399,8 @@ def _kinds(node: dict[str, Any]) -> list[str]:
             words.append("a number" if kind == "number" else "a whole number")
         elif kind == "boolean":
             words.append("`true` or `false`")
-        elif kind in ("string", TEXT_TYPES):
+        elif kind == "string" or (isinstance(kind, list) and "string" in kind):
+            # `meta` takes a number as text, and no `true`: still text.
             words.append("text")
     return list(dict.fromkeys(words))
 
@@ -587,6 +587,12 @@ DIAGNOSTICS: dict[str, tuple[str, ...]] = {
     "cast[].remove": ("invalid-field",),
     "over": ("composition",),
     "scenet": ("language-version",),
+    "meta.title": ("limit",),
+    "meta.rights": ("limit",),
+    "meta.identifier": ("limit",),
+    "meta.creators": ("limit",),
+    "meta.creators[].name": ("limit",),
+    "meta.creators[].role": ("limit",),
     "kind": ("document-kind", "not-yet"),
     "include": ("not-yet",),
     "defaults": ("not-yet",),
@@ -625,6 +631,8 @@ def _script_form(card: Card) -> str | None:
     if card.name in SCRIPT_FORMS:
         return SCRIPT_FORMS[card.name]
     word = re.split(r"[.\[]", card.name, maxsplit=1)[0]
+    if word == "meta":
+        return SCRIPT_FORMS["meta"]
     if word in ("panel", "setting", "cast", "staging", "lettering", "palette"):
         return f"`@{word}:` in a panel, or `{word}:` in the front matter"
     return None
@@ -718,9 +726,7 @@ def diagnostics_of(card: Card) -> list[str]:
     if _required(card):
         rules.append("missing-field")
     if holds_a_mapping(card):
-        rules.extend(
-            ("duplicate-key",) if card.name in FREE_MAPPINGS else ("unknown-key", "duplicate-key")
-        )
+        rules.extend(("unknown-key", "duplicate-key"))
     rules.extend(DIAGNOSTICS.get(card.name, ()))
     return list(dict.fromkeys(rules))
 

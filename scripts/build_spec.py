@@ -457,6 +457,8 @@ SFX: SLAM
 #: block, which says the same keys.
 BLOCK_PATHS = {
     "(document)": "",
+    "Meta": "meta",
+    "Creator": "meta.creators[]",
     "PanelSpec": "panel",
     "CameraSpec": "camera",
     "SettingSpec": "setting",

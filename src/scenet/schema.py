@@ -1205,8 +1205,8 @@ STRICT_KEYWORDS = frozenset(
     }
 )
 
-#: Keys of a document that a strict schema leaves out: `meta` holds whatever a tool keeps,
-#: which no closed object can say.
+#: Keys of a document that a strict schema leaves out: `meta` says nothing of the drawing,
+#: so a model decoding one is not made to write it.
 _NOT_STRICT = ("meta",)
 
 

@@ -42,6 +42,7 @@ from scenet.ir import (
     SettingSpec,
     SfxEvent,
 )
+from scenet.namespace import META_KEY, Meta
 from scenet.safe_yaml import echo, echo_few, echo_names
 
 __all__ = [
@@ -560,6 +561,9 @@ def keys_at(loc: Loc, root: Mapping[str, Any] | None = None) -> tuple[str, ...] 
         >>> keys_at(("panels", "p1"), {"panels": {}})[-1]
         'over'
     """
+    # `meta` is the one key of the document's own with a closed mapping beneath it.
+    if loc[:1] == (META_KEY,):
+        return keys_in(Meta, loc[1:])
     top = dict(_declared(PanelIR) or {})
     if isinstance(root, Mapping) and any(key in root for key in (_PANELS, "pages", "page")):
         top = {key: value for key, value in top.items() if key not in NOT_DEFAULTS}

@@ -2196,7 +2196,7 @@ def _diagnose_head(
     try:
         DocumentHead.model_validate(head)
     except ValidationError as exc:
-        return _from_validation_error(exc, text, source)
+        return _from_validation_error(exc, text, source, model=DocumentHead)
     fault = kind_fault(head, shape)
     return [] if fault is None else [_broken(fault, text, source)]
 
