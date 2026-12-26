@@ -1,0 +1,1437 @@
+# Forty generated panels that tests/test_invariants_generated.py holds to the rules of the
+# page (#385): the text of each, its margin, and the files it names. Drawn once by
+#
+#     uv run python -m tests.draw_invariants_sample
+#
+# and committed, so that they do not change under a new Hypothesis or a new strategy.
+
+sample-00:
+  margin: 0.0
+  document: |
+    panel:
+      size:
+      - 360
+      - 360
+    camera:
+      shot: long_shot
+      angle: low
+    cast:
+      no:
+        reference: alice
+    script:
+    - sfx:
+        text: No
+sample-01:
+  margin: 0.0
+  document: |
+    panel:
+      size:
+      - 1255
+      - 502
+    camera:
+      shot: long_shot
+      angle: low
+    cast:
+      no:
+        reference: alice
+    script:
+    - sfx:
+        text: No
+sample-02:
+  margin: 24.0
+  document: |
+    panel:
+      size:
+      - 1255
+      - 582
+      margin: 24
+    camera:
+      shot: long_shot
+      angle: eye_level
+    cast:
+      on:
+        reference: alice
+        pose: hands_on_hips
+        expression: coy
+        at: left_third
+    script:
+    - say:
+        by: on
+        text: Md'cAtGzhm se .A?Boçr!cd tN33hX3Awz INF 1O8ö1.ñSm 35.dx j
+        prefer: top_center
+    - say:
+        by: i
+        text: fO.bzA6qxç
+        off_panel: bottom
+    - caption:
+        text: sqüE5b-OMD nSW2tmF!lN 97Zg6i42mB
+        kind: locale
+        tone: pale
+        prefer: bottom_center
+    setting:
+      image: art/drawn.png
+      time: night
+      weather: snow
+      fit: contain
+  base:
+    art/drawn.png: !!binary |
+      iVBORw0KGgoAAAANSUhEUgAAAPkAAAJ3CAIAAADZCGBGAAAB4ElEQVR4nO3BMQEAAADCoPVPbQsv
+      oAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AADoZDQdAAGjido3AAAAAElFTkSuQmCC
+sample-03:
+  margin: 0.0
+  document: |
+    panel:
+      size:
+      - 499
+      - 360
+    camera:
+      shot: long_shot
+      angle: low
+    cast:
+      no:
+        reference: alice
+    script:
+    - sfx:
+        text: No
+sample-04:
+  margin: 0.0
+  document: |
+    panel:
+      size:
+      - 499
+      - 726
+    camera:
+      shot: close_up
+      angle: eye_level
+    cast:
+      on:
+        reference: alice
+        expression: bored
+        marks: []
+        facing: right
+      t:
+        reference: bob
+        pose: pointing
+        facing: left
+      y:
+        reference: alice
+        at: center
+    staging:
+    - y left_of t
+    setting:
+      image: art/drawn.jpg
+      time: dawn
+      weather: clear
+    script:
+    - caption:
+        text: CuB4r UOa KKxèqDfÉfQ kI8 zTpL True SQAC!Qr I9ü
+        kind: spoken
+        tone: ink
+        by: yes
+    description: UÉnuFçHYi 16éRjj1x3e ACHnto. 4 CnJqOfé eZ NIL False 4NjOàRc2K2 42;è
+  base:
+    art/drawn.jpg: !!binary |
+      /9j/4AAQSkZJRgABAQAAAQABAAD/wAALCAC0BxMBAREA/9k=
+sample-05:
+  margin: 0.0
+  document: |
+    panel:
+      size:
+      - 381
+      - 654
+    camera:
+      shot: big_close_up
+      angle: eye_level
+    cast:
+      buc06vph:
+        reference: alice
+        marks:
+        - plewds
+        at: right_edge
+      on:
+        reference: alice
+        pose: arms_crossed
+        expression: bored
+    setting:
+      image: art/drawn.png
+      time: dusk
+      weather: rain
+  base:
+    art/drawn.png: !!binary |
+      iVBORw0KGgoAAAANSUhEUgAABKIAAAA3CAIAAACw4nU+AAAA1UlEQVR4nO3BAQ0AAADCoPdPbQ43
+      oAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAKA/A/y/AAGlaa5VAAAAAElFTkSuQmCC
+sample-06:
+  margin: 34.0
+  document: |
+    panel:
+      size:
+      - 969
+      - 640
+      margin: 34
+    camera:
+      shot: cowboy_shot
+      angle: high
+    cast:
+      off:
+        reference: bob
+        pose: pointing
+        expression: shouting
+        at: center
+      aazg:
+        reference: bob
+        at: left_edge
+      on:
+        reference: alice
+        pose: hands_on_hips
+        at: center
+    staging:
+    - off left_of aazg
+    setting:
+      place: street
+      time: dusk
+      weather: rain
+    script:
+    - say:
+        by: aazg
+        text: ym knhi 7X, S8nOvFèu du UzJ ICt3DU 2àéx?Ppc6
+        prefer: top_center
+sample-07:
+  margin: 44.0
+  document: |
+    panel:
+      size:
+      - 582
+      - 1376
+      margin: 44
+    camera:
+      shot: cowboy_shot
+      angle: high
+    cast:
+      on:
+        reference: alice
+        pose: arms_crossed
+      ao:
+        reference: bob
+        pose: hands_on_hips
+        marks: []
+        facing: left
+      q:
+        reference: alice
+        pose: standing_neutral
+        expression: laughing
+        marks: []
+    staging:
+    - on left_of ao
+    - ao left_of q
+    script:
+    - sfx:
+        text: QxÉk8
+        size: large
+        rotate: 39
+        hollow: true
+    description: true
+    setting:
+      image: art/drawn.png
+      time: dusk
+      weather: snow
+      fit: contain
+  base:
+    art/drawn.png: !!binary |
+      iVBORw0KGgoAAAANSUhEUgAACNIAAADVCAIAAAAXPdjoAAAFoklEQVR4nOzBMQEAAADCoPVPbQhf
+      oAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPgMAAP//7cEx
+      AQAAAMKg9U/tbQegAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOgNBk0A
+      AcHZU1QAAAAASUVORK5CYII=
+sample-08:
+  margin: 54.0
+  document: |
+    panel:
+      size:
+      - 808
+      - 790
+      margin: 54
+    camera:
+      shot: extreme_close_up
+      angle: high
+    cast:
+      fl5db:
+        reference: bob
+        expression: scared
+        at: right_third
+        facing: right
+    setting:
+      image: art/drawn.jpg
+      time: dusk
+      weather: snow
+    description: no
+  base:
+    art/drawn.jpg: !!binary |
+      /9j/4AAQSkZJRgABAQAAAQABAAD/wAALCAmRDZ0BAREA/9k=
+sample-09:
+  margin: 5.0
+  document: |
+    panel:
+      size:
+      - 366
+      - 627
+      margin: 5
+    camera:
+      shot: medium_shot
+      angle: high
+    cast:
+      cnm4pi7c:
+        reference: alice
+        expression: angry
+        at: right_third
+    setting:
+      image: art/drawn.jpg
+      time: dusk
+      weather: snow
+      fit: cover
+    script:
+    - say:
+        by: cnm4pi7c
+        text: 0..0
+        prefer: middle_left
+  base:
+    art/drawn.jpg: !!binary |
+      /9j/4AAQSkZJRgABAQAAAQABAAD/wAALCAaxANgBAREA/9k=
+sample-10:
+  margin: 50.0
+  document: |
+    panel:
+      size:
+      - 511
+      - 673
+      margin: 50
+    camera:
+      shot: medium_close_up
+      angle: eye_level
+    cast:
+      y:
+        reference: bob
+        at: center
+        facing: left
+      e2q:
+        reference: alice
+        at: center
+    staging:
+    - y left_of e2q
+    script:
+    - sfx:
+        text: 8 Gc'ñl
+        from: e2q
+        rotate: 41
+        arc: 76
+        hollow: true
+    description: '''suZBl4zeM qzcM'
+sample-11:
+  margin: 50.0
+  document: |
+    panel:
+      size:
+      - 511
+      - 673
+      margin: 50
+    camera:
+      shot: medium_full_shot
+      angle: eye_level
+    cast:
+      y:
+        reference: bob
+        at: center
+        facing: left
+      e2q:
+        reference: alice
+        at: center
+    staging:
+    - y left_of e2q
+    script:
+    - sfx:
+        text: 8 Gc'ñl
+        from: e2q
+        rotate: 41
+        arc: 76
+        hollow: true
+    description: '''suZBl4zeM qzcM'
+sample-12:
+  margin: 0.0
+  document: |
+    panel:
+      size:
+      - 511
+      - 673
+      margin: 0
+    camera:
+      shot: medium_full_shot
+      angle: eye_level
+    cast:
+      y:
+        reference: bob
+        at: center
+        facing: left
+      e2q:
+        reference: alice
+        at: center
+    staging:
+    - y left_of e2q
+    script:
+    - sfx:
+        text: 8 Gc'ñl
+        from: e2q
+        rotate: 41
+        arc: 76
+        hollow: true
+    description: '''suZBl4zeM qzcM'
+sample-13:
+  margin: 0.0
+  document: |
+    panel:
+      size:
+      - 511
+      - 673
+      margin: 0
+    camera:
+      shot: medium_full_shot
+      angle: eye_level
+    cast:
+      y:
+        reference: bob
+        at: center
+        facing: left
+      e2q:
+        reference: alice
+        at: center
+    staging:
+    - y left_of e2q
+    script:
+    - sfx:
+        text: Gc'ñl Gc'ñl
+        from: e2q
+        rotate: 41
+        arc: 76
+        hollow: true
+    description: '''suZBl4zeM qzcM'
+sample-14:
+  margin: 0.0
+  document: |
+    panel:
+      size:
+      - 511
+      - 673
+      margin: 0
+    camera:
+      shot: medium_full_shot
+      angle: eye_level
+    cast:
+      y:
+        reference: bob
+        at: center
+        facing: left
+      e2q:
+        reference: bob
+        at: center
+        facing: left
+    staging:
+    - y left_of e2q
+    script:
+    - sfx:
+        text: Gc'ñl Gc'ñl
+        from: e2q
+        rotate: 41
+        arc: 76
+        hollow: true
+    description: '''suZBl4zeM qzcM'
+sample-15:
+  margin: 0.0
+  document: |
+    panel:
+      size:
+      - 511
+      - 673
+      margin: 0
+    camera:
+      shot: medium_full_shot
+      angle: eye_level
+    cast:
+      y:
+        reference: bob
+        at: center
+        facing: left
+      e2q:
+        reference: bob
+        at: center
+        facing: left
+    staging:
+    - y left_of e2q
+    script:
+    - sfx:
+        text: '''suZBl4zeM qzcM'
+        from: e2q
+        rotate: 41
+        arc: 76
+        hollow: true
+    description: '''suZBl4zeM qzcM'
+sample-16:
+  margin: 0.0
+  document: |
+    panel:
+      size:
+      - 511
+      - 673
+      margin: 0
+    camera:
+      shot: medium_full_shot
+      angle: eye_level
+    cast:
+      y:
+        reference: bob
+        at: center
+        facing: left
+      e2q:
+        reference: bob
+        at: center
+        facing: left
+    staging:
+    - y left_of e2q
+    script:
+    - sfx:
+        text: '''suZBl4zeM qzcM'
+        from: e2q
+        rotate: 41
+        arc: 76
+        hollow: true
+    description: '''suZBl4zeM ''suZBl4zeM'
+sample-17:
+  margin: 18.0
+  document: |
+    panel:
+      size:
+      - 865
+      - 579
+      margin: 18
+    camera:
+      shot: medium_close_up
+      angle: eye_level
+    cast:
+      ak3:
+        reference: bob
+        at: center
+    script:
+    - sfx:
+        text: no
+        arc: 10
+    - caption:
+        text: Yes
+        kind: editorial
+        prefer: bottom_left
+    - caption:
+        text: wjWx2 'V s,w:BU
+        kind: locale
+    - say:
+        by: ak3
+        text: FF' dIx, RWz É2ö
+        kind: shout
+        prefer: middle_center
+    description: true
+sample-18:
+  margin: 18.0
+  document: |
+    panel:
+      size:
+      - 865
+      - 579
+      margin: 18
+    camera:
+      shot: medium_close_up
+      angle: eye_level
+    cast:
+      ak3:
+        reference: bob
+        at: center
+    script:
+    - sfx:
+        text: no
+        arc: 10
+    - caption:
+        text: Yes
+        kind: editorial
+        prefer: bottom_left
+    - caption:
+        text: wjWx2 dIx, s,w:BU
+        kind: locale
+    - say:
+        by: ak3
+        text: FF' dIx, RWz É2ö
+        kind: shout
+        prefer: middle_center
+    description: true
+sample-19:
+  margin: 18.0
+  document: |
+    panel:
+      size:
+      - 865
+      - 579
+      margin: 18
+    camera:
+      shot: medium_close_up
+      angle: eye_level
+    cast:
+      ak3:
+        reference: bob
+        at: center
+    script:
+    - sfx:
+        text: no
+        arc: 10
+    - caption:
+        text: Yes
+        kind: editorial
+        prefer: bottom_left
+    - caption:
+        text: No
+        kind: locale
+        prefer: top_left
+    - sfx:
+        text: No
+        size: small
+        arc: 1
+        hollow: true
+    setting:
+      image: art/drawn.png
+      time: dawn
+      weather: clear
+  base:
+    art/drawn.png: !!binary |
+      iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhV
+      AAAAAElFTkSuQmCC
+sample-20:
+  margin: 18.0
+  document: |
+    panel:
+      size:
+      - 865
+      - 579
+      margin: 18
+    camera:
+      shot: medium_close_up
+      angle: eye_level
+    cast:
+      ak3:
+        reference: bob
+        at: center
+    script:
+    - sfx:
+        text: no
+        arc: 10
+    - caption:
+        text: Yes
+        kind: editorial
+        prefer: bottom_left
+    - caption:
+        text: No
+        kind: locale
+        prefer: top_left
+    - sfx:
+        text: no
+        arc: 10
+    setting:
+      image: art/drawn.png
+      time: dawn
+      weather: clear
+  base:
+    art/drawn.png: !!binary |
+      iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhV
+      AAAAAElFTkSuQmCC
+sample-21:
+  margin: 18.0
+  document: |
+    panel:
+      size:
+      - 865
+      - 579
+      margin: 18
+    camera:
+      shot: medium_close_up
+      angle: eye_level
+    cast:
+      ak3:
+        reference: bob
+        at: center
+    script:
+    - sfx:
+        text: no
+    description: 0
+sample-22:
+  margin: 18.0
+  document: |
+    panel:
+      size:
+      - 865
+      - 579
+      margin: 18
+    camera:
+      shot: medium_close_up
+      angle: eye_level
+    cast:
+      ak3:
+        reference: bob
+        at: center
+    script:
+    - sfx:
+        text: 0
+    description: 0
+sample-23:
+  margin: 11.0
+  document: |
+    panel:
+      size:
+      - 425
+      - 666
+      margin: 11
+    camera:
+      shot: long_shot
+      angle: low
+    cast:
+      e7:
+        reference: alice
+        pose: hands_on_hips
+        expression: scared
+        marks:
+        - plewds
+        facing: left
+      no:
+        reference: bob
+        pose: arms_crossed
+        marks:
+        - plewds
+    staging:
+    - e7 left_of no
+    setting:
+      place: room
+      time: dusk
+      weather: snow
+    script:
+    - sfx:
+        text: No
+        size: large
+        arc: 44
+    - say:
+        by: hvht
+        text: .f9lg
+        off_panel: right
+    - say:
+        by: no
+        text: Yes
+    description: 0 t6
+sample-24:
+  margin: 11.0
+  document: |
+    panel:
+      size:
+      - 425
+      - 666
+      margin: 11
+    camera:
+      shot: long_shot
+      angle: low
+    cast:
+      e7:
+        reference: alice
+        pose: hands_on_hips
+        expression: scared
+        marks:
+        - plewds
+        facing: left
+      no:
+        reference: bob
+        pose: arms_crossed
+        marks:
+        - plewds
+    staging:
+    - e7 left_of no
+    setting:
+      place: room
+      time: dusk
+      weather: snow
+    script:
+    - sfx:
+        text: No
+        size: large
+        arc: 44
+    - say:
+        by: hvht
+        text: .f9lg
+        off_panel: right
+    - say:
+        by: no
+        text: Yes
+    description: .f9lg
+sample-25:
+  margin: 11.0
+  document: |
+    panel:
+      size:
+      - 425
+      - 666
+      margin: 11
+    camera:
+      shot: long_shot
+      angle: low
+    cast:
+      e7:
+        reference: alice
+        pose: hands_on_hips
+        expression: scared
+        marks:
+        - plewds
+        facing: left
+      no:
+        reference: bob
+        pose: arms_crossed
+        marks:
+        - plewds
+    staging:
+    - e7 left_of no
+    setting:
+      place: room
+      time: dusk
+      weather: snow
+    script:
+    - sfx:
+        text: No
+        size: large
+        arc: 44
+    - say:
+        by: a
+        text: No
+        off_panel: true
+    description: No
+sample-26:
+  margin: 11.0
+  document: |
+    panel:
+      size:
+      - 425
+      - 666
+      margin: 11
+    camera:
+      shot: long_shot
+      angle: low
+    cast:
+      e7:
+        reference: alice
+        pose: hands_on_hips
+        expression: scared
+        marks:
+        - plewds
+        facing: left
+      no:
+        reference: bob
+        pose: arms_crossed
+        marks:
+        - plewds
+    staging:
+    - e7 left_of no
+    setting:
+      place: room
+      time: dusk
+      weather: snow
+    script:
+    - say:
+        by: a
+        text: No
+        off_panel: true
+    - say:
+        by: a
+        text: No
+        off_panel: true
+    description: No
+sample-27:
+  margin: 11.0
+  document: |
+    panel:
+      size:
+      - 425
+      - 666
+      margin: 11
+    camera:
+      shot: long_shot
+      angle: low
+    cast:
+      e7:
+        reference: alice
+        pose: hands_on_hips
+        expression: scared
+        marks:
+        - plewds
+        facing: left
+      no:
+        reference: bob
+        pose: arms_crossed
+        marks:
+        - plewds
+    staging:
+    - e7 left_of no
+    setting:
+      place: room
+      time: dusk
+      weather: snow
+    script:
+    - say:
+        by: a
+        text: No
+        off_panel: true
+    - say:
+        by: a
+        text: no
+        off_panel: true
+    description: No
+sample-28:
+  margin: 11.0
+  document: |
+    panel:
+      size:
+      - 425
+      - 666
+      margin: 11
+    camera:
+      shot: long_shot
+      angle: low
+    cast:
+      e7:
+        reference: alice
+        pose: hands_on_hips
+        expression: scared
+        marks:
+        - plewds
+        facing: left
+      no:
+        reference: bob
+        pose: arms_crossed
+        marks:
+        - plewds
+    staging:
+    - e7 left_of no
+    setting:
+      place: room
+      time: dusk
+      weather: snow
+    script:
+    - say:
+        by: a
+        text: no
+        off_panel: true
+    - say:
+        by: a
+        text: no
+        off_panel: true
+    description: No
+sample-29:
+  margin: 11.0
+  document: |
+    panel:
+      size:
+      - 425
+      - 666
+      margin: 11
+    camera:
+      shot: long_shot
+      angle: low
+    cast:
+      e7:
+        reference: alice
+        pose: hands_on_hips
+        expression: scared
+        marks:
+        - plewds
+        facing: left
+      no:
+        reference: bob
+        pose: arms_crossed
+        marks:
+        - plewds
+    staging:
+    - e7 left_of no
+    setting:
+      place: docks
+      time: dusk
+      weather: snow
+    script:
+    - say:
+        by: a
+        text: no
+        off_panel: true
+    - say:
+        by: a
+        text: no
+        off_panel: true
+    description: No
+sample-30:
+  margin: 35.0
+  document: |
+    panel:
+      size:
+      - 534
+      - 700
+      margin: 35
+    camera:
+      shot: medium_shot
+      angle: low
+    cast:
+      q:
+        reference: alice
+        marks:
+        - grawlixes
+        facing: left
+      jnxjdl:
+        reference: bob
+        pose: arms_crossed
+        at: left_third
+        facing: right
+      gzlh:
+        reference: alice
+        pose: arms_crossed
+        at: left_edge
+        facing: right
+    staging:
+    - gzlh left_of jnxjdl
+    - jnxjdl left_of q
+    setting:
+      place: forest
+      time: day
+      weather: clear
+    script:
+    - say:
+        by: gzlh
+        text: Gèe49éD YöAG4in6lf
+    - sfx:
+        text: 0x400
+        size: small
+        rotate: 0
+        hollow: true
+    - caption:
+        text: OshCqñésRF Fl D DrTx5 PEB,k ör 3fbQ4 röO;éO2P,3
+        kind: spoken
+    - caption:
+        text: BÉ 33z1WDz9
+        kind: locale
+    description: Yes
+sample-31:
+  margin: 35.0
+  document: |
+    panel:
+      size:
+      - 534
+      - 700
+      margin: 35
+    camera:
+      shot: medium_shot
+      angle: low
+    cast:
+      q:
+        reference: alice
+        marks:
+        - grawlixes
+        facing: left
+      jnxjdl:
+        reference: bob
+        pose: arms_crossed
+        at: left_third
+        facing: right
+      gzlh:
+        reference: alice
+        marks:
+        - grawlixes
+        facing: left
+    staging:
+    - gzlh left_of jnxjdl
+    - jnxjdl left_of q
+    setting:
+      place: forest
+      time: day
+      weather: clear
+    script:
+    - say:
+        by: gzlh
+        text: Gèe49éD YöAG4in6lf
+    - sfx:
+        text: 0x400
+        size: small
+        rotate: 0
+        hollow: true
+    - caption:
+        text: OshCqñésRF Fl D DrTx5 PEB,k ör 3fbQ4 röO;éO2P,3
+        kind: spoken
+    - caption:
+        text: BÉ 33z1WDz9
+        kind: locale
+    description: Yes
+sample-32:
+  margin: 35.0
+  document: |
+    panel:
+      size:
+      - 534
+      - 700
+      margin: 35
+    camera:
+      shot: medium_shot
+      angle: low
+    cast:
+      q:
+        reference: alice
+        marks:
+        - grawlixes
+        facing: left
+      jnxjdl:
+        reference: bob
+        pose: arms_crossed
+        at: left_third
+        facing: right
+      gzlh:
+        reference: alice
+        marks:
+        - grawlixes
+        facing: left
+    staging:
+    - gzlh left_of jnxjdl
+    - jnxjdl left_of q
+    setting:
+      place: forest
+      time: day
+      weather: clear
+    script:
+    - say:
+        by: gzlh
+        text: Gèe49éD YöAG4in6lf
+    - sfx:
+        text: 0x400
+        size: small
+        rotate: 0
+        hollow: true
+    - caption:
+        text: OshCqñésRF Fl D DrTx5 PEB,k ör 3fbQ4 röO;éO2P,3
+        kind: spoken
+    - caption:
+        text: ör 33z1WDz9
+        kind: locale
+    description: Yes
+sample-33:
+  margin: 35.0
+  document: |
+    panel:
+      size:
+      - 534
+      - 700
+      margin: 35
+    camera:
+      shot: medium_shot
+      angle: low
+    cast:
+      q:
+        reference: alice
+        marks:
+        - grawlixes
+        facing: left
+      jnxjdl:
+        reference: bob
+        pose: arms_crossed
+        at: left_third
+        facing: right
+      gzlh:
+        reference: alice
+        marks:
+        - grawlixes
+        facing: left
+    staging:
+    - gzlh left_of jnxjdl
+    - jnxjdl left_of q
+    setting:
+      place: forest
+      time: day
+      weather: clear
+    script:
+    - say:
+        by: gzlh
+        text: Gèe49éD YöAG4in6lf
+    - sfx:
+        text: 0x400
+        size: small
+        rotate: 0
+        hollow: true
+    - caption:
+        text: OshCqñésRF Fl YöAG4in6lf DrTx5 PEB,k ör 3fbQ4 röO;éO2P,3
+        kind: spoken
+    - caption:
+        text: ör 33z1WDz9
+        kind: locale
+    description: Yes
+sample-34:
+  margin: 35.0
+  document: |
+    panel:
+      size:
+      - 534
+      - 700
+      margin: 35
+    camera:
+      shot: medium_shot
+      angle: low
+    cast:
+      q:
+        reference: alice
+        marks:
+        - grawlixes
+        facing: left
+      jnxjdl:
+        reference: bob
+        pose: arms_crossed
+        at: left_third
+        facing: right
+      gzlh:
+        reference: alice
+        marks:
+        - grawlixes
+        facing: left
+    staging:
+    - gzlh left_of jnxjdl
+    - jnxjdl left_of q
+    setting:
+      place: forest
+      time: day
+      weather: clear
+    script:
+    - say:
+        by: gzlh
+        text: Gèe49éD YöAG4in6lf
+    - sfx:
+        text: 0x400
+        size: small
+        rotate: 0
+        hollow: true
+    - caption:
+        text: OshCqñésRF Fl YöAG4in6lf DrTx5 PEB,k ör 3fbQ4 röO;éO2P,3
+        kind: spoken
+    - caption:
+        text: Yes
+        kind: locale
+    description: Yes
+sample-35:
+  margin: 35.0
+  document: |
+    panel:
+      size:
+      - 534
+      - 700
+      margin: 35
+    camera:
+      shot: medium_shot
+      angle: low
+    cast:
+      q:
+        reference: alice
+        marks:
+        - grawlixes
+        facing: left
+      jnxjdl:
+        reference: bob
+        pose: arms_crossed
+        at: left_third
+        facing: right
+      gzlh:
+        reference: alice
+        marks:
+        - grawlixes
+        facing: left
+    staging:
+    - gzlh left_of jnxjdl
+    - jnxjdl left_of q
+    setting:
+      place: forest
+      time: day
+      weather: clear
+    script:
+    - say:
+        by: gzlh
+        text: OshCqñésRF Fl YöAG4in6lf DrTx5 PEB,k ör 3fbQ4 röO;éO2P,3
+    - sfx:
+        text: 0x400
+        size: small
+        rotate: 0
+        hollow: true
+    - caption:
+        text: OshCqñésRF Fl YöAG4in6lf DrTx5 PEB,k ör 3fbQ4 röO;éO2P,3
+        kind: spoken
+    - caption:
+        text: Yes
+        kind: locale
+    description: Yes
+sample-36:
+  margin: 35.0
+  document: |
+    panel:
+      size:
+      - 534
+      - 700
+      margin: 35
+    camera:
+      shot: medium_shot
+      angle: low
+    cast:
+      q:
+        reference: alice
+        marks:
+        - grawlixes
+        facing: left
+      jnxjdl:
+        reference: bob
+        pose: arms_crossed
+        at: left_third
+        facing: right
+      gzlh:
+        reference: alice
+        marks:
+        - grawlixes
+        facing: left
+    staging:
+    - gzlh left_of jnxjdl
+    - jnxjdl left_of q
+    setting:
+      place: forest
+      time: day
+      weather: clear
+    script:
+    - say:
+        by: gzlh
+        text: OshCqñésRF Fl YöAG4in6lf DrTx5 PEB,k ör 3fbQ4 röO;éO2P,3
+    - sfx:
+        text: 0x400
+        size: small
+        rotate: 0
+        hollow: true
+    - caption:
+        text: Yes
+        kind: locale
+    - caption:
+        text: Yes
+        kind: locale
+    description: Yes
+sample-37:
+  margin: 0.0
+  document: |
+    panel:
+      size:
+      - 1200
+      - 763
+    camera:
+      shot: big_close_up
+      angle: high
+    cast:
+      no:
+        reference: alice
+        marks:
+        - briffits
+        - squeans
+        at: center
+      aamtc3:
+        reference: alice
+        pose: hands_on_hips
+        marks:
+        - plewds
+        - briffits
+        facing: left
+    setting:
+      place: forest
+      time: dusk
+      weather: snow
+    description: Yes
+sample-38:
+  margin: 0.0
+  document: |
+    panel:
+      size:
+      - 1200
+      - 763
+    camera:
+      shot: big_close_up
+      angle: high
+    cast:
+      no:
+        reference: alice
+        marks:
+        - briffits
+        - squeans
+        at: center
+      aamtc3:
+        reference: alice
+        pose: hands_on_hips
+        marks:
+        - plewds
+        - briffits
+        facing: left
+    staging:
+    - no left_of aamtc3
+    setting:
+      place: forest
+      time: dusk
+      weather: snow
+    description: Yes
+sample-39:
+  margin: 0.0
+  document: |
+    panel:
+      size:
+      - 1200
+      - 763
+    camera:
+      shot: big_close_up
+      angle: high
+    cast:
+      no:
+        reference: alice
+        marks:
+        - briffits
+        - squeans
+        at: center
+      aamtc3:
+        reference: alice
+        pose: hands_on_hips
+        marks:
+        - plewds
+        - briffits
+    description: OFF

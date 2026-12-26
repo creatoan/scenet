@@ -33,6 +33,7 @@ from scenet.frontends.script_front import load_script
 from scenet.frontends.yaml_front import load_panel, load_scene
 from scenet.ir import PanelIR
 from tests.invariants import (
+    FIGURES,
     assert_drawn_shapes_are_clear,
     assert_effects_are_placed,
     assert_lettering_is_painted_last,
@@ -43,7 +44,7 @@ from tests.invariants import (
     assert_tails_cross_no_balloon,
     assert_tails_cross_no_caption_or_sound,
     assert_tails_reach_the_mouth,
-    known_cases,
+    held,
 )
 from tests.under_mutmut import UNDER_MUTMUT
 
@@ -61,22 +62,8 @@ GOLDENS = {
     if ".page-" not in path.name
 }
 
-#: The one rule held by degree rather than as an expected failure.
-FIGURES = "no balloon covers a figure needlessly"
-
-#: The lines of `invariants_known.yaml` about the gallery.
-_HELD = [case for case in known_cases() if "picture" in case]
-
-#: The pictures that break a rule today, by rule, each with why.
-KNOWN: dict[str, dict[str, str]] = {}
-#: For `FIGURES`, what each picture's balloons cover today, in percent.
-SHARES: dict[str, dict[str, float]] = {}
-for case in _HELD:
-    if case["rule"] == FIGURES:
-        SHARES.setdefault(case["picture"], {})[case["balloon"]] = case["share"]
-    else:
-        reason = f"{case.get('grade', 'broken today')}, {case['issue']}"
-        KNOWN.setdefault(case["rule"], {})[case["picture"]] = reason
+#: The pictures that break a rule today, and what their balloons cover of a figure.
+CASES, KNOWN, SHARES = held("picture")
 
 
 @cache
@@ -173,7 +160,7 @@ def test_there_are_goldens_to_hold():
 
 def test_every_known_case_is_a_lettered_golden_and_a_rule():
     """A line about a picture or a rule that is gone would hold nothing."""
-    for case in _HELD:
+    for case in CASES:
         assert case["rule"] in RULES, case
         assert case["picture"] in LETTERED, case
 

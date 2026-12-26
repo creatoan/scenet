@@ -2,27 +2,30 @@
 
 The properties in `tests/properties/` already hold every generated panel to the lettering
 boxes, the sound effects, the words, the SVG and accessible output. These are the rules
-that look at what is drawn, which cost more, so they are held on a sample: `SAMPLE` panels
-drawn with a fixed seed, the same on every machine and in every run, whatever the profile.
-Each rule is a test of its own. The panels that break one today are counted in
-`tests/invariants_known.yaml`, and the count may not grow.
+that look at what is drawn, which cost more, so they are held on a sample: the panels of
+`tests/invariants_sample.yaml`, drawn once by `tests/draw_invariants_sample.py` and
+committed, the same on every machine and whatever Hypothesis or the strategies become. A
+panel the compiler can no longer letter fails here too.
+
+A panel that breaks a rule today is a line of `tests/invariants_known.yaml`, held as the
+gallery's are (`tests/test_invariants_gallery.py`).
 
 Not run under mutmut: each surviving mutant of the solver would compile the whole sample.
 """
 
 from collections.abc import Callable
 from functools import cache
+from pathlib import Path
+from typing import Any
 
 import pytest
-from hypothesis import HealthCheck, Phase, given, seed, settings
-from hypothesis.internal.conjecture import providers
-from hypothesis.internal.constants_ast import Constants
+import yaml
 
 import scenet
 from scenet.core import PanelCore
 from scenet.emit.svg import render
-from scenet.errors import BalloonPlacementError, LayoutError, SfxPlacementError
 from tests.invariants import (
+    FIGURES,
     assert_drawn_shapes_are_clear,
     assert_lettering_is_painted_last,
     assert_letters_are_inside,
@@ -31,99 +34,84 @@ from tests.invariants import (
     assert_tails_cross_no_balloon,
     assert_tails_cross_no_caption_or_sound,
     assert_tails_reach_the_mouth,
-    known_cases,
+    held,
 )
-from tests.strategies import LIBRARY, Drawn, panels
 from tests.under_mutmut import UNDER_MUTMUT
-
-SEED = 385
-SAMPLE = 40
 
 pytestmark = pytest.mark.skipif(UNDER_MUTMUT, reason="a sweep of panels, too slow per mutant")
 
+#: Each sampled panel by name: its `document`, its `margin` and, if it names files, `base`.
+SAMPLE: dict[str, dict[str, Any]] = yaml.safe_load(
+    Path(__file__).with_name("invariants_sample.yaml").read_text(encoding="utf-8")
+)
+
+#: The sampled panels that break a rule today, and what their balloons cover of a figure.
+CASES, KNOWN, SHARES = held("sample")
+
 
 @cache
-def _sample() -> tuple[tuple[Drawn, PanelCore], ...]:
-    """The sampled panels the language has room to letter, each with its Core."""
-    drawn_panels: list[Drawn] = []
-
-    @seed(SEED)
-    @settings(
-        max_examples=SAMPLE,
-        derandomize=False,
-        database=None,
-        deadline=None,
-        phases=[Phase.generate],
-        suppress_health_check=[HealthCheck.too_slow],
-    )
-    @given(panels())
-    def draw(drawn: Drawn):
-        drawn_panels.append(drawn)
-
-    # Hypothesis also draws from the constants it finds in whatever modules happen to be
-    # imported, so that a seed alone would not give the same panels in one test run as in
-    # another. Without them it does.
-    nothing = Constants()
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(providers, "_get_local_constants", lambda: nothing)
-        draw()
-
-    compiled: list[tuple[Drawn, PanelCore]] = []
-    for drawn in drawn_panels:
-        try:
-            result = scenet.compile_panel(drawn.text, library=LIBRARY, base=drawn.base)
-        except (BalloonPlacementError, LayoutError, SfxPlacementError):
-            continue
-        compiled.append((drawn, result.core))
-    return tuple(compiled)
+def _core(name: str) -> PanelCore:
+    panel = SAMPLE[name]
+    return scenet.compile_panel(panel["document"], base=panel.get("base")).core
 
 
-RULES: dict[str, Callable[[Drawn, PanelCore], object]] = {
-    "letters are inside": lambda drawn, core: assert_letters_are_inside(core),
-    "drawn shapes are clear": lambda drawn, core: assert_drawn_shapes_are_clear(core),
-    "tails cross no balloon": lambda drawn, core: assert_tails_cross_no_balloon(core),
-    "tails cross no caption or sound": (
-        lambda drawn, core: assert_tails_cross_no_caption_or_sound(core)
+RULES: dict[str, Callable[[str], object]] = {
+    "letters are inside": lambda name: assert_letters_are_inside(_core(name)),
+    "drawn shapes are clear": lambda name: assert_drawn_shapes_are_clear(_core(name)),
+    "tails cross no balloon": lambda name: assert_tails_cross_no_balloon(_core(name)),
+    "tails cross no caption or sound": lambda name: assert_tails_cross_no_caption_or_sound(
+        _core(name)
     ),
-    "tails reach the mouth": lambda drawn, core: assert_tails_reach_the_mouth(core),
-    "nothing leaves the panel": lambda drawn, core: assert_nothing_leaves_the_panel(core),
-    "no balloon covers a figure needlessly": (
-        lambda drawn, core: assert_no_balloon_covers_a_figure_needlessly(core, margin=drawn.margin)
+    "tails reach the mouth": lambda name: assert_tails_reach_the_mouth(_core(name)),
+    "nothing leaves the panel": lambda name: assert_nothing_leaves_the_panel(_core(name)),
+    FIGURES: lambda name: assert_no_balloon_covers_a_figure_needlessly(
+        _core(name), margin=SAMPLE[name]["margin"], held=SHARES.get(name)
     ),
-    "lettering is painted last": (
-        lambda drawn, core: assert_lettering_is_painted_last(render(core))
-    ),
-}
-
-
-#: How many panels of the sample break a rule today: the `sampled` lines of
-#: `invariants_known.yaml`. The sample is the same in every run, so the count is too.
-KNOWN: dict[str, int] = {
-    case["rule"]: case["sampled"] for case in known_cases() if "sampled" in case
+    "lettering is painted last": lambda name: assert_lettering_is_painted_last(render(_core(name))),
 }
 
 
 def test_the_sample_letters_something():
     """A rule run over nothing holds nothing: enough of the sample has something to check."""
-    cores = [core for _, core in _sample()]
-    assert sum(bool(core.balloons) for core in cores) > SAMPLE / 4
+    cores = [_core(name) for name in SAMPLE]
+    assert sum(bool(core.balloons) for core in cores) > len(cores) / 4
     assert any(core.captions for core in cores)
     assert any(len(core.balloons) > 1 for core in cores), "no tail has a balloon to cross"
 
 
-@pytest.mark.parametrize("rule", RULES, ids=lambda rule: rule.replace(" ", "_"))
-def test_no_more_sampled_panels_break_the_rule(rule: str):
+def test_every_sample_line_is_a_panel_and_a_rule():
+    """A line about a panel or a rule that is gone would hold nothing."""
+    for case in CASES:
+        assert case["rule"] in RULES, case
+        assert case["sample"] in SAMPLE, case
+
+
+@pytest.mark.parametrize("name", SAMPLE)
+def test_the_panel_keeps_every_rule(name: str):
+    """Every rule but the ones this panel is known to break, all of them reported."""
     broken: list[str] = []
-    for drawn, core in _sample():
+    for rule, check in RULES.items():
+        if name in KNOWN.get(rule, {}):
+            continue
         try:
-            RULES[rule](drawn, core)
+            check(name)
         except AssertionError as found:
-            broken.append(f"{str(found).splitlines()[0]}\n{drawn.text}")
-    held = KNOWN.get(rule, 0)
-    assert len(broken) <= held, (
-        f"{len(broken)} panels break it, where {held} may, the first:\n{broken[0]}"
-    )
+            broken.append(f"{rule}: {str(found).splitlines()[0]}")
+    assert not broken, "\n".join([*broken, SAMPLE[name]["document"]])
 
 
-def test_every_sampled_line_names_a_rule():
-    assert set(KNOWN) <= set(RULES)
+@pytest.mark.parametrize(
+    ("rule", "name"),
+    [
+        pytest.param(
+            rule,
+            name,
+            marks=pytest.mark.xfail(reason=reason, raises=AssertionError, strict=True),
+            id=f"{rule.replace(' ', '_')}-{name}",
+        )
+        for rule, panels in KNOWN.items()
+        for name, reason in panels.items()
+    ],
+)
+def test_a_known_break_is_still_broken(rule: str, name: str):
+    RULES[rule](name)

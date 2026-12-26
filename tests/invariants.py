@@ -15,7 +15,7 @@ from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from functools import cache
 from pathlib import Path
-from typing import Any, override
+from typing import Any, NamedTuple, override
 from xml.etree import ElementTree
 
 import shapely
@@ -38,9 +38,11 @@ from scenet.solve.balloons import READING_EPSILON
 from scenet.solve.text import SHIPPED_FACES, FontMetrics, load_metrics
 
 __all__ = [
+    "FIGURES",
     "FIGURE_SHARE",
     "TIP_REACH",
     "TOLERANCE",
+    "Held",
     "assert_drawn_shapes_are_clear",
     "assert_effects_are_placed",
     "assert_faces_are_framed",
@@ -54,7 +56,7 @@ __all__ = [
     "assert_tails_cross_no_balloon",
     "assert_tails_cross_no_caption_or_sound",
     "assert_tails_reach_the_mouth",
-    "known_cases",
+    "held",
     "lettered_boxes",
 ]
 
@@ -81,10 +83,41 @@ FIGURE_SHARE = 0.01
 _SHARE_SLACK = 0.1
 
 
-def known_cases() -> list[dict[str, Any]]:
-    """The lines of `invariants_known.yaml`: what breaks a rule of the page today."""
+#: The one rule held by degree rather than as an expected failure.
+FIGURES = "no balloon covers a figure needlessly"
+
+
+class Held(NamedTuple):
+    """The lines of `invariants_known.yaml` about one set of panels.
+
+    Attributes:
+        cases: The lines as written.
+        broken: For each rule but `FIGURES`, the panels that break it, each with why.
+        shares: For `FIGURES`, what each panel's balloons cover today, in percent.
+    """
+
+    cases: list[dict[str, Any]]
+    broken: dict[str, dict[str, str]]
+    shares: dict[str, dict[str, float]]
+
+
+def held(kind: str) -> Held:
+    """What breaks a rule of the page today among the panels of `kind`.
+
+    `kind` is the key a line names its panel by: `picture` for the gallery, `sample` for
+    the generated panels.
+    """
     path = Path(__file__).with_name("invariants_known.yaml")
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
+    cases = [case for case in yaml.safe_load(path.read_text(encoding="utf-8")) if kind in case]
+    broken: dict[str, dict[str, str]] = {}
+    shares: dict[str, dict[str, float]] = {}
+    for case in cases:
+        if case["rule"] == FIGURES:
+            shares.setdefault(case[kind], {})[case["balloon"]] = case["share"]
+        else:
+            reason = f"{case.get('grade', 'broken today')}, {case['issue']}"
+            broken.setdefault(case["rule"], {})[case[kind]] = reason
+    return Held(cases, broken, shares)
 
 
 def lettered_boxes(core: PanelCore) -> list[tuple[str, int, BBox]]:

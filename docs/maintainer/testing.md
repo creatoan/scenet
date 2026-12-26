@@ -147,20 +147,20 @@ panel to are computed from its resolved Panel Core, in `tests/invariants.py`
 
 `tests/test_invariants_gallery.py` holds every lettered Panel Core golden to them, one test per
 picture that reports every rule it breaks. `tests/test_invariants_generated.py` holds 40
-generated panels to the rules that look at what is drawn, the same 40 in every run: the seed
-is fixed, and Hypothesis's habit of drawing from the constants of imported modules is off for
-that draw. `tests/test_invariants.py` shows each rule failing on a panel broken on purpose;
-`assert_faces_are_framed` is shown in `tests/test_golden_framing.py`. A new rule comes with
-such a test.
+generated panels to the rules that look at what is drawn. They were drawn once and are
+committed in `tests/invariants_sample.yaml`, text, margin and files, so a new Hypothesis or a
+new strategy does not change them; `uv run python -m tests.draw_invariants_sample` draws a new
+sample, only on purpose. `tests/test_invariants.py` shows each rule failing on a panel broken
+on purpose; `assert_faces_are_framed` is shown in `tests/test_golden_framing.py`. A new rule
+comes with such a test.
 
 A picture that breaks a rule is a bug in `src/`, fixed there. One that is to be fixed later is a
 line of `tests/invariants_known.yaml`, with its issue:
 
-- a golden's broken rule is a strict expected failure, so the fix fails that test, which
-  takes the line out;
+- a broken rule, of a golden or of a sampled panel, is a strict expected failure, so the fix
+  fails that test, which takes the line out;
 - a balloon over a figure is a matter of degree: the line holds the share it covers today,
-  and it fails when it covers more, or less;
-- for the sampled panels the line holds how many break a rule, which may not grow.
+  and it fails when it covers more, or less.
 
 The rule is never loosened to let a picture through. The gallery and sample sweeps are not run
 under mutmut, where each surviving mutant would run all of them; `tests/test_invariants.py`
