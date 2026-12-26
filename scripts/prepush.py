@@ -698,6 +698,18 @@ def _forget(job: int | None) -> None:
         _kernel32.CloseHandle(job)
 
 
+def _program(argv: list[str], env: dict[str, str]) -> list[str]:
+    """The command as Windows can start it: its program found on the step's PATH.
+
+    `CreateProcess` adds only `.exe` to a bare name, so `npm` and `npx`, which are `.cmd` files
+    there, are not found without it. Elsewhere the command is left as it is.
+    """
+    if sys.platform != "win32":
+        return argv
+    found = shutil.which(argv[0], path=env.get("PATH"))
+    return [found or argv[0], *argv[1:]]
+
+
 class _Runner:
     """Runs the steps, a few at a time, and stops them all at the first failure."""
 
@@ -739,7 +751,7 @@ class _Runner:
                 return -1, None
             try:
                 process = subprocess.Popen(  # noqa: S603 -- the steps' own commands
-                    argv,
+                    _program(argv, env),
                     cwd=cwd,
                     env=env,
                     stdout=log,

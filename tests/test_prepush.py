@@ -9,6 +9,7 @@ the contributor's guide, so that neither drifts from it.
 """
 
 import importlib.util
+import os
 import re
 import socket
 import sys
@@ -222,7 +223,41 @@ def _run(prepush: ModuleType, tmp_path: Path, steps: list[Any], **options: Any) 
     return prepush.execute(decisions, logs=tmp_path, root=tmp_path, **options)
 
 
+def _launcher(prepush: ModuleType, folder: Path, name: str, code: str) -> Any:
+    """A step that starts `name`, a launcher on its PATH, as it starts npm.
+
+    On Windows that is a `.cmd` file, as npm's is.
+    """
+    (folder / "bin").mkdir(exist_ok=True)
+    script = folder / "bin" / f"{name}.py"
+    script.write_text(code, encoding="utf-8")
+    if sys.platform == "win32":
+        launcher = folder / "bin" / f"{name}.cmd"
+        launcher.write_text(f'@"{sys.executable}" "{script}" %*\n', encoding="utf-8")
+    else:
+        launcher = folder / "bin" / name
+        text = f'#!/bin/sh\nexec "{sys.executable}" "{script}" "$@"\n'
+        launcher.write_text(text, encoding="utf-8", newline="\n")
+        launcher.chmod(0o700)
+    path = os.pathsep.join((str(folder / "bin"), os.environ["PATH"]))
+    return prepush.Step(
+        name=name,
+        checks=(),
+        commands=(prepush.Command((name, "argument")),),
+        modes=frozenset({"fast"}),
+        env=(("PATH", path),),
+    )
+
+
 class TestRunning:
+    def test_a_program_that_is_a_launcher_is_found_by_its_bare_name(
+        self, prepush: ModuleType, tmp_path: Path
+    ):
+        step = _launcher(prepush, tmp_path, "launched", "import sys; print('got', sys.argv[1])")
+        (result,) = _run(prepush, tmp_path, [step])
+        assert result.outcome == "passed"
+        assert "got argument" in result.log.read_text(encoding="utf-8")
+
     def test_a_passing_step_passes(self, prepush: ModuleType, tmp_path: Path):
         (result,) = _run(prepush, tmp_path, [_step(prepush, "ok", "print('fine')")])
         assert result.outcome == "passed"
@@ -262,8 +297,9 @@ class TestRunning:
         assert outcomes == {"bad": "failed", "slow": "stopped", "later": "not run"}
         assert prepush.exit_code(results) == 1
 
+    @pytest.mark.parametrize("start", [_step, None], ids=["python", "launcher"])
     def test_a_stopped_step_takes_the_processes_it_started_with_it(
-        self, prepush: ModuleType, tmp_path: Path
+        self, prepush: ModuleType, tmp_path: Path, start: Any
     ):
         # The step's child connects here and then waits to hear from us, so its connection ends
         # when it does: nothing has to signal it or look for it.
@@ -276,14 +312,15 @@ class TestRunning:
                 f"open({started!r}, 'w').close()\n"
                 "held.recv(1)"
             )
+            slow = (
+                "import subprocess, sys, time\n"
+                f"subprocess.Popen([sys.executable, '-c', {child!r}])\n"
+                "time.sleep(60)"
+            )
             steps = [
-                _step(
-                    prepush,
-                    "slow",
-                    "import subprocess, sys, time\n"
-                    f"subprocess.Popen([sys.executable, '-c', {child!r}])\n"
-                    "time.sleep(60)",
-                ),
+                start(prepush, "slow", slow)
+                if start
+                else _launcher(prepush, tmp_path, "slow", slow),
                 _step(
                     prepush,
                     "bad",
