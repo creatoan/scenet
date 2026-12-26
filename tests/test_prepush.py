@@ -444,12 +444,17 @@ class TestRunning:
         assert "sub yes" in result.log.read_text(encoding="utf-8")
 
 
+def _refuses(*_: object) -> int:
+    """A call to Windows that says no."""
+    return 0
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="job objects are Windows' own")
 class TestTheJobOfAStep:
     def test_a_process_windows_will_not_put_in_a_job_fails_its_step_unrun(
         self, prepush: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ):
-        monkeypatch.setattr(prepush._kernel32, "AssignProcessToJobObject", lambda *_: 0)
+        monkeypatch.setattr(prepush._kernel32, "AssignProcessToJobObject", _refuses)
         ran = tmp_path / "ran"
         code = f"open({ran.as_posix()!r}, 'w').close()"
         (result,) = _run(prepush, tmp_path, [_step(prepush, "refused", code)])
@@ -460,7 +465,7 @@ class TestTheJobOfAStep:
     def test_a_job_windows_will_not_end_is_said_and_closed_on_its_processes(
         self, prepush: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ):
-        monkeypatch.setattr(prepush._kernel32, "TerminateJobObject", lambda *_: 0)
+        monkeypatch.setattr(prepush._kernel32, "TerminateJobObject", _refuses)
         with socket.create_server(("127.0.0.1", 0)) as server:
             server.settimeout(20)
             slow = f"import time\n{_child(server, tmp_path, 'held.recv(1)')}\ntime.sleep(60)"
