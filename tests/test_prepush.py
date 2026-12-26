@@ -9,6 +9,7 @@ the contributor's guide, so that neither drifts from it.
 """
 
 import importlib.util
+import io
 import os
 import re
 import socket
@@ -832,6 +833,32 @@ def test_a_workflow_github_does_not_know_yet_is_explained(prepush: ModuleType):
     assert code == 1
     assert any("not on main yet" in line for line in said)
     assert gh.called("run watch") == []
+
+
+def test_a_failed_step_is_shown_where_the_console_cannot_write_its_log(
+    prepush: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """Windows gives a pipe cp1252, which lacks characters that tools print."""
+    code = "import sys; sys.stdout.buffer.write('\\u2713 then\\n'.encode()); sys.exit(1)"
+    decision = prepush.Decision(step=_step(prepush, "bad", code), runs=True)
+
+    def planned(mode: str, changed: list[str]) -> list[Any]:
+        return [decision]
+
+    def unchanged(base: str) -> list[str]:
+        return []
+
+    written = {name: io.BytesIO() for name in ("stdout", "stderr")}
+    for name, buffer in written.items():
+        monkeypatch.setattr(sys, name, io.TextIOWrapper(buffer, encoding="cp1252"))
+    monkeypatch.setattr(sys, "argv", ["prepush.py"])
+    monkeypatch.setattr(prepush, "plan", planned)
+    monkeypatch.setattr(prepush, "changed_files", unchanged)
+    monkeypatch.setattr(prepush, "ROOT", tmp_path)
+    assert prepush.main() == 1
+    sys.stdout.flush()
+    assert "\u2713 then" in written["stdout"].getvalue().decode("utf-8")
+    assert sys.stderr.encoding == "utf-8"
 
 
 def test_twine_checks_the_distributions_alone(prepush: ModuleType, tmp_path: Path):

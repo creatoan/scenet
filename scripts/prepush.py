@@ -28,6 +28,7 @@ The rest of the commands are this script's helpers, which the steps call:
 
 import argparse
 import contextlib
+import io
 import json
 import os
 import re
@@ -1469,6 +1470,10 @@ def _arguments() -> argparse.Namespace:
 
 def main() -> int:
     """Run the helper asked for, or plan, run and report the steps."""
+    # A Windows pipe is cp1252 by default, which cannot show every failed step's log.
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     args = _arguments()
     helpers: dict[str | None, Callable[[], int]] = {
         "licenses": licenses,
