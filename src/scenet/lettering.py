@@ -31,12 +31,13 @@ from pathlib import Path
 from scenet import limits
 from scenet.core import PanelCore
 from scenet.errors import MalformedAssetError, PanelSyntaxError, RenderError
-from scenet.ir import CaptionEvent, Face, LetteringSpec, ScriptEvent, SfxEvent
+from scenet.ir import CaptionEvent, Face, FontSpec, LetteringSpec, ScriptEvent, SfxEvent
 from scenet.paths import Folder, read_relative
 from scenet.safe_yaml import echo, echo_quoted
 from scenet.solve.text import (
     CLOSING_QUOTE,
     OPENING_QUOTE,
+    SHIPPED_FACES,
     FontMetrics,
     TooLargeError,
     Typeface,
@@ -129,6 +130,58 @@ def load_font(declared: str, base: Folder | None, *, loc: tuple[str | int, ...])
         raise PanelSyntaxError(
             f"font file {echo_quoted(declared)} {why}", rule=FONT_RULE, loc=loc
         ) from exc
+
+
+def draw_lettering(
+    script: Sequence[ScriptEvent],
+    family: Typeface,
+    font: FontSpec | None,
+    *,
+    given: FontMetrics | None = None,
+) -> None:
+    """Draw each letter the script sets in a face Scenet does not ship.
+
+    Reading a face draws the letters of most lettering. Any other was first drawn by a
+    renderer, where one past a bound or damaged was no finding about the document: it is
+    drawn here, and kept, so that `check` refuses what `build` would.
+
+    Args:
+        script: A panel's script, every character of which its face has or may lack.
+        family: The family it is lettered in.
+        font: The faces the document declares, whose keys a finding names.
+        given: The face a caller gave in place of the regular one, which no key named.
+
+    Raises:
+        PanelSyntaxError: Rule `font-file`, at the key that declared the face.
+        MalformedAssetError: Rule `font-file`, for a face no key of the document declared.
+    """
+    shipped = set(SHIPPED_FACES.values())
+    for index in range(len(script)):
+        text = lettered(script, index)
+        for character, face in zip(text.text, text.faces, strict=True):
+            metrics = family.face(face)
+            if metrics.path in shipped:
+                continue
+            try:
+                metrics.outline(character)
+            except MalformedAssetError as exc:
+                if font is None or metrics is given:
+                    raise
+                # A face no key names is standing in: italic for bold italic, or regular.
+                role = face if getattr(font, face.value) is not None else Face.REGULAR
+                if face is Face.BOLD_ITALIC and font.bold_italic is None and font.italic:
+                    role = Face.ITALIC
+                why = (
+                    exc.why
+                    if isinstance(exc, TooLargeError)
+                    else "cannot be drawn: its outlines cannot be read"
+                )
+                raise PanelSyntaxError(
+                    f"font file {echo_quoted(getattr(font, role.value))} {why} "
+                    f"(drawing {character!r}, U+{ord(character):04X})",
+                    rule=FONT_RULE,
+                    loc=("lettering", "font", role.value),
+                ) from exc
 
 
 def _recalled(digest: str) -> FontMetrics | None:
@@ -377,6 +430,11 @@ def typeface_of(core: PanelCore, resources: Mapping[str, bytes] | None = None) -
             if found is None:
                 try:
                     found = _parsed(bytes(data))
+                except (TooLargeError, VariableCompositesError) as exc:
+                    raise RenderError(
+                        f"this panel's {named} face names sha256 {font.sha256[:12]}, and the "
+                        f"font given under that digest in `resources=` {exc.why}"
+                    ) from exc
                 # A Core edited by hand can name the digest of bytes that are no font; whatever
                 # fontTools raises on them, the call is what is wrong.
                 except Exception as exc:

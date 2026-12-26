@@ -645,6 +645,10 @@ class TooLargeError(MalformedAssetError):
         self.why = why
         self.what = what
 
+    def __reduce__(self) -> tuple[Any, ...]:
+        """Copied and pickled from what it was built with, not from its message."""
+        return (type(self), (self.what,), self.__dict__)
+
 
 class VariableCompositesError(MalformedAssetError):
     """A face with a `VARC` table, refused as it is opened, the table unread.
@@ -662,6 +666,10 @@ class VariableCompositesError(MalformedAssetError):
     def __init__(self, *, source: Path | None = None) -> None:
         """Refuse the face read from `source`."""
         super().__init__(f"this font {self.why}", source=source, rule="font-file")
+
+    def __reduce__(self) -> tuple[Any, ...]:
+        """Copied and pickled with no argument: it takes none but where the face was read."""
+        return (type(self), (), self.__dict__)
 
 
 class _Size(NamedTuple):

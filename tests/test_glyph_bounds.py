@@ -480,7 +480,7 @@ class TestALaterLetter:
         with pytest.raises(RenderError) as refused:
             pdf_font(metrics, LATER)
         said = str(refused.value)
-        assert said.startswith("fonts/a.ttf cannot be embedded in print: it is too large to ")
+        assert said.startswith("fonts/a.ttf cannot be embedded in print: this font is too large ")
         assert "--live-text" not in said
         assert work.calls["Subsetter.subset"] == 0
         with pytest.raises(MalformedAssetError, match=r"is too large to letter with") as raised:
@@ -1133,8 +1133,8 @@ def test_print_says_a_damaged_letter_cannot_be_read(work: _Counter):
     with pytest.raises(RenderError) as refused:
         pdf_font(metrics, LATER)
     assert str(refused.value) == (
-        "fonts/a.ttf cannot be embedded in print: it is not a TrueType or OpenType font that "
-        "can be drawn: its outlines cannot be read"
+        "fonts/a.ttf cannot be embedded in print: not a TrueType or OpenType font that can be "
+        "drawn: its outlines cannot be read"
     )
 
 

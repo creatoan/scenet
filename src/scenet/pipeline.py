@@ -97,6 +97,7 @@ from scenet.lettering import (
     Font,
     Lettering,
     measured,
+    draw_lettering,
     missing_glyphs,
     typeface_for,
 )
@@ -572,18 +573,27 @@ def _lettered_in(lettering: Lettering, font: Font | None) -> Typeface:
 
 
 def _every_letter_drawn(
-    panel: PanelIR, family: Typeface, error: type[PanelSyntaxError] = PanelSyntaxError
+    panel: PanelIR,
+    family: Typeface,
+    error: type[PanelSyntaxError] = PanelSyntaxError,
+    *,
+    font: Font | None = None,
 ) -> None:
-    """Refuse a text with a character its face has no glyph for, before anything is solved.
+    """Refuse a text with a letter its face cannot draw, before anything is solved.
 
     Raises:
-        PanelSyntaxError: Rule `missing-glyph`, at the first such text; a
-            :exc:`ScriptSyntaxError <scenet.errors.ScriptSyntaxError>` for a comic script.
+        PanelSyntaxError: Rule `missing-glyph`, at the first text with a character its face
+            has no glyph for, a :exc:`ScriptSyntaxError <scenet.errors.ScriptSyntaxError>`
+            for a comic script; or rule `font-file`, at the key of a face whose letter is
+            past a bound or cannot be read.
+        MalformedAssetError: Rule `font-file`, for such a letter of `font=`.
     """
     found = missing_glyphs(panel.script, family)
     if found:
         path, message = found[0]
         raise error(message, rule=MISSING_GLYPH_RULE, loc=path)
+    given = None if font is None else measured(font)
+    draw_lettering(panel.script, family, panel.lettering.font, given=given)
 
 
 def _core_runs(block: TextBlock, base: Face) -> tuple[tuple[CoreRun, ...], ...]:
@@ -884,7 +894,7 @@ def _compile_ir(
     library = library_for(panel.puppets(), base, library or default_library())
     _cast_resolves(panel, library)
     family = _lettered_in(lettering, font)
-    _every_letter_drawn(panel, family)
+    _every_letter_drawn(panel, family, font=font)
     # A cast the picture draws was framed and staged by the artist: the camera and staging
     # do not run, and nobody is posed.
     camera: CameraSolution | None
@@ -1653,7 +1663,7 @@ def _compile_document(
             # A font that cannot be read is said where the panel is compiled, in its turn.
             continue
         with compiling(panel=None if alone else name, prefix=document.path_to(name)):
-            _every_letter_drawn(panel, _lettered_in(lettering, font), error)
+            _every_letter_drawn(panel, _lettered_in(lettering, font), error, font=font)
     library = library or default_library()
     layout = document.layout
     type_height = lettering_height(layout.page)

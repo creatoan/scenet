@@ -133,7 +133,13 @@ from scenet.ir import (
     check_placements,
     cross_field_faults,
 )
-from scenet.lettering import FONT_RULE, MISSING_GLYPH_RULE, missing_glyphs, typeface_for
+from scenet.lettering import (
+    FONT_RULE,
+    MISSING_GLYPH_RULE,
+    draw_lettering,
+    missing_glyphs,
+    typeface_for,
+)
 from scenet.limits import LIMIT_RULE, LIMITS, past
 from scenet.namespace import (
     DOCUMENT_KEYS,
@@ -1505,6 +1511,8 @@ def _diagnose_lettering(
 ) -> list[Diagnostic]:
     """Read every font file a panel declares, and report the first that cannot be read.
 
+    One that reads and then cannot draw a letter of the panel is reported too.
+
     Part of the cheap pass: opening a file is not solving a panel, and a missing font is
     the kind of fault `build` would otherwise report with no location at all.
 
@@ -1514,7 +1522,8 @@ def _diagnose_lettering(
     if panel.lettering.font is None:
         return []
     try:
-        typeface_for(panel.lettering, base)
+        family = typeface_for(panel.lettering, base).typeface
+        draw_lettering(panel.script, family, panel.lettering.font)
     except ScenetError as exc:
         loc = exc.loc or ("lettering", "font")
         written = loc if has_path(data, loc) else loc[:2]
