@@ -1205,10 +1205,12 @@ def test_a_sound_font_compiles_checks_and_prints_as_it_did(monkeypatch: pytest.M
         )
 
     now = outputs()
+
+    def only_note(*_: object, **__: object) -> None:
+        drawn.append(Face.REGULAR)
+
     for module in (pipeline, diagnostics):
-        real = module.draw_lettering
-        monkeypatch.setattr(module, "draw_lettering", lambda *a, **k: drawn.append(Face.REGULAR))
-        assert real is not module.draw_lettering
+        monkeypatch.setattr(module, "draw_lettering", only_note)
     assert outputs() == now
     assert drawn
 
@@ -1237,12 +1239,16 @@ def test_a_core_whose_resources_hold_a_refused_face_is_told_why(
     )
     data = face()
     digest = FontMetrics.digest(data)
-    named = built.core.fonts["regular"].model_copy(update={"sha256": digest})
-    core = built.core.model_copy(update={"fonts": {**built.core.fonts, "regular": named}})
+    named = built.core.fonts[Face.REGULAR].model_copy(update={"sha256": digest})
+    core = built.core.model_copy(update={"fonts": {**built.core.fonts, Face.REGULAR: named}})
     with pytest.raises(RenderError) as refused:
         render(core, resources={digest: data})
     assert f"the font given under that digest in `resources=` {said}" in str(refused.value)
     assert "compile returned" not in str(refused.value)
+
+
+def _pickled(error: object) -> Any:
+    return pickle.loads(pickle.dumps(error))  # noqa: S301 -- its own object
 
 
 @pytest.mark.parametrize(
@@ -1255,11 +1261,13 @@ def test_a_core_whose_resources_hold_a_refused_face_is_told_why(
 )
 @pytest.mark.parametrize(
     "again",
-    [copy.copy, lambda e: pickle.loads(pickle.dumps(e))],  # noqa: S301 -- its own object
+    [copy.copy, _pickled],
     ids=["copy", "pickle"],
 )
-def test_a_refusal_survives_being_copied(error: MalformedAssetError, again: Callable[[Any], Any]):
+def test_a_refusal_survives_being_copied(
+    error: TooLargeError | VariableCompositesError, again: Callable[[Any], Any]
+):
     other = again(error)
     assert type(other) is type(error)
     assert (str(other), other.rule, other.source) == (str(error), error.rule, error.source)
-    assert other.why == error.why  # pyright: ignore[reportAttributeAccessIssue]
+    assert other.why == error.why
