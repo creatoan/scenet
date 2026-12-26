@@ -1065,8 +1065,8 @@ class TestALaterLetterIsFoundAsTheDocumentIsRead:
             compile_panel(source, base=files)
         assert (raised.value.rule, raised.value.detail) == ("font-file", finding.message)
 
-    def test_a_space_that_is_drawn_is_a_letter_too(self, work: _Counter):
-        """A no-break space may be missing from a face; one that has a glyph is drawn."""
+    def test_a_space_no_renderer_draws_is_not_drawn_here(self, work: _Counter):
+        """A no-break space is where a line may break: an ordinary space is drawn for it."""
         space = "\u00a0"
         assert space not in _PROBED
         font = TTFont(io.BytesIO(_composites(space)), recalcBBoxes=False)
@@ -1075,11 +1075,14 @@ class TestALaterLetterIsFoundAsTheDocumentIsRead:
             each.cmap.update({ord("a"): "leaf", ord("b"): "leaf"})
         saved = io.BytesIO()
         font.save(saved)
-        (finding,) = diagnose_source(
-            _document(_say(f"a{space}b")), base={"fonts/a.ttf": saved.getvalue()}
+        files = {"fonts/a.ttf": saved.getvalue()}
+        source = _document(
+            f"{_say(f'a{space}b')}, {{sfx: {{text: 'a{space}b'}}}}",
+            "{regular: fonts/a.ttf, display: fonts/a.ttf}",
         )
-        assert finding.rule == "font-file"
-        assert "U+00A0" in finding.message
+        assert not [f for f in diagnose_source(source, base=files) if f.rule == "font-file"]
+        built = compile_panel(source, base=files)
+        assert "<svg" in render(built.core, resources=built.resources)
 
     @pytest.mark.parametrize(
         ("script", "font", "key"),
@@ -1271,3 +1274,138 @@ def test_a_refusal_survives_being_copied(
     assert type(other) is type(error)
     assert (str(other), other.rule, other.source) == (str(error), error.rule, error.source)
     assert other.why == error.why
+
+
+def _both_faults_yaml() -> str:
+    return _document(_say(f"{LATER} \u6f22"))
+
+
+def _both_faults_script() -> str:
+    return (
+        "---\nlettering: {font: fonts/a.ttf}\ncast: {ALICE: {reference: alice}}\n---\n"
+        f"Panel 1. A corner.\n\nALICE:\n{LATER} \u6f22\n"
+    )
+
+
+@pytest.mark.parametrize("deep", [False, True], ids=["check", "deep"])
+@pytest.mark.parametrize(
+    ("source", "syntax"),
+    [(_both_faults_yaml(), "yaml"), (_both_faults_script(), "script")],
+    ids=["yaml", "script"],
+)
+def test_a_missing_letter_is_said_before_one_that_cannot_be_drawn(
+    source: str, syntax: str, deep: bool, work: _Counter
+):
+    files = {"fonts/a.ttf": _composites(LATER)}
+    findings = diagnose(source, syntax=syntax, base=files, deep=deep)
+    assert [finding.rule for finding in findings] == ["missing-glyph"]
+    with pytest.raises(PanelSyntaxError) as raised:
+        scenet.compile(source, syntax=syntax, base=files)
+    assert raised.value.rule == "missing-glyph"
+
+
+#: Letters the probe leaves, each a glyph of one long contour: 38,156 against the face's budget.
+FOUR = "\u00c0\u00c1\u00c2\u00c3"
+CHARGE = MAX_CONTOUR_POINTS + MAX_CONTOUR_POINTS**2 // 256
+ADDS_UP = "is too large to letter with: its letters add up to more than 100,000 points and parts"
+
+
+def _four_heavy() -> bytes:
+    """A sound `H`, and four letters each within every bound of a glyph."""
+    names = [f"g{index}" for index in range(len(FOUR))]
+    order = [".notdef", "sound", *names]
+    cmap = {ord(PROBED): "sound", **{ord(c): n for c, n in zip(FOUR, names, strict=True)}}
+    builder = _builder(order, cmap, truetype=True)
+    glyphs: dict[str, Any] = {".notdef": TTGlyphPen(None).glyph(), "sound": _outline(3)}
+    glyphs.update({name: _outline(MAX_CONTOUR_POINTS) for name in names})
+    builder.setupGlyf(glyphs, calcGlyphBounds=False)
+    return _saved(builder)
+
+
+@pytest.fixture
+def budget(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """A face's budget that three heavy letters pass, and each letter drawn from then on."""
+    monkeypatch.setattr(text, "MAX_FACE_WORK", 100_000)
+    assert 2 * CHARGE < 100_000 < 3 * CHARGE
+    drawn: list[str] = []
+    real = FontMetrics.outline
+
+    def noted(metrics: FontMetrics, character: str) -> str:
+        if character in FOUR:
+            drawn.append(character)
+        return real(metrics, character)
+
+    monkeypatch.setattr(FontMetrics, "outline", noted)
+    return drawn
+
+
+def test_the_letters_of_a_panel_are_counted_together_before_one_is_drawn(budget: list[str]):
+    files = {"fonts/a.ttf": _four_heavy()}
+    source = _document(_say(FOUR))
+    (finding,) = diagnose_source(source, base=files)
+    assert (finding.rule, finding.path) == ("font-file", ("lettering", "font", "regular"))
+    assert finding.message == f"font file 'fonts/a.ttf' {ADDS_UP}"
+    with pytest.raises(PanelSyntaxError) as raised:
+        compile_panel(source, base=files)
+    assert raised.value.detail == finding.message
+    with pytest.raises(MalformedAssetError) as given:
+        compile_panel(
+            f"cast: {{alice: {{reference: alice}}}}\nscript: [{_say(FOUR)}]\n",
+            font=Font.from_bytes(files["fonts/a.ttf"]),
+        )
+    assert given.value.detail == f"this font {ADDS_UP}"
+    assert not budget
+
+
+def test_faces_of_one_file_share_its_budget(budget: list[str]):
+    """The bytes are what is counted, however many keys name them."""
+    files = {"fonts/a.ttf": _four_heavy(), "fonts/b.ttf": _four_heavy()}
+    source = _document(
+        f"{_say(FOUR[:2])}, {{caption: {{text: '{FOUR[2:]}'}}}}",
+        "{regular: fonts/a.ttf, italic: fonts/b.ttf}",
+    )
+    (finding,) = diagnose_source(source, base=files)
+    assert ADDS_UP in finding.message
+    assert not budget
+
+
+def test_print_offers_outlines_where_only_its_own_count_refuses(budget: list[str]):
+    """Each panel is within the budget, the face a whole page embeds is not."""
+    files = {"fonts/a.ttf": _four_heavy()}
+    panels = "".join(
+        f"  - {{id: p{index}, script: [{_say(letters)}]}}\n"
+        for index, letters in enumerate((FOUR[:2], FOUR[2:]))
+    )
+    cast = "cast: {alice: {reference: alice}}"
+    source = f"lettering: {{font: fonts/a.ttf}}\n{cast}\npanels:\n{panels}"
+    book = scenet.compile(source, base=files)
+    assert render_pdf(book.core, resources=book.resources).startswith(b"%PDF")
+    with pytest.raises(RenderError) as refused:
+        render_pdf(book.core, resources=book.resources, live_text=True)
+    assert f"{ADDS_UP}; build without --live-text to letter it in outlines" in str(refused.value)
+
+
+def test_print_offers_outlines_for_a_notdef_only_print_counts(work: _Counter):
+    data = _composites(PROBED, notdef=True)
+    files = {"fonts/a.ttf": data}
+    source = _document(_say(PROBED))
+    assert not [f for f in diagnose_source(source, base=files) if f.rule == "font-file"]
+    book = scenet.compile(source, base=files)
+    built = compile_panel(source, base=files)
+    assert "<svg" in render(built.core, resources=built.resources)
+    assert render_pdf(book.core, resources=book.resources).startswith(b"%PDF")
+    with pytest.raises(RenderError) as refused:
+        render_pdf(book.core, resources=book.resources, live_text=True)
+    assert "; build without --live-text to letter it in outlines" in str(refused.value)
+
+
+def test_a_declared_face_of_the_bytes_of_font_is_named_by_its_key(work: _Counter):
+    data = _composites(LATER)
+    files = {"fonts/a.ttf": OTHER_REGULAR.read_bytes(), "fonts/b.ttf": data}
+    source = _document(
+        f"{{caption: {{text: '{LATER}'}}}}", "{regular: fonts/a.ttf, italic: fonts/b.ttf}"
+    )
+    font = Font.from_bytes(data)
+    with pytest.raises(PanelSyntaxError) as raised:
+        compile_panel(source, base=files, font=font)
+    assert raised.value.loc == ("lettering", "font", "italic")
