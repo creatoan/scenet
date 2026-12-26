@@ -353,6 +353,305 @@ class TestInTheMaintainersCheckout:
         assert guard.decide(command, CHECKOUT, own_branch) is not None
 
 
+# Windows paths are read the same on every platform: the session's `cwd` says which it is.
+WIN_CHECKOUT = "D:/work/scenet"
+WIN_WORKTREE = f"{WIN_CHECKOUT}/.claude/worktrees/task-1a2b3c"
+#: The same worktree, as a command may write it.
+SPELLINGS = [
+    "D:/work/scenet/.claude/worktrees/task-1a2b3c",
+    "d:/work/scenet/.claude/worktrees/task-1a2b3c",
+    r"'D:\work\scenet\.claude\worktrees\task-1a2b3c'",
+    r'"D:\work\scenet\.claude\worktrees\task-1a2b3c"',
+    r"D:\\work\\scenet\\.claude\\worktrees\\task-1a2b3c",
+    '"D:/work/scenet/.claude/worktrees/task-1a2b3c"',
+    "/d/work/scenet/.claude/worktrees/task-1a2b3c",
+    "'/D/work/scenet/.claude/worktrees/task-1a2b3c'",
+    r"'\\?\D:\work\scenet\.claude\worktrees\task-1a2b3c'",
+]
+
+
+def branch_in(folder: str) -> Callable[[str], str]:
+    """A branch reader that knows the session's branch in `folder` and below, and nowhere else."""
+
+    def read(directory: str) -> str:
+        inside = (directory.casefold() + "/").startswith(folder.casefold() + "/")
+        return "claude/task-1a2b3c" if inside else ""
+
+    return read
+
+
+class TestWindowsPaths:
+    @pytest.mark.parametrize("path", SPELLINGS)
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "cd {} && git push",
+            "cd {} && cd docs && git push",
+            "cd {} && cd ../task-1a2b3c && git push",
+            "git -C {} push",
+            "git -C {} -C docs push",
+            "pushd {} && git push",
+            "cd -- {} && git push",
+            "cd -P {} && git push",
+        ],
+    )
+    def test_the_branch_is_read_in_the_folder_named(
+        self, guard: ModuleType, command: str, path: str
+    ):
+        text = command.format(path)
+        assert guard.decide(text, WIN_WORKTREE, branch_in(WIN_WORKTREE)) is None, text
+
+    @pytest.mark.parametrize("path", SPELLINGS)
+    @pytest.mark.parametrize("command", ["cd {} && gh pr merge 1", "git -C {} tag v1"])
+    def test_a_command_in_a_worktree_is_guarded_from_the_checkout(
+        self, guard: ModuleType, command: str, path: str
+    ):
+        text = command.format(path)
+        assert guard.decide(text, WIN_CHECKOUT, own_branch) is not None, text
+
+    @pytest.mark.parametrize(
+        "outside",
+        [
+            "D:/work/scenet",
+            r"'D:\work\scenet'",
+            "d:/work/scenet",
+            "/d/work/scenet",
+            '"C:/Users/someone"',
+            "/c/Users/someone",
+            "../../..",
+            r"'..\..\..'",
+            "//server/share/scenet",
+        ],
+    )
+    def test_a_command_that_leaves_for_another_folder_is_judged_there(
+        self, guard: ModuleType, outside: str
+    ):
+        command = f"cd {WIN_WORKTREE} && git log -1 && cd {outside} && gh pr merge 1"
+        assert guard.decide(command, WIN_CHECKOUT, own_branch) is None, command
+
+    def test_leaving_for_a_folder_of_the_same_drive_changes_the_branch_read(
+        self, guard: ModuleType
+    ):
+        command = f"cd {WIN_CHECKOUT} && git push"
+        assert guard.decide(command, WIN_WORKTREE, branch_in(WIN_WORKTREE)) is not None
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            # The same folder to a file system that ignores case, and to Win32 trailing dots.
+            "cd D:/work/scenet/.CLAUDE/Worktrees/x && gh pr merge 1",
+            "git -C D:/work/scenet/.claude./worktrees./x tag v1",
+            r"cd 'D:\work\scenet\.claude\y\..\worktrees\x' && gh pr merge 1",
+            r"cd '.claude\.\worktrees\x' && gh pr merge 1",
+            "cd /d/work/scenet && cd .claude/worktrees/x && gh pr merge 1",
+            # Ways into a folder other than a plain `cd`.
+            "pushd .claude/worktrees/x && gh pr merge 1",
+            "cd -P .claude/worktrees/x && gh pr merge 1",
+            "cd -- .claude/worktrees/x && gh pr merge 1",
+            "builtin cd .claude/worktrees/x && gh pr merge 1",
+            "env -C .claude/worktrees/x gh pr merge 1",
+            "env --chdir=.claude/worktrees/x gh pr merge 1",
+            "env -C .claude/worktrees/x bash -c 'gh pr merge 1'",
+            "env -C .claude/worktrees/x bash <<'X'\ngh pr merge 1\nX",
+            "git -C .claude/worktrees/x -C . tag v1",
+            "git -C .claude -C worktrees/x tag v1",
+        ],
+    )
+    def test_no_spelling_of_a_worktree_is_outside_it(self, guard: ModuleType, command: str):
+        assert guard.decide(command, WIN_CHECKOUT, own_branch) is not None, command
+
+    @pytest.mark.parametrize(
+        "program",
+        [
+            "gh.exe",
+            "GH",
+            "Gh.EXE",
+            "'C:\\Program Files\\GitHub CLI\\gh.exe'",
+            '"/c/Program Files/GitHub CLI/gh.exe"',
+        ],
+    )
+    def test_a_program_named_as_windows_allows_is_still_that_program(
+        self, guard: ModuleType, program: str
+    ):
+        assert guard.decide(f"{program} pr merge 1", WIN_WORKTREE, own_branch) is not None
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "git.exe push origin main",
+            "Git push origin main",
+            "GIT.EXE tag v1",
+            "bash.exe -c 'gh pr merge 1'",
+            "env.exe gh pr merge 1",
+            "Timeout.exe 60 gh pr merge 1",
+            "find.exe . -exec gh.exe pr merge 1 \\;",
+        ],
+    )
+    def test_git_shells_and_wrappers_too(self, guard: ModuleType, command: str):
+        assert guard.decide(command, WIN_WORKTREE, own_branch) is not None, command
+
+    def test_a_path_the_file_system_resolves_into_a_worktree_is_inside_one(
+        self, guard: ModuleType, monkeypatch: pytest.MonkeyPatch
+    ):
+        """An 8.3 name, a junction or a link: the file system knows, the letters do not."""
+        short = "D:/work/scenet/CLAUDE~1/WORKTR~1/x"
+
+        def resolved(path: str) -> str:
+            return WIN_WORKTREE if path == short else path
+
+        monkeypatch.setattr(guard.os.path, "realpath", resolved)
+        command = f"cd {short} && gh pr merge 1"
+        assert guard.decide(command, WIN_CHECKOUT, own_branch) is not None
+
+    def test_a_file_system_that_cannot_answer_leaves_the_letters(
+        self, guard: ModuleType, monkeypatch: pytest.MonkeyPatch
+    ):
+        def fail(path: str) -> str:
+            raise OSError(path)
+
+        monkeypatch.setattr(guard.os.path, "realpath", fail)
+        assert guard.decide("gh pr merge 1", WIN_WORKTREE, own_branch) is not None
+        assert guard.decide("gh pr merge 1", WIN_CHECKOUT, own_branch) is None
+
+    def test_in_double_quotes_a_backslash_escapes_only_what_bash_says(self, guard: ModuleType):
+        joined = 'gh pr "me\\\nrge" 1'
+        assert guard.decide(joined, WIN_WORKTREE, own_branch) is not None
+        nested = 'bash -c "cd \\$WT && gh pr merge 1"'
+        assert guard.decide(nested, WIN_CHECKOUT, own_branch) is not None
+
+    def test_a_posix_path_that_looks_like_a_drive_stays_a_posix_path(self, guard: ModuleType):
+        command = "git -C /d/work push"
+        assert guard.decide(command, WORKTREE, branch_in("/d/work")) is None
+        assert guard.decide(command, WORKTREE, branch_in("D:/work")) is not None
+
+
+class TestAFolderTheGuardCannotName:
+    """A target the shell rewrites before it moves there is judged as inside a worktree."""
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "cd $WT && gh pr merge 1",
+            'cd "$WT" && gh pr merge 1',
+            "cd ${WT}/docs && gh pr merge 1",
+            "cd $(cat where) && gh pr merge 1",
+            'cd "$(cat where)" && gh pr merge 1',
+            "cd `cat where` && gh pr merge 1",
+            "cd ~/work/scenet/.claude/worktrees/x && gh pr merge 1",
+            "cd .claude/work*/x && gh pr merge 1",
+            "cd .claude/worktre?s/x && gh pr merge 1",
+            "cd .claude/work{trees,x}/y && gh pr merge 1",
+            "cd - && gh pr merge 1",
+            "popd && gh pr merge 1",
+            "pushd && gh pr merge 1",
+            "pushd +1 && gh pr merge 1",
+            'git -C "$WT" tag v1',
+            "git -C$WT tag v1",
+            'env -C "$WT" gh pr merge 1',
+            'env --chdir="$WT" gh pr merge 1',
+            "cd $WT && cd docs && gh pr merge 1",
+            'bash -c "cd $WT && gh pr merge 1"',
+        ],
+    )
+    @pytest.mark.parametrize("checkout", [CHECKOUT, WIN_CHECKOUT], ids=["posix", "windows"])
+    def test_refuses_from_the_checkout(self, guard: ModuleType, command: str, checkout: str):
+        assert guard.decide(command, checkout, own_branch) is not None, command
+
+    def test_a_drive_relative_path_is_not_a_folder_it_can_name(self, guard: ModuleType):
+        command = "cd C:elsewhere && gh pr merge 1"
+        assert guard.decide(command, WIN_CHECKOUT, own_branch) is not None
+
+    @pytest.mark.parametrize("command", ["cd $WT && git push", 'git -C "$WT" push'])
+    def test_no_branch_is_read_there(self, guard: ModuleType, command: str):
+        def read(directory: str) -> str:
+            pytest.fail(f"read a branch in {directory!r}")
+
+        assert guard.decide(command, WORKTREE, read) is not None
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "cd $WT && cd /work/scenet && gh pr merge 1",
+            "cd $WT && git status",
+            "cd '$literal' && gh pr merge 1",
+            "cd 'a*b' && gh pr merge 1",
+            "cd && gh pr merge 1",
+        ],
+    )
+    def test_only_what_the_shell_would_rewrite_is_unnamed(self, guard: ModuleType, command: str):
+        assert guard.decide(command, CHECKOUT, own_branch) is None, command
+
+
+class TestAChangeOfFolderThatEndsWithItsShell:
+    """`cd` in a subshell, a pipeline or another shell does not move the line that called it."""
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "cd {wt} && (cd {co}) && gh pr merge 1",
+            "cd {wt} && (true; (cd {co}); gh pr merge 1)",
+            "cd {wt} && echo $(cd {co}) && gh pr merge 1",
+            "cd {wt} && echo `cd {co}` && gh pr merge 1",
+            "cd {wt} && cd {co} | cat; gh pr merge 1",
+            "cd {wt} && true | cd {co}; gh pr merge 1",
+            "cd {wt} && cd {co} & gh pr merge 1",
+            "cd {wt} && bash -c 'cd {co}' && gh pr merge 1",
+            "cd {wt} && bash <<'X'\ncd {co}\nX\ngh pr merge 1",
+            "cd {wt} && echo 'cd {co}' | sh; gh pr merge 1",
+        ],
+    )
+    @pytest.mark.parametrize(
+        ("checkout", "worktree"),
+        [(CHECKOUT, WORKTREE), (WIN_CHECKOUT, WIN_WORKTREE)],
+        ids=["posix", "windows"],
+    )
+    def test_leaving_a_worktree_there_is_not_leaving_it(
+        self, guard: ModuleType, command: str, checkout: str, worktree: str
+    ):
+        text = command.format(wt=worktree, co=checkout)
+        assert guard.decide(text, checkout, own_branch) is not None, text
+
+    def test_nor_does_it_change_the_branch_read(self, guard: ModuleType):
+        def read(directory: str) -> str:
+            return "claude/other" if directory.endswith("/other") else "claude/task-1a2b3c"
+
+        command = "(cd ../other && ls) && git push origin claude/other"
+        assert guard.decide(command, WIN_WORKTREE, read) is not None
+        assert guard.decide(command, WORKTREE, read) is not None
+
+    def test_inside_the_subshell_the_folder_holds(self, guard: ModuleType):
+        command = f"(cd {WIN_WORKTREE} && gh pr merge 1)"
+        assert guard.decide(command, WIN_CHECKOUT, own_branch) is not None
+
+    def test_the_folder_of_a_wrapper_ends_with_it(self, guard: ModuleType):
+        for command in (
+            "env -C .claude/worktrees/x true && gh pr merge 1",
+            "env -C .claude/worktrees/x bash <<'X'\ntrue\nX\ngh pr merge 1",
+        ):
+            assert guard.decide(command, CHECKOUT, own_branch) is None, command
+
+    def test_a_substitution_is_read_to_its_own_parenthesis(self, guard: ModuleType):
+        command = 'echo "$( (true); gh pr merge 1)"'
+        assert guard.decide(command, WORKTREE, own_branch) is not None
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            'echo "$(echo ${x%(*})"; gh pr merge 1',
+            'echo "$(echo ${x// (/})"; gh pr merge 1',
+            'echo "$([[ a =~ (a) ]] && echo)"; gh pr merge 1',
+        ],
+    )
+    def test_a_parenthesis_that_opens_no_subshell_swallows_nothing(
+        self, guard: ModuleType, command: str
+    ):
+        assert guard.decide(command, WORKTREE, own_branch) is not None, command
+
+    def test_eval_moves_the_line_that_calls_it(self, guard: ModuleType):
+        command = f"eval 'cd {WIN_WORKTREE}' && gh pr merge 1"
+        assert guard.decide(command, WIN_CHECKOUT, own_branch) is not None
+
+
 class TestAsAHook:
     def run(self, event: dict[str, object]) -> subprocess.CompletedProcess[str]:
         return subprocess.run(  # noqa: S603 -- this interpreter, the hook, literal arguments

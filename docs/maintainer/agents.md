@@ -169,7 +169,11 @@ means to get round it. It reads commands, so it does not see:
 
 A command that runs in a worktree is guarded from anywhere: in the main checkout, `git -C
 .claude/worktrees/x tag v1` is refused and `git worktree remove .claude/worktrees/x && gh pr merge
---auto` is not, because only the first runs inside a worktree.
+--auto` is not, because only the first runs inside a worktree. The guard follows `cd`, `pushd`,
+`env -C` and `git -C`, and in a session whose directory is a Windows one reads `D:\x`, `d:/x` and
+Git Bash's `/d/x` as one folder. A folder that the shell has yet to work out (`cd $X`, `cd
+"$(pwd)"`, `~`, a glob, `popd`) counts as inside a worktree, so from a worktree a `git push` after
+one is refused: no branch can be read there.
 
 **The advisors.** `scenet-reviewer`, `scenet-architect` and `scenet-performance` cannot edit files,
 but they have `Bash`, which they need for `gh pr view` and `git log`. What keeps them from posting
