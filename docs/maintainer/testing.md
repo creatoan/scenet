@@ -1447,14 +1447,14 @@ survivors, 97.6% killed; five of them are the batch's own, in its table.
 | `_walk` 3 | `via` starts as `""` | `via` is set by the first step before anything reads it. |
 | `_walk` 18 | `and` to `or` | Only `PanelIR` has a `direction`, and it is only ever read in a collection at the scene's depth. |
 
-After the diagnostics work of December ([#368](https://github.com/creatoan/scenet/issues/368), [#462](https://github.com/creatoan/scenet/issues/462), [#651](https://github.com/creatoan/scenet/issues/651)) `frontends/common` measured 95.1%, under its 99% ([#579](https://github.com/creatoan/scenet/issues/579), run `50801750862`). `tests/test_common_mutants.py` gives each rewrite of pydantic's error list its own inputs: a misspelt key and the missing one it was meant for, a key judged by the place it is written in, a coordinate beside a key it is near, the twenty keys listed, which limit a bound is, what replaced a retired key, and the order places are pruned in. Run `50900474308` measured the leg at 1,231 mutants and 7 survivors, 99.4% killed; the numbers below are that run's, and `_merge_misspellings` 53 and 56 above are 60 and 63 in it.
+After the diagnostics work of December ([#368](https://github.com/creatoan/scenet/issues/368), [#462](https://github.com/creatoan/scenet/issues/462), [#651](https://github.com/creatoan/scenet/issues/651)) `frontends/common` measured 95.1%, under its 99% ([#579](https://github.com/creatoan/scenet/issues/579), run `50801750862`). `tests/test_common_mutants.py` gives each rewrite of pydantic's error list its own inputs: a misspelt key and the missing one it was meant for, a key judged by the place it is written in, a coordinate beside a key it is near, the twenty keys listed, which limit a bound is, what replaced a retired key, and the order places are pruned in. Run `50900474308` measured the leg at 1,231 mutants and 7 survivors, 99.4% killed; the numbers below are that run's, and `_merge_misspellings` 53 and 56 above are 60 and 63 in it. The wording work of [#368](https://github.com/creatoan/scenet/issues/368) then renumbered `_name_what_replaced` 43 to 51, as run [`51797421154`](https://github.com/creatoan/scenet/actions/runs/51797421154) numbers it.
 
 | Mutants | Change | Why it cannot change an output |
 |---|---|---|
 | `_say_unknown_keys` 87 | `place is not None` and `False`, for the suggestion | Where a coordinate or a size is refused the language has no key near it: no key of a cast member, an entry or a panel is within the edit distance `nearest` allows of `x`, `y`, `position`, `width` or `height`, so the nearest key is `None` either way. |
 | `_limit_of` 7 | `key is not None` or `True` | A type that is no bound has no key, and `.get(None)` is `None`: the same answer as the branch it replaces. |
 | `_limit_of` 37, 41 | the default of the last text step `None` or `"XXXX"`, not `""` | The default only picks a limit by name from a dict that has no such key, so each falls to `characters_per_text`. |
-| `_name_what_replaced` 43 | `isinstance(within, str)` or `True` | `retired_key` answers `None` for a step that is no name, which is what the branch gave. |
+| `_name_what_replaced` 51 | `isinstance(within, str)` or `True` | `retired_key` answers `None` for a step that is no name, which is what the branch gave. |
 
 #### `safe_yaml.py`
 
