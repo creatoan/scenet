@@ -96,8 +96,8 @@ from scenet.lettering import (
     MISSING_GLYPH_RULE,
     Font,
     Lettering,
-    measured,
     draw_lettering,
+    measured,
     missing_glyphs,
     typeface_for,
 )

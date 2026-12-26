@@ -30,9 +30,11 @@ from fontTools.ttLib.tables import _g_l_y_f, otTables
 from fontTools.ttLib.tables.DefaultTable import DefaultTable
 from fontTools.ttLib.tables.TupleVariation import TupleVariation
 
-from scenet import Font, compile_panel, render
+import scenet
+from scenet import Font, compile_panel, diagnostics, pipeline, render
 from scenet.cli import main
-from scenet.diagnostics import diagnose_source
+from scenet.diagnostics import diagnose, diagnose_source
+from scenet.emit.pdf import render_pdf
 from scenet.emit.pdf_fonts import pdf_font
 from scenet.errors import MalformedAssetError, PanelSyntaxError, RenderError
 from scenet.ir import Face
@@ -1029,7 +1031,9 @@ def _broken(at: str = LATER) -> bytes:
 
 
 def _document(script: str, font: str = "{regular: fonts/a.ttf}") -> str:
-    return f"lettering: {{font: {font}}}\ncast: {{alice: {{reference: alice}}}}\nscript: [{script}]\n"
+    return (
+        f"lettering: {{font: {font}}}\ncast: {{alice: {{reference: alice}}}}\nscript: [{script}]\n"
+    )
 
 
 def _say(words: str) -> str:
@@ -1081,7 +1085,11 @@ class TestALaterLetterIsFoundAsTheDocumentIsRead:
         ("script", "font", "key"),
         [
             ("{caption: {text: '\u00e9'}}", "{regular: fonts/a.ttf}", "regular"),
-            ("{caption: {text: '\u00e9'}}", "{regular: fonts/b.ttf, italic: fonts/a.ttf}", "italic"),
+            (
+                "{caption: {text: '\u00e9'}}",
+                "{regular: fonts/b.ttf, italic: fonts/a.ttf}",
+                "italic",
+            ),
             (_say("_\u00e9_"), "{regular: fonts/b.ttf, italic: fonts/a.ttf}", "italic"),
             (
                 _say("_\u00e9_"),
@@ -1103,29 +1111,106 @@ class TestALaterLetterIsFoundAsTheDocumentIsRead:
         files = {"fonts/a.ttf": _broken()}
         assert diagnose_source(_document(_say("Hi.")), base=files) == []
 
-    def test_a_font_given_in_python_is_refused_as_it_is(self, work: _Counter):
-        font = Font.from_bytes(_composites(LATER))
-        source = f"cast: {{alice: {{reference: alice}}}}\nscript: [{_say(LATER)}]\n"
-        with pytest.raises(MalformedAssetError, match=r"is too large to letter with") as raised:
-            compile_panel(source, font=font)
-        assert raised.value.rule == "font-file"
 
-    @pytest.mark.parametrize("command", ["check", "build"])
-    def test_the_command_fails_as_any_finding_does(
-        self,
-        command: str,
-        tmp_path: Path,
-        capsys: pytest.CaptureFixture[str],
-        work: _Counter,
-    ):
-        (tmp_path / "a.ttf").write_bytes(_composites(LATER))
-        source = tmp_path / "a.panel.yaml"
+#: What is said of each such letter, whichever way the document is met.
+CAUSES = {
+    "glyf": "is too large to letter with: a glyph of it expands to more than 16,384 ",
+    "cff": "is too large to letter with: a glyph of it expands to more than 16,384 ",
+    "damaged": "cannot be drawn: its outlines cannot be read",
+}
+
+
+def _from_the_command(*command: str) -> Callable[[bytes, Path, pytest.CaptureFixture[str]], str]:
+    def said(data: bytes, folder: Path, capsys: pytest.CaptureFixture[str]) -> str:
+        (folder / "a.ttf").write_bytes(data)
+        source = folder / "a.panel.yaml"
         source.write_text(_document(_say(LATER), "a.ttf"), encoding="utf-8")
-        assert main([command, str(source)]) == 1
-        said = capsys.readouterr()
-        assert "is too large to letter with" in said.out + said.err
-        assert "internal error" not in said.err
-        assert not (tmp_path / "a.svg").exists()
+        assert main([*command, str(source)]) == 1
+        output = capsys.readouterr()
+        assert not (folder / "a.svg").exists()
+        assert not (folder / "a.pdf").exists()
+        return output.out + output.err
+
+    return said
+
+
+def _from_python(data: bytes, folder: Path, capsys: pytest.CaptureFixture[str]) -> str:
+    source = f"cast: {{alice: {{reference: alice}}}}\nscript: [{_say(LATER)}]\n"
+    with pytest.raises(MalformedAssetError) as raised:
+        compile_panel(source, font=Font.from_bytes(data))
+    return f"{raised.value.rule}: {raised.value.detail}"
+
+
+#: Every way an author meets a letter of their font: three commands and `font=`.
+ROUTES = {
+    "check": _from_the_command("check"),
+    "build": _from_the_command("build"),
+    "live-text-pdf": _from_the_command("build", "--pdf", "--live-text"),
+    "font-given": _from_python,
+}
+
+
+@pytest.mark.parametrize("route", ROUTES.values(), ids=list(ROUTES))
+@pytest.mark.parametrize("fault", list(CAUSES))
+def test_every_way_in_names_the_same_rule_and_cause(
+    fault: str,
+    route: Callable[[bytes, Path, pytest.CaptureFixture[str]], str],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    work: _Counter,
+):
+    face, _ = LATE[fault]
+    said = route(face(LATER), tmp_path, capsys)
+    assert "font-file: " in said
+    assert CAUSES[fault] in said
+    assert "U+00E9" in said
+    assert "internal error" not in said
+    assert "damaged font; build without" not in said
+
+
+def test_a_comic_script_is_told_of_the_letter_too(work: _Counter):
+    script = (
+        "---\nlettering: {font: fonts/a.ttf}\ncast: {ALICE: {reference: alice}}\n---\n"
+        f"Panel 1. A corner.\n\nALICE:\n{LATER}\n"
+    )
+    files = {"fonts/a.ttf": _composites(LATER)}
+    (finding,) = diagnose(script, syntax="script", base=files)
+    assert finding.rule == "font-file"
+    with pytest.raises(PanelSyntaxError) as raised:
+        scenet.compile(script, syntax="script", base=files)
+    assert raised.value.rule == "font-file"
+
+
+def test_a_sound_font_compiles_checks_and_prints_as_it_did(monkeypatch: pytest.MonkeyPatch):
+    """Drawing each letter as the document is read changes nothing that comes out."""
+    every = "{caption: {text: 'H\u00e9l\u00e8ne _waits_.'}}, " + _say(
+        "Caf\u00e9, _d\u00e9j\u00e0_?"
+    )
+    faces = ", ".join(f"{role.value}: fonts/a.ttf" for role in Face)
+    source = _document(f"{every}, {{sfx: {{text: 'CR\u00c2C'}}}}", f"{{{faces}}}")
+    files = {"fonts/a.ttf": OTHER_REGULAR.read_bytes()}
+    drawn: list[Face] = []
+
+    def outputs() -> tuple[object, ...]:
+        built = compile_panel(source, base=files)
+        book = scenet.compile(source, base=files)
+        return (
+            diagnose_source(source, base=files),
+            diagnose_source(source, base=files, deep=True),
+            built.core.to_json(),
+            built.notes,
+            render(built.core, resources=built.resources),
+            render_pdf(book.core, resources=book.resources),
+            render_pdf(book.core, resources=book.resources, live_text=True),
+        )
+
+    now = outputs()
+    for module in (pipeline, diagnostics):
+        real = module.draw_lettering
+        monkeypatch.setattr(module, "draw_lettering", lambda *a, **k: drawn.append(Face.REGULAR))
+        assert real is not module.draw_lettering
+    assert outputs() == now
+    assert drawn
 
 
 def test_print_says_a_damaged_letter_cannot_be_read(work: _Counter):
@@ -1147,7 +1232,9 @@ def test_a_core_whose_resources_hold_a_refused_face_is_told_why(
     face: Callable[[], bytes], said: str, work: _Counter
 ):
     font = Font.from_bytes(OTHER_REGULAR.read_bytes())
-    built = compile_panel(f"cast: {{alice: {{reference: alice}}}}\nscript: [{_say('Hi.')}]", font=font)
+    built = compile_panel(
+        f"cast: {{alice: {{reference: alice}}}}\nscript: [{_say('Hi.')}]", font=font
+    )
     data = face()
     digest = FontMetrics.digest(data)
     named = built.core.fonts["regular"].model_copy(update={"sha256": digest})
@@ -1167,11 +1254,11 @@ def test_a_core_whose_resources_hold_a_refused_face_is_told_why(
     ids=["too-large", "variable-composites"],
 )
 @pytest.mark.parametrize(
-    "again", [copy.copy, lambda e: pickle.loads(pickle.dumps(e))], ids=["copy", "pickle"]
+    "again",
+    [copy.copy, lambda e: pickle.loads(pickle.dumps(e))],  # noqa: S301 -- its own object
+    ids=["copy", "pickle"],
 )
-def test_a_refusal_survives_being_copied(
-    error: MalformedAssetError, again: Callable[[Any], Any]
-):
+def test_a_refusal_survives_being_copied(error: MalformedAssetError, again: Callable[[Any], Any]):
     other = again(error)
     assert type(other) is type(error)
     assert (str(other), other.rule, other.source) == (str(error), error.rule, error.source)

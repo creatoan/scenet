@@ -165,20 +165,20 @@ def draw_lettering(
             try:
                 metrics.outline(character)
             except MalformedAssetError as exc:
-                if font is None or metrics is given:
-                    raise
-                # A face no key names is standing in: italic for bold italic, or regular.
-                role = face if getattr(font, face.value) is not None else Face.REGULAR
-                if face is Face.BOLD_ITALIC and font.bold_italic is None and font.italic:
-                    role = Face.ITALIC
                 why = (
                     exc.why
                     if isinstance(exc, TooLargeError)
                     else "cannot be drawn: its outlines cannot be read"
                 )
+                why += f" (drawing {character!r}, U+{ord(character):04X})"
+                if font is None or metrics is given:
+                    raise MalformedAssetError(f"this font {why}", rule=FONT_RULE) from exc
+                # A face no key names is standing in: italic for bold italic, or regular.
+                role = face if getattr(font, face.value) is not None else Face.REGULAR
+                if face is Face.BOLD_ITALIC and font.bold_italic is None and font.italic:
+                    role = Face.ITALIC
                 raise PanelSyntaxError(
-                    f"font file {echo_quoted(getattr(font, role.value))} {why} "
-                    f"(drawing {character!r}, U+{ord(character):04X})",
+                    f"font file {echo_quoted(getattr(font, role.value))} {why}",
                     rule=FONT_RULE,
                     loc=("lettering", "font", role.value),
                 ) from exc
