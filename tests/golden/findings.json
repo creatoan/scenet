@@ -230,6 +230,7 @@
       "fingerprint": "3dcb3e7cd24ff47c1a0bb419e129f735",
       "level": "note",
       "message": "'alice left_of bob' does not apply in this panel, which leaves bob out of it",
+      "panel": "alone",
       "path": [
         "panels",
         1,
@@ -251,6 +252,7 @@
       "fingerprint": "3dcb3e7cd24ff47c1a0bb419e129f735",
       "level": "note",
       "message": "'alice left_of bob' does not apply in this panel, which leaves bob out of it",
+      "panel": "alone",
       "path": [
         "panels",
         1,
@@ -918,6 +920,7 @@
       "fingerprint": "a337ae5ccea37c34e997d954124fd361",
       "level": "error",
       "message": "cast member 'x' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "panel": "p1",
       "path": [
         "panels",
         "p1",
@@ -938,6 +941,7 @@
       "fingerprint": "97ced55e26e5c42997985a4cba8925af",
       "level": "error",
       "message": "cast member 'y' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "panel": "p2",
       "path": [
         "panels",
         "p2",
@@ -978,6 +982,7 @@
       "fingerprint": "a337ae5ccea37c34e997d954124fd361",
       "level": "error",
       "message": "cast member 'x' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "panel": "p1",
       "path": [
         "panels",
         "p1",
@@ -998,6 +1003,7 @@
       "fingerprint": "97ced55e26e5c42997985a4cba8925af",
       "level": "error",
       "message": "cast member 'y' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "panel": "p2",
       "path": [
         "panels",
         "p2",
@@ -1189,6 +1195,7 @@
       "fingerprint": "d213d12619edd4294ad4a7ee8481451e",
       "level": "error",
       "message": "cast member 'a' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "panel": "p1",
       "path": [
         "panels",
         "p1",
@@ -1209,6 +1216,7 @@
       "fingerprint": "e0e538e4b5ac4c314bb15d24d17bcb5a",
       "level": "error",
       "message": "the cast mixes puppets (a) with figures the picture draws (b); a panel's cast is all one or all the other, since staging would place a puppet over a painted face it cannot see",
+      "panel": "p2",
       "path": [
         "panels",
         "p2",
@@ -1229,6 +1237,7 @@
       "fingerprint": "3c8fd0394368cf3518fddac8410c3463",
       "level": "error",
       "message": "cast member 'b' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "panel": "p2",
       "path": [
         "panels",
         "p2",
@@ -1268,6 +1277,7 @@
       "fingerprint": "d213d12619edd4294ad4a7ee8481451e",
       "level": "error",
       "message": "cast member 'a' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "panel": "p1",
       "path": [
         "panels",
         "p1",
@@ -1288,6 +1298,7 @@
       "fingerprint": "e0e538e4b5ac4c314bb15d24d17bcb5a",
       "level": "error",
       "message": "the cast mixes puppets (a) with figures the picture draws (b); a panel's cast is all one or all the other, since staging would place a puppet over a painted face it cannot see",
+      "panel": "p2",
       "path": [
         "panels",
         "p2",
@@ -1308,6 +1319,7 @@
       "fingerprint": "3c8fd0394368cf3518fddac8410c3463",
       "level": "error",
       "message": "cast member 'b' is a figure a picture draws, and this panel names no picture to draw it: name one with `setting.image`, beside its artwork contract",
+      "panel": "p2",
       "path": [
         "panels",
         "p2",
@@ -4025,6 +4037,7 @@
       "fingerprint": "c5353a414451c373f27fb7f4063e6081",
       "level": "error",
       "message": "no legal position for balloon 0 spoken by 'alice': every candidate either covered a face, left the panel, overlapped another balloon, lay under an inset, or broke reading order",
+      "panel": "one",
       "path": [
         "panels",
         "one",
@@ -4170,6 +4183,7 @@
       "fingerprint": "bc8e6a9af3c3d7d149d00c5530032b9e",
       "level": "error",
       "message": "panel 'two' must be a mapping",
+      "panel": "two",
       "path": [
         "panels",
         "two"
@@ -4189,6 +4203,7 @@
       "fingerprint": "bc8e6a9af3c3d7d149d00c5530032b9e",
       "level": "error",
       "message": "panel 'two' must be a mapping",
+      "panel": "two",
       "path": [
         "panels",
         "two"
@@ -4310,6 +4325,7 @@
       "fingerprint": "0a22da95652ff88f51926550c0fdda34",
       "level": "error",
       "message": "'direction' says which way the whole comic is read, so a panel cannot have one of its own: a page read one way holding a panel read the other has no order a reader could follow. Write it once, beside `panels:`",
+      "panel": "two",
       "path": [
         "panels",
         "two",
@@ -4328,6 +4344,7 @@
       "fingerprint": "12c0b1a52713f1435c6ba86deadbc8e2",
       "level": "error",
       "message": "Input should be 'long_shot', 'full_shot', 'medium_full_shot', 'cowboy_shot', 'medium_shot', 'medium_close_up', 'close_up', 'big_close_up' or 'extreme_close_up'",
+      "panel": "two",
       "path": [
         "panels",
         "two",
@@ -4349,6 +4366,7 @@
       "fingerprint": "0a22da95652ff88f51926550c0fdda34",
       "level": "error",
       "message": "'direction' says which way the whole comic is read, so a panel cannot have one of its own: a page read one way holding a panel read the other has no order a reader could follow. Write it once, beside `panels:`",
+      "panel": "two",
       "path": [
         "panels",
         "two",
@@ -4367,6 +4385,7 @@
       "fingerprint": "12c0b1a52713f1435c6ba86deadbc8e2",
       "level": "error",
       "message": "Input should be 'long_shot', 'full_shot', 'medium_full_shot', 'cowboy_shot', 'medium_shot', 'medium_close_up', 'close_up', 'big_close_up' or 'extreme_close_up'",
+      "panel": "two",
       "path": [
         "panels",
         "two",
@@ -5001,6 +5020,7 @@
       "fingerprint": "e41fc3348d55551d529011b4d15a1409",
       "level": "error",
       "message": "no legal position for balloon 0 spoken by 'alice': every candidate either covered a face, left the panel, overlapped another balloon, lay under an inset, or broke reading order",
+      "panel": "two",
       "path": [
         "panels",
         "two",
@@ -5613,6 +5633,7 @@
       "fingerprint": "40213d624db31beaacbe8cbab066d4a4",
       "level": "error",
       "message": "'scenet' says something of the whole document, so a panel cannot have one of its own: write it once, at the top of the document",
+      "panel": "two",
       "path": [
         "panels",
         "two",
@@ -5633,6 +5654,7 @@
       "fingerprint": "40213d624db31beaacbe8cbab066d4a4",
       "level": "error",
       "message": "'scenet' says something of the whole document, so a panel cannot have one of its own: write it once, at the top of the document",
+      "panel": "two",
       "path": [
         "panels",
         "two",
@@ -7555,6 +7577,7 @@
       "fingerprint": "8baeade6703251949424b4cc0662c50f",
       "level": "error",
       "message": "in staging entry 'alice beside bob': unknown predicate 'beside'; known predicates are behind, ground_shared_with, in_front_of, left_of, looking_at, right_of",
+      "panel": "one",
       "path": [
         "panels",
         "one",
@@ -7574,6 +7597,7 @@
       "fingerprint": "a2286df5e0bbb13ad326ed6f2912c7d9",
       "level": "error",
       "message": "in staging entry 'alice beside bob': unknown predicate 'beside'; known predicates are behind, ground_shared_with, in_front_of, left_of, looking_at, right_of",
+      "panel": "two",
       "path": [
         "panels",
         "two",
@@ -7595,6 +7619,7 @@
       "fingerprint": "8baeade6703251949424b4cc0662c50f",
       "level": "error",
       "message": "in staging entry 'alice beside bob': unknown predicate 'beside'; known predicates are behind, ground_shared_with, in_front_of, left_of, looking_at, right_of",
+      "panel": "one",
       "path": [
         "panels",
         "one",
@@ -7614,6 +7639,7 @@
       "fingerprint": "a2286df5e0bbb13ad326ed6f2912c7d9",
       "level": "error",
       "message": "in staging entry 'alice beside bob': unknown predicate 'beside'; known predicates are behind, ground_shared_with, in_front_of, left_of, looking_at, right_of",
+      "panel": "two",
       "path": [
         "panels",
         "two",
@@ -8703,6 +8729,7 @@
       "fingerprint": "b1d1c877bf336023c74293fff7fd686d",
       "level": "note",
       "message": "this balloon holds 26 words; Dark Horse asks for about 25 a balloon or caption at most",
+      "panel": "one",
       "path": [
         "panels",
         "one",
@@ -8724,6 +8751,7 @@
       "fingerprint": "e1c52bc505ddceb7566fd2cd44ad2313",
       "level": "note",
       "message": "this balloon holds 26 words; Dark Horse asks for about 25 a balloon or caption at most",
+      "panel": "two",
       "path": [
         "panels",
         "two",
@@ -8747,6 +8775,7 @@
       "fingerprint": "b1d1c877bf336023c74293fff7fd686d",
       "level": "note",
       "message": "this balloon holds 26 words; Dark Horse asks for about 25 a balloon or caption at most",
+      "panel": "one",
       "path": [
         "panels",
         "one",
@@ -8768,6 +8797,7 @@
       "fingerprint": "e1c52bc505ddceb7566fd2cd44ad2313",
       "level": "note",
       "message": "this balloon holds 26 words; Dark Horse asks for about 25 a balloon or caption at most",
+      "panel": "two",
       "path": [
         "panels",
         "two",
@@ -8933,6 +8963,7 @@
       "fingerprint": "eaf2e7e5ebee34bcb4bfbda00ffd75f0",
       "level": "error",
       "message": "panel 'two' is over 'ghost', which does not exist; declared panels are ['one', 'two']",
+      "panel": "two",
       "path": [
         "panels",
         "two",
@@ -8953,6 +8984,7 @@
       "fingerprint": "eaf2e7e5ebee34bcb4bfbda00ffd75f0",
       "level": "error",
       "message": "panel 'two' is over 'ghost', which does not exist; declared panels are ['one', 'two']",
+      "panel": "two",
       "path": [
         "panels",
         "two",
@@ -10551,6 +10583,7 @@
       "fingerprint": "b4bb983d80eab71ba4e6b5646f54506c",
       "level": "error",
       "message": "'direction' says which way the whole comic is read, so a panel cannot have one of its own: a page read one way holding a panel read the other has no order a reader could follow. Write it once, beside `panels:`",
+      "panel": "second",
       "path": [
         "panels",
         "second",
@@ -10571,6 +10604,7 @@
       "fingerprint": "b4bb983d80eab71ba4e6b5646f54506c",
       "level": "error",
       "message": "'direction' says which way the whole comic is read, so a panel cannot have one of its own: a page read one way holding a panel read the other has no order a reader could follow. Write it once, beside `panels:`",
+      "panel": "second",
       "path": [
         "panels",
         "second",

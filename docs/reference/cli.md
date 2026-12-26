@@ -600,7 +600,9 @@ One file reached by two names, through a link, is reported by one of them:
   the path of the link. Two such links to one file are two files in the report.
 
 How the path to the working directory is spelled does not matter, `COMICS` or `comics` on a
-disk that takes them for one. Below it, a path is written in the case you typed.
+disk that takes them for one. The rest of a path keeps the case you typed on macOS, below the
+working directory and outside it: `sub/x` and `SUB/x`, or `../a/x` and `../A/x`, are two files
+in the report.
 
 ### Fingerprints
 

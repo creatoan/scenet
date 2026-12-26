@@ -20,9 +20,9 @@ Two kinds of golden:
   example (#243), whole: copies of goldens, compared byte for byte.
 - `tests/golden/findings.json` holds every finding `scenet check` gives, with and without
   `--deep`, on every gallery example, every document of `tests/rule_corpus/` and its fixed
-  twins, and `tests/finding_corpus/`: rule, level, message, path, file, region and
-  fingerprint. The rule corpus pins which rule a document breaks; this pins everything else
-  a finding says, which nothing held until mutation testing reached the diagnostics (#345).
+  twins, and `tests/finding_corpus/`: rule, level, message, path, file, region, fingerprint
+  and panel. The rule corpus pins which rule a document breaks; this pins everything else a
+  finding says, which nothing held until mutation testing reached the diagnostics (#345).
   The gallery is there for what it does not say: a check that lost its document's folder
   or its puppets would find fault with it.
 - `tests/golden/parsed.json` holds the SHA-256 of what the front ends read from each of the
@@ -281,6 +281,8 @@ def _finding(item: Diagnostic) -> dict[str, Any]:
         found["allowed"] = list(item.allowed)
     if item.suggestion is not None:
         found["suggestion"] = item.suggestion
+    if item.panel is not None:
+        found["panel"] = item.panel
     return found
 
 
