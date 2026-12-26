@@ -363,25 +363,27 @@ class TestPosing:
         assert (*posed.capsules, *posed.blobs[:-1], *posed.shapes, posed.blobs[-1]) == posed.parts
         assert posed.blobs[-1].radius == 10.0
 
-    @given(
-        points=st.lists(
-            st.tuples(st.integers(-300, 300), st.integers(-300, 300)), min_size=3, max_size=8
-        ),
-        smooth=st.booleans(),
-        right=st.booleans(),
-        pose=st.sampled_from(["standing_neutral", "arms_crossed", "hands_on_hips", "pointing"]),
-        joint=st.sampled_from(["head", "wrist_l", "knee_r"]),
-    )
-    def test_the_hull_holds_every_point_that_is_drawn(
-        self, points: list[tuple[int, int]], smooth: bool, right: bool, pose: str, joint: str
-    ):
-        spec = _with({"at": joint, "points": [list(p) for p in points], "smooth": smooth})
-        posed = resolve(spec, pose=pose, facing_right=right, scale=0.7, origin=self.ORIGIN)
-        hull = posed.hull
-        for point in posed.shapes[-1].points:
-            for one, two in zip(hull, (*hull[1:], hull[0]), strict=True):
-                turn = (two.x - one.x) * (point.y - one.y) - (two.y - one.y) * (point.x - one.x)
-                assert turn >= -1e-6 * max(1.0, abs(two.x - one.x) + abs(two.y - one.y))
+
+# A module function: as a method, mutmut's clean run fails Hypothesis' `differing_executors`.
+@given(
+    points=st.lists(
+        st.tuples(st.integers(-300, 300), st.integers(-300, 300)), min_size=3, max_size=8
+    ),
+    smooth=st.booleans(),
+    right=st.booleans(),
+    pose=st.sampled_from(["standing_neutral", "arms_crossed", "hands_on_hips", "pointing"]),
+    joint=st.sampled_from(["head", "wrist_l", "knee_r"]),
+)
+def test_the_hull_holds_every_point_that_is_drawn(
+    points: list[tuple[int, int]], smooth: bool, right: bool, pose: str, joint: str
+):
+    spec = _with({"at": joint, "points": [list(p) for p in points], "smooth": smooth})
+    posed = resolve(spec, pose=pose, facing_right=right, scale=0.7, origin=Point(500.0, 500.0))
+    hull = posed.hull
+    for point in posed.shapes[-1].points:
+        for one, two in zip(hull, (*hull[1:], hull[0]), strict=True):
+            turn = (two.x - one.x) * (point.y - one.y) - (two.y - one.y) * (point.x - one.x)
+            assert turn >= -1e-6 * max(1.0, abs(two.x - one.x) + abs(two.y - one.y))
 
 
 class TestTheSolverSeesNoPaint:
