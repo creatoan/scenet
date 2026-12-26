@@ -5,6 +5,9 @@
     /scenet/vX.Y/             each released minor version, its highest patch
     /scenet/switcher.json     the version switcher's data, read by every version
 
+A release candidate, `X.Y.ZrcN`, builds a site and attaches it as a release does, and is
+never served: not at the root, not under `vX.Y/`, and not in the switcher.
+
 A release's site is built once, from the wheel the release publishes, and attached to the
 GitHub Release as `scenet-X.Y.Z-site.zip`. The same build is then served at the root and
 under its `vX.Y/`, so nothing in it may depend on where it lives -- apart from three
@@ -53,8 +56,11 @@ DEV = "dev"
 # same files produce the same archive.
 _EPOCH = (1980, 1, 1, 0, 0, 0)
 
-_RELEASE = re.compile(r"v?(\d+)\.(\d+)\.(\d+)")
-_ARCHIVE = re.compile(r"scenet-(\d+\.\d+\.\d+)-site\.zip")
+_RELEASE = re.compile(r"v?(\d+)\.(\d+)\.(\d+)(?:rc([1-9]\d*))?")
+_ARCHIVE = re.compile(r"scenet-(\d+\.\d+\.\d+(?:rc[1-9]\d*)?)-site\.zip")
+
+#: The `candidate` of a final release: after every release candidate of the same numbers.
+FINAL = sys.maxsize
 
 
 class SiteError(ValueError):
@@ -62,28 +68,38 @@ class SiteError(ValueError):
 
 
 class Version(NamedTuple):
-    """A final release, `X.Y.Z`. Pre-releases and development versions are not served."""
+    """A release, `X.Y.Z`, or a release candidate, `X.Y.ZrcN`, which is before it.
+
+    Candidates are never served; no other pre-release or development version is a version.
+    """
 
     major: int
     minor: int
     patch: int
+    candidate: int = FINAL
 
     @classmethod
     def parse(cls, text: str) -> "Version":
-        """Read `0.11.0` or `v0.11.0`.
+        """Read `0.11.0` or `v0.11.0`, or a candidate, `1.0.0rc1`.
 
         Raises:
-            ValueError: Anything else, such as `0.11` or `0.12.0rc1`.
+            ValueError: Anything else, such as `0.11` or `1.0.0-rc.1`.
         """
         match = _RELEASE.fullmatch(text)
         if match is None:
             raise ValueError(f"{text!r} is not a release version, such as 0.11.0")
-        major, minor, patch = (int(part) for part in match.groups())
-        return cls(major, minor, patch)
+        major, minor, patch = (int(part) for part in match.groups()[:3])
+        return cls(major, minor, patch, int(match[4]) if match[4] else FINAL)
 
     def __str__(self) -> str:
-        """The version as `X.Y.Z`."""
-        return f"{self.major}.{self.minor}.{self.patch}"
+        """The version as `X.Y.Z`, or `X.Y.ZrcN`."""
+        candidate = f"rc{self.candidate}" if self.is_candidate else ""
+        return f"{self.major}.{self.minor}.{self.patch}{candidate}"
+
+    @property
+    def is_candidate(self) -> bool:
+        """Whether this is a release candidate, which is never served."""
+        return self.candidate != FINAL
 
     @property
     def minor_name(self) -> str:
@@ -281,7 +297,8 @@ def select(releases: list[dict[str, Any]]) -> tuple[list[ReleaseSite], list[str]
     """Choose the release that serves each minor version, from the GitHub releases API.
 
     The highest patch of each minor version that has its site attached. Drafts,
-    pre-releases and tags that are not `vX.Y.Z` are never served.
+    pre-releases and tags that are not `vX.Y.Z` are never served: a release candidate is
+    not, whether or not GitHub was told it is a pre-release.
 
     Args:
         releases: Release objects as `GET /repos/{owner}/{repo}/releases` lists them.
@@ -300,6 +317,8 @@ def select(releases: list[dict[str, Any]]) -> tuple[list[ReleaseSite], list[str]
             version = Version.parse(tag)
         except ValueError:
             continue
+        if version.is_candidate:
+            continue
         assets = {str(asset["name"]): asset for asset in release.get("assets", [])}
         asset = assets.get(version.archive)
         if asset is None:
@@ -315,13 +334,15 @@ def select_archives(directory: Path) -> list[Path]:
     """Choose, among the site archives in a directory, the highest patch of each minor.
 
     Returns:
-        The chosen archives, newest first. Other files are ignored.
+        The chosen archives, newest first. Release candidates and other files are ignored.
     """
     chosen: dict[tuple[int, int], tuple[Version, Path]] = {}
     for path in directory.iterdir():
         try:
             version = archive_version(path)
         except SiteError:
+            continue
+        if version.is_candidate:
             continue
         key = (version.major, version.minor)
         if key not in chosen or chosen[key][0] < version:
@@ -489,13 +510,16 @@ def assemble(dev: Path, archives: list[Path], out: Path) -> int:
         The site's size in bytes.
 
     Raises:
-        SiteError: No release, two of one minor version, an input that does not say the
-            version it is served as, a root entry in a version's way, or a site over the
-            size Pages publishes.
+        SiteError: No release, a release candidate, two of one minor version, an input that
+            does not say the version it is served as, a root entry in a version's way, or a
+            site over the size Pages publishes.
     """
     if not archives:
         raise SiteError("no release has a site attached; see docs/maintainer/releasing.md")
     versions = {archive: archive_version(archive) for archive in archives}
+    for version in versions.values():
+        if version.is_candidate:
+            raise SiteError(f"{version} is a release candidate, which is never served")
     minors = [version.minor_name for version in versions.values()]
     for minor in sorted(set(minors)):
         if minors.count(minor) > 1:

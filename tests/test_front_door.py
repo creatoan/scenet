@@ -327,6 +327,20 @@ def _latest_release() -> tuple[int, int]:
     return max(_releases())
 
 
+def _unreleased() -> tuple[int, int]:
+    """The release what is on `main` ships in: the next minor, or a candidate's own."""
+    version = tomllib.loads(_read(ROOT / "pyproject.toml"))["project"]["version"]
+    latest = _latest_release()
+    return (
+        max(_version(version), (latest[0], latest[1] + 1))
+        if "rc" in version
+        else (
+            latest[0],
+            latest[1] + 1,
+        )
+    )
+
+
 def _toml(path: str) -> dict[str, Any]:
     return tomllib.loads(_read(DOCS / path))
 
@@ -406,7 +420,7 @@ class TestWhatScenetDoesToday:
             assert version == min(_version(_since_of(name)) for name in evidence)
         if version > _latest_release():
             assert match.group(2), f"{feature} is not in {_name(_latest_release())}: say so"
-            assert version == (_latest_release()[0], _latest_release()[1] + 1)
+            assert version == _unreleased()
         else:
             assert not match.group(2)
             assert version in _releases(), f"the CHANGELOG has no {_name(version)}"

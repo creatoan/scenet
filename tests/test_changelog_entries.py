@@ -473,3 +473,55 @@ def test_a_broken_link_is_refused_by_name(
         pytest.skip("cannot make a symbolic link here")
     assert ce.main(["check"], root=root) == 1
     assert "a.fixed.md: not a file" in capsys.readouterr().err
+
+
+# ---------------------------------------------------------------- release candidates
+
+
+def test_a_candidate_has_a_section_of_its_own(ce: ModuleType, tmp_path: Path):
+    root = project(tmp_path, a_added="- A.\n")
+    text = released(ce, root, "0.2.0rc1")
+    assert text == f"{notes(ce, '0.2.0rc1', '2026-02-02')}### Added\n\n- A.\n\n{OLDER}"
+
+
+def test_the_final_release_holds_what_its_candidates_did(ce: ModuleType, tmp_path: Path):
+    """Its notes say everything since the release before, for someone who tried no candidate."""
+    root = project(tmp_path, a_added="- One.\n", a_upgrading="Upgrade like this.\n")
+    released(ce, root, "0.2.0rc1")
+    (root / "changelog.d" / "b.added.md").write_bytes(b"- Two.\n")
+    second = released(ce, root, "0.2.0rc2")
+    assert "## [0.2.0rc2] - 2026-02-02\n\n### Added\n\n- Two.\n\n## [0.2.0rc1]" in second
+    (root / "changelog.d" / "c.fixed.md").write_bytes(b"- Three.\n")
+    text = released(ce, root, "0.2.0", "2026-03-03")
+    assert text == (
+        f"{notes(ce, '0.2.0', '2026-03-03')}Upgrade like this.\n\n"
+        "### Added\n\n- One.\n- Two.\n\n### Fixed\n\n- Three.\n\n"
+        f"{OLDER}"
+    )
+
+
+def test_a_candidates_section_is_not_another_releases(ce: ModuleType, tmp_path: Path):
+    root = project(tmp_path, a_added="- One.\n")
+    released(ce, root, "0.2.0rc1")
+    (root / "changelog.d" / "b.added.md").write_bytes(b"- Two.\n")
+    text = released(ce, root, "0.3.0")
+    assert "## [0.3.0] - 2026-02-02\n\n### Added\n\n- Two.\n\n## [0.2.0rc1]" in text
+
+
+@pytest.mark.parametrize(
+    ("newest", "version"),
+    [("0.2.0", "0.2.0rc2"), ("0.2.0rc2", "0.2.0rc1"), ("0.2.0rc1", "0.1.5")],
+)
+def test_nothing_is_released_below_the_newest(
+    ce: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str], newest: str, version: str
+):
+    root = project(tmp_path, a_added="- One.\n")
+    released(ce, root, newest)
+    assert ce.main(["release", version, "2026-02-02"], root=root) == 1
+    assert "below" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("version", ["0.2.0rc0", "0.2.0-rc.1", "0.2.0RC1", "0.2.0.dev1"])
+def test_only_a_release_or_a_candidate_is_a_version(ce: ModuleType, tmp_path: Path, version: str):
+    root = project(tmp_path, a_added="- One.\n")
+    assert ce.main(["release", version, "2026-02-02"], root=root) == 1

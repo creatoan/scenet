@@ -21,6 +21,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.append(str(Path(__file__).resolve().parent))  # loaded by path too, by docs and tests
+
+import release_tags
+
 ROOT = Path(__file__).resolve().parent.parent
 SINCE = ROOT / "docs" / "reference" / "cli.since.toml"
 CLI = "src/scenet/cli.py"
@@ -38,8 +42,7 @@ def _git(*arguments: str) -> str:
 
 
 def _tags() -> list[str]:
-    listed = _git("tag", "--list", "v*").split()
-    return sorted(listed, key=lambda tag: tuple(int(part) for part in tag[1:].split(".")))
+    return release_tags.final(_git("tag", "--list", "v*").split())
 
 
 def _loop_values(tree: ast.Module) -> dict[int, dict[str, list[str]]]:
@@ -153,8 +156,7 @@ def mine() -> str:
                     options.setdefault(f"{command} {flag}", version)
                 else:
                     top.setdefault(flag, version)
-    latest = tags[-1][1:].split(".")
-    upcoming = f"{latest[0]}.{int(latest[1]) + 1}"
+    upcoming = release_tags.upcoming(tags, release_tags.project_version(ROOT))
     named, given = interface((ROOT / CLI).read_text(encoding="utf-8"))
     current_options = {f"{c} {f}" for c, flags in given.items() if c for f in flags}
     current_top = given.get("", set())

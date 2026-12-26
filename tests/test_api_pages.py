@@ -40,8 +40,9 @@ pages = _load_generator()
 
 
 def _next_minor() -> str:
+    """The release a new name ships in: the next minor one, or a candidate's own."""
     major, minor, *_ = scenet.__version__.split(".")
-    return f"{major}.{int(minor) + 1}"
+    return f"{major}.{int(minor) + ('rc' not in scenet.__version__)}"
 
 
 class TestCommittedPages:

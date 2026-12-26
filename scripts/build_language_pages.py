@@ -42,6 +42,10 @@ import yaml
 
 from scenet.schema import artwork_schema, panel_schema, puppet_schema, scene_schema
 
+sys.path.append(str(Path(__file__).resolve().parent))  # loaded by path too, by docs and tests
+
+import release_tags
+
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 LANGUAGE = DOCS / "reference" / "language"
@@ -861,8 +865,7 @@ def _git(*arguments: str) -> str:
 
 
 def _tags() -> list[str]:
-    listed = _git("tag", "--list", "v*").split()
-    return sorted(listed, key=lambda tag: tuple(int(part) for part in tag[1:].split(".")))
+    return release_tags.final(_git("tag", "--list", "v*").split())
 
 
 def _schemas_at(tag: str) -> Iterator[tuple[str, dict[str, Any]]]:
@@ -915,9 +918,7 @@ def _written_at(tag: str) -> dict[str, list[dict[str, Any]]]:
 def mine() -> str:
     """`since.toml`, from the schemas the editor shipped at every release tag."""
     minor = {tag: ".".join(tag[1:].split(".")[:2]) for tag in _tags()}
-    latest = max(minor.values(), key=lambda v: tuple(int(p) for p in v.split(".")))
-    major, number = latest.split(".")
-    upcoming = f"{major}.{int(number) + 1}"
+    upcoming = release_tags.upcoming(list(minor), release_tags.project_version(ROOT))
     keys: dict[str, str] = {}
     values: dict[str, str] = {}
     for tag, version in minor.items():

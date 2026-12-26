@@ -222,10 +222,38 @@ class TestVersion:
         )
         assert version.archive == "scenet-0.11.2-site.zip"
 
-    @pytest.mark.parametrize("text", ["0.11", "v0.12.0rc1", "0.11.0.dev0", "latest", "v1.2.3.4"])
-    def test_only_a_final_release(self, text: str):
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "0.11",
+            "0.11.0.dev0",
+            "latest",
+            "v1.2.3.4",
+            "1.0.0-rc.1",
+            "1.0.0RC1",
+            "1.0.0rc0",
+            "1.0.0b1",
+        ],
+    )
+    def test_only_a_release_or_a_candidate(self, text: str):
         with pytest.raises(ValueError, match="version"):
             site_versions.Version.parse(text)
+
+    def test_a_release_candidate(self):
+        candidate = site_versions.Version.parse("v1.0.0rc1")
+        assert candidate.is_candidate
+        assert not site_versions.Version.parse("1.0.0").is_candidate
+        assert (str(candidate), candidate.minor_name, candidate.directory) == (
+            "1.0.0rc1",
+            "1.0",
+            "v1.0",
+        )
+        assert candidate.archive == "scenet-1.0.0rc1-site.zip"
+
+    def test_a_candidate_comes_before_its_release(self):
+        parse = site_versions.Version.parse
+        order = ["0.17.0", "1.0.0rc2", "1.0.0rc10", "1.0.0"]
+        assert sorted(map(parse, reversed(order))) == list(map(parse, order))
 
     def test_order_is_numeric(self):
         parse = site_versions.Version.parse
@@ -901,6 +929,28 @@ class TestSelect:
         ]
         sites, _ = site_versions.select(releases)
         assert [str(site.version) for site in sites] == ["0.11.0"]
+
+    def test_a_candidate_is_not_served_though_github_calls_it_a_release(self):
+        releases = [
+            _release("v1.0.0rc1", "scenet-1.0.0rc1-site.zip", prerelease=False),
+            _release("v0.11.0", "scenet-0.11.0-site.zip"),
+        ]
+        sites, notes = site_versions.select(releases)
+        assert [str(site.version) for site in sites] == ["0.11.0"]
+        assert notes == []
+
+    def test_a_candidates_archive_in_a_directory_is_not_served(self, tmp_path: Path):
+        for name in ["scenet-0.11.0-site.zip", "scenet-1.0.0rc1-site.zip"]:
+            (tmp_path / name).write_bytes(b"")
+        chosen = site_versions.select_archives(tmp_path)
+        assert [path.name for path in chosen] == ["scenet-0.11.0-site.zip"]
+
+    def test_a_candidate_is_never_assembled(self, tmp_path: Path):
+        """Not at the root, not under /v1.0/, and not as the switcher's latest."""
+        with pytest.raises(site_versions.SiteError, match="candidate"):
+            site_versions.assemble(
+                tmp_path, [tmp_path / "scenet-1.0.0rc1-site.zip"], tmp_path / "out"
+            )
 
     def test_from_a_directory(self, tmp_path: Path):
         for name in ["scenet-0.10.0-site.zip", "scenet-0.10.2-site.zip", "scenet-0.11.0-site.zip"]:

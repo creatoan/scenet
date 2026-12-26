@@ -5,6 +5,9 @@ minor release may break things. A pin that is never moved teaches a reader an ol
 and each flag the page shows may be one that release lacks. So the pin it shows, and the
 release it says it was last checked with, are held to the project's version: a release PR
 that bumps `pyproject.toml` fails here until the page follows.
+
+A release candidate is not a release a reader should be given: while the project's version is
+one, the page keeps the newest final release the CHANGELOG has.
 """
 
 import re
@@ -13,7 +16,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGE = ROOT / "docs" / "howto" / "build_in_ci.md"
-VERSION = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+PROJECT = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+#: The newest final release: the project's version, or the one before a release candidate.
+VERSION = (
+    PROJECT["version"]
+    if re.fullmatch(r"\d+\.\d+\.\d+", PROJECT["version"])
+    else re.findall(
+        r"^## \[(\d+\.\d+\.\d+)\]", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), re.M
+    )[0]
+)
 
 
 def test_the_workflow_installs_the_current_release():

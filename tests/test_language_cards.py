@@ -127,7 +127,7 @@ class TestSince:
         """A key added since the last release takes the next minor version in `since.toml`."""
         version = build.since()["keys"].get(name)
         assert version is not None, f"add {name!r} to [keys] in docs/reference/language/since.toml"
-        assert re.fullmatch(r"0\.\d+", version), "a minor version"
+        assert re.fullmatch(r"\d+\.\d+", version), "a minor version"
 
     def test_it_names_no_other_key(self):
         assert sorted(set(build.since()["keys"]) - set(CARDS)) == []

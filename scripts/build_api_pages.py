@@ -48,6 +48,10 @@ from sphinx.pycode import ModuleAnalyzer
 import scenet
 import scenet.core
 
+sys.path.append(str(Path(__file__).resolve().parent))  # loaded by path too, by docs and tests
+
+import release_tags
+
 ROOT = Path(__file__).resolve().parent.parent
 API = ROOT / "docs" / "reference" / "api"
 PUBLIC = API / "public"
@@ -436,8 +440,7 @@ def _git(*arguments: str) -> str:
 
 
 def _tags() -> list[str]:
-    listed = _git("tag", "--list", "v*").split()
-    return sorted(listed, key=lambda tag: tuple(int(part) for part in tag[1:].split(".")))
+    return release_tags.final(_git("tag", "--list", "v*").split())
 
 
 def _show(tag: str, path: str) -> str:
@@ -476,8 +479,7 @@ def mine() -> str:
     for tag, version in minor.items():
         for name in _exported(_show(tag, "src/scenet/__init__.py")):
             first.setdefault(name, version)
-    current = scenet.__version__.split(".")
-    upcoming = f"{current[0]}.{int(current[1]) + 1}"
+    upcoming = release_tags.upcoming(list(minor), release_tags.project_version(ROOT))
     names = {name: first.get(name, upcoming) for name in scenet.__all__}
     added: dict[str, str] = {}
     for name in scenet.__all__:

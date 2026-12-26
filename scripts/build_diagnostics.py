@@ -43,6 +43,10 @@ from types import ModuleType
 
 from scenet.diagnostics import COMPILE_NOTES, RULES, Rule
 
+sys.path.append(str(Path(__file__).resolve().parent))  # loaded by path too, by docs and tests
+
+import release_tags
+
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 PAGE = DOCS / "reference" / "diagnostics.md"
@@ -298,8 +302,7 @@ def _git(*arguments: str) -> subprocess.CompletedProcess[str]:
 
 
 def _tags() -> list[str]:
-    listed = _git("tag", "--list", "v*").stdout.split()
-    return sorted(listed, key=lambda tag: tuple(int(part) for part in tag[1:].split(".")))
+    return release_tags.final(_git("tag", "--list", "v*").stdout.split())
 
 
 def _rules_at(tag: str) -> set[str]:
@@ -313,9 +316,8 @@ def _gave_note_at(tag: str, sentence: str) -> bool:
 
 
 def upcoming() -> str:
-    """The next minor release, which a diagnostic added since the last one is given."""
-    latest = _tags()[-1][1:].split(".")
-    return f"{latest[0]}.{int(latest[1]) + 1}"
+    """The release a diagnostic added since the last one is given."""
+    return release_tags.upcoming(_tags(), release_tags.project_version(ROOT))
 
 
 def mine() -> str:

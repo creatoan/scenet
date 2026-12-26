@@ -8,49 +8,77 @@ The tag is the single source of truth.
 
 ## Cutting a release
 
-A release is a pull request, a tag and one click:
+A release is one command, a pull request, a tag and one click:
 
-1. Bump the version, and set it everywhere a test holds to it.
-2. Write the CHANGELOG section.
-3. Merge both through a pull request.
+1. Run `prepare_release.py`, which sets the version everywhere and gathers the changelog.
+2. Read what it wrote, and write the opening of the CHANGELOG section.
+3. Merge it through a pull request.
 4. On the merged commit on `main`, run `changelog_entries.py check --released`; then tag it,
    and push the tag.
 5. Approve the `pypi` deployment when the release run asks.
 
-The version first:
+The command takes the version, without a leading `v`, and the day of the release pull
+request, in UTC (today unless given):
 
 ```bash
-uv version --bump minor
+uv run python scripts/prepare_release.py 0.2.0 2026-08-23
 ```
 
-`major`, `minor` or `patch`. This edits `project.version` in `pyproject.toml` and nothing
-else. Check what it will do first with `--dry-run`.
+It checks every place before it writes the first, so it changes them all or none. It commits,
+tags and publishes nothing. It writes:
 
-Set the same version in [`server.json`](https://github.com/creatoan/scenet/blob/main/server.json),
-in both places it appears — the MCP registry manifest has to name the release it points at, and
-a test fails until it does.
+| Where | What |
+|---|---|
+| `pyproject.toml`, `uv.lock` | the project's version |
+| [`server.json`](https://github.com/creatoan/scenet/blob/main/server.json) | the version the MCP registry manifest points at, in both places |
+| [`editor/package.json`](https://github.com/creatoan/scenet/blob/main/editor/package.json) and its lockfile | the extension's version |
+| [Build and check a comic in CI](../howto/build_in_ci.md) | the `scenet==` pin its workflow installs, and the release it was last checked with |
+| [What Scenet does today](../explanation/status.md) | *not yet released* comes off what this release holds |
+| `CHANGELOG.md`, `changelog.d/` | the version's section, gathered from the entries, which go |
 
-Set it too as `version` in [`editor/package.json`](https://github.com/creatoan/scenet/blob/main/editor/package.json),
-and run `npm install --package-lock-only` in `editor/` to carry it into the lockfile. The
-extension shipped with a release is versioned as that release, and a test fails until both
-files agree with `pyproject.toml`.
+The changelog section is what each pull request left in
+[`changelog.d/`](https://github.com/creatoan/scenet/blob/main/changelog.d/README.md), under
+`## [0.2.0] - 2026-08-23`, as
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) has it. Run alone,
+`changelog_entries.py release 0.2.0 2026-08-23` writes just that.
 
-Set it too in [Build and check a comic in CI](../howto/build_in_ci.md), as the
-`scenet==` pin its workflow installs and the release it was last checked with: a test fails
-until both name the version in `pyproject.toml`.
-
-Then gather the changelog section. Each pull request left its entry in
-[`changelog.d/`](https://github.com/creatoan/scenet/blob/main/changelog.d/README.md); this
-writes them into `CHANGELOG.md`, which follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), under `## [0.2.0] - 2026-08-23`, and
-removes the files. Give it the day of the release pull request, in UTC:
-
-```bash
-uv run python scripts/changelog_entries.py release 0.2.0 2026-08-23
-```
+Where the minor number jumps, as from `0.17` to `1.0`, what was said to come in `0.18` came
+in `1.0`: the command says so in the `since.toml` files, the status page and the command-line
+reference, and writes the generated pages again. It then lists each line that still names
+`0.18`, which is a person's to rewrite.
 
 Then edit the section. **Write it for people.** These become the release notes verbatim. A
-list of commit subjects is not release notes — it is a list of commit subjects.
+list of commit subjects is not release notes — it is a list of commit subjects. The command
+writes no "Upgrading from ..." paragraph: what a release asks of whoever upgrades is yours to
+say, above the first heading.
+
+```bash
+uv sync --all-groups && uv run pytest
+```
+
+### A release candidate
+
+A candidate is a release to try, written `1.0.0rc1`: the next is `1.0.0rc2`. The command is
+the same:
+
+```bash
+uv run python scripts/prepare_release.py 1.0.0rc1
+```
+
+It is not the latest release, and nothing is to treat it as one:
+
+- it gets the version and a changelog section of its own; the pin in the CI how-to and every
+  *not yet released* stay as they are. The extension is versioned `1.0.0-rc.1`, since npm
+  and the VS Code packager take semantic versions only;
+- PyPI installs it only when asked, by `pip install scenet==1.0.0rc1`;
+- the documentation site never serves it, at the root, under `/v1.0/` or in the version
+  switcher, though its site is built and attached to its GitHub release like any other;
+- the final release, `prepare_release.py 1.0.0`, takes the candidates' sections into its own,
+  so that its notes say everything since the release before.
+
+**Do not tag a candidate yet.** Two things are still up to the workflows: `release.yml` must
+create its GitHub release as a pre-release, or GitHub shows it as the latest, and must not
+list it in the MCP registry, which would make it the server's latest version.
 
 `main` is protected, so the version bump and changelog go through a pull request like
 anything else:

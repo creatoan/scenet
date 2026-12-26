@@ -9,6 +9,12 @@ says what goes in one. At release they are gathered into CHANGELOG.md, verbatim,
     uv run python scripts/changelog_entries.py release 0.2.0 2026-08-23
     uv run python scripts/changelog_entries.py check --released   # nothing is left, before tagging
 
+A release candidate, `1.0.0rc1`, gets a section of its own, the notes of its GitHub release.
+The final release takes the sections of its candidates into its own, so that its notes say
+everything since the release before.
+
+`scripts/prepare_release.py` runs `release` with the rest of what a release changes.
+
 Standard library only: the documentation build loads it too, to show the pending entries under
 Unreleased in "What's new".
 """
@@ -49,6 +55,8 @@ POINTER = (
 _NAME = re.compile(rf"[a-z0-9]+(?:-[a-z0-9]+)*\.({'|'.join([*KINDS, UPGRADING])})\.md")
 _HEADING = re.compile(r"^\s*#{1,6}(\s|$)", re.MULTILINE)
 _UNRELEASED = "## [Unreleased]\n"
+#: A release, or a release candidate of one.
+_VERSION = r"\d+\.\d+\.\d+(?:rc[1-9]\d*)?"
 
 
 class EntryError(ValueError):
@@ -141,8 +149,18 @@ def _merged(found: dict[str, list[str]], *bodies: str) -> str:
     return "\n\n".join(merged)
 
 
-def _numbers(version: str) -> tuple[int, ...]:
-    return tuple(int(part) for part in version.split("."))
+def _order(version: str) -> tuple[int, ...]:
+    """A version's place among versions: a candidate comes before its release."""
+    release, _, candidate = version.partition("rc")
+    return (*(int(part) for part in release.split(".")), int(candidate or sys.maxsize))
+
+
+def _first_section(text: str) -> tuple[str, str]:
+    """The body of the version at the head of `text`, and the versions after it."""
+    _, _, after = text.partition("\n")
+    next_one = re.search(r"^## \[", after, re.MULTILINE)
+    start = next_one.start() if next_one else len(after)
+    return after[:start], after[start:]
 
 
 def _split(text: str) -> tuple[str, str, str]:
@@ -168,28 +186,29 @@ def released(text: str, folder: Path, version: str, date: str) -> str:
     """CHANGELOG.md with Unreleased and the pending entries made the section of `version`.
 
     A second run for the version at the top adds to its section: what was merged while its
-    release pull request was open.
+    release pull request was open. A final release also takes in the sections of its release
+    candidates, which go.
 
     Raises:
         EntryError: A file cannot be gathered, or `version` is below the newest release.
     """
-    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
-        raise EntryError(f"{version}: a version is written as 1.2.3")
+    if not re.fullmatch(_VERSION, version):
+        raise EntryError(f"{version}: a version is written as 1.2.3, or 1.2.3rc1")
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
         raise EntryError(f"{date}: a date is written as 2026-08-23")
     head, body, older = _split(text)
     found = entries(folder)
-    bodies = [body]
     heading = f"## [{version}]"
-    newest = re.match(r"## \[(\d+\.\d+\.\d+)\]", older)
-    if newest and _numbers(version) < _numbers(newest.group(1)):
+    newest = re.match(rf"## \[({_VERSION})\]", older)
+    if newest and _order(version) < _order(newest.group(1)):
         raise EntryError(f"{version}: below {newest.group(1)}, the newest release")
+    bodies = [body]
     if older.startswith(heading):
-        _, _, older = older.partition("\n")
-        next_one = re.search(r"^## \[", older, re.MULTILINE)
-        start = next_one.start() if next_one else len(older)
-        bodies.insert(0, older[:start])
-        older = older[start:]
+        written, older = _first_section(older)
+        bodies.insert(0, written)
+    while "rc" not in version and older.startswith(f"## [{version}rc"):
+        candidate, older = _first_section(older)
+        bodies.insert(0, candidate)  # the newest stands first in the file: the oldest, here
     notes = _merged(found, *bodies)
     return f"{head}{_UNRELEASED}\n{POINTER}\n\n{heading} - {date}\n\n{notes}\n\n{older}"
 
@@ -201,7 +220,7 @@ def _tagged(root: Path, version: str) -> bool:
     git = shutil.which("git")
     if git is None:
         raise EntryError(f"git is not there to say whether v{version} is tagged")
-    listed = subprocess.run(  # noqa: S603 -- git, found on PATH; the version is three numbers
+    listed = subprocess.run(  # noqa: S603 -- git, found on PATH; the version is checked
         [git, "tag", "--list", f"v{version}"], cwd=root, capture_output=True, check=False
     )
     if listed.returncode:
@@ -224,7 +243,13 @@ def _check(root: Path, *, released_all: bool) -> None:
         raise EntryError(f"CHANGELOG.md: not yet released, under Unreleased: {first[:80]}")
 
 
-def _release(root: Path, version: str, date: str) -> None:
+def release(root: Path, version: str, date: str) -> None:
+    """Gather the entries of `root`'s `changelog.d/` into its CHANGELOG.md, and remove them.
+
+    Raises:
+        EntryError: A file cannot be gathered, or `version` is below the newest release or
+            already tagged. Nothing is written.
+    """
     changelog, folder = root / "CHANGELOG.md", root / "changelog.d"
     gathered = _pending(folder)
     text = changelog.read_text(encoding="utf-8")
@@ -247,9 +272,9 @@ def main(argv: list[str] | None = None, *, root: Path = ROOT) -> int:
         "--released", action="store_true", help="and nothing is left to release, before a tag"
     )
     commands.add_parser("show", help="print Unreleased, with the pending entries in it")
-    release = commands.add_parser("release", help="write them into CHANGELOG.md, and remove them")
-    release.add_argument("version", help="without a leading v, e.g. 0.2.0")
-    release.add_argument("date", help="the day of the release pull request, in UTC")
+    releasing = commands.add_parser("release", help="write them into CHANGELOG.md, and remove them")
+    releasing.add_argument("version", help="without a leading v, e.g. 0.2.0")
+    releasing.add_argument("date", help="the day of the release pull request, in UTC")
     args = parser.parse_args(argv)
 
     changelog, folder = root / "CHANGELOG.md", root / "changelog.d"
@@ -261,7 +286,7 @@ def main(argv: list[str] | None = None, *, root: Path = ROOT) -> int:
             # As bytes: a Windows console defaults to cp1252, which cannot print every entry.
             sys.stdout.buffer.write(f"{body}\n".encode())
         else:
-            _release(root, args.version, args.date)
+            release(root, args.version, args.date)
     except EntryError as error:
         print(f"::error::{error}", file=sys.stderr)
         return 1
