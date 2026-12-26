@@ -228,17 +228,17 @@ class TestWhatIsSaidOfADrawing:
         )
 
     def test_a_part_is_read_as_the_shape_it_says_and_no_other(self):
-        assert self._part({"shape": "disc", "centre": [1, 1]}) == ".radius: Field required"
+        assert self._part({"shape": "disc", "centre": [1, 1]}) == (
+            ".radius: an item of 'items' needs 'radius'"
+        )
 
     @pytest.mark.parametrize("line", [-0.5, -3])
     def test_a_line_narrower_than_nothing(self, line: float):
-        assert self._part({**self.DISC, "line": line}) == (
-            ".line: Input should be greater than or equal to 0"
-        )
+        assert self._part({**self.DISC, "line": line}) == ".line: 'line' must be 0 or more"
 
     def test_a_silhouette_of_two_points(self):
         assert self._part({"shape": "polygon", "points": [[0, 0], [1, 1]]}) == (
-            ".points: Tuple should have at least 3 items after validation, not 2"
+            ".points: 'points' needs at least 3 items"
         )
 
     @pytest.mark.parametrize(
