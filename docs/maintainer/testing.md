@@ -1292,24 +1292,28 @@ words, and `tests/test_core_upgrade.py` writes a compiled document as format 1 w
 the upgrade to the original, face by face, and a damaged one to a refusal.
 [`47449621112`](https://github.com/creatoan/scenet/actions/runs/47449621112) measured the leg
 after the first: 96.6%, 26 survivors and the 5 no test reaches. Three of them, in
-`_shipped_where_unnamed`, were on lines a damaged run takes, and a test kills them since. The 28
-that are left are accepted below, numbered from that run; the numbers shift when the function
-they are in changes.
+`_shipped_where_unnamed`, were on lines a damaged run takes, and a test kills them since. Run
+[`52003010349`](https://github.com/creatoan/scenet/actions/runs/52003010349) measured it at 96.5%
+once parts were in the Core ([#682](https://github.com/creatoan/scenet/pull/682)): 39 survivors and
+the 5 no test reaches, of 1,267. `tests/test_core_mutants.py` kills what it can of them
+([#579](https://github.com/creatoan/scenet/issues/579)), calling the two functions that run only as
+`core.py` is imported. The rest are accepted below, numbered from that run; the numbers shift when
+the function they are in changes.
 
 | Mutants | Change | Why it cannot change an output |
 |---|---|---|
-| `_schema_address` 1; `_known` 1, 2, 3, 4 | the pattern's base, or the `examples` of a field | Both run once, as `core.py` is imported -- `_known` for every field that has examples -- before a mutant is chosen; no test reaches a mutant of them. |
 | `_written` 13 | `ensure_ascii=False` to `None` | `json.dumps` only asks whether it is true, and `None` is not. |
 | `_upgrade_from_one` 3, 4 | the `format_version` the copy leaves out, misspelt | The next lines write `format_version` whatever the copy held. |
 | `_set_as_it_was` 32, 34 | the default of `item.get("italic", ...)` | `bool(None)` is `False`, the default it replaces; and `get("italic", )` is `get("italic")`. |
-| `_read_back` 42, 44 | the default of `"$defs"` | A model's JSON Schema always has `$defs`, so the default is never used. |
-| `_read_back` 75, 80 | the `stacklevel` of the newer-minor warning | It points at the line that read the document, which `tests/test_core_refusal_words.py` holds -- but in mutmut's tree every mutated function is called through a trampoline, one frame more, so the test is skipped there (`counts_stack_frames`). |
+| `_read_back` 45, 47 | the default of `"$defs"` | A model's JSON Schema always has `$defs`, so the default is never used. |
+| `_read_back` 98, 99 | the `stacklevel` of the newer-minor warning | It points at the line that read the document, which `tests/test_core_refusal_words.py` holds -- but in mutmut's tree every mutated function is called through a trampoline, one frame more, so the test is skipped there (`counts_stack_frames`). |
 | `_depth` 2 | the start of the count, 0 to 1 | Only compared with `DEEPEST`, and a scalar is 1 deep at most. |
-| `_mistyped` 15, 20, 21; `_could_be` 8, 13, 14 | `rsplit("/", 1)[-1]` with no limit, with 2, or indexed by `+1` | A `$ref` is `#/$defs/Name`: split any of these ways, the last part is the name. |
-| `_mistyped` 85, 86, 87 | the default of `_JSON_TYPES.get(kind, kind)` | Every JSON Schema type is in the table, so the default is never used. |
-| `_could_be` 35 | `or` to `and` in `not isinstance(value, dict) or properties is None` | No branch of a union has `properties` and another type than `object`, or an `object` with none, so the two readings agree. |
-| `_could_be` 38 | that `return True` to `False` | A branch that fits only by type is dropped, and every branch is tried when none is left; the one that fits by type is the one that finds the fault, with the same words. |
-| `_could_be` 57, 58 | `"const" in member`, misspelt | A mark's tag only tells a stroke from a disc when their keys do not, and the keys they share are of the same type in both. |
+| `_resolved` 8, 13, 14 | `rsplit("/", 1)[-1]` with no limit, with 2, or indexed by `+1` | A `$ref` is `#/$defs/Name`: split any of these ways, the last part is the name. |
+| `_mistyped` 81, 82, 83 | the default of `_JSON_TYPES.get(kind, kind)` | Every JSON Schema type is in the table, so the default is never used. |
+| `_mistyped` 24 | `_mistagged` asked even when a branch is possible | The object branches of a union are all tagged by the same key, so a value one of them could be has a tag that is a string, and there is nothing to say. |
+| `_check_runs` 7, 10, 11; `_check_setting` 6, 9, 10 | `zip(..., strict=True)` not strict | The two lengths are compared just above. |
+| `_counted` 37 | the book's pages counted as `None` | What stands for the pages is three levels deep, far under `DEEPEST`. |
+| `BookCore.digests` 9 | the value a digest is stored with | The mapping is read for its keys alone. |
 
 #### What holds the rest
 
@@ -1455,6 +1459,19 @@ After the diagnostics work of December ([#368](https://github.com/creatoan/scene
 | `_limit_of` 7 | `key is not None` or `True` | A type that is no bound has no key, and `.get(None)` is `None`: the same answer as the branch it replaces. |
 | `_limit_of` 37, 41 | the default of the last text step `None` or `"XXXX"`, not `""` | The default only picks a limit by name from a dict that has no such key, so each falls to `characters_per_text`. |
 | `_name_what_replaced` 43 | `isinstance(within, str)` or `True` | `retired_key` answers `None` for a step that is no name, which is what the branch gave. |
+
+A finding that names its panel ([#370](https://github.com/creatoan/scenet/issues/370)) took
+`frontends/yaml` to 97.0%, under its 99% ([#579](https://github.com/creatoan/scenet/issues/579),
+run [`51985411191`](https://github.com/creatoan/scenet/actions/runs/51985411191): 24 survivors of
+807). `tests/test_yaml_leg_mutants.py` kills 16. These 8 are accepted, numbered from that run, and
+`_validate_panels` 93 and 100 above are 95 and 102 in it:
+
+| Mutants | Change | Why it cannot change an output |
+|---|---|---|
+| `_validate_panels` 95, 102 | `if defaults` always true | Merging no defaults into a panel gives the panel. |
+| `_validate_panels` 122, 127 | a scene error's `rule` as `None`, or left out | The error then takes its first finding's rule, which is the one it was given. |
+| `_validate_panels` 136 | a finding's file given as `None` | The error gives a finding that has no file its own, which is the document's. |
+| `_in_the_scene` 17, 21, 27 | the finding's panel given as `None`, or left out | A finding reads its panel from a path that starts `panels.<name>`, and a finding of one panel had none before. |
 
 #### `safe_yaml.py`
 

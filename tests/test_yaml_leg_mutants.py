@@ -19,6 +19,7 @@ from scenet.frontends.positions import (
     DOCUMENT_START,
     KEY,
     Position,
+    Region,
     has_path,
     locate,
     syntax_error_region,
@@ -199,3 +200,50 @@ class TestWhereASyntaxErrorMarkedPastTheEndIs:
         mark = yaml.Mark("<unicode string>", 8, 1, 0, "a: [1, X\0", 8)
         region = syntax_error_region(_error_at(mark))
         assert region.start == Position(line=1, column=len("a: [1, X") + 1)
+
+
+def _refused(text: str) -> PanelSyntaxError:
+    with pytest.raises(PanelSyntaxError) as caught:
+        parse_scene_document(text)
+    return caught.value
+
+
+class TestWhatAFaultOfTheWholeTextSays:
+    def test_a_key_written_twice_is_found_at_the_second(self) -> None:
+        (found,) = _refused("cast: {}\ncast: {}\n").findings
+        assert found.message.startswith("key 'cast' appears twice in one mapping")
+        assert found.region == Region(Position(line=2, column=1), Position(line=2, column=5))
+
+    def test_an_empty_source_is_found_at_its_start(self) -> None:
+        (found,) = _refused("").findings
+        assert found.message == "panel source is empty"
+        assert found.region == DOCUMENT_START
+
+    def test_a_source_that_is_no_mapping_is_found_where_it_is_written(self) -> None:
+        (found,) = _refused("# a list\n\n- a\n- b\n").findings
+        assert found.message == "expected a mapping at the top level, found list"
+        assert found.region is not None
+        assert found.region.start == Position(line=3, column=1)
+
+    def test_an_item_of_a_list_written_wrong_says_why(self) -> None:
+        (found,) = _refused("cast: [{at: left_third}]\n").findings
+        assert found.message == "each cast member in the list form says its `id`"
+
+
+class TestWhatASceneSaysOfAMisspeltKey:
+    def test_one_a_panel_writes_is_near_a_key_only_a_scene_s_panel_takes(self) -> None:
+        error = _refused("panels: {one: {}, two: {ovr: one}}\n")
+        assert error.detail == (
+            "in panel 'two': invalid panel:\n  at ovr: unknown key 'ovr'; did you mean 'over'?"
+        )
+
+    def test_one_beside_panels_is_near_a_key_the_top_of_a_scene_takes(self) -> None:
+        error = _refused("pag: {}\npanels: {one: {}}\n")
+        assert error.detail == (
+            "in panel 'one': invalid panel:\n  at pag: unknown key 'pag'; did you mean 'page'?"
+        )
+
+
+class TestTheMetaOfAScene:
+    def test_it_is_kept_with_the_document(self) -> None:
+        assert parse_scene_document("meta: {note: x}\npanels: {one: {}}\n").meta == {"note": "x"}
