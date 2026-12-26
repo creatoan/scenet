@@ -113,6 +113,7 @@ Run what CI runs:
 uv run python scripts/check_python.py
 uv run ruff format .
 uv run ruff check --fix .
+uv run zizmor --offline .github/workflows
 uv run ty check
 uv run basedpyright
 uv run pytest

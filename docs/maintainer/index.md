@@ -28,6 +28,7 @@ uv sync --all-groups
 uv run python scripts/check_python.py
 uv run ruff format --check .
 uv run ruff check .
+uv run zizmor --offline .github/workflows
 uv run ty check
 uv run basedpyright
 uv run pytest
@@ -38,6 +39,14 @@ uv run python scripts/check_gallery.py
 [design decisions](../explanation/design_decisions.md#ty-and-basedpyright-both-gate-the-build)
 say why both. `check_gallery.py` is `scenet check` over the gallery, less the notes its
 examples give on purpose.
+
+[`zizmor`](https://docs.zizmor.sh/) audits the workflows for what gets a repository taken
+over: a token left behind in a checkout, a value spliced into a script, a cache read by what
+is published. It runs offline, so that a red run comes from the tree and the release `uv.lock`
+pins, which leaves out the audits that ask GitHub's API. A finding is fixed; one that cannot
+be is ignored by a `# zizmor: ignore[rule] reason` comment on its own line, never by a
+configuration file, and `tests/test_workflows.py` holds both. A workflow of this repository
+is called as `$/.github/workflows/name.yml`, read at the commit that is running.
 
 `pytest` runs more than the unit tests. It also executes every example in every docstring
 and every fenced Python block in the Markdown documentation, so a documented example that
@@ -111,13 +120,14 @@ Measured on a laptop with 12 cores and 32 GB, with warm caches: the steps down t
 share the machine, so each is slower than alone. Peak is the most memory one process of the
 step used. `--fast` takes about 40 seconds and `--full` 7 minutes, the time of its slowest
 shard; the first run takes longer, to build the 3.12 and 3.13 environments and download VS
-Code.
+Code. `zizmor`'s row was measured later, on a 4-core PC under load.
 
 | Step | Modes | Seconds | Peak MiB | Replays |
 |---|---|---:|---:|---|
 | `lock` | fast, default, full | <1 | 26 | every job: `uv sync --frozen` |
 | `format` | fast, default, full | <1 | 24 | Lint, types and tests (Python 3.14) |
 | `lint` | fast, default, full | <1 | 24 | Lint, types and tests (Python 3.14) |
+| `zizmor` | fast, default, full | 2 | 44 | Lint, types and tests (Python 3.14) |
 | `ty` | fast, default, full | <1 | 319 | Lint, types and tests (Python 3.14) |
 | `basedpyright` | fast, default, full | 5 | 1,324 | Strict type check |
 | `pitfalls` | fast, default, full | 1 | 36 | Mutation clean run (1 of 4), Mutation clean run (2 of 4), Mutation clean run (3 of 4), Mutation clean run (4 of 4) |
@@ -170,7 +180,7 @@ What has passed every other check and failed only on Windows:
 |---|---|---|
 | `Lint, types and tests (Python 3.12)` | Yes | The suite on the floor, without coverage |
 | `Lint, types and tests (Python 3.13)` | No | The suite, without coverage |
-| `Lint, types and tests (Python 3.14)` | Yes | Format, lint, `ty`, and the suite with its coverage gate |
+| `Lint, types and tests (Python 3.14)` | Yes | Format, lint, `zizmor` over the workflows, `ty`, and the suite with its coverage gate |
 | `Tests on Windows` | Yes | The suite, where writing text can change line endings |
 | `Mutation clean run (1 of 4)` | Yes | mutmut up to its forced-fail test, then the tests that look at the whole process in a second worker: a quarter of the test files in the mutants tree, every leg's files mutated |
 | `Mutation clean run (2 of 4)` | Yes | The second quarter |

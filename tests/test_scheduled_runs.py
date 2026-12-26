@@ -24,7 +24,7 @@ import yaml
 
 WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
 REPORT = "scheduled-report.yml"
-CALL = f"./.github/workflows/{REPORT}"
+CALL = f"$/.github/workflows/{REPORT}"
 RESULTS = "${{ join(needs.*.result, ' ') }}"
 
 

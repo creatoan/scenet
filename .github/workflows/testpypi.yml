@@ -43,7 +43,9 @@ jobs:
 
       - name: Apply the dev suffix
         if: inputs.suffix != ''
-        run: uv version "$(uv version --short).${{ inputs.suffix }}"
+        env:
+          SUFFIX: ${{ inputs.suffix }}
+        run: uv version "$(uv version --short).$SUFFIX"
 
       - id: version
         run: echo "value=$(uv version --short)" >> "$GITHUB_OUTPUT"
@@ -90,12 +92,14 @@ jobs:
       # PyPI proper. This is the shape of command a user would run, not a special case
       # invented to make the test pass.
       - name: Install and exercise the published wheel
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
           for attempt in 1 2 3 4 5; do
             if uv run --no-project \
                  --index "https://test.pypi.org/simple/" \
                  --index-strategy unsafe-best-match \
-                 --with "scenet==${{ needs.build.outputs.version }}" \
+                 --with "scenet==$VERSION" \
                  python -c "
           import scenet
           result = scenet.compile_panel('{cast: {a: {reference: alice}}}')

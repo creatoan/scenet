@@ -85,6 +85,8 @@ dev = [
     # the build instead of wasting a reader's afternoon.
     "sybil>=10.1",
     "ruff>=0.14",
+    # Audits the workflows for what can get a repository taken over (#399); CI runs it offline.
+    "zizmor>=1.33",
     "ty>=0.0.73",
     "basedpyright>=1.31",
     "pip-licenses>=5.0",

@@ -63,6 +63,6 @@ jobs:
     if: ${{ !cancelled() && github.event_name == 'schedule' }}
     permissions:
       issues: write
-    uses: ./.github/workflows/scheduled-report.yml
+    uses: $/.github/workflows/scheduled-report.yml
     with:
       results: ${{ join(needs.*.result, ' ') }}

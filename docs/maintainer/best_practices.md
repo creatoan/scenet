@@ -118,7 +118,7 @@ ask the project to promise one.
 
 | Criterion | Answer | Evidence |
 |---|---|---|
-| `static_analysis` | Met | [CodeQL](https://github.com/creatoan/scenet/blob/main/.github/workflows/codeql.yml) on every pull request, and `ruff`, `ty` and `basedpyright` in CI. |
+| `static_analysis` | Met | [CodeQL](https://github.com/creatoan/scenet/blob/main/.github/workflows/codeql.yml) on every pull request, and `ruff`, `ty`, `basedpyright` and, over the workflows, [zizmor](index.md#the-gates) in CI. |
 | `static_analysis_common_vulnerabilities` | Met | CodeQL's security queries, and the `S` (flake8-bandit) rules of ruff, enabled in `[tool.ruff.lint]`. |
 | `static_analysis_fixed` | Met | A CodeQL alert is a code-scanning alert on the repository; none is left open. **Owner to confirm** on the Security tab. |
 | `static_analysis_often` | Met | On every pull request and weekly ([codeql.yml](https://github.com/creatoan/scenet/blob/main/.github/workflows/codeql.yml)). |

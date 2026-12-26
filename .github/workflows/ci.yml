@@ -113,6 +113,12 @@ jobs:
         if: matrix.python == '3.14'
         run: uv run ruff check --output-format=github .
 
+      # What can get a repository taken over through its workflows (#399). Offline, so that a
+      # red run comes from this tree and the zizmor uv.lock pins, not from a server's answer.
+      - name: Audit the workflows
+        if: matrix.python == '3.14'
+        run: uv run zizmor --offline .github/workflows
+
       - name: Types
         if: matrix.python == '3.14'
         run: uv run ty check

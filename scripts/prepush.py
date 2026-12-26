@@ -241,6 +241,13 @@ STEPS: tuple[Step, ...] = (
         what="ruff check",
     ),
     Step(
+        name="zizmor",
+        checks=LINT_314,
+        commands=(_command("uv run zizmor --offline .github/workflows"),),
+        modes=ALWAYS,
+        what="zizmor over the workflows, offline",
+    ),
+    Step(
         name="ty",
         checks=LINT_314,
         commands=(_command("uv run ty check"),),

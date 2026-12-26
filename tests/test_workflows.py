@@ -14,6 +14,7 @@ import runpy
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -39,7 +40,7 @@ def test_every_action_is_pinned_to_a_commit(path: Path):
     """A tag can be re-pointed at different code by whoever controls the repository."""
     text = path.read_text(encoding="utf-8")
     for use in re.findall(r"^\s*-?\s*uses:\s*(\S+)", text, re.MULTILINE):
-        if use.startswith("./"):
+        if use.startswith("$/"):
             continue
         assert re.search(r"@[0-9a-f]{40}$", use), f"{path.name}: {use} is not pinned to a SHA"
 
@@ -125,7 +126,7 @@ class TestReleaseWorkflowCallsIt:
 
     def test_it_calls_the_reusable_workflow_with_the_tag(self, release: dict[Any, Any]):
         job = release["jobs"]["registry"]
-        assert job["uses"] == "./.github/workflows/registry.yml"
+        assert job["uses"] == "$/.github/workflows/registry.yml"
         assert job["with"]["tag"] == "${{ github.ref_name }}"
 
     def test_the_credential_is_granted_to_that_job_only(self, release: dict[Any, Any]):
@@ -421,6 +422,54 @@ class TestWhatTheTagCheckRefuses:
     ):
         clone = self._clone(tmp_path, remote, "--depth=1", "--no-single-branch")
         assert self._refused(clone, remote["behind"])
+
+
+class TestZizmorAuditsEveryWorkflow:
+    """zizmor reads the workflows for what gets a repository taken over (#399)."""
+
+    COMMAND = "uv run zizmor --offline .github/workflows"
+
+    @pytest.fixture(scope="class")
+    @classmethod
+    def step(cls) -> dict[str, Any]:
+        steps = _load("ci.yml")["jobs"]["check"]["steps"]
+        (step,) = (s for s in steps if "zizmor" in str(s.get("run", "")))
+        return step
+
+    def test_it_reads_every_workflow_offline(self, step: dict[str, Any]):
+        """Offline, so that a red run comes from this tree and not from what a server says."""
+        assert step["run"] == self.COMMAND
+
+    def test_a_required_check_runs_it_and_cannot_tolerate_a_finding(self, step: dict[str, Any]):
+        assert step["if"] == "matrix.python == '3.14'"
+        assert "continue-on-error" not in step
+        job = _load("ci.yml")["jobs"]["check"]
+        assert "continue-on-error" not in job
+        assert job.get("if", NOT_ON_PUSH) == NOT_ON_PUSH
+
+    def test_it_is_locked_like_the_other_tools(self):
+        root = WORKFLOWS.parents[1]
+        pyproject = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+        assert any(r.startswith("zizmor") for r in pyproject["dependency-groups"]["dev"])
+        assert 'name = "zizmor"' in (root / "uv.lock").read_text(encoding="utf-8")
+
+    def test_every_ignored_finding_says_why_beside_it(self):
+        ignored = [
+            (path.name, line)
+            for path in sorted(WORKFLOWS.glob("*.yml"))
+            for line in path.read_text(encoding="utf-8").splitlines()
+            if "zizmor:" in line
+        ]
+        for name, line in ignored:
+            found = re.search(r"# zizmor: ignore\[[a-z-]+\] (.+)$", line)
+            assert found, f"{name}: {line.strip()}"
+            assert len(found[1].split()) >= 4, f"{name}: no reason in {line.strip()}"
+
+    def test_no_file_switches_a_rule_off_out_of_sight(self):
+        """A configuration file would ignore findings far from the lines they are about."""
+        root = WORKFLOWS.parents[1]
+        for folder in (root, root / ".github"):
+            assert not [*folder.glob("zizmor.y*ml"), *folder.glob(".zizmor.y*ml")]
 
 
 class TestTheReleaseBuildsItsSite:
