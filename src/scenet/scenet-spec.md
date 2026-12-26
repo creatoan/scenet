@@ -4952,7 +4952,10 @@ Its corners, in order, each from that joint in the puppet's own units. The last 
 A shape's corners, in order, each `[x, y]` from its joint in the puppet's units, with y downward,
 as the figure is at rest and facing right. The last joins the first. A shape turns, mirrors and
 scales with its joint, so hair drawn on `head` follows every nod. Three corners at least, and 200 at
-most. See [the asset contract](https://creatoan.github.io/scenet/reference/asset_contract.html#body-plans) for one in a whole puppet.
+most.
+
+[The example](#a-puppet-file) has bones and blobs alone; the dog in the
+[asset contract](https://creatoan.github.io/scenet/reference/asset_contract.html#body-plans) has an ear written this way.
 
 ### `parts[].smooth`
 
@@ -4970,8 +4973,10 @@ Whether its corners are rounded into one closed curve.
 
 `true` rounds the corners into one closed curve. The curve goes through the middle of each side and
 bends toward each corner without reaching it, so it stays inside the outline the corners make: for a
-sharper turn, put two corners close together. See
-[the asset contract](https://creatoan.github.io/scenet/reference/asset_contract.html#body-plans).
+sharper turn, put two corners close together.
+
+[The example](#a-puppet-file) has bones and blobs alone; the dog in the
+[asset contract](https://creatoan.github.io/scenet/reference/asset_contract.html#body-plans) has an ear written this way.
 
 ### `parts[].fill`
 
@@ -4991,8 +4996,10 @@ The value it is filled with, from pale to dark.
 How light or dark a part is, from pale to dark: `paper`, `light`, `figure`, `mid`, `dark`, `ink`.
 `figure` is the pale grey every part is filled with unless it says otherwise, `paper` is the
 panel's white and `ink` the black of its lines. It is a name, not a colour code, and it is the same
-at every hour and under every [palette](#palette). See
-[the asset contract](https://creatoan.github.io/scenet/reference/asset_contract.html#body-plans).
+at every hour and under every [palette](#palette).
+
+[The example](#a-puppet-file) has bones and blobs alone; the dog in the
+[asset contract](https://creatoan.github.io/scenet/reference/asset_contract.html#body-plans) has an ear written this way.
 
 ### `parts[].line`
 
@@ -5011,8 +5018,9 @@ How heavy the ink line around it is.
 
 How heavy the ink line around a part is: `none`, `thin`, `regular` or `bold`. A line is as wide in a
 close-up as in a wide shot, as a pen's is: 1.5, 3 and 5 panel units. A bone's or a blob's `none`
-lets it run into what it overlaps with no edge between them. See
-[the asset contract](https://creatoan.github.io/scenet/reference/asset_contract.html#body-plans).
+lets it run into what it overlaps with no edge between them.
+
+Every part of [the example](#a-puppet-file) is `regular`, which is what a part that does not say is.
 
 ### `anchors`
 
