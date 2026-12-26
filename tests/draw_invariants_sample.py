@@ -58,8 +58,9 @@ def _draw() -> list[Drawn]:
     def draw(drawn: Drawn):
         drawn_panels.append(drawn)
 
-    # Hypothesis also draws from the constants of whatever local modules are imported.
-    # Without them the seed alone decides, for one version of it and of the strategies.
+    # Hypothesis also draws from the constants of whatever local modules are imported,
+    # so they are emptied here. Seen: run by itself, on one PC, this wrote the committed
+    # file again; in CI's full suite the same seed, emptied so, drew other panels.
     providers = importlib.import_module("hypothesis.internal.conjecture.providers")
     constants = importlib.import_module("hypothesis.internal.constants_ast")
     vars(providers)["_get_local_constants"] = constants.Constants
