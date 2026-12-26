@@ -8,14 +8,19 @@ pinned to a commit rather than to a tag somebody can move.
 """
 
 import importlib.util
+import os
 import re
 import runpy
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
 
 import pytest
 import yaml
+
+from tests.test_agent_guard import find_bash
 
 WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
 
@@ -284,6 +289,142 @@ def test_no_pull_request_holds_a_publishing_credential(path: Path):
         assert isinstance(grant, dict), f"{path.name}: permissions must be listed one by one"
         for scope, level in grant.items():
             assert scope not in PUBLISHING or level != "write", f"{path.name}: {scope}: write"
+
+
+def _tag_check() -> str:
+    (step,) = (
+        step
+        for step in _load("release.yml")["jobs"]["verify"]["steps"]
+        if step.get("name") == "Tag must be on main"
+    )
+    return step["run"]
+
+
+class TestOnlyACommitOnMainIsReleased:
+    """A tag on a release branch, a pull request's head or a local commit releases nothing.
+
+    The check is read from the tagged commit, like the rest of `release.yml`, so it stops a
+    mistake and not a commit that removes it: the approval on the `pypi` environment does that.
+    """
+
+    def test_it_runs_first_with_the_history_it_needs(self):
+        steps = _load("release.yml")["jobs"]["verify"]["steps"]
+        checkout, check = steps[0], steps[1]
+        assert checkout["uses"].startswith("actions/checkout@")
+        # The default is one commit, from which no ancestor can be told apart.
+        assert checkout["with"] == {"fetch-depth": 0, "persist-credentials": False}
+        assert check["name"] == "Tag must be on main"
+
+    def test_it_can_neither_be_skipped_nor_ignored(self):
+        job = _load("release.yml")["jobs"]["verify"]
+        for scope in (job, job["steps"][1]):
+            assert "if" not in scope
+            assert "continue-on-error" not in scope
+
+    def test_nothing_is_built_or_published_without_it(self):
+        jobs = _load("release.yml")["jobs"]
+
+        def waits_for_verify(name: str) -> bool:
+            needs = jobs[name].get("needs", [])
+            needs = [needs] if isinstance(needs, str) else needs
+            condition = jobs[name].get("if", "")
+            if "always()" in condition:
+                # A skipped need does not stop such a job: its condition has to.
+                needs = [n for n in needs if f"needs.{n}.result == 'success'" in condition]
+            return "verify" in needs or any(waits_for_verify(need) for need in needs)
+
+        assert [name for name in jobs if name != "verify" and not waits_for_verify(name)] == []
+
+
+@pytest.mark.skipif(
+    find_bash() is None or shutil.which("git") is None, reason="needs git and a bash to run"
+)
+class TestWhatTheTagCheckRefuses:
+    """The step's own script, in a clone shaped as the job's checkout. No tag is pushed."""
+
+    @staticmethod
+    def _git(root: Path, *args: str) -> str:
+        git = shutil.which("git")
+        assert git is not None
+        # No user or system configuration: no signing, no hooks, no default branch of theirs.
+        env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+        identity = ("-c", "user.name=Scenet contributors", "-c", "user.email=ci@example.invalid")
+        return subprocess.run(  # noqa: S603 -- git, found on the path, in a temporary repository
+            [git, *identity, *args], cwd=root, env=env, check=True, capture_output=True, text=True
+        ).stdout.strip()
+
+    @pytest.fixture
+    def remote(self, tmp_path: Path) -> dict[str, str]:
+        """`main` with two commits, and a branch leaving the first with one of its own."""
+        root = tmp_path / "remote"
+        root.mkdir()
+        self._git(root, "init", "--quiet", "--initial-branch=main")
+        commits = {"url": root.as_uri()}
+        for name, start in (("behind", None), ("tip", None), ("off main", "behind")):
+            if start:
+                self._git(root, "switch", "--quiet", "--create", "release", commits[start])
+            self._git(root, "commit", "--quiet", "--allow-empty", "--message", name)
+            commits[name] = self._git(root, "rev-parse", "HEAD")
+        return commits
+
+    def _clone(self, tmp_path: Path, remote: dict[str, str], *options: str) -> Path:
+        self._git(tmp_path, "clone", "--quiet", *options, remote["url"], "clone")
+        return tmp_path / "clone"
+
+    def _refused(self, clone: Path, sha: str) -> bool:
+        bash = find_bash()
+        assert bash is not None
+        env = {**os.environ, "GITHUB_SHA": sha, "GITHUB_REF_NAME": "v9.9.9"}
+        done = subprocess.run(  # noqa: S603 -- the workflow's own script, in a temporary clone
+            [str(bash), "-e", "-c", _tag_check()],
+            cwd=clone,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert done.returncode in (0, 1), done.stderr
+        assert ("::error::" in done.stdout) == bool(done.returncode), done.stdout
+        return bool(done.returncode)
+
+    @pytest.mark.parametrize("commit", ["tip", "behind"])
+    def test_a_commit_of_main_is_accepted(
+        self, tmp_path: Path, remote: dict[str, str], commit: str
+    ):
+        assert not self._refused(self._clone(tmp_path, remote), remote[commit])
+
+    def test_a_commit_off_main_is_refused(self, tmp_path: Path, remote: dict[str, str]):
+        assert self._refused(self._clone(tmp_path, remote), remote["off main"])
+
+    def test_an_annotated_tag_is_read_as_its_commit(
+        self, tmp_path: Path, remote: dict[str, str]
+    ):
+        clone = self._clone(tmp_path, remote)
+        for name, commit in (("on", "behind"), ("off", "off main")):
+            self._git(clone, "tag", "--annotate", "--message", name, name, remote[commit])
+        assert not self._refused(clone, self._git(clone, "rev-parse", "on"))
+        assert self._refused(clone, self._git(clone, "rev-parse", "off"))
+
+    def test_a_tag_named_like_the_branch_does_not_stand_for_it(
+        self, tmp_path: Path, remote: dict[str, str]
+    ):
+        """Git reads `origin/main` as a tag of that name before the remote's branch."""
+        clone = self._clone(tmp_path, remote)
+        self._git(clone, "tag", "origin/main", remote["off main"])
+        assert self._refused(clone, remote["off main"])
+
+    def test_it_refuses_when_main_was_not_fetched(
+        self, tmp_path: Path, remote: dict[str, str]
+    ):
+        clone = self._clone(tmp_path, remote)
+        self._git(clone, "update-ref", "-d", "refs/remotes/origin/main")
+        assert self._refused(clone, remote["tip"])
+
+    def test_it_refuses_what_a_shallow_checkout_cannot_tell(
+        self, tmp_path: Path, remote: dict[str, str]
+    ):
+        clone = self._clone(tmp_path, remote, "--depth=1", "--no-single-branch")
+        assert self._refused(clone, remote["behind"])
 
 
 class TestTheReleaseBuildsItsSite:

@@ -24,7 +24,20 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # the history the next step reads
           persist-credentials: false
+
+      # A tag on a release branch, a pull request's head or a local commit releases nothing.
+      # Fails closed: no origin/main, a missing history or any other error is a refusal. The
+      # ref is spelled in full, because git would read `origin/main` as a tag of that name
+      # first. It stops a mistake, not somebody who can write the commit: this file is read
+      # from the tagged commit, so the approval on the `pypi` environment stays the gate.
+      - name: Tag must be on main
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main; then
+            echo "::error::$GITHUB_REF_NAME ($GITHUB_SHA) is not on origin/main, or that could not be told"
+            exit 1
+          fi
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
