@@ -28,9 +28,11 @@ from scenet.frontends.positions import KEY
 from scenet.ir import (
     PUPPET_KEYS,
     RETIRED_KEYS,
+    RETIRED_VALUES,
     PanelIR,
     Predicate,
     Relation,
+    Side,
     retired_key,
     retired_value,
 )
@@ -40,8 +42,10 @@ from scenet.places import PLACES, Place
 from scenet.safe_yaml import echo, echo_few, echo_quoted, mistyped
 
 __all__ = [
+    "EXAMPLES",
     "LANGUAGE_REFERENCE",
     "LAYOUT_KEYS",
+    "NUMBER_EXAMPLES",
     "SITE",
     "Pruned",
     "as_staged",
@@ -50,6 +54,7 @@ __all__ = [
     "normalise",
     "normalise_layout",
     "parse_relation",
+    "parse_values",
     "pointed_at",
     "pruned",
     "said_by",
@@ -581,7 +586,13 @@ def errors_of(
     inherited: Collection[str] = (),
     staged: Sequence[int] | None = None,
 ) -> list[ErrorDetails]:
-    """Pydantic's error list, without the echoes of a fault already reported.
+    """Pydantic's error list in the language's words, without the echoes of a fault reported.
+
+    Each message is Scenet's own: it names the key, says what to write and, for a value out of
+    a closed set, the nearest one, which travels in the error's `ctx` with the set
+    (:func:`said_by`). A rule a validator of the language raised keeps its message. Only the
+    message changes: the error's type and location, which a finding's rule and path are made
+    of, are pydantic's.
 
     Two echoes are dropped:
 
@@ -595,13 +606,13 @@ def errors_of(
       a required one missing from the same mapping, the two become one finding about the
       unknown key, which says what it was meant to be.
 
-    Given the `model` the document was read as, a key it does not have is said in the
-    language's own words, as the one place every report of it comes from: what was written,
-    the nearest key the mapping takes, or else which keys it takes. The keys, and the
-    nearest, travel in the error's `ctx` (:func:`said_by`). A key may be one of the
-    document's own, which `within` places: where the model's mapping is in the whole
-    document, as `("cast", "alice")` for a cast member read on its own. Without a `model` the
-    error is pydantic's, as for what is read from disk.
+    Given the `model` the document was read as, a key it does not have is said too, as the
+    one place every report of it comes from: what was written, the nearest key the mapping
+    takes, or else which keys it takes. A key may be one of the document's own, which
+    `within` places: where the model's mapping is in the whole document, as
+    `("cast", "alice")` for a cast member read on its own. A `model` also says the value an
+    author could write. Without one, as for what is read from disk, no message quotes what was
+    written there.
 
     Args:
         exc: The validation error pydantic raised.
@@ -628,6 +639,7 @@ def errors_of(
             for other in errors
         )
     ]
+    errors = _in_our_words(errors, authored=model is not None)
     if model is not None:
         errors = _say_unknown_keys(errors, model, within, inherited)
     return _merge_misspellings(_name_the_limit(_name_what_replaced(_say_what_to_write(errors))))
@@ -749,11 +761,330 @@ def _say_unknown_keys(
     return [error for index, error in enumerate(said) if index not in dropped]
 
 
+#: A value each key could hold, written as YAML, which a message says to write. Each is one the
+#: language takes, which a test holds. A list of mappings holds one, which an item's message
+#: says alone.
+EXAMPLES: dict[str, str] = {
+    "at": "top_left",
+    "by": "alice",
+    "camera": "{shot: close_up}",
+    "cast": "{alice: {reference: alice}}",
+    "columns": "[{panels: [{use: a}]}]",
+    "description": '"A man waits"',
+    "expression": "happy",
+    "font": "{font: {regular: MyFont.ttf}}",
+    "from": "bob",
+    "gutter": "40",
+    "insets": "[{use: b, at: top_left, scale: 0.3}]",
+    "kind": "building",
+    "lettering": "{size: 14}",
+    "marks": "[plewds]",
+    "masses": "[{kind: building}]",
+    "page": "{size: [2000, 3000]}",
+    "pages": "[{tiers: [{panels: [{use: a}]}]}]",
+    "panel": "{size: [1000, 800]}",
+    "panels": "[{use: a}]",
+    "pose": "pointing",
+    "reference": "alice",
+    "regular": "MyFont.ttf",
+    "script": "[{say: {by: alice, text: Hello}}]",
+    "setting": "{horizon: high}",
+    "size": "[1000, 800]",
+    "staging": "[alice left_of bob]",
+    "text": '"Hello"',
+    "tiers": "[{panels: [{use: a}]}]",
+    "use": "a",
+}
+
+#: As `EXAMPLES`, for a key that takes a number.
+NUMBER_EXAMPLES: dict[str, str] = {
+    "arc": "30",
+    "gutter": "40",
+    "height": "1.5",
+    "margin": "10",
+    "rotate": "10",
+    "scale": "0.3",
+    "size": "14",
+    "slant": "10",
+    "tier_gutter": "60",
+    "width": "2",
+}
+
+#: What an item of a list is called, by the key of the list.
+_ITEMS = {
+    "bleed": "a side of 'bleed'",
+    "columns": "a column",
+    "insets": "an inset",
+    "marks": "a mark",
+    "masses": "a mass",
+    "pages": "a page",
+    "panels": "a panel placement",
+    "script": "a script entry",
+    "size": "a side of 'size'",
+    "staging": "a staging entry",
+    "tiers": "a tier",
+}
+
+#: Keys of mappings whose own keys are names an author chose, and what each is called.
+_NAMED = {"cast": "cast member", "panels": "panel"}
+
+#: What a say's `kind` is written as by someone who means a narrator's box, which is a caption.
+_NARRATION = frozenset({"caption", "narration", "narrator"})
+
+#: pydantic's types for a value that is not a mapping, not a list, and not a number.
+_NOT_A_MAPPING = frozenset({"dict_type", "model_attributes_type", "model_type"})
+_NOT_A_LIST = frozenset({"frozen_set_type", "list_type", "set_type", "tuple_type"})
+_NOT_A_NUMBER = frozenset(
+    {"float_parsing", "float_type", "int_parsing", "int_parsing_size", "int_type"}
+)
+
+#: A bound, the context key that holds it, and how it is said.
+_SAID_BOUNDS = {
+    "greater_than": ("gt", "must be more than {:g}"),
+    "greater_than_equal": ("ge", "must be {:g} or more"),
+    "less_than": ("lt", "must be less than {:g}"),
+    "less_than_equal": ("le", "must be {:g} or less"),
+}
+
+#: Types whose whole message is the same whatever the value.
+_SAID_PLAINLY = {
+    "bool_parsing": "takes true or false",
+    "bool_type": "takes true or false",
+    "finite_number": "takes a finite number",
+    "int_from_float": "takes a whole number",
+    "string_pattern_mismatch": "is not written as this key takes it",
+}
+
+
+def parse_values(expected: str) -> tuple[str, ...]:
+    """The values of a set, from how pydantic says them: `'a', 'b' or 'c'`.
+
+    Example:
+        >>> from scenet.frontends.common import parse_values
+        >>> parse_values("'low', 'eye_level' or 'high'")
+        ('low', 'eye_level', 'high')
+    """
+    return tuple(re.findall(r"'([^']*)'", expected))
+
+
+def _without_branches(loc: Loc) -> Loc:
+    """`loc` without the step pydantic adds for the branch of `bleed` it tried.
+
+    `bleed` is true, false or a list of sides, and pydantic says which of the two a fault is
+    of, as a step no document has.
+    """
+    return tuple(
+        step
+        for index, step in enumerate(loc)
+        if not (
+            index > 0
+            and loc[index - 1] == "bleed"
+            and isinstance(step, str)
+            and (step == "bool" or "[" in step)
+        )
+    )
+
+
+def _subject(loc: Loc, authored: bool) -> str:
+    """What the value at `loc` is called: its key, or what it is an item or a member of.
+
+    A list's item and a named member have names of the language's only in a document an
+    author wrote: a Core's `panels` are no placements.
+    """
+    if not loc:
+        return "the document"
+    last, parent = loc[-1], loc[-2] if len(loc) > 1 else None
+    if isinstance(last, int):
+        item = _ITEMS.get(str(parent)) if authored else None
+        return item or f"an item of '{echo(str(parent))}'"
+    if last == KEY:
+        return f"a name in '{echo(str(parent))}'"
+    if authored and isinstance(parent, str) and parent in _NAMED:
+        return f"{_NAMED[parent]} '{echo(last)}'"
+    return f"'{echo(last)}'"
+
+
+def _as_in(key: str | int, examples: dict[str, str], authored: bool) -> str:
+    """`, as in 'key: value'`, for a key that has an example and a document an author wrote."""
+    example = examples.get(str(key)) if authored else None
+    return "" if example is None else f", as in '{key}: {example}'"
+
+
+def _to_write(key: str | int, examples: dict[str, str], authored: bool) -> str:
+    """`: write 'key: value'`, as `_as_in` says an example."""
+    example = examples.get(str(key)) if authored else None
+    return "" if example is None else f": write '{key}: {example}'"
+
+
+def _left_out(loc: Loc, authored: bool) -> str:
+    """What a key left out, or a value of a pair, is: what needs it, and what to write."""
+    holder, key = _subject(loc[:-1], authored), loc[-1]
+    if isinstance(key, int):
+        return f"{holder} is missing a value{_to_write(loc[-2], EXAMPLES, authored)}"
+    if key == "reference" and loc[-3:-2] == ("cast",):
+        return (
+            f"{holder} needs 'reference', a puppet, or 'figure', a drawing"
+            f"{_to_write(key, EXAMPLES, authored)}"
+        )
+    return f"{holder} needs '{echo(key)}'{_to_write(key, EXAMPLES, authored)}"
+
+
+def _wrong_shape(loc: Loc, authored: bool) -> str:
+    """What a value that is no mapping is: what it is instead, with an example."""
+    what = _subject(loc, authored)
+    if not loc:
+        return f"{what} is a mapping of keys"
+    last, parent = loc[-1], loc[-2] if len(loc) > 1 else None
+    if isinstance(last, int):
+        if parent == "staging":
+            example = EXAMPLES["staging"][1:-1]
+            return f"{what} is a sentence{f', as in {example!r}' if authored else ''}"
+        listed = EXAMPLES.get(str(parent), "")[1:-1]
+        return f"{what} is a mapping{f', as in {listed!r}' if authored and listed else ''}"
+    if parent == "cast":
+        example = f", as in '{echo(last)}: {{reference: alice}}'" if authored else ""
+        return f"{what} is a mapping{example}"
+    return f"{what} takes a mapping{_as_in(last, EXAMPLES, authored)}"
+
+
+def _nearest_values(written: object, offered: tuple[str, ...]) -> tuple[str | None, list[str]]:
+    """The one value to suggest, if one is, and the values a message asks about.
+
+    The nearest by spelling, or else those that `written` is the first word of, which no
+    spelling makes near: `left` for `left_edge` and `left_third`.
+    """
+    if not isinstance(written, str):
+        return None, []
+    near = nearest(written, offered)
+    if near is not None:
+        return near, [near]
+    begun = [value for value in offered if value.startswith(f"{written.casefold()}_")]
+    return (begun[0] if len(begun) == 1 else None), begun
+
+
+def _either(values: list[str]) -> str:
+    """`'a'`, `'a' or 'b'`, `'a', 'b' or 'c'`."""
+    quoted = [f"'{value}'" for value in values]
+    return quoted[0] if len(quoted) == 1 else f"{', '.join(quoted[:-1])} or {quoted[-1]}"
+
+
+def _out_of_set(
+    what: str, loc: Loc, written: object, offered: tuple[str, ...]
+) -> tuple[str, dict[str, Any]]:
+    """What a value out of a closed set is, and what its finding allows and suggests."""
+    suggestion, near = _nearest_values(written, offered)
+    said = f"{what} is one of {', '.join(echo_few(offered))}"
+    narrator = str(written).casefold() in _NARRATION
+    if loc[-2:] == ("say", "kind") and narrator:
+        suggestion = None
+        said += (
+            "; for a narrator's box, write a caption entry instead: "
+            "'- caption: {text: \"Meanwhile\"}'"
+        )
+    elif near:
+        said += f"; did you mean {_either(near)}?"
+    return said, {_ALLOWED: offered, _SUGGESTION: suggestion}
+
+
+def _items(count: int, noun: str = "item") -> str:
+    return f"{count} {noun}{'' if count == 1 else 's'}"
+
+
+def _of_a_type(kind: str, loc: Loc, written: object, authored: bool) -> str | None:
+    """What a key left out, or a value of another type, is; `None` for any other fault."""
+    what, last = _subject(loc, authored), loc[-1] if loc else ""
+    if kind == "missing":
+        return _left_out(loc, authored)
+    if kind in _NOT_A_MAPPING:
+        return _wrong_shape(loc, authored)
+    if kind in _NOT_A_LIST:
+        return f"{what} takes a list{_as_in(last, EXAMPLES, authored)}"
+    if kind in _NOT_A_NUMBER:
+        return f"{what} takes a number{_as_in(last, NUMBER_EXAMPLES, authored)}"
+    return _not_text(what, last, written, authored) if kind == "string_type" else None
+
+
+def _not_text(what: str, last: str | int, written: object, authored: bool) -> str:
+    """What a value that is no text is."""
+    if isinstance(written, bool):
+        return f"{what} takes text, not true or false: put it in quotes"
+    if isinstance(written, (int, float)):
+        return f"{what} takes text, not a number: put it in quotes"
+    return f"{what} takes text{_as_in(last, EXAMPLES, authored)}"
+
+
+def _of_a_measure(kind: str, loc: Loc, context: dict[str, Any], authored: bool) -> str | None:
+    """What a value past a bound, or of too few or too many, is; `None` for any other fault."""
+    what, last = _subject(loc, authored), loc[-1] if loc else ""
+    if kind in _SAID_BOUNDS:
+        key, how = _SAID_BOUNDS[kind]
+        return f"{what} {how.format(context[key])}"
+    if kind == "too_short":
+        return f"{what} needs at least {_items(context['min_length'])}"
+    if kind == "too_long":
+        return (
+            f"{what} takes at most {_items(context['max_length'])}, "
+            f"not {context['actual_length']}{_to_write(last, EXAMPLES, authored)}"
+        )
+    if kind == "string_too_short":
+        return f"{what} needs at least {_items(context['min_length'], 'character')}"
+    if kind == "string_too_long":
+        return f"{what} takes at most {_items(context['max_length'], 'character')}"
+    return None
+
+
+def _words_for(error: ErrorDetails, authored: bool) -> tuple[str, dict[str, Any]]:
+    """What a fault pydantic found is, in the language's words, and what to add to its `ctx`."""
+    kind, context = error["type"], error.get("ctx") or {}
+    loc = _without_branches(tuple(error["loc"]))
+    what, last = _subject(loc, authored), loc[-1] if loc else ""
+    written = error.get("input")
+    if last == "bleed" and kind in {"bool_type", "tuple_type"}:
+        sides = ", ".join(side.value for side in Side)
+        return f"{what} is true, false, or a list of sides: {sides}", {}
+    if kind in {"enum", "literal_error"}:
+        return _out_of_set(what, loc, written, parse_values(str(context["expected"])))
+    if kind == "extra_forbidden":
+        said = "unknown key"
+    elif kind == "union_tag_not_found":
+        said = f"{what} needs {context['discriminator']}"
+    elif kind == "union_tag_invalid":
+        offered = ", ".join(echo_few(parse_values(str(context["expected_tags"]))))
+        said = f"{context['discriminator']} is one of {offered}, not '{echo(context['tag'])}'"
+    else:
+        said = (
+            _of_a_type(kind, loc, written, authored)
+            or _of_a_measure(kind, loc, context, authored)
+            or f"{what} {_SAID_PLAINLY.get(kind, 'does not take this value')}"
+        )
+    return said, {}
+
+
+def _in_our_words(errors: list[ErrorDetails], *, authored: bool) -> list[ErrorDetails]:
+    """Each message pydantic wrote, in the language's words; `ctx` carries what it allows.
+
+    A rule a validator of the language raised says its own, and is kept.
+    """
+    worded: list[ErrorDetails] = []
+    for error in errors:
+        if error["type"] in {"value_error", "assertion_error"}:
+            worded.append(error)
+            continue
+        said, added = _words_for(error, authored)
+        changed = error.copy()
+        changed["msg"] = said
+        if added:
+            changed["ctx"] = {**(error.get("ctx") or {}), **added}
+        worded.append(changed)
+    return worded
+
+
 def said_by(error: ErrorDetails) -> dict[str, Any]:
     """The `allowed` and the `suggestion` of the finding an error becomes, if it carries them.
 
-    What :func:`errors_of` puts in an unknown key's `ctx`, as the keywords of a
-    :class:`Diagnostic <scenet.diagnostics.Diagnostic>`: nothing for any other error.
+    What :func:`errors_of` puts in the `ctx` of an unknown key or a value out of a closed set,
+    as the keywords of a :class:`Diagnostic <scenet.diagnostics.Diagnostic>`: nothing for any
+    other error.
     """
     context = error.get("ctx") or {}
     found: dict[str, Any] = {}
@@ -842,6 +1173,8 @@ def _name_what_replaced(errors: list[ErrorDetails]) -> list[ErrorDetails]:
         message = None
         if error["type"] == "enum":
             message = retired_value(loc[-1], error.get("input"))
+            if message is not None:
+                replaced[index] = RETIRED_VALUES[loc[-1]][str(error.get("input"))]
         elif error["type"] == "extra_forbidden" and len(loc) >= 3 and isinstance(loc[-2], int):
             within = loc[-3]
             message = retired_key(within, loc[-1]) if isinstance(within, str) else None
@@ -1170,13 +1503,10 @@ def _summary(errors: list[ErrorDetails], what: str, most: int | None = None) -> 
             if isinstance(original, RuleViolationError) and original.loc
             else error["loc"]
         )
-        location = spelled_place(loc)
+        location = spelled_place(_without_branches(tuple(loc)))
         # pydantic prefixes messages raised by custom validators with "Value error, ",
         # which is noise to somebody reading a language diagnostic.
         message = error["msg"].removeprefix("Value error, ")
-        tag = (error.get("ctx") or {}).get("tag")
-        if isinstance(tag, str):
-            message = message.replace(f"'{tag}'", f"'{echo(tag)}'", 1)
         lines.append(f"  at {location}: {message}")
     if most is not None and len(lines) > most:
         lines[most:] = [f"  and {len(lines) - most} more"]

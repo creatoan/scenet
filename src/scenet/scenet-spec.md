@@ -7018,7 +7018,7 @@ cast: {alice: {reference: alice}}
 `scenet check invalid-field.panel.yaml` says:
 
 ```text
-invalid-field.panel.yaml:2:16: invalid-field: Input should be 'long_shot', 'full_shot', 'medium_full_shot', 'cowboy_shot', 'medium_shot', 'medium_close_up', 'close_up', 'big_close_up' or 'extreme_close_up'
+invalid-field.panel.yaml:2:16: invalid-field: 'shot' is one of long_shot, full_shot, medium_full_shot, cowboy_shot, medium_shot, medium_close_up, close_up, big_close_up, extreme_close_up
 ```
 
 Fixed:
@@ -7181,7 +7181,7 @@ cast:
 `scenet check missing-field.panel.yaml` says:
 
 ```text
-missing-field.panel.yaml:3:10: missing-field: Field required
+missing-field.panel.yaml:3:10: missing-field: cast member 'alice' needs 'reference', a puppet, or 'figure', a drawing: write 'reference: alice'
 ```
 
 Fixed:

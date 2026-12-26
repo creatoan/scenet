@@ -266,7 +266,7 @@ class TestOneMistakeInAScriptEntryIsOneFinding:
                 "invalid-field",
                 ("script", 0, "caption", "kind"),
                 3,
-                "'locale', 'monologue', 'spoken' or 'editorial'",
+                "locale, monologue, spoken, editorial",
                 id="caption-kind",
             ),
             pytest.param(
@@ -274,7 +274,7 @@ class TestOneMistakeInAScriptEntryIsOneFinding:
                 "invalid-field",
                 ("script", 0, "caption", "tone"),
                 5,
-                "'paper', 'pale', 'ink' or 'warm'",
+                "paper, pale, ink, warm",
                 id="caption-tone-block",
             ),
             pytest.param(
@@ -282,7 +282,7 @@ class TestOneMistakeInAScriptEntryIsOneFinding:
                 "invalid-field",
                 ("script", 0, "say", "kind"),
                 3,
-                "'speech', 'thought', 'whisper' or 'shout'",
+                "speech, thought, whisper, shout",
                 id="say-kind",
             ),
             pytest.param(
@@ -290,7 +290,7 @@ class TestOneMistakeInAScriptEntryIsOneFinding:
                 "missing-field",
                 ("script", 0, "say", "by"),
                 3,  # the `say:` it is missing from
-                "Field required",
+                "'say' needs 'by'",
                 id="say-missing-speaker",
             ),
             pytest.param(

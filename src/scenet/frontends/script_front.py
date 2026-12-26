@@ -2618,21 +2618,23 @@ def _first_fault(
     is on. One finding, the first in reading order, as the script frontend always gives:
     fixing it shows the next.
     """
-    faults: list[tuple[int, str, tuple[str | int, ...], str]] = []
+    faults: list[tuple[int, str, tuple[str | int, ...], str, dict[str, Any]]] = []
     for error in errors_of(exc, model=PanelIR, staged=staged):
         rule, loc = rule_for_pydantic(error)
         message = str(error["msg"]).removeprefix("Value error, ")
-        faults.append((draft.line_of(loc), rule, loc, message))
+        faults.append((draft.line_of(loc), rule, loc, message, said_by(error)))
     if not faults:  # pragma: no cover -- pydantic raises with at least one error
         return ScriptSyntaxError(f"in PANEL {name}: {summarise(exc, model=PanelIR)}", source=source)
-    line, rule, loc, message = min(faults, key=lambda fault: fault[0])
+    line, rule, loc, message, said = min(faults, key=lambda fault: fault[0])
     where = spelled_place(loc)
-    return ScriptSyntaxError(
+    refused = ScriptSyntaxError(
         f"line {line}: in PANEL {name}, at {where}: {message}",
         source=source,
         line=line,
         rule=rule,
     )
+    refused.findings = tuple(replace(item, **said) for item in refused.findings)
+    return refused
 
 
 def load_script(path: Path) -> dict[str, PanelIR]:
