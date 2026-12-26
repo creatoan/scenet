@@ -30,9 +30,9 @@ on:
       - "pyproject.toml"
       - "uv.lock"
       - ".github/workflows/playground-e2e.yml"
-  # So that it can be made a required check: a merge queue waits for the required checks
-  # on the commit it builds, and only this event produces them there.
-  merge_group:
+  # No `merge_group`: this is not a required check, so the queue would only wait for the
+  # runner. The trigger must be back before the check is ever made required, since a queue
+  # waits for the required checks on the commit it builds and only that event makes them.
   workflow_dispatch:
 
 # Nothing here writes anywhere: no token beyond reading the repository, and no secrets.
@@ -45,6 +45,9 @@ concurrency:
 
 env:
   UV_FROZEN: "1"
+  # Seconds of silence uv accepts in a download before it starts again; its default of 30
+  # ran out in a merge queue run. tests/test_workflows.py holds every workflow to it.
+  UV_HTTP_TIMEOUT: "60"
 
 jobs:
   e2e:
@@ -66,6 +69,9 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-suffix: locked
+          # Only the `cache` job of ci.yml saves a uv cache; see there.
+          save-cache: false
 
       # pypdf, which reads the Print tab's PDF back, is a dev dependency.
       - run: uv sync --frozen

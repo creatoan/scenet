@@ -1,5 +1,17 @@
 name: CI
 
+# Which jobs run when. A pull request and a run by hand run every job. Then each job runs
+# once more, not twice: the merge queue runs the required ones, on the commit that becomes
+# `main`, and the push to `main` runs only what the queue left out -- the Python 3.13
+# tests, the gallery diagnostics and the goldens at both ends of the dependency ranges, and
+# fills the uv cache that every other job restores.
+# tests/test_workflows.py holds this. It rests on nothing reaching `main` except through
+# the queue, which the ruleset lets nobody bypass; if that changes, the push must run
+# every job again.
+#
+# A job skipped by `if` reports success, a required one included, so a wrong condition
+# fails open: keep a required job's condition to the one written below, and give it no
+# `needs`.
 on:
   push:
     branches: [main]
@@ -14,13 +26,19 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request replaces the older run. A push to `main` keeps its run: what
+# the queue leaves out runs nowhere else, so each commit pushed has a group of its own. No
+# push is then in the group of a run by hand on `main`, which it therefore cannot cancel.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
 env:
   # uv resolves and installs the Python version itself, pinned by .python-version.
   UV_FROZEN: "1"
+  # Seconds of silence uv accepts in a download before it starts again; its default of 30
+  # ran out in a merge queue run. tests/test_workflows.py holds every workflow to it.
+  UV_HTTP_TIMEOUT: "60"
 
 # Every third-party action is pinned to a full commit SHA with the tag in a comment.
 # A mutable tag can be re-pointed at different code by whoever controls the repository,
@@ -45,16 +63,14 @@ jobs:
         # lists it to PyPI as supported, and a promise is only kept if something checks it.
         # tests/test_workflows.py holds this list to the classifiers.
         python: ["3.12", "3.13", "3.14"]
-        # Coverage, and its 90% branch gate, is measured on 3.14 alone. Before 3.14 it
-        # cannot use sys.monitoring for branches and falls back to its tracer, which took
-        # the tests on 3.12 from about 5 minutes to 11-14 -- a required check, so every
-        # pull request waited on it. The older legs still run every test, doctest and
-        # documentation example; they drop only the measurement.
-        include:
-          - python: "3.12"
-            pytest-args: --no-cov
-          - python: "3.13"
-            pytest-args: --no-cov
+        # The queue runs the two required legs, the push to main the one it left out.
+        # Excluded rather than skipped by `if`, which cannot read `matrix`, and would
+        # keep the leg names from being reported at all. No `include` here: it is applied
+        # after `exclude`, and would bring a dropped leg back.
+        exclude:
+          - python: ${{ github.event_name == 'merge_group' && '3.13' || 'none' }}
+          - python: ${{ github.event_name == 'push' && '3.12' || 'none' }}
+          - python: ${{ github.event_name == 'push' && '3.14' || 'none' }}
     # Every uv command in the job, not only the sync. Left to itself, `uv run` reads
     # .python-version (3.14), finds the 3.12 environment the sync made, and replaces it
     # with a 3.14 one holding the default groups only -- so this job ran its tests on
@@ -73,6 +89,8 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-suffix: locked
+          save-cache: false
 
       # --frozen installs exactly what uv.lock says without looking at pyproject.toml, so it
       # does not notice a stale lock. This does: it fails when uv.lock is not what the
@@ -82,7 +100,7 @@ jobs:
         run: uv lock --check
 
       - name: Sync dependencies
-        run: uv sync --frozen --all-groups --python ${{ matrix.python }}
+        run: uv sync --frozen --all-groups --no-group fuzz --python ${{ matrix.python }}
 
       - name: Check the matrix Python version
         run: uv run python scripts/check_python.py ${{ matrix.python }}
@@ -109,8 +127,13 @@ jobs:
         if: matrix.python == '3.14'
         run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ghostscript qpdf
 
+      # Coverage, and its 90% branch gate, is measured on 3.14 alone. Before 3.14 it
+      # cannot use sys.monitoring for branches and falls back to its tracer, which took
+      # the tests on 3.12 from about 5 minutes to 11-14 -- a required check, so every
+      # pull request waited on it. The older legs still run every test, doctest and
+      # documentation example; they drop only the measurement.
       - name: Tests, doctests and documentation examples
-        run: uv run pytest ${{ matrix.pytest-args }}
+        run: uv run pytest ${{ matrix.python != '3.14' && '--no-cov' || '' }}
         env:
           SCENET_REQUIRE_PRINT_TOOLS: ${{ matrix.python == '3.14' && '1' || '' }}
           SCENET_PLATES_DIR: ${{ matrix.python == '3.14' && 'print-plates' || '' }}
@@ -126,6 +149,7 @@ jobs:
 
   windows:
     name: Tests on Windows
+    if: github.event_name != 'push'
     # Output must be byte-identical on every platform, and Linux cannot show where it is
     # not: there, writing text never translates a line ending. On Windows it does, and
     # every file `scenet build` wrote came out with CRLF while this suite stayed green.
@@ -141,8 +165,10 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-suffix: locked
+          save-cache: false
 
-      - run: uv sync --frozen --all-groups
+      - run: uv sync --frozen --all-groups --no-group fuzz
 
       - name: Check the pinned Python version
         run: uv run python scripts/check_python.py
@@ -154,6 +180,7 @@ jobs:
 
   docs:
     name: Documentation
+    if: github.event_name != 'push'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
@@ -165,6 +192,8 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-suffix: locked
+          save-cache: false
 
       - run: uv sync --frozen --group docs
 
@@ -182,6 +211,7 @@ jobs:
 
   licenses:
     name: Dependency licenses
+    if: github.event_name != 'push'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
@@ -194,6 +224,8 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-suffix: locked
+          save-cache: false
 
       # Runtime dependencies only: these are what ship to users. Dev tooling is
       # never distributed, so it is deliberately out of scope here. Optional extras are
@@ -219,6 +251,7 @@ jobs:
 
   mutmut-clean:
     name: Mutation clean run (${{ matrix.shard }} of 4)
+    if: github.event_name != 'push'
     # The weekly mutation run broke four times in the same place (#139, #152, #193, #345):
     # mutmut's clean run, the suite run once in the mutants tree, where every mutated file
     # is rewritten and only what `also_copy` lists sits beside it. A test that reads the
@@ -245,9 +278,11 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-suffix: locked
+          save-cache: false
 
       - name: Sync dependencies
-        run: uv sync --frozen --all-groups
+        run: uv sync --frozen --all-groups --no-group fuzz
 
       # Every path the weekly legs mutate, together, and no cache: a fresh tree, as a leg
       # with no cache builds it.
@@ -258,6 +293,7 @@ jobs:
 
   typecheck-strict:
     name: Strict type check
+    if: github.event_name != 'push'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     # ty is pre-1.0 and is documented to miss some advanced typing patterns that pyright
@@ -275,11 +311,14 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
-      - run: uv sync --frozen --all-groups
+          cache-suffix: locked
+          save-cache: false
+      - run: uv sync --frozen --all-groups --no-group fuzz
       - run: uv run basedpyright
 
   examples:
     name: Gallery diagnostics
+    if: github.event_name != 'merge_group'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     # The gallery is the language's shop window and the playground's contents. A false
@@ -298,6 +337,8 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-suffix: locked
+          save-cache: false
       - run: uv sync --frozen
 
       # The status is captured rather than allowed to end the job, so the findings still
@@ -342,6 +383,7 @@ jobs:
   # third leg, are compared in the TypeScript job, which assembles them.
   dependency-ranges:
     name: Goldens on the ${{ matrix.end }} dependencies
+    if: github.event_name != 'merge_group'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     strategy:
@@ -356,12 +398,15 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-suffix: locked
+          save-cache: false
       - run: uv sync --frozen
       - name: Compile the gallery and compare it with the goldens
         run: uv run python scripts/dependency_ranges.py ${{ matrix.end }}
 
   package:
     name: Package
+    if: github.event_name != 'push'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     # What `release.yml` checks before it publishes, checked on every pull request
@@ -378,6 +423,7 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          save-cache: false
 
       - name: Build sdist and wheel
         run: |
@@ -412,6 +458,7 @@ jobs:
 
   typescript:
     name: TypeScript
+    if: github.event_name != 'push'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     # The project rule is TypeScript wherever JavaScript would be used, with strict
@@ -428,6 +475,7 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          save-cache: false
 
       # Built as well as typechecked. The worker imports are `?worker` deep paths, which
       # `vite/client` types with a wildcard, so `tsc` passes on a monaco-editor that no
@@ -480,6 +528,7 @@ jobs:
 
   editor-e2e:
     name: Editor end to end
+    if: github.event_name != 'push'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     # The extension in a real VS Code, the oldest `engines.vscode` admits: activation, a
@@ -498,6 +547,8 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-suffix: locked
+          save-cache: false
 
       # The suite sets the extension to `uv run scenet`, run from the repository.
       - run: uv sync --frozen
@@ -508,3 +559,41 @@ jobs:
           npm ci
           npm run build
           xvfb-run -a npm run e2e
+
+  # The only job that saves a uv cache; every other step says `save-cache: false`. A cache
+  # is never saved over, so whoever saves first decides what every later job finds: a job
+  # that installs less would leave the rest to be downloaded on every run until the lock
+  # file changes. It runs after a merge and by hand, tests nothing and is not required.
+  cache:
+    # GitHub adds the matrix value to the name; skipped on a pull request, it adds none.
+    name: Dependency cache
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04, windows-latest]
+    env:
+      # Every interpreter a job of this workflow runs, into one cache.
+      PYTHONS: ${{ matrix.os == 'windows-latest' && '3.14' || '3.12 3.13 3.14' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        id: uv
+        with:
+          version: "0.13.10"
+          enable-cache: true
+          cache-suffix: locked
+
+      # With a cache already there for this lock file, restoring it was the whole job.
+      - name: Install every locked dependency
+        if: steps.uv.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          for python in $PYTHONS; do
+            uv sync --frozen --all-groups --all-extras --no-group fuzz --python "$python"
+          done

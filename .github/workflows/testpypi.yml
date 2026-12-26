@@ -19,6 +19,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # Seconds of silence uv accepts in a download before it starts again; its default of 30
+  # ran out in a merge queue run. tests/test_workflows.py holds every workflow to it.
+  UV_HTTP_TIMEOUT: "60"
+
 jobs:
   build:
     name: Build
@@ -33,7 +38,8 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.10"
-          enable-cache: true
+          # What this publishes reads no shared cache.
+          enable-cache: false
 
       - name: Apply the dev suffix
         if: inputs.suffix != ''
@@ -77,6 +83,8 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.10"
+          # What this publishes reads no shared cache.
+          enable-cache: false
 
       # TestPyPI does not mirror the real index, so dependencies have to come from
       # PyPI proper. This is the shape of command a user would run, not a special case

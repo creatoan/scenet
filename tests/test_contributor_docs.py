@@ -157,6 +157,10 @@ def _pull_request_checks() -> list[str]:
             # a check one waits for (tests/test_scheduled_runs.py).
             if job.get("uses") == "./.github/workflows/scheduled-report.yml":
                 continue
+            # Nor is one that only other events run, as the job that fills the uv cache.
+            condition = str(job.get("if", ""))
+            if condition.startswith("github.event_name == ") and "pull_request" not in condition:
+                continue
             name = job["name"]
             matrix = job.get("strategy", {}).get("matrix", {})
             values = {

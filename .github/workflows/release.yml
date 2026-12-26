@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # Seconds of silence uv accepts in a download before it starts again; its default of 30
+  # ran out in a merge queue run. tests/test_workflows.py holds every workflow to it.
+  UV_HTTP_TIMEOUT: "60"
+
 jobs:
   # Everything that can fail runs BEFORE anything is published. PyPI does not allow
   # re-uploading a version, ever, so a release that is half-done is a version number
@@ -24,7 +29,10 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.10"
-          enable-cache: true
+          # A tag push, this workflow's only trigger, turns `auto` off: what is published
+          # reads no shared cache.
+          enable-cache: auto
+          save-cache: false
 
       - name: Tag must match the declared version
         run: |
@@ -42,7 +50,7 @@ jobs:
       - name: CHANGELOG must have a section for this version
         run: uv run --no-project python scripts/changelog_section.py "${GITHUB_REF_NAME#v}"
 
-      - run: uv sync --frozen --all-groups
+      - run: uv sync --frozen --all-groups --no-group fuzz
       - run: uv run ruff format --check .
       - run: uv run ruff check .
       - run: uv run ty check
@@ -60,7 +68,10 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.10"
-          enable-cache: true
+          # A tag push, this workflow's only trigger, turns `auto` off: what is published
+          # reads no shared cache.
+          enable-cache: auto
+          save-cache: false
 
       - name: Build sdist and wheel
         run: uv build
@@ -126,7 +137,10 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.10"
-          enable-cache: true
+          # A tag push, this workflow's only trigger, turns `auto` off: what is published
+          # reads no shared cache.
+          enable-cache: auto
+          save-cache: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

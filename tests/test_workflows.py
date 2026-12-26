@@ -7,6 +7,7 @@ by one job and no other, nothing installs an unverified binary, and every action
 pinned to a commit rather than to a tag somebody can move.
 """
 
+import importlib.util
 import re
 import runpy
 import sys
@@ -167,9 +168,10 @@ class TestThePackageIsCheckedOnEveryPullRequest:
         (step,) = (s for s in job["steps"] if "check_reproducible.py" in str(s.get("run", "")))
         assert "continue-on-error" not in step
         assert "if" not in step
-        # Nor the job around it: a skipped or tolerated job runs nothing.
+        # Nor the job around it: a skipped or tolerated job runs nothing. It is left out of
+        # the push to main alone, whose commit the merge queue has just run it on.
         assert "continue-on-error" not in job
-        assert "if" not in job
+        assert job.get("if", NOT_ON_PUSH) == NOT_ON_PUSH
 
     def test_it_publishes_nothing(self):
         job = _load("ci.yml")["jobs"]["package"]
@@ -418,6 +420,339 @@ class TestSiteBackfill:
         assert backfill["jobs"]["attach"]["needs"] == "build"
 
 
+# ---------------------------------------------------------------- which event runs what
+
+NOT_ON_PUSH = "github.event_name != 'push'"
+
+
+def _runs_on(job: dict[Any, Any], event: str) -> bool:
+    """A job's `if`, which in these workflows asks only which event it is, or is not."""
+    condition = job.get("if")
+    if condition is None:
+        return True
+    wanted = [
+        re.fullmatch(r"github\.event_name == '(\w+)'", part) for part in condition.split(" || ")
+    ]
+    if all(wanted):
+        return event in {part[1] for part in wanted if part}
+    match = re.fullmatch(r"github\.event_name != '(\w+)'", condition)
+    assert match, f"a condition this test cannot read: {condition}"
+    return match[1] != event
+
+
+def _excluded(value: str, event: str) -> str:
+    """The leg a `matrix.exclude` entry drops on `event`, or `none`."""
+    match = re.fullmatch(
+        r"\$\{\{ github\.event_name == '(\w+)' && '([\w.]+)' \|\| 'none' \}\}", value
+    )
+    assert match, f"an exclusion this test cannot read: {value}"
+    return match[2] if match[1] == event else "none"
+
+
+def _names(job_id: str, job: dict[Any, Any], event: str) -> list[str]:
+    """The check names a job reports on `event`: none when skipped, one for each leg.
+
+    A matrix job skipped by its `if` never expands, so not one of its names arrives.
+    """
+    if not _runs_on(job, event):
+        return []
+    name = job.get("name", job_id)
+    matrix = dict(job.get("strategy", {}).get("matrix", {}))
+    if not matrix:
+        return [name]
+    # `include` is applied after `exclude`, so it would bring a dropped leg back.
+    assert "include" not in matrix, job_id
+    exclusions = matrix.pop("exclude", [])
+    ((key, values),) = matrix.items()
+    dropped = {_excluded(entry[key], event) for entry in exclusions}
+    return [
+        name.replace(f"${{{{ matrix.{key} }}}}", str(value))
+        for value in values
+        if str(value) not in dropped
+    ]
+
+
+def _checks(workflow: str, event: str) -> list[str]:
+    jobs = _load(workflow)["jobs"]
+    return [name for job_id, job in jobs.items() for name in _names(job_id, job, event)]
+
+
+@pytest.fixture(scope="module")
+def required_checks() -> set[str]:
+    """The names the ruleset waits for, which no test can read from GitHub.
+
+    `scripts/prepush.py` lists those a step replays or explains; `Package` is required too.
+    """
+    path = WORKFLOWS.parents[1] / "scripts" / "prepush.py"
+    spec = importlib.util.spec_from_file_location("prepush", path)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["prepush"] = module
+    spec.loader.exec_module(module)
+    return {*module.REQUIRED, "Package"}
+
+
+class TestEachCommitIsTestedOnce:
+    """The pull request runs every job; then each runs in the merge queue or on main.
+
+    The queue's commit is the one that reaches `main`, so running a job on both repeats
+    what that exact commit has just passed.
+    """
+
+    def test_no_required_check_can_be_skipped_before_a_merge(self, required_checks: set[str]):
+        """A job skipped by `if` reports success, even a required one: it would fail open.
+
+        So a job behind a required check has no `needs`, whose failure would skip it, and
+        no condition but the one that leaves the push to main out.
+        """
+        for workflow in ("ci.yml", "dependency-review.yml"):
+            for job_id, job in _load(workflow)["jobs"].items():
+                if required_checks & set(_names(job_id, job, "pull_request")):
+                    assert "needs" not in job, job_id
+                    assert job.get("if", NOT_ON_PUSH) == NOT_ON_PUSH, job_id
+
+    @pytest.mark.parametrize("event", ["pull_request", "merge_group"])
+    def test_every_required_check_is_reported_before_a_merge(
+        self, required_checks: set[str], event: str
+    ):
+        """A name that never arrives holds the queue until it times out."""
+        reported = {
+            name
+            for workflow in ("ci.yml", "dependency-review.yml")
+            for name in _checks(workflow, event)
+        }
+        assert required_checks - reported == set()
+
+    def test_the_test_matrix_drops_the_legs_each_event_leaves_out(self):
+        job = _load("ci.yml")["jobs"]["check"]
+        # A job-level `if` cannot read `matrix`, and would stop the names expanding.
+        assert "if" not in job
+        legs = {
+            event: [name.split("Python ")[1].rstrip(")") for name in _names("check", job, event)]
+            for event in ("pull_request", "workflow_dispatch", "merge_group", "push")
+        }
+        assert legs == {
+            "pull_request": ["3.12", "3.13", "3.14"],
+            "workflow_dispatch": ["3.12", "3.13", "3.14"],
+            "merge_group": ["3.12", "3.14"],
+            "push": ["3.13"],
+        }
+
+    def test_every_job_runs_on_a_pull_request_and_then_in_one_place(self):
+        everything = _checks("ci.yml", "pull_request")
+        assert len({*everything}) == len(everything)
+
+        # The job that only fills the cache tests nothing, so it is no part of the count.
+        def tests_on(event: str) -> list[str]:
+            return [n for n in _checks("ci.yml", event) if not n.startswith("Dependency cache")]
+
+        assert tests_on("workflow_dispatch") == everything
+        assert sorted(tests_on("merge_group") + tests_on("push")) == sorted(everything)
+
+    def test_a_push_to_main_keeps_its_run(self):
+        """Nothing else runs what the queue leaves out, so a later merge must not cancel it.
+
+        A push has a group of its own commit: nothing replaces it, running or waiting, and
+        it is in no group a run by hand is in, so it cancels no full check of `main`.
+        """
+        assert _load("ci.yml")["concurrency"] == {
+            "group": "${{ github.workflow }}-"
+            "${{ github.event_name == 'push' && github.sha || github.ref }}",
+            "cancel-in-progress": True,
+        }
+
+    def test_the_gallery_findings_still_reach_code_scanning_from_main(self):
+        assert "Gallery diagnostics" in _checks("ci.yml", "push")
+
+    def test_ci_still_answers_the_four_events(self):
+        triggers = _triggers(_load("ci.yml"))
+        assert set(triggers) == {"push", "pull_request", "merge_group", "workflow_dispatch"}
+        assert triggers["push"]["branches"] == ["main"]
+
+    def test_the_playground_runs_in_the_queue_only_if_it_is_required(
+        self, required_checks: set[str]
+    ):
+        """A required check must run there; any other would only hold the queue up."""
+        triggers = _triggers(_load("playground-e2e.yml"))
+        assert ("merge_group" in triggers) == ("Playground end to end" in required_checks)
+
+
+# ---------------------------------------------------------------- the uv cache
+
+#: The one job that saves a uv cache, and the key suffix it shares with its readers.
+CACHE_JOB = ("ci.yml", "cache")
+CACHE_SUFFIX = "locked"
+
+#: The inputs of `setup-uv` that change the cache key: a reader has the writer's, or misses.
+KEY_INPUTS = (
+    "cache-suffix",
+    "cache-dependency-glob",
+    "cache-python",
+    "prune-cache",
+    "python-version",
+)
+
+
+def _uv_jobs() -> list[tuple[str, str, dict[Any, Any], dict[str, Any]]]:
+    """(workflow, job id, job, the `with` of its `setup-uv` step) for every such step."""
+    return [
+        (path.name, job_id, job, step.get("with", {}))
+        for path in sorted(WORKFLOWS.glob("*.yml"))
+        for job_id, job in _load(path.name)["jobs"].items()
+        for step in job.get("steps", [])
+        if str(step.get("uses", "")).startswith("astral-sh/setup-uv@")
+    ]
+
+
+def _installs_from_the_lock(job: dict[Any, Any]) -> bool:
+    return any("uv sync" in str(step.get("run", "")) for step in job.get("steps", []))
+
+
+def _cache_job() -> dict[Any, Any]:
+    return _load(CACHE_JOB[0])["jobs"][CACHE_JOB[1]]
+
+
+def test_only_the_cache_job_saves_a_uv_cache():
+    """A cache is never saved over once it exists, so whoever saves first decides it.
+
+    A job that installs less would leave every later job to download the rest, on every
+    run until the lock file changes.
+    """
+    saving = {
+        (workflow, job_id)
+        for workflow, job_id, _, inputs in _uv_jobs()
+        # A step with no cache at all saves none.
+        if inputs.get("save-cache") is not False and inputs.get("enable-cache") is not False
+    }
+    assert saving == {CACHE_JOB}
+
+
+#: The workflows whose output is published: the package and the site. They read no shared
+#: cache, so that nothing another run wrote reaches what they build.
+PUBLISHED_FROM = ("pages.yml", "release.yml", "site-backfill.yml", "testpypi.yml")
+
+
+def test_what_publishes_reads_no_cache():
+    found = {workflow for workflow, _, _, _ in _uv_jobs()}
+    assert found >= {*PUBLISHED_FROM}
+    for workflow, job_id, _, inputs in _uv_jobs():
+        if workflow not in PUBLISHED_FROM:
+            continue
+        # `auto` is off on a tag push; the other workflows run on events it caches for.
+        expected = "auto" if workflow == "release.yml" else False
+        assert inputs.get("enable-cache") == expected, (workflow, job_id)
+        assert "cache-suffix" not in inputs, (workflow, job_id)
+
+
+def test_only_a_tag_starts_a_release():
+    """What makes `enable-cache: auto` mean off in release.yml."""
+    triggers = _triggers(_load("release.yml"))
+    assert triggers == {"push": {"tags": ["v*"]}}
+
+
+def test_every_job_that_installs_from_the_lock_reads_the_key_the_cache_job_writes():
+    """Every one but those that publish, which read no cache at all."""
+    readers = [
+        found
+        for found in _uv_jobs()
+        if _installs_from_the_lock(found[2]) and found[0] not in PUBLISHED_FROM
+    ]
+    assert CACHE_JOB in {(workflow, job_id) for workflow, job_id, _, _ in readers}
+    for workflow, job_id, _, inputs in readers:
+        key = {name: inputs[name] for name in KEY_INPUTS if name in inputs}
+        assert key == {"cache-suffix": CACHE_SUFFIX}, (workflow, job_id)
+        assert inputs.get("enable-cache") is True, (workflow, job_id)
+
+
+def test_the_cache_job_installs_what_every_job_of_ci_needs():
+    job = _cache_job()
+    jobs = _load("ci.yml")["jobs"]
+    systems = {other["runs-on"] for other in jobs.values() if _installs_from_the_lock(other)}
+    assert set(job["strategy"]["matrix"]["os"]) == systems - {"${{ matrix.os }}"}
+
+    default = (WORKFLOWS.parents[1] / ".python-version").read_text(encoding="utf-8").strip()
+    pythons = re.fullmatch(
+        r"\$\{\{ matrix\.os == 'windows-latest' && '([\d. ]+)' \|\| '([\d. ]+)' \}\}",
+        job["env"]["PYTHONS"],
+    )
+    assert pythons
+    assert pythons[1].split() == [default]
+    # One cache holds the wheels of every interpreter the test matrix runs.
+    assert set(pythons[2].split()) == {default, *jobs["check"]["strategy"]["matrix"]["python"]}
+
+    setup, sync = job["steps"][-2:]
+    assert setup["id"] == "uv"
+    assert sync["if"] == "steps.uv.outputs.cache-hit != 'true'"
+    assert sync["shell"] == "bash"
+    assert (
+        'uv sync --frozen --all-groups --all-extras --no-group fuzz --python "$python"'
+        in sync["run"]
+    )
+
+
+def test_the_cache_job_tests_nothing_and_holds_nothing_up(required_checks: set[str]):
+    job = _cache_job()
+    events = ("pull_request", "merge_group", "push", "workflow_dispatch")
+    assert [event for event in events if _runs_on(job, event)] == ["push", "workflow_dispatch"]
+    assert not required_checks & set(_names("cache", job, "push"))
+    assert "needs" not in job
+    for other in _load("ci.yml")["jobs"].values():
+        assert "cache" not in [*[other.get("needs")], *other.get("needs", [])]
+    assert not any("pytest" in str(step.get("run", "")) for step in job["steps"])
+
+
+# ---------------------------------------------------------------- downloads
+
+#: Seconds of silence uv accepts in a download before it starts again. Its default, 30, ran
+#: out four times in a row in a merge queue run, which dropped the pull request. It tries
+#: four times, so a connection that stays silent costs a job four minutes, within the ten
+#: the shortest of them has.
+UV_HTTP_TIMEOUT = "60"
+
+#: The workflows that install uv, and so download through it.
+UV_WORKFLOWS = tuple(
+    path.name
+    for path in sorted(WORKFLOWS.glob("*.yml"))
+    if "astral-sh/setup-uv@" in path.read_text(encoding="utf-8")
+)
+
+
+def _commands(workflow: str) -> list[str]:
+    return [
+        line.strip()
+        for job in _load(workflow)["jobs"].values()
+        for step in job.get("steps", [])
+        for line in str(step.get("run", "")).splitlines()
+    ]
+
+
+@pytest.mark.parametrize("workflow", UV_WORKFLOWS)
+def test_every_workflow_that_installs_uv_waits_out_a_slow_download(workflow: str):
+    loaded = _load(workflow)
+    assert loaded.get("env", {}).get("UV_HTTP_TIMEOUT") == UV_HTTP_TIMEOUT
+    # One value for the whole workflow: a job or a step does not shorten it.
+    for job in loaded["jobs"].values():
+        for scope in (job, *job.get("steps", [])):
+            assert "UV_HTTP_TIMEOUT" not in scope.get("env", {})
+
+
+def test_the_workflows_that_install_uv_are_found():
+    assert {"ci.yml", "release.yml", "windows.yml"} <= set(UV_WORKFLOWS)
+
+
+def test_only_the_weekly_fuzzing_downloads_atheris():
+    """A 35 MB wheel that nothing else imports: the other jobs leave its group out."""
+    installing = set()
+    for workflow in UV_WORKFLOWS:
+        for command in _commands(workflow):
+            if "--all-groups" in command:
+                assert "--no-group fuzz" in command, (workflow, command)
+            if "--group fuzz" in command.replace("--no-group fuzz", ""):
+                installing.add(workflow)
+    assert installing == {"fuzz-weekly.yml"}
+
+
 def test_every_python_the_package_claims_is_tested():
     """PyPI shows the classifiers as a promise; each version in them gets a CI job."""
     pyproject = (WORKFLOWS.parents[1] / "pyproject.toml").read_text(encoding="utf-8")
@@ -436,14 +771,10 @@ def test_coverage_is_measured_on_the_newest_python_only():
     examples, the strict options -- and drop only the measurement.
     """
     job = _load("ci.yml")["jobs"]["check"]
-    matrix = job["strategy"]["matrix"]
-    newest = max(matrix["python"], key=lambda version: tuple(map(int, version.split("."))))
-    args = {entry["python"]: entry.get("pytest-args", "") for entry in matrix["include"]}
-    assert {python: args.get(python, "") for python in matrix["python"]} == {
-        python: "" if python == newest else "--no-cov" for python in matrix["python"]
-    }
+    pythons = job["strategy"]["matrix"]["python"]
+    newest = max(pythons, key=lambda version: tuple(map(int, version.split("."))))
     runs = [str(step.get("run", "")) for step in job["steps"]]
-    assert "uv run pytest ${{ matrix.pytest-args }}" in runs
+    assert f"uv run pytest ${{{{ matrix.python != '{newest}' && '--no-cov' || '' }}}}" in runs
 
     windows = [str(step.get("run", "")) for step in _load("ci.yml")["jobs"]["windows"]["steps"]]
     assert "uv run pytest --no-cov" in windows

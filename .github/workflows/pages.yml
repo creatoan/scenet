@@ -37,6 +37,11 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+env:
+  # Seconds of silence uv accepts in a download before it starts again; its default of 30
+  # ran out in a merge queue run. tests/test_workflows.py holds every workflow to it.
+  UV_HTTP_TIMEOUT: "60"
+
 jobs:
   build:
     # A pull request can add a workflow named Release, and its runs would set this off
@@ -55,7 +60,8 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.10"
-          enable-cache: true
+          # What this publishes reads no shared cache.
+          enable-cache: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
