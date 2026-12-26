@@ -134,12 +134,18 @@ the edge, as figures do in comics.
 # text nobody can read.
 #
 # Its top says what it is: a panel of language 1, checked in an editor with the published
-# schema, and a title a tool keeps, which Scenet reads nothing of.
+# schema, and `meta:`, what it says of itself: its title, its rights, what identifies it,
+# who made it and when. None of that reaches an output yet.
 
 scenet: 1
 $schema: https://creatoan.github.io/scenet/schemas/panel.schema.json
 kind: panel
-meta: {title: The margin}
+meta:
+  title: The margin
+  rights: Scenet contributors, 0BSD
+  identifier: urn:scenet:gallery:margin
+  creators: [{name: Scenet contributors, role: writer}]
+  date: 2026-12
 
 panel:
   size: [900, 700]

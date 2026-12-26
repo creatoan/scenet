@@ -190,6 +190,7 @@ writes `bob: null`.
 | `kind` | `kind`, `caption.kind`, `say.kind`, `setting.masses[].kind` | Which of a closed set this is: a document, a caption box, a balloon, a mass | Always the same question, *which kind of this*, with the answers each place offers |
 | `margin` | `page.margin`, `panel.margin` | The blank border inside an edge: the page's, the panel's | The same meaning in both |
 | `mouth` | `expressions.<expression>.mouth`, `figures.<name>.mouth` | The mouth's state in an expression; where a figure's mouth is in a picture | The same mouth: drawn by a puppet in a state, or located in a picture as the end of a tail |
+| `name` | `name`, `meta.creators[].name` | What a puppet is called; what one who made the document is called | Both are a name, in words: one in a puppet file, one under `meta` |
 | `offset` | `anchors.<anchor>.offset`, `face.offset`, `face.features.<feature>.offset`, `joints.<joint>.offset`, `parts[].offset` | Where a thing is from its joint, in the puppet's own units | The same meaning in all five |
 | `panels` | `panels`, `tiers[].panels`, `columns[].panels` | The scene's panels, each with its name; the panels a tier or a column holds, by name | The same panels, held by the scene and placed by the page, each in reading order |
 | `prefer` | `say.prefer`, `caption.prefer`, `sfx.prefer` | Where the lettering would like to sit, one of nine zones | The same meaning in all three |
