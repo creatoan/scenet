@@ -12,27 +12,49 @@ Each check raises `AssertionError` naming the box at fault.
 import math
 import re
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from functools import cache
+from pathlib import Path
+from typing import Any, override
 from xml.etree import ElementTree
 
+import shapely
+import yaml
+from fontTools.pens.basePen import BasePen
+from fontTools.svgLib.path import parse_path
+from shapely.geometry import MultiPoint, Polygon
 from shapely.geometry import Point as ShapelyPoint
-from shapely.geometry import Polygon
 from shapely.geometry import box as rectangle
+from shapely.geometry.base import BaseGeometry
+from shapely.ops import unary_union
 
-from scenet.core import CoreFrame, PageCore, PanelCore
+from scenet.core import CoreBalloon, CoreCaption, CoreFrame, CoreRun, PageCore, PanelCore
+from scenet.emit import geometry
+from scenet.emit.faces import place_line
 from scenet.geom import BBox
-from scenet.ir import Direction, Fit, Side
+from scenet.ir import BalloonKind, Direction, Face, Fit, Side
+from scenet.lettering import typeface_of
 from scenet.solve.balloons import READING_EPSILON
-from scenet.solve.text import SHIPPED_FACES, load_metrics
+from scenet.solve.text import SHIPPED_FACES, FontMetrics, load_metrics
 
 __all__ = [
+    "FIGURE_SHARE",
+    "TIP_REACH",
     "TOLERANCE",
+    "assert_drawn_shapes_are_clear",
     "assert_effects_are_placed",
     "assert_faces_are_framed",
     "assert_frames_are_placed",
+    "assert_lettering_is_painted_last",
     "assert_lettering_is_placed",
+    "assert_letters_are_inside",
+    "assert_no_balloon_covers_a_figure_needlessly",
+    "assert_nothing_leaves_the_panel",
     "assert_svg_is_sound",
+    "assert_tails_cross_no_balloon",
+    "assert_tails_cross_no_caption_or_sound",
+    "assert_tails_reach_the_mouth",
+    "known_cases",
     "lettered_boxes",
 ]
 
@@ -44,6 +66,25 @@ TOLERANCE = 0.02
 #: The tail of a balloon must end this close to its speaker's face, as a multiple of the
 #: face's radius. A tail that stops short gives the line no voice.
 TAIL_REACH = 1.35
+
+#: A tail's tip must be this close to its speaker's mouth, as a multiple of the face's
+#: radius, unless the tail ends on the frame. A tip stops on the outline of the face, aimed
+#: at a mouth inside it: the gallery's farthest is 1.37 radii, a tip on the far side of the
+#: head would be near 2.
+TIP_REACH = 1.5
+
+#: A balloon covering less of itself with a figure than this is no fault.
+FIGURE_SHARE = 0.01
+
+#: How far a share of a balloon, in percent, may be from the one held for it: the held one
+#: is written to one place.
+_SHARE_SLACK = 0.1
+
+
+def known_cases() -> list[dict[str, Any]]:
+    """The lines of `invariants_known.yaml`: what breaks a rule of the page today."""
+    path = Path(__file__).with_name("invariants_known.yaml")
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
 def lettered_boxes(core: PanelCore) -> list[tuple[str, int, BBox]]:
@@ -477,3 +518,428 @@ def assert_frames_are_placed(page: PageCore, *, margin: float) -> None:
                 continue
             shared = shapes[first].intersection(shapes[second]).area
             assert shared <= TOLERANCE, f"frames {first} and {second} overlap by {shared}"
+
+
+def drawn_outline(balloon: CoreBalloon) -> Polygon:
+    """A balloon's outline as it is drawn: the burst, the ellipse or the rounded box.
+
+    The numbers are the emitters' own (`scenet.emit.geometry`), curves sampled finely
+    enough that the sample is within a tenth of a unit of the curve.
+    """
+    box = balloon.box
+    if balloon.kind is BalloonKind.SHOUT:
+        return Polygon(geometry.burst(box))
+    if balloon.kind is BalloonKind.THOUGHT:
+        cx, cy, rx, ry = geometry.ellipse(box)
+        turns = [2 * math.pi * step / 256 for step in range(256)]
+        return Polygon([(cx + rx * math.cos(a), cy + ry * math.sin(a)) for a in turns])
+    radius = min(geometry.corner_radius(box), box.width / 2, box.height / 2)
+    core = rectangle(box.x + radius, box.y + radius, box.right - radius, box.bottom - radius)
+    return core.buffer(radius, quad_segs=64)
+
+
+def _curve(
+    start: tuple[float, float], control: tuple[float, float], end: tuple[float, float]
+) -> list[tuple[float, float]]:
+    """A quadratic Bezier, sampled."""
+    points: list[tuple[float, float]] = []
+    for step in range(25):
+        t, u = step / 24, 1 - step / 24
+        points.append(
+            (
+                u * u * start[0] + 2 * u * t * control[0] + t * t * end[0],
+                u * u * start[1] + 2 * u * t * control[1] + t * t * end[1],
+            )
+        )
+    return points
+
+
+def drawn_tail(balloon: CoreBalloon) -> BaseGeometry:
+    """A balloon's tail as it is drawn: a tapered triangle, bent or straight, or a
+    thought's bubbles."""
+    if balloon.kind is BalloonKind.THOUGHT:
+        return unary_union(
+            [ShapelyPoint(x, y).buffer(r) for x, y, r in geometry.thought_bubbles(balloon)]
+        )
+    shape = geometry.pointer(balloon)
+    if shape.control is None:
+        return Polygon([shape.left, shape.tip, shape.right])
+    outline = _curve(shape.left, shape.control, shape.tip)
+    outline += _curve(shape.tip, shape.control, shape.right)
+    # The two sides of a sharply bent tail can cross, which `buffer(0)` makes a shape of.
+    return Polygon(outline).buffer(0)
+
+
+class _Flatten(BasePen):
+    """The points of a glyph outline, curves sampled."""
+
+    def __init__(self) -> None:
+        super().__init__(None)
+        self.points: list[tuple[float, float]] = []
+
+    @override
+    def _moveTo(self, pt: tuple[float, float]) -> None:
+        self.points.append(pt)
+
+    @override
+    def _lineTo(self, pt: tuple[float, float]) -> None:
+        self.points.append(pt)
+
+    @override
+    def _curveToOne(
+        self,
+        pt1: tuple[float, float],
+        pt2: tuple[float, float],
+        pt3: tuple[float, float],
+    ) -> None:
+        start = self._getCurrentPoint()
+        assert start is not None
+        for step in range(1, 9):
+            t, u = step / 8, 1 - step / 8
+            weights = (u**3, 3 * u * u * t, 3 * u * t * t, t**3)
+            ends = (start, pt1, pt2, pt3)
+            self.points.append(
+                (
+                    sum(w * p[0] for w, p in zip(weights, ends, strict=True)),
+                    sum(w * p[1] for w, p in zip(weights, ends, strict=True)),
+                )
+            )
+
+
+@cache
+def _ink(path: str) -> tuple[tuple[float, float], ...]:
+    """The points of a glyph outline, in font units, y up."""
+    pen = _Flatten()
+    parse_path(path, pen)
+    return tuple(pen.points)
+
+
+def _letters(
+    item: CoreBalloon | CoreCaption, faces: Mapping[Face, FontMetrics]
+) -> Iterator[tuple[str, list[tuple[float, float]]]]:
+    """Every inked letter of a balloon or caption, with its outline where it is drawn."""
+    base = Face.ITALIC if isinstance(item, CoreCaption) and item.italic else Face.REGULAR
+    family = _Family(faces)
+    for index, line in enumerate(item.setting):
+        runs = item.runs[index] if item.runs else (CoreRun(text=item.lines[index], face=base),)
+        for placed in place_line(line, runs, item.font_size, family):
+            for character, x in zip(placed.run.text, placed.origins, strict=True):
+                path = placed.metrics.outline(character)
+                if path:
+                    yield (
+                        character,
+                        [
+                            (x + px * placed.scale, line.origin[1] - py * placed.scale)
+                            for px, py in _ink(path)
+                        ],
+                    )
+
+
+class _Family:
+    """What `place_line` asks of a typeface: the metrics of one face."""
+
+    def __init__(self, faces: Mapping[Face, FontMetrics]) -> None:
+        self._faces = faces
+
+    def face(self, face: Face) -> FontMetrics:
+        return self._faces[face]
+
+
+def assert_letters_are_inside(
+    core: PanelCore, resources: Mapping[str, bytes] | None = None
+) -> None:
+    """Every letter is on the paper of its own balloon or caption, outline excluded.
+
+    The paper is the drawn outline less half the stroke it is drawn with: a letter that
+    reaches the outline is under it, or past it, and reads as broken. The letters are
+    measured from their own glyph outlines, where Panel Core sets them, not from their
+    boxes, which stick out of a rounded corner where no ink does. #387 will widen the
+    margin; this is the floor under it.
+
+    Args:
+        core: The compiled panel.
+        resources: The fonts its compile handed back, by digest; the shipped faces need
+            none.
+    """
+    if not (core.balloons or core.captions):
+        return
+    faces = typeface_of(core, resources)
+    family = {face: faces.face(face) for face in core.fonts}
+    items: list[tuple[CoreBalloon | CoreCaption, str, BaseGeometry]] = []
+    for balloon in core.balloons:
+        paper = drawn_outline(balloon).buffer(-geometry.BALLOON_STROKE_WIDTH / 2)
+        items.append((balloon, "balloon", paper))
+    for caption in core.captions:
+        box = caption.box
+        inset = geometry.CAPTION_STROKE_WIDTH / 2
+        paper = rectangle(box.x + inset, box.y + inset, box.right - inset, box.bottom - inset)
+        items.append((caption, "caption", paper))
+    for item, kind, paper in items:
+        inside = paper.buffer(TOLERANCE)
+        shapely.prepare(inside)
+        worst: tuple[float, str] | None = None
+        for character, points in _letters(item, family):
+            xs, ys = zip(*points, strict=True)
+            outside = ~shapely.intersects_xy(inside, xs, ys)
+            for x, y, out in zip(xs, ys, outside, strict=True):
+                if out:
+                    far = (paper.boundary.distance(ShapelyPoint(x, y)), character)
+                    worst = far if worst is None else max(worst, far)
+        assert worst is None, (
+            f"{item.id}: {worst[1]!r} is {worst[0]:.2f} outside its {kind}'s paper"
+        )
+
+
+def _lettering(core: PanelCore) -> list[tuple[str, BaseGeometry]]:
+    """Every balloon's outline and caption's box, as drawn."""
+    shapes: list[tuple[str, BaseGeometry]] = [
+        (balloon.id, drawn_outline(balloon)) for balloon in core.balloons
+    ]
+    for caption in core.captions:
+        box = caption.box
+        shapes.append((caption.id, rectangle(box.x, box.y, box.right, box.bottom)))
+    return shapes
+
+
+def _crossed(tail: BaseGeometry, shape: BaseGeometry) -> float:
+    """How much of a shape a tail covers, past a touch."""
+    covered = tail.intersection(shape.buffer(-TOLERANCE)).area
+    return covered if covered > TOLERANCE else 0.0
+
+
+def assert_tails_cross_no_balloon(core: PanelCore) -> None:
+    """No balloon's tail is drawn across another balloon (#387)."""
+    crossings = [
+        f"tail of {balloon.id} crosses {other.id} ({covered:.0f} square units)"
+        for balloon in core.balloons
+        for other in core.balloons
+        if other.id != balloon.id
+        and (covered := _crossed(drawn_tail(balloon), drawn_outline(other)))
+    ]
+    assert not crossings, "; ".join(crossings)
+
+
+def assert_tails_cross_no_caption_or_sound(core: PanelCore) -> None:
+    """No balloon's tail is drawn across a caption or a sound effect (#387, #390)."""
+    others = [(identifier, shape) for identifier, shape in _lettering(core) if identifier[0] == "c"]
+    others += [(effect.id, Polygon(effect.zone)) for effect in core.sfx]
+    crossings = [
+        f"tail of {balloon.id} crosses {identifier} ({covered:.0f} square units)"
+        for balloon in core.balloons
+        for identifier, shape in others
+        if (covered := _crossed(drawn_tail(balloon), shape))
+    ]
+    assert not crossings, "; ".join(crossings)
+
+
+def assert_drawn_shapes_are_clear(core: PanelCore) -> None:
+    """Balloons as drawn cover no face, and no other balloon or caption.
+
+    `assert_lettering_is_placed` holds the boxes to this; a shout's burst is drawn well past
+    its box.
+    """
+    faces = [
+        ShapelyPoint(face.cx, face.cy).buffer(face.r, quad_segs=64)
+        for face in core.face_exclusions()
+    ]
+    shapes = _lettering(core)
+    for index, (identifier, shape) in enumerate(shapes):
+        if identifier[0] == "b":
+            for face in faces:
+                covered = _crossed(face, shape)
+                assert not covered, (
+                    f"{identifier} is drawn over a face ({covered:.0f} square units)"
+                )
+        for other, earlier in shapes[:index]:
+            covered = _crossed(shape, earlier)
+            assert not covered, f"{identifier} is drawn over {other} ({covered:.0f} square units)"
+
+
+def assert_tails_reach_the_mouth(core: PanelCore) -> None:
+    """A tail to somebody in the panel ends within `TIP_REACH` face radii of their mouth.
+
+    Except on the frame, where a mouth that a picture's `cover` crop cut off leaves it.
+    """
+    for balloon in core.balloons:
+        if balloon.off_panel is not None:
+            continue
+        face, mouth = core.speaker(balloon.speaker)
+        end = balloon.tail.end
+        away = math.dist(end, mouth)
+        assert away <= face.r * TIP_REACH or _on_the_frame(core, end), (
+            f"tail of {balloon.id} ends {away:.1f} from the mouth, {away / face.r:.2f} face radii"
+        )
+
+
+def assert_nothing_leaves_the_panel(core: PanelCore, *, bleed: float = 0.0) -> None:
+    """Every balloon, tail, caption and sound effect is drawn wholly inside the panel.
+
+    Inside what the reader sees: the outline of a slanted panel, or for a panel that bleeds
+    the frame out to the trim. Ink past it is cut off. Faces are held by
+    `assert_faces_are_framed`; a figure may run off the panel, as comics let it.
+
+    Args:
+        core: The compiled panel.
+        bleed: How far past the trim its page runs, for a panel with `open` sides.
+    """
+    seen = _seen(core, bleed)
+    inside: BaseGeometry = rectangle(seen.x, seen.y, seen.right, seen.bottom)
+    if core.outline is not None:
+        inside = inside.intersection(Polygon(core.outline))
+    inside = inside.buffer(TOLERANCE)
+    drawn: list[tuple[str, BaseGeometry]] = list(_lettering(core))
+    drawn += [(f"tail of {balloon.id}", drawn_tail(balloon)) for balloon in core.balloons]
+    drawn += [(effect.id, Polygon(effect.zone)) for effect in core.sfx]
+    for name, shape in drawn:
+        out = shape.difference(inside).area
+        assert out <= TOLERANCE, f"{name} leaves the panel ({out:.0f} square units of it)"
+
+
+def _swept(points: Sequence[tuple[float, float]], width: float, height: float) -> BaseGeometry:
+    """Every top left corner at which a box of this size touches a convex shape.
+
+    The Minkowski sum of the shape with the box turned about, which is the convex hull of
+    each corner of one taken from each point of the other.
+    """
+    corners = ((0.0, 0.0), (width, 0.0), (0.0, height), (width, height))
+    return MultiPoint([(x - dx, y - dy) for x, y in points for dx, dy in corners]).convex_hull
+
+
+def _corners(box: BBox) -> list[tuple[float, float]]:
+    return [(box.x, box.y), (box.right, box.y), (box.right, box.bottom), (box.x, box.bottom)]
+
+
+#: Far past any panel: the reach of the half-planes the reading order rules out.
+_FAR = 1e6
+
+
+def _room_for(core: PanelCore, balloon: CoreBalloon, margin: float) -> BaseGeometry:
+    """Where this balloon's box could have been put instead, as top left corners.
+
+    Every place that keeps every hard rule and covers no figure: inside the margin (the
+    lettering box of a bleeding panel, and the outline of a slanted one), off every face,
+    exclusion and sound effect, clear of every other balloon and caption, and in reading
+    order against each of them. Nothing else is asked of it: not that a tail would fit.
+    """
+    width, height = balloon.box.width, balloon.box.height
+    inner = (
+        core.lettering.as_bbox()
+        if core.lettering is not None
+        else BBox(margin, margin, core.width - 2 * margin, core.height - 2 * margin)
+    )
+    if inner.width < width or inner.height < height:
+        return Polygon()
+    room: BaseGeometry = rectangle(inner.x, inner.y, inner.right - width, inner.bottom - height)
+    if core.outline is not None:
+        for dx, dy in ((0.0, 0.0), (width, 0.0), (0.0, height), (width, height)):
+            room = room.intersection(Polygon([(x - dx, y - dy) for x, y in core.outline]))
+
+    ruled_out: list[BaseGeometry] = [
+        _swept(hull, width, height)
+        for hull in [actor.hull for actor in core.actors]
+        + [figure.body for figure in core.figures if figure.body]
+    ]
+    for face in core.face_exclusions():
+        # A polygon round the disc, not inside it, so no corner of it is let through.
+        reach = face.r / math.cos(math.pi / 16)
+        turns = [2 * math.pi * step / 16 for step in range(16)]
+        disc = [(face.cx + reach * math.cos(a), face.cy + reach * math.sin(a)) for a in turns]
+        ruled_out.append(_swept(disc, width, height))
+    ruled_out += [_swept(_corners(box.as_bbox()), width, height) for box in core.exclusions]
+    ruled_out += [_swept(effect.zone, width, height) for effect in core.sfx]
+
+    rtl = core.direction is Direction.RTL
+    for other in (*core.balloons, *core.captions):
+        if other.id == balloon.id:
+            continue
+        box = other.box.as_bbox()
+        ruled_out.append(_swept(_corners(box), width, height))
+        # Above an earlier one, a box must be further along the line; a later one that is
+        # above it must be further along from it.
+        if other.order < balloon.order:
+            edge = box.x + READING_EPSILON - width if rtl else box.right - READING_EPSILON
+            low, high = (edge, _FAR) if rtl else (-_FAR, edge)
+            ruled_out.append(rectangle(low, -_FAR, high, box.y - READING_EPSILON))
+        else:
+            edge = box.right - READING_EPSILON if rtl else box.x + READING_EPSILON - width
+            low, high = (-_FAR, edge) if rtl else (edge, _FAR)
+            ruled_out.append(rectangle(low, box.y + READING_EPSILON, high, _FAR))
+    return room.difference(unary_union(ruled_out))
+
+
+def assert_no_balloon_covers_a_figure_needlessly(
+    core: PanelCore, *, margin: float = 0.0, held: Mapping[str, float] | None = None
+) -> None:
+    """No balloon covers a figure by 1 % of itself or more when a place its size is free (#387).
+
+    A figure is its silhouette: an actor's hull, or the body a picture's contract declares.
+    A balloon that covers one is excused only when nowhere in the panel could hold it
+    without covering a figure or breaking a rule that lettering may not break. Less than
+    `FIGURE_SHARE` of the balloon's box is a sliver, not a fault: a hull is convex, and
+    takes in air a figure does not.
+
+    Args:
+        core: The compiled panel.
+        margin: The panel's margin, as authored.
+        held: For a picture known to break the rule, the share each balloon covers today,
+            in percent. It may cover that much and no more; and a balloon that covers less
+            fails too, so that what is held stays what is so.
+    """
+    held = held or {}
+    figures = [Polygon(actor.hull) for actor in core.actors]
+    figures += [Polygon(figure.body) for figure in core.figures if figure.body]
+    found: dict[str, float] = {}
+    faults: list[str] = []
+    for balloon in core.balloons:
+        box = balloon.box
+        shape = rectangle(box.x, box.y, box.right, box.bottom).buffer(-TOLERANCE)
+        share = sum(shape.intersection(figure).area for figure in figures) / shape.area
+        if share < FIGURE_SHARE:
+            continue
+        room = _room_for(core, balloon, margin)
+        if room.area <= 1.0:
+            continue
+        found[balloon.id] = 100 * share
+        if found[balloon.id] > held.get(balloon.id, 0.0) + _SHARE_SLACK:
+            spot = room.representative_point()
+            faults.append(
+                f"{balloon.id} covers {found[balloon.id]:.1f}% of itself with a figure, "
+                f"although there is room for it, at ({spot.x:.0f}, {spot.y:.0f})"
+            )
+    faults += [
+        f"{identifier} covers {found.get(identifier, 0.0):.1f}% of itself with a figure, less "
+        f"than the {share}% held: update tests/invariants_known.yaml"
+        for identifier, share in held.items()
+        if found.get(identifier, 0.0) < share - _SHARE_SLACK
+    ]
+    assert not faults, "; ".join(faults)
+
+
+_PAINTS = frozenset(
+    f"{{http://www.w3.org/2000/svg}}{name}"
+    for name in ("rect", "path", "circle", "ellipse", "polygon", "polyline", "line", "image", "use")
+)
+_LETTERING_ID = re.compile(r"(?:.*-)?(?:sfx|balloon|caption)-")
+
+
+def assert_lettering_is_painted_last(svg: str) -> None:
+    """Once the first letter is painted, nothing but lettering and the border is (#390).
+
+    Lettering is the groups of balloons, captions and sound effects; the border is the
+    frame's `fill="none"` line. Within a lettering group, and between them, the order is
+    Panel Core's, which the other invariants hold.
+    """
+    lettering_seen = False
+    stack = [ElementTree.fromstring(svg)]
+    while stack:
+        element = stack.pop()
+        if _LETTERING_ID.match(element.get("id", "")):
+            lettering_seen = True
+            continue
+        if element.tag.endswith(("}defs", "}clipPath", "}filter")):
+            continue
+        if lettering_seen and element.tag in _PAINTS:
+            assert element.get("fill") == "none", (
+                f"<{element.tag.split('}')[1]}> is painted over lettering"
+            )
+        stack.extend(reversed(element))

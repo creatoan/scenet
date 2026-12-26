@@ -127,6 +127,45 @@ their panels. So `tests/test_golden_framing.py` holds every Panel Core golden to
 makes. A golden that fails it is a solver bug, fixed in the solver: the check is loosened
 only for an exception the reference states.
 
+## The rules of the page
+
+A golden says nothing about whether a picture is right, so the rules a reader would hold a
+panel to are computed from its resolved Panel Core, in `tests/invariants.py`
+([#385](https://github.com/creatoan/scenet/issues/385)):
+
+| Rule | What fails |
+|---|---|
+| `assert_lettering_is_placed` | a balloon or caption over a face, past the margin, over another, read out of order, or with a tail that does not reach its speaker |
+| `assert_effects_are_placed` | a sound effect over a face, past the margin or over another |
+| `assert_letters_are_inside` | a letter not on the paper of its balloon or caption, the outline's ink excluded |
+| `assert_drawn_shapes_are_clear` | a balloon *as drawn* (a shout's burst reaches past its box) over a face or other lettering |
+| `assert_tails_cross_no_balloon`, `assert_tails_cross_no_caption_or_sound` | a tail drawn across another balloon, a caption or a sound effect |
+| `assert_tails_reach_the_mouth` | a tail that ends more than `TIP_REACH` face radii from the mouth, unless it ends on the frame |
+| `assert_nothing_leaves_the_panel` | a balloon, tail, caption or sound effect cut by the edge of the panel |
+| `assert_no_balloon_covers_a_figure_needlessly` | a balloon covering 1 % of itself or more with a figure when a place of its size is free: inside the margin, off faces and lettering, in reading order |
+| `assert_lettering_is_painted_last` | anything but the border painted after the first letter |
+
+`tests/test_invariants_gallery.py` holds every lettered Panel Core golden to them, one test per
+picture that reports every rule it breaks. `tests/test_invariants_generated.py` holds 40
+generated panels to the rules that look at what is drawn, the same 40 in every run: the seed
+is fixed, and Hypothesis's habit of drawing from the constants of imported modules is off for
+that draw. `tests/test_invariants.py` shows each rule failing on a panel broken on purpose;
+`assert_faces_are_framed` is shown in `tests/test_golden_framing.py`. A new rule comes with
+such a test.
+
+A picture that breaks a rule is a bug in `src/`, fixed there. One that is to be fixed later is a
+line of `tests/invariants_known.yaml`, with its issue:
+
+- a golden's broken rule is a strict expected failure, so the fix fails that test, which
+  takes the line out;
+- a balloon over a figure is a matter of degree: the line holds the share it covers today,
+  and it fails when it covers more, or less;
+- for the sampled panels the line holds how many break a rule, which may not grow.
+
+The rule is never loosened to let a picture through. The gallery and sample sweeps are not run
+under mutmut, where each surviving mutant would run all of them; `tests/test_invariants.py`
+is.
+
 ## The print plates
 
 `tests/test_print_separations.py` renders the print PDF ([#80](https://github.com/creatoan/scenet/issues/80)) to its plates with
