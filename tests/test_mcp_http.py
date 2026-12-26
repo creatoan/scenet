@@ -285,6 +285,9 @@ class TestOverARealPort:
     def test_a_call_past_its_time_is_stopped_and_the_server_goes_on(self, server: str):
         async def go() -> tuple[Any, float, Any]:
             async with Client(f"{server}/mcp") as client:
+                # A worker's start is not part of a call's time, and takes seconds on a loaded
+                # machine: the server has one idle before the call that is timed.
+                await client.call_tool("validate", {"source": PANEL})
                 started = time.monotonic()
                 slow = await client.call_tool("validate", {"source": HEAVY, "deep": True})
                 seconds = time.monotonic() - started
@@ -294,6 +297,7 @@ class TestOverARealPort:
         slow, seconds, after = anyio.run(go)
         assert slow.is_error
         assert "took longer than 3 seconds" in slow.content[0].text
+        # Not run to its end: unstopped, HEAVY took 94 s on a loaded eight-core machine.
         assert seconds < 30
         assert not after.is_error
 
@@ -313,37 +317,82 @@ async def _bounded_client(timeout: float | None) -> AsyncGenerator[Client]:
         server.close()
 
 
+@dataclass
+class _Sent:
+    """One call a worker was sent."""
+
+    worker: "scenet.mcp._Worker"
+    tool: str
+    #: What the worker sent back, or `None` while it has not, and for good once it is stopped.
+    answer: tuple[str, Any] | None = None
+
+
+def _watch_the_workers(monkeypatch: pytest.MonkeyPatch) -> list[_Sent]:
+    """Every call a worker is sent from here on, in order, with what came back of it."""
+    sent: list[_Sent] = []
+    run = scenet.mcp._Worker.run
+
+    async def watched(
+        worker: "scenet.mcp._Worker", name: str, arguments: dict[str, Any]
+    ) -> tuple[str, Any]:
+        call = _Sent(worker, name)
+        sent.append(call)
+        call.answer = await run(worker, name, arguments)
+        return call.answer
+
+    monkeypatch.setattr(scenet.mcp._Worker, "run", watched)
+    return sent
+
+
 class TestTheBudget:
     def test_the_default_is_stated(self):
         assert DEFAULT_TIMEOUT == 60
 
-    def test_in_process_a_call_past_its_time_is_stopped(self):
-        async def go() -> tuple[Any, Any, float]:
-            async with _bounded_client(2) as client:
-                started = time.monotonic()
-                slow = await client.call_tool("validate", {"source": HEAVY, "deep": True})
-                seconds = time.monotonic() - started
-                after = await client.call_tool("get_spec", {})
-                return slow, after, seconds
+    def test_in_process_a_call_past_its_time_is_stopped(self, monkeypatch: pytest.MonkeyPatch):
+        """Stopped, not run to its end: its worker never answers it, and is dead.
 
-        slow, after, seconds = anyio.run(go)
+        No clock says it: a worker's start is outside the budget, and takes as long as the
+        machine's load makes it.
+        """
+        sent = _watch_the_workers(monkeypatch)
+
+        async def go() -> tuple[Any, list[bool], Any]:
+            async with _bounded_client(2) as client:
+                slow = await client.call_tool("validate", {"source": HEAVY, "deep": True})
+                alive = [call.worker._process.is_alive() for call in sent]
+                after = await client.call_tool("get_spec", {})
+                return slow, alive, after
+
+        slow, alive, after = anyio.run(go)
         assert slow.is_error
         assert "took longer than 2 seconds" in slow.content[0].text
-        assert seconds < 20
+        assert alive == [False]
+        assert [(call.tool, call.answer is None) for call in sent] == [
+            ("validate", True),
+            ("get_spec", False),
+        ]
         assert not after.is_error
 
-    def test_a_failed_compile_is_explained_within_the_same_budget(self):
+    def test_a_failed_compile_is_explained_within_the_same_budget(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
         """The second compile and the deep check that explain a failure run in the same
-        worker, under the same clock, as the compile that failed."""
+        worker, under the same clock, as the compile that failed: the one answer of the one
+        call a worker is sent already holds the explanation."""
+        sent = _watch_the_workers(monkeypatch)
 
         async def go() -> Any:
-            async with _bounded_client(2) as client:
+            async with _bounded_client(DEFAULT_TIMEOUT) as client:
                 return await client.call_tool("render", {"source": LONG})
 
-        started = time.monotonic()
         failed = anyio.run(go)
         assert failed.is_error
-        assert time.monotonic() - started < 20
+        ((tool, answer),) = [(call.tool, call.answer) for call in sent]
+        assert tool == "render"
+        assert answer is not None
+        outcome, findings = answer
+        assert outcome == "refused"
+        assert "scenet/balloon-placement" in [finding["rule"] for finding in findings]
 
     def test_a_result_is_the_same_through_a_worker(self):
         async def go(timeout: float | None) -> Any:
