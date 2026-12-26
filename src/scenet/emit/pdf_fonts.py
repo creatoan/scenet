@@ -54,22 +54,41 @@ BITMAP_ONLY = 0x0200
 #: Places for a width, in thousandths of an em.
 WIDTH_PLACES = 6
 
-#: Tables print never reads from a subset: positions are the PDF's, not the face's layout
-#: tables', and the default instance of a variable face is the one that was measured.
-UNREAD = (
-    "GSUB",
-    "GPOS",
-    "GDEF",
-    "BASE",
-    "JSTF",
-    "fvar",
-    "gvar",
-    "avar",
-    "cvar",
-    "HVAR",
-    "VVAR",
-    "MVAR",
-    "STAT",
+#: The tables a subset is made from: what a PDF reader draws with and the subsetter needs to
+#: cut them. Any other is let go before the subsetter reads it. It reads some whole, adds
+#: glyphs of its own for some and walks every part others name, and none of that was counted
+#: against the face's bounds. Positions are the PDF's, not a layout table's; the default
+#: instance of a variable face is the one that was measured; and a letter is printed as its
+#: outline, never its colour layers, its drawings or its bitmaps. `kern` is read by no PDF
+#: reader, and stays so that a face that has it keeps its bytes.
+KEPT = frozenset(
+    {
+        "CFF ",
+        "CFF2",
+        "OS/2",
+        "VORG",
+        "cmap",
+        "gasp",
+        "glyf",
+        "head",
+        "hhea",
+        "hmtx",
+        "kern",
+        "loca",
+        "maxp",
+        "name",
+        "post",
+        "vhea",
+        "vmtx",
+        # The extended tables, of a face past 65,535 glyphs.
+        "GLYF",
+        "HHEA",
+        "HMTX",
+        "LOCA",
+        "MAXP",
+        "VHEA",
+        "VMTX",
+    }
 )
 
 #: The most entries one `beginbfchar` block of a CMap may hold.
@@ -259,6 +278,8 @@ def _embedded(metrics: FontMetrics, characters: tuple[str, ...]) -> PdfFont:
         if code is not None and code not in text:
             text[code] = character
     codes = sorted(text)
+    # Nothing has drawn these glyphs: the subsetter is the first to walk them.
+    metrics.refuse_unbounded("".join(text.values()))
     source = TTFont(io.BytesIO(metrics.data))
     whole = embedding(_fs_type(source)) is Embedding.WHOLE
     postscript = _postscript_name(source)
@@ -282,19 +303,18 @@ def _fs_type(font: TTFont) -> int | None:
 def _subset(data: bytes, codes: list[int]) -> bytes:
     """The face cut to the glyphs `codes` names, each kept at its id.
 
-    The tables print never reads are let go before the subsetter starts, rather than left
+    Every table but :data:`KEPT` is let go before the subsetter starts, rather than left
     for it to drop: it reads the layout tables first, and a damaged one would fail a face
     whose glyphs are sound.
     """
     font = TTFont(io.BytesIO(data), recalcTimestamp=False, recalcBBoxes=False)
-    for tag in UNREAD:
-        if tag in font:
+    for tag in font.keys():  # noqa: SIM118 -- a TTFont is no mapping to iterate
+        if tag != "GlyphOrder" and tag not in KEPT:
             del font[tag]
     options = subset.Options()
     options.retain_gids = True
     options.hinting = False
     options.layout_features = []
-    options.drop_tables = [*options.drop_tables, *UNREAD]
     options.notdef_outline = True
     subsetter = subset.Subsetter(options)
     subsetter.populate(gids=codes)

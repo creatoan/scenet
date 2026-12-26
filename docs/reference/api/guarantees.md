@@ -162,3 +162,8 @@ What a document can ask for is bounded too: every size, count and length in the 
 limit, listed in [the language's limits](../language/limits.md), and a document past one is the
 finding `limit` before anything is compiled. `scenet.limits.Limits` holds them; a host may pass a
 tighter one to `scenet.mcp.build_server(limits=...)`.
+
+A font is bounded in what it expands to as well as in its bytes: a glyph of more than 16 384
+points and parts, or nested more than 64 deep, a contour of more than 3 000 points, and probed or
+embedded letters that add up to more than 8 000 000, are refused under `font-file`. See
+[what a font may expand to](../language/limits.md#what-a-font-may-expand-to).

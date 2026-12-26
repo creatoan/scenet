@@ -38,7 +38,9 @@ from scenet.solve.text import (
     CLOSING_QUOTE,
     OPENING_QUOTE,
     FontMetrics,
+    TooLargeError,
     Typeface,
+    VariableCompositesError,
     ignorable,
     is_space,
     lettered,
@@ -118,11 +120,14 @@ def load_font(declared: str, base: Folder | None, *, loc: tuple[str | int, ...])
     # and the bytes came from whoever wrote the document. Whatever the failure, the
     # answer to the author is the same.
     except Exception as exc:
+        why = (
+            exc.why
+            if isinstance(exc, TooLargeError | VariableCompositesError)
+            else "is not a font that can be measured: a TrueType or OpenType file with a "
+            "Unicode character map is needed"
+        )
         raise PanelSyntaxError(
-            f"font file {echo_quoted(declared)} is not a font that can be measured: a TrueType or "
-            "OpenType file with a Unicode character map is needed",
-            rule=FONT_RULE,
-            loc=loc,
+            f"font file {echo_quoted(declared)} {why}", rule=FONT_RULE, loc=loc
         ) from exc
 
 
@@ -220,8 +225,9 @@ class Font:
 
         Raises:
             MalformedAssetError: Rule `font-file`: the bytes are not a TrueType or OpenType
-                font with a Unicode character map, or a table or a glyph of it cannot be read.
-                Also a `ValueError`.
+                font with a Unicode character map, a table or a glyph of it cannot be read,
+                a glyph or its letters are too large to letter with, or it draws letters
+                from variable composites. Also a `ValueError`.
 
         Example:
             >>> from scenet import Font, MalformedAssetError
@@ -238,11 +244,13 @@ class Font:
                 metrics = _parsed(bytes(data))
             # Whatever fontTools raises on bytes that are no font, the answer is the same.
             except Exception as exc:
-                raise MalformedAssetError(
-                    "these bytes are not a font that can be measured: a TrueType or OpenType "
-                    "file with a Unicode character map is needed",
-                    rule=FONT_RULE,
-                ) from exc
+                why = (
+                    f"this font {exc.why}"
+                    if isinstance(exc, TooLargeError | VariableCompositesError)
+                    else "these bytes are not a font that can be measured: a TrueType or "
+                    "OpenType file with a Unicode character map is needed"
+                )
+                raise MalformedAssetError(why, rule=FONT_RULE) from exc
         font = cls(family=metrics.family, style=metrics.style, sha256=digest)
         object.__setattr__(font, "_metrics", metrics)
         return font
