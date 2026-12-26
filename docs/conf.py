@@ -84,7 +84,7 @@ extensions = [
     "picture_links",
 ]
 
-exclude_patterns = ["_build", "_ext", "Thumbs.db", ".DS_Store"]
+exclude_patterns = ["_build", "_ext", "_inventories", "Thumbs.db", ".DS_Store"]
 
 # Single backticks mean "code", matching how the docstrings read in source and in
 # `help()`. Without this, rST's default turns them into title references.
@@ -175,18 +175,21 @@ nitpick_ignore_regex = [
 # right that most Python projects skip: a reference that dead-ends at a type name you
 # have to go and search for is half a reference.
 
+#
+# Each project is the address its links are built from and its inventory, committed in
+# `_inventories/`: a build reaches no other site, so another site's outage cannot fail it.
+# `scripts/refresh_inventories.py` downloads them again, and reads this mapping to know from
+# where, so keep it a literal.
 intersphinx_mapping = {
-    "python": ("https://docs.python.org/3", None),
-    "pydantic": ("https://docs.pydantic.dev/latest", None),
-    "shapely": ("https://shapely.readthedocs.io/en/stable", None),
-    "numpy": ("https://numpy.org/doc/stable", None),
+    "python": ("https://docs.python.org/3", "_inventories/python.inv"),
+    # `docs.pydantic.dev/latest` redirects here, and a redirect is not followed for a file.
+    "pydantic": ("https://pydantic.dev/docs/validation/latest", "_inventories/pydantic.inv"),
+    "shapely": ("https://shapely.readthedocs.io/en/stable", "_inventories/shapely.inv"),
+    "numpy": ("https://numpy.org/doc/stable", "_inventories/numpy.inv"),
     # The MCP SDK, for `scenet.mcp`. Its site is not Sphinx, but it publishes the same
     # inventory, filed under each name's defining module.
-    "mcp": ("https://py.sdk.modelcontextprotocol.io", None),
+    "mcp": ("https://py.sdk.modelcontextprotocol.io", "_inventories/mcp.inv"),
 }
-# Resolving these needs network access. CI has it; a local build without it should warn
-# rather than fail, so the timeout is short.
-intersphinx_timeout = 10
 
 # -- HTML ----------------------------------------------------------------------
 

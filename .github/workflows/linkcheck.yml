@@ -10,6 +10,10 @@ name: Link check
 # `.cy` are all real top-level domains -- so every `CoreActor.id` and `SayEvent.by` in
 # the API reference shipped as a live hyperlink to a stranger's website. The HTML build
 # was clean; only linkcheck saw it.
+#
+# The other thing that changes on somebody else's schedule: the inventories the documentation
+# links other projects with. They are committed, so that a build reaches no other site, and
+# the `inventories` job says when one has gone stale.
 
 on:
   schedule:
@@ -75,12 +79,27 @@ jobs:
             echo '```' >> "$GITHUB_STEP_SUMMARY"
           fi
 
+  # The committed inventories of other projects, against what their sites serve now. It
+  # writes nothing: `scripts/refresh_inventories.py` in a pull request does. Standard library
+  # only, so nothing is installed.
+  inventories:
+    name: Documentation inventories
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare each committed inventory with its site
+        run: python3 scripts/refresh_inventories.py --check
+
   # A scheduled run's failure opens an issue, and its next success closes it. A dispatched
   # run reports only when asked to, so trying the check on a branch cannot close the issue
   # a failing week opened.
   report:
     name: Report the scheduled run
-    needs: [linkcheck]
+    needs: [linkcheck, inventories]
     if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.report) }}
     permissions:
       issues: write

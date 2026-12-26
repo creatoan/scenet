@@ -1,0 +1,2 @@
+# The inventories are compressed: a line end turned on checkout would damage one.
+*.inv binary

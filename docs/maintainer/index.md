@@ -262,6 +262,10 @@ gh workflow run linkcheck.yml --ref <branch> -f force-failure=true -f report=tru
 gh workflow run linkcheck.yml --ref <branch> -f report=true
 ```
 
+The link check has a second job, `inventories`, which says when a committed copy of another
+project's inventory has gone stale;
+[how to refresh them](dependencies.md#the-inventories-of-other-projects).
+
 The link check skips what it cannot check, in `docs/conf.py`: the playground's state after
 the `#` (`#example=…`, `#src=…`), and the hosts that answer every automated client with an
 error, listed by host with the error each gives. A link to one of those hosts is unchecked,

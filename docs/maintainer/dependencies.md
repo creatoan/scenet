@@ -135,3 +135,35 @@ its builds still write the same bytes, and the floors may rise to them.
 native version, say -- the difference is filed as an issue, and
 `docs/reference/api/guarantees.md` narrows the promise to exclude it, saying so. A golden is
 never regenerated on one platform alone.
+
+## The inventories of other projects
+
+The documentation links a name such as `dict` or `ValidationError` to the project that
+documents it, through that site's inventory, `objects.inv`. The five inventories are committed
+in `docs/_inventories/`, so a build fetches none of them: fetched, one reset connection to
+docs.python.org gave hundreds of warnings under `-W` and failed a Pages deploy. To refresh
+them:
+
+```bash
+uv run python scripts/refresh_inventories.py
+```
+
+It rewrites each file whose entries differ, and says what was added, removed or moved. A file
+that differs only in its bytes is left alone, as a site compresses its inventory anew on every
+build. Build the documentation and commit the result.
+
+Refresh when:
+
+- **The build cannot find a name** the other project documents, after a change that names a
+  newer one (`-W` fails on the unresolved reference).
+- **The weekly check fails.** The `inventories` job of `linkcheck.yml` runs the script with
+  `--check`, which writes nothing and fails when a committed inventory has an entry its site no
+  longer has, or has at another address: a link built from it may lead nowhere. An entry only
+  added is not stale. The check also fails when a site cannot be reached.
+- **A site moved.** The script writes nothing for it and names the new address. Put that in
+  `intersphinx_mapping`, in `docs/conf.py`, then run it again: the pages' links change with it.
+
+A new project is one line in `intersphinx_mapping`, one run of the script, and its licence in
+`docs/_inventories/README.md` and `LICENSES.txt`: check that the licence allows a copy before
+committing it.
+
