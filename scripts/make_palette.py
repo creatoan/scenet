@@ -26,7 +26,11 @@ condition's own profile in `scripts/profiles/`. With it, black's ramp: what each
 of K alone prints, in CIELAB L*, which is how a grey finds its black. Both are written to
 `src/scenet/emit/cmyk.py`, which `tests/test_cmyk_twins.py` holds to this conversion.
 
-Run from the repository root after changing `ENDS`:
+A puppet's `hue` follows the same first rule (#462): each fill a hue may colour has a twin in
+each of the eight, by the angles and chromas in `HUES`, held closer to its grey than a rung is
+and only as strong as it prints. Those are hardcoded in `assets/paint.py` as `HUED`.
+
+Run from the repository root after changing `ENDS`, `WARM`, `HUES` or a fill's grey:
 
     uv run python scripts/make_palette.py           # print the table to paste, write cmyk.py
     uv run python scripts/make_palette.py --check   # exit 1 if anything committed is stale
@@ -37,6 +41,7 @@ Then look at it, because whether these hues are right is a question about a pict
 """
 
 import argparse
+import functools
 import math
 import sys
 from itertools import product
@@ -44,6 +49,9 @@ from pathlib import Path
 
 from PIL import Image, ImageCms
 
+from scenet.assets import paint
+from scenet.assets.contract import HUED_FILLS, Hue
+from scenet.assets.paint import GREYS, HUED
 from scenet.ir import TimeOfDay
 from scenet.solve import backdrop, balloons
 from scenet.solve.backdrop import LADDER, TINTED, lightness
@@ -64,8 +72,29 @@ ENDS: dict[TimeOfDay, tuple[tuple[float, float], tuple[float, float]]] = {
 #: `locale` caption, at a lightness its ink reads on at 16:1.
 WARM: tuple[float, float] = (100.0, 0.100)
 
+#: Each of a puppet's hues, as `(hue in degrees, chroma, share of the gamut)`: the chroma asked
+#: for, and how much of what sRGB can show at that lightness it may take. `brown` is a muted
+#: orange, so it stops halfway; the rest take all there is.
+HUES: dict[Hue, tuple[float, float, float]] = {
+    Hue.RED: (22.0, 0.140, 1.0),
+    Hue.ORANGE: (58.0, 0.140, 1.0),
+    Hue.YELLOW: (98.0, 0.140, 1.0),
+    Hue.GREEN: (148.0, 0.120, 1.0),
+    Hue.BLUE: (250.0, 0.120, 1.0),
+    Hue.PURPLE: (305.0, 0.120, 1.0),
+    Hue.PINK: (350.0, 0.120, 1.0),
+    Hue.BROWN: (60.0, 0.055, 0.5),
+}
+
 #: How far a colour's lightness may sit from its grey's.
 TOLERANCE = 0.005
+
+#: The same for a puppet's hues, which sit side by side on one figure at one value, and how far
+#: in CIELAB L* one may print from its colour. The gamut alone does not keep a strong colour
+#: printable, so chroma is given up, `HUE_BACK_OFF` at a time, until both hold.
+HUE_TOLERANCE = 0.001
+HUE_PRINTS_WITHIN = 1.4
+HUE_BACK_OFF = 0.97
 
 #: How much of the chroma is given up each time no `#rrggbb` near the colour keeps the
 #: grey's lightness, which happens only in the dark, where one step of a channel is a
@@ -190,7 +219,9 @@ def _hex(red: int, green: int, blue: int) -> str:
     return f"#{red:02x}{green:02x}{blue:02x}"
 
 
-def _nearest(lightness_: float, chroma: float, hue: float) -> str | None:
+def _nearest(
+    lightness_: float, chroma: float, hue: float, tolerance: float = TOLERANCE
+) -> str | None:
     """The `#rrggbb` closest to a colour that keeps its lightness and is not a grey.
 
     Searched among the codes either side of each channel, and a step beyond: in the dark a
@@ -210,7 +241,7 @@ def _nearest(lightness_: float, chroma: float, hue: float) -> str | None:
             continue
         code = _hex(red, green, blue)
         found = oklab(code)
-        if abs(found[0] - lightness_) > TOLERANCE:
+        if abs(found[0] - lightness_) > tolerance:
             continue
         distance = math.dist(found, target)
         if best is None or (distance, code) < best:
@@ -271,6 +302,44 @@ def warm() -> str:
     return colour_for(LADDER[TimeOfDay.DAY][-1], hue, chroma)
 
 
+def hued(grey: str) -> tuple[str, ...]:
+    """One grey's twin in every hue, by the rule in `HUES`.
+
+    Args:
+        grey: What a fill is drawn in. `figure` is not quite neutral, so its lightness is
+            measured as any colour's is.
+
+    Returns:
+        A `#rrggbb` colour for each hue, in the order `Hue` lists them.
+    """
+    target = oklab(grey)[0]
+    colours: list[str] = []
+    for hue in Hue:
+        angle, chroma, share = HUES[hue]
+        chroma = min(chroma, share * _gamut_chroma(target, angle))
+        while (
+            found := _nearest(target, chroma, angle, HUE_TOLERANCE)
+        ) is None or not _prints_as_light(found):
+            chroma *= HUE_BACK_OFF
+            if chroma < 1e-4:
+                raise ValueError(f"no {hue} keeps the lightness of {grey}")
+        colours.append(found)
+    return tuple(colours)
+
+
+def hued_source() -> str:
+    """The table as `assets/paint.py` holds it.
+
+    Returns:
+        Python source: the rows of `HUED`, a hue to a line.
+    """
+    columns = [hued(GREYS[fill]) for fill in HUED_FILLS]
+    return "".join(
+        f"        Hue.{hue.name}: ({', '.join(f'"{colour}"' for colour in row)}),\n"
+        for hue, row in zip(Hue, zip(*columns, strict=True), strict=True)
+    )
+
+
 def table_source() -> str:
     """The table as `solve/backdrop.py` holds it, with each value's chroma and hue beside it.
 
@@ -321,9 +390,9 @@ def _rgb(colour: str) -> tuple[int, int, int]:
     return int(colour[1:3], 16), int(colour[3:5], 16), int(colour[5:7], 16)
 
 
-def convert(colour: str) -> tuple[int, int, int, int]:
-    """A colour's CMYK under the condition, in whole percents."""
-    transform = ImageCms.buildTransform(
+@functools.cache
+def _to_condition() -> ImageCms.ImageCmsTransform:
+    return ImageCms.buildTransform(
         ImageCms.getOpenProfile(str(SOURCE_PROFILE)),
         ImageCms.getOpenProfile(str(CONDITION_PROFILE)),
         "RGB",
@@ -331,7 +400,13 @@ def convert(colour: str) -> tuple[int, int, int, int]:
         renderingIntent=ImageCms.Intent.RELATIVE_COLORIMETRIC,
         flags=FLAGS,
     )
-    c, m, y, k = _pixel(ImageCms.applyTransform(Image.new("RGB", (1, 1), _rgb(colour)), transform))
+
+
+def convert(colour: str) -> tuple[int, int, int, int]:
+    """A colour's CMYK under the condition, in whole percents."""
+    c, m, y, k = _pixel(
+        ImageCms.applyTransform(Image.new("RGB", (1, 1), _rgb(colour)), _to_condition())
+    )
     return round(c * 100 / 255), round(m * 100 / 255), round(y * 100 / 255), round(k * 100 / 255)
 
 
@@ -349,12 +424,14 @@ def cmyk() -> dict[str, tuple[int, int, int, int]]:
     """Every colour the compiler owns, and its CMYK twin, in order of colour."""
     owned = {colour for colours in TINTED.values() for colour in colours}
     owned |= set(CAPTION_COLOURS.values())
+    owned |= {colour for colours in HUED.values() for colour in colours}
     return {colour: convert(colour) for colour in sorted(owned)}
 
 
-def _to_lab(mode: str, pixel: tuple[int, ...]) -> float:
+@functools.cache
+def _lab_from(mode: str) -> ImageCms.ImageCmsTransform:
     profile = SOURCE_PROFILE if mode == "RGB" else CONDITION_PROFILE
-    transform = ImageCms.buildTransform(
+    return ImageCms.buildTransform(
         ImageCms.getOpenProfile(str(profile)),
         ImageCms.createProfile("LAB", 5000),
         mode,
@@ -362,8 +439,11 @@ def _to_lab(mode: str, pixel: tuple[int, ...]) -> float:
         renderingIntent=ImageCms.Intent.RELATIVE_COLORIMETRIC,
         flags=ImageCms.Flags.HIGHRESPRECALC,
     )
-    lightness_byte = _pixel(ImageCms.applyTransform(Image.new(mode, (1, 1), pixel), transform))[0]
-    return round(lightness_byte * 100 / 255, 2)
+
+
+def _to_lab(mode: str, pixel: tuple[int, ...]) -> float:
+    image = ImageCms.applyTransform(Image.new(mode, (1, 1), pixel), _lab_from(mode))
+    return round(_pixel(image)[0] * 100 / 255, 2)
 
 
 def lightness_star(colour: str) -> float:
@@ -371,9 +451,35 @@ def lightness_star(colour: str) -> float:
     return _to_lab("RGB", _rgb(colour))
 
 
+@functools.cache
 def black_point() -> float:
     """The CIELAB L* of the condition's black: where black point compensation puts sRGB's."""
-    return _to_lab("CMYK", tuple(round(value * 255 / 100) for value in convert("#000000")))
+    return _printed("#000000")
+
+
+def _printed(colour: str) -> float:
+    """The CIELAB L* a colour's CMYK prints at, under the condition."""
+    return _to_lab("CMYK", tuple(round(value * 255 / 100) for value in convert(colour)))
+
+
+def _prints_as_light(colour: str) -> bool:
+    """Whether a colour prints as light as it shows, within `HUE_PRINTS_WITHIN`.
+
+    What it shows is moved first as black point compensation moves it: in luminance, sRGB's
+    black onto the condition's.
+    """
+    black = _star_to_luminance(black_point())
+    shown = _star_to_luminance(lightness_star(colour))
+    wanted = _luminance_to_star(black + shown * (1 - black))
+    return abs(_printed(colour) - wanted) <= HUE_PRINTS_WITHIN
+
+
+def _star_to_luminance(star: float) -> float:
+    return ((star + 16) / 116) ** 3 if star > 8 else star / 903.3
+
+
+def _luminance_to_star(luminance_: float) -> float:
+    return 116 * luminance_ ** (1 / 3) - 16 if luminance_ > 0.008856 else luminance_ * 903.3
 
 
 def black_ramp() -> tuple[float, ...]:
@@ -427,6 +533,7 @@ def main() -> None:
     if not args.check:
         sys.stdout.write(source)
         sys.stdout.write(f"\n# CAPTION_COLOURS in solve/balloons.py\nwarm: {warm()}\n")
+        sys.stdout.write(f"\n# HUED in assets/paint.py\n{hued_source()}")
         CMYK_MODULE.write_text(cmyk_source(), encoding="utf-8", newline="\n")
         print(f"wrote {CMYK_MODULE.name}")
         return
@@ -434,9 +541,11 @@ def main() -> None:
         sys.exit("solve/backdrop.py holds a stale TINTED: run scripts/make_palette.py")
     if warm() not in Path(balloons.__file__).read_text(encoding="utf-8"):
         sys.exit("solve/balloons.py holds a stale warm caption: run scripts/make_palette.py")
+    if hued_source() not in Path(paint.__file__).read_text(encoding="utf-8"):
+        sys.exit("assets/paint.py holds stale hues: run scripts/make_palette.py")
     if CMYK_MODULE.read_text(encoding="utf-8") != cmyk_source():
         sys.exit("emit/cmyk.py is stale: run scripts/make_palette.py")
-    print("TINTED, the warm caption and the CMYK twins are what the rules produce")
+    print("TINTED, the warm caption, the hues and the CMYK twins are what the rules produce")
 
 
 if __name__ == "__main__":

@@ -225,11 +225,29 @@ class Fill(StrEnum):
     """The value a part is filled with, from pale to dark: a name, never a colour code."""
 
     PAPER = "paper"
-    LIGHT = "light"
     FIGURE = "figure"
+    LIGHT = "light"
     MID = "mid"
     DARK = "dark"
     INK = "ink"
+
+
+class Hue(StrEnum):
+    """The colour family a part's fill turns to in a tinted panel: a name, never a colour code."""
+
+    RED = "red"
+    ORANGE = "orange"
+    YELLOW = "yellow"
+    GREEN = "green"
+    BLUE = "blue"
+    PURPLE = "purple"
+    PINK = "pink"
+    BROWN = "brown"
+
+
+#: The fills a hue may colour. Paper is as light as a colour goes, so it has no room for a hue,
+#: and ink prints as solid black.
+HUED_FILLS = (Fill.FIGURE, Fill.LIGHT, Fill.MID, Fill.DARK)
 
 
 class LineWeight(StrEnum):

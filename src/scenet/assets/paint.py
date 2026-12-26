@@ -11,18 +11,34 @@ dark at noon as at midnight.
 from collections.abc import Mapping
 from types import MappingProxyType
 
-from scenet.assets.contract import Fill, LineWeight
+from scenet.assets.contract import Fill, Hue, LineWeight
 
 #: The grey each fill is drawn in, from pale to dark. `figure` is what every part was filled
 #: with before a part could say, and `paper` and `ink` are the panel's own.
 GREYS: Mapping[Fill, str] = MappingProxyType(
     {
         Fill.PAPER: "#ffffff",
-        Fill.LIGHT: "#f5f5f5",
         Fill.FIGURE: "#e8e6e1",
-        Fill.MID: "#a6a6a6",
-        Fill.DARK: "#555555",
+        Fill.LIGHT: "#bebebe",
+        Fill.MID: "#808080",
+        Fill.DARK: "#4a4a4a",
         Fill.INK: "#111111",
+    }
+)
+
+#: Each hue's colours, one for each of `HUED_FILLS` in order: the twins of those greys, of the
+#: same OKLab lightness, so a part is as light in colour as it is in grey. Made by
+#: `scripts/make_palette.py`, never edited by hand.
+HUED: Mapping[Hue, tuple[str, str, str, str]] = MappingProxyType(
+    {
+        Hue.RED: ("#ffdddb", "#fda29f", "#c65959", "#861c25"),
+        Hue.ORANGE: ("#ffdfc8", "#ffa760", "#bc670c", "#703a00"),
+        Hue.YELLOW: ("#ffe772", "#d6bf46", "#948001", "#564a01"),
+        Hue.GREEN: ("#d3efd5", "#8ed197", "#489355", "#025a21"),
+        Hue.BLUE: ("#d4e9ff", "#96c3f1", "#4284c5", "#004c85"),
+        Hue.PURPLE: ("#ece0fe", "#c8b4e3", "#906db8", "#5a357d"),
+        Hue.PINK: ("#ffdbeb", "#f89ec9", "#b4608a", "#772853"),
+        Hue.BROWN: ("#f3e3d7", "#d9b79c", "#99795f", "#5e442f"),
     }
 )
 
