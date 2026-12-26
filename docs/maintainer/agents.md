@@ -143,8 +143,12 @@ The hook is the one piece that runs code on a contributor's machine each time an
 shell. **A change to `.claude/hooks/`, to `.claude/agents/` (the advisors start the guard from
 their own front matter), to `.claude/settings.json` or to `done_check.py` is reviewed line by line,
 like a change to a workflow.** The done-check flags these paths as a gate
-touched. The reason is plain: a session's `$CLAUDE_PROJECT_DIR` is its own worktree, so an agent
-can edit the guard that guards it, and only a reviewer reading the diff stops that.
+touched. The reason is plain: an agent can edit these files, and only a reviewer reading the diff
+stops a bad change.
+
+**When a change of the guard takes effect.** A session follows the hook of the main checkout,
+not the one in its own worktree (seen on Windows, 2026-12-26, from a worktree session), so a
+change of the guard is in force once the main checkout is pulled.
 
 Hooks from every settings scope run together, so a user or local setting cannot remove the
 project's hook. The one switch is `disableAllHooks`, which also turns off your own hooks. To
@@ -174,6 +178,13 @@ A command that runs in a worktree is guarded from anywhere: in the main checkout
 Git Bash's `/d/x` as one folder. A folder that the shell has yet to work out (`cd $X`, `cd
 "$(pwd)"`, `~`, a glob, `popd`) counts as inside a worktree, so from a worktree a `git push` after
 one is refused: no branch can be read there.
+
+The same actions are refused in the PowerShell tool, which the hook reads with a reader of its
+own. It refuses what it cannot follow: a `git` or `gh` command whose verb or target a variable,
+a splat or a subexpression fills in, and a line that names `gh`, or `git` with `push` or `tag`,
+beside a command that could run it (`iex`, an alias, `pwsh -c`, a script it writes). Run the
+`git` or `gh` command on a line of its own. A tool that runs a command under another name, such
+as the app's terminal tools or an MCP server's, is not read.
 
 **The advisors.** `scenet-reviewer`, `scenet-architect` and `scenet-performance` cannot edit files,
 but they have `Bash`, which they need for `gh pr view` and `git log`. What keeps them from posting

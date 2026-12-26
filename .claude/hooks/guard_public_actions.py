@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PreToolUse hook for Bash: refuse the public or irreversible actions an agent may not take.
+"""PreToolUse hook for Bash and PowerShell: refuse public or irreversible actions of an agent.
 
 Reads the hook's JSON on stdin. Prints a deny decision, or nothing, which means no opinion: the
 normal permission rules apply. Standard library only, so it costs no model tokens and needs no
@@ -32,6 +32,9 @@ whose directory is a Windows one, `D:/x`, `d:/x`, the same with backslashes and 
 are one folder. A folder it cannot name, because the shell rewrites the word first (`$X`,
 `$(...)`, `~`, a glob), is judged as inside a worktree, and leaving a worktree in a subshell, a
 pipeline or a nested shell does not count once that shell is over.
+
+A PowerShell command has a reader of its own, which refuses what it cannot follow:
+see `decide_powershell`.
 
 Not covered:
 
@@ -157,6 +160,42 @@ REDIRECTION = re.compile(r"^[0-9]*(?:>>?|<<?<?|>&|<&|&>>?)(.*)$", re.DOTALL)
 LISTING_TAG_OPTIONS = {
     "-l", "--list", "--contains", "--no-contains", "--merged", "--no-merged", "--points-at", "-n",
 }  # fmt: skip
+#: PowerShell reads typographic quotes and dashes as the plain ones.
+POWERSHELL_TWINS = {
+    **dict.fromkeys(range(0x2018, 0x201C), "'"),
+    **dict.fromkeys(range(0x201C, 0x201F), '"'),
+    **dict.fromkeys(range(0x2013, 0x2016), "-"),
+}
+#: PowerShell's commands that only find, print or shape: a name in their words is data.
+POWERSHELL_INERT = {
+    "get-childitem", "gci", "ls", "dir", "get-content", "gc", "cat", "type", "get-item", "gi",
+    "select-string", "sls", "findstr", "grep", "rg", "get-command", "gcm", "get-help",
+    "test-path", "resolve-path", "join-path", "split-path", "get-location", "gl", "pwd",
+    "get-date", "write-output", "write", "echo", "write-host", "write-warning", "write-error",
+    "write-verbose", "out-string", "out-null", "out-host", "select-object", "select",
+    "where-object", "where", "?", "foreach-object", "foreach", "%", "sort-object", "sort",
+    "group-object", "group", "measure-object", "measure", "format-table", "ft", "format-list",
+    "fl", "format-wide", "fw", "convertfrom-json", "convertto-json",
+}  # fmt: skip
+POWERSHELL_FOLDERS = {
+    "set-location", "sl", "cd", "chdir", "push-location", "pushd", "pop-location", "popd",
+}  # fmt: skip
+#: Words that begin a statement without being its command.
+POWERSHELL_KEYWORDS = {
+    "if", "elseif", "else", "switch", "while", "for", "foreach", "do", "until", "try", "catch",
+    "finally", "function", "filter", "param", "begin", "process", "end", "return", "throw",
+    "exit", "trap", "data",
+}  # fmt: skip
+#: `git config` with one of these only reads.
+CONFIG_READS = {"--get", "--get-all", "--list", "-l", "--get-regexp"}
+#: The start of a here-string: `@'` or `@"`, alone at the end of its line.
+HERE_STRING = re.compile(r"""@['"][^\S\n]*\n""")
+#: A word that is one of the two programs, wherever it stands.
+PUBLIC_PROGRAMS = {"gh", "git"}
+#: `gh`, or `git` with something that pushes or tags, named anywhere in a text.
+NAMES_GH = re.compile(r"(?<![\w-])gh(?![\w-])", re.IGNORECASE)
+NAMES_GIT = re.compile(r"(?<![\w-])git(?![\w-])", re.IGNORECASE)
+NAMES_PUSH = re.compile(r"(?<![\w-])(?:push|tag|send-pack)(?![\w-])", re.IGNORECASE)
 
 
 class Expanded(str):
@@ -653,7 +692,7 @@ def git_parts(words: "list[str]") -> "tuple[str, list[str], list[str], str | Non
 
 def config_problem(args: "list[str]") -> "str | None":
     """Why a `git config` with these arguments is refused: it sets what a push does."""
-    if any(arg in ("--get", "--get-all", "--list", "-l", "--get-regexp") for arg in args):
+    if not CONFIG_READS.isdisjoint(args):
         return None
     keys = [arg for arg in args if not arg.startswith("-")]
     return _config_problem(keys[0]) if keys else None
@@ -1008,6 +1047,382 @@ def decide(
     return check(command, context)
 
 
+class Statement:
+    """One PowerShell statement.
+
+    Attributes:
+        words: Its words, quotes resolved, redirections left out.
+        quoted: Whether its first word is in quotes: a value, unless the statement calls it.
+        called: Whether it follows the `&` or `.` operator.
+        method: Whether it calls a method, which may run anything.
+    """
+
+    def __init__(self) -> None:
+        """Start an empty statement."""
+        self.words: list[str] = []
+        self.quoted = False
+        self.called = False
+        self.method = False
+
+
+class _PowerShell:
+    """Read a PowerShell command to its statements.
+
+    It is not the shell reader with other escapes: the backtick escapes, a subexpression, a
+    script block and a hashtable are read as statements of their own, and whatever PowerShell
+    fills in (a variable, a splat, one of those) is an expanded word.
+    """
+
+    def __init__(self, text: str, *, eager: bool = False) -> None:
+        self.eager = eager  # whether `#` right after a closer or a variable begins a comment
+        self.text = text.translate(POWERSHELL_TWINS).replace("\r\n", "\n").replace("\r", "\n")
+        self.pos = 0
+        self.statements: list[Statement] = []
+
+    def _peek(self, offset: int = 0) -> str:
+        index = self.pos + offset
+        return self.text[index] if index < len(self.text) else ""
+
+    def _escaped(self) -> "tuple[str, bool]":
+        """The character after a backtick, and whether it stands for another (`` `u{..} ``)."""
+        char = self._peek(1)
+        self.pos += 2
+        return char, char == "u" and self._peek() == "{"
+
+    def _single_quoted(self) -> str:
+        out = ""
+        self.pos += 1
+        while self.pos < len(self.text):
+            if self._peek() == "'":
+                self.pos += 1
+                if self._peek() != "'":
+                    break
+            out += self._peek()
+            self.pos += 1
+        return out
+
+    def _double_quoted(self) -> "tuple[str, bool]":
+        """The text inside `"..."`, and whether PowerShell fills in part of it."""
+        out = ""
+        expanded = False
+        self.pos += 1
+        while self.pos < len(self.text):
+            char = self._peek()
+            if char == '"':
+                self.pos += 1
+                if self._peek() != '"':
+                    break
+            if char == "`":
+                escaped, rewritten = self._escaped()
+                out += escaped
+                expanded = expanded or rewritten
+            elif char == "$" and self._peek(1) == "(":
+                self.pos += 2
+                self.read(")")
+                out += "$()"
+                expanded = True
+            else:
+                out += char
+                self.pos += 1
+                expanded = expanded or char == "$"
+        return out, expanded
+
+    def _here_string(self) -> "tuple[str, bool]":
+        """A `@'...'@` or `@"..."@` block; the subexpressions of the second are read."""
+        quote = self._peek(1)
+        start = self.text.find("\n", self.pos) + 1
+        end = self.text.find(f"\n{quote}@", start - 1)
+        stop = len(self.text) if end < 0 else end
+        body = self.text[start:stop]
+        self.pos = len(self.text) if end < 0 else end + 3
+        if quote == "'":
+            return body, False
+        for opening in re.finditer(r"\$\(", body):
+            inner = _PowerShell(body[opening.end() :], eager=self.eager)
+            inner.read(")")
+            self.statements.extend(inner.statements)
+        return body, "$" in body
+
+    def read(self, closer: str = "", *, table: bool = False) -> None:  # noqa: PLR0912, PLR0915
+        """Read statements up to `closer`, or to the end; `table`: the keys of a hashtable."""
+        statement = Statement()
+        word = ""
+        started = expanded = quoted = skip = False
+
+        def end_word() -> None:
+            nonlocal word, started, expanded, quoted, skip
+            if started:
+                if skip:
+                    skip = False  # the file of a redirection
+                else:
+                    if not statement.words:
+                        statement.quoted = quoted
+                    statement.words.append(Expanded(word) if expanded else word)
+            word = ""
+            started = expanded = quoted = False
+
+        def end_statement() -> None:
+            nonlocal statement, skip
+            end_word()
+            if statement.words or statement.called:
+                self.statements.append(statement)
+            statement = Statement()
+            skip = False
+
+        def add(text: str, *, rewritten: bool = False) -> None:
+            nonlocal word, started, expanded
+            word += text
+            started = True
+            expanded = expanded or rewritten
+
+        while self.pos < len(self.text):
+            char, after = self._peek(), self._peek(1)
+            first = not statement.words and not started
+            if char == closer:
+                self.pos += 1
+                break
+            ended = not started or (
+                self.eager and (word.startswith("$") or self.text[self.pos - 1] in ")}]\"'")
+            )
+            if char == "#" and ended:
+                end = self.text.find("\n", self.pos)
+                self.pos = len(self.text) if end < 0 else end
+            elif char == "<" and after == "#" and ended:
+                end = self.text.find("#>", self.pos)
+                self.pos = len(self.text) if end < 0 else end + 2
+            elif char == "`" and after == "\n":
+                end_word()
+                self.pos += 2
+            elif char == "`":
+                escaped, rewritten = self._escaped()
+                add(escaped, rewritten=rewritten)
+            elif char in "'\"":
+                quoted = quoted or not started
+                if char == "'":
+                    add(self._single_quoted())
+                else:
+                    text, rewritten = self._double_quoted()
+                    add(text, rewritten=rewritten)
+            elif HERE_STRING.match(self.text, self.pos):
+                quoted = quoted or not started
+                text, rewritten = self._here_string()
+                add(text, rewritten=rewritten)
+            elif char in "$@" and after == "(":
+                self.pos += 2
+                self.read(")")
+                add("()", rewritten=True)
+            elif char == "@" and after == "{":
+                self.pos += 2
+                self.read("}", table=True)
+                add("{}", rewritten=True)
+            elif char == "$" and after == "{":
+                end = self.text.find("}", self.pos)
+                stop = len(self.text) if end < 0 else end + 1
+                add(self.text[self.pos : stop], rewritten=True)
+                self.pos = stop
+            elif char in "({":
+                if word.casefold() in POWERSHELL_KEYWORDS:
+                    end_word()  # `if(` and `else{`
+                # `$x.Invoke(` or `[Type]::Run(`: a method, and no space before its `(`.
+                statement.method |= char == "(" and bool(re.search(r"(\.|::)\w+$", word))
+                self.pos += 1
+                self.read(")" if char == "(" else "}")
+                add("()" if char == "(" else "{}", rewritten=True)
+                keyword = statement.words[0].casefold() if statement.words else ""
+                if keyword in POWERSHELL_KEYWORDS and (char == "{" or keyword == "param"):
+                    end_statement()  # `if (...) {...} gh ...`: what follows runs
+            elif char == ">":
+                if re.fullmatch(r"\*|[1-6]", word):
+                    word, started = "", False  # the stream's number
+                else:
+                    end_word()
+                self.pos += 2 if after == ">" else 1
+                if self._peek() == "&":
+                    self.pos += 2  # `2>&1` names no file
+                else:
+                    skip = True
+            elif (char == "&" and after != "&" and first) or (
+                char == "." and first and after in (" ", "\t", "'", '"', "$", "(", "{")
+            ):
+                statement.called = True
+                self.pos += 1
+            elif char in "\n;|&)}":
+                end_statement()
+                self.pos += 2 if char == after == "&" else 1
+            elif char == "=" and table:
+                statement, word, started, expanded = Statement(), "", False, False  # a key
+                self.pos += 1
+            elif (
+                char == "="
+                and (words := [*statement.words, *([word] if started else [])])
+                and all(part.startswith(("$", "[")) for part in words)
+            ):
+                end_statement()  # `$x = gh ...`: what follows runs
+                self.pos += 1
+            elif char == "," or char.isspace():
+                end_word()
+                self.pos += 1
+            else:
+                add(char, rewritten=char == "$" or (not started and char in "@~"))
+                self.pos += 1
+        end_statement()
+
+
+def _program_name(word: str) -> str:
+    """A program as Windows finds it: the file's name, in lower case, without `.exe`."""
+    name = re.split(r"[\\/]", word)[-1].rstrip(" .").casefold()
+    return re.sub(r"\.(exe|cmd|bat)$", "", name)
+
+
+def _powershell_command(statement: Statement) -> "tuple[str, list[str]]":
+    """The command a statement runs, or "" if it is only a value, and the command's words.
+
+    The command is named by `_program_name`.
+    """
+    words = list(statement.words)
+    while words and words[0].casefold() in POWERSHELL_KEYWORDS:
+        keyword = words.pop(0).casefold()
+        if keyword in ("function", "filter"):
+            words = words[1:]
+        while words and words[0].startswith("-"):
+            words = words[1:]
+    if len(words) > 1 and words[0].startswith("$") and words[1].casefold() == "in":
+        words = words[2:]  # `foreach ($x in gh ...)`: what follows `in` runs
+    if not words:
+        return "", []
+    first = words[0]
+    value = statement.quoted or first.startswith(("$", "[", "-", "!", "{}", "()"))
+    if not statement.called and (value or first[:1].isdigit()):
+        return "", words
+    name = _program_name(first)
+    return name, [name, *words[1:]]
+
+
+def _powershell_folder(name: str, args: "list[str]", context: _Context) -> "str | None":
+    """The folder `Set-Location`, `Push-Location` or an alias moves to; None if unnamed."""
+    args = [arg for arg in args if not arg.startswith("-")]  # `-Path`, `-PassThru`
+    if name in ("pop-location", "popd") or len(args) != 1 or re.search(r"[*?\[]|^\+$", args[0]):
+        return None
+    return context.folder(context.cwd, args[0])
+
+
+def _powershell_unreadable(words: "list[str]") -> bool:
+    """Whether what PowerShell fills in decides what a `git` or `gh` command does."""
+    if words[0] == "gh":
+        plain = gh_words(words)
+        if plain[:1] != ["api"]:
+            return any(isinstance(word, Expanded) for word in plain[:2])
+        args = words[words.index("api") :]
+        endpoint = api_endpoint(args)  # may be filled in, unless it is nothing but a variable
+        return any(
+            isinstance(word, Expanded)
+            and (word is not endpoint or word.startswith(("$", "@", "(")))
+            for word in args
+        )
+    subcommand, args, directories, _ = git_parts(words)
+    options = words[1 : len(words) - len(args) - 1]
+    if isinstance(subcommand, Expanded) or any(
+        isinstance(word, Expanded) and word not in directories for word in options
+    ):
+        return True
+    if subcommand == "config" and not CONFIG_READS.isdisjoint(args):
+        return False
+    return subcommand in ("push", "config", "send-pack", "subtree") and any(
+        isinstance(arg, Expanded) for arg in args
+    )
+
+
+def _powershell_program(words: "list[str]", context: _Context) -> "str | None":
+    """Why a `git` or `gh` command typed in PowerShell is refused, or None."""
+    reason = _command_problem(words, context, 0)
+    if reason is not None:
+        return reason
+    where = context.cwd
+    if words[0] == "git":
+        for directory in git_parts(words)[2]:
+            where = context.folder(where, directory)
+    if not (context.session or in_worktree(where)):
+        return None
+    if "--%" in words:
+        return "a command after `--%` (the guard does not read it)"
+    if _powershell_unreadable(words):
+        return "a git or gh command the guard cannot read (PowerShell fills in part of it)"
+    return None
+
+
+def _is_encoded(words: "list[str]") -> bool:
+    """Whether `pwsh` or `powershell` is given `-EncodedCommand`, in any shortening."""
+    return any(
+        len(word) > 1
+        and word[0] in "-/"
+        and ("encodedcommand".startswith(word[1:].casefold()) or word[1:].casefold() == "ec")
+        for word in words[1:]
+    )
+
+
+def _names_a_public_command(words: "list[str]") -> bool:
+    text = " ".join(words)
+    return bool(NAMES_GH.search(text) or (NAMES_GIT.search(text) and NAMES_PUSH.search(text)))
+
+
+def decide_powershell(
+    command: str, cwd: str, current_branch: "Callable[[str], str]", *, always: bool = False
+) -> "str | None":
+    """`decide` for the PowerShell tool.
+
+    A `git` or `gh` command is judged as under Bash, and refused when PowerShell fills in the
+    part that says what it does. Any other command that is not known to only find or print may
+    run what it is given (`iex`, an alias, `pwsh -c`, a script just written), so a line that has
+    one and names `gh`, or `git` with `push` or `tag`, is refused. A move into a worktree, or to
+    a folder the guard cannot name, guards the rest of the line.
+
+    Whether a `#` begins a comment right after a closer or a variable is not certain here, and
+    a quote in a comment would hide what follows, so such a line is read both ways.
+    """
+    _realpath.cache_clear()
+    cwd = cwd.replace("\\", "/")
+    windows = DRIVE.match(cwd) is not None or cwd.startswith("//")
+    session = always or in_worktree(cwd)
+    for eager in (False, True) if re.search(r"\S<?#", command) else (False,):
+        context = _Context(cwd, current_branch, session=session, windows=windows)
+        reader = _PowerShell(command, eager=eager)
+        reader.read()
+        reason = _powershell_problem(reader.statements, context)
+        if reason is not None:
+            return reason
+    return None
+
+
+def _powershell_problem(statements: "list[Statement]", context: _Context) -> "str | None":
+    """`decide_powershell` for one reading of a command."""
+    data: list[str] = []
+    indirect = False
+    for statement in statements:
+        name, words = _powershell_command(statement)
+        indirect = indirect or statement.method
+        if name in ("git", "gh"):
+            reason = _powershell_program(words, context)
+            if reason is not None:
+                return reason
+            continue
+        data.extend(statement.words)
+        if not name:  # a value: syntax this reader does not know may still run it
+            indirect = indirect or any(_program_name(word) in PUBLIC_PROGRAMS for word in words)
+        elif name in POWERSHELL_FOLDERS:
+            context.cwd = _powershell_folder(name, words[1:], context)
+            context.session = context.session or in_worktree(context.cwd)
+        elif name in ("pwsh", "powershell") and context.session and _is_encoded(words):
+            return "an encoded PowerShell command (it cannot be read)"
+        else:
+            indirect = indirect or name not in POWERSHELL_INERT | {"{}"}
+    if context.session and indirect and _names_a_public_command(data):
+        return (
+            "naming `gh`, or `git push` or `git tag`, on a line with a command that could run it "
+            "(run the `git` or `gh` command on a line of its own)"
+        )
+    return None
+
+
 def git_branch(directory: str) -> str:
     """The branch checked out in `directory`, or an empty string when it cannot be read."""
     try:
@@ -1030,14 +1445,15 @@ def main() -> int:
         event = json.load(sys.stdin)
         command = str(event["tool_input"]["command"])
         cwd = str(event.get("cwd", ""))
-        tool = event["tool_name"]
+        tool = str(event["tool_name"])
     except (ValueError, KeyError, TypeError, AttributeError):
         return 0  # unreadable input never blocks work
-    if tool != "Bash":
+    decider = {"Bash": decide, "PowerShell": decide_powershell}.get(tool)
+    if decider is None:
         return 0
     always = "--always" in sys.argv[1:]
     try:
-        reason = decide(command, cwd, git_branch, always=always)
+        reason = decider(command, cwd, git_branch, always=always)
     except Exception:  # whatever stops the guard must not allow the command
         guarded = always or in_worktree(cwd)
         reason = "a command the guard failed to read" if guarded else None

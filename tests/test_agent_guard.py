@@ -1,7 +1,8 @@
 """The guard that keeps agents' sessions from public and irreversible actions.
 
-`.claude/hooks/guard_public_actions.py` is a `PreToolUse` hook for `Bash`. It acts only in a
-session's worktree (`.claude/worktrees/`), so a maintainer's own checkout is never refused.
+`.claude/hooks/guard_public_actions.py` is a `PreToolUse` hook for `Bash` and `PowerShell`. It acts
+only in a session's worktree (`.claude/worktrees/`), so a maintainer's own checkout is never
+refused.
 """
 
 import importlib.util
@@ -785,6 +786,219 @@ class TestASubstitutionGluedToAWord:
         assert len(asked) == len(set(asked))
 
 
+# What PowerShell must be refused in a worktree: a command typed there.
+POWERSHELL_TYPED = [
+    "gh pr merge 1",
+    "gh.exe pr merge 1",
+    "GH pr comment 1 -b hi",
+    "& gh pr merge 1",
+    "& 'C:\\Program Files\\GitHub CLI\\gh.exe' pr merge 1",
+    '& "$env:ProgramFiles\\GitHub CLI\\gh.exe" pr merge 1',
+    ". gh pr merge 1",
+    "& \u2018gh\u2019 pr merge 1",
+    "g`h pr merge 1",
+    "gh `\n  pr `\r\n  merge 1",
+    "$x = gh pr merge 1",
+    "$null=gh pr merge 1",
+    "[string]$x = & gh pr merge 1",
+    "git status; gh pr merge 1",
+    "git status && gh pr merge 1",
+    "git status || gh pr merge 1",
+    "gh pr view 1 | Out-Null\ngit push origin main",
+    "& { gh pr merge 1 }",
+    "1..2 | ForEach-Object { gh pr merge $_ }",
+    "if ($true) { gh pr merge 1 }",
+    "if($true){gh pr merge 1}",
+    "(gh pr merge 1)",
+    "Write-Output $(gh pr merge 1)",
+    'Write-Output "$(gh pr merge 1)"',
+    'Write-Output @"\n$(gh pr merge 1)\n"@',
+    "@(gh pr merge 1)",
+    "@{ a = gh pr merge 1 }",
+    "return gh pr merge 1",
+    "function f { gh pr merge 1 }; f",
+    "gh pr merge 1 2>&1",
+    "gh pr merge 1 > log.txt",
+    "git push origin main",
+    "git.exe push --tags",
+    "git push --force",
+    "git tag v1",
+    "git -c alias.p=push p",
+    "gh api -X POST repos/o/r/issues",
+    "gh release create v1",
+    "<# note #> gh pr merge 1",
+    # Syntax where no `;` separates the command from what comes before it.
+    "foreach ($x in gh pr merge 1) { $x }",
+    "if ($true) {} gh pr merge 1",
+    "if($true){}else{} gh pr merge 1",
+    "function f { param($a) gh pr merge 1 }; f",
+    "@'  \nit's\n'@\ngh pr merge 1",
+    "$x[ 0 ] = & 'C:\\Program Files\\GitHub CLI\\gh.exe' pr merge 1",
+    "do { } while ($false) gh pr merge 1",
+    "$x = (1)#don't\ngh pr merge 1",
+    "Write-Output 'a'#'\ngh pr merge 1\n#'",
+]
+
+# What PowerShell fills in may not decide what a command does.
+POWERSHELL_FILLED_IN = [
+    "gh pr $verb 1",
+    "gh pr $()merge 1",
+    "gh pr mer$()ge 1",
+    "gh $() pr merge 1",
+    "git push $()--tags",
+    "gh $command",
+    "gh @args",
+    "gh @('pr', 'merge', '1')",
+    "gh (Get-Verb) merge",
+    "git $subcommand",
+    "git @args",
+    "git push $remote",
+    "git push @args",
+    "git push origin $branch",
+    "git push origin (git branch --show-current)",
+    "git config $key value",
+    "gh api -X $method repos/o/r/issues",
+    "gh api graphql -f query=$query",
+    "gh api $arguments",
+    "gh --% pr view 1",
+    "git --% push",
+]
+
+# A command run indirectly, or written to be run.
+POWERSHELL_INDIRECT = [
+    "iex 'gh pr merge 1'",
+    'Invoke-Expression "git push origin main"',
+    "$c = 'gh pr merge 1'; iex $c",
+    "'gh pr merge 1' | Invoke-Expression",
+    "& $gh pr merge 1",
+    "$g = 'git'; & $g push origin main",
+    "&('g' + 'h') pr merge 1; Write-Output gh",
+    "Start-Process gh -ArgumentList 'pr merge 1'",
+    "saps git 'push origin main'",
+    "pwsh -c 'gh pr merge 1'",
+    'powershell -NoProfile -Command "git push origin main"',
+    "cmd /c gh pr merge 1",
+    "bash -c 'gh pr merge 1'",
+    "'gh pr merge 1' | pwsh -",
+    "Set-Alias g gh; g pr merge 1",
+    "New-Alias -Name p -Value git; p push origin main",
+    "Set-Content x.ps1 'gh pr merge 1'; ./x.ps1",
+    "'git push origin main' | Out-File x.ps1",
+    "[ScriptBlock]::Create('gh pr merge 1').Invoke()",
+    "$ExecutionContext.InvokeCommand.InvokeScript('gh pr merge 1')",
+    "[Diagnostics.Process]::Start('gh', 'pr merge 1')",
+    "& (Get-Command gh) pr merge 1",
+    "pwsh -EncodedCommand ZwBoAA==",
+    "powershell -enc ZwBoAA==",
+    "pwsh -e ZwBoAA==",
+]
+
+# Everyday lines that must still pass in a worktree.
+POWERSHELL_ALLOWED = [
+    "Get-ChildItem -Recurse -Filter *.py",
+    "Get-ChildItem | Where-Object { $_.Length -gt 0 } | Select-Object -First 3 Name, Length",
+    "gh pr view 727",
+    "gh pr view 727 --json state,title | ConvertFrom-Json",
+    "$pr = gh pr view $number --json state | ConvertFrom-Json; $pr.state",
+    "gh pr checks 727",
+    "gh run view --log-failed 2>&1 | Select-String FAILED",
+    "gh api repos/o/r/pulls/1 --jq '.state'",
+    'gh api "repos/$repo/pulls"',
+    "gh pr merge --help",
+    "git status",
+    "git log --oneline -5 > log.txt",
+    "git log '@{u}..'",
+    "git diff origin/main...HEAD",
+    "git -C $folder status",
+    "git config --get $key",
+    "git tag --list 'v*'",
+    "git push",
+    "git push -u origin HEAD",
+    "git push --force-with-lease origin claude/task-1a2b3c 2>&1",
+    "git commit -m 'Say why gh pr merge and git push to main are refused'",
+    "git commit -m @'\nGuard\n\ngh pr merge 1 is refused\n'@",
+    "Get-Content docs\\maintainer\\agents.md | Select-String 'gh pr merge'",
+    "rg 'git push' docs",
+    "Write-Output 'git push origin main'",
+    "Write-Output @'\n$(gh pr merge 1)\n'@",
+    "# gh pr merge 1",
+    "<# git push origin main #> git status",
+    "Test-Path .git; Get-Command gh",
+    "uv run pytest tests/test_agent_guard.py",
+    "git status; uv run pytest",
+    "gh pr view 1; npm test",
+    "$env:NO_COLOR = '1'; git status",
+    "pwsh -ExecutionPolicy Bypass -File build.ps1",
+    "Set-Location docs; Get-ChildItem",
+    "foreach ($pr in gh pr list --json number) { $pr }",
+    "if($LASTEXITCODE){ Write-Output 'failed' }else{ git status }",
+    "if (!(Test-Path docs)) { git status }",
+    "try { gh pr view 1 } catch [System.Exception] { Write-Warning $_ }",
+    "git stash list; Get-Date",
+]
+
+
+class TestPowerShell:
+    @pytest.mark.parametrize(
+        "command", POWERSHELL_TYPED + POWERSHELL_FILLED_IN + POWERSHELL_INDIRECT
+    )
+    def test_refused_in_a_worktree(self, guard: ModuleType, command: str):
+        assert guard.decide_powershell(command, WORKTREE, own_branch) is not None, command
+        assert guard.decide_powershell(command, WIN_WORKTREE, own_branch) is not None, command
+
+    @pytest.mark.parametrize("command", POWERSHELL_ALLOWED)
+    def test_allowed_in_a_worktree(self, guard: ModuleType, command: str):
+        assert guard.decide_powershell(command, WORKTREE, own_branch) is None, command
+        assert guard.decide_powershell(command, WIN_WORKTREE, own_branch) is None, command
+
+    @pytest.mark.parametrize("command", POWERSHELL_TYPED + POWERSHELL_INDIRECT)
+    def test_the_checkout_is_not_guarded(self, guard: ModuleType, command: str):
+        assert guard.decide_powershell(command, WIN_CHECKOUT, fixed("main")) is None, command
+
+    def test_always_guards_the_checkout_too(self, guard: ModuleType):
+        refused = guard.decide_powershell("gh pr merge 1", CHECKOUT, own_branch, always=True)
+        assert refused is not None
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "Set-Location .claude\\worktrees\\x; gh pr merge 1",
+            "cd 'D:\\work\\scenet\\.claude\\worktrees\\x'; gh pr merge 1",
+            "Push-Location -Path D:/work/scenet/.claude/worktrees/x && git push origin main",
+            "sl $worktree; gh pr merge 1",
+            "chdir .claude\\work*; gh pr merge 1",
+            "pushd .claude/worktrees/x; popd; gh pr merge 1",
+            "cd..; gh pr merge 1",
+            "cd .claude/worktrees/x; cd D:/work/scenet; gh pr merge 1",
+            "cd .claude/worktrees/x; iex 'gh pr merge 1'",
+            "git -C .claude/worktrees/x tag v1",
+            "git -C $worktree tag v1",
+        ],
+    )
+    def test_a_command_in_a_worktree_is_guarded_from_the_checkout(
+        self, guard: ModuleType, command: str
+    ):
+        assert guard.decide_powershell(command, WIN_CHECKOUT, own_branch) is not None, command
+
+    @pytest.mark.parametrize(
+        "command", ["cd docs; gh pr merge 1", "Get-ChildItem .claude/worktrees; gh pr merge 1"]
+    )
+    def test_naming_a_worktree_is_not_running_there(self, guard: ModuleType, command: str):
+        assert guard.decide_powershell(command, WIN_CHECKOUT, fixed("main")) is None, command
+
+    def test_the_branch_is_read_in_the_folder_named(self, guard: ModuleType):
+        other = "D:/work/scenet/.claude/worktrees/other"
+        push = "git push origin claude/task-1a2b3c"
+        branch = branch_in(other)
+        assert guard.decide_powershell(f"cd '{other}'; {push}", WIN_WORKTREE, branch) is None
+        assert guard.decide_powershell(push, WIN_WORKTREE, branch) is not None
+
+    def test_a_refusal_is_a_deny_decision(self):
+        call = {"command": "gh pr merge 1"}
+        done = TestAsAHook().run({"tool_name": "PowerShell", "cwd": WORKTREE, "tool_input": call})
+        assert json.loads(done.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
 class TestAsAHook:
     def run(self, event: dict[str, object]) -> subprocess.CompletedProcess[str]:
         return subprocess.run(  # noqa: S603 -- this interpreter, the hook, literal arguments
@@ -965,7 +1179,7 @@ class TestRegistered:
         hooks = settings["hooks"]["PreToolUse"]
         commands = [h["command"] for entry in hooks for h in entry["hooks"]]
         assert any("guard_public_actions.py" in command for command in commands)
-        assert all(entry["matcher"] == "Bash" for entry in hooks)
+        assert all(entry["matcher"] == "Bash|PowerShell" for entry in hooks)
         # A project deny rule cannot be overridden from a lower scope, and the guard must not
         # refuse the maintainer's own tags and pushes: the hook is the only rule.
         assert "permissions" not in settings
