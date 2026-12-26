@@ -1359,7 +1359,8 @@ def test_the_letters_of_a_panel_are_counted_together_before_one_is_drawn(budget:
 
 def test_faces_of_one_file_share_its_budget(budget: list[str]):
     """The bytes are what is counted, however many keys name them."""
-    files = {"fonts/a.ttf": _four_heavy(), "fonts/b.ttf": _four_heavy()}
+    data = _four_heavy()  # built once: a build a second later is stamped, so other bytes
+    files = {"fonts/a.ttf": data, "fonts/b.ttf": data}
     source = _document(
         f"{_say(FOUR[:2])}, {{caption: {{text: '{FOUR[2:]}'}}}}",
         "{regular: fonts/a.ttf, italic: fonts/b.ttf}",
