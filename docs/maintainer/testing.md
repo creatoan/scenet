@@ -734,16 +734,27 @@ these 11 are accepted, numbered as in run `49476265604`:
 | `_edge_point` 31 | `or centre.y` to `and centre.y` | For left and right the line's height is the centre's either way. For top and bottom the line collapses to a point, crosses nothing, and falls back to the rectangle's edge -- which is where it would have crossed, because a slant leans only the gutters: a panel's top and bottom stay level. |
 | `_edge_point` 47, 53, 54, 57, 60, 64, 66 | the handling of several crossings, or none | The line runs from the balloon, inside the outline, to beyond it, and a panel's outline is convex, so it crosses exactly once: a single point, which has `coords` and no `geoms`. |
 
-Rows that were here and are gone: `_stop_at_face` 35, 46, 47, 52, 53, `route_tail` 41, 44, 45,
-46, 59, `_segment_hits_box` 2 and `_within_frame` 29, 31 no longer appear among the survivors of
-mutmut 3.10 ([#472](https://github.com/creatoan/scenet/issues/472)). Their old reasons still
-hold, but only two were applied by hand: `_stop_at_face` 35 (`<= 0`) and `_segment_hits_box` 2
-(12 to 13) pass the whole suite, so no test kills them, and mutmut 3.10 records them as killed
-for a cause not found. Treat them as equivalent if they come back.
+Thirteen more are accepted. Under mutmut 3.10 they stopped appearing among the survivors
+([#472](https://github.com/creatoan/scenet/issues/472)) although `_stop_at_face` 35 and
+`_segment_hits_box` 2, applied by hand, passed the whole suite: mutmut recorded them as killed for
+a cause not found. Run [`51794744677`](https://github.com/creatoan/scenet/actions/runs/51794744677)
+reports all thirteen as survivors again, the five of `_stop_at_face` and the one of
+`_segment_hits_box` among them, which makes 29 survivors of 1,351, 97.85%.
 
-The leg's threshold stays 97, though it measured 98.8%, for that reason: if mutmut stops
-recording those mutants as killed, the score is 1,322 of 1,351, 97.85%, and a threshold of 98
-would fail the leg.
+| Mutant | Change | Why it cannot change an output |
+|---|---|---|
+| `_stop_at_face` 35 | `discriminant < 0` to `<= 0` | The mouth is strictly inside the face, so the line through it always crosses the outline twice: the discriminant is never zero. |
+| `_stop_at_face` 46, 47 | the second root mutated | The tail starts outside the face -- a balloon may not overlap one -- so the first crossing is always the smaller root, in (0, 1). The second is never chosen. |
+| `_stop_at_face` 52 | `t <= 1.0` to `t < 1.0` | `t == 1` would put the mouth on the outline, and the function has already returned unless the mouth is strictly inside. |
+| `_stop_at_face` 53 | `t <= 1.0` to `t <= 2.0` | Only a tail that starts inside the face has its first crossing past 1, and none does, for the reason above. |
+| `route_tail` 41, 44, 45 | `length` miscomputed, but not zero | `length` divides the normal and multiplies the offset, so it cancels: the control point is `(-dy, dx)` times the bend, whatever `length` is. |
+| `route_tail` 46 | `or 1.0` to `or 2.0` | Used only for a zero-length chord, whose normal is `(0, 0)` whatever it is divided by. |
+| `route_tail` 59 | `magnitude * sign` to `magnitude / sign` | `sign` is 1 or -1, and dividing by either is multiplying by it. |
+| `_segment_hits_box` 2 | sample count 12 to 13 | Sampling resolution, as `_curve_hits` 2 above. |
+| `_within_frame` 29, 31 | `min(points, key=...)` without the key | A convex frame is crossed at most once, so there is never a second point to choose between: the same argument as `_edge_point` 47 and the rest. |
+
+The leg's threshold stays 97: a kept record of those thirteen as killed would put it at 98.8%,
+and a threshold of 98 would fail the leg once they came back.
 
 **`solve/text.py`** -- triaged twice. The first pass, before kerning, killed 36 of 50
 survivors; most were in `FontMetrics`'s constructor, and survived for a reason worth knowing:
@@ -938,7 +949,7 @@ in one process; every property test is a module function now, as the rest of the
 Both files were run again from the triage branch, after the tests and the change to
 `_within_frame`: `solve/balloons.py`,
 [`39491758453`](https://github.com/creatoan/scenet/actions/runs/39491758453), 1317 mutants and 29
-survivors -- the 27 accepted above and the two below (the two `_within_frame` rows that were below are gone, see the note under the balloons table); `solve/sfx.py`,
+survivors -- the 27 accepted above and the two below (the two `_within_frame` rows that were below are now under the balloons table); `solve/sfx.py`,
 [`39491774024`](https://github.com/creatoan/scenet/actions/runs/39491774024), 489 mutants and 19
 survivors -- the three below and the 16 still to triage. The numbers below are those runs'.
 
@@ -1250,8 +1261,9 @@ kills 17, and run `50922530633` measured the leg at 7 survivors of 1,041. One of
   mutant from a process that has imported everything, so `tag_by`, which builds a union's
   discriminator once as `ir.py` is imported, ran unmutated in every mutant's process: its 14
   mutants survived whatever the tests did. The closure it builds now calls `_tag_of`, which
-  runs on every value a union validates. The mutants of `tag_by`'s own body are still built
-  at import, and are accepted with the rest of `ir.py`'s survivors.
+  runs on every value a union validates. The mutants of `tag_by`'s own body are reached only
+  by a test that calls it, as `tests/test_ir_checks.py` does
+  ([#579](https://github.com/creatoan/scenet/issues/579)).
 
 #### The definitive run
 
@@ -1337,11 +1349,10 @@ others.
 
 | Mutants | Change | Why it cannot change an output |
 |---|---|---|
+| `_said` 3, 5; `_check_backdrop` 21, 24 | the refusal's `rule` as `None`, or left out | `invalid-field` is the rule a `RuleViolationError` has when none is given, and the one these two name. |
 | `_names_a_puppet_or_a_figure` 23, 28 | the title of the error a wrap validator raises | pydantic re-raises it under the model's own title. |
-| `tag_by` 1, 2, 3, 4, 5 | the closure `tag_by` builds | `tag_by` runs once, as `ir.py` is imported, before a mutant is chosen; what it builds only calls `_tag_of`, which is mutated. |
-| `_tag_of` 5, 9 | the attribute read from a member that is not a mapping | A value that is not a mapping is already a member of the union, which the plain union accepts as the tagged one does. |
-| `_cycles` | a finished node marked `None` | Every test of a node's colour reads `None` as it reads `_DONE`: not unvisited, not on the stack. |
-| `check_placements` 32 | where a placement was first seen, kept as `None` | Only whether a panel was placed is read, never where. |
+| `_cycles` 11 | a finished node marked `None` | Every test of a node's colour reads `None` as it reads `_DONE`: not unvisited, not on the stack. |
+| `check_placements` 34 | where a placement was first seen, kept as `None` | Only whether a panel was placed is read, never where. |
 
 #### `diagnostics.py`
 

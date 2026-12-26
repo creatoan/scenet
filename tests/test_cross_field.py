@@ -104,6 +104,17 @@ def test_two_disjoint_cycles_are_two_faults() -> None:
     assert _faults(text) == [("ordering-cycle", ("staging", 2)), ("ordering-cycle", ("staging", 3))]
 
 
+def test_an_order_two_relations_reach_is_not_a_cycle() -> None:
+    # `b` stands after `a` both directly and by way of `c`, and `d` stands before `a`, which
+    # the search reaches last: by then `a` is finished, not on the way to anywhere.
+    text = (
+        "cast: {a: {reference: alice}, b: {reference: bob}, c: {reference: alice},"
+        " d: {reference: bob}}\n"
+        "staging: [a left_of b, a left_of c, c left_of b, d left_of a]\n"
+    )
+    assert _faults(text) == []
+
+
 def test_a_cycle_through_somebody_nobody_casts_is_not_a_cycle() -> None:
     # The relations naming `zed` are faults of their own; the order skips them.
     text = CAST + "staging: [a left_of zed, zed left_of a]\n"
@@ -111,10 +122,10 @@ def test_a_cycle_through_somebody_nobody_casts_is_not_a_cycle() -> None:
 
 
 def test_a_relation_naming_two_unknown_actors_is_one_fault_naming_both() -> None:
-    (message,) = _messages(CAST + "staging: [x left_of y]\n")
-    assert "'x' as subject" in message
-    assert "'y' as object" in message
-    assert message.endswith("cast is ['a', 'b']")
+    assert _messages(CAST + "staging: [x left_of y]\n") == [
+        "staging relation 'left_of' names unknown actors 'x' as subject and 'y' as object; "
+        "cast is ['a', 'b']"
+    ]
 
 
 def test_a_relation_naming_one_unknown_actor_says_which_end() -> None:

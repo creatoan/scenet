@@ -1,7 +1,17 @@
 """Behaviours of `scenet.compose` the mutation run found nothing checking (#579)."""
 
+import pytest
+
 from scenet import PageLayout, SettingSpec
-from scenet.compose import Lowered, _declared, _reader, keys_at, keys_in
+from scenet.compose import (
+    Lowered,
+    _declared,
+    _reader,
+    keys_at,
+    keys_in,
+    lowered,
+    relation_text,
+)
 
 
 def test_a_union_is_read_through_to_the_model_it_holds():
@@ -41,3 +51,23 @@ def test_keys_in_a_model_with_no_step_are_its_own():
 def test_a_path_is_mapped_through_a_prefix_of_one_step():
     found = Lowered(document={}, written={("a",): ("b", 0)})
     assert found.where(("a", "k")) == ("b", 0, "k")
+
+
+@pytest.mark.parametrize(
+    ("relation", "sentence"),
+    [
+        ({"object": "bob", "predicate": "left_of", "subject": "alice"}, "alice left_of bob"),
+        ({"subject": "alice", "object": "bob"}, "alice  bob"),
+        ("alice left_of bob", "alice left_of bob"),
+    ],
+    ids=["mapping", "a-part-missing", "text"],
+)
+def test_a_relation_reads_as_its_sentence(relation: object, sentence: str):
+    """Subject, predicate, object, whatever order the mapping wrote them in; a part it does
+    not write is left blank."""
+    assert relation_text(relation) == sentence
+
+
+def test_an_id_that_is_not_text_is_quoted_back_with_how_to_write_it():
+    (fault,) = lowered({"cast": [{"id": 7}]}).faults
+    assert fault.message == "a cast member's `id` is text: quote it, `id: '7'`"

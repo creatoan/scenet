@@ -10,7 +10,16 @@ import pytest
 from pydantic import BaseModel, ValidationError
 
 from scenet.errors import RuleViolationError
-from scenet.ir import CastMember, PanelIR, SettingSpec, Side, unholdable
+from scenet.ir import (
+    UNTAGGED,
+    CastMember,
+    PanelIR,
+    SayEvent,
+    SettingSpec,
+    Side,
+    tag_by,
+    unholdable,
+)
 
 
 class TestWhatATextCannotHold:
@@ -127,3 +136,22 @@ class TestTheTitleOfAMembersError:
         with pytest.raises(ValidationError) as caught:
             CastMember.model_validate({"facing": 5})
         assert caught.value.title == "CastMember"
+
+
+class TestTheTagThatChoosesAUnionMember:
+    """`tag_by` runs as `scenet.ir` is imported, so only a call of its own reaches it (#579)."""
+
+    @pytest.mark.parametrize(
+        ("value", "tag"),
+        [
+            ({"verb": "say"}, "say"),
+            (SayEvent(by="a", text="Hi."), "say"),
+            ({}, UNTAGGED),
+            ("say", UNTAGGED),
+        ],
+        ids=["written", "built", "not-written", "not-a-mapping"],
+    )
+    def test_it_is_read_from_the_field(self, value: object, tag: str):
+        choose = tag_by("verb").discriminator
+        assert not isinstance(choose, str)
+        assert choose(value) == tag
