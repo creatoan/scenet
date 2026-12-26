@@ -25,6 +25,7 @@ from scenet.assets.contract import (
     LineWeight,
     PuppetSpec,
     ShapePart,
+    _kind_of_part,
     default_library,
     load_puppet_file,
 )
@@ -140,12 +141,89 @@ class TestAPartIsTheKindItIsWrittenAs:
             load_puppet_file(KID_PATH, {KID_PATH: text.encode()}, loc=("cast",))
         assert getattr(caught.value, "inner", None) == ("joints", "shape", "parnt")
 
-    def test_a_puppet_has_only_so_many_parts(self):
-        blob = {"at": "head", "radius": 5}
+    @pytest.mark.parametrize(
+        ("value", "kind"),
+        [
+            ({"from": "a"}, "bone"),
+            ({"to": "a"}, "bone"),
+            ({"from_joint": "a"}, "bone"),
+            ({"to_joint": "a"}, "bone"),
+            ({"at": "a"}, "blob"),
+            ({"at": "a", "radius": 1}, "blob"),
+            ({"at": "a", "points": []}, "shape"),
+            ({"at": "a", "points": [], "radius": 1}, None),
+            ({"from": "a", "points": []}, None),
+            ({"from": "a", "at": "a"}, None),
+            ({"points": []}, None),
+            ({"radius": 1}, None),
+            ({}, None),
+            ("at", None),
+            (["from", "to"], None),
+            (BlobPart(at="head", radius=9.0), "blob"),
+            (ShapePart(at="head", points=((0.0, 0.0), (9.0, 0.0), (0.0, 9.0))), "shape"),
+            (default_library().get("alice").parts[0], "bone"),
+        ],
+        ids=[
+            "from", "to", "from-joint", "to-joint", "at", "radius", "points", "points-and-radius",
+            "bone-with-points", "bone-with-at", "points-alone", "radius-alone", "empty", "text",
+            "list", "a-blob", "a-shape", "a-bone",
+        ],
+    )  # fmt: skip
+    def test_its_keys_say_its_kind(self, value: object, kind: str | None):
+        assert _kind_of_part(value) == kind
+
+
+class TestHowManyThereMayBe:
+    """A puppet file is small and what it draws need not be, so both counts are bounded."""
+
+    BLOB = "  - {at: head, radius: 5}\n"
+
+    def _said(self, text: str) -> tuple[str, tuple[str | int, ...]]:
+        with pytest.raises(scenet.ScenetError) as caught:
+            load_puppet_file(KID_PATH, {KID_PATH: text.encode()}, loc=("cast",))
+        inner = getattr(caught.value, "inner", None)
+        assert inner is not None
+        return str(caught.value), inner
+
+    def _parts(self, count: int) -> str:
+        return _kid(HEAD, self.BLOB * (count - len(_spec(KID).parts)))
+
+    def _points(self, count: int) -> str:
+        points = ", ".join(f"[{index}, {index % 7}]" for index in range(count))
+        return _kid(HEAD, f"  - {{at: head, points: [{points}]}}\n")
+
+    def test_as_many_as_the_limit(self):
+        assert (PUPPET_PARTS, SHAPE_POINTS) == (200, 200)
+        assert len(_spec(self._parts(200)).parts) == 200
+        part = _spec(self._points(200)).parts[-1]
+        assert isinstance(part, ShapePart)
+        assert len(part.points) == 200
+
+    def test_one_part_more_is_refused_with_the_count_and_the_limit(self):
+        said, where = self._said(self._parts(201))
+        assert "a puppet has at most 200 parts in Scenet, and this one 201" in said
+        assert where == ("parts",)
+
+    def test_one_point_more_is_refused_with_the_count_and_the_limit(self):
+        said, where = self._said(self._points(201))
+        assert "a shape has at most 200 points in Scenet, and this one 201" in said
+        assert where == ("parts", len(_spec(KID).parts), "points")
+
+    def test_it_is_said_once_and_of_nothing_inside(self):
+        """Counted before anything is read, so 500 wrong parts are one error and not 500."""
+        with pytest.raises(ValidationError) as caught:
+            _with(*[{"at": "head", "radius": "wide"}] * 500)
+        (error,) = caught.value.errors()
         have = len(default_library().get("alice").parts)
-        _with(*[blob] * (PUPPET_PARTS - have))
-        with pytest.raises(ValidationError, match="parts"):
-            _with(*[blob] * (PUPPET_PARTS - have + 1))
+        assert error["msg"] == (
+            f"Value error, a puppet has at most 200 parts in Scenet, and this one {have + 500}"
+        )
+
+    @pytest.mark.parametrize("value", [3, "many", None, {"at": "head"}])
+    def test_what_is_not_a_list_is_refused_as_that(self, value: object):
+        spec = default_library().get("alice").model_dump(by_alias=True)
+        with pytest.raises(ValidationError, match="valid tuple"):
+            PuppetSpec.model_validate({**spec, "parts": value})
 
 
 class TestPosing:
@@ -196,6 +274,55 @@ class TestPosing:
                 (before.y + 6 * corner.y + after.y) / 8,
             )
         )
+
+    def test_every_point_of_a_smooth_outline_is_on_its_corners_parabola(self):
+        """Drawn another way, halving towards the corner: a line slid along two sides."""
+        offset = (30.0, -20.0)
+        sharp = self._shape(offset=offset)
+        smooth = self._shape(smooth=True, offset=offset)
+
+        def along(one: Point, two: Point, t: float) -> Point:
+            return Point(one.x + (two.x - one.x) * t, one.y + (two.y - one.y) * t)
+
+        expected = []
+        for index, corner in enumerate(sharp):
+            start = along(sharp[index - 1], corner, 0.5)
+            end = along(corner, sharp[(index + 1) % len(sharp)], 0.5)
+            for step in range(SAMPLES_PER_CORNER):
+                t = step / SAMPLES_PER_CORNER
+                expected.append(along(along(start, corner, t), along(corner, end, t), t))
+        assert _flat(smooth) == pytest.approx(_flat(expected), abs=1e-9)
+
+    def test_the_outline_around_it_is_the_same_whatever_order_its_parts_are_in(self):
+        """Each kind of part is looked for among them all, not up to the first of another."""
+        spec = _with({"at": "wrist_l", "points": [[-300, 0], [0, 300], [300, 0]]})
+        parts = spec.parts
+
+        def around(ordered: tuple[Any, ...]) -> list[float]:
+            posed = resolve(
+                spec.model_copy(update={"parts": ordered}),
+                pose="pointing",
+                facing_right=True,
+                scale=1.0,
+                origin=self.ORIGIN,
+            )
+            return _flat(posed.hull)
+
+        whole = around(parts)
+        assert around(parts[::-1]) == whole
+        for kind in (BonePart, BlobPart, ShapePart):
+            first = tuple(part for part in parts if isinstance(part, kind))
+            rest = tuple(part for part in parts if not isinstance(part, kind))
+            assert around((*first, *rest)) == whole
+            assert around((*rest, *first)) == whole
+            assert around(rest) != whole
+
+    def test_its_parts_are_kept_in_order_and_told_by_kind(self):
+        spec = _with({"at": "head", "points": TRIANGLE}, {"at": "head", "radius": 5})
+        posed = resolve(spec, pose="pointing", facing_right=True, scale=2.0, origin=self.ORIGIN)
+        assert posed.parts[-2:] == (posed.shapes[0], posed.blobs[-1])
+        assert (*posed.capsules, *posed.blobs[:-1], *posed.shapes, posed.blobs[-1]) == posed.parts
+        assert posed.blobs[-1].radius == 10.0
 
     @given(
         points=st.lists(
@@ -248,6 +375,20 @@ class TestWhatIsWritten:
         assert (head.fill, head.line) == (FILL_FIGURE, FIGURE_STROKE_WIDTH)
         assert fringe.fill == STROKE
         assert all(isinstance(limb, PartCapsule) for limb in drawing.items[:-3])
+
+    def test_a_limb_and_a_mass_are_where_a_mannequin_has_them(self):
+        mannequin = _actor(KID).mannequin
+        assert mannequin is not None
+        items = _drawn(_kid(HEAD.replace("}", ", line: bold}"))).items
+        limbs = [part for part in items if isinstance(part, PartCapsule)]
+        masses = [part for part in items if isinstance(part, PartDisc)]
+        assert [(p.start, p.end, p.width) for p in limbs] == [
+            (c.start, c.end, c.width) for c in mannequin.capsules
+        ]
+        assert [(p.centre, p.radius) for p in masses] == [
+            (b.centre, b.radius) for b in mannequin.blobs
+        ]
+        assert {(p.fill, p.line) for p in limbs} == {(FILL_FIGURE, FIGURE_STROKE_WIDTH)}
 
     def test_the_face_and_the_emanata_are_drawn_as_on_a_mannequin(self):
         document = f"cast: {{kid: {{reference: {KID_PATH}, marks: [plewds]}}}}\n"

@@ -32,7 +32,7 @@ from scenet.assets.contract import (
 )
 from scenet.assets.paint import GREYS, HUED, twin
 from scenet.cli import main
-from scenet.core import CoreActor, CoreParts, PanelCore
+from scenet.core import CoreActor, CoreParts, PanelCore, PartCapsule, PartDisc, PartPolygon
 from scenet.emit.cmyk import CMYK
 from scenet.safe_yaml import load
 from scenet.schema import puppet_schema
@@ -193,11 +193,13 @@ class TestWhatAPartMaySay:
     @pytest.mark.parametrize("fill", ["paper", "ink"])
     def test_paper_and_ink_take_none(self, fill: str, palette: str):
         """Whatever the panel is drawn in: a file is right or wrong, not a panel's use of it."""
+        said = f"`fill: {fill}` takes no hue; the fills that do are figure, light, mid and dark"
         with pytest.raises(scenet.ScenetError) as caught:
             _core(_part(f"fill: {fill}, hue: red"), f"palette: {palette}\n")
-        assert (
-            f"`fill: {fill}` takes no hue; the fills that do are figure, light, mid and dark"
-        ) in str(caught.value)
+        assert said in str(caught.value)
+        with pytest.raises(ValidationError) as refused:
+            _with({"at": "head", "radius": 5, "fill": fill, "hue": "red"})
+        assert [error["msg"] for error in refused.value.errors()] == [f"Value error, {said}"]
 
     def test_the_fault_is_at_the_hue(self):
         with pytest.raises(scenet.ScenetError) as caught:
@@ -226,7 +228,7 @@ class TestWhatAPartMaySay:
             _with({"at": "head", "radius": 5, "hue": word})
         (error,) = caught.value.errors()
         assert error["loc"][-1] == "hue"
-        assert said in error["msg"]
+        assert error["msg"] == f"Value error, {said}"
 
     @pytest.mark.parametrize("value", ["teal", "#ff0000", 3, ["red"]])
     def test_any_other_word_lists_the_eight(self, value: object):
@@ -247,6 +249,20 @@ class TestWhatIsWritten:
     def test_a_tinted_panel_draws_the_twin_beside_the_grey(self):
         head = _head(_core(_part(self.HUED_HEAD), "palette: tinted\n"))
         assert (head.fill, head.colour) == (GREYS[Fill.MID], TWINS[Fill.MID, Hue.GREEN])
+
+    @pytest.mark.parametrize(
+        ("part", "item"),
+        [
+            ("{from: neck, to: root, width: 9, fill: dark, hue: red}", PartCapsule),
+            ("{at: head, radius: 9, fill: dark, hue: red}", PartDisc),
+            ("{at: head, points: [[0, 0], [9, 0], [0, 9]], fill: dark, hue: red}", PartPolygon),
+        ],
+        ids=["bone", "blob", "shape"],
+    )
+    def test_every_kind_of_part_takes_one(self, part: str, item: type):
+        drawn = _head(_core(KID.replace(HEAD, f"{HEAD}  - {part}\n"), "palette: tinted\n"))
+        assert isinstance(drawn, item)
+        assert (drawn.fill, drawn.colour) == (GREYS[Fill.DARK], TWINS[Fill.DARK, Hue.RED])
 
     def test_a_part_without_a_hue_stays_grey_in_a_tinted_panel(self):
         head = _head(_core(_part("fill: mid"), "palette: tinted\n"))
@@ -296,6 +312,7 @@ class TestWhatIsWritten:
 
     def test_twin_is_nothing_without_a_hue(self):
         assert twin(Fill.MID, None) == ""
+        assert {key: twin(*key) for key in TWINS} == TWINS
 
 
 class TestTheSchema:

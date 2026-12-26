@@ -157,6 +157,17 @@ def _fault(message: str, *loc: str | int) -> RuleViolationError:
     return RuleViolationError(message, rule=PUPPET_RULE, loc=loc)
 
 
+def _at_most(values: object, limit: int, said: str) -> object:
+    """Refuse a list longer than `limit`, saying both numbers as every other limit does.
+
+    pydantic holds the same bound, which is what puts it in the schema, but only once it has
+    read every entry, and it names no limit.
+    """
+    if isinstance(values, (list, tuple)) and len(values) > limit:
+        raise ValueError(f"{said.format(limit=limit)} in Scenet, and this one {len(values)}")
+    return values
+
+
 class Landmark(StrEnum):
     """Vertical body landmarks, measured downward from the top of the head.
 
@@ -361,6 +372,19 @@ class ShapePart(Painted):
     """Whether its corners are rounded into one closed curve."""
     offset: tuple[StrictFloat, StrictFloat] = (0.0, 0.0)
     """How far the whole outline is moved from that joint, in the puppet's own units."""
+
+    @field_validator("points", mode="before")
+    @classmethod
+    def check_how_many_points(cls, points: object) -> object:
+        """Count its points before reading any.
+
+        Returns:
+            The points, untouched.
+
+        Raises:
+            ValueError: There are more than `SHAPE_POINTS`.
+        """
+        return _at_most(points, SHAPE_POINTS, "a shape has at most {limit} points")
 
 
 def _kind_of_part(value: object) -> str | None:
@@ -643,6 +667,19 @@ class PuppetSpec(Strict):
     """Named poses, each a set of joint angles."""
     expressions: dict[str, ExpressionSpec] = Field(default_factory=dict)
     """Named expressions, each a state of brow, eyes and mouth."""
+
+    @field_validator("parts", mode="before")
+    @classmethod
+    def check_how_many_parts(cls, parts: object) -> object:
+        """Count its parts before reading any.
+
+        Returns:
+            The parts, untouched.
+
+        Raises:
+            ValueError: There are more than `PUPPET_PARTS`.
+        """
+        return _at_most(parts, PUPPET_PARTS, "a puppet has at most {limit} parts")
 
     @model_validator(mode="after")
     def check_landmarks_complete_and_ordered(self) -> Self:
