@@ -38,7 +38,7 @@ from scenet.assets.kinematics import (
     ResolvedPuppet,
     resolve,
 )
-from scenet.assets.paint import GREYS, LINES
+from scenet.assets.paint import GREYS, LINES, twin
 from scenet.core import (
     Blob,
     BookCore,
@@ -100,6 +100,7 @@ from scenet.ir import (
     Face,
     Fit,
     Mark,
+    Palette,
     PanelIR,
     PanelSpec,
     SayEvent,
@@ -563,6 +564,7 @@ def _core_drawing(
     posed: ResolvedPuppet,
     face: Sequence[ResolvedStroke | ResolvedDisc],
     emanata: Sequence[ResolvedStroke | ResolvedDisc],
+    palette: Palette,
 ) -> CoreMannequin | CoreParts:
     """How a figure is drawn: a mannequin when one can say it, else the parts it is made of.
 
@@ -591,7 +593,12 @@ def _core_drawing(
     return CoreParts(
         kind="parts",
         items=tuple(
-            _core_part(drawn, GREYS[part.fill], LINES[part.line])
+            _core_part(
+                drawn,
+                fill=GREYS[part.fill],
+                colour=twin(part.fill, part.hue) if palette is Palette.TINTED else "",
+                line=LINES[part.line],
+            )
             for part, drawn in zip(spec.parts, posed.parts, strict=True)
         ),
         face_marks=face_marks,
@@ -600,15 +607,22 @@ def _core_drawing(
 
 
 def _is_a_mannequin(spec: PuppetSpec) -> bool:
-    """Whether a puppet is limbs, then masses, each filled and outlined as a mannequin's are."""
+    """Whether a puppet is limbs, then masses, each filled and outlined as a mannequin's are.
+
+    A hue rules it out in a mono panel too, so a panel drawn in grey is the same drawing as a
+    tinted one with its colours taken out.
+    """
     kinds = [type(part) for part in spec.parts]
     limbs = kinds.count(BonePart)
     return kinds == [BonePart] * limbs + [BlobPart] * (len(kinds) - limbs) and all(
-        part.fill is Fill.FIGURE and part.line is LineWeight.REGULAR for part in spec.parts
+        part.fill is Fill.FIGURE and part.hue is None and part.line is LineWeight.REGULAR
+        for part in spec.parts
     )
 
 
-def _core_part(drawn: ResolvedPart, fill: str, line: float) -> PartCapsule | PartDisc | PartPolygon:
+def _core_part(
+    drawn: ResolvedPart, *, fill: str, colour: str, line: float
+) -> PartCapsule | PartDisc | PartPolygon:
     """Reduce one posed part to its Core twin, with what it is filled and outlined with."""
     if isinstance(drawn, ResolvedCapsule):
         return PartCapsule(
@@ -617,6 +631,7 @@ def _core_part(drawn: ResolvedPart, fill: str, line: float) -> PartCapsule | Par
             end=point_pair(drawn.end),
             width=rounded(drawn.width),
             fill=fill,
+            colour=colour,
             line=line,
         )
     if isinstance(drawn, ResolvedBlob):
@@ -625,9 +640,12 @@ def _core_part(drawn: ResolvedPart, fill: str, line: float) -> PartCapsule | Par
             centre=point_pair(drawn.centre),
             radius=rounded(drawn.radius),
             fill=fill,
+            colour=colour,
             line=line,
         )
-    return PartPolygon(shape="polygon", points=round_pairs(drawn.points), fill=fill, line=line)
+    return PartPolygon(
+        shape="polygon", points=round_pairs(drawn.points), fill=fill, colour=colour, line=line
+    )
 
 
 def _core_sfx(effect: PlacedEffect) -> CoreSfx:
@@ -1209,6 +1227,7 @@ def _compile_ir(
                     posed[placement.actor_id],
                     faces[placement.actor_id],
                     emanata[placement.actor_id].marks,
+                    panel.palette,
                 ),
                 depth=placement.depth,
                 joints={

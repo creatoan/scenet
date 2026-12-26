@@ -1,8 +1,9 @@
 """What a puppet's part is filled with and outlined by, as the numbers a Core holds.
 
-A puppet file names a value and a line, never a colour code or a width: `fill: dark`,
-`line: thin`. This is where a name becomes the grey and the panel units that are drawn. It is
-artwork, so it runs after everything has been placed and nothing in the solver reads it.
+A puppet file names a value, a hue and a line, never a colour code or a width: `fill: dark`,
+`hue: red`, `line: thin`. This is where a name becomes the grey, its twin colour and the panel
+units that are drawn. It is artwork, so it runs after everything has been placed and nothing in
+the solver reads it.
 
 The values are fixed, unlike a backdrop's, which move with the hour: a character's hair is as
 dark at noon as at midnight.
@@ -11,7 +12,7 @@ dark at noon as at midnight.
 from collections.abc import Mapping
 from types import MappingProxyType
 
-from scenet.assets.contract import Fill, Hue, LineWeight
+from scenet.assets.contract import HUED_FILLS, Fill, Hue, LineWeight
 
 #: The grey each fill is drawn in, from pale to dark. `figure` is what every part was filled
 #: with before a part could say, and `paper` and `ink` are the panel's own.
@@ -52,3 +53,17 @@ LINES: Mapping[LineWeight, float] = MappingProxyType(
         LineWeight.BOLD: 5.0,
     }
 )
+
+
+def twin(fill: Fill, hue: Hue | None) -> str:
+    """The colour a fill turns to in a hue.
+
+    Args:
+        fill: The part's fill, one of `HUED_FILLS` when there is a hue.
+        hue: Its hue, or `None`.
+
+    Returns:
+        A `#rrggbb` colour as light as the fill's grey, or `""` for a part of no hue, which is
+        drawn in its grey whatever the palette.
+    """
+    return "" if hue is None else HUED[hue][HUED_FILLS.index(fill)]

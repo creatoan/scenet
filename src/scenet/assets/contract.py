@@ -26,6 +26,8 @@ from pydantic import (
     StrictFloat,
     Tag,
     ValidationError,
+    ValidationInfo,
+    field_validator,
     model_validator,
 )
 
@@ -49,6 +51,7 @@ __all__ = [
     "CORE_POSES",
     "DEFAULT_LIBRARY_PATH",
     "DEFAULT_POSE",
+    "HUED_FILLS",
     "JSON_PUPPET_SUFFIX",
     "PUPPET_RULE",
     "PUPPET_SUFFIX",
@@ -66,6 +69,7 @@ __all__ = [
     "FeatureSpec",
     "Fill",
     "GazeSpec",
+    "Hue",
     "JointSpec",
     "Landmark",
     "LineWeight",
@@ -249,6 +253,15 @@ class Hue(StrEnum):
 #: and ink prints as solid black.
 HUED_FILLS = (Fill.FIGURE, Fill.LIGHT, Fill.MID, Fill.DARK)
 
+#: What to write instead of a word that names no hue, but that somebody will try.
+_NOT_A_HUE = {
+    "black": "black is not a hue but a value: write `fill: ink`",
+    "white": "white is not a hue but a value: write `fill: paper`",
+    "grey": "grey is not a hue but a value: write a `fill` alone, such as `fill: mid`",
+    "gray": "gray is not a hue but a value: write a `fill` alone, such as `fill: mid`",
+    "skin": "skin is not a hue: write `hue: brown`, and the `fill` for how light the skin is",
+}
+
 
 class LineWeight(StrEnum):
     """How heavy the ink line around a part is."""
@@ -264,8 +277,46 @@ class Painted(Strict):
 
     fill: Fill = Fill.FIGURE
     """The value it is filled with, from pale to dark."""
+    hue: Hue | None = None
+    """The colour that value turns to in a tinted panel, as light as the fill's grey."""
     line: LineWeight = LineWeight.REGULAR
     """How heavy the ink line around it is."""
+
+    @field_validator("hue", mode="before")
+    @classmethod
+    def check_it_is_not_a_value(cls, hue: object) -> object:
+        """Say what to write for a word that is a value's, or a use of a colour.
+
+        Returns:
+            The hue, untouched.
+
+        Raises:
+            ValueError: It is `black`, `white`, `grey`, `gray` or `skin`.
+        """
+        if isinstance(hue, str) and hue in _NOT_A_HUE:
+            raise ValueError(_NOT_A_HUE[hue])
+        return hue
+
+    @field_validator("hue")
+    @classmethod
+    def check_the_fill_takes_one(cls, hue: Hue | None, info: ValidationInfo) -> Hue | None:
+        """Refuse a hue on paper or ink, whatever palette the panel is drawn in.
+
+        Returns:
+            The hue, untouched.
+
+        Raises:
+            ValueError: The part's fill is one no hue colours.
+        """
+        # A fill that was refused itself is not here, and is its own error.
+        fill = info.data.get("fill", Fill.FIGURE)
+        if hue is not None and fill not in HUED_FILLS:
+            taken = [each.value for each in HUED_FILLS]
+            raise ValueError(
+                f"`fill: {fill.value}` takes no hue; the fills that do are "
+                f"{', '.join(taken[:-1])} and {taken[-1]}"
+            )
+        return hue
 
 
 class BonePart(Painted):

@@ -17,6 +17,7 @@ from types import ModuleType
 import pytest
 from PIL import Image, ImageCms
 
+from scenet.assets.paint import HUED
 from scenet.emit.cmyk import BLACK_POINT, BLACK_RAMP, CMYK, CONDITION
 from scenet.solve.backdrop import TINTED
 from scenet.solve.balloons import CAPTION_COLOURS
@@ -52,7 +53,9 @@ def _load_generator() -> ModuleType:
 make_palette = _load_generator()
 
 COLOURS = sorted(
-    {colour for colours in TINTED.values() for colour in colours} | set(CAPTION_COLOURS.values())
+    {colour for colours in TINTED.values() for colour in colours}
+    | set(CAPTION_COLOURS.values())
+    | {colour for colours in HUED.values() for colour in colours}
 )
 
 

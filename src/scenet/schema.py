@@ -41,12 +41,16 @@ from scenet.assets.artwork import ArtworkContract
 from scenet.assets.contract import (
     CORE_EXPRESSIONS,
     CORE_POSES,
+    HUED_FILLS,
     REQUIRED_LANDMARKS,
+    BlobPart,
     BodyPlan,
+    BonePart,
     FaceView,
     Feature,
     Landmark,
     PuppetSpec,
+    ShapePart,
     default_library,
 )
 from scenet.compose import DIRECTION_KEY, ID_KEY, NOT_DEFAULTS, REMOVE_KEY
@@ -326,6 +330,7 @@ def puppet_schema() -> dict[str, Any]:
     _every_landmark(schema)
     _default_pose(schema)
     _paired_features(schema["$defs"])
+    _hued_fills(schema["$defs"])
     _accept_extensions(schema)
     _summaries(schema)
     _for_authors(schema)
@@ -723,6 +728,18 @@ def _every_landmark(schema: dict[str, Any]) -> None:
         }
         for landmark in Landmark
     )
+
+
+def _hued_fills(definitions: dict[str, Any]) -> None:
+    """Mirror `check_the_fill_takes_one`: a part that names a hue has a fill that takes one.
+
+    A part that leaves `fill` out passes, as it compiles: its fill is `figure`.
+    """
+    for model in (BonePart, BlobPart, ShapePart):
+        definitions[model.__name__] |= {
+            "if": {"required": ["hue"], "properties": {"hue": {"type": "string"}}},
+            "then": {"properties": {"fill": {"enum": [fill.value for fill in HUED_FILLS]}}},
+        }
 
 
 def _paired_features(definitions: dict[str, Any]) -> None:
