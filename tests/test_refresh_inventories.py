@@ -453,6 +453,7 @@ class TestTheBuildHoldsTheList:
         *,
         pages: set[str] | None = None,
         mapping: bool = True,
+        extension: bool = True,
         write_to: Path | None = None,
     ) -> list[str]:
         from docutils import nodes  # noqa: PLC0415
@@ -472,7 +473,10 @@ class TestTheBuildHoldsTheList:
         hooks: dict[str, Any] = {}
         app = SimpleNamespace(
             builder=SimpleNamespace(format="html"),
-            config=SimpleNamespace(intersphinx_mapping={"python": ()} if mapping else {}),
+            # Without the extension, Sphinx's config has no such value at all.
+            config=SimpleNamespace(
+                **({"intersphinx_mapping": {"python": ()} if mapping else {}} if extension else {})
+            ),
             env=SimpleNamespace(found_docs=pages or {"index"}),
             connect=hooks.__setitem__,
         )
@@ -509,6 +513,10 @@ class TestTheBuildHoldsTheList:
 
     def test_a_build_without_inventories_checks_nothing(self, monkeypatch: pytest.MonkeyPatch):
         assert self._build(monkeypatch, {DICT_URL}, [], mapping=False) == []
+
+    def test_a_build_without_intersphinx_checks_nothing(self, monkeypatch: pytest.MonkeyPatch):
+        """The site tests' small builds leave the extension out."""
+        assert self._build(monkeypatch, {DICT_URL}, [DICT_URL], extension=False) == []
 
     def test_asked_to_it_writes_the_list_and_says_nothing(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path

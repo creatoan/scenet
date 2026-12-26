@@ -782,7 +782,8 @@ def _hold_linked_list(app: Sphinx, listed: set[str]) -> None:
 
     def note(app: Sphinx, doctree: nodes.document, docname: str) -> None:
         # A build given no inventory, as the tests' small ones are, has no link to hold.
-        if app.builder.format != "html" or not app.config.intersphinx_mapping:
+        # Without the extension, the setting does not exist at all.
+        if app.builder.format != "html" or not getattr(app.config, "intersphinx_mapping", None):
             return
         if not named:
             named.update(inventories.addresses(inventories.sources(Path(__file__))))
