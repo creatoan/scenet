@@ -22,6 +22,7 @@ from pydantic import (
     ConfigDict,
     Discriminator,
     Field,
+    StrictBool,
     StrictFloat,
     Tag,
     ValidationError,
@@ -38,6 +39,7 @@ from scenet.errors import (
 )
 from scenet.frontends.common import summarise
 from scenet.ir import Text
+from scenet.limits import PUPPET_PARTS, SHAPE_POINTS
 from scenet.namespace import ASSET_KEYS, AssetHead, language_fault, split_head, stripped
 from scenet.paths import Folder, NamedFileError, read_model, record_dependency
 from scenet.safe_yaml import echo, echo_names, is_json_file, load
@@ -62,13 +64,16 @@ __all__ = [
     "FaceView",
     "Feature",
     "FeatureSpec",
+    "Fill",
     "GazeSpec",
     "JointSpec",
     "Landmark",
+    "LineWeight",
     "MouthState",
     "PuppetFileError",
     "PuppetLibrary",
     "PuppetSpec",
+    "ShapePart",
     "Strict",
     "default_library",
     "is_puppet_file",
@@ -216,7 +221,36 @@ class JointSpec(Strict):
     """Where it is from its parent in the rest pose, in the puppet's own units."""
 
 
-class BonePart(Strict):
+class Fill(StrEnum):
+    """The value a part is filled with, from pale to dark: a name, never a colour code."""
+
+    PAPER = "paper"
+    LIGHT = "light"
+    FIGURE = "figure"
+    MID = "mid"
+    DARK = "dark"
+    INK = "ink"
+
+
+class LineWeight(StrEnum):
+    """How heavy the ink line around a part is."""
+
+    NONE = "none"
+    THIN = "thin"
+    REGULAR = "regular"
+    BOLD = "bold"
+
+
+class Painted(Strict):
+    """What a part of any kind says of how it is drawn. The solver sees none of it."""
+
+    fill: Fill = Fill.FIGURE
+    """The value it is filled with, from pale to dark."""
+    line: LineWeight = LineWeight.REGULAR
+    """How heavy the ink line around it is."""
+
+
+class BonePart(Painted):
     """A limb segment drawn as a capsule between two joints."""
 
     from_joint: Text = Field(alias="from")
@@ -231,7 +265,7 @@ class BonePart(Strict):
     )
 
 
-class BlobPart(Strict):
+class BlobPart(Painted):
     """A rounded mass -- the head, or a torso -- centred on a joint."""
 
     at: Text
@@ -242,41 +276,65 @@ class BlobPart(Strict):
     """Where its centre is from that joint, in the puppet's own units."""
 
 
+class ShapePart(Painted):
+    """A closed outline at a joint -- hair, an ear, the hem of a coat -- which turns with it."""
+
+    at: Text
+    """The joint it is attached to."""
+    points: tuple[tuple[StrictFloat, StrictFloat], ...] = Field(
+        min_length=3, max_length=SHAPE_POINTS
+    )
+    """Its corners, in order, each from that joint in the puppet's own units. The last joins
+    the first.
+    """
+    smooth: StrictBool = False
+    """Whether its corners are rounded into one closed curve."""
+    offset: tuple[StrictFloat, StrictFloat] = (0.0, 0.0)
+    """How far the whole outline is moved from that joint, in the puppet's own units."""
+
+
 def _kind_of_part(value: object) -> str | None:
     """Say which kind of part `value` is written as, from the keys it uses.
 
-    A part carries no tag, but the two kinds share no key: a bone joins two joints with
-    `from` and `to`, a blob sits `at` one. Validated as a plain union, a part that failed
-    as a bone was tried as a blob too, and pydantic reported both -- one bad `width` was
-    six errors, five of them about a blob nobody wrote. Picking the kind first reports
-    only the one that was meant.
+    A part carries no tag, but its keys tell: a bone joins two joints with `from` and `to`,
+    a blob and a shape sit `at` one, and only a shape has `points`. Validated as a plain
+    union, a part that failed as a bone was tried as a blob too, and pydantic reported both
+    -- one bad `width` was six errors, five of them about a blob nobody wrote. Picking the
+    kind first reports only the one that was meant.
 
     Returns:
-        `"bone"` or `"blob"`, or `None` for a part that uses the keys of neither kind or
-        of both, which is then one error saying what a part must be.
+        `"bone"`, `"blob"` or `"shape"`, or `None` for a part that uses the keys of no kind
+        or of two, which is then one error saying what a part must be.
     """
     if isinstance(value, BonePart):
         return "bone"
     if isinstance(value, BlobPart):
         return "blob"
+    if isinstance(value, ShapePart):
+        return "shape"
     if not isinstance(value, dict):
         return None
     bone = any(key in value for key in ("from", "to", "from_joint", "to_joint"))
-    blob = "at" in value
-    if bone == blob:
+    seated = "at" in value
+    shape = "points" in value
+    if bone == seated or (shape and (bone or "radius" in value)):
         return None
-    return "bone" if bone else "blob"
+    if bone:
+        return "bone"
+    return "shape" if shape else "blob"
 
 
-#: One drawn part of a puppet, a bone or a blob, chosen by the keys it is written with.
+#: One drawn part of a puppet, a bone, a blob or a shape, chosen by the keys it is written with.
 Part = Annotated[
-    Annotated[BonePart, Tag("bone")] | Annotated[BlobPart, Tag("blob")],
+    Annotated[BonePart, Tag("bone")]
+    | Annotated[BlobPart, Tag("blob")]
+    | Annotated[ShapePart, Tag("shape")],
     Discriminator(
         _kind_of_part,
         custom_error_type="part_kind",
         custom_error_message=(
-            "a part is a bone, with `from`, `to` and `width`, or a blob, with `at` and "
-            "`radius`; this one is not exactly one of the two"
+            "a part is a bone, with `from`, `to` and `width`; a blob, with `at` and `radius`; "
+            "or a shape, with `at` and `points`; this one is not exactly one of the three"
         ),
     ),
 ]
@@ -508,7 +566,7 @@ class PuppetSpec(Strict):
     # puppet is free to root itself somewhere other than the waist.
     root_landmark: Landmark = Landmark.WAIST
     """The landmark the root joint sits at."""
-    parts: tuple[Part, ...] = ()
+    parts: tuple[Part, ...] = Field(default=(), max_length=PUPPET_PARTS)
     """The shapes the body is drawn from, back to front."""
     anchors: dict[str, AnchorSpec] = Field(default_factory=dict)
     """Named attachment points, such as `mouth` and `eyes`, each on a joint."""
@@ -1106,7 +1164,7 @@ def load_puppet_file(
         holds="a puppet's name, landmarks, joints, parts, anchors, face and the rest",
         unknown_key="not a key a puppet has here",
         loc=loc,
-        tags=frozenset({"bone", "blob"}),
+        tags=frozenset({"bone", "blob", "shape"}),
     )
     return puppet
 

@@ -9,7 +9,7 @@ artwork exposing the same anchors and hulls, and layout is unchanged.
 import math
 from dataclasses import dataclass, field
 
-from scenet.assets.contract import BlobPart, BonePart, Feature, Landmark, PuppetSpec
+from scenet.assets.contract import BonePart, Feature, Landmark, PuppetSpec, ShapePart
 from scenet.geom import BBox, Circle, Point, Vector
 from scenet.safe_yaml import echo, echo_names
 
@@ -37,6 +37,21 @@ class ResolvedBlob:
 
 
 @dataclass(frozen=True, slots=True)
+class ResolvedShape:
+    """A closed outline -- hair, an ear -- after posing, a curve already sampled into points.
+
+    Attributes:
+        points: Its corners in panel coordinates, the last joined to the first.
+    """
+
+    points: tuple[Point, ...]
+
+
+#: One part of a posed figure.
+ResolvedPart = ResolvedCapsule | ResolvedBlob | ResolvedShape
+
+
+@dataclass(frozen=True, slots=True)
 class ResolvedFeature:
     """One facial feature point after posing.
 
@@ -55,7 +70,9 @@ class ResolvedFeature:
 class ResolvedPuppet:
     """A posed figure in panel coordinates.
 
-    Produced once per actor per compile, then treated as read-only by every consumer.
+    Produced once per actor per compile, then treated as read-only by every consumer. `parts`
+    has one entry for each of the puppet's own, in its order, which is the order they are
+    drawn in.
     """
 
     name: str
@@ -65,8 +82,7 @@ class ResolvedPuppet:
     joints: dict[str, Point]
     anchors: dict[str, Point]
     landmarks: dict[Landmark, float]
-    capsules: tuple[ResolvedCapsule, ...]
-    blobs: tuple[ResolvedBlob, ...]
+    parts: tuple[ResolvedPart, ...]
     face: Circle
     gaze: Vector
     hull: tuple[Point, ...]
@@ -75,6 +91,21 @@ class ResolvedPuppet:
     # blob is already in it, so adding them would change nothing except the running
     # time -- and a face that pushed balloons further away would be a bug.
     features: dict[Feature, ResolvedFeature] = field(default_factory=dict)
+
+    @property
+    def capsules(self) -> tuple[ResolvedCapsule, ...]:
+        """The limbs among its parts, in order."""
+        return tuple(part for part in self.parts if isinstance(part, ResolvedCapsule))
+
+    @property
+    def blobs(self) -> tuple[ResolvedBlob, ...]:
+        """The rounded masses among its parts, in order."""
+        return tuple(part for part in self.parts if isinstance(part, ResolvedBlob))
+
+    @property
+    def shapes(self) -> tuple[ResolvedShape, ...]:
+        """The outlines among its parts, in order."""
+        return tuple(part for part in self.parts if isinstance(part, ResolvedShape))
 
     @property
     def bounds(self) -> BBox:
@@ -108,6 +139,37 @@ def _rotate(dx: float, dy: float, degrees: float) -> tuple[float, float]:
     rad = math.radians(degrees)
     cos, sin = math.cos(rad), math.sin(rad)
     return dx * cos - dy * sin, dx * sin + dy * cos
+
+
+#: How many points of a smooth outline are drawn for each of its corners.
+SAMPLES_PER_CORNER = 8
+
+
+def _smoothed(corners: tuple[tuple[float, float], ...]) -> tuple[tuple[float, float], ...]:
+    """A closed curve through the middle of each side, sampled: one parabola to a corner.
+
+    The parabola at a corner starts at the middle of the side before it and ends at the middle
+    of the side after, heading along each, so one runs into the next with no kink. It never
+    leaves the triangle those three points make, so neither does the curve leave the corners'
+    own hull. Additions and multiplications only, a fixed number of points to a corner: the
+    same digits on every platform.
+    """
+    points: list[tuple[float, float]] = []
+    for index, (x, y) in enumerate(corners):
+        before, after = corners[index - 1], corners[(index + 1) % len(corners)]
+        start = ((before[0] + x) * 0.5, (before[1] + y) * 0.5)
+        end = ((x + after[0]) * 0.5, (y + after[1]) * 0.5)
+        for step in range(SAMPLES_PER_CORNER):
+            t = step / SAMPLES_PER_CORNER
+            rest = 1.0 - t
+            first, middle, last = rest * rest, 2.0 * rest * t, t * t
+            points.append(
+                (
+                    first * start[0] + middle * x + last * end[0],
+                    first * start[1] + middle * y + last * end[1],
+                )
+            )
+    return tuple(points)
 
 
 def _topological_order(spec: PuppetSpec) -> list[str]:
@@ -192,19 +254,26 @@ def resolve(
         name: offset_from(anchor.joint, anchor.offset) for name, anchor in spec.anchors.items()
     }
 
-    capsules: list[ResolvedCapsule] = []
-    blobs: list[ResolvedBlob] = []
+    parts: list[ResolvedPart] = []
     for part in spec.parts:
         if isinstance(part, BonePart):
-            capsules.append(
+            parts.append(
                 ResolvedCapsule(
                     start=joints[part.from_joint],
                     end=joints[part.to_joint],
                     width=part.width * scale,
                 )
             )
-        elif isinstance(part, BlobPart):
-            blobs.append(
+        elif isinstance(part, ShapePart):
+            across, down = part.offset
+            corners = _smoothed(part.points) if part.smooth else part.points
+            parts.append(
+                ResolvedShape(
+                    tuple(offset_from(part.at, (x + across, y + down)) for x, y in corners)
+                )
+            )
+        else:
+            parts.append(
                 ResolvedBlob(centre=offset_from(part.at, part.offset), radius=part.radius * scale)
             )
 
@@ -230,11 +299,10 @@ def resolve(
         joints=joints,
         anchors=anchors,
         landmarks=_landmarks_in_panel(spec, origin.y, scale),
-        capsules=tuple(capsules),
-        blobs=tuple(blobs),
+        parts=tuple(parts),
         face=face,
         gaze=gaze if gaze.length else Vector(mirror, 0.0),
-        hull=convex_hull(_outline_points(capsules, blobs, [gaze_origin])),
+        hull=convex_hull(_outline_points(parts, [gaze_origin])),
         expression=expression,
         features=features,
     )
@@ -254,17 +322,20 @@ def _landmarks_in_panel(spec: PuppetSpec, origin_y: float, scale: float) -> dict
     }
 
 
-def _outline_points(
-    capsules: list[ResolvedCapsule], blobs: list[ResolvedBlob], extra: list[Point]
-) -> list[Point]:
+def _outline_points(parts: list[ResolvedPart], extra: list[Point]) -> list[Point]:
     """Sample points covering the drawn silhouette.
 
-    Capsule ends are expanded to their four corners plus the rounded cap extremes, so
+    A shape gives every point it is drawn through. Capsule ends are expanded to their four corners plus the rounded cap extremes, so
     the hull encloses the stroke rather than only its centreline -- otherwise
     balloons would be allowed to overlap limbs by half a stroke width.
     """
     points: list[Point] = list(extra)
-    for capsule in capsules:
+    for shape in parts:
+        if isinstance(shape, ResolvedShape):
+            points.extend(shape.points)
+    for capsule in parts:
+        if not isinstance(capsule, ResolvedCapsule):
+            continue
         dx = capsule.end.x - capsule.start.x
         dy = capsule.end.y - capsule.start.y
         length = math.hypot(dx, dy)
@@ -286,7 +357,9 @@ def _outline_points(
             base = end.translated(sign * ex, sign * ey)
             points.append(base.translated(nx, ny))
             points.append(base.translated(-nx, -ny))
-    for blob in blobs:
+    for blob in parts:
+        if not isinstance(blob, ResolvedBlob):
+            continue
         r = blob.radius
         points.extend(
             [
