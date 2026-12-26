@@ -393,7 +393,7 @@ class TestScriptPictures:
             "PANEL 1\n@setting: {image: p.png}\nANA\nHi.\n\nPANEL 2\n@over: 1\nANA\nHi.\n"
         )
         found = _errors(self._check(tmp_path, script))
-        assert [(item.path[:2], _line(item)) for item in found] == [
+        assert [(item.path[:3], _line(item)) for item in found] == [
             (("panels", "1", "setting"), 5),
             (("panels", "2", "setting"), 9),
         ]

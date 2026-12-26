@@ -368,7 +368,7 @@ class TestWhatACutDoesNotDecide:
         assert str(noted[0].message).count("a drawing of kind") == 2
 
 
-def test_a_long_panel_is_cut_where_check_and_build_name_it(
+def test_a_name_too_long_for_a_panel_is_cut_where_check_and_build_say_it(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ):
     path = tmp_path / "a.scene.json"
@@ -376,7 +376,9 @@ def test_a_long_panel_is_cut_where_check_and_build_name_it(
     for command in (["check"], ["build", "-o", str(tmp_path / "out")]):
         assert main([command[0], str(path), *command[1:]]) == 1
         lines = capsys.readouterr().err.splitlines()
-        assert any("[panel xxx" in line for line in lines)
+        # In the message: no panel compiles under it, so no finding names one (#617).
+        assert any("'xxx" in line for line in lines)
+        assert not any("[panel " in line for line in lines)
         for line in lines:
             assert len(line.replace(str(path), "")) <= BOUND
 
