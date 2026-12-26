@@ -742,6 +742,19 @@ class TestASubstitutionGluedToAWord:
     @pytest.mark.parametrize(
         "command",
         [
+            "$(true) gh pr merge 1",
+            "`true` gh pr merge 1",
+            "env $(true) gh pr merge 1",
+            "gh $(true) pr merge 1",
+            "git $(true) push origin main",
+        ],
+    )
+    def test_alone_it_is_no_word(self, guard: ModuleType, command: str):
+        assert guard.decide(command, WORKTREE, own_branch) is not None, command
+
+    @pytest.mark.parametrize(
+        "command",
+        [
             "git -C $(pwd) tag v1",
             "git -C$(pwd) tag v1",
             'git -C"$(pwd)" tag v1',
