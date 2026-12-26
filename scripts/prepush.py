@@ -53,6 +53,8 @@ ROOT = Path(__file__).resolve().parent.parent
 #: Where the steps' logs and their extra environments live; `.gitignore` leaves it out.
 STATE = Path(".prepush")
 SHARDS = 4
+#: The characters `cmd.exe` acts on in an argument, quoted or not.
+_CMD_READS = frozenset('&|<>^%"')
 #: The address space CI gives a mutation shard (`ulimit -v`, in KiB).
 SHARD_MEMORY_KIB = 2097152
 MODES = ("fast", "default", "full")
@@ -653,10 +655,43 @@ if sys.platform == "win32":
     _HELD = 0x00000004
     #: The rights a job needs of a process, and resuming it: terminate, set quota, suspend/resume.
     _RIGHTS = 0x0001 | 0x0100 | 0x0800
+    #: A job's limit that ends what is in it when its last handle closes, as it does when this
+    #: process ends, however it ends; and `JobObjectExtendedLimitInformation`, which sets it.
+    _KILL_ON_CLOSE = 0x00002000
+    _EXTENDED_LIMITS = 9
+
+    class _BasicLimits(ctypes.Structure):
+        _fields_ = (
+            ("PerProcessUserTimeLimit", wintypes.LARGE_INTEGER),
+            ("PerJobUserTimeLimit", wintypes.LARGE_INTEGER),
+            ("LimitFlags", wintypes.DWORD),
+            ("MinimumWorkingSetSize", ctypes.c_size_t),
+            ("MaximumWorkingSetSize", ctypes.c_size_t),
+            ("ActiveProcessLimit", wintypes.DWORD),
+            ("Affinity", ctypes.c_size_t),
+            ("PriorityClass", wintypes.DWORD),
+            ("SchedulingClass", wintypes.DWORD),
+        )
+
+    class _ExtendedLimits(ctypes.Structure):
+        _fields_ = (
+            ("BasicLimitInformation", _BasicLimits),
+            ("IoInfo", ctypes.c_ulonglong * 6),
+            ("ProcessMemoryLimit", ctypes.c_size_t),
+            ("JobMemoryLimit", ctypes.c_size_t),
+            ("PeakProcessMemoryUsed", ctypes.c_size_t),
+            ("PeakJobMemoryUsed", ctypes.c_size_t),
+        )
 
     _kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     _kernel32.CreateJobObjectW.argtypes = (ctypes.c_void_p, wintypes.LPCWSTR)
     _kernel32.CreateJobObjectW.restype = wintypes.HANDLE
+    _kernel32.SetInformationJobObject.argtypes = (
+        wintypes.HANDLE,
+        ctypes.c_int,
+        ctypes.c_void_p,
+        wintypes.DWORD,
+    )
     _kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
     _kernel32.OpenProcess.restype = wintypes.HANDLE
     _kernel32.AssignProcessToJobObject.argtypes = (wintypes.HANDLE, wintypes.HANDLE)
@@ -665,6 +700,16 @@ if sys.platform == "win32":
     _ntdll = ctypes.WinDLL("ntdll")
     _ntdll.NtResumeProcess.argtypes = (wintypes.HANDLE,)
     _ntdll.NtResumeProcess.restype = wintypes.LONG
+
+    def _limit(job: int, flags: int) -> bool:
+        """Set a job's limit flags; whether Windows did."""
+        limits = _ExtendedLimits()
+        limits.BasicLimitInformation.LimitFlags = flags
+        size = ctypes.sizeof(limits)
+        return bool(
+            _kernel32.SetInformationJobObject(job, _EXTENDED_LIMITS, ctypes.byref(limits), size)
+        )
+
 else:
     _HELD = 0
 
@@ -673,29 +718,55 @@ def _release(process: subprocess.Popen[bytes]) -> int | None:
     """Let a step's process run; on Windows, first put it in a job of its own.
 
     The job holds the process and everything it starts, which Windows otherwise leaves running
-    when the process is stopped. Returns the job's handle, or None where there is none.
+    when the process is stopped, or when this one is ended. Returns the job's handle, or None
+    where there is none.
+
+    Raises:
+        OSError: Windows refused a part of it; the process, which has not run, is ended.
     """
     if sys.platform != "win32":
         return None
     # The pid is still this process's: `Popen` holds it open.
     handle = _kernel32.OpenProcess(_RIGHTS, False, process.pid)
     job = _kernel32.CreateJobObjectW(None, None)
-    if job and not _kernel32.AssignProcessToJobObject(job, handle):
+    refused = ""
+    if not handle:
+        refused = "open the process"
+    elif not job:
+        refused = "create a job"
+    elif not _limit(job, _KILL_ON_CLOSE):
+        refused = "set the job's limit"
+    elif not _kernel32.AssignProcessToJobObject(job, handle):
+        refused = "put the process in its job"
+    elif _ntdll.NtResumeProcess(handle) < 0:
+        refused = "resume the process"
+    error = ctypes.get_last_error()
+    if handle:
+        _kernel32.CloseHandle(handle)
+    if not refused:
+        return job
+    process.kill()
+    process.wait()
+    if job:
         _kernel32.CloseHandle(job)
-        job = None
-    resumed = _ntdll.NtResumeProcess(handle) >= 0
-    _kernel32.CloseHandle(handle)
-    if not resumed:
-        process.kill()
-        message = f"process {process.pid} could not be resumed"
-        raise OSError(message)
-    return job
+    message = f"Windows refused to {refused} (error {error})"
+    raise OSError(message)
 
 
-def _forget(job: int | None) -> None:
-    """Close a job's handle. What is still in the job goes on running."""
-    if sys.platform == "win32" and job:
-        _kernel32.CloseHandle(job)
+def _forget(job: int | None, *, spare: bool) -> str:
+    """Close a job's handle, and say what went wrong, or "".
+
+    With `spare`, the job's limit is lifted first, so what a step left running goes on running;
+    without it, closing the handle ends whatever is still in the job.
+    """
+    if sys.platform != "win32" or not job:
+        return ""
+    if spare and not _limit(job, 0):
+        # Left open, so that it is this process's end that ends them, not now.
+        error = ctypes.get_last_error()
+        return f"Windows refused to lift the job's limit (error {error})"
+    _kernel32.CloseHandle(job)
+    return ""
 
 
 def _program(argv: list[str], env: dict[str, str]) -> list[str]:
@@ -703,11 +774,24 @@ def _program(argv: list[str], env: dict[str, str]) -> list[str]:
 
     `CreateProcess` adds only `.exe` to a bare name, so `npm` and `npx`, which are `.cmd` files
     there, are not found without it. Elsewhere the command is left as it is.
+
+    Raises:
+        OSError: An argument holds a character `cmd.exe`, which runs a `.cmd` file, would read
+            as its own: `{work}` puts the temporary folder's path among them.
     """
     if sys.platform != "win32":
         return argv
-    found = shutil.which(argv[0], path=env.get("PATH"))
-    return [found or argv[0], *argv[1:]]
+    found = shutil.which(argv[0], path=env.get("PATH")) or argv[0]
+    if found.lower().endswith((".cmd", ".bat")):
+        for argument in argv[1:]:
+            if _CMD_READS.intersection(argument):
+                message = (
+                    f"{argv[0]} is run by cmd.exe, which would read part of the argument "
+                    f"{argument!r} as its own: use a TEMP folder whose path has none of "
+                    f"{' '.join(sorted(_CMD_READS))}"
+                )
+                raise OSError(message)
+    return [found, *argv[1:]]
 
 
 class _Runner:
@@ -724,13 +808,16 @@ class _Runner:
         self.lock = threading.Lock()
         #: The running processes, each with its job on Windows.
         self.processes: dict[subprocess.Popen[bytes], int | None] = {}
+        #: What Windows refused to do while stopping one of them.
+        self.unstopped: dict[subprocess.Popen[bytes], str] = {}
         self.started = time.monotonic()
 
     def _stop_all(self) -> None:
         self.stopping.set()
         with self.lock:
             for process, job in list(self.processes.items()):
-                _terminate(process, job)
+                if problem := _terminate(process, job):
+                    self.unstopped[process] = problem
 
     def _wait(self, process: subprocess.Popen[bytes]) -> tuple[int, int | None]:
         if hasattr(os, "wait4"):
@@ -740,7 +827,7 @@ class _Runner:
         return process.wait(), None
 
     def _command(
-        self, argv: list[str], cwd: Path, env: dict[str, str], log: IO[bytes]
+        self, argv: list[str], cwd: Path, env: dict[str, str], log: IO[bytes], notes: list[str]
     ) -> tuple[int, int | None]:
         log.write(
             f"$ {shlex.join(argv)}  (in {cwd.relative_to(self.root).as_posix() or '.'})\n".encode()
@@ -768,7 +855,13 @@ class _Runner:
             return self._wait(process)
         finally:
             with self.lock:
-                _forget(self.processes.pop(process, None))
+                job = self.processes.pop(process, None)
+                problem = self.unstopped.pop(process, "")
+                # What Windows would not end is ended by closing the job with its limit on.
+                problem = _forget(job, spare=not problem) or problem
+            if problem:
+                log.write(f"{problem}\n".encode())
+                notes.append(problem)
 
     def run(self, decision: Decision, context: Context) -> Result:
         step = decision.step
@@ -784,6 +877,7 @@ class _Runner:
         began = time.monotonic()
         peak: int | None = None
         outcome = "passed"
+        notes = [decision.reason] if decision.reason else []
         self.echo(f"[{began - self.started:7.1f}s] start   {step.name}")
         try:
             with log_path.open("wb") as log:
@@ -792,7 +886,11 @@ class _Runner:
                         outcome = "stopped"
                         break
                     code, used = self._command(
-                        expand(command.argv, context), self.root / command.cwd, env, log
+                        expand(command.argv, context),
+                        self.root / command.cwd,
+                        env,
+                        log,
+                        notes,
                     )
                     if used is not None:
                         peak = max(peak or 0, used)
@@ -807,18 +905,22 @@ class _Runner:
         )
         if outcome == "failed" and not self.keep_going:
             self._stop_all()
-        return Result(step, outcome, seconds, peak, decision.reason, log_path)
+        return Result(step, outcome, seconds, peak, "; ".join(notes), log_path)
 
 
-def _terminate(process: subprocess.Popen[bytes], job: int | None) -> None:
-    """Stop a step's process and everything it started."""
+def _terminate(process: subprocess.Popen[bytes], job: int | None) -> str:
+    """Stop a step's process and everything it started, and say what went wrong, or ""."""
     with contextlib.suppress(ProcessLookupError, PermissionError):
         if sys.platform != "win32" and hasattr(os, "killpg"):
             os.killpg(process.pid, signal.SIGTERM)
         elif sys.platform == "win32" and job:
-            _kernel32.TerminateJobObject(job, 1)
+            if not _kernel32.TerminateJobObject(job, 1):
+                error = ctypes.get_last_error()
+                process.terminate()
+                return f"Windows refused to end the step's processes (error {error})"
         else:
             process.terminate()
+    return ""
 
 
 def execute(

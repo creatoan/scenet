@@ -12,6 +12,7 @@ import importlib.util
 import os
 import re
 import socket
+import subprocess
 import sys
 from pathlib import Path
 from types import ModuleType
@@ -21,6 +22,7 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "scripts" / "prepush.py"
 WORKFLOWS = ROOT / ".github" / "workflows"
 CONTRIBUTING = ROOT / "CONTRIBUTING.md"
 GUIDE = ROOT / "docs" / "maintainer" / "index.md"
@@ -223,7 +225,48 @@ def _run(prepush: ModuleType, tmp_path: Path, steps: list[Any], **options: Any) 
     return prepush.execute(decisions, logs=tmp_path, root=tmp_path, **options)
 
 
-def _launcher(prepush: ModuleType, folder: Path, name: str, code: str) -> Any:
+def _child(server: socket.socket, folder: Path, then: str) -> str:
+    """Code that starts a child which connects to `server`, says so, and goes on with `then`."""
+    child = (
+        "import socket\n"
+        f"held = socket.create_connection(('127.0.0.1', {server.getsockname()[1]}))\n"
+        f"open({(folder / 'child-started').as_posix()!r}, 'w').close()\n"
+        f"{then}"
+    )
+    return f"import subprocess, sys\nsubprocess.Popen([sys.executable, '-c', {child!r}])"
+
+
+def _wait_for(marker: Path) -> str:
+    """Code that goes on once `marker` exists."""
+    return (
+        "import os, time\n"
+        "end = time.monotonic() + 60\n"
+        f"while not os.path.exists({marker.as_posix()!r}) and time.monotonic() < end:\n"
+        "    time.sleep(0.01)"
+    )
+
+
+def _assert_the_connection_ends(
+    server: socket.socket | None = None, held: socket.socket | None = None
+) -> None:
+    """The process at the other end is gone: nothing has to signal it or look for it."""
+    if held is None:
+        assert server is not None
+        held, _ = server.accept()
+    with held:  # closing it lets a process that was left running end by itself
+        held.settimeout(10)
+        try:
+            heard = held.recv(1)
+        except ConnectionError:  # Windows resets the connection of a killed process
+            heard = b""
+        except TimeoutError:
+            pytest.fail("the step's child is still running")
+    assert heard == b""
+
+
+def _launcher(
+    prepush: ModuleType, folder: Path, name: str, code: str, argument: str = "argument"
+) -> Any:
     """A step that starts `name`, a launcher on its PATH, as it starts npm.
 
     On Windows that is a `.cmd` file, as npm's is.
@@ -243,7 +286,7 @@ def _launcher(prepush: ModuleType, folder: Path, name: str, code: str) -> Any:
     return prepush.Step(
         name=name,
         checks=(),
-        commands=(prepush.Command((name, "argument")),),
+        commands=(prepush.Command((name, argument)),),
         modes=frozenset({"fast"}),
         env=(("PATH", path),),
     )
@@ -301,48 +344,50 @@ class TestRunning:
     def test_a_stopped_step_takes_the_processes_it_started_with_it(
         self, prepush: ModuleType, tmp_path: Path, start: Any
     ):
-        # The step's child connects here and then waits to hear from us, so its connection ends
-        # when it does: nothing has to signal it or look for it.
         with socket.create_server(("127.0.0.1", 0)) as server:
             server.settimeout(20)
-            started = (tmp_path / "child-started").as_posix()
-            child = (
-                "import socket\n"
-                f"held = socket.create_connection(('127.0.0.1', {server.getsockname()[1]}))\n"
-                f"open({started!r}, 'w').close()\n"
-                "held.recv(1)"
-            )
-            slow = (
-                "import subprocess, sys, time\n"
-                f"subprocess.Popen([sys.executable, '-c', {child!r}])\n"
-                "time.sleep(60)"
-            )
+            slow = f"import time\n{_child(server, tmp_path, 'held.recv(1)')}\ntime.sleep(60)"
+            bad = f"{_wait_for(tmp_path / 'child-started')}\nraise SystemExit(1)"
             steps = [
                 start(prepush, "slow", slow)
                 if start
                 else _launcher(prepush, tmp_path, "slow", slow),
-                _step(
-                    prepush,
-                    "bad",
-                    "import os, time\n"
-                    "end = time.monotonic() + 60\n"
-                    f"while not os.path.exists({started!r}) and time.monotonic() < end:\n"
-                    "    time.sleep(0.01)\n"
-                    "raise SystemExit(1)",
-                ),
+                _step(prepush, "bad", bad),
             ]
             results = _run(prepush, tmp_path, steps, jobs=2)
             assert [result.outcome for result in results] == ["stopped", "failed"]
+            _assert_the_connection_ends(server)
+
+    def test_a_step_that_ends_by_itself_leaves_running_what_it_left(
+        self, prepush: ModuleType, tmp_path: Path
+    ):
+        with socket.create_server(("127.0.0.1", 0)) as server:
+            server.settimeout(20)
+            left = _child(server, tmp_path, "held.recv(1)\nheld.sendall(b'!')")
+            code = f"{left}\n{_wait_for(tmp_path / 'child-started')}"
+            (result,) = _run(prepush, tmp_path, [_step(prepush, "leaves", code)])
+            assert result.outcome == "passed"
             held, _ = server.accept()
-            with held:  # closing it lets a child that was left running end by itself
-                held.settimeout(10)
-                try:
-                    heard = held.recv(1)
-                except ConnectionError:  # Windows resets the connection of a killed process
-                    heard = b""
-                except TimeoutError:
-                    pytest.fail("the step's child is still running")
-            assert heard == b""
+            with held:
+                held.settimeout(20)
+                held.sendall(b"?")
+                assert held.recv(1) == b"!"
+
+    def test_an_argument_cmd_would_read_as_its_own_never_reaches_a_launcher(
+        self, prepush: ModuleType, tmp_path: Path
+    ):
+        for number, argument in enumerate(("C:/A&echo/INJECTED", "C:/%USERNAME%/work")):
+            name = f"launched{number}"
+            code = "import sys; print('got', sys.argv[1])"
+            step = _launcher(prepush, tmp_path, name, code, argument)
+            (result,) = _run(prepush, tmp_path, [step])
+            log = result.log.read_text(encoding="utf-8")
+            if sys.platform == "win32":
+                assert result.outcome == "failed"
+                assert "cmd.exe" in log
+                assert "got" not in log
+            else:
+                assert f"got {argument}" in log
 
     def test_keep_going_runs_everything(self, prepush: ModuleType, tmp_path: Path):
         steps = [
@@ -397,6 +442,59 @@ class TestRunning:
         )
         (result,) = _run(prepush, tmp_path, [step])
         assert "sub yes" in result.log.read_text(encoding="utf-8")
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="job objects are Windows' own")
+class TestTheJobOfAStep:
+    def test_a_process_windows_will_not_put_in_a_job_fails_its_step_unrun(
+        self, prepush: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ):
+        monkeypatch.setattr(prepush._kernel32, "AssignProcessToJobObject", lambda *_: 0)
+        ran = tmp_path / "ran"
+        code = f"open({ran.as_posix()!r}, 'w').close()"
+        (result,) = _run(prepush, tmp_path, [_step(prepush, "refused", code)])
+        assert result.outcome == "failed"
+        assert "in its job" in result.log.read_text(encoding="utf-8")
+        assert not ran.exists()
+
+    def test_a_job_windows_will_not_end_is_said_and_closed_on_its_processes(
+        self, prepush: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ):
+        monkeypatch.setattr(prepush._kernel32, "TerminateJobObject", lambda *_: 0)
+        with socket.create_server(("127.0.0.1", 0)) as server:
+            server.settimeout(20)
+            slow = f"import time\n{_child(server, tmp_path, 'held.recv(1)')}\ntime.sleep(60)"
+            bad = f"{_wait_for(tmp_path / 'child-started')}\nraise SystemExit(1)"
+            steps = [_step(prepush, "slow", slow), _step(prepush, "bad", bad)]
+            results = _run(prepush, tmp_path, steps, jobs=2)
+            assert [result.outcome for result in results] == ["stopped", "failed"]
+            assert "refused to end" in results[0].reason
+            assert "refused to end" in results[0].log.read_text(encoding="utf-8")
+            _assert_the_connection_ends(server)
+
+    def test_prepush_ended_outright_takes_its_steps_processes_with_it(self, tmp_path: Path):
+        with socket.create_server(("127.0.0.1", 0)) as server:
+            server.settimeout(20)
+            step = f"import time\n{_child(server, tmp_path, 'held.recv(1)')}\ntime.sleep(60)"
+            driver = (
+                "import importlib.util, sys\n"
+                "from pathlib import Path\n"
+                f"spec = importlib.util.spec_from_file_location('prepush', {str(SCRIPT)!r})\n"
+                "prepush = importlib.util.module_from_spec(spec)\n"
+                "sys.modules['prepush'] = prepush\n"
+                "spec.loader.exec_module(prepush)\n"
+                f"command = prepush.Command((sys.executable, '-c', {step!r}))\n"
+                "step = prepush.Step('s', (), (command,), frozenset({'fast'}))\n"
+                f"folder = Path({str(tmp_path)!r})\n"
+                "prepush.execute([prepush.Decision(step, True)], logs=folder, root=folder, jobs=1)"
+            )
+            running = subprocess.Popen([sys.executable, "-c", driver])  # noqa: S603 -- this test's own
+            try:
+                held, _ = server.accept()
+            finally:
+                running.kill()
+                running.wait()
+            _assert_the_connection_ends(held=held)
 
 
 class TestTheSummary:
