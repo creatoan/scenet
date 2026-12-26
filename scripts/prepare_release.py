@@ -114,15 +114,16 @@ def _releases_in(root: Path, new: Version) -> tuple[dict[str, str], str | None]:
     """What a release or its candidate does to the releases the documentation names.
 
     What is new since the last release is said to come in the next minor one, `0.18`, and
-    on the status page to be not yet released. If it comes in `1.0` after all, the number
-    follows, for a candidate too. The mark goes with the final release only.
+    on the status page to be not yet released. If it comes in another after all, `1.0`, or
+    `0.17` in a patch release, the number follows, for a candidate too. The mark goes with
+    the final release only.
 
     Returns:
-        The files that change, and the number that was never released, if there is one.
+        The files that change, and the number this release does not have, if there is one.
     """
     previous = _previous(_read(root, "CHANGELOG.md"), new)
     expected = f"{previous.major}.{previous.minor + 1}"
-    skipped = expected if (new.major, new.minor) > (previous.major, previous.minor + 1) else None
+    skipped = expected if new.minor_name != expected else None
     written: dict[str, str] = {}
     status = _read(root, STATUS)
     if skipped:
@@ -140,7 +141,7 @@ def _releases_in(root: Path, new: Version) -> tuple[dict[str, str], str | None]:
 
 
 def _still_naming(root: Path, number: str) -> list[str]:
-    """Each line of a reader's page that still names a release that never was."""
+    """Each line of a reader's page that still names a release what is new does not come in."""
     pages = [root / "README.md", *sorted((root / "docs").rglob("*.md"))]
     said = re.compile(rf"(?<![\d.]){re.escape(number)}(?![\d])")
     found: list[str] = []
@@ -197,7 +198,7 @@ def prepare(root: Path, text: str, date: str, regenerate: Callable[[Path], None]
             regenerate(root)
         left = _still_naming(root, skipped)
         if left:
-            print(f"Never released, but {skipped} is still named; say {new.minor_name}:")
+            print(f"These lines still name {skipped}; this release is {new.minor_name}:")
             print("\n".join(f"  {line}" for line in left))
 
 

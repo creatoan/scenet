@@ -204,11 +204,13 @@ def test_a_minor_release_takes_the_not_yet_released_marks_off(project: Path):
     assert 'novelty = "0.18"' in _read(project, "docs/reference/api/since.toml")
 
 
-def test_a_patch_release_keeps_what_is_for_the_next_minor(project: Path):
-    untouched = [name for name in FILES if "since" in name or name.startswith("docs/explanation")]
-    assert _run(project, "0.17.1") == 0
-    for name in untouched:
-        assert _read(project, name) == FILES[name], name
+def test_a_patch_release_has_what_was_for_the_next_minor(project: Path):
+    """It is made from `main`: what was to come in 0.18 comes in 0.17.1."""
+    generators = Regenerated()
+    assert prepare.main(["0.17.1", "2027-01-02"], root=project, regenerate=generators) == 0
+    assert 'novelty = "0.17"\nold = "0.1"' in _read(project, "docs/reference/api/since.toml")
+    assert "| New | `novelty` | 0.17 |" in _read(project, "docs/explanation/status.md")
+    assert generators.runs == 1
 
 
 # ---------------------------------------------------------------- a release candidate

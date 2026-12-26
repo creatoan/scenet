@@ -32,11 +32,13 @@ def project_version(root: Path) -> str:
 def upcoming(tags: list[str], version: str) -> str:
     """The `X.Y` of the release that ships what none of `tags` has.
 
-    The checkout's, when its version is past the last of them: a release being prepared, or
-    its candidate. Otherwise the next minor release.
+    The checkout's, when its version is past the last of them: a release being prepared, a
+    patch release too, or its candidate. Otherwise the next minor release. So it says the same
+    just before a release's tag, on it and after it, which matters because the release
+    workflow runs the suite on the tag itself.
     """
-    major, minor = (int(part) for part in tags[-1][1:].split(".")[:2])
-    here = tuple(int(part) for part in version.split(".")[:2])
-    if here > (major, minor):
+    last = tuple(int(part) for part in tags[-1][1:].split("."))
+    here = tuple(int(part) for part in version.partition("rc")[0].split("."))
+    if here > last:
         return f"{here[0]}.{here[1]}"
-    return f"{major}.{minor + 1}"
+    return f"{last[0]}.{last[1] + 1}"

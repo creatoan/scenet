@@ -42,10 +42,15 @@ The changelog section is what each pull request left in
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) has it. Run alone,
 `changelog_entries.py release 0.2.0 2026-08-23` writes just that.
 
-Where the minor number jumps, as from `0.17` to `1.0`, what was said to come in `0.18` came
-in `1.0`: the command says so in the `since.toml` files, the status page and the command-line
-reference, and writes the generated pages again, for a candidate of `1.0.0` too. It then lists
-each line that still names `0.18`, which is a person's to rewrite.
+What is new on `main` is said to come in the next minor release, `0.18`. Where it comes in
+another, `1.0`, or `0.17` in a patch release `0.17.1`, the command says so in the
+`since.toml` files, the status page and the command-line reference, and writes the generated
+pages again, for a candidate too. It then lists each line that still names `0.18`, which is a
+person's to rewrite.
+
+The release workflow runs the whole suite on the tag itself, so what the scripts read from the
+tags must be the same just before a tag, on it and after it: they take the version of
+`pyproject.toml` while it is past the last tag (`scripts/release_tags.py`).
 
 Then edit the section. **Write it for people.** These become the release notes verbatim. A
 list of commit subjects is not release notes — it is a list of commit subjects. The command
