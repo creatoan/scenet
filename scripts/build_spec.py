@@ -744,9 +744,10 @@ FILE:LINE:COLUMN: note: RULE: MESSAGE
 ```
 
 `RULE` is the bare id, `unknown-actor`; SARIF (`--format sarif`) and MCP write
-`{RULE_NAMESPACE}/unknown-actor`. A finding in one panel of a scene or a script has its panel after the
-rule, `[panel name]`. Exit status: 0 no error, 1 an error, 2 a usage error. Every rule is
-explained, with a fix and a document, in the `diagnostics` part, and at its `help_uri`.
+`{RULE_NAMESPACE}/unknown-actor`. A finding in one panel of a scene or a script has its
+panel after the rule, `[panel name]`. Exit status: 0 no error, 1 an error, 2 a usage error.
+Every rule is explained, with a fix and a document, in the `diagnostics` part, and at its
+`help_uri`.
 
 Over MCP, `validate` returns `valid` and `findings`, and a failed call returns findings in the
 same shape. Read `fix`, `allowed` and `suggestion` first:
