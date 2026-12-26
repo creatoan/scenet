@@ -398,7 +398,7 @@ Its corners, in order, each from that joint in the puppet's own units. The last 
 A shape's corners, in order, each `[x, y]` from its joint in the puppet's units, with y downward,
 as the figure is at rest and facing right. The last joins the first. A shape turns, mirrors and
 scales with its joint, so hair drawn on `head` follows every nod. Three corners at least, and 200 at
-most.
+most; all the shapes of a puppet together have at most 2 000, which the schema does not count.
 
 [The example](#a-puppet-file) has bones and blobs alone; the dog in the
 [asset contract](../asset_contract.md#body-plans) has an ear written this way.

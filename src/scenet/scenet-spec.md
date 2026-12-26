@@ -4954,7 +4954,7 @@ Its corners, in order, each from that joint in the puppet's own units. The last 
 A shape's corners, in order, each `[x, y]` from its joint in the puppet's units, with y downward,
 as the figure is at rest and facing right. The last joins the first. A shape turns, mirrors and
 scales with its joint, so hair drawn on `head` follows every nod. Three corners at least, and 200 at
-most.
+most; all the shapes of a puppet together have at most 2 000, which the schema does not count.
 
 [The example](#a-puppet-file) has bones and blobs alone; the dog in the
 [asset contract](https://creatoan.github.io/scenet/reference/asset_contract.html#body-plans) has an ear written this way.
@@ -5647,8 +5647,9 @@ A panel unit is a tenth of a millimetre printed, so a panel of 10 000 units is a
 | `document_bytes` | 8 388 608 | The bytes of a document in UTF-8, and of a puppet file or an artwork contract, 8 MiB |
 
 An identifier, an actor id or a panel name, is at most 64 characters; see
-[identifiers](#identifiers). A [puppet file](#parts) has at most 200 parts, and a shape
-among them at most 200 points: more is a finding of `puppet-file`, and a host cannot change either.
+[identifiers](#identifiers). A [puppet file](#parts) has at most 200 parts, a shape among
+them at most 200 points, and all its shapes together at most 2 000: more is a finding of
+`puppet-file`, and a host cannot change any of the three.
 
 A file is refused by its size before a byte of it is read: a picture, a font, a puppet file or an
 artwork contract larger than its bound is a finding of the file's own rule (`image-file`,

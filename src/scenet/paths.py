@@ -929,7 +929,9 @@ def read_model[M: BaseModel](
             inner, message = original.loc, str(original)
         else:
             inner = _untagged(tuple(first["loc"]), tags)
-            message = unknown_key if first["type"] == "extra_forbidden" else first["msg"]
+            # pydantic puts "Value error, " before what a validator says, which is noise here.
+            said = first["msg"].removeprefix("Value error, ")
+            message = unknown_key if first["type"] == "extra_forbidden" else said
         where = ".".join(echo(str(part)) for part in inner)
         if not quoted:
             where, message = "", _unquoted(first["type"], unknown_key, inner)

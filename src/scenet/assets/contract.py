@@ -42,7 +42,7 @@ from scenet.errors import (
 )
 from scenet.frontends.common import summarise
 from scenet.ir import Text
-from scenet.limits import PUPPET_PARTS, SHAPE_POINTS
+from scenet.limits import PUPPET_PARTS, SHAPE_POINTS, SHAPE_POINTS_PER_PUPPET
 from scenet.namespace import ASSET_KEYS, AssetHead, language_fault, split_head, stripped
 from scenet.paths import Folder, NamedFileError, read_model, record_dependency
 from scenet.safe_yaml import echo, echo_names, is_json_file, load
@@ -690,6 +690,25 @@ class PuppetSpec(Strict):
             PydanticCustomError: There are more than `PUPPET_PARTS`.
         """
         return _at_most(parts, PUPPET_PARTS, "a puppet has at most {limit} parts")
+
+    @field_validator("parts")
+    @classmethod
+    def check_how_many_points_in_all(cls, parts: tuple[Part, ...]) -> tuple[Part, ...]:
+        """Count the points of every shape together, which no schema can.
+
+        Returns:
+            The parts, untouched.
+
+        Raises:
+            PydanticCustomError: There are more than `SHAPE_POINTS_PER_PUPPET`.
+        """
+        points = sum(len(part.points) for part in parts if isinstance(part, ShapePart))
+        if points > SHAPE_POINTS_PER_PUPPET:
+            raise _refused(
+                f"the shapes of a puppet have at most {SHAPE_POINTS_PER_PUPPET} points in all in "
+                f"Scenet, and these {points}"
+            )
+        return parts
 
     @model_validator(mode="after")
     def check_landmarks_complete_and_ordered(self) -> Self:

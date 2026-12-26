@@ -32,11 +32,12 @@ from scenet.assets.contract import (
 from scenet.assets.kinematics import SAMPLES_PER_CORNER, resolve
 from scenet.assets.paint import GREYS, LINES
 from scenet.core import CoreActor, CoreParts, PartCapsule, PartDisc, PartPolygon
+from scenet.diagnostics import diagnose_source
 from scenet.emit.geometry import FIGURE_STROKE_WIDTH, FILL_FIGURE, STROKE
 from scenet.emit.marks import PAPER
 from scenet.emit.pose import MISSING, keypoints
 from scenet.geom import Point
-from scenet.limits import PUPPET_PARTS, SHAPE_POINTS
+from scenet.limits import PUPPET_PARTS, SHAPE_POINTS, SHAPE_POINTS_PER_PUPPET
 from scenet.safe_yaml import load
 from scenet.schema import puppet_schema
 from tests.puppets import KID, KID_PATH
@@ -209,6 +210,40 @@ class TestHowManyThereMayBe:
         assert "a shape has at most 200 points in Scenet, and this one 201" in said
         assert where == ("parts", len(_spec(KID).parts), "points")
 
+    def _shapes(self, *counts: int) -> str:
+        """The kid with a shape of each of these many points."""
+        lines = (
+            f"  - {{at: head, points: [{', '.join(f'[{i}, {i % 7}]' for i in range(count))}]}}\n"
+            for count in counts
+        )
+        return _kid(HEAD, *lines)
+
+    def test_as_many_points_in_all_as_the_limit(self):
+        assert SHAPE_POINTS_PER_PUPPET == 2000
+        parts = _spec(self._shapes(*[200] * 10)).parts
+        assert sum(len(part.points) for part in parts if isinstance(part, ShapePart)) == 2000
+
+    def test_one_more_in_all_is_refused_with_the_count_and_the_limit(self):
+        """Ten full shapes and a triangle, less two points: no shape is past its own limit."""
+        said, where = self._said(self._shapes(*[200] * 9, 198, 3))
+        assert said.endswith(
+            "parts: the shapes of a puppet have at most 2000 points in all in Scenet, "
+            "and these 2001"
+        )
+        assert where == ("parts",)
+
+    def test_a_check_of_the_document_reports_it_as_the_files_fault(self):
+        for text in (self._parts(201), self._points(201), self._shapes(*[200] * 10, 3)):
+            (found,) = diagnose_source(PANEL, base={KID_PATH: text.encode()})
+            assert found.rule == "puppet-file"
+            assert " in Scenet, and th" in found.message
+
+    def test_no_fault_of_a_puppet_file_says_it_is_a_value_error(self):
+        """What a validator raises, pydantic says with those two words before it."""
+        said, where = self._said(_kid(HEAD.replace("at: head", "at: ' '")))
+        assert "Value error" not in said
+        assert where[-1] == "at"
+
     def test_it_is_said_once_and_of_nothing_inside(self):
         """Counted before anything is read, so 500 wrong parts are one error and not 500."""
         with pytest.raises(ValidationError) as caught:
@@ -228,6 +263,10 @@ class TestHowManyThereMayBe:
 
 class TestPosing:
     ORIGIN = Point(500.0, 500.0)
+
+    def test_a_smooth_corner_is_eight_points(self):
+        """In what is drawn, so another number would move every smooth outline there is."""
+        assert SAMPLES_PER_CORNER == 8
 
     def _shape(self, *, right: bool = True, scale: float = 1.0, **part: Any) -> tuple[Point, ...]:
         spec = _with({"at": "head", "points": TRIANGLE, **part})
@@ -376,6 +415,40 @@ class TestWhatIsWritten:
         assert fringe.fill == STROKE
         assert all(isinstance(limb, PartCapsule) for limb in drawing.items[:-3])
 
+    @pytest.mark.parametrize("line", LineWeight)
+    @pytest.mark.parametrize(
+        ("part", "item"),
+        [
+            ("from: neck, to: root, width: 9", PartCapsule),
+            ("at: head, radius: 9", PartDisc),
+            ("at: head, points: [[0, 0], [9, 0], [0, 9]]", PartPolygon),
+        ],
+        ids=["bone", "blob", "shape"],
+    )
+    def test_every_kind_of_part_has_the_line_it_names(
+        self, part: str, item: type, line: LineWeight
+    ):
+        text = _kid(HEAD, f"  - {{{part}, fill: mid, line: {line.value}}}\n")
+        drawn = _drawn(text).items[-1]
+        assert isinstance(drawn, item)
+        assert (drawn.fill, drawn.line) == (GREYS[Fill.MID], LINES[line])
+
+    def test_a_shapes_points_are_the_posed_ones_in_order_and_rounded(self):
+        shape = "  - {at: head, points: [[-3.337, 1], [40.123, 2.5], [7, 31.119], [-9, 12]]}\n"
+        files = {KID_PATH: _kid(HEAD, shape).encode()}
+        panel = scenet.compile(PANEL, base=files).panels
+        (compiled,) = panel.values()
+        assert compiled.trace is not None
+        posed = compiled.trace.posed["kid"].shapes[0].points
+        drawing = compiled.core.actors[0].drawing
+        assert isinstance(drawing, CoreParts)
+        drawn = drawing.items[-1]
+        assert isinstance(drawn, PartPolygon)
+        assert [tuple(point) for point in drawn.points] == [
+            (round(point.x, 2), round(point.y, 2)) for point in posed
+        ]
+        assert _flat(posed) != [value for point in drawn.points for value in point]
+
     def test_a_limb_and_a_mass_are_where_a_mannequin_has_them(self):
         mannequin = _actor(KID).mannequin
         assert mannequin is not None
@@ -476,7 +549,12 @@ class TestTheValuesAreTheEmitters:
             STROKE,
         )
         assert LINES[LineWeight.REGULAR] == FIGURE_STROKE_WIDTH
-        assert LINES[LineWeight.NONE] == 0
+        assert dict(LINES) == {
+            LineWeight.NONE: 0.0,
+            LineWeight.THIN: 1.5,
+            LineWeight.REGULAR: 3.0,
+            LineWeight.BOLD: 5.0,
+        }
 
     def test_every_name_has_a_value_and_they_go_from_pale_to_dark(self):
         assert tuple(GREYS) == tuple(Fill)
