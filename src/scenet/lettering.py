@@ -156,32 +156,35 @@ def draw_lettering(
         MalformedAssetError: Rule `font-file`, for a face no key of the document declared.
     """
     shipped = set(SHIPPED_FACES.values())
+    # Each letter of each face once, in the order first met: a panel says most of them often.
+    met: dict[tuple[Face, str], None] = {}
     for index in range(len(script)):
         text = lettered(script, index)
-        for character, face in zip(text.text, text.faces, strict=True):
-            metrics = family.face(face)
-            if metrics.path in shipped:
-                continue
-            try:
-                metrics.outline(character)
-            except MalformedAssetError as exc:
-                why = (
-                    exc.why
-                    if isinstance(exc, TooLargeError)
-                    else "cannot be drawn: its outlines cannot be read"
-                )
-                why += f" (drawing {character!r}, U+{ord(character):04X})"
-                if font is None or metrics is given:
-                    raise MalformedAssetError(f"this font {why}", rule=FONT_RULE) from exc
-                # A face no key names is standing in: italic for bold italic, or regular.
-                role = face if getattr(font, face.value) is not None else Face.REGULAR
-                if face is Face.BOLD_ITALIC and font.bold_italic is None and font.italic:
-                    role = Face.ITALIC
-                raise PanelSyntaxError(
-                    f"font file {echo_quoted(getattr(font, role.value))} {why}",
-                    rule=FONT_RULE,
-                    loc=("lettering", "font", role.value),
-                ) from exc
+        met.update(dict.fromkeys(zip(text.faces, text.text, strict=True)))
+    for face, character in met:
+        metrics = family.face(face)
+        if metrics.path in shipped:
+            continue
+        try:
+            metrics.outline(character)
+        except MalformedAssetError as exc:
+            why = (
+                exc.why
+                if isinstance(exc, TooLargeError)
+                else "cannot be drawn: its outlines cannot be read"
+            )
+            why += f" (drawing {character!r}, U+{ord(character):04X})"
+            if font is None or metrics is given:
+                raise MalformedAssetError(f"this font {why}", rule=FONT_RULE) from exc
+            # A face no key names is standing in: italic for bold italic, or regular.
+            role = face if getattr(font, face.value) is not None else Face.REGULAR
+            if face is Face.BOLD_ITALIC and font.bold_italic is None and font.italic:
+                role = Face.ITALIC
+            raise PanelSyntaxError(
+                f"font file {echo_quoted(getattr(font, role.value))} {why}",
+                rule=FONT_RULE,
+                loc=("lettering", "font", role.value),
+            ) from exc
 
 
 def _recalled(digest: str) -> FontMetrics | None:
