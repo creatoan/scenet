@@ -306,12 +306,9 @@ def _kind_of_part(value: object) -> str | None:
         `"bone"`, `"blob"` or `"shape"`, or `None` for a part that uses the keys of no kind
         or of two, which is then one error saying what a part must be.
     """
-    if isinstance(value, BonePart):
-        return "bone"
-    if isinstance(value, BlobPart):
-        return "blob"
-    if isinstance(value, ShapePart):
-        return "shape"
+    for kind, model in (("bone", BonePart), ("blob", BlobPart), ("shape", ShapePart)):
+        if isinstance(value, model):
+            return kind
     if not isinstance(value, dict):
         return None
     bone = any(key in value for key in ("from", "to", "from_joint", "to_joint"))
@@ -319,9 +316,7 @@ def _kind_of_part(value: object) -> str | None:
     shape = "points" in value
     if bone == seated or (shape and (bone or "radius" in value)):
         return None
-    if bone:
-        return "bone"
-    return "shape" if shape else "blob"
+    return "bone" if bone else "shape" if shape else "blob"
 
 
 #: One drawn part of a puppet, a bone, a blob or a shape, chosen by the keys it is written with.

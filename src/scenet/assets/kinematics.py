@@ -325,9 +325,10 @@ def _landmarks_in_panel(spec: PuppetSpec, origin_y: float, scale: float) -> dict
 def _outline_points(parts: list[ResolvedPart], extra: list[Point]) -> list[Point]:
     """Sample points covering the drawn silhouette.
 
-    A shape gives every point it is drawn through. Capsule ends are expanded to their four corners plus the rounded cap extremes, so
-    the hull encloses the stroke rather than only its centreline -- otherwise
-    balloons would be allowed to overlap limbs by half a stroke width.
+    A shape gives every point it is drawn through. Capsule ends are expanded to their four
+    corners plus the rounded cap extremes, so the hull encloses the stroke rather than only
+    its centreline -- otherwise balloons would be allowed to overlap limbs by half a stroke
+    width.
     """
     points: list[Point] = list(extra)
     for shape in parts:

@@ -7,6 +7,7 @@ is filled with. A puppet that uses none of this compiles to the bytes it always 
 
 import ast
 import json
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -50,6 +51,10 @@ def _kid(*parts: str, old: str = HEAD) -> str:
     """The kid's file with these parts in place of its head, or after it."""
     assert old in KID
     return KID.replace(old, "".join(parts))
+
+
+def _flat(points: Iterable[Point]) -> list[float]:
+    return [value for point in points for value in (point.x, point.y)]
 
 
 def _spec(text: str) -> PuppetSpec:
@@ -160,16 +165,15 @@ class TestPosing:
             origin=self.ORIGIN,
         ).joints["head"]
         points = self._shape(scale=2.0, offset=[10, 5])
-        assert [(p.x, p.y) for p in points] == pytest.approx(
-            [(head.x + 2 * (x + 10), head.y + 2 * (y + 5)) for x, y in TRIANGLE]
+        assert _flat(points) == pytest.approx(
+            [v for x, y in TRIANGLE for v in (head.x + 2 * (x + 10), head.y + 2 * (y + 5))]
         )
 
     @pytest.mark.parametrize("smooth", [False, True])
     def test_a_mirrored_figure_is_the_exact_reflection(self, smooth: bool):
         right, left = self._shape(smooth=smooth), self._shape(smooth=smooth, right=False)
-        assert [(2 * self.ORIGIN.x - p.x, p.y) for p in left] == pytest.approx(
-            [(p.x, p.y) for p in right], abs=1e-9
-        )
+        reflected = [Point(2 * self.ORIGIN.x - p.x, p.y) for p in left]
+        assert _flat(reflected) == pytest.approx(_flat(right), abs=1e-9)
 
     def test_a_smooth_outline_passes_through_the_middle_of_each_side(self):
         sharp, smooth = self._shape(), self._shape(smooth=True)
@@ -299,9 +303,10 @@ class TestWhatIsWritten:
         )
 
         def notes(text: str) -> list[str]:
-            panel = scenet.compile(document, base={KID_PATH: text.encode()}).panels[0]
-            return [str(note) for note in panel.notes]
+            book = scenet.compile(document, base={KID_PATH: text.encode()})
+            return [str(note) for panel in book.panels.values() for note in panel.notes]
 
+        assert notes(KID)
         assert notes(KID) == notes(_kid(HEAD.replace("}", ", line: thin}")))
 
 
