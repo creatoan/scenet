@@ -174,12 +174,12 @@ nitpick_ignore_regex = [
 # library docs and a `ValidationError` reaches pydantic's. This is the thing Qt gets
 # right that most Python projects skip: a reference that dead-ends at a type name you
 # have to go and search for is half a reference.
-
 #
 # Each project is the address its links are built from and its inventory, committed in
 # `_inventories/`: a build reaches no other site, so another site's outage cannot fail it.
 # `scripts/refresh_inventories.py` downloads them again, and reads this mapping to know from
-# where, so keep it a literal.
+# where, so keep it a literal. `_inventories/linked.txt` lists the addresses the pages link
+# through them, which the build holds to its pages, below.
 intersphinx_mapping = {
     "python": ("https://docs.python.org/3", "_inventories/python.inv"),
     # `docs.pydantic.dev/latest` redirects here, and a redirect is not followed for a file.
@@ -748,7 +748,78 @@ def _pending_entries(app: Sphinx, relative: Path, parent: str, content: list[str
     content[0] = _load_changelog_entries().shown(content[0], folder)
 
 
+# -- The addresses the pages link in other projects -----------------------------
+#
+# The weekly check of the committed inventories fails only when an address the pages link is
+# gone from its site: the sites remove entries most weeks that nothing here links. It reads
+# those addresses from `_inventories/linked.txt` without building anything, so every build
+# holds that list to its pages: a link that is not listed is a warning, and on a build of
+# every page so is a listed address that nothing links. `-W` fails on both, and each warning
+# names the command that rewrites the list, which builds with the list's path in the
+# environment: the build then writes the list there, and says nothing about it.
+
+_LINKED_LIST = Path(__file__).parent / "_inventories" / "linked.txt"
+
+
+def _load_refresh_inventories() -> ModuleType:
+    path = Path(__file__).parent.parent / "scripts" / "refresh_inventories.py"
+    spec = importlib.util.spec_from_file_location("refresh_inventories", path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load {path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault("refresh_inventories", module)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _hold_linked_list(app: Sphinx, listed: set[str]) -> None:
+    """Connect the two handlers that hold `listed` to the links the build's pages have."""
+    inventories = _load_refresh_inventories()
+    write_to = os.environ.get(inventories.WRITE_LINKED)
+    named: set[str] = set()
+    used: set[str] = set()
+    written: set[str] = set()
+
+    def note(app: Sphinx, doctree: nodes.document, docname: str) -> None:
+        # A build given no inventory, as the tests' small ones are, has no link to hold.
+        if app.builder.format != "html" or not app.config.intersphinx_mapping:
+            return
+        if not named:
+            named.update(inventories.addresses(inventories.sources(Path(__file__))))
+        written.add(docname)
+        for reference in doctree.findall(nodes.reference):
+            url = reference.get("refuri", "")
+            if url not in named:
+                continue
+            if not write_to and url not in listed and url not in used:
+                _logger.warning(
+                    f"{url} is linked, and docs/_inventories/linked.txt does not list it: "
+                    f"run `{inventories.REWRITE}`",
+                    location=docname,
+                )
+            used.add(url)
+
+    def unused(app: Sphinx, exception: BaseException | None) -> None:
+        # Only a build that wrote every page knows that nothing links an address.
+        if exception is not None or not written or not written >= app.env.found_docs:
+            return
+        if write_to:
+            inventories.write_list(Path(write_to), used)
+            return
+        for url in sorted(listed - used):
+            _logger.warning(
+                f"docs/_inventories/linked.txt lists {url}, which no page links: "
+                f"run `{inventories.REWRITE}`"
+            )
+
+    app.connect("doctree-resolved", note)
+    app.connect("build-finished", unused)
+
+
 def setup(app: Sphinx) -> None:
+    inventories = _load_refresh_inventories()
+    listed = inventories.linked_addresses(_LINKED_LIST) if _LINKED_LIST.is_file() else set()
+    _hold_linked_list(app, listed)
     app.connect("include-read", _pending_entries)
     # The site tests' two-page build of this configuration leaves autodoc out, and then
     # its events do not exist to listen to.

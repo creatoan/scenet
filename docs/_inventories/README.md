@@ -7,6 +7,9 @@ building Scenet's documentation reaches no other site. `docs/conf.py` names them
 [the maintainer's guide](../maintainer/dependencies.md#the-inventories-of-other-projects) says
 when.
 
+`linked.txt` is not a copy: it lists the addresses Scenet's pages link through these
+inventories. The documentation build holds it to its pages.
+
 An inventory is a list of names, each with the page that documents it, generated from that
 project's documentation. It is copied unchanged, under that project's licence, whose text is in
 [LICENSES.txt](LICENSES.txt). None of them is part of the `scenet` package.

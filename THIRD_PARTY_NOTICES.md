@@ -123,6 +123,21 @@ print reads (#280). Each sits beside a README giving its source, licence and SHA
   permission, and which "may be used, embedded, exchanged, included in commercial software and
   shared without restriction" if unaltered.
 
+## Documentation inventories
+
+`docs/_inventories/` holds five other projects' inventories, `objects.inv`, copied unchanged so
+that building the documentation reaches no other site. Each is a list of names and the pages
+that document them. None is part of the `scenet` package. The licence texts and copyright
+notices are in [docs/_inventories/LICENSES.txt](docs/_inventories/LICENSES.txt).
+
+| File | Project | Licence |
+|---|---|---|
+| `python.inv` | Python | PSF-2.0 |
+| `pydantic.inv` | Pydantic | MIT |
+| `shapely.inv` | Shapely | BSD-3-Clause |
+| `numpy.inv` | NumPy | BSD-3-Clause |
+| `mcp.inv` | MCP Python SDK | MIT |
+
 ## Runtime dependencies
 
 All runtime dependencies are permissively licensed. CI enforces this on every build via
