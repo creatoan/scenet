@@ -109,7 +109,8 @@ and builds the wheel again from the sdist alone. That is CI's **Package** job.
 ```
 push tag v0.2.0
       │
-      ├─ verify    tag == project.version?
+      ├─ verify    the tagged commit is on main?
+      │            tag == project.version?
       │            CHANGELOG has a [0.2.0] section?
       │            format, lint, types, full test suite
       │
@@ -156,7 +157,8 @@ low-privilege token that can push one, stops at the approval and never reaches P
 Removing the click would first need all three of these to be true:
 
 - tag creation is restricted to the maintainer role by the tag ruleset;
-- `release.yml` checks that the tag's commit is on `main` ([#399](https://github.com/creatoan/scenet/issues/399));
+- `release.yml` checks that the tag's commit is on `main`, which it does
+  ([below](#the-tag-must-be-on-main));
 - the `pypi` environment is restricted to `v*` tags.
 
 Until then, leave it as it is.
@@ -176,12 +178,23 @@ JSON
 ever — so an accidental or mistaken tag burns that number permanently, and the click is
 what makes a tag reversible right up to the last moment. What you keep is not nothing:
 `verify` still runs format, lint, types and the full suite before anything is published,
-the tag must match `project.version`, the CHANGELOG must have a section for it, and `v*`
-tags are protected against deletion.
+the tagged commit must be on `main`, the tag must match `project.version`, the CHANGELOG
+must have a section for it, and `v*` tags are protected against deletion.
 
 It is a real trade. Releases stop being synchronous, which matters when the person who
 tagged is not around to approve; and the gate protects against a mistake that cannot be
 undone. Decide once, deliberately, rather than discovering it mid-release.
+
+## The tag must be on main
+
+The first thing `verify` does is refuse a tag whose commit is not `main`'s tip or an ancestor
+of it: a tag on a release branch, on a pull request's head or on a local commit releases
+nothing. It reads the full history of the checkout, and fails closed: if `origin/main` or the
+history is missing, the release stops.
+
+It catches a mistake, and only that. A tag runs the `release.yml` of the commit it points at,
+so whoever writes that commit can take the check out of it. The approval on the `pypi`
+environment is not in the file, and is what stands then.
 
 ## The site attached to each release
 
@@ -345,6 +358,9 @@ TestPyPI also refuses duplicate versions, so pass a `dev1`, `dev2`… suffix whe
 re-rehearse the same version.
 
 ## If something goes wrong
+
+**The tag is not on `main`.** `verify` fails before anything is published. Delete the tag
+as below, then tag the merged commit on `main`.
 
 **The tag does not match `project.version`.** `verify` fails before anything is published.
 Delete the tag, fix, re-tag:
