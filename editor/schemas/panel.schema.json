@@ -984,6 +984,50 @@
       "title": "CastMember",
       "type": "object"
     },
+    "Creator": {
+      "additionalProperties": false,
+      "description": "One who made the document: a person or a studio, and what they did.",
+      "patternProperties": {
+        "^x-": {
+          "description": "An extension: a key a tool writes, which Scenet ignores."
+        }
+      },
+      "properties": {
+        "name": {
+          "description": "Their name.",
+          "maxLength": 2000,
+          "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff\\t\\n\\x0b\\x0c\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000][^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
+          "title": "Name",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "role": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff\\t\\n\\x0b\\x0c\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000][^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What they did, in your words: `writer`, `artist`, `letterer`.",
+          "title": "Role"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "Creator",
+      "type": "object"
+    },
     "Direction": {
       "description": "Which way a comic is read: its progression, not the direction of its text.",
       "enum": [
@@ -1233,6 +1277,109 @@
       ],
       "title": "MassKind",
       "type": "string"
+    },
+    "Meta": {
+      "additionalProperties": false,
+      "description": "What a document says of itself to whoever files it.",
+      "patternProperties": {
+        "^x-": {
+          "description": "An extension: a key a tool writes, which Scenet ignores."
+        }
+      },
+      "properties": {
+        "creators": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Creator"
+              },
+              "maxItems": 100,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Who made it, each by name, with the role of each: at most 100.",
+          "title": "Creators"
+        },
+        "date": {
+          "anyOf": [
+            {
+              "maximum": 9999,
+              "minimum": 1000,
+              "pattern": "^(?!0000)(?:[0-9]{4}(?:-(?:(?:0[13578]|1[02])(?:-(?:0[1-9]|[12][0-9]|3[01]))?|(?:0[469]|11)(?:-(?:0[1-9]|[12][0-9]|30))?|02(?:-(?:0[1-9]|1[0-9]|2[0-8]))?))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:[02468][048]|[13579][26])00)-02-29)$",
+              "type": [
+                "string",
+                "integer"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "When it was made or published: a year, a month or a day, `2024`, `2024-05` or `2024-05-31`.",
+          "title": "Date"
+        },
+        "identifier": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff\\t\\n\\x0b\\x0c\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000][^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What identifies it, such as an ISBN or a URL.",
+          "title": "Identifier"
+        },
+        "rights": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff\\t\\n\\x0b\\x0c\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000][^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Who holds which rights in it: a copyright notice or a licence.",
+          "title": "Rights"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff\\t\\n\\x0b\\x0c\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000][^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The title of the work.",
+          "title": "Title"
+        }
+      },
+      "title": "Meta",
+      "type": "object"
     },
     "Palette": {
       "description": "What a panel is drawn in: the value ladder in grey, or its twin in colour.",
@@ -2060,21 +2207,14 @@
     "meta": {
       "anyOf": [
         {
-          "additionalProperties": true,
-          "patternProperties": {
-            "^x-": {
-              "description": "An extension: a key a tool writes, which Scenet ignores."
-            }
-          },
-          "type": "object"
+          "$ref": "#/$defs/Meta"
         },
         {
           "type": "null"
         }
       ],
       "default": null,
-      "description": "What a tool keeps about the document: a mapping of anything, which Scenet reads nothing of yet. A later version of the language gives it a shape.",
-      "title": "Meta"
+      "description": "What the document says of itself: its title, rights, identifier, creators and date. No other key is taken, `x-` ones excepted. None of it reaches an output yet."
     },
     "palette": {
       "anyOf": [

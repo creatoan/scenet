@@ -2,7 +2,7 @@
 
 Every document -- a panel, a scene, a comic script's front matter, a puppet file, an artwork
 contract -- may say a few things of itself at its top: the language it is written in, the schema an
-editor checks it with, and whatever a tool keeps about it. A panel and a scene may also say which
+editor checks it with, and its title, rights and makers. A panel and a scene may also say which
 kind of document they are. None of these is a panel's: beside `panels:`, they are not defaults any
 panel inherits, and on a panel under `panels:` each is `unknown-key`.
 
@@ -10,7 +10,12 @@ panel inherits, and on a panel under `panels:` each is `unknown-key`.
 scenet: 1
 $schema: https://creatoan.github.io/scenet/schemas/scene.schema.json
 kind: scene
-meta: {title: The wait, written-by: Scenet contributors}
+meta:
+  title: The wait
+  rights: CC BY 4.0
+  identifier: urn:example:the-wait
+  creators: [{name: Scenet contributors, role: writer}]
+  date: 2024-05
 cast:
   alice: {reference: alice, at: left_third}
   bob: {reference: bob, at: right_third}
@@ -73,7 +78,7 @@ reads its own, whatever this names. It is written in [the page's example](#a-doc
 ## `meta`
 
 <!-- facts: meta -->
-What a tool keeps about the document: a mapping of anything, which Scenet reads nothing of yet. A later version of the language gives it a shape.
+What the document says of itself: its title, rights, identifier, creators and date. No other key is taken, `x-` ones excepted. None of it reaches an output yet.
 
 | | |
 |---|---|
@@ -81,12 +86,133 @@ What a tool keeps about the document: a mapping of anything, which Scenet reads 
 | Type | a mapping |
 | Default | none |
 | Since | 0.14 |
-| Diagnostics | [`invalid-field`](../diagnostics.md#invalid-field), [`duplicate-key`](../diagnostics.md#duplicate-key) |
+| Diagnostics | [`invalid-field`](../diagnostics.md#invalid-field), [`unknown-key`](../diagnostics.md#unknown-key), [`duplicate-key`](../diagnostics.md#duplicate-key) |
 <!-- /facts -->
 
-A mapping of anything: a title, an author, a tool's notes. Nothing reads it yet, and a later version
-of the language will give it a shape, so keep to a mapping. Anything that is not a mapping is
-`invalid-field`. It is written in [the page's example](#a-documents-own-keys).
+`meta` takes these keys and no other: any other is `unknown-key`, so a key of your own starts with
+`x-`, as in `meta: {x-tool: draft}`, and is [ignored](#extension-keys). Every key may be left out.
+None of them reaches an output yet: they are kept for the SVG and the PDF, which a later version
+writes them into. It is written in [the page's example](#a-documents-own-keys).
+
+Every value is text, as everywhere in the language: `title: 1984` is the title `1984`. `true`, a
+list or a mapping where text is expected is `invalid-field`, and so is text of nothing but white
+space or holding a character an SVG cannot. Each text is at most 2,000 characters. Nothing is taken
+from the clock: a document with no `date` has none.
+
+## `meta.title`
+
+<!-- facts: meta.title -->
+The title of the work.
+
+| | |
+|---|---|
+| Where | The top of any document: a `.panel.yaml`, a `.scene.yaml`, an artwork contract, a puppet file. In a comic script: the front matter only |
+| Type | text |
+| Default | none |
+| Since | 0.18 |
+| Diagnostics | [`invalid-field`](../diagnostics.md#invalid-field), [`limit`](../diagnostics.md#limit) |
+<!-- /facts -->
+
+The title of the work. A later version writes it into the outputs. It is written in [the page's example](#a-documents-own-keys).
+
+## `meta.rights`
+
+<!-- facts: meta.rights -->
+Who holds which rights in it: a copyright notice or a licence.
+
+| | |
+|---|---|
+| Where | The top of any document: a `.panel.yaml`, a `.scene.yaml`, an artwork contract, a puppet file. In a comic script: the front matter only |
+| Type | text |
+| Default | none |
+| Since | 0.18 |
+| Diagnostics | [`invalid-field`](../diagnostics.md#invalid-field), [`limit`](../diagnostics.md#limit) |
+<!-- /facts -->
+
+A copyright notice or a licence, as one line of text. It is written in [the page's example](#a-documents-own-keys).
+
+## `meta.identifier`
+
+<!-- facts: meta.identifier -->
+What identifies it, such as an ISBN or a URL.
+
+| | |
+|---|---|
+| Where | The top of any document: a `.panel.yaml`, a `.scene.yaml`, an artwork contract, a puppet file. In a comic script: the front matter only |
+| Type | text |
+| Default | none |
+| Since | 0.18 |
+| Diagnostics | [`invalid-field`](../diagnostics.md#invalid-field), [`limit`](../diagnostics.md#limit) |
+<!-- /facts -->
+
+What tells this work from every other: an ISBN, a URN, a web address. It is written in [the page's example](#a-documents-own-keys).
+
+## `meta.creators`
+
+<!-- facts: meta.creators -->
+Who made it, each by name, with the role of each: at most 100.
+
+| | |
+|---|---|
+| Where | The top of any document: a `.panel.yaml`, a `.scene.yaml`, an artwork contract, a puppet file. In a comic script: the front matter only |
+| Type | a list of mappings |
+| Default | none |
+| Since | 0.18 |
+| Diagnostics | [`invalid-field`](../diagnostics.md#invalid-field), [`limit`](../diagnostics.md#limit) |
+<!-- /facts -->
+
+A list, each with a `name` and, if you like, a `role`, at most 100 of them. The order is
+yours, and is kept. It is written in [the page's example](#a-documents-own-keys).
+
+## `meta.creators[].name`
+
+<!-- facts: meta.creators[].name -->
+Their name.
+
+| | |
+|---|---|
+| Where | The top of any document: a `.panel.yaml`, a `.scene.yaml`, an artwork contract, a puppet file. In a comic script: the front matter only |
+| Type | text |
+| Default | none: required |
+| Since | 0.18 |
+| Diagnostics | [`invalid-field`](../diagnostics.md#invalid-field), [`missing-field`](../diagnostics.md#missing-field), [`limit`](../diagnostics.md#limit) |
+<!-- /facts -->
+
+The name of a person or a studio. It is written in [the page's example](#a-documents-own-keys).
+
+## `meta.creators[].role`
+
+<!-- facts: meta.creators[].role -->
+What they did, in your words: `writer`, `artist`, `letterer`.
+
+| | |
+|---|---|
+| Where | The top of any document: a `.panel.yaml`, a `.scene.yaml`, an artwork contract, a puppet file. In a comic script: the front matter only |
+| Type | text |
+| Default | none |
+| Since | 0.18 |
+| Diagnostics | [`invalid-field`](../diagnostics.md#invalid-field), [`limit`](../diagnostics.md#limit) |
+<!-- /facts -->
+
+What that creator did, in your own words. It is written in [the page's example](#a-documents-own-keys).
+
+## `meta.date`
+
+<!-- facts: meta.date -->
+When it was made or published: a year, a month or a day, `2024`, `2024-05` or `2024-05-31`.
+
+| | |
+|---|---|
+| Where | The top of any document: a `.panel.yaml`, a `.scene.yaml`, an artwork contract, a puppet file. In a comic script: the front matter only |
+| Type | text |
+| Default | none |
+| Since | 0.18 |
+| Diagnostics | [`invalid-field`](../diagnostics.md#invalid-field) |
+<!-- /facts -->
+
+A year, `2024`, a month, `2024-05`, or a day, `2024-05-31`, written with or without quotes,
+and only a day the calendar has: `2023-02-29` and `2024-13` are `invalid-field`, as are a
+time of day and `01/05/2024`. It is written in [the page's example](#a-documents-own-keys).
 
 ## `kind`
 

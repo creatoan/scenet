@@ -77,7 +77,14 @@ in. A name in angle brackets is the author's: `cast.<id>.pose` is `pose` under a
 | [`lettering.font.italic`](lettering.md#letteringfontitalic) | panel, scene | The font file every caption but a `spoken` one is lettered in. Left out, they are set in `regular`. | 0.11 |
 | [`lettering.font.regular`](lettering.md#letteringfontregular) | panel, scene | The font file dialogue and `spoken` captions are lettered in, relative to the document. Written alone, as `font: fonts/Comic.ttf`, it letters every face. | 0.11 |
 | [`lettering.size`](lettering.md#letteringsize) | panel, scene | The dialogue type size, in panel units; captions keep 30 parts in 35 of it. Left out, 3.5% of the height the panel letters against: its own, or one tier of a three-tier page. | 0.11 |
-| [`meta`](document.md#meta) | any document | What a tool keeps about the document: a mapping of anything, which Scenet reads nothing of yet. A later version of the language gives it a shape. | 0.14 |
+| [`meta`](document.md#meta) | any document | What the document says of itself: its title, rights, identifier, creators and date. No other key is taken, `x-` ones excepted. None of it reaches an output yet. | 0.14 |
+| [`meta.creators`](document.md#metacreators) | any document | Who made it, each by name, with the role of each: at most 100. | 0.18 |
+| [`meta.creators[].name`](document.md#metacreatorsname) | any document | Their name. | 0.18 |
+| [`meta.creators[].role`](document.md#metacreatorsrole) | any document | What they did, in your words: `writer`, `artist`, `letterer`. | 0.18 |
+| [`meta.date`](document.md#metadate) | any document | When it was made or published: a year, a month or a day, `2024`, `2024-05` or `2024-05-31`. | 0.18 |
+| [`meta.identifier`](document.md#metaidentifier) | any document | What identifies it, such as an ISBN or a URL. | 0.18 |
+| [`meta.rights`](document.md#metarights) | any document | Who holds which rights in it: a copyright notice or a licence. | 0.18 |
+| [`meta.title`](document.md#metatitle) | any document | The title of the work. | 0.18 |
 | [`name`](puppet.md#name) | puppet | The name a cast member's `reference` uses. | 0.13 |
 | [`over`](scene.md#over) | scene | Name of a panel to inherit from. Only the differences need stating: mappings merge recursively and lists replace. | 0.1 |
 | [`page`](page.md#page) | scene | The format every page shares: its size, margin, gutters and bleed. | 0.10 |

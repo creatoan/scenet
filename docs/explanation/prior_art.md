@@ -691,7 +691,7 @@ three pages say they take, and leaves the rest to `scenet check`. The pages, as 
 
 | Question | What the pages say | What the strict schema does |
 |---|---|---|
-| Closed objects | OpenAI and Anthropic: `additionalProperties: false` on every object. Gemini takes either. | Every object is closed. No `x-` key, and no `meta`, whose keys are a tool's. |
+| Closed objects | OpenAI and Anthropic: `additionalProperties: false` on every object. Gemini takes either. | Every object is closed. No `x-` key, and no `meta`, which says nothing of the drawing. |
 | Optional keys | OpenAI: every property listed in `required`, an optional one written as a union with `null`. Anthropic and Gemini allow optional properties. | Every property is required, and every one not required by the language also takes `null`, which the frontend reads as a key not written. |
 | Unions | OpenAI: `anyOf`, not at the root. Anthropic: `anyOf`, never beside `type` or `properties`; no `oneOf`. Gemini lists no union but its example uses `anyOf`. | `anyOf` alone, beside a `description` at most; no `oneOf`. A shorthand that stands for a mapping -- a staging sentence, a font's one file, a panel's name on a page -- is left out for the mapping. |
 | Conditions | OpenAI: no `allOf`, `not`, `if`/`then`/`else`, `dependentRequired`. Anthropic: no `not`. Gemini lists none. | None. A cast member that names a puppet or a figure, never both, a tier of panels or of columns: the frontend checks them. |

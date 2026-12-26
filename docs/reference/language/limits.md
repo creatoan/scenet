@@ -27,6 +27,8 @@ An identifier, an actor id or a panel name, is at most 64 characters; see
 [identifiers](identifiers.md). A [puppet file](puppet.md#parts) has at most 200 parts, a shape among
 them at most 200 points, and all its shapes together at most 2 000: more is a finding of
 `puppet-file`, and a host cannot change any of the three.
+A document's [`meta.creators`](document.md#metacreators) lists at
+most 100 creators, a `limit` finding past it.
 
 A file is refused by its size before a byte of it is read: a picture, a font, a puppet file or an
 artwork contract larger than its bound is a finding of the file's own rule (`image-file`,

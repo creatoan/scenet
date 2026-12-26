@@ -32,7 +32,7 @@ from scenet.pipeline import compile_text
 
 SCRIPT = (
     "---\n"
-    "meta: {tool: drafts}\n"
+    "meta: {title: Drafts}\n"
     "cast: {ALICE: {reference: alice}, BOB: {reference: bob}}\n"
     "---\n"
     "PANEL 1\n"
@@ -62,10 +62,10 @@ class TestEveryFrontendReturnsDocumentIR:
 
     def test_the_document_s_meta_is_kept(self):
         document = frontend_named("yaml").parse(
-            "meta: {tool: drafts}\ncast: {a: {reference: alice}}", source=None
+            "meta: {title: Drafts}\ncast: {a: {reference: alice}}", source=None
         )
-        assert document.meta == {"tool": "drafts"}
-        assert frontend_named("script").parse(SCRIPT, source=None).meta == {"tool": "drafts"}
+        assert document.meta == {"title": "Drafts"}
+        assert frontend_named("script").parse(SCRIPT, source=None).meta == {"title": "Drafts"}
 
     def test_a_script_s_notes_are_findings(self):
         document = frontend_named("script").parse(SCRIPT, source=Path("x.script"))

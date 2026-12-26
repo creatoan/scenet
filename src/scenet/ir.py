@@ -2979,8 +2979,8 @@ class DocumentIR:
             heading's number.
         layout: The page format and the pages. `layout.pages` is empty for a document
             that lays nothing out.
-        meta: The document's `meta:`, a mapping of whatever a tool keeps about it, which
-            Scenet reads nothing of.
+        meta: The document's `meta:`, what it says of itself, which Scenet reads
+            nothing of.
         findings: What reading it noticed that is worth saying but is no fault, each a
             finding of level `note` with its rule and its place: a comic script's cue with
             nothing said under it, say.
@@ -2990,9 +2990,9 @@ class DocumentIR:
     Example:
         >>> from scenet import parse_scene_document
         >>> from scenet.ir import DocumentIR
-        >>> document = parse_scene_document("meta: {by: me}\ncast: {a: {reference: alice}}")
+        >>> document = parse_scene_document("meta: {title: Mine}\ncast: {a: {reference: alice}}")
         >>> isinstance(document, DocumentIR), list(document.panels), document.meta
-        (True, ['panel'], {'by': 'me'})
+        (True, ['panel'], {'title': 'Mine'})
     """
 
     panels: dict[str, PanelIR]

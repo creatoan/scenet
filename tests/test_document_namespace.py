@@ -41,6 +41,7 @@ from scenet.namespace import (
     EXTENSION_PREFIX,
     LANGUAGE,
     NOT_YET_KEYS,
+    Meta,
     is_extension,
     without_extensions,
 )
@@ -279,11 +280,14 @@ class TestTheVersionKeyInAPuppetAndAContract:
 #: Head keys every document takes, each with a value that is accepted.
 ACCEPTED_HEADS = {
     "$schema": "'$schema': https://example.org/scenet/panel.schema.json\n",
-    "meta": "meta: {title: The Wait, tags: [one, two], nested: {deep: {deeper: 1}}}\n",
+    "meta": (
+        "meta: {title: The Wait, rights: CC BY 4.0, identifier: urn:x:1, date: 2024-05-01,\n"
+        "  creators: [{name: Scenet contributors, role: writer}, {name: Ana}]}\n"
+    ),
     "an empty meta": "meta: {}\n",
     "meta as null": "meta: null\n",
     "every one": (
-        "scenet: 1\n'$schema': ../editor/schemas/panel.schema.json\nmeta: {by: Scenet}\n"
+        "scenet: 1\n'$schema': ../editor/schemas/panel.schema.json\nmeta: {title: Scenet}\n"
     ),
 }
 
@@ -352,6 +356,151 @@ class TestTheReservedKeys:
         (found,) = _script_check(text)
         assert (found.rule, _line(found)) == ("unknown-key", 5)
         assert "the whole document" in found.message
+
+
+#: A `meta:` the language takes, as each value is written in it (#453).
+META_TAKEN = {
+    "a title": "{title: The Wait}",
+    "a number for a title": "{title: 1984}",
+    "a year": "{date: 2024}",
+    "a month": "{date: 2024-05}",
+    "a day": "{date: 2024-02-29}",
+    "a quoted year": "{date: '2024'}",
+    "no creators": "{creators: []}",
+    "a creator of no role": "{creators: [{name: Ana}]}",
+    "nulls": "{title: null, rights: null, identifier: null, creators: null, date: null}",
+    "a role of null": "{creators: [{name: Ana, role: null}]}",
+    "extensions": "{x-tool: {a: 1}, creators: [{name: Ana, x-id: 3}]}",
+}
+
+#: A `meta:` the language refuses, and the rule and the place `scenet check` gives it.
+META_REFUSED: dict[str, tuple[str, str, tuple[str | int, ...]]] = {
+    "a key it has not": ("{written-by: Ana}", "unknown-key", ("meta", "written-by")),
+    "a key near one": ("{titel: x}", "unknown-key", ("meta", "titel")),
+    "a key of a creator it has not": (
+        "{creators: [{name: Ana, email: a}]}",
+        "unknown-key",
+        ("meta", "creators", 0, "email"),
+    ),
+    "a title that is a list": ("{title: [a]}", "invalid-field", ("meta", "title")),
+    "a title of nothing": ("{title: ''}", "invalid-field", ("meta", "title")),
+    "rights of white space": ("{rights: ' '}", "invalid-field", ("meta", "rights")),
+    "creators that are a name": ("{creators: Ana}", "invalid-field", ("meta", "creators")),
+    "a creator of no name": (
+        "{creators: [{role: writer}]}",
+        "missing-field",
+        ("meta", "creators", 0, "name"),
+    ),
+    "a creator written as text": (
+        "{creators: [Ana]}",
+        "invalid-field",
+        ("meta", "creators", 0),
+    ),
+    "a month 13": ("{date: 2024-13}", "invalid-field", ("meta", "date")),
+    "a day February has not": ("{date: 2023-02-29}", "invalid-field", ("meta", "date")),
+    "a day April has not": ("{date: 2024-04-31}", "invalid-field", ("meta", "date")),
+    "a date with a time": ("{date: '2024-05-01T10:00'}", "invalid-field", ("meta", "date")),
+    "a date written the other way": ("{date: 01/05/2024}", "invalid-field", ("meta", "date")),
+    "a year of three digits": ("{date: 999}", "invalid-field", ("meta", "date")),
+    "a year of five digits": ("{date: 20240}", "invalid-field", ("meta", "date")),
+    "the year 0": ("{date: '0000'}", "invalid-field", ("meta", "date")),
+    "a flag for a title": ("{title: true}", "invalid-field", ("meta", "title")),
+    "a flag for a date": ("{date: false}", "invalid-field", ("meta", "date")),
+    "a mapping for a title": ("{title: {a: 1}}", "invalid-field", ("meta", "title")),
+    "a control character": ('{title: "a\\x07"}', "invalid-field", ("meta", "title")),
+    "a title too long": (f"{{title: {'x' * 2001}}}", "limit", ("meta", "title")),
+    "too many creators": (
+        "{creators: [" + ", ".join(["{name: a}"] * 101) + "]}",
+        "limit",
+        ("meta", "creators"),
+    ),
+}
+
+#: A date written each of its three ways.
+DATES = ("2024", "2024-05", "2024-05-01")
+
+
+class TestTheShapeOfMeta:
+    @pytest.mark.parametrize("meta", list(META_TAKEN.values()), ids=list(META_TAKEN))
+    def test_what_it_takes(self, meta: str):
+        text = f"meta: {meta}\n" + CAST
+        assert _check(text) == []
+        parse_scene_document(text)
+        assert _schema_accepts(PANEL_SCHEMA, text)
+        script = _script(f"meta: {meta}\n")
+        assert _script_check(script) == []
+        parse_script_document(script)
+
+    @pytest.mark.parametrize(
+        ("meta", "rule", "path"), list(META_REFUSED.values()), ids=list(META_REFUSED)
+    )
+    def test_what_it_refuses(self, meta: str, rule: str, path: tuple[str | int, ...]):
+        text = f"meta: {meta}\n" + CAST
+        assert _said(_check(text)) == [(rule, path)]
+        assert (_build_fault(text).rule, _build_fault(text).loc) == (rule, path)
+        assert not _schema_accepts(PANEL_SCHEMA, text)
+
+        script = _script(f"meta: {meta}\n")
+        (found,) = _script_check(script)
+        assert (found.rule, _line(found)) == (rule, 3)
+        assert f"'{'.'.join(map(str, path))}'" in found.message
+        with pytest.raises(ScriptSyntaxError) as raised:
+            parse_script_document(script)
+        assert raised.value.rule == rule
+
+    def test_an_unknown_key_is_said_as_any_other_is(self):
+        (found,) = _check("meta: {written-by: Ana}\n" + CAST)
+        assert found.message == (
+            "unknown key 'written-by'; the keys here are title, rights, identifier, creators, date"
+        )
+        assert found.allowed == ("title", "rights", "identifier", "creators", "date")
+        (near,) = _check("meta: {titel: a}\n" + CAST)
+        assert near.message == "unknown key 'titel'; did you mean 'title'?"
+        with pytest.raises(PanelSyntaxError, match="the keys here are title, rights"):
+            parse_scene_document("meta: {written-by: Ana}\n" + CAST)
+
+    @pytest.mark.parametrize("written", DATES)
+    def test_a_date_is_the_text_that_was_written(self, written: str):
+        """Unquoted in YAML and in a script, quoted in JSON: a year is a number to YAML."""
+        read = [
+            parse_scene_document(f"meta: {{date: {written}}}\n" + CAST),
+            parse_script_document(_script(f"meta: {{date: {written}}}\n")),
+            parse_scene_document(
+                json.dumps({"meta": {"date": written}, "cast": {"a": {"reference": "alice"}}}),
+                source=Path("x.panel.json"),
+            ),
+        ]
+        assert [Meta.model_validate(document.meta).date for document in read] == [written] * 3
+
+    def test_a_number_is_the_text_that_was_written(self):
+        document = parse_scene_document("meta: {title: 1.50}\n" + CAST)
+        assert Meta.model_validate(document.meta).title == "1.50"
+
+    def test_from_json_too(self):
+        text = json.dumps({"meta": {"written-by": "Ana"}, "cast": {"a": {"reference": "alice"}}})
+        found = diagnose_source(text, source=Path("x.panel.json"), library=LIBRARY)
+        assert [(item.rule, item.path) for item in found if item.level == "error"] == [
+            ("unknown-key", ("meta", "written-by"))
+        ]
+        with pytest.raises(PanelSyntaxError):
+            parse_scene_document(text, source=Path("x.panel.json"))
+
+    def test_a_puppet_file_and_a_contract_too(self):
+        written = "meta: {written-by: Ana}\n"
+        puppet = kid("name: kid\n", f"{written}name: kid\n")
+        assert "meta.written-by: not a key" in str(_puppet_fault(puppet))
+        contract = f"{written}size: [300, 200]\n"
+        with pytest.raises(ContractError, match=r"meta\.written-by: not a key"):
+            _artwork(contract)
+        assert not _schema_accepts(PUPPET_SCHEMA, puppet)
+        assert not _schema_accepts(ARTWORK_SCHEMA, contract)
+        titled = kid("name: kid\n", "meta: {title: Kid}\nname: kid\n")
+        assert load_puppet_file(KID_PATH, {KID_PATH: titled.encode("utf-8")}).name == "kid"
+        _artwork("meta: {title: A}\nsize: [300, 200]\n")
+        nulls = "meta: {title: null, creators: [{name: Ana, role: null}]}\n"
+        _artwork(f"{nulls}size: [300, 200]\n")
+        assert _schema_accepts(ARTWORK_SCHEMA, f"{nulls}size: [300, 200]\n")
+        assert _schema_accepts(PUPPET_SCHEMA, kid("name: kid\n", f"{nulls}name: kid\n"))
 
 
 class TestTheKind:

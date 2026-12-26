@@ -26,8 +26,8 @@ are reserved for references between documents, and the words of a staging senten
 comic script's labels are reserved too.
 
 A document may say a few things of [itself](document.md), at its top: `scenet: 1`, the language
-it is written in, which is not the version of the package; `$schema`, for an editor; `meta`, for a
-tool; and `kind`, `panel` or `scene`. A key that starts with `x-` is an
+it is written in, which is not the version of the package; `$schema`, for an editor; `meta`, its title,
+rights and makers; and `kind`, `panel` or `scene`. A key that starts with `x-` is an
 [extension](document.md#extension-keys), which Scenet ignores in any mapping, so no identifier starts
 with `x-`.
 

@@ -255,6 +255,8 @@ each key's type, default and an example.
 | Block | Keys |
 |---|---|
 | (top level) | `scenet`, `$schema`, `meta`, `kind`, `panel`, `camera`, `setting`, `lettering`, `cast`, `staging`, `direction`, `palette`, `page`, `pages`, `panels` |
+| `meta` | `title`, `rights`, `identifier`, `creators`, `date` |
+| `meta.creators[]` | `name`, `role` |
 | `panel` | `size`, `margin` |
 | `camera` | `shot`, `angle` |
 | `setting` | `horizon`, `masses`, `time`, `weather`, `image`, `fit`, `place` |

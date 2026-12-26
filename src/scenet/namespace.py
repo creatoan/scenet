@@ -10,7 +10,8 @@ default:
   nothing else said, since a document of a later language is not one of this language with
   mistakes in it.
 - `$schema`, the JSON Schema an editor validates the document with.
-- `meta`, a mapping of whatever a tool keeps about the document, read by nobody yet.
+- `meta`, what the document says of itself to whoever files it: its `title`, `rights`,
+  `identifier`, `creators` and `date`, and no other key. None reaches an output yet.
 - `kind`, in a panel, a scene or a comic script's front matter: `panel`, `scene` or `book`.
   A document is still read by its shape -- one with `panels:` is a scene -- and `kind` only
   says so, so a document that says one thing and is another is refused. Books are not yet.
@@ -29,15 +30,18 @@ Example:
     (({'scenet': 1}, {'cast': {}}), 1)
 """
 
+import re
 from collections.abc import Collection
 from enum import StrEnum
 from typing import Annotated, Any
 
 from pydantic import AfterValidator, BeforeValidator, Field, StrictInt, WithJsonSchema
+from pydantic_core import PydanticCustomError
 
 from scenet.errors import RuleViolationError
 from scenet.identifiers import EXTENSION_PREFIX
-from scenet.ir import Strict, Text
+from scenet.ir import LETTERED_PATTERN, Pattern, Strict, SvgText, Text
+from scenet.limits import LIMIT_RULE, LIMITS
 from scenet.safe_yaml import echo
 
 __all__ = [
@@ -51,8 +55,10 @@ __all__ = [
     "SCHEMA_KEY",
     "VERSION_KEY",
     "AssetHead",
+    "Creator",
     "DocumentHead",
     "Kind",
+    "Meta",
     "is_extension",
     "kind_fault",
     "language_fault",
@@ -71,7 +77,7 @@ VERSION_KEY = "scenet"
 #: The key naming the JSON Schema an editor checks the document with.
 SCHEMA_KEY = "$schema"
 
-#: The key a tool keeps what it knows about the document under.
+#: The key under which a document says its title, its rights and who made it.
 META_KEY = "meta"
 
 #: The key saying which kind of document it is.
@@ -239,6 +245,123 @@ Version = Annotated[
 Reserved = Annotated[object, WithJsonSchema({"type": "null"})]
 
 
+#: The most creators one document names.
+CREATORS = 100
+
+#: A date as ISO 8601 writes a year, a month of it or a day of it: `2024`, `2024-05`,
+#: `2024-05-31`. Each month takes its own days, February 29 only in a leap year, and there
+#: is no year 0000. All of it is in the pattern, so the schema refuses what Scenet refuses.
+DATE_PATTERN = (
+    r"^(?!0000)(?:[0-9]{4}(?:-(?:(?:0[13578]|1[02])(?:-(?:0[1-9]|[12][0-9]|3[01]))?"
+    r"|(?:0[469]|11)(?:-(?:0[1-9]|[12][0-9]|30))?"
+    r"|02(?:-(?:0[1-9]|1[0-9]|2[0-8]))?))?"
+    r"|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:[02468][048]|[13579][26])00)-02-29)$"
+)
+_DATE = re.compile(DATE_PATTERN)
+
+
+def _no_flag(value: object) -> object:
+    """Refuse `true` and `false`, which a lettered line reads as words and `meta` does not."""
+    if isinstance(value, bool):
+        said = str(value).lower()
+        raise ValueError(f"'{said}' is a flag, not text: quote it, or leave the key out")
+    return value
+
+
+def _not_blank(value: str) -> str:
+    """Refuse text with nothing in it."""
+    if not value.strip():
+        raise ValueError("the text is empty or only white space: write it, or leave the key out")
+    return value
+
+
+def _a_date(value: str) -> str:
+    """Refuse a `date` that is not a year, a month or a day."""
+    if _DATE.fullmatch(value) is None:
+        raise ValueError(
+            f"'{echo(value)}' is not a date: write a year, `2024`, a month, `2024-05`, or a day, "
+            "`2024-05-31`"
+        )
+    return value
+
+
+def _few(creators: tuple["Creator", ...]) -> tuple["Creator", ...]:
+    """Refuse more creators than a document names."""
+    if len(creators) > CREATORS:
+        raise RuleViolationError(
+            f"a document names at most {CREATORS} creators, and this one {len(creators)}",
+            rule=LIMIT_RULE,
+        )
+    return creators
+
+
+#: Text of `meta`: what a line of lettering may hold, since it will be written into the SVG
+#: and the PDF. A number is the text it was written as, as everywhere; a flag is refused.
+MetaText = Annotated[
+    SvgText,
+    Field(
+        max_length=LIMITS.characters_per_text,
+        json_schema_extra={"type": ["string", "number"]},
+    ),
+    AfterValidator(_not_blank),
+    Pattern(LETTERED_PATTERN),
+    BeforeValidator(_no_flag),
+]
+
+#: A date, as text. A year written without quotes is a number in Scenet YAML, so the schema
+#: takes a whole number too.
+Date = Annotated[
+    SvgText,
+    AfterValidator(_a_date),
+    Pattern(DATE_PATTERN),
+    Field(json_schema_extra={"type": ["string", "integer"], "minimum": 1000, "maximum": 9999}),
+    BeforeValidator(_no_flag),
+]
+
+
+class Creator(Strict):
+    """One who made the document: a person or a studio, and what they did."""
+
+    name: MetaText
+    """Their name."""
+    role: MetaText | None = None
+    """What they did, in your words: `writer`, `artist`, `letterer`."""
+
+
+class Meta(Strict):
+    """What a document says of itself to whoever files it.
+
+    None of it reaches an output yet. No other key is taken, `x-` ones excepted.
+    """
+
+    title: MetaText | None = None
+    """The title of the work."""
+    rights: MetaText | None = None
+    """Who holds which rights in it: a copyright notice or a licence."""
+    identifier: MetaText | None = None
+    """What identifies it, such as an ISBN or a URL."""
+    creators: (
+        Annotated[
+            tuple[Creator, ...],
+            AfterValidator(_few),
+            Field(json_schema_extra={"maxItems": CREATORS}),
+        ]
+        | None
+    ) = None
+    """Who made it, each by name, with the role of each: at most 100."""
+    date: Date | None = None
+    """When it was made or published: a year, a month or a day, `2024`, `2024-05` or
+    `2024-05-31`.
+    """
+
+
+def _a_mapping(value: object) -> object:
+    """Refuse a `meta:` that is not a mapping, in the words every other mapping is refused."""
+    if value is None or isinstance(value, dict | Meta):
+        return value
+    raise PydanticCustomError("dict_type", "Input should be a valid dictionary")
+
+
 class AssetHead(Strict):
     """What any document says of itself: a puppet file and an artwork contract as well."""
 
@@ -256,9 +379,9 @@ class AssetHead(Strict):
             "reads its own schema, whatever this says."
         ),
     )
-    meta: dict[Any, Any] | None = None
-    """What a tool keeps about the document: a mapping of anything, which Scenet reads
-    nothing of yet. A later version of the language gives it a shape.
+    meta: Annotated[Meta | None, BeforeValidator(_a_mapping)] = None
+    """What the document says of itself: its title, rights, identifier, creators and date.
+    No other key is taken, `x-` ones excepted. None of it reaches an output yet.
     """
 
 
