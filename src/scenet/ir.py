@@ -3007,17 +3007,15 @@ class DocumentIR:
             name: The panel's name.
 
         Returns:
-            `()` for a lone panel, `("panels", name)` in a scene, `(name,)` in a comic
-            script, whose paths start at its panel's heading.
+            `()` for a lone panel, `("panels", name)` in a scene and in a comic script,
+            whose panels are under their labels, a scene's under their names.
 
         Example:
             >>> from scenet import parse_scene_document
             >>> parse_scene_document("panels: {a: {}}").path_to("a")
             ('panels', 'a')
         """
-        if self.form == "panel":
-            return ()
-        return ("panels", name) if self.form == "scene" else (name,)
+        return () if self.form == "panel" else ("panels", name)
 
     @property
     def direction(self) -> Direction:

@@ -36,7 +36,9 @@ class Diagnostic:
         message: The same text the prose diagnostic shows, so the two renderings of a
             finding cannot drift apart.
         path: Location within the document, in pydantic's `loc` form. Structural rather
-            than positional, which is what lets a fingerprint survive an edit above it.
+            than positional, which is what lets a fingerprint survive an edit above it. In a
+            panel of a scene or a comic script it starts `("panels", name, ...)`; in a list of
+            panels, with the panel's index for its name.
         source: File the finding is in, or `None` for a string compiled in memory.
         region: Where in the text it is, if that could be determined.
         allowed: Every value that would have been taken where the fault is, when the
@@ -49,14 +51,14 @@ class Diagnostic:
             this contract.
         suggestion: The one of `allowed` nearest to what was written, if one is near. When
             `allowed` is set and does not hold it, it is not kept.
-        panel: The panel of a scene it is in, by the name the compiler gives it; `None` for
-            anything else, and for an item of a list of panels with no `id` a panel can
-            have. Said beside the message and never in it. Read from the path when that
-            holds the name, `("panels", "two", ...)`; a panel written in a list is at an
-            index there, which is not a name, so whoever finds a fault in one gives it.
-            Read when the finding is built, and stored: `dataclasses.replace(found,
-            path=...)` keeps the panel it had, so give `panel=None` with the new path to
-            have it read again.
+        panel: The panel of a scene or a comic script it is in, by the name the compiler
+            gives it; `None` for anything else, and for a panel written under a name no panel
+            can have, or in a list with none. Said beside the message and never in it. Read
+            from the path when that holds the name, `("panels", "two", ...)`; a panel
+            written in a list is at an index there, which is not a name, so whoever finds a
+            fault in one gives it. Read when the finding is built, and stored:
+            `dataclasses.replace(found, path=...)` keeps the panel it had, so give
+            `panel=None` with the new path to have it read again.
 
     Example:
         >>> import scenet
@@ -91,8 +93,13 @@ class Diagnostic:
         path is built with `panel=None`, or it would keep the name of the panel it left.
         """
         if self.panel is None and len(self.path) > 1 and self.path[0] == "panels":
+            # Imported when a finding is built: the grammar reserves the language's words,
+            # whose module builds errors, and so findings.
+            from scenet.ir import IDENTIFIERS  # noqa: PLC0415 -- see above
+
             name = self.path[1]
-            object.__setattr__(self, "panel", name if isinstance(name, str) else None)
+            named = isinstance(name, str) and IDENTIFIERS.problem(name) is None
+            object.__setattr__(self, "panel", name if named else None)
         if self.allowed is not None and len(self.allowed) > MAX_ALLOWED:
             object.__setattr__(self, "allowed", None)
         elif self.allowed is not None and self.suggestion not in {*self.allowed, None}:

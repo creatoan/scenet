@@ -167,7 +167,7 @@ def test_a_cue_left_out_is_the_only_finding_and_nothing_is_compiled(
         monkeypatch.setattr(diagnostics_module, name, _never(name))
     text = f"PAGE 1\n\nPANEL 1\n\nCAPTION: {TOO_LONG}\n"
     (found,) = diagnose(text, syntax="script", deep=True)
-    assert (found.rule, found.path) == ("limit", ("1", "script", 0, "caption", "text"))
+    assert (found.rule, found.path) == ("limit", ("panels", "1", "script", 0, "caption", "text"))
 
 
 def _never(what: str) -> Any:

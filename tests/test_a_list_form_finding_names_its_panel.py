@@ -111,6 +111,23 @@ class TestWhichPanel:
                 scenet.compile(text)
             assert [item.panel for item in caught.value.findings] == [None]
 
+    @pytest.mark.parametrize(
+        "written",
+        [
+            pytest.param("''", id="empty"),
+            pytest.param("a b", id="a space"),
+            pytest.param("../two", id="reserved characters"),
+            pytest.param("sfx", id="a reserved word"),
+        ],
+    )
+    def test_a_key_that_is_no_identifier_names_no_panel_either(self, written: str):
+        """One rule for both forms, though this one's path holds what was written (#617)."""
+        text = f"panels: {{one: {{{GOOD}}}, {written}: {{{BAD}}}}}\n"
+        assert _panels(text) == [("invalid-identifier", None), ("unknown-pose", None)]
+        with pytest.raises(ScenetError) as caught:
+            scenet.compile(text)
+        assert [item.panel for item in caught.value.findings] == [None]
+
     def test_a_default_is_no_panel_s(self):
         text = f"{BAD}\npanels: [{{id: one}}, {{id: two}}]\n"
         assert _panels(text) == [("unknown-pose", None)]
@@ -197,6 +214,7 @@ class TestTheField:
         path = ("panels", "two", "cast")
         assert Diagnostic(rule="unknown-pose", message="m", path=path).panel == "two"
         assert Diagnostic(rule="unknown-pose", message="m", path=PLACE).panel is None
+        assert Diagnostic(rule="unknown-pose", message="m", path=("panels", "a b")).panel is None
 
     def test_one_given_another_path_keeps_its_panel_until_told_otherwise(self):
         """As the field says: `replace` cannot tell a name given from one read off the path."""

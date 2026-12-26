@@ -259,7 +259,7 @@ def test_a_speaker_outside_the_cast_is_one_finding_at_the_cue(
         diagnose_script(text, library=LIBRARY),
         text,
         rule="unknown-actor",
-        path=(panel, "script", 0, "say", "by"),
+        path=("panels", panel, "script", 0, "say", "by"),
         needle="CARL",
     )
 

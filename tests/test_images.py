@@ -321,7 +321,7 @@ class TestCheckFindsIt:
         )
         found = diagnose_script(script, base=folder)
         assert [(item.rule, item.path) for item in found] == [
-            (IMAGE_RULE, ("1", "setting", "image"))
+            (IMAGE_RULE, ("panels", "1", "setting", "image"))
         ]
         assert found[0].region is not None
         assert found[0].region.start.line == 6

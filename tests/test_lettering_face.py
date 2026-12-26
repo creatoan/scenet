@@ -382,7 +382,7 @@ class TestMistakes:
         )
         (found,) = diagnose_file(_write(folder, script, "story.script"))
         assert found.rule == "font-file"
-        assert found.path == ("1", "lettering", "font")
+        assert found.path == ("panels", "1", "lettering", "font")
 
     def test_check_takes_the_folder_for_text(self, folder: Path):
         source = f"lettering: {{font: fonts/Lettering-Regular.ttf}}\n{CAST}{SAY}"

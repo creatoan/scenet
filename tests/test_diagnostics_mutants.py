@@ -309,21 +309,21 @@ class TestMissingLettersOfAScript:
         source = tmp_path / "page.script"
         found = _of(diagnose_script(script, source=source), "missing-glyph")
         assert [(item.path, item.source, _line(item)) for item in found] == [
-            (("1", "script", 0, "say", "text"), source, 5),
-            (("2", "script", 0, "say", "text"), source, 9),
+            (("panels", "1", "script", 0, "say", "text"), source, 5),
+            (("panels", "2", "script", 0, "say", "text"), source, 9),
         ]
         assert all("U+6F22" in item.message for item in found)
 
     def test_a_panel_whose_lettering_was_cut_does_not_end_the_search(self) -> None:
         script = HEAD + f"PANEL 1\n@lettering: {{size: [1]}}\nA\n{KANJI}\n\nPANEL 2\nB\n{KANJI}\n"
-        assert [item.path[0] for item in _of(diagnose_script(script), "missing-glyph")] == ["2"]
+        assert [item.panel for item in _of(diagnose_script(script), "missing-glyph")] == ["2"]
 
     def test_a_panel_whose_font_cannot_be_read_does_not_end_the_search(self) -> None:
         script = (
             HEAD
             + f"PANEL 1\n@lettering: {{font: nowhere.ttf}}\nA\n{KANJI}\n\nPANEL 2\nB\n{KANJI}\n"
         )
-        assert [item.path[0] for item in _of(diagnose_script(script), "missing-glyph")] == ["2"]
+        assert [item.panel for item in _of(diagnose_script(script), "missing-glyph")] == ["2"]
 
     def test_its_font_is_read_from_the_folder_given(self, tmp_path: Path) -> None:
         face = _face(tmp_path / "fonts")
@@ -382,7 +382,7 @@ class TestScriptPictures:
             HEAD + "PANEL 1\n@setting: {image: nowhere.png}\nA\nHi.\n\nPANEL 2\n@over: 1\nA\nHi.\n"
         )
         found = _of(self._check(tmp_path, script), "image-file")
-        assert [(item.path[0], _line(item)) for item in found] == [("1", 5), ("2", 9)]
+        assert [(item.panel, _line(item)) for item in found] == [("1", 5), ("2", 9)]
 
     def test_a_missing_contract_inherited_through_over_is_at_the_heading(
         self, tmp_path: Path
@@ -394,8 +394,8 @@ class TestScriptPictures:
         )
         found = _errors(self._check(tmp_path, script))
         assert [(item.path[:2], _line(item)) for item in found] == [
-            (("1", "setting"), 5),
-            (("2", "setting"), 9),
+            (("panels", "1", "setting"), 5),
+            (("panels", "2", "setting"), 9),
         ]
 
     def test_a_figure_with_no_picture_inherited_through_over_is_at_the_heading(
@@ -406,7 +406,7 @@ class TestScriptPictures:
             "PANEL 1\n@cast: {ANA: {figure: ana}}\nANA\nHi.\n\nPANEL 2\n@over: 1\nANA\nHi.\n"
         )
         found = _of(self._check(tmp_path, script), "unknown-figure")
-        assert [(item.path[0], _line(item)) for item in found] == [("1", 5), ("2", 9)]
+        assert [(item.panel, _line(item)) for item in found] == [("1", 5), ("2", 9)]
 
     def test_a_panel_whose_picture_was_cut_does_not_end_the_search(self, tmp_path: Path) -> None:
         self._files(tmp_path, contract_too=True)
@@ -415,7 +415,7 @@ class TestScriptPictures:
             "PANEL 1\n@setting: {place: nowhere}\nBO\nHi.\n\nPANEL 2\nBO\nHi.\n"
         )
         found = _of(self._check(tmp_path, script), "unknown-figure")
-        assert [item.path[0] for item in found] == ["2"]
+        assert [item.panel for item in found] == ["2"]
 
     def test_an_undrawn_figure_below_a_cut_cue_is_at_its_own_cue(self, tmp_path: Path) -> None:
         self._files(tmp_path, contract_too=True)
@@ -424,7 +424,7 @@ class TestScriptPictures:
             f"PANEL 1\nANA\n{TOO_LONG}\n\nBO\nHi.\n"
         )
         (found,) = _of(self._check(tmp_path, script), "unknown-figure")
-        assert (found.path, _line(found)) == (("1", "script", 1, "say", "by"), 9)
+        assert (found.path, _line(found)) == (("panels", "1", "script", 1, "say", "by"), 9)
 
 
 class TestADeepCheck:

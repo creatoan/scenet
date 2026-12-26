@@ -463,8 +463,13 @@ class TestRender:
         )
         result = call(tool, {"source": source, "syntax": "script"})
         assert result.structured_content is not None
-        notes = result.structured_content["notes"]
-        assert [note["rule"] for note in notes] == ["scenet/looks-like-dialogue"]
+        # `compile` files a note under its panel, and `render` beside them, as for a scene.
+        report = result.structured_content
+        (panel,) = report["panels"]
+        notes = [*report["notes"], *panel.get("notes", [])]
+        assert [(note["rule"], note["panel"]) for note in notes] == [
+            ("scenet/looks-like-dialogue", "1")
+        ]
 
     def test_a_broken_document_is_an_error(self):
         result = call("render", {"source": UNKNOWN_ACTOR})

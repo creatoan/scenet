@@ -99,7 +99,7 @@ class TestBookNotes:
             ("looks-like-dialogue", book.notes[0].message)
         ]
         assert book.notes[0].message.startswith("line 6: ")
-        assert book.notes[0].path[0] == "1"
+        assert book.notes[0].panel == "1"
 
     def test_a_scene_has_none(self):
         assert compile_text("panels: {one: {}}", syntax="yaml").notes == ()

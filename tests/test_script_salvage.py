@@ -135,8 +135,8 @@ def _errors(text: str) -> list[diagnostics.Diagnostic]:
 def test_one_fault_written_in_two_panels_is_two_findings_at_two_paths() -> None:
     first, second = _errors(FACING_UP_TWICE)
     assert (first.path, second.path) == (
-        ("1", "cast", "BOB", "facing"),
-        ("2", "cast", "BOB", "facing"),
+        ("panels", "1", "cast", "BOB", "facing"),
+        ("panels", "2", "cast", "BOB", "facing"),
     )
     assert first.fingerprint() != second.fingerprint()
 
@@ -209,7 +209,7 @@ def test_a_stand_in_for_a_member_deleted_whole_is_not_judged_by_its_puppet() -> 
     found = [(item.rule, item.path) for item in diagnose_script(text)]
     assert found == [
         ("unknown-puppet", ("cast", "ALICE", "reference")),
-        ("invalid-field", ("1", "cast", "BOB")),
+        ("invalid-field", ("panels", "1", "cast", "BOB")),
     ]
 
 
@@ -271,4 +271,4 @@ def test_a_missing_glyph_below_a_cut_cue_is_at_its_own_cue(
     assert where["artifactLocation"]["uri"].endswith("page.script")
     assert (where["region"]["startLine"], where["region"]["startColumn"]) == (8, 1)
     (named,) = [item for item in diagnose_file(script) if item.rule == "missing-glyph"]
-    assert (named.path, named.source) == (("1", "script", 1, "say", "text"), script)
+    assert (named.path, named.source) == (("panels", "1", "script", 1, "say", "text"), script)
