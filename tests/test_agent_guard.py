@@ -490,18 +490,34 @@ class TestWindowsPaths:
     def test_git_shells_and_wrappers_too(self, guard: ModuleType, command: str):
         assert guard.decide(command, WIN_WORKTREE, own_branch) is not None, command
 
+    @pytest.mark.parametrize(
+        ("checkout", "short", "worktree"),
+        [
+            (CHECKOUT, "/work/scenet/link/x", WORKTREE),
+            pytest.param(
+                WIN_CHECKOUT,
+                "D:/work/scenet/CLAUDE~1/WORKTR~1/x",
+                WIN_WORKTREE,
+                marks=pytest.mark.skipif(os.name != "nt", reason="D:/ is absolute on Windows only"),
+            ),
+        ],
+    )
     def test_a_path_the_file_system_resolves_into_a_worktree_is_inside_one(
-        self, guard: ModuleType, monkeypatch: pytest.MonkeyPatch
+        self,
+        guard: ModuleType,
+        monkeypatch: pytest.MonkeyPatch,
+        checkout: str,
+        short: str,
+        worktree: str,
     ):
         """An 8.3 name, a junction or a link: the file system knows, the letters do not."""
-        short = "D:/work/scenet/CLAUDE~1/WORKTR~1/x"
 
         def resolved(path: str) -> str:
-            return WIN_WORKTREE if path == short else path
+            return worktree if path == short else path
 
         monkeypatch.setattr(guard.os.path, "realpath", resolved)
         command = f"cd {short} && gh pr merge 1"
-        assert guard.decide(command, WIN_CHECKOUT, own_branch) is not None
+        assert guard.decide(command, checkout, own_branch) is not None
 
     def test_a_file_system_that_cannot_answer_leaves_the_letters(
         self, guard: ModuleType, monkeypatch: pytest.MonkeyPatch
