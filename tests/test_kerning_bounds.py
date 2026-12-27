@@ -16,6 +16,7 @@ from typing import Any
 
 import pytest
 from fontTools.fontBuilder import FontBuilder
+from fontTools.pens.t2CharStringPen import T2CharStringPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables import otBase, otTables
@@ -135,13 +136,27 @@ def _gpos(
     return head + scripts + feature_list + lookup_list
 
 
-def _font(table: bytes, tag: str = "GPOS") -> bytes:
+#: The names of the glyphs: `.notdef`, the letter A and the letter V.
+HONEST = [".notdef", "A", "V"]
+
+#: fontTools turns the id at each end of a range into the glyph's name and the name back. An
+#: id the font has no glyph of is named `glyph60000`, say, and a glyph really called that is
+#: the one the name leads back to: here the range from 60,000 to 60,001 runs from 1 to 60,001.
+STRETCHED = [".notdef", "glyph60000", "V"]
+
+
+def _font(
+    table: bytes, tag: str = "GPOS", order: list[str] = HONEST, *, cff: bool = False
+) -> bytes:
     """A font of the letters A and V whose `tag` table is these bytes."""
-    builder = FontBuilder(1000, isTTF=True)
-    order = [".notdef", "A", "V"]
+    builder = FontBuilder(1000, isTTF=not cff)
     builder.setupGlyphOrder(order)
-    builder.setupCharacterMap({ord("A"): "A", ord("V"): "V"})
-    builder.setupGlyf({name: TTGlyphPen(None).glyph() for name in order})
+    builder.setupCharacterMap({ord("A"): order[1], ord("V"): order[2]})
+    if cff:
+        charstrings = {name: T2CharStringPen(500, None).getCharString() for name in order}
+        builder.setupCFF("Heavy", {}, charstrings, {})
+    else:
+        builder.setupGlyf({name: TTGlyphPen(None).glyph() for name in order})
     builder.setupHorizontalMetrics(dict.fromkeys(order, (500, 0)))
     builder.setupHorizontalHeader(ascent=800, descent=-200)
     builder.setupNameTable({"familyName": "Heavy", "styleName": "Regular"})
@@ -155,8 +170,8 @@ def _font(table: bytes, tag: str = "GPOS") -> bytes:
     return out.getvalue()
 
 
-def _one(subtable: bytes) -> bytes:
-    return _font(_gpos([_lookup([subtable])]))
+def _one(subtable: bytes, order: list[str] = HONEST, *, cff: bool = False) -> bytes:
+    return _font(_gpos([_lookup([subtable])]), order=order, cff=cff)
 
 
 def _device(start: int, end: int) -> bytes:
@@ -181,6 +196,32 @@ def _hinted_cells(cells: int) -> bytes:
         records=_u16(0xFFF6, at) * cells,
         after=_device(0, 65535),
     )
+
+
+def _few_cells() -> bytes:
+    """Three rows of three class cells, each of eight fields naming one device of every size.
+
+    So few that fontTools reads them, devices and all, as soon as it is asked for anything.
+    """
+    cover, empty = _coverage(1), _u16(2, 0)
+    at = 16 + 9 * 16 + len(cover) + len(empty)
+    return _pair2(
+        cover,
+        (3, 3),
+        formats=0xF0,
+        second=0xF0,
+        records=_u16(*[at] * 72),
+        after=_device(0, 65535),
+    )
+
+
+def _few_far_cells() -> bytes:
+    """The same cells in format 4, which nothing letters."""
+    cover, empty = _coverage(1), _u16(2, 0)
+    at = 22 + 9 * 16 + len(cover) + len(empty)
+    head = _u16(4) + struct.pack(">L", 22 + 9 * 16) + _u16(0xF0, 0xF0)
+    head += struct.pack(">LL", at - len(empty), at - len(empty)) + _u16(3, 3)
+    return head + _u16(*[at] * 72) + cover + empty + _device(0, 65535)
 
 
 def _apple_kern(tables: int, length: int = 0) -> bytes:
@@ -259,6 +300,18 @@ HOSTILE: dict[str, Callable[[], bytes]] = {
         _pair1(_coverage(1), [_hinted_pairs(2_000)], formats=0x44)
     ),
     "a hinted cell's device, many times": lambda: _one(_hinted_cells(2_000)),
+    "a few cells naming large devices": lambda: _one(_few_cells()),
+    "coverage ranges a glyph's name stretches": lambda: _one(
+        _pair2(_u16(2, 200) + _u16(60_000, 60_001, 0) * 200, (1, 1)), STRETCHED
+    ),
+    "a 24-bit range a glyph's name stretches": lambda: _one(
+        _pair2(_u16(4) + _u24(1) + _u24(16_000_000, 16_000_001, 0), (1, 1)),
+        [".notdef", "glyph16000000", "V"],
+    ),
+    "class ranges a glyph's name stretches": lambda: _one(
+        _pair2(_coverage(1), (2, 2), classes=_u16(2, 20) + _u16(60_000, 60_001, 1) * 20),
+        STRETCHED,
+    ),
     "a legacy table of endless subtables": lambda: _font(_apple_kern(0xFFFFFFFF), "kern"),
     "a legacy table copied many times over": lambda: _font(
         _apple_kern(0xFFFFFFFF, 1) + bytes(1_000_000), "kern"
@@ -525,24 +578,16 @@ SOUND: dict[str, tuple[Callable[[], bytes], int]] = {
         lambda: _one(_formats()),
         1 + 2 * EACH + 1 + 5 + 1 + (1 + 3) + (1 + 3) + (1 + 3) + 1 + 1,
     ),
-    "pairs behind 24-bit offsets": (
-        # format 3 is lettered by nothing: its two pair sets count, and no more is read
+    "a format nothing letters": (
+        # formats 3 and 4 are not read: the lookup and its subtable count, and no more
         lambda: _one(
             _u16(3) + struct.pack(">L", 19) + _u16(4, 0) + _u24(2, 0, 0) + _coverage(1, 2, 3)
         ),
-        1 + 2 * EACH + 2,
+        1 + 2 * EACH,
     ),
-    "classes behind 32-bit offsets": (
-        lambda: _one(
-            _u16(4)
-            + struct.pack(">L", 22)
-            + _u16(0, 0)
-            + struct.pack(">LL", 32, 32)
-            + _u16(3, 4)
-            + _coverage(1, 2, 3)
-            + _u16(2, 0)
-        ),
-        1 + 2 * EACH + 3 * 5,
+    "a format OpenType has not": (
+        lambda: _one(_u16(5, 10, 4, 0, 0) + _coverage(1)),
+        1 + 2 * EACH,
     ),
     "a second lookup of two subtables": (
         lambda: _font(_gpos([_lookup([]), _lookup([_u16(1, 6, 0) + _coverage(1)] * 2, kind=1)])),
@@ -607,3 +652,96 @@ def test_at_the_bound_and_one_past_it(name: str, monkeypatch: pytest.MonkeyPatch
 def test_a_shipped_face_is_far_within_the_bound(face: Face):
     data = SHIPPED_FACES[face].read_bytes()
     assert _counted(data) < MAX_KERNING_WORK // 10
+
+
+#: What fontTools makes of a font none of whose kerning it reads: the two glyphs that the
+#: character map names.
+_LETTERS_ONLY = {"glyph names": 2, "value records": 0, "device sizes": 0}
+
+
+@pytest.mark.parametrize(
+    "subtable",
+    [
+        _u16(3) + struct.pack(">L", 19) + _u16(4, 0) + _u24(2, 0, 0) + _coverage(1, 2, 3),
+        _few_far_cells(),
+    ],
+    ids=["format 3", "format 4"],
+)
+def test_the_formats_nothing_letters_are_not_read(subtable: bytes, made: dict[str, int]):
+    FontMetrics(data=_one(subtable)).probe()
+    assert made == _LETTERS_ONLY
+
+
+def test_small_cells_are_refused_before_one_is_read(made: dict[str, int]):
+    with pytest.raises(TooLargeError):
+        FontMetrics(data=_one(_few_cells())).probe()
+    assert made == _LETTERS_ONLY
+
+
+#: A font for each way a glyph's name can lead elsewhere than to its glyph, and one where
+#: every name is true. Two glyphs cannot share a name: fontTools renames the second as it
+#: reads a `post` or a CFF font's names.
+NAMINGS: dict[str, Callable[[bytes], bytes]] = {
+    "true names": _font,
+    "a first glyph called for a far id": lambda table: _font(table, order=STRETCHED),
+    "a last glyph called for a far id": lambda table: _font(
+        table, order=[".notdef", "A", "glyph00900"]
+    ),
+    "a CFF glyph called for a far id": lambda table: _font(table, order=STRETCHED, cff=True),
+}
+
+#: The ends of the ranges: among the glyphs, far past them, and in the wrong order.
+ENDS = [(0, 1), (1, 1), (1, 2), (0, 60_000), (60_000, 60_001), (60_001, 60_000), (1, 900), (4, 7)]
+
+
+def _coverage_of(form: int, first: int, last: int) -> bytes:
+    if form == 2:
+        return _u16(2, 1, first, last, 0)
+    return _u16(4) + _u24(1) + _u24(first, last, 0)
+
+
+def _classes_of(form: int, first: int, last: int) -> bytes:
+    if form == 1:
+        return _u16(1, first, 3, 1, 1, 1)
+    if form == 2:
+        return _u16(2, 1, first, last, 1)
+    return _u16(4) + _u24(1) + _u24(first, last) + _u16(1)
+
+
+#: Each kind of table that names glyphs by their ids, as the subtable that holds one.
+TABLES: dict[str, Callable[[int, int], bytes]] = {
+    "coverage ranges": lambda first, last: _pair2(_coverage_of(2, first, last), (1, 1)),
+    "coverage ranges of 24 bits": lambda first, last: _pair2(_coverage_of(4, first, last), (1, 1)),
+    "classes listed": lambda first, last: _pair2(
+        _coverage(1), (1, 1), classes=_classes_of(1, first, last)
+    ),
+    "class ranges": lambda first, last: _pair2(
+        _coverage(1), (1, 1), classes=_classes_of(2, first, last)
+    ),
+    "class ranges of 24 bits": lambda first, last: _pair2(
+        _coverage(1), (1, 1), classes=_classes_of(4, first, last)
+    ),
+}
+
+
+@pytest.mark.parametrize("table", TABLES)
+@pytest.mark.parametrize("naming", NAMINGS)
+def test_what_is_counted_is_what_fonttools_names(naming: str, table: str, made: dict[str, int]):
+    classes = table.startswith("class")
+    counted: list[int] = []
+    named: list[int] = []
+    for first, last in ENDS:
+        font = TTFont(
+            io.BytesIO(NAMINGS[naming](_gpos([_lookup([TABLES[table](first, last)])]))), lazy=True
+        )
+        gpos: Any = font["GPOS"].table
+        subtable = gpos.LookupList.Lookup[0].SubTable[0]
+        held = subtable.ClassDef1 if classes else subtable.Coverage
+        work = _KerningWork()
+        text._count_glyphs(held, font, work, classes=classes)
+        before = made["glyph names"]
+        _ = held.classDefs if classes else held.glyphs
+        named.append(made["glyph names"] - before)
+        # A table of ranges counts its one range too.
+        counted.append(work.total - (table != "classes listed"))
+    assert counted == named

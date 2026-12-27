@@ -497,12 +497,17 @@ def _uint(data: bytes, at: int, size: int = 2) -> int:
     return int.from_bytes(data[at : at + size], "big")
 
 
-def _count_glyphs(table: Any, work: _KerningWork, *, classes: bool) -> None:  # noqa: ANN401 -- fontTools builds these dynamically
+def _count_glyphs(table: Any, font: TTFont, work: _KerningWork, *, classes: bool) -> None:  # noqa: ANN401 -- fontTools builds these dynamically
     """Count the glyphs a coverage, or a class definition, names, before fontTools names them.
 
     Read from the bytes fontTools has not read yet: a range names every glyph between its
     ends, and its formats 3 and 4 write those ends in three bytes. A range of class 0 is
     one fontTools names nothing for.
+
+    fontTools does not run from one id to the other: it turns each into the glyph's name and
+    the name back, and a font's names can lead elsewhere: an id the font has no glyph of is
+    named `glyph60000`, say, which a glyph may really be called. So each end is taken the
+    same way here.
     """
     data, at = table.reader.data, table.reader.pos
     form = _uint(data, at)
@@ -517,7 +522,10 @@ def _count_glyphs(table: Any, work: _KerningWork, *, classes: bool) -> None:  # 
         for record in range(at + 2 + width, at + 2 + width + ranges * step, step):
             if classes and not _uint(data, record + 2 * width):
                 continue
-            first, last = _uint(data, record, width), _uint(data, record + width, width)
+            first, last = (
+                font.getGlyphID(font.getGlyphName(_uint(data, end, width)))
+                for end in (record, record + width)
+            )
             work.add(max(0, last - first + 1))
 
 
@@ -560,30 +568,46 @@ def _count_devices(
                 work.add(1 + max(0, sizes))
 
 
-def _count_pairs(subtable: Any, work: _KerningWork) -> None:  # noqa: ANN401 -- fontTools builds these dynamically
+def _count_pairs(subtable: Any, font: TTFont, work: _KerningWork) -> bool:  # noqa: ANN401 -- fontTools builds these dynamically
     """Count what one PairPos subtable expands to, before `_pair_table` asks fontTools for it.
 
-    fontTools reads a table when it is first asked for, from the reader it left on it. Asked
-    for its format it reads its arrays of offsets and records, which are no longer than
-    65,535 and are counted before the next is read; its coverage, class definitions and pair
-    sets are counted from their readers before they are asked for.
+    fontTools reads a table when it is first asked for, from the reader it left on it, and
+    with it each array of at most eight records, their device tables too: so the cells of the
+    classes are counted from the subtable's bytes before anything is asked of it. Its
+    coverage, class definitions and pair sets are left unread until they are asked for, and
+    counted from their own readers first.
+
+    Returns:
+        Whether to ask fontTools for its pairs. Nothing letters a format other than 1 and 2,
+        and formats 3 and 4 are not read at all.
 
     Raises:
         TooLargeError: The kerning is past the bound.
     """
-    reader = subtable.reader  # gone once asked for its format
+    reader = subtable.reader  # gone once anything is asked of the subtable
     data, base = reader.data, reader.pos
-    form = subtable.Format
-    if form in (1, 3):
-        work.add(len(subtable.PairSet))
-    elif form in (2, 4):
-        work.add(subtable.Class1Count * (subtable.Class2Count + 1))
-    if form not in (1, 2):
-        return  # no other format is lettered, so no more of it is read
-    _count_glyphs(subtable.Coverage, work, classes=False)
-    first, second = subtable.ValueFormat1, subtable.ValueFormat2
+    form = _uint(data, base)
+    if form in (3, 4):
+        return False
+    first, second = _uint(data, base + 4), _uint(data, base + 6)
     sizes = 2 * first.bit_count(), 2 * second.bit_count()
+    if form == 2:
+        rows, columns = _uint(data, base + 12), _uint(data, base + 14)
+        work.add(rows * (columns + 1))
+        if step := sum(sizes):
+            _count_devices(
+                data,
+                range(base + 16, base + 16 + rows * columns * step, step),
+                ((0, first), (sizes[0], second)),
+                base,
+                work,
+            )
+    # fontTools reads the subtable here, and refuses one cut short of its format.
+    if subtable.Format not in (1, 2):
+        return False  # a format OpenType has not: no more of it is read
+    _count_glyphs(subtable.Coverage, font, work, classes=False)
     if form == 1:
+        work.add(len(subtable.PairSet))
         for pair_set in subtable.PairSet:
             start = pair_set.reader.offset
             pairs = _uint(data, pair_set.reader.pos)
@@ -596,20 +620,11 @@ def _count_pairs(subtable: Any, work: _KerningWork) -> None:  # noqa: ANN401 -- 
                 start,
                 work,
             )
-        return
-    for classes in (subtable.ClassDef1, subtable.ClassDef2):
-        if classes is not None:
-            _count_glyphs(classes, work, classes=True)
-    step = sum(sizes)
-    if step:
-        cells = subtable.Class1Count * subtable.Class2Count
-        _count_devices(
-            data,
-            range(base + 16, base + 16 + cells * step, step),
-            ((0, first), (sizes[0], second)),
-            base,
-            work,
-        )
+    else:
+        for classes in (subtable.ClassDef1, subtable.ClassDef2):
+            if classes is not None:
+                _count_glyphs(classes, font, work, classes=True)
+    return True
 
 
 def _count_legacy(data: bytes, work: _KerningWork) -> None:
@@ -692,10 +707,9 @@ def _gpos_kerning(font: TTFont, work: _KerningWork) -> list[tuple[_PairTable, ..
             kind, body = lookup.LookupType, subtable
             if kind == EXTENSION_LOOKUP:
                 kind, body = subtable.ExtensionLookupType, subtable.ExtSubTable
-            if kind == PAIR_LOOKUP:
-                _count_pairs(body, work)
-                if (pairs := _pair_table(body)) is not None:
-                    subtables.append(pairs)
+            counted = kind == PAIR_LOOKUP and _count_pairs(body, font, work)
+            if counted and (pairs := _pair_table(body)) is not None:
+                subtables.append(pairs)
         if subtables:
             lookups.append(tuple(subtables))
     return lookups
@@ -809,7 +823,7 @@ _CONTOUR = 256
 #: fontTools makes any of it: the lookups the `kern` feature lists, and in them the glyphs a
 #: coverage or a class definition names, the pairs, the cells of the classes and the sizes of
 #: a hinting device; or a legacy `kern` table's pairs. The heaviest found on a Windows 11 PC
-#: and in its programs, a Calibri Light, counts some 452,000; a face made to reach the bound
+#: and in its programs, a Calibri Light, counts some 470,000; a face made to reach the bound
 #: takes tens of seconds to read.
 MAX_KERNING_WORK = 2_000_000
 
