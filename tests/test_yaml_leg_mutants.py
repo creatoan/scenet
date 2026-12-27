@@ -147,6 +147,15 @@ class TestAFaultIsPointedAtWhereTheDocumentWritesIt:
         assert type(moved) is CompositionError
         assert [item.path for item in moved.findings] == [("cast", 1, "at")]
 
+    def test_one_already_at_its_item_beside_one_that_moves_names_its_panel_too(self) -> None:
+        found = lowered({"panels": [{"id": "a"}, {"id": "b"}]})
+        faults = [_finding(("panels", "a", "over")), _finding(("panels", 1, "camera"))]
+        moved = _as_written(found, PanelSyntaxError("m", findings=faults))
+        assert [(item.path, item.panel) for item in moved.findings] == [
+            (("panels", 0, "over"), "a"),
+            (("panels", 1, "camera"), "b"),
+        ]
+
 
 _HEAD = "panel: {size: [400, 300]}\n"
 
@@ -247,3 +256,8 @@ class TestWhatASceneSaysOfAMisspeltKey:
 class TestTheMetaOfAScene:
     def test_it_is_kept_with_the_document(self) -> None:
         assert parse_scene_document("meta: {title: x}\npanels: {one: {}}\n").meta == {"title": "x"}
+
+    def test_a_misspelt_key_of_it_is_found_with_the_keys_it_takes(self) -> None:
+        (found,) = _refused("meta: {titel: x}\npanels: {one: {}}\n").findings
+        assert found.allowed == ("title", "rights", "identifier", "creators", "date")
+        assert found.suggestion == "title"
