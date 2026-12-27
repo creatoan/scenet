@@ -84,13 +84,13 @@ jobs:
     name: mutmut (${{ matrix.name }})
     needs: legs
     runs-on: ubuntu-26.04
-    # A leg runs from nothing every time, in up to two hours: a mutant of a module the whole
-    # pipeline goes through runs much of the suite before it fails, or all of it when it
-    # survives. Nothing is kept between runs. mutmut resumes from a kept `mutants/`, but it
-    # re-tests only the functions whose code changed: a survivor that a new test, a new
-    # golden or a change elsewhere in the package now kills stays a survivor, so the list a
-    # cached run reports drifts from the truth, and triage is done against it.
-    timeout-minutes: 180
+    # A leg runs from nothing every time, the longest for two and a half hours or more: a mutant
+    # of a module the whole pipeline goes through runs much of the suite before it fails, or all
+    # of it when it survives. Nothing is kept between runs. mutmut resumes from a kept
+    # `mutants/`, but it re-tests only the functions whose code changed: a survivor that a new
+    # test, a new golden or a change elsewhere in the package now kills stays a survivor, so the
+    # list a cached run reports drifts from the truth, and triage is done against it.
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.legs.outputs.matrix) }}

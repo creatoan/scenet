@@ -75,7 +75,7 @@ def _in(directory: str, *names: str) -> tuple[str, ...]:
 
 
 #: Every file `[tool.mutmut]` mutates, in exactly one leg each, sized to finish from nothing
-#: well inside the job's 180 minutes on a four-core runner. About 17 minutes go on syncing
+#: inside the job's 240 minutes on a four-core runner. About 17 minutes go on syncing
 #: and on mutmut's coverage, stats and clean runs; then a mutant takes from under a second
 #: to minutes, by how much of the suite reaches the function it changed.
 LEGS: tuple[Leg, ...] = (
