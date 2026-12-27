@@ -14,7 +14,7 @@ import scenet.lettering
 import scenet.paths
 from scenet import CaptionEvent, Font, PanelSyntaxError, SayEvent, SfxEvent, compile_panel
 from scenet.assets.artwork import ContractError
-from scenet.assets.contract import PuppetFileError
+from scenet.assets.contract import PuppetFileError, load_puppet_file
 from scenet.core import PanelCore
 from scenet.errors import MalformedAssetError, RenderError
 from scenet.ir import Face, FontSpec, ScriptEvent
@@ -22,6 +22,7 @@ from scenet.lettering import draw_lettering, missing_glyphs, typeface_of
 from scenet.paths import marker_fault, read_relative
 from scenet.solve import text
 from scenet.solve.text import FontMetrics, Typeface
+from tests.puppets import KID, KID_PATH
 from tests.test_glyph_bounds import PROBED, _builder, _composites, _outline, _saved
 
 #: Points of a light glyph, and of a heavy one, which counts its points and their square
@@ -215,3 +216,13 @@ def test_a_fault_in_a_named_file_is_under_its_own_rule(
     kind: type[ContractError] | type[PuppetFileError],
 ):
     assert kind("wrong", file="a.yaml").rule == kind.RULE
+
+
+def test_what_a_field_s_validator_says_is_said_without_pydantic_s_prefix():
+    data = ("meta: {title: true}\n" + KID).encode()
+    with pytest.raises(PuppetFileError) as caught:
+        load_puppet_file(KID_PATH, {KID_PATH: data}, loc=("cast",))
+    assert str(caught.value) == (
+        f"puppet file '{KID_PATH}', line 1: meta.title: "
+        "'true' is a flag, not text: quote it, or leave the key out"
+    )
