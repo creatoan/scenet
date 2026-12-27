@@ -27,6 +27,9 @@ Pillow and the specification also disagree on pictures the specification does al
 
 A predictor is undone by Pillow too: each byte of a pixel is filtered against the same byte
 of its neighbours alone, so one byte of every pixel is a grey PNG of 8 bits.
+
+No array of a whole picture is wider than `uint16`, which holds every sample and `FULL`: a
+fuzz worker checks under a cap on its memory.
 """
 
 import io
@@ -197,7 +200,9 @@ def _reference(data: bytes) -> tuple[Samples, Samples | None] | str:
 
 def _wide(image: Image.Image, mode: str) -> Samples:
     """Pillow's 8-bit samples in `mode`, on a scale of `FULL`."""
-    return np.asarray(image.convert(mode)).astype(np.uint16) * 257
+    wide = np.asarray(image.convert(mode)).astype(np.uint16)
+    wide *= 257
+    return wide
 
 
 def _decoded(picture: _Picture, image: Image.Image) -> tuple[Samples, Samples | None] | str:
@@ -219,14 +224,14 @@ def _decoded(picture: _Picture, image: Image.Image) -> tuple[Samples, Samples | 
 def _grey(picture: _Picture, image: Image.Image) -> tuple[Samples, Samples]:
     """A grey picture's samples from Pillow, and its key applied as the specification says."""
     top = 2**picture.depth - 1
-    raw = np.asarray(image).astype(np.int64)
+    raw = np.asarray(image).astype(np.uint16)
     if picture.depth == 16:
         sample = raw
     elif picture.depth == 1:
-        sample = (raw != 0).astype(np.int64)
+        sample = (raw != 0).astype(np.uint16)
     else:
         sample = raw // (255 // top)
-    colour = (sample * (FULL // top)).astype(np.uint16)
+    colour = sample * (FULL // top)
     alpha = np.full(sample.shape, FULL, np.uint16)
     if picture.transparency is not None:
         (key,) = struct.unpack(">H", picture.transparency)
@@ -272,7 +277,7 @@ def _unfiltered(raw: bytes, rows: int, stride: int, unit: int) -> NDArray[np.uin
     return out.reshape(rows, stride)
 
 
-def _samples(dictionary: str, data: bytes, components: int) -> NDArray[np.int64]:
+def _samples(dictionary: str, data: bytes, components: int) -> Samples:
     """An image's samples, `(height, width, components)`, as its stream holds them."""
     width, height = _number(dictionary, "Width"), _number(dictionary, "Height")
     bits = _number(dictionary, "BitsPerComponent")
@@ -303,17 +308,17 @@ def _samples(dictionary: str, data: bytes, components: int) -> NDArray[np.int64]
             )
         rows = np.frombuffer(data, np.uint8).reshape(height, stride)
     if bits == 16:
-        wide = rows.reshape(height, -1, 2).astype(np.int64)
-        values = wide[..., 0] * 256 + wide[..., 1]
+        values = rows.view(">u2").astype(np.uint16)
     elif bits == 8:
-        values = rows.astype(np.int64)
+        values = rows.astype(np.uint16)
     else:
         each = np.unpackbits(rows, axis=1).reshape(height, -1, bits)
-        values = each.astype(np.int64) @ (1 << np.arange(bits - 1, -1, -1))
+        # A sample of at most 4 bits, so the sum fits the `uint8` it is made in.
+        values = (each @ (1 << np.arange(bits - 1, -1, -1)).astype(np.uint8)).astype(np.uint16)
     return values[:, : width * components].reshape(height, width, components)
 
 
-def _space(dictionary: str) -> tuple[int, NDArray[np.int64] | None]:
+def _space(dictionary: str) -> tuple[int, Samples | None]:
     """How many samples a pixel has, and the colour table they index, if they index one."""
     indexed = re.search(r"/ColorSpace \[/Indexed /DeviceRGB (-?\d+) <([0-9a-f]*)>\]", dictionary)
     if indexed is not None:
@@ -322,7 +327,7 @@ def _space(dictionary: str) -> tuple[int, NDArray[np.int64] | None]:
             raise _UnreadableError(
                 f"a colour table of {len(table)} bytes to index {last} is none PDF holds"
             )
-        return 1, np.frombuffer(table, np.uint8).reshape(-1, 3).astype(np.int64)
+        return 1, np.frombuffer(table, np.uint8).reshape(-1, 3).astype(np.uint16)
     for name, components in (("Gray", 1), ("RGB", 3)):
         if f"/ColorSpace /Device{name}" in dictionary:
             return components, None
@@ -344,16 +349,16 @@ def _rendered(embedded: Embedded) -> tuple[Samples, Samples]:
             raise _UnreadableError(f"/Mask [{key[1]}] is no range of samples from 0 to {top}")
         alpha[((samples >= low) & (samples <= high)).all(axis=2)] = 0
     if table is None:
-        colour = (samples * (FULL // top)).astype(np.uint16)
+        colour = samples * (FULL // top)
     else:
-        colour = (table[np.minimum(samples[..., 0], len(table) - 1)] * 257).astype(np.uint16)
+        colour = (table * 257)[np.minimum(samples[..., 0], len(table) - 1)]
     if embedded.mask is not None:
         entries, data = embedded.mask
         soft = _samples(entries, data, 1)
         if soft.shape[:2] != alpha.shape:
             raise _UnreadableError("the soft mask is not the picture's size")
         most = 2 ** _number(entries, "BitsPerComponent") - 1
-        alpha = (soft[..., 0] * (FULL // most)).astype(np.uint16)
+        alpha = soft[..., 0] * (FULL // most)
     return colour, alpha
 
 
@@ -388,13 +393,15 @@ def disagreement(data: bytes, embedded: Embedded) -> str | None:
 
 def _high(samples: Samples) -> Samples:
     """Each sample's high byte, which is all Pillow keeps of 16 bits in colour."""
-    return (samples >> 8).astype(np.uint16)
+    return samples >> np.uint16(8)
 
 
 def _first(one: Samples, other: Samples) -> tuple[int, ...] | None:
     """The first place two arrays of one shape differ, or `None`."""
-    differ = np.argwhere(one != other)
-    return tuple(int(at) for at in differ[0]) if len(differ) else None
+    differ = one != other
+    if not differ.any():
+        return None
+    return tuple(int(at) for at in np.unravel_index(differ.argmax(), differ.shape))
 
 
 def _declared(embedded: Embedded, components: int) -> None:

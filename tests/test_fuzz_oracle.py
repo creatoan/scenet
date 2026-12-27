@@ -8,6 +8,7 @@ those is held here to both sides: what it refuses, and what it must let through.
 
 import itertools
 import struct
+import tracemalloc
 from pathlib import Path
 
 import pytest
@@ -176,6 +177,23 @@ def test_a_mask_that_masks_nothing_is_told():
     assert "/Mask [255 255]" in embedded.dictionary
     assert disagreement(data, embedded) is None
     assert "mask" in str(disagreement(data, wrong))
+
+
+def test_the_check_holds_no_array_wider_than_a_sample():
+    """A fuzz worker checks under a cap on its memory, and `int64` copies ran past it."""
+    rows = 2**20
+    data = sampled_png(1, rows, 8, 6, data=bytes(5 * rows))
+    embedded = pdf_images.embed(data, "image/png", "a.png")
+    tracemalloc.start()
+    try:
+        tracemalloc.reset_peak()
+        before, _ = tracemalloc.get_traced_memory()
+        assert disagreement(data, embedded) is None
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    # 29 MiB as it is; with `int64` samples, 64.
+    assert peak - before < 45 * 2**20
 
 
 @pytest.mark.parametrize(
