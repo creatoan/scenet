@@ -21,6 +21,7 @@ import { join, resolve } from "node:path";
 
 import { downloadAndUnzipVSCode, runTests, runVSCodeCommand } from "@vscode/test-electron";
 
+import { endWhenSettled } from "./exit";
 import { withRetries } from "./retry";
 import {
   USER_DATA_PREFIX,
@@ -85,7 +86,4 @@ async function run(
   });
 }
 
-main().catch((error: unknown) => {
-  console.error(error);
-  process.exit(1);
-});
+endWhenSettled(main());
