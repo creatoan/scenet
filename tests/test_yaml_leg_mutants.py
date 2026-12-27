@@ -246,4 +246,4 @@ class TestWhatASceneSaysOfAMisspeltKey:
 
 class TestTheMetaOfAScene:
     def test_it_is_kept_with_the_document(self) -> None:
-        assert parse_scene_document("meta: {note: x}\npanels: {one: {}}\n").meta == {"note": "x"}
+        assert parse_scene_document("meta: {title: x}\npanels: {one: {}}\n").meta == {"title": "x"}

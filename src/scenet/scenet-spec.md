@@ -256,6 +256,8 @@ each key's type, default and an example.
 | Block | Keys |
 |---|---|
 | (top level) | `scenet`, `$schema`, `meta`, `kind`, `panel`, `camera`, `setting`, `lettering`, `cast`, `staging`, `direction`, `palette`, `page`, `pages`, `panels` |
+| `meta` | `title`, `rights`, `identifier`, `creators`, `date` |
+| `meta.creators[]` | `name`, `role` |
 | `panel` | `size`, `margin` |
 | `camera` | `shot`, `angle` |
 | `setting` | `horizon`, `masses`, `time`, `weather`, `image`, `fit`, `place` |
@@ -355,8 +357,8 @@ are reserved for references between documents, and the words of a staging senten
 comic script's labels are reserved too.
 
 A document may say a few things of [itself](#a-documents-own-keys), at its top: `scenet: 1`, the language
-it is written in, which is not the version of the package; `$schema`, for an editor; `meta`, for a
-tool; and `kind`, `panel` or `scene`. A key that starts with `x-` is an
+it is written in, which is not the version of the package; `$schema`, for an editor; `meta`, its title,
+rights and makers; and `kind`, `panel` or `scene`. A key that starts with `x-` is an
 [extension](#extension-keys), which Scenet ignores in any mapping, so no identifier starts
 with `x-`.
 
@@ -803,7 +805,7 @@ frontend, and holds the three to one verdict.
 
 Every document -- a panel, a scene, a comic script's front matter, a puppet file, an artwork
 contract -- may say a few things of itself at its top: the language it is written in, the schema an
-editor checks it with, and whatever a tool keeps about it. A panel and a scene may also say which
+editor checks it with, and its title, rights and makers. A panel and a scene may also say which
 kind of document they are. None of these is a panel's: beside `panels:`, they are not defaults any
 panel inherits, and on a panel under `panels:` each is `unknown-key`.
 
@@ -811,7 +813,12 @@ panel inherits, and on a panel under `panels:` each is `unknown-key`.
 scenet: 1
 $schema: https://creatoan.github.io/scenet/schemas/scene.schema.json
 kind: scene
-meta: {title: The wait, written-by: Scenet contributors}
+meta:
+  title: The wait
+  rights: CC BY 4.0
+  identifier: urn:example:the-wait
+  creators: [{name: Scenet contributors, role: writer}]
+  date: 2024-05
 cast:
   alice: {reference: alice, at: left_third}
   bob: {reference: bob, at: right_third}
@@ -874,7 +881,7 @@ reads its own, whatever this names. It is written in [the page's example](#a-doc
 ### `meta`
 
 <!-- facts: meta -->
-What a tool keeps about the document: a mapping of anything, which Scenet reads nothing of yet. A later version of the language gives it a shape.
+What the document says of itself: its title, rights, identifier, creators and date. No other key is taken, `x-` ones excepted. None of it reaches an output yet.
 
 | | |
 |---|---|
@@ -882,12 +889,133 @@ What a tool keeps about the document: a mapping of anything, which Scenet reads 
 | Type | a mapping |
 | Default | none |
 | Since | 0.14 |
-| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`duplicate-key`](https://creatoan.github.io/scenet/reference/diagnostics.html#duplicate-key) |
+| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`unknown-key`](https://creatoan.github.io/scenet/reference/diagnostics.html#unknown-key), [`duplicate-key`](https://creatoan.github.io/scenet/reference/diagnostics.html#duplicate-key) |
 <!-- /facts -->
 
-A mapping of anything: a title, an author, a tool's notes. Nothing reads it yet, and a later version
-of the language will give it a shape, so keep to a mapping. Anything that is not a mapping is
-`invalid-field`. It is written in [the page's example](#a-documents-own-keys).
+`meta` takes these keys and no other: any other is `unknown-key`, so a key of your own starts with
+`x-`, as in `meta: {x-tool: draft}`, and is [ignored](#extension-keys). Every key may be left out.
+None of them reaches an output yet: they are kept for the SVG and the PDF, which a later version
+writes them into. It is written in [the page's example](#a-documents-own-keys).
+
+Every value is text, as everywhere in the language: `title: 1984` is the title `1984`. `true`, a
+list or a mapping where text is expected is `invalid-field`, and so is text of nothing but white
+space or holding a character an SVG cannot. Each text is at most 2,000 characters. Nothing is taken
+from the clock: a document with no `date` has none.
+
+### `meta.title`
+
+<!-- facts: meta.title -->
+The title of the work.
+
+| | |
+|---|---|
+| Where | The top of any document: a `.panel.yaml`, a `.scene.yaml`, an artwork contract, a puppet file. In a comic script: the front matter only |
+| Type | text |
+| Default | none |
+| Since | 0.18 |
+| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#limit) |
+<!-- /facts -->
+
+The title of the work. A later version writes it into the outputs. It is written in [the page's example](#a-documents-own-keys).
+
+### `meta.rights`
+
+<!-- facts: meta.rights -->
+Who holds which rights in it: a copyright notice or a licence.
+
+| | |
+|---|---|
+| Where | The top of any document: a `.panel.yaml`, a `.scene.yaml`, an artwork contract, a puppet file. In a comic script: the front matter only |
+| Type | text |
+| Default | none |
+| Since | 0.18 |
+| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#limit) |
+<!-- /facts -->
+
+A copyright notice or a licence, as one line of text. It is written in [the page's example](#a-documents-own-keys).
+
+### `meta.identifier`
+
+<!-- facts: meta.identifier -->
+What identifies it, such as an ISBN or a URL.
+
+| | |
+|---|---|
+| Where | The top of any document: a `.panel.yaml`, a `.scene.yaml`, an artwork contract, a puppet file. In a comic script: the front matter only |
+| Type | text |
+| Default | none |
+| Since | 0.18 |
+| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#limit) |
+<!-- /facts -->
+
+What tells this work from every other: an ISBN, a URN, a web address. It is written in [the page's example](#a-documents-own-keys).
+
+### `meta.creators`
+
+<!-- facts: meta.creators -->
+Who made it, each by name, with the role of each: at most 100.
+
+| | |
+|---|---|
+| Where | The top of any document: a `.panel.yaml`, a `.scene.yaml`, an artwork contract, a puppet file. In a comic script: the front matter only |
+| Type | a list of mappings |
+| Default | none |
+| Since | 0.18 |
+| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#limit) |
+<!-- /facts -->
+
+A list, each with a `name` and, if you like, a `role`, at most 100 of them. The order is
+yours, and is kept. It is written in [the page's example](#a-documents-own-keys).
+
+### `meta.creators[].name`
+
+<!-- facts: meta.creators[].name -->
+Their name.
+
+| | |
+|---|---|
+| Where | The top of any document: a `.panel.yaml`, a `.scene.yaml`, an artwork contract, a puppet file. In a comic script: the front matter only |
+| Type | text |
+| Default | none: required |
+| Since | 0.18 |
+| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`missing-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#missing-field), [`limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#limit) |
+<!-- /facts -->
+
+The name of a person or a studio. It is written in [the page's example](#a-documents-own-keys).
+
+### `meta.creators[].role`
+
+<!-- facts: meta.creators[].role -->
+What they did, in your words: `writer`, `artist`, `letterer`.
+
+| | |
+|---|---|
+| Where | The top of any document: a `.panel.yaml`, a `.scene.yaml`, an artwork contract, a puppet file. In a comic script: the front matter only |
+| Type | text |
+| Default | none |
+| Since | 0.18 |
+| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#limit) |
+<!-- /facts -->
+
+What that creator did, in your own words. It is written in [the page's example](#a-documents-own-keys).
+
+### `meta.date`
+
+<!-- facts: meta.date -->
+When it was made or published: a year, a month or a day, `2024`, `2024-05` or `2024-05-31`.
+
+| | |
+|---|---|
+| Where | The top of any document: a `.panel.yaml`, a `.scene.yaml`, an artwork contract, a puppet file. In a comic script: the front matter only |
+| Type | text |
+| Default | none |
+| Since | 0.18 |
+| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field) |
+<!-- /facts -->
+
+A year, `2024`, a month, `2024-05`, or a day, `2024-05-31`, written with or without quotes,
+and only a day the calendar has: `2023-02-29` and `2024-13` are `invalid-field`, as are a
+time of day and `01/05/2024`. It is written in [the page's example](#a-documents-own-keys).
 
 ### `kind`
 
@@ -5650,7 +5778,8 @@ A panel unit is a tenth of a millimetre printed, so a panel of 10 000 units is a
 An identifier, an actor id or a panel name, is at most 64 characters; see
 [identifiers](#identifiers). A [puppet file](#parts) has at most 200 parts, a shape among
 them at most 200 points, and all its shapes together at most 2 000: more is a finding of
-`puppet-file`, and a host cannot change any of the three.
+`puppet-file`, and a host cannot change any of the three. A document's
+[`meta.creators`](#metacreators) lists at most 100 creators, a `limit` finding past it.
 
 A file is refused by its size before a byte of it is read: a picture, a font, a puppet file or an
 artwork contract larger than its bound is a finding of the file's own rule (`image-file`,
@@ -7291,7 +7420,7 @@ No document gives it on purpose. The checks before the solver find every fault k
 |---|---|
 | Level | error |
 | Says | A size, a count or a length is past the language's limit |
-| Keys | [`caption.text`](https://creatoan.github.io/scenet/reference/language/script.html#captiontext), [`cast`](https://creatoan.github.io/scenet/reference/language/cast.html#cast), [`description`](https://creatoan.github.io/scenet/reference/language/description.html#description), [`lettering.font`](https://creatoan.github.io/scenet/reference/language/lettering.html#letteringfont), [`lettering.font.bold_italic`](https://creatoan.github.io/scenet/reference/language/lettering.html#letteringfontbold_italic), [`lettering.font.display`](https://creatoan.github.io/scenet/reference/language/lettering.html#letteringfontdisplay), [`lettering.font.italic`](https://creatoan.github.io/scenet/reference/language/lettering.html#letteringfontitalic), [`lettering.font.regular`](https://creatoan.github.io/scenet/reference/language/lettering.html#letteringfontregular), [`page.size`](https://creatoan.github.io/scenet/reference/language/page.html#pagesize), [`pages`](https://creatoan.github.io/scenet/reference/language/page.html#pages), [`panel.size`](https://creatoan.github.io/scenet/reference/language/panel.html#panelsize), [`panels`](https://creatoan.github.io/scenet/reference/language/scene.html#panels), [`say.text`](https://creatoan.github.io/scenet/reference/language/script.html#saytext), [`script`](https://creatoan.github.io/scenet/reference/language/script.html#script), [`setting.image`](https://creatoan.github.io/scenet/reference/language/setting.html#settingimage), [`sfx.text`](https://creatoan.github.io/scenet/reference/language/script.html#sfxtext) |
+| Keys | [`caption.text`](https://creatoan.github.io/scenet/reference/language/script.html#captiontext), [`cast`](https://creatoan.github.io/scenet/reference/language/cast.html#cast), [`description`](https://creatoan.github.io/scenet/reference/language/description.html#description), [`lettering.font`](https://creatoan.github.io/scenet/reference/language/lettering.html#letteringfont), [`lettering.font.bold_italic`](https://creatoan.github.io/scenet/reference/language/lettering.html#letteringfontbold_italic), [`lettering.font.display`](https://creatoan.github.io/scenet/reference/language/lettering.html#letteringfontdisplay), [`lettering.font.italic`](https://creatoan.github.io/scenet/reference/language/lettering.html#letteringfontitalic), [`lettering.font.regular`](https://creatoan.github.io/scenet/reference/language/lettering.html#letteringfontregular), [`meta.creators`](https://creatoan.github.io/scenet/reference/language/document.html#metacreators), [`meta.creators[].name`](https://creatoan.github.io/scenet/reference/language/document.html#metacreatorsname), [`meta.creators[].role`](https://creatoan.github.io/scenet/reference/language/document.html#metacreatorsrole), [`meta.identifier`](https://creatoan.github.io/scenet/reference/language/document.html#metaidentifier), [`meta.rights`](https://creatoan.github.io/scenet/reference/language/document.html#metarights), [`meta.title`](https://creatoan.github.io/scenet/reference/language/document.html#metatitle), [`page.size`](https://creatoan.github.io/scenet/reference/language/page.html#pagesize), [`pages`](https://creatoan.github.io/scenet/reference/language/page.html#pages), [`panel.size`](https://creatoan.github.io/scenet/reference/language/panel.html#panelsize), [`panels`](https://creatoan.github.io/scenet/reference/language/scene.html#panels), [`say.text`](https://creatoan.github.io/scenet/reference/language/script.html#saytext), [`script`](https://creatoan.github.io/scenet/reference/language/script.html#script), [`setting.image`](https://creatoan.github.io/scenet/reference/language/setting.html#settingimage), [`sfx.text`](https://creatoan.github.io/scenet/reference/language/script.html#sfxtext) |
 | Since | 0.14 |
 
 **Why it happens.** Every size, count and length in the language has a limit, generous for real comics: a panel or a page at most a metre on a side, fifty cast members in a panel, a hundred lines in its script, two thousand characters in a text, ten thousand panels and a thousand pages in a document, and the bytes and pixels of the files a document names. Without them one line could make the compiler work without end: rain over a panel a million units wide was a hundred million streaks. The finding says which limit, and the value past it; the language reference lists them all.
@@ -7326,7 +7455,7 @@ cast: {alice: {reference: alice}}
 |---|---|
 | Level | error |
 | Says | A required field is missing |
-| Keys | A required key: [`caption.text`](https://creatoan.github.io/scenet/reference/language/script.html#captiontext), [`cast[].id`](https://creatoan.github.io/scenet/reference/language/cast.html#castid), [`cast[].remove`](https://creatoan.github.io/scenet/reference/language/cast.html#castremove), [`lettering.font.regular`](https://creatoan.github.io/scenet/reference/language/lettering.html#letteringfontregular), [`say.by`](https://creatoan.github.io/scenet/reference/language/script.html#sayby), [`say.text`](https://creatoan.github.io/scenet/reference/language/script.html#saytext), [`setting.masses[].kind`](https://creatoan.github.io/scenet/reference/language/setting.html#settingmasseskind), [`sfx.text`](https://creatoan.github.io/scenet/reference/language/script.html#sfxtext), [`staging[].object`](https://creatoan.github.io/scenet/reference/language/staging.html#stagingobject), [`staging[].predicate`](https://creatoan.github.io/scenet/reference/language/staging.html#stagingpredicate), [`staging[].subject`](https://creatoan.github.io/scenet/reference/language/staging.html#stagingsubject) |
+| Keys | A required key: [`caption.text`](https://creatoan.github.io/scenet/reference/language/script.html#captiontext), [`cast[].id`](https://creatoan.github.io/scenet/reference/language/cast.html#castid), [`cast[].remove`](https://creatoan.github.io/scenet/reference/language/cast.html#castremove), [`lettering.font.regular`](https://creatoan.github.io/scenet/reference/language/lettering.html#letteringfontregular), [`meta.creators[].name`](https://creatoan.github.io/scenet/reference/language/document.html#metacreatorsname), [`say.by`](https://creatoan.github.io/scenet/reference/language/script.html#sayby), [`say.text`](https://creatoan.github.io/scenet/reference/language/script.html#saytext), [`setting.masses[].kind`](https://creatoan.github.io/scenet/reference/language/setting.html#settingmasseskind), [`sfx.text`](https://creatoan.github.io/scenet/reference/language/script.html#sfxtext), [`staging[].object`](https://creatoan.github.io/scenet/reference/language/staging.html#stagingobject), [`staging[].predicate`](https://creatoan.github.io/scenet/reference/language/staging.html#stagingpredicate), [`staging[].subject`](https://creatoan.github.io/scenet/reference/language/staging.html#stagingsubject) |
 | Since | 0.3 |
 
 **Why it happens.** The value is required and was not supplied.
@@ -7982,7 +8111,7 @@ setting: {image: art/figures.png}
 |---|---|
 | Level | error |
 | Says | Unknown key |
-| Keys | Any key that holds a mapping: [`camera`](https://creatoan.github.io/scenet/reference/language/camera.html#camera), [`caption`](https://creatoan.github.io/scenet/reference/language/script.html#caption), [`lettering`](https://creatoan.github.io/scenet/reference/language/lettering.html#lettering), [`lettering.font`](https://creatoan.github.io/scenet/reference/language/lettering.html#letteringfont), [`page`](https://creatoan.github.io/scenet/reference/language/page.html#page), [`panel`](https://creatoan.github.io/scenet/reference/language/panel.html#panel), [`say`](https://creatoan.github.io/scenet/reference/language/script.html#say), [`setting`](https://creatoan.github.io/scenet/reference/language/setting.html#setting), [`sfx`](https://creatoan.github.io/scenet/reference/language/script.html#sfx); and [`description`](https://creatoan.github.io/scenet/reference/language/description.html#description), [`script`](https://creatoan.github.io/scenet/reference/language/script.html#script) |
+| Keys | Any key that holds a mapping: [`camera`](https://creatoan.github.io/scenet/reference/language/camera.html#camera), [`caption`](https://creatoan.github.io/scenet/reference/language/script.html#caption), [`lettering`](https://creatoan.github.io/scenet/reference/language/lettering.html#lettering), [`lettering.font`](https://creatoan.github.io/scenet/reference/language/lettering.html#letteringfont), [`meta`](https://creatoan.github.io/scenet/reference/language/document.html#meta), [`page`](https://creatoan.github.io/scenet/reference/language/page.html#page), [`panel`](https://creatoan.github.io/scenet/reference/language/panel.html#panel), [`say`](https://creatoan.github.io/scenet/reference/language/script.html#say), [`setting`](https://creatoan.github.io/scenet/reference/language/setting.html#setting), [`sfx`](https://creatoan.github.io/scenet/reference/language/script.html#sfx); and [`description`](https://creatoan.github.io/scenet/reference/language/description.html#description), [`script`](https://creatoan.github.io/scenet/reference/language/script.html#script) |
 | Since | 0.3 |
 
 **Why it happens.** Validation is strict everywhere: unknown keys are rejected rather than ignored. A misspelled key that was silently dropped would produce a panel that is subtly wrong with no indication of why, which for a language meant to be precise is the worst possible failure. The one exception is a key that starts with `x-`, in lower case: an extension, which a tool writes to annotate a document and Scenet ignores, in any mapping. A key written where the language has it but not there is unknown too, and said to be: a description or a script beside `panels:`, which no panel inherits, and a document's own keys -- `scenet`, `meta`, `kind` -- on one of its panels.
@@ -9866,6 +9995,50 @@ The panel schema follows, its `Identifier` pattern shortened. Conforming to a sc
       "title": "CastMember",
       "type": "object"
     },
+    "Creator": {
+      "additionalProperties": false,
+      "description": "One who made the document: a person or a studio, and what they did.",
+      "patternProperties": {
+        "^x-": {
+          "description": "An extension: a key a tool writes, which Scenet ignores."
+        }
+      },
+      "properties": {
+        "name": {
+          "description": "Their name.",
+          "maxLength": 2000,
+          "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff\\t\\n\\x0b\\x0c\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000][^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
+          "title": "Name",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "role": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff\\t\\n\\x0b\\x0c\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000][^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What they did, in your words: `writer`, `artist`, `letterer`.",
+          "title": "Role"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "Creator",
+      "type": "object"
+    },
     "Direction": {
       "description": "Which way a comic is read: its progression, not the direction of its text.",
       "enum": [
@@ -10115,6 +10288,109 @@ The panel schema follows, its `Identifier` pattern shortened. Conforming to a sc
       ],
       "title": "MassKind",
       "type": "string"
+    },
+    "Meta": {
+      "additionalProperties": false,
+      "description": "What a document says of itself to whoever files it.",
+      "patternProperties": {
+        "^x-": {
+          "description": "An extension: a key a tool writes, which Scenet ignores."
+        }
+      },
+      "properties": {
+        "creators": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Creator"
+              },
+              "maxItems": 100,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Who made it, each by name, with the role of each: at most 100.",
+          "title": "Creators"
+        },
+        "date": {
+          "anyOf": [
+            {
+              "maximum": 9999,
+              "minimum": 1000,
+              "pattern": "^(?!0000)(?:[0-9]{4}(?:-(?:(?:0[13578]|1[02])(?:-(?:0[1-9]|[12][0-9]|3[01]))?|(?:0[469]|11)(?:-(?:0[1-9]|[12][0-9]|30))?|02(?:-(?:0[1-9]|1[0-9]|2[0-8]))?))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:[02468][048]|[13579][26])00)-02-29)$",
+              "type": [
+                "string",
+                "integer"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "When it was made or published: a year, a month or a day, `2024`, `2024-05` or `2024-05-31`.",
+          "title": "Date"
+        },
+        "identifier": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff\\t\\n\\x0b\\x0c\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000][^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What identifies it, such as an ISBN or a URL.",
+          "title": "Identifier"
+        },
+        "rights": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff\\t\\n\\x0b\\x0c\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000][^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Who holds which rights in it: a copyright notice or a licence.",
+          "title": "Rights"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff\\t\\n\\x0b\\x0c\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000][^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]*$",
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The title of the work.",
+          "title": "Title"
+        }
+      },
+      "title": "Meta",
+      "type": "object"
     },
     "Palette": {
       "description": "What a panel is drawn in: the value ladder in grey, or its twin in colour.",
@@ -10942,21 +11218,14 @@ The panel schema follows, its `Identifier` pattern shortened. Conforming to a sc
     "meta": {
       "anyOf": [
         {
-          "additionalProperties": true,
-          "patternProperties": {
-            "^x-": {
-              "description": "An extension: a key a tool writes, which Scenet ignores."
-            }
-          },
-          "type": "object"
+          "$ref": "#/$defs/Meta"
         },
         {
           "type": "null"
         }
       ],
       "default": null,
-      "description": "What a tool keeps about the document: a mapping of anything, which Scenet reads nothing of yet. A later version of the language gives it a shape.",
-      "title": "Meta"
+      "description": "What the document says of itself: its title, rights, identifier, creators and date. No other key is taken, `x-` ones excepted. None of it reaches an output yet."
     },
     "palette": {
       "anyOf": [

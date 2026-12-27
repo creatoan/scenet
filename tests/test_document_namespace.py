@@ -20,7 +20,6 @@ from typing import Any
 import pytest
 from jsonschema import Draft202012Validator
 from jsonschema.protocols import Validator
-from pydantic import ValidationError
 
 import scenet
 from scenet import parse_scene_document, render
@@ -42,7 +41,6 @@ from scenet.namespace import (
     EXTENSION_PREFIX,
     LANGUAGE,
     NOT_YET_KEYS,
-    AssetHead,
     Meta,
     is_extension,
     without_extensions,
@@ -441,6 +439,7 @@ META_SAID = {
         "{creators: [" + ", ".join(["{name: a}"] * 101) + "]}",
         "a document names at most 100 creators, and this one 101",
     ),
+    "no mapping": ("Ana", "'meta' takes a mapping"),
 }
 
 #: A date written each of its three ways.
@@ -479,14 +478,6 @@ class TestTheShapeOfMeta:
     def test_what_it_says(self, meta: str, said: str):
         (found,) = _check(f"meta: {meta}\n" + CAST)
         assert found.message == said
-
-    @pytest.mark.parametrize("written", ["Ana", ["a"], 3])
-    def test_a_meta_that_is_no_mapping_is_a_fault_of_that_type(self, written: object):
-        """The type is what tells a reader of the error that a mapping was wanted."""
-        with pytest.raises(ValidationError) as caught:
-            AssetHead.model_validate({"meta": written})
-        (error,) = caught.value.errors()
-        assert (error["type"], error["loc"]) == ("dict_type", ("meta",))
 
     def test_an_unknown_key_is_said_as_any_other_is(self):
         (found,) = _check("meta: {written-by: Ana}\n" + CAST)
