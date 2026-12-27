@@ -37,7 +37,7 @@ import math
 import re
 import unicodedata
 from collections.abc import Callable, Hashable, Iterable
-from typing import IO, Any, ClassVar, cast
+from typing import IO, Any, ClassVar
 
 import yaml
 from yaml.composer import Composer, ComposerError
@@ -437,15 +437,15 @@ class _ProfileScanner(Reader, Scanner):
 class _ProfileComposer(Composer):
     """PyYAML's composer, refusing a merge key and a key that is not a scalar."""
 
-    def compose_node(self, parent: Node | None, index: object) -> Node | None:
+    def compose_node(self, parent: Node | None, index: Node | int | None) -> Node:
         """Compose a node; if it is a mapping's key, refuse one the profile does not allow.
 
-        A key is composed with no index, which is how it is told from a value. PyYAML's
-        stubs say the index is an `int`; it is that for a list item, the key's node for a
-        mapping's value, and `None` for a key or the document.
+        A key is composed with no index, which is how it is told from a value: the index is
+        a list item's number, the key's node for a mapping's value, and `None` for a key or
+        the document.
         """
-        node = super().compose_node(parent, cast("int", index))
-        if node is None or not isinstance(parent, MappingNode) or index is not None:
+        node = super().compose_node(parent, index)
+        if not isinstance(parent, MappingNode) or index is not None:
             return node
         if not isinstance(node, ScalarNode):
             raise ProfileError(

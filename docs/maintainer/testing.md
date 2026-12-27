@@ -1530,7 +1530,7 @@ Run `50900474308` measured the leg at 1,579 mutants and 88 survivors, 94.4% kill
 |---|---|---|
 | `_as_decimal` 11 | `replace("_", "")` to `replace("XX_XX", "")` | `int(digits, base)` accepts underscores between digits. |
 | `_as_decimal` 73, 84 | `lstrip("0")` or the octal digits wrapped in `XX` | `lstrip("XX0XX")` strips the same zeros, and `whole` holds digits only, so the wider set tests the same. |
-| `compose_node` 2, 3, 6, 7, 10, 11 | the parent or the index lost, or `cast`'s type changed | `cast` does nothing at run time, and the parent and index go to `descend_resolver`, which does nothing where no path resolver is declared. |
+| `compose_node` 2, 3 | the parent or the index lost | Both go to `descend_resolver`, which does nothing where no path resolver is declared. |
 | `_AsWritten.__init__` 16 | `sort_keys=None` | `None` is as false as `False`. |
 | `_written_out` 17, 19 | `"unicode_escape"` or `"ascii"` in capitals | Python's codec names are not case-sensitive. |
 | `_stray_quote` 15, `_quoted_value_end` 11, `_open_bracket` 25, 57, 84, 96 | a string of one character's candidates wrapped in `XX` | `char in "XX \tXX"` is true of the same single characters as `char in " \t"`. |
