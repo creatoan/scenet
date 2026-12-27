@@ -21,6 +21,7 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables import otBase, otTables
 from fontTools.ttLib.tables.DefaultTable import DefaultTable
+from fontTools.ttLib.tables.otData import otData
 
 from scenet import Font
 from scenet.diagnostics import diagnose_source
@@ -724,6 +725,11 @@ TABLES: dict[str, Callable[[int, int], bytes]] = {
 }
 
 
+#: Whether this fontTools has the tables written in 24 bits. The oldest one allowed has not,
+#: and names nothing for one.
+_READS_24_BITS = any(name == "CoverageFormat4" for name, *_ in otData)
+
+
 @pytest.mark.parametrize("table", TABLES)
 @pytest.mark.parametrize("naming", NAMINGS)
 def test_what_is_counted_is_what_fonttools_names(naming: str, table: str, made: dict[str, int]):
@@ -744,4 +750,8 @@ def test_what_is_counted_is_what_fonttools_names(naming: str, table: str, made: 
         named.append(made["glyph names"] - before)
         # A table of ranges counts its one range too.
         counted.append(work.total - (table != "classes listed"))
-    assert counted == named
+    if _READS_24_BITS or not table.endswith("24 bits"):
+        assert counted == named
+    else:
+        # Counted all the same, which errs on the safe side: never under what is made.
+        assert named == [0] * len(ENDS)
