@@ -1,8 +1,13 @@
-"""What the `diagnostics` mutation leg let through: what `check` says, and of which entry (#579)."""
+"""What the `diagnostics` mutation leg let through: what `check` says, and of which entry (#579).
+
+And one of the `namespace` leg: how the model itself refuses a `meta:` that is no mapping.
+"""
 
 from pathlib import Path
+from typing import Any
 
 import pytest
+from pydantic import TypeAdapter, ValidationError
 
 from scenet.diagnostics import (
     Diagnostic,
@@ -16,6 +21,7 @@ from scenet.diagnostics import (
     diagnose,
     diagnose_file,
 )
+from scenet.namespace import AssetHead
 
 CAST = "cast: {a: {reference: alice}, b: {reference: bob}}\n"
 
@@ -86,7 +92,7 @@ class TestWhatStandsInForADeletedEntry:
 class TestARelationKeepsTheIndexItWasWrittenAt:
     """Past a relation dropped with whoever the panel leaves out."""
 
-    def _as_written(self, staged: tuple[int, ...] | None, data: dict[str, object]) -> object:
+    def _as_written(self, staged: tuple[int, ...] | None, data: dict[str, Any]) -> object:
         return _Reduced((), "", None, staged=staged)._as_written(data)
 
     def test_each_is_put_back_where_it_stood(self):
@@ -94,11 +100,11 @@ class TestARelationKeepsTheIndexItWasWrittenAt:
         assert self._as_written((1, 2), data) == {"cast": {}, "staging": [None, "x", "y"]}
 
     def test_with_none_dropped_the_panel_is_as_it_is(self):
-        data: dict[str, object] = {"staging": ["x"]}
+        data: dict[str, Any] = {"staging": ["x"]}
         assert self._as_written(None, data) == data
 
     def test_a_staging_that_is_no_list_is_left(self):
-        data: dict[str, object] = {"staging": "x"}
+        data: dict[str, Any] = {"staging": "x"}
         assert self._as_written((1,), data) == data
 
 
@@ -126,3 +132,14 @@ class TestWhatEveryPanelInheritsIsSaidOnce:
         said = self._said(1200, 1200)
         assert said.startswith("in panel p0: 000")
         assert said.endswith("and otherwise in 1 more panel")
+
+
+def test_a_meta_that_is_no_mapping_is_refused_as_any_other_mapping_is():
+    """`check` words it itself (#715); the model's own error is still pydantic's `dict_type`."""
+    with pytest.raises(ValidationError) as expected:
+        TypeAdapter(dict[str, Any]).validate_python(5)
+    with pytest.raises(ValidationError) as caught:
+        AssetHead.model_validate({"meta": 5})
+    (other,) = expected.value.errors()
+    (said,) = [item for item in caught.value.errors() if item["loc"] == ("meta",)]
+    assert (said["type"], said["msg"]) == (other["type"], other["msg"])
