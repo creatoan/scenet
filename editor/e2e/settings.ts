@@ -9,6 +9,7 @@
  */
 
 import { mkdirSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { join } from "node:path";
 
 export const EDITOR_SETTINGS: Readonly<Record<string, unknown>> = {
@@ -54,4 +55,28 @@ export function chooseUserDataParent(temp: string, platform: string): string {
   if (platform === "win32") return temp;
   const created = `${temp}/${USER_DATA_PREFIX}${"x".repeat(6)}`;
   return Buffer.byteLength(socketPathFor(created)) <= SOCKET_PATH_LIMIT ? temp : "/tmp";
+}
+
+export interface RemoveOptions {
+  /** Replaceable so a test can make the removal fail. */
+  readonly remove?: typeof rm;
+  readonly warn?: (message: string) => void;
+}
+
+/**
+ * Remove the run's user-data directory, waiting for VS Code to let it go.
+ *
+ * On Windows the extension host still holds its log files a moment after the editor has
+ * exited, and removing them then fails. Node's asynchronous `rm` tries again while a file
+ * is held; `rmSync` fails at once, whatever `maxRetries` says (seen on Node 24). What still
+ * cannot go is left behind with a warning, so the run keeps its own outcome.
+ */
+export async function removeUserData(path: string, options: RemoveOptions = {}): Promise<void> {
+  const remove = options.remove ?? rm;
+  const warn = options.warn ?? console.warn;
+  try {
+    await remove(path, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  } catch (error) {
+    warn(`could not remove ${path}, left behind: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }

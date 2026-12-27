@@ -4,12 +4,14 @@
  */
 
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { EDITOR_SETTINGS, writeEditorSettings } from "../e2e/settings";
+import { EDITOR_SETTINGS, removeUserData, writeEditorSettings } from "../e2e/settings";
 
 test("the run turns extension auto-update and auto-check off", () => {
   assert.equal(EDITOR_SETTINGS["extensions.autoUpdate"], false);
@@ -64,4 +66,30 @@ test("a temp directory too long for the socket falls back to /tmp on POSIX", () 
 test("on Windows the temp directory is kept whatever its length", () => {
   const long = `C:\\Users\\${"a".repeat(80)}\\Temp`;
   assert.equal(chooseUserDataParent(long, "win32"), long);
+});
+
+test("a directory still held for a moment after the editor exits is removed", async () => {
+  // VS Code's extension host holds its log files that way. Windows does not remove the
+  // working directory of a running process; elsewhere this one goes at once.
+  const directory = mkdtempSync(join(tmpdir(), "scenet-e2e-"));
+  const logs = join(directory, "logs");
+  mkdirSync(logs);
+  const script = "process.stdout.write('up'); setTimeout(() => {}, 500)";
+  const holder = spawn(process.execPath, ["-e", script], { cwd: logs });
+  await once(holder.stdout, "data");
+  const warnings: string[] = [];
+  await removeUserData(directory, { warn: (message) => warnings.push(message) });
+  assert.deepEqual(warnings, []);
+  assert.equal(existsSync(directory), false);
+});
+
+test("a directory that cannot be removed is named in a warning, and nothing is thrown", async () => {
+  const warnings: string[] = [];
+  await removeUserData("held", {
+    remove: async () => {
+      throw new Error("EPERM, Permission denied");
+    },
+    warn: (message) => warnings.push(message),
+  });
+  assert.deepEqual(warnings, ["could not remove held, left behind: EPERM, Permission denied"]);
 });
