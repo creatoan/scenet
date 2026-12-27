@@ -1072,7 +1072,7 @@ def _cut(pieces: Iterable[str]) -> str:
     else:
         return "".join(units)
     shown = "".join(units)
-    # The last place to cut at, or none. Taken from a range, so that no slip in it can loop for ever.
+    # The last place to cut at, or none. From a range, so that no slip in it can loop for ever.
     ends = range(_ECHO_LIMIT, 0, -1)
     cut = next((at for at in ends if at in starts and not _continues(shown, at)), 0)
     # A run of nothing but marks has no place to cut cleanly: cut it where it is.
