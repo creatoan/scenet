@@ -1351,13 +1351,16 @@ def _powershell_program(words: "list[str]", context: _Context) -> "str | None":
 
 
 def _is_encoded(words: "list[str]") -> bool:
-    """Whether `pwsh` or `powershell` is given `-EncodedCommand`, in any shortening."""
-    return any(
-        len(word) > 1
-        and word[0] in "-/"
-        and ("encodedcommand".startswith(word[1:].casefold()) or word[1:].casefold() == "ec")
-        for word in words[1:]
-    )
+    """Whether a statement gives `pwsh` or `powershell` an `-EncodedCommand`, in any shortening.
+
+    Itself, or through a command that starts it (`cmd /c`, `Start-Process`): the program and the
+    option are looked for anywhere in the words, quoted text included.
+    """
+    tokens = [token for word in words for token in re.split(r"""[\s,'"]+""", word) if token]
+    if not any(_program_name(token) in ("pwsh", "powershell") for token in tokens):
+        return False
+    options = (token[1:].split(":")[0].casefold() for token in tokens if token[0] in "-/")
+    return any(o and ("encodedcommand".startswith(o) or o == "ec") for o in options)
 
 
 def _names_a_public_command(words: "list[str]") -> bool:
@@ -1411,7 +1414,7 @@ def _powershell_problem(statements: "list[Statement]", context: _Context) -> "st
         elif name in POWERSHELL_FOLDERS:
             context.cwd = _powershell_folder(name, words[1:], context)
             context.session = context.session or in_worktree(context.cwd)
-        elif name in ("pwsh", "powershell") and context.session and _is_encoded(words):
+        elif context.session and name not in POWERSHELL_INERT and _is_encoded(words):
             return "an encoded PowerShell command (it cannot be read)"
         else:
             indirect = indirect or name not in POWERSHELL_INERT | {"{}"}
@@ -1442,7 +1445,9 @@ def git_branch(directory: str) -> str:
 def main() -> int:
     """Read the hook event on stdin; print a deny decision, or nothing for no opinion."""
     try:
-        event = json.load(sys.stdin)
+        # Claude Code writes UTF-8; Windows would read the pipe in its own code page. A bad
+        # byte is replaced, so that it does not switch the guard off.
+        event = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace"))
         command = str(event["tool_input"]["command"])
         cwd = str(event.get("cwd", ""))
         tool = str(event["tool_name"])

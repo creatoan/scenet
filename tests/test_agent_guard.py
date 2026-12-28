@@ -891,6 +891,11 @@ POWERSHELL_INDIRECT = [
     "pwsh -EncodedCommand ZwBoAA==",
     "powershell -enc ZwBoAA==",
     "pwsh -e ZwBoAA==",
+    "pwsh -EncodedCommand:ZwBoAA==",
+    "cmd /c powershell -enc ZwBoAA==",
+    'cmd /c "powershell.exe -e ZwBoAA=="',
+    "Start-Process pwsh '-enc ZwBoAA=='",
+    "Start-Process -FilePath pwsh -ArgumentList '-NoProfile', '-ec', 'ZwBoAA=='",
 ]
 
 # Everyday lines that must still pass in a worktree.
@@ -935,6 +940,13 @@ POWERSHELL_ALLOWED = [
     "if (!(Test-Path docs)) { git status }",
     "try { gh pr view 1 } catch [System.Exception] { Write-Warning $_ }",
     "git stash list; Get-Date",
+    # An option like `-e` where no PowerShell is started, or one that is not it where it is.
+    "python -E -s build.py",
+    "docker run -e SHELL=pwsh image",
+    "rg -e 'pwsh -enc' docs",
+    "git commit -m 'Refuse pwsh -enc behind cmd'",
+    "pwsh -File build.ps1 -Encoding utf8",
+    "Start-Process pwsh -ArgumentList '-ExecutionPolicy', 'Bypass', '-File', 'x.ps1'",
 ]
 
 
@@ -1008,6 +1020,33 @@ class TestAsAHook:
             text=True,
             check=False,
         )
+
+    def run_bytes(self, stdin: bytes) -> "subprocess.CompletedProcess[bytes]":
+        """The hook fed bytes, on a machine whose own code page is not UTF-8."""
+        env = {**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}
+        return subprocess.run(  # noqa: S603 -- this interpreter, the hook, literal arguments
+            [sys.executable, str(HOOK)], input=stdin, capture_output=True, check=False, env=env
+        )
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "& \u2018gh\u2019 pr merge 1",
+            "git commit -m \u201cIt's done\u201d; git push origin main",
+        ],
+        ids=["a quoted program", "a quoted message"],
+    )
+    def test_the_event_is_read_as_utf_8(self, command: str):
+        call = {"tool_name": "PowerShell", "cwd": WORKTREE, "tool_input": {"command": command}}
+        done = self.run_bytes(json.dumps(call, ensure_ascii=False).encode("utf-8"))
+        assert done.returncode == 0, done.stderr
+        assert json.loads(done.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+    def test_a_byte_that_is_not_utf_8_does_not_switch_the_guard_off(self):
+        call = {"tool_name": "Bash", "cwd": WORKTREE, "tool_input": {"command": "gh pr merge 1 #?"}}
+        done = self.run_bytes(json.dumps(call).encode("utf-8").replace(b"#?", b"#\xe9"))
+        assert done.returncode == 0, done.stderr
+        assert json.loads(done.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
 
     def test_a_refusal_is_a_deny_decision(self):
         done = self.run(

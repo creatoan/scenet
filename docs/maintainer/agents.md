@@ -184,7 +184,8 @@ own. It refuses what it cannot follow: a `git` or `gh` command whose verb or tar
 a splat or a subexpression fills in, and a line that names `gh`, or `git` with `push` or `tag`,
 beside a command that could run it (`iex`, an alias, `pwsh -c`, a script it writes). Run the
 `git` or `gh` command on a line of its own. A tool that runs a command under another name, such
-as the app's terminal tools or an MCP server's, is not read.
+as the app's terminal tools or an MCP server's, is not read. In either shell, a command built
+from pieces, or a script written earlier and then run, is not read.
 
 **The advisors.** `scenet-reviewer`, `scenet-architect` and `scenet-performance` cannot edit files,
 but they have `Bash`, which they need for `gh pr view` and `git log`. What keeps them from posting
