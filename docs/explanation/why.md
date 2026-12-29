@@ -40,9 +40,9 @@ layout.
 ## What this buys
 
 - **The same document gives the same picture**, byte for byte, on every machine with the same
-  release of Scenet and dependency versions inside the ranges it declares; a later release still
-  accepts it, and may draw it slightly better: see
-  [Determinism](../reference/api/guarantees.md#determinism). That is what makes a panel a durable
+  release of Scenet and dependency versions inside the ranges it declares: see
+  [Determinism](../reference/api/guarantees.md#determinism). From 1.0 on, a later release still
+  accepts the document, and may draw it slightly better. That is what makes a panel a durable
   file rather than a prompt, and golden tests meaningful.
 - **Every decision can be explained.** The compiler says what it decided that was not asked for,
   as [notes](../reference/diagnostics.md); the [debug overlay](../howto/debug_a_layout.md) shows
