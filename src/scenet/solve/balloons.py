@@ -31,15 +31,15 @@ it.
 """
 
 import math
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, replace
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 
 from shapely import get_coordinates
 from shapely.geometry import LineString, Polygon, box
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 
-from scenet.errors import BalloonPlacementError
+from scenet.errors import BalloonPlacementError, SfxPlacementError
 from scenet.geom import BBox, Circle, Point, segment_intersects_circle
 from scenet.ir import (
     BalloonKind,
@@ -69,8 +69,8 @@ from scenet.solve.text import (
     TextBlock,
     Typeface,
     balloon_size,
-    layout_text,
     lettered,
+    line_breaks,
 )
 
 # Candidate ring around the speaker's head.
@@ -113,6 +113,27 @@ W_CUT = 100.0
 
 # What an author can do about a box with nowhere to go.
 MAKE_ROOM = "use fewer words, a wider panel or a smaller `lettering.size`"
+
+# What packing the lettering of a crowded panel weighs against everything a place costs: far
+# more than all of it, so that what is still to be placed has the rest of the panel.
+W_PACKED = 20.0
+
+# A tail drawn through the words of another box, or a shout's spikes over it, in a crowded
+# panel. Above packing, since words struck out are lost, and under `W_CUT`.
+W_STRUCK = 50.0
+
+# How many steps packed lettering is tried in across a panel, and down it.
+SPREAD_STEPS = 10
+
+#: What the margins of a crowded panel's lettering may come down to, as fractions of the type
+#: size: the space round the text of a box, and between a line and an outline drawn round an
+#: ellipse.
+TIGHT_PADDING_FACTOR = 0.33
+TIGHT_CURVE_MARGIN = 0.1
+
+#: The smallest type a crowded panel is set in, in panel units: 4.5 points in print. Lettering
+#: that is smaller already, because its panel asked for it, stays as it is.
+SMALLEST_TYPE = 15.75
 
 # Tolerance when comparing balloon positions for reading order, in panel units.
 READING_EPSILON = 2.0
@@ -222,6 +243,71 @@ SEPARATION_FLOOR = 3.0
 
 
 @dataclass(frozen=True, slots=True)
+class _Fit:
+    """One way of setting all the lettering of a panel.
+
+    Attributes:
+        breaks: Whether a box with no room for its best shaped text may break it otherwise.
+        packed: Whether each box goes as near as it can to where reading starts.
+        tight: Whether the margins come down to their floor.
+        scale: What the type is, against the size the panel gives it.
+    """
+
+    everywhere: bool = False
+    breaks: bool = False
+    packed: bool = False
+    tight: bool = False
+    scale: float = 1.0
+
+    def type(self, size: float) -> float:
+        """A type size as this sets it, never brought under `SMALLEST_TYPE`.
+
+        Example:
+            >>> from scenet.solve.balloons import _Fit
+            >>> [_Fit(scale=0.7).type(size) for size in (30.0, 21.0, 12.0)]
+            [21.0, 15.75, 12.0]
+        """
+        return size if self.scale == 1.0 else max(size * self.scale, min(size, SMALLEST_TYPE))
+
+
+#: How a panel's lettering is set, and what is given up, in order, when it does not fit: the
+#: first way with room for all of it is taken. What a reader would miss least goes first --
+#: the best line breaks, the best places, the margins -- and the size of the type last.
+_FITS = (
+    _Fit(),
+    _Fit(everywhere=True),
+    _Fit(everywhere=True, breaks=True),
+    _Fit(everywhere=True, breaks=True, packed=True),
+    _Fit(everywhere=True, breaks=True, tight=True),
+    _Fit(everywhere=True, breaks=True, packed=True, tight=True),
+    *(
+        _Fit(everywhere=True, breaks=True, packed=packed, tight=True, scale=scale)
+        for scale in (0.9, 0.8, 0.7)
+        for packed in (False, True)
+    ),
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Crowding:
+    """What a panel's lettering gave up to fit: only what was given up is set.
+
+    Attributes:
+        rebroken: Whether a line is broken otherwise than in its best shape.
+        packed: Whether the boxes are packed towards where reading starts.
+        tightened: Whether the margins are less than they normally are.
+        type_size: The size the type is set at, and the size it would have been, in panel
+            units, when it is set smaller: the dialogue's, or the captions' where there is no
+            dialogue.
+    """
+
+    rebroken: bool = False
+    packed: bool = False
+    tightened: bool = False
+    type_size: tuple[float, float] | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class TailRoute:
     """The pointer from balloon to mouth.
 
@@ -309,12 +395,14 @@ class ScriptLayout:
     """Everything in a panel that carries words, placed.
 
     Separate tuples rather than one merged sequence: they reduce to different Core
-    types, and the thing that orders them -- `order` -- is on each.
+    types, and the thing that orders them -- `order` -- is on each. `crowding` is what the
+    lettering gave up to fit, or `None` when it is set as it normally is.
     """
 
     captions: tuple[PlacedCaption, ...] = ()
     balloons: tuple[PlacedBalloon, ...] = ()
     effects: tuple[PlacedEffect, ...] = ()
+    crowding: Crowding | None = None
 
 
 def _hull_polygon(actor: Speaker) -> Polygon:
@@ -402,6 +490,38 @@ def _caption_positions(
             horizontal = _MIRRORED[horizontal]
         candidates.append(BBox(across[horizontal], down[vertical], width, height))
     return candidates
+
+
+def _spread_positions(
+    size: tuple[float, float], panel: BBox, direction: Direction = Direction.LTR
+) -> list[BBox]:
+    """Places for a box of this size all over a panel, edge to edge, in reading order.
+
+    For lettering that is packed: a crowded panel's free place is seldom one of the few a
+    balloon is normally put in.
+
+    Example:
+        >>> from scenet.geom import BBox
+        >>> from scenet.solve.balloons import _spread_positions
+        >>> places = _spread_positions((20.0, 10.0), BBox(0.0, 0.0, 100.0, 50.0))
+        >>> [(place.x, place.y) for place in (places[0], places[1], places[-1])]
+        [(0.0, 0.0), (8.0, 0.0), (80.0, 40.0)]
+    """
+    width, height = size
+    across, down = panel.width - width, panel.height - height
+    if across < 0 or down < 0:
+        return []
+    steps = [step / SPREAD_STEPS for step in range(SPREAD_STEPS + 1)]
+    return [
+        BBox(
+            panel.x + across * (1.0 - along if direction is Direction.RTL else along),
+            panel.y + down * below,
+            width,
+            height,
+        )
+        for below in steps
+        for along in steps
+    ]
 
 
 def _blocks_gaze(candidate: BBox, actor: Speaker, reach: float) -> bool:
@@ -1017,7 +1137,6 @@ def place_script(
         actor_id: _hull_polygon(speaker) for actor_id, speaker in speakers.items() if speaker.body
     }
     others = Bystanders.of(bystanders)
-    faces = [speaker.face for speaker in speakers.values()] + list(others.faces)
     masses = _mass_polygons(backdrop)
     marks = _emanata_shapes(emanata or {})
     # A keep-out is ground as emanata are, and paid for at their weight: a picture's
@@ -1025,15 +1144,143 @@ def place_script(
     if keep_out:
         marks.append(_keep_out_shape(keep_out))
 
-    placed: list[BBox] = []
-    limits = _Limits(
-        blocked=tuple(exclusions),
-        inside=Polygon(inside) if inside is not None else None,
-        direction=direction,
+    scene = _Scene(
+        events=events,
+        speakers=speakers,
+        bystanders=others,
+        hulls=hulls,
+        panel=panel,
+        frame=_Frame(bounds or panel, outline),
+        typeface=family,
+        masses=masses,
+        marks=marks,
+        limits=_Limits(
+            blocked=tuple(exclusions),
+            inside=Polygon(inside) if inside is not None else None,
+            direction=direction,
+        ),
+        palette=palette,
     )
-    captions: list[PlacedCaption] = []
-    balloons: list[PlacedBalloon] = []
+    # A size somebody asked for is what they get, so only a size that follows the panel gives
+    # way to it.
+    asked = font_size is not None or type_size is not None
+    return _fit_in(scene, size=size, caption_size=caption_size, may_shrink=not asked)
 
+
+def _fit_in(scene: "_Scene", *, size: float, caption_size: float, may_shrink: bool) -> ScriptLayout:
+    """Set a panel's lettering as it normally is, or, when it does not fit, giving up least.
+
+    Args:
+        scene: What there is to place, and where.
+        size: The dialogue type size.
+        caption_size: The captions'.
+        may_shrink: Whether the type may be set smaller than that.
+
+    Returns:
+        The lettering set in the first of `_FITS` in which all of it fits, if that is the
+        first; or else in the first in which no words are struck out either; or else in the
+        first in which it fits.
+
+    Raises:
+        BalloonPlacementError: It fits in none of them, for want of room for a box.
+        SfxPlacementError: The same, for a sound effect.
+    """
+    refused: list[BalloonPlacementError | SfxPlacementError] = []
+    fitted: ScriptLayout | None = None
+    for fit in _FITS:
+        if fit.scale != 1.0 and not may_shrink:
+            break
+        try:
+            laid_out = _lay_out(
+                scene, fit, size=size, caption_size=caption_size, or_struck=fitted is None
+            )
+        except (BalloonPlacementError, SfxPlacementError) as error:
+            refused.append(error)
+            continue
+        if laid_out is None:
+            continue
+        layout, clear = laid_out
+        if clear or not refused:
+            return layout
+        fitted = layout
+    if fitted is None:
+        raise refused[0]
+    return fitted
+
+
+@dataclass(frozen=True, slots=True)
+class _Scene:
+    """What lettering is placed in and what is to be placed: the same however it is set."""
+
+    events: Sequence[ScriptEvent]
+    speakers: Mapping[str, Speaker]
+    bystanders: Bystanders
+    hulls: Mapping[str, Polygon]
+    panel: BBox
+    frame: "_Frame"
+    typeface: Typeface
+    masses: Sequence[tuple[Polygon, float]]
+    marks: Sequence[BaseGeometry]
+    limits: _Limits
+    palette: Palette
+
+
+@dataclass(slots=True)
+class _Down:
+    """The lettering already placed, in reading order.
+
+    Attributes:
+        boxes: Each balloon's and caption's box.
+        drawn: What is drawn of each, a shout's spikes included.
+        tails: Each balloon's tail, from the balloon to where it points.
+    """
+
+    boxes: list[BBox] = field(default_factory=list)
+    drawn: list[BBox] = field(default_factory=list)
+    tails: list[tuple[Point, Point]] = field(default_factory=list)
+
+    def add(self, placed: BBox, drawn: BBox, tail: tuple[Point, Point] | None = None) -> None:
+        """Put a box down."""
+        self.boxes.append(placed)
+        self.drawn.append(drawn)
+        if tail is not None:
+            self.tails.append(tail)
+
+    def struck_by(self, placed: BBox, drawn: BBox, tail: tuple[Point, Point] | None) -> bool:
+        """Whether a box put here is drawn over the words of any of it, or it over the box's.
+
+        A bent tail is taken as straight, which is where it runs but for a face; and two
+        shouts whose spikes meet strike out no word.
+        """
+        return (
+            any(drawn.overlap_area(other) > 0 for other in self.boxes)
+            or any(placed.overlap_area(other) > 0 for other in self.drawn)
+            or any(_segment_hits_box(start, end, placed) for start, end in self.tails)
+            or (tail is not None and any(_segment_hits_box(*tail, other) for other in self.boxes))
+        )
+
+
+def _lay_out(
+    scene: _Scene, fit: _Fit, *, size: float, caption_size: float, or_struck: bool = True
+) -> tuple[ScriptLayout, bool] | None:
+    """Place a whole panel's lettering, set one way.
+
+    Args:
+        scene: What there is to place, and where.
+        fit: How it is set.
+        size: The dialogue type size the panel gives, which `fit` may set smaller.
+        caption_size: The captions'.
+        or_struck: Whether a layout in which words are struck out will do.
+
+    Returns:
+        Everything that carries words, placed, and whether none of its words are struck out;
+        or `None` as soon as some are, when that will not do.
+
+    Raises:
+        BalloonPlacementError: Some box had no legal position, set this way.
+        SfxPlacementError: Some sound effect had no legal position.
+    """
+    events = scene.events
     # Sound effects first: they are part of the picture, which lettering is placed over.
     # They are exempt from the geometric reading-order rule -- a sound sits where the
     # sound is -- but keep their number in the one sequence. Once down, each one's
@@ -1041,146 +1288,193 @@ def place_script(
     # is never forbidden to; with no effects the list is exactly the emanata it was.
     effects = place_effects(
         [(order, event) for order, event in enumerate(events) if isinstance(event, SfxEvent)],
-        actors=speakers,
-        hulls=hulls,
-        panel=panel,
-        dialogue_size=size,
-        typeface=family,
-        marks=marks,
-        blocked=exclusions,
-        inside=limits.inside,
-        bystanders=others,
+        actors=scene.speakers,
+        hulls=scene.hulls,
+        panel=scene.panel,
+        dialogue_size=fit.type(size),
+        typeface=scene.typeface,
+        marks=scene.marks,
+        blocked=scene.limits.blocked,
+        inside=scene.limits.inside,
+        bystanders=scene.bystanders,
     )
-    marks = [*marks, *(effect.zone for effect in effects)]
+    scene = replace(scene, marks=[*scene.marks, *(effect.zone for effect in effects)])
 
+    down = _Down()
+    captions: list[PlacedCaption] = []
+    balloons: list[PlacedBalloon] = []
+    found: list[_Set] = []
     for order, event in enumerate(events):
         if isinstance(event, SfxEvent):
             continue
         if isinstance(event, CaptionEvent):
-            captions.append(
-                _place_caption(
-                    event,
-                    text=lettered(events, order),
-                    identifier=f"c{len(captions)}",
-                    order=order,
-                    actors=speakers,
-                    hulls=hulls,
-                    panel=panel,
-                    placed=placed,
-                    font_size=caption_size,
-                    typeface=family,
-                    masses=masses,
-                    emanata=marks,
-                    limits=limits,
-                    bystanders=others,
-                    palette=palette,
-                )
+            caption, how = _place_caption(
+                scene,
+                fit,
+                event,
+                identifier=f"c{len(captions)}",
+                order=order,
+                down=down,
+                font_size=fit.type(caption_size),
             )
-            placed.append(captions[-1].box)
-            continue
-
-        lettering = _Lettering.of(event, size)
-        frame = _Frame(bounds or panel, outline)
-        if event.off_panel is not False:
-            balloons.append(
-                _place_off_panel(
-                    event,
-                    identifier=f"b{len(balloons)}",
-                    order=order,
-                    actors=speakers,
-                    hulls=hulls,
-                    faces=faces,
-                    panel=panel,
-                    frame=frame,
-                    placed=placed,
-                    lettering=lettering,
-                    typeface=family,
-                    masses=masses,
-                    emanata=marks,
-                    limits=limits,
-                    bystanders=others,
-                )
-            )
-            placed.append(balloons[-1].box)
-            continue
-
-        balloons.append(
-            _place_balloon(
+            captions.append(caption)
+            down.add(caption.box, caption.box)
+        else:
+            lettering = _Lettering.of(event, size, fit)
+            place = _place_balloon if event.off_panel is False else _place_off_panel
+            balloon, how = place(
+                scene,
+                fit,
                 event,
                 identifier=f"b{len(balloons)}",
                 order=order,
-                actors=speakers,
-                hulls=hulls,
-                panel=panel,
-                frame=frame,
-                placed=placed,
+                down=down,
                 lettering=lettering,
-                typeface=family,
-                masses=masses,
-                emanata=marks,
-                limits=limits,
-                bystanders=others,
             )
-        )
-        placed.append(balloons[-1].box)
+            balloons.append(balloon)
+            overhang = lettering.overhang((balloon.box.width, balloon.box.height))
+            drawn = _Limits(overhang=overhang).drawn(balloon.box)
+            tail = (balloon.tail.start, balloon.tail.end)
+            down.add(balloon.box, drawn, tail)
+        found.append(how)
+        if not (how.clear or or_struck):
+            return None
 
-    return ScriptLayout(captions=tuple(captions), balloons=tuple(balloons), effects=effects)
+    normal = size if balloons or not captions else caption_size
+    crowding = Crowding(
+        rebroken=any(how.rebroken for how in found),
+        # A panel of sound effects alone has no box to pack and no margin to lessen.
+        packed=fit.packed and bool(found),
+        tightened=fit.tight and bool(found),
+        type_size=(fit.type(normal), normal) if fit.type(normal) < normal else None,
+    )
+    given_up = crowding if crowding != Crowding() else None
+    return ScriptLayout(tuple(captions), tuple(balloons), effects, given_up), all(
+        how.clear for how in found
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class _Set:
+    """A text set in a place that is free.
+
+    Attributes:
+        block: The text, broken into lines.
+        box: Where its box goes.
+        clear: Whether it strikes out no words already placed, and nothing strikes out its.
+        rebroken: Whether it is broken otherwise than in its best shape.
+    """
+
+    block: TextBlock
+    box: BBox
+    clear: bool
+    rebroken: bool
+
+
+def _set_where_it_fits(
+    text: Styled,
+    font_size: float,
+    typeface: Typeface,
+    fit: _Fit,
+    find: Callable[[TextBlock], tuple[BBox, bool] | None],
+) -> _Set | None:
+    """The best shaped setting of a text that has somewhere to go, and where.
+
+    Args:
+        text: The words.
+        font_size: Their type size.
+        typeface: The family they are measured in.
+        fit: Whether any but the best shape may be tried.
+        find: The best place for a block and whether it is clear, or `None` when it has none.
+
+    Returns:
+        The best shape with a clear place, or else the best with any; `None` when no shape
+        has one.
+    """
+    fitted: _Set | None = None
+    for index, block in enumerate(line_breaks(text, font_size=font_size, typeface=typeface)):
+        place = find(block)
+        if place is not None:
+            here = _Set(block, *place, rebroken=index > 0)
+            if here.clear or not fit.breaks:
+                return here
+            fitted = fitted or here
+        if not fit.breaks:
+            break
+    return fitted
+
+
+def _packing_cost(candidate: BBox, scene: _Scene, fit: _Fit) -> float:
+    """How far a box is from where reading starts, for lettering that is packed there.
+
+    Down the panel first, as lettering is read, and across it from the side reading starts.
+    """
+    if not fit.packed:
+        return 0.0
+    panel = scene.panel
+    rtl = scene.limits.direction is Direction.RTL
+    across = panel.right - candidate.right if rtl else candidate.x - panel.x
+    return W_PACKED * ((candidate.y - panel.y) / panel.height + 0.3 * across / panel.width)
 
 
 def _place_balloon(
+    scene: _Scene,
+    fit: _Fit,
     event: SayEvent,
     *,
     identifier: str,
     order: int,
-    actors: Mapping[str, Speaker],
-    hulls: Mapping[str, Polygon],
-    panel: BBox,
-    frame: "_Frame",
-    placed: list[BBox],
+    down: _Down,
     lettering: "_Lettering",
-    typeface: Typeface,
-    masses: Sequence[tuple[Polygon, float]],
-    emanata: Sequence[BaseGeometry],
-    limits: _Limits = _NO_LIMITS,
-    bystanders: Bystanders = NOBODY,
-) -> PlacedBalloon:
-    """Choose a position for one balloon and route its tail."""
-    speaker = actors[event.by]
-    block = layout_text(lettered((event,), 0), font_size=lettering.font_size, typeface=typeface)
-    balloon_box = lettering.box_around(block)
-    limits = replace(limits, overhang=lettering.overhang(balloon_box))
+) -> tuple[PlacedBalloon, _Set]:
+    """Choose a position for one balloon and route its tail.
 
-    best = cheapest(
-        (
-            candidate,
-            _score(
+    Returns:
+        The balloon, and how its text was set.
+    """
+    actors, bystanders = scene.speakers, scene.bystanders
+    speaker = actors[event.by]
+
+    def find(block: TextBlock) -> tuple[BBox, bool] | None:
+        balloon_box = lettering.box_around(block)
+        limits = replace(scene.limits, overhang=lettering.overhang(balloon_box))
+
+        def score(candidate: BBox) -> float:
+            return _score(
                 candidate,
                 speaker=speaker,
                 speaker_id=event.by,
                 actors=actors,
-                hulls=hulls,
-                panel=panel,
+                hulls=scene.hulls,
+                panel=scene.panel,
                 prefer=event.prefer,
-                placed=placed,
-                masses=masses,
-                emanata=emanata,
+                placed=down.boxes,
+                masses=scene.masses,
+                emanata=scene.marks,
                 limits=limits,
                 bystanders=bystanders,
-            ),
-        )
-        for candidate in _candidate_positions(
-            speaker, balloon_box, limits.room(panel), limits.direction
-        )
-        if _reading_order_allows(placed, candidate, limits.direction)
-    )
+            )
 
-    if best is None:
+        usual = _candidate_positions(
+            speaker, balloon_box, limits.room(scene.panel), limits.direction
+        )
+
+        def aim(candidate: BBox) -> Point:
+            return _within_frame(candidate.centre, speaker.mouth, scene.frame)
+
+        return _best_place(scene, fit, usual, score, down=down, limits=limits, aim=aim)
+
+    found = _set_where_it_fits(
+        lettered((event,), 0), lettering.font_size, scene.typeface, fit, find
+    )
+    if found is None:
         raise BalloonPlacementError(
             f"no legal position for balloon {order} spoken by '{event.by}': every "
             "candidate either covered a face, left the panel, overlapped another "
             f"balloon, lay under an inset, or broke reading order; {MAKE_ROOM}",
             loc=("script", order),
         )
+    block, best = found.block, found.box
 
     # A speaker's own face does not obstruct their own tail -- the tail is
     # supposed to arrive there.
@@ -1188,7 +1482,7 @@ def _place_balloon(
         *(other.face for actor_id, other in actors.items() if actor_id != event.by),
         *bystanders.faces,
     ]
-    return PlacedBalloon(
+    balloon = PlacedBalloon(
         id=identifier,
         speaker=event.by,
         order=order,
@@ -1197,11 +1491,12 @@ def _place_balloon(
         block=block,
         tail=route_tail(
             best,
-            _within_frame(best.centre, speaker.mouth, frame),
+            _within_frame(best.centre, speaker.mouth, scene.frame),
             obstacles,
             speaker_face=speaker.face,
         ),
     )
+    return balloon, found
 
 
 def _within_frame(origin: Point, target: Point, frame: "_Frame") -> Point:
@@ -1238,17 +1533,21 @@ class _Lettering:
     font_size: float
     padding_factor: float = PADDING_FACTOR
     kind: BalloonKind = BalloonKind.SPEECH
+    curve_margin: float = CURVE_MARGIN
 
     @classmethod
-    def of(cls, event: SayEvent, size: float) -> "_Lettering":
+    def of(cls, event: SayEvent, size: float, fit: _Fit = _FITS[0]) -> "_Lettering":
         """A line's lettering, against the panel's dialogue size.
 
         Small type keeps the padding normal type would have -- the balloon keeps its
         room -- so its factor grows as its size shrinks.
         """
+        padding = TIGHT_PADDING_FACTOR if fit.tight else PADDING_FACTOR
+        margin = TIGHT_CURVE_MARGIN if fit.tight else CURVE_MARGIN
         if event.size is TypeSize.SMALL:
-            return cls(size * SMALL_TYPE_FRACTION, PADDING_FACTOR / SMALL_TYPE_FRACTION, event.kind)
-        return cls(size, kind=event.kind)
+            size *= SMALL_TYPE_FRACTION
+            padding /= SMALL_TYPE_FRACTION
+        return cls(fit.type(size), padding, event.kind, margin)
 
     def box_around(self, block: TextBlock) -> tuple[float, float]:
         """The width and height of this balloon around its text.
@@ -1272,7 +1571,7 @@ class _Lettering:
         reach = ELLIPSE_REACH.get(self.kind)
         if reach is None:
             return width, height
-        margin = block.font_size * CURVE_MARGIN
+        margin = block.font_size * self.curve_margin
         needed = 1.0
         for index, line in enumerate(block.line_widths):
             top = index * block.line_height - block.height / 2
@@ -1308,23 +1607,15 @@ _SIDE_ZONES = {
 
 
 def _place_off_panel(
+    scene: _Scene,
+    fit: _Fit,
     event: SayEvent,
     *,
     identifier: str,
     order: int,
-    actors: Mapping[str, Speaker],
-    hulls: Mapping[str, Polygon],
-    faces: list[Circle],
-    panel: BBox,
-    frame: _Frame,
-    placed: list[BBox],
+    down: _Down,
     lettering: "_Lettering",
-    typeface: Typeface,
-    masses: Sequence[tuple[Polygon, float]],
-    emanata: Sequence[BaseGeometry],
-    limits: _Limits = _NO_LIMITS,
-    bystanders: Bystanders = NOBODY,
-) -> PlacedBalloon:
+) -> tuple[PlacedBalloon, _Set]:
     """Choose a position for a balloon whose speaker is not drawn, and route its tail.
 
     There is no mouth to stay near, so it is placed as a caption is -- the same zones, the
@@ -1334,53 +1625,136 @@ def _place_off_panel(
     at the top border, which reads as a speaker above. Its tail then ends on the frame on
     that side -- Blambot: "the tail of the balloon generally butts against the panel
     border".
+
+    Returns:
+        The balloon, and how its text was set.
     """
+    panel = scene.panel
     named = event.off_panel if isinstance(event.off_panel, Side) else None
-    block = layout_text(lettered((event,), 0), font_size=lettering.font_size, typeface=typeface)
-    balloon_box = lettering.box_around(block)
-    limits = replace(limits, overhang=lettering.overhang(balloon_box))
-    start = READING_STARTS[limits.direction]
+    start = READING_STARTS[scene.limits.direction]
     prefer = event.prefer or (_SIDE_ZONES[named] if named is not None else start)
 
-    best = cheapest(
-        (
-            candidate,
-            _score_caption(
-                candidate,
-                actors=actors,
-                hulls=hulls,
-                panel=panel,
-                prefer=prefer,
-                placed=placed,
-                masses=masses,
-                emanata=emanata,
-                limits=limits,
-                bystanders=bystanders,
-            ),
-        )
-        for candidate in _caption_positions(balloon_box, limits.room(panel), limits.direction)
-        if _reading_order_allows(placed, candidate, limits.direction)
-    )
+    def find(block: TextBlock) -> tuple[BBox, bool] | None:
+        balloon_box = lettering.box_around(block)
+        limits = replace(scene.limits, overhang=lettering.overhang(balloon_box))
 
-    if best is None:
+        def aim(candidate: BBox) -> Point:
+            side = named or _nearer_side(candidate, panel, limits.direction)
+            return _edge_point(candidate, side, scene.frame)
+
+        return _caption_place(
+            scene, fit, balloon_box, prefer=prefer, down=down, limits=limits, aim=aim
+        )
+
+    found = _set_where_it_fits(
+        lettered((event,), 0), lettering.font_size, scene.typeface, fit, find
+    )
+    if found is None:
         raise BalloonPlacementError(
             f"no legal position for balloon {order} spoken from off panel by '{event.by}': "
             "every candidate either covered a face, left the panel, overlapped another "
             f"balloon, lay under an inset, or broke reading order; {MAKE_ROOM}",
             loc=("script", order),
         )
+    block, best = found.block, found.box
 
-    side = named if named is not None else _nearer_side(best, panel, limits.direction)
-    return PlacedBalloon(
+    side = named if named is not None else _nearer_side(best, panel, scene.limits.direction)
+    faces = [*(speaker.face for speaker in scene.speakers.values()), *scene.bystanders.faces]
+    balloon = PlacedBalloon(
         id=identifier,
         speaker=event.by,
         order=order,
         kind=event.kind,
         box=best,
         block=block,
-        tail=route_tail(best, _edge_point(best, side, frame), faces, speaker_face=None),
+        tail=route_tail(best, _edge_point(best, side, scene.frame), faces, speaker_face=None),
         off_panel=side,
     )
+    return balloon, found
+
+
+def _caption_place(
+    scene: _Scene,
+    fit: _Fit,
+    size: tuple[float, float],
+    *,
+    prefer: PlacementZone,
+    down: _Down,
+    limits: _Limits,
+    aim: Callable[[BBox], Point] | None,
+) -> tuple[BBox, bool] | None:
+    """The best place for a box with nobody in the panel to stay near, if it has one."""
+
+    def score(candidate: BBox) -> float:
+        return _score_caption(
+            candidate,
+            actors=scene.speakers,
+            hulls=scene.hulls,
+            panel=scene.panel,
+            prefer=prefer,
+            placed=down.boxes,
+            masses=scene.masses,
+            emanata=scene.marks,
+            limits=limits,
+            bystanders=scene.bystanders,
+        )
+
+    usual = _caption_positions(size, limits.room(scene.panel), limits.direction)
+    return _best_place(scene, fit, usual, score, down=down, limits=limits, aim=aim)
+
+
+def _best_place(
+    scene: _Scene,
+    fit: _Fit,
+    usual: Sequence[BBox],
+    score: Callable[[BBox], float],
+    *,
+    down: _Down,
+    limits: _Limits,
+    aim: Callable[[BBox], Point] | None,
+) -> tuple[BBox, bool] | None:
+    """The cheapest place for a box that is read in order, or `None` when it has none.
+
+    Args:
+        scene: What it is placed in.
+        fit: How the panel's lettering is set.
+        usual: The places a box of its sort is normally put in, all of its size.
+        score: What a place costs, infinite where the box may not go.
+        down: The boxes read before it.
+        limits: Where it may go, what is drawn past it included.
+        aim: Where its tail would point from a place, for a box that has one.
+
+    Returns:
+        One of the usual places, or, where `fit` looks everywhere, one anywhere in the panel
+        when none of them is free and clear, and straight away when the lettering is packed;
+        with whether it is clear: strikes out no words, and is struck by nothing.
+    """
+
+    def struck(candidate: BBox) -> bool:
+        tail = None if aim is None else (candidate.centre, aim(candidate))
+        return down.struck_by(candidate, limits.drawn(candidate), tail)
+
+    def cost(candidate: BBox) -> float:
+        whole = score(candidate)
+        if fit.everywhere and whole < math.inf and struck(candidate):
+            whole += W_STRUCK
+        return whole + _packing_cost(candidate, scene, fit)
+
+    def best(candidates: Iterable[BBox]) -> BBox | None:
+        return cheapest(
+            (candidate, cost(candidate))
+            for candidate in candidates
+            if _reading_order_allows(down.boxes, candidate, limits.direction)
+        )
+
+    place = None if fit.packed else best(usual)
+    if place is not None and not struck(place):
+        return place, True
+    if fit.everywhere:
+        size = (usual[0].width, usual[0].height)
+        room = limits.room(scene.panel)
+        place = best((*usual, *_spread_positions(size, room, limits.direction)))
+    return None if place is None else (place, not struck(place))
 
 
 def _nearer_side(balloon: BBox, panel: BBox, direction: Direction = Direction.LTR) -> Side:
@@ -1445,64 +1819,52 @@ def _edge_point(balloon: BBox, side: Side, frame: _Frame) -> Point:
 
 
 def _place_caption(
+    scene: _Scene,
+    fit: _Fit,
     event: CaptionEvent,
     *,
-    text: Styled,
     identifier: str,
     order: int,
-    actors: Mapping[str, Speaker],
-    hulls: Mapping[str, Polygon],
-    panel: BBox,
-    placed: list[BBox],
+    down: _Down,
     font_size: float,
-    typeface: Typeface,
-    masses: Sequence[tuple[Polygon, float]],
-    emanata: Sequence[BaseGeometry],
-    limits: _Limits = _NO_LIMITS,
-    bystanders: Bystanders = NOBODY,
-    palette: Palette = Palette.MONO,
-) -> PlacedCaption:
+) -> tuple[PlacedCaption, _Set]:
     """Choose a position for one caption.
 
     The face it is measured against is the face it will be drawn in, which is the
     whole reason the italic kinds use a real italic file rather than a skew. The values
     are resolved on the same principle: the emitter is handed a fill and an ink, never
     a tone to interpret.
+
+    Returns:
+        The caption, and how its text was set.
     """
-    block = layout_text(text, font_size=font_size, typeface=typeface)
-    caption_box = balloon_size(block, CAPTION_PADDING_FACTOR)
+    padding = TIGHT_PADDING_FACTOR if fit.tight else CAPTION_PADDING_FACTOR
+    # Unwritten, where a locale caption conventionally sits: where reading starts.
+    prefer = event.prefer or READING_STARTS[scene.limits.direction]
 
-    best = cheapest(
-        (
-            candidate,
-            _score_caption(
-                candidate,
-                actors=actors,
-                hulls=hulls,
-                panel=panel,
-                # Unwritten, where a locale caption conventionally sits: where reading starts.
-                prefer=event.prefer or READING_STARTS[limits.direction],
-                placed=placed,
-                masses=masses,
-                emanata=emanata,
-                limits=limits,
-                bystanders=bystanders,
-            ),
+    def find(block: TextBlock) -> tuple[BBox, bool] | None:
+        return _caption_place(
+            scene,
+            fit,
+            balloon_size(block, padding),
+            prefer=prefer,
+            down=down,
+            limits=scene.limits,
+            aim=None,
         )
-        for candidate in _caption_positions(caption_box, panel, limits.direction)
-        if _reading_order_allows(placed, candidate, limits.direction)
-    )
 
-    if best is None:
+    found = _set_where_it_fits(lettered(scene.events, order), font_size, scene.typeface, fit, find)
+    if found is None:
         raise BalloonPlacementError(
             f"no legal position for caption {order}: every candidate either covered a "
             "face, left the panel, overlapped another box, lay under an inset, or broke "
             f"reading order; {MAKE_ROOM}",
             loc=("script", order),
         )
+    block, best = found.block, found.box
 
     fill = CAPTION_TONES[event.tone]
-    return PlacedCaption(
+    caption = PlacedCaption(
         id=identifier,
         order=order,
         kind=event.kind,
@@ -1511,5 +1873,6 @@ def _place_caption(
         fill=fill,
         ink=letter_tone(fill),
         speaker=event.by,
-        colour=caption_colour(event.tone, palette),
+        colour=caption_colour(event.tone, scene.palette),
     )
+    return caption, found

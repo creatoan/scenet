@@ -107,10 +107,13 @@ class TestPlacement:
         assert first.overlap_area(second) == 0
 
     def test_a_panel_with_no_room_left_is_refused(self):
-        """There are nine candidate positions and boxes may not overlap, so a panel
+        """Boxes may not overlap and type goes no smaller than can be read, so a panel
         can genuinely run out of room. Refusing is right: a caption dropped silently
         is a line of the script that never reaches the page."""
-        crowd = "".join(f'  - caption: {{text: "Caption {index}"}}\n' for index in range(9))
+        crowd = "".join(
+            f'  - caption: {{text: "Caption {index}, which says a good deal"}}\n'
+            for index in range(99)
+        )
         with pytest.raises(BalloonPlacementError, match="no legal position for caption"):
             compile_panel(crowd)
 

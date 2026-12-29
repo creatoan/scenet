@@ -195,9 +195,10 @@ class TestAPanelWithNoRoom:
         "Well, I got up late, missed the bus, walked all the way, lost my keys, and nobody told "
         "me the door was locked."
     )
+    TOO_LONG = " ".join([LONG] * 3)
 
     def _source(
-        self, kind: BalloonKind, *, text: str = LONG, width: int = 700, size: str = ""
+        self, kind: BalloonKind, *, text: str = TOO_LONG, width: int = 600, size: str = ""
     ) -> str:
         return (
             f"{size}panel: {{size: [{width}, 600]}}\n"
@@ -211,9 +212,12 @@ class TestAPanelWithNoRoom:
         source = self._source(kind)
         with pytest.raises(BalloonPlacementError) as caught:
             scenet.compile_panel(source)
-        (finding,) = diagnose_source(source, deep=True)
-        assert finding.rule == "balloon-placement"
-        assert finding.message == str(caught.value)
+        errors = [
+            found.message
+            for found in diagnose_source(source, deep=True)
+            if found.rule == "balloon-placement"
+        ]
+        assert errors == [str(caught.value)]
 
     @pytest.mark.parametrize("kind", BalloonKind)
     def test_each_thing_it_proposes_makes_room(self, kind: BalloonKind):
@@ -224,7 +228,7 @@ class TestAPanelWithNoRoom:
         )
         for better in (
             self._source(kind, text="Well, I got up late."),
-            self._source(kind, width=1400),
-            self._source(kind, size="lettering: {size: 10}\n"),
+            self._source(kind, width=1200),
+            self._source(kind, size="lettering: {size: 8}\n"),
         ):
             assert_letters_are_inside(scenet.compile_panel(better).core)

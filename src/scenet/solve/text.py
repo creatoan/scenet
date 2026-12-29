@@ -19,7 +19,7 @@ import itertools
 import math
 import re
 import threading
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from importlib.resources import files
 from pathlib import Path
@@ -56,6 +56,10 @@ PADDING_FACTOR = 0.55
 # Added to a block's shape score for each line beyond the first. Small, but enough
 # that a marginally better aspect ratio cannot justify breaking a short phrase.
 LINE_PENALTY = 0.08
+
+#: How many other shapes `line_breaks` proposes after the best one. Each is a balloon to look
+#: for a place for, so it bounds the work a panel with no room can ask for.
+OTHER_BREAKS = 8
 
 # Weight on line-length imbalance. Comic lettering balances lines; a short line
 # stranded beneath a long one reads as an accident even when the block as a whole is
@@ -2166,6 +2170,11 @@ class _Runs:
         return end, width, wider
 
 
+#: One way of breaking a text: each line's first word and the word after its last, and how
+#: wide each line is.
+type _Wrapping = tuple[list[tuple[int, int]], list[float]]
+
+
 def layout_text(
     text: str | Styled,
     *,
@@ -2194,14 +2203,51 @@ def layout_text(
     family = typeface or Typeface()
     if metrics is not None:
         family = replace(family, regular=metrics)
+    return next(
+        line_breaks(text, font_size=font_size, typeface=family, target_aspect=target_aspect)
+    )
+
+
+def line_breaks(
+    text: str | Styled,
+    *,
+    font_size: float,
+    typeface: Typeface,
+    target_aspect: float = TARGET_ASPECT,
+) -> Iterator[TextBlock]:
+    """Every shape worth trying for a text, the best first.
+
+    The first is the one `layout_text` sets. After it comes the best shaped block of each
+    other number of lines, best first and at most `OTHER_BREAKS` of them: a crowded panel may
+    have room for a wide balloon or a narrow one where it has none for the best shaped.
+
+    Args:
+        text: Plain text, set in the regular face, or styled text from `styled`.
+        font_size: Type size in panel units.
+        typeface: The family to measure in.
+        target_aspect: The width-to-height ratio the blocks aim for.
+
+    Yields:
+        The blocks, each worked out only when it is asked for.
+
+    Example:
+        >>> from scenet.solve.text import Typeface, line_breaks
+        >>> for block in line_breaks("We have to go.", font_size=24.0, typeface=Typeface()):
+        ...     print(block.lines)
+        ('We have to', 'go.')
+        ('We have to go.',)
+        ('We', 'have to', 'go.')
+        ('We', 'have', 'to', 'go.')
+    """
     content = Styled.of(text) if isinstance(text, str) else text
     words, gaps = _words(content)
     base = content.faces[0] if content.faces else Face.REGULAR
-    line_height = family.face(base).line_height(font_size)
+    line_height = typeface.face(base).line_height(font_size)
     if not words:
-        return TextBlock((), 0.0, 0.0, font_size, line_height, ())
+        yield TextBlock((), 0.0, 0.0, font_size, line_height, ())
+        return
 
-    runs = _Runs(words, gaps, family, font_size)
+    runs = _Runs(words, gaps, typeface, font_size)
     widest_word = max(runs.width(index, index + 1) for index in range(len(words)))
 
     def block(
@@ -2219,7 +2265,7 @@ def layout_text(
             tuple(line.runs for line in lines) if faces else (),
         )
 
-    def wrappings() -> Iterator[tuple[list[tuple[int, int]], list[float]]]:
+    def wrappings() -> Iterator[_Wrapping]:
         # Every run's width is a measure at which the wrapping may change, and between two
         # of them it cannot: those are the measures worth trying (`candidate_measures`).
         # Tried in order from the widest word up, as the search always did, but only where
@@ -2235,27 +2281,40 @@ def layout_text(
                 return
             measure = overflow
 
-    chosen = cheapest(
-        (wrapping, _shape_score(block(*wrapping, faces=False), target_aspect))
-        for wrapping in wrappings()
-    )
-    if chosen is not None:
-        return block(*chosen, faces=True)
+    def scored(found: Iterable[_Wrapping]) -> Iterator[tuple[_Wrapping, float]]:
+        return (
+            (wrapping, _shape_score(block(*wrapping, faces=False), target_aspect))
+            for wrapping in found
+        )
 
-    # Only reachable if every candidate measure was narrower than the longest
-    # word -- a single word longer than any proposed line. Set it on one line and
-    # let the balloon be as wide as it must be; refusing to letter a long word
-    # would be worse than an over-wide balloon.
-    whole = runs.line(0, len(words))
-    return TextBlock(
-        (whole.text,),
-        widest_word,
-        line_height,
-        font_size,
-        line_height,
-        (widest_word,),
-        (whole.runs,),
-    )
+    best = cheapest(scored(wrappings()))
+    if best is None:
+        # Only reachable when every wrapping scores as no shape at all: a text whose letters
+        # have no width. It is set on one line.
+        whole = runs.line(0, len(words))
+        yield TextBlock(
+            (whole.text,),
+            widest_word,
+            line_height,
+            font_size,
+            line_height,
+            (widest_word,),
+            (whole.runs,),
+        )
+        return
+    yield block(*best, faces=True)
+
+    by_lines: dict[int, list[_Wrapping]] = {}
+    for wrapping in wrappings():
+        by_lines.setdefault(len(wrapping[0]), []).append(wrapping)
+    del by_lines[len(best[0])]
+    others = [other for found in by_lines.values() if (other := cheapest(scored(found)))]
+    for _ in range(OTHER_BREAKS):
+        following = cheapest(scored(others))
+        if following is None:
+            return
+        others.remove(following)
+        yield block(*following, faces=True)
 
 
 def _shape_score(block: TextBlock, target: float) -> float:
