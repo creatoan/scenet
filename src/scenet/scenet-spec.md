@@ -5931,10 +5931,9 @@ declares.
    floor as it does then, its round cap just below. Any other part, a knee or a hand, rests on it
    by its lowest point. The floor is never above the chin. A puppet not drawn down to its feet, a
    bust, keeps the line it declares.
-3. **A line too near a floor that moved is left out**, as if the puppet had not declared it: the shot
-   would cut through a lap or a shin. A line below the chin needs half a head of the body below it,
-   or half of what it has there when the puppet stands, where that is less, as at the knees of a
-   puppet two heads tall. [The rule for a landmark left out](#a-landmark-the-puppet-leaves-out) then says what the shot
+3. **A line below the chin is left out where the floor is less than half a head below it, or less
+   than half as far below it as when the puppet stands, whichever is smaller.** The shot would cut
+   through a lap or a shin. [The rule for a landmark left out](#a-landmark-the-puppet-leaves-out) then says what the shot
    crops at.
 4. **A shot that crops at the floor cuts nothing off below it.** The figure is drawn no larger than
    lets what is below the floor, the round caps, fit in the footroom of a `full_shot`, and never

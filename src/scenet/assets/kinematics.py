@@ -154,7 +154,7 @@ class Stature:
     Attributes:
         name: The puppet's name.
         landmarks: The crop lines, down from the top of the head as posed. `feet` is the floor
-            the pose rests on, and a line too near a floor that moved is left out.
+            the pose rests on, and a line too near that floor is left out.
         root: How far below the top of the head as posed the root joint is.
         standing: How far below the top of the head the feet are when the puppet stands.
         overhang: How far below the floor the drawing goes: the round caps of its legs.
@@ -163,7 +163,7 @@ class Stature:
         >>> from scenet import Landmark, default_library
         >>> from scenet.assets.kinematics import stature
         >>> alice = stature(default_library().get("alice"), "arms_crossed")
-        >>> alice.landmarks[Landmark.FEET], alice.overhang
+        >>> alice.landmarks[Landmark.FEET], round(alice.overhang, 2)
         (750.0, 14.0)
     """
 
@@ -276,9 +276,9 @@ def solve_pose(spec: PuppetSpec, pose: str) -> tuple[dict[str, Point], dict[str,
 #: sum of sines and cosines differs by from one platform to another, and far below a pixel.
 _POSED_PLACES = 9
 
-#: How much of the body, in head heights, a crop line keeps below it when a pose moves the floor.
-#: With less, the shot would cut through a lap, and the line is left out. A line nearer the feet
-#: than twice that when standing, a small puppet's knees, keeps half of what it has there.
+#: How much of the body, in head heights, a crop line keeps below it, or half of what it has when
+#: the puppet stands if that is less. With less the shot would cut through a lap, and the line is
+#: left out. A floor no pose moved leaves none out.
 _LEFT_BELOW = 0.5
 
 #: The crop lines on the head itself, which no pose brings down to the floor.
@@ -374,7 +374,8 @@ def stature(spec: PuppetSpec, pose: str) -> Stature:
     top, feet = spec.landmarks[Landmark.HEAD_TOP], spec.landmarks[Landmark.FEET]
     root = spec.landmarks[spec.root_landmark]
     line = feet - root
-    drop = rounded(face - standing_face)
+    dropped = face - standing_face
+    drop = rounded(dropped)
 
     # How far each part is above where it would be standing on the floor. The least is how far
     # the floor comes up to meet the figure, or goes down, for a part below the line.
@@ -384,25 +385,26 @@ def stature(spec: PuppetSpec, pose: str) -> Stature:
         on_the_line = rounded(before - line) >= 0
         reaches = reaches or on_the_line
         rises.append((before if on_the_line else line) - after)
-    lift = rounded(min(rises)) if reaches else 0.0
+    lifted = min(rises) if reaches else 0.0
+    lift = rounded(lifted)
 
-    floor = max(feet - drop - lift, spec.landmarks[Landmark.CHIN])
+    chin = spec.landmarks[Landmark.CHIN]
+    floor = max(feet - drop - lift, chin)
     landmarks = {
         landmark: down
         for landmark, down in spec.landmarks.items()
-        if landmark in _ON_THE_HEAD
-        or floor == feet
-        or floor - down >= min(_LEFT_BELOW * head, (feet - down) / 2)
+        if landmark in _ON_THE_HEAD or floor - down >= min(_LEFT_BELOW * head, (feet - down) / 2)
     }
     landmarks[Landmark.FEET] = floor
     # The outline's lowest point, not the ink's, since the outline is what must be in the panel.
+    # Below the floor before that was rounded, so that the same overhang is the same number.
     outline = max((point.y for point in _outline_points(posed, [])), default=line)
     return Stature(
         name=spec.name,
         landmarks=landmarks,
         root=root - drop,
         standing=feet - top,
-        overhang=outline + root - drop - floor,
+        overhang=rounded(outline - max(line - lifted, chin - root + dropped)),
     )
 
 

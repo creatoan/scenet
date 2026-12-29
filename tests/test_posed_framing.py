@@ -30,7 +30,7 @@ from scenet.assets.kinematics import stature
 from scenet.core import CoreActor, PanelCore
 from scenet.ir import CameraAngle, ShotType
 from scenet.safe_yaml import load
-from scenet.solve.camera import headroom_for, solve_camera
+from scenet.solve.camera import SHOT_TABLE, headroom_for, solve_camera
 from tests.strategies import dump
 from tests.test_body_plans import _example
 
@@ -94,18 +94,30 @@ def _small() -> dict[str, Any]:
     data["joints"] = {
         "root": {"offset": [0, 0]},
         "head": {"parent": "root", "offset": [0, -70]},
-        "knee": {"parent": "root", "offset": [0, 50]},
-        "ankle": {"parent": "knee", "offset": [0, 40]},
     }
-    data["parts"] = [
-        {"from": "root", "to": "knee", "width": 20},
-        {"from": "knee", "to": "ankle", "width": 20},
-        {"at": "head", "offset": [0, -40], "radius": 50},
-    ]
+    data["parts"] = [{"at": "head", "offset": [0, -40], "radius": 50}]
+    for side in "lr":
+        data["joints"] |= {
+            f"knee_{side}": {"parent": "root", "offset": [0, 50]},
+            f"ankle_{side}": {"parent": f"knee_{side}", "offset": [0, 40]},
+            f"elbow_{side}": {"parent": "root", "offset": [0, -45]},
+            f"wrist_{side}": {"parent": f"elbow_{side}", "offset": [0, 40]},
+        }
+        data["parts"] += [
+            {"from": "root", "to": f"knee_{side}", "width": 20},
+            {"from": f"knee_{side}", "to": f"ankle_{side}", "width": 20},
+            {"from": f"elbow_{side}", "to": f"wrist_{side}", "width": 10},
+        ]
     data["anchors"] = {name: {"joint": "head"} for name in data["anchors"]}
     data["face"] |= {"joint": "head", "offset": [0, -40], "radius": 50}
     data["poses"] = {pose: {} for pose in CORE_POSES[BodyPlan.HUMAN]}
-    data["poses"] |= {"nodding": {"head": 10}, "seated": {"knee": -90, "ankle": 90}}
+    data["poses"] |= {
+        "nodding": {"head": 10},
+        "seated": SEATED,
+        "walking": {"knee_l": -24, "ankle_l": 8, "knee_r": 20, "ankle_r": 16},
+        "shrugging": {"head": 10, "wrist_l": 80, "wrist_r": -80},
+        "thinking": {"head": 10, "wrist_r": -140, "wrist_l": -80},
+    }
     return data
 
 
@@ -324,16 +336,57 @@ class TestSomebodySeated:
 class TestALineTooNearTheFloor:
     """Left out, when the pose brings the floor up to it; not when it is there anyway."""
 
-    def test_a_nod_leaves_a_small_puppet_its_knees(self):
+    @pytest.mark.parametrize("pose", ["nodding", "walking", "shrugging", "thinking"])
+    def test_a_small_puppet_on_its_feet_keeps_every_line(self, pose: str):
         small = _spec(_small())
-        nodding, standing = stature(small, "nodding"), stature(small, "standing_neutral")
-        assert nodding.landmarks[Landmark.FEET] < standing.landmarks[Landmark.FEET]
-        assert set(nodding.landmarks) == set(standing.landmarks)
+        posed, standing = stature(small, pose), stature(small, "standing_neutral")
+        feet = Landmark.FEET
+        assert posed.landmarks[feet] < standing.landmarks[feet]
+        assert posed.landmarks | {feet: 0} == standing.landmarks | {feet: 0}
+        shorter = standing.landmarks[feet] / posed.landmarks[feet]
+        assert shorter < 1.05
+        for shot in SHOTS:
+            was, now = (
+                solve_camera(each, shot=shot, angle=CameraAngle.EYE_LEVEL, panel_height=HEIGHT)
+                for each in (standing, posed)
+            )
+            whole = shot in (ShotType.LONG_SHOT, ShotType.FULL_SHOT)
+            # A slanted shin goes a little further below the floor, so it may gain less.
+            assert was.scale <= now.scale <= was.scale * (shorter + 1e-9 if whole else 1)
 
-    def test_a_seat_takes_them_away(self):
-        seated = stature(_spec(_small()), "seated")
-        assert Landmark.KNEES not in seated.landmarks
-        assert Landmark.CHEST in seated.landmarks
+    def test_a_seat_takes_away_its_knees_and_thighs(self):
+        small = _spec(_small())
+        gone = set(small.landmarks) - set(stature(small, "seated").landmarks)
+        assert gone == {Landmark.KNEES, Landmark.MID_THIGH}
+
+    @pytest.mark.parametrize("above", [0.0, 1e-9, 1.0])
+    def test_a_line_all_but_on_the_feet_line_stays_when_standing(self, above: float):
+        """A floor no pose moved leaves none out, even one with nothing below it."""
+        spec = ALICE.model_copy(
+            update={"landmarks": ALICE.landmarks | {Landmark.KNEES: 750.0 - above}}
+        )
+        assert stature(spec, "standing_neutral").landmarks == spec.landmarks
+
+    @pytest.mark.parametrize("angle", ANGLES)
+    @pytest.mark.parametrize("shot", SHOTS)
+    @pytest.mark.parametrize("name", ["alice", "small"])
+    def test_sitting_down_slowly_steps_once(self, name: str, shot: ShotType, angle: CameraAngle):
+        """The figure grows as it folds, but for one step back where the shot loses its line."""
+        data = _small() if name == "small" else _shipped(name)
+        data["poses"] |= {
+            f"at_{turn}": {"knee_l": -turn, "ankle_l": turn, "knee_r": -turn, "ankle_r": turn}
+            for turn in range(91)
+        }
+        spec = _spec(data)
+        crops, scales = [], []
+        for turn in range(91):
+            posed = stature(spec, f"at_{turn}")
+            crops.append(posed.crop_landmark(SHOT_TABLE[shot].crop))
+            scales.append(solve_camera(posed, shot=shot, angle=angle, panel_height=HEIGHT).scale)
+        steps = [turn for turn, (one, two) in enumerate(pairwise(crops)) if one is not two]
+        assert len(steps) <= 1
+        for turn, (one, two) in enumerate(pairwise(scales)):
+            assert turn in steps or one <= two
 
     def test_lying_down_leaves_only_the_lines_on_the_head(self):
         lines = stature(ALICE, "flat_out").landmarks
@@ -344,7 +397,7 @@ class TestTheLadder:
     """A tighter shot never draws a figure smaller, whatever it is doing."""
 
     @pytest.mark.parametrize("angle", ANGLES)
-    @pytest.mark.parametrize("pose", ["standing_neutral", "nodding", "seated"])
+    @pytest.mark.parametrize("pose", ["standing_neutral", "nodding", "walking", "seated"])
     def test_of_a_small_person(self, pose: str, angle: CameraAngle):
         posed = stature(_spec(_small()), pose)
         scales = [
