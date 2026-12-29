@@ -468,8 +468,27 @@ def _x_advance(value: object) -> int:
     return int(getattr(value, "XAdvance", 0) or 0)
 
 
-class _KerningWork:
-    """What a face's kerning tables expand to, added up before fontTools expands them.
+class _Work:
+    """What a face's tables expand to, added up before fontTools expands them."""
+
+    def __init__(self, bound: int, past: str) -> None:
+        self.total = 0
+        self._bound = bound
+        self._past = past
+
+    def add(self, count: int) -> None:
+        """Count more, and refuse the face as soon as it is past the bound.
+
+        Raises:
+            TooLargeError: It is.
+        """
+        self.total += count
+        if self.total > self._bound:
+            raise TooLargeError(f"{self._past} {self._bound:,} entries")
+
+
+class _KerningWork(_Work):
+    """What a face's kerning tables expand to.
 
     A table reaches its parts by offsets, so a few kilobytes can name one subtable thirty
     thousand times over, a range of six bytes names 65,536 glyphs, and 65,535 by 65,535 class
@@ -477,19 +496,18 @@ class _KerningWork:
     """
 
     def __init__(self) -> None:
-        self.total = 0
+        super().__init__(MAX_KERNING_WORK, "its kerning tables expand to more than")
 
-    def add(self, count: int) -> None:
-        """Count more of the kerning, and refuse it as soon as it is past the bound.
 
-        Raises:
-            TooLargeError: It is.
-        """
-        self.total += count
-        if self.total > MAX_KERNING_WORK:
-            raise TooLargeError(
-                f"its kerning tables expand to more than {MAX_KERNING_WORK:,} entries"
-            )
+class _CmapWork(_Work):
+    """What a face's character maps expand to.
+
+    A subtable declares ranges of code points, so a group of twelve bytes declares all of
+    Unicode, and segments, selectors and listed subtables can declare the same ones again.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(MAX_CMAP_WORK, "its character maps list more than")
 
 
 def _uint(data: bytes, at: int, size: int = 2) -> int:
@@ -652,6 +670,111 @@ def _count_legacy(data: bytes, work: _KerningWork) -> None:
         if not data[at + (5 if apple else 4)]:  # format 0: its pairs
             work.add(_uint(data, at + (8 if long else 6)))
         at += length
+
+
+def _count_cmap(data: bytes, work: _CmapWork) -> None:
+    """Count what a `cmap` table, or a `DMAP`, expands to before fontTools reads it.
+
+    fontTools names every code point a subtable declares the first time it is asked about:
+    one subtable for its characters, and every one of them for a font with no glyph names,
+    or when print cuts a subset. So each listed is counted, and each at another place in the
+    table is expanded. A table cut short is left for fontTools to refuse.
+
+    Raises:
+        TooLargeError: The maps are past the bound.
+    """
+    expanded: set[int] = set()
+    for record in range(4, 4 + 8 * _uint(data, 2), 8):
+        if len(data) < record + 8:
+            return  # fontTools refuses the table here
+        # Signed, as the lowest fontTools allowed reads it: a negative one counts from the
+        # end of the table. A newer one refuses it, past the end.
+        offset = int.from_bytes(data[record + 4 : record + 8], "big", signed=True)
+        form = _uint(data, offset)
+        if form in (8, 10, 12, 13):
+            length = _uint(data, offset + 4, 4)
+        elif form in (14, 15):
+            length = _uint(data, offset + 2, 4)
+        else:
+            length = _uint(data, offset + 2)
+        if not length:
+            continue  # fontTools skips it
+        subtable = data[offset : offset + length]
+        work.add(_SUBTABLE_WORK + len(subtable) // _CMAP_BYTES)
+        if offset not in expanded:
+            expanded.add(offset)
+            _CMAP_FORMATS.get(form, _count_bytes)(subtable, form, work)
+
+
+def _count_bytes(subtable: bytes, _form: int, work: _CmapWork) -> None:
+    """Formats 0 and 6 map no more codes than their bytes; any other is not expanded."""
+    work.add(len(subtable))
+
+
+def _count_subheaders(subtable: bytes, _form: int, work: _CmapWork) -> None:
+    """Format 2: each subheader's codes, and again for each first byte that reads it."""
+    data = subtable[6:]
+    keys = [_uint(data, 2 * byte) // 8 for byte in range(256)]
+    held = min(max(keys) + 1, (len(data) - 512) // 8)  # fontTools refuses the rest
+    entries = [_uint(data, 512 + 8 * index + 2) for index in range(held)]
+    work.add(sum(entries) + sum(entries[key] for key in keys if key < held))
+
+
+def _count_segments(subtable: bytes, _form: int, work: _CmapWork) -> None:
+    """Format 4: every code of every segment but the last, however they overlap."""
+    segments = _uint(subtable, 6) // 2
+    # fontTools cuts both arrays from the words after the search fields: short if it is.
+    words = (len(subtable) - 14) // 2
+    starts = max(0, min(segments, words - segments - 1))
+    work.add(starts)  # first, as it bounds the loop
+    for index in range(starts - 1):
+        last = _uint(subtable, 14 + 2 * index)
+        first = _uint(subtable, 16 + 2 * (segments + index))
+        work.add(max(0, last - first + 1))
+
+
+def _count_groups(subtable: bytes, _form: int, work: _CmapWork) -> None:
+    """Formats 12 and 13: every code of every group, as the lowest fontTools allowed does."""
+    groups = min(_uint(subtable, 12, 4), max(0, len(subtable) - 16) // 12)
+    work.add(groups)  # first, as it bounds the loop
+    for at in range(16, 16 + 12 * groups, 12):
+        work.add(max(0, _uint(subtable, at + 4, 4) - _uint(subtable, at, 4) + 1))
+
+
+def _count_sequences(subtable: bytes, form: int, work: _CmapWork) -> None:
+    """Formats 14 and 15: each selector's ranges and mappings, shared or not."""
+    data = subtable[10:]
+    records = min(_uint(subtable, 6, 4), len(data) // 11)
+    work.add(records)  # first, as it bounds the loop
+    size = 5 if form == 14 else 6
+    for record in range(0, 11 * records, 11):
+        # Each offset is from the start of the subtable, ten bytes before `data`. One that
+        # points before it is sliced as fontTools slices it.
+        default = _uint(data, record + 3, 4)
+        if default:
+            start = default - 10
+            for _ in range(_uint(data, start, 4)):
+                start += 4
+                piece = data[start : start + 4]
+                if len(piece) < 4:
+                    break  # fontTools refuses the table here
+                work.add(piece[3] + 1)
+        other = _uint(data, record + 7, 4)
+        if other:
+            start = other - 10
+            listed = _uint(data, start, 4)
+            work.add(min(listed, len(data[start + 4 :]) // size))
+
+
+#: How the codes each format declares are counted: any other is counted by its bytes.
+_CMAP_FORMATS = {
+    2: _count_subheaders,
+    4: _count_segments,
+    12: _count_groups,
+    13: _count_groups,
+    14: _count_sequences,
+    15: _count_sequences,
+}
 
 
 def _pair_table(subtable: Any) -> _PairTable | None:  # noqa: ANN401 -- fontTools builds these dynamically
@@ -829,6 +952,17 @@ MAX_KERNING_WORK = 2_000_000
 
 #: What each lookup and each subtable counts of that: a pair is looked up in every one.
 _SUBTABLE_WORK = 256
+
+#: The most a face's character maps, `cmap` and `DMAP`, may list before it is refused,
+#: counted from their bytes before fontTools reads one: every code point each subtable
+#: declares, 256 for each subtable listed and one for each 16 of its bytes. The widest real
+#: face found, of some 700 on a Mac, counts about 176,000; at the bound a face holds some 35
+#: to 60 MiB. One font a Mac comes with is past it: LastResort, which maps every code point
+#: to a box that names its block.
+MAX_CMAP_WORK = 500_000
+
+#: How many bytes of a listed subtable count one of that: fontTools copies each.
+_CMAP_BYTES = 16
 
 #: The most pairs of glyphs a face keeps the kerning of. A face is kept across documents, and
 #: the pairs it can be asked about are the square of its glyphs. The pairs met first are
@@ -1134,6 +1268,14 @@ class FontMetrics:
         self._font = TTFont(io.BytesIO(data), lazy=True)
         if "VARC" in self._font:
             raise VariableCompositesError(source=Path(self.path))
+        # Before anything asks for a glyph's name, which can have fontTools read the maps.
+        work = _CmapWork()
+        for tag in ("cmap", "DMAP"):
+            if tag in self._font:
+                try:
+                    _count_cmap(self._font.getTableData(tag), work)
+                except TooLargeError as exc:
+                    raise self._too_large(exc.what) from exc
         # fontTools builds table objects dynamically, so `unitsPerEm` exists at runtime
         # but not in any stub. Both checkers are told, each in its own dialect.
         head = self._font["head"]
