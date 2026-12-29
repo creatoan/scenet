@@ -78,7 +78,9 @@ identical call changes nothing. `render` never writes, with or without `--output
   level or above, such as `` `camera` `` in `language`. It is matched without its backticks, its
   spacing or its case; a `#` line inside a code block is no heading. Without `section`, every part
   is looked in, in order, with the core last. A heading that is not there is a `bad-argument` finding whose `allowed`
-  lists the part's headings down to the third level, with the nearest as `suggestion`. A later
+  offers what may have been meant, not every heading: those that hold the word asked for, or its
+  singular or plural; when none does, the ten whose text mentions it most; and when nothing
+  does, the part's headings down to the third level. The nearest is `suggestion`. A later
   heading with the same words as an earlier one of its part is asked for with a number, `(2)`
   and up, as the contents list it.
 
@@ -134,8 +136,9 @@ language. So a part, or a heading, of more than **50,000 characters** — about 
 [writes a result to a file instead](https://code.claude.com/docs/en/mcp#mcp-output-limits-and-warnings)
 — is not returned as text. The answer is its contents:
 
-- its first line says that it holds the contents and not the text;
-- then the call that reads one heading, to be copied;
+- its first line says that it holds the contents and not the text, and shows the call that
+  reads one heading, to be copied;
+- then the size of the whole, and the call that searches it;
 - the text before the first heading below, so that nothing is missing: it and the headings
   together are the whole part;
 - and every heading directly under it, each with its size and by the name `heading` takes.
@@ -143,9 +146,12 @@ language. So a part, or a heading, of more than **50,000 characters** — about 
 A heading that is itself too long answers the same way. A text with no heading to divide it, as
 the JSON Schema of `schema`, comes whole.
 
-What a client can rely on is the arguments and that there are these two kinds of answer, the
-text or the contents. The 50,000, which parts are long and how one is divided are not part of
-that promise, and change as the language grows.
+What a client can rely on is the arguments, that there are these two kinds of answer, the text
+or the contents, and how to tell them apart: an answer that is contents begins with the words
+`**Contents only, not the text of`, and no other answer does. A program that keeps what
+`get_spec` returned as the text of a part should look for them. The 50,000, which parts are
+long, how one is divided and the rest of that first line are not part of that promise, and
+change as the language grows.
 
 ### Findings
 

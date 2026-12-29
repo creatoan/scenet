@@ -390,13 +390,48 @@ class TestSpecByHeading:
         assert finding["suggestion"] == "`camera`"
         assert "`camera`" in finding["allowed"]
 
+    @pytest.mark.parametrize(
+        ("section", "wanted", "held"),
+        [
+            ("diagnostics", "balloons", "balloon"),
+            ("diagnostics", "Balloon", "balloon"),
+            ("language", "`puppets`", "puppet"),
+            ("language", "identifier", "identifier"),
+        ],
+    )
+    def test_a_word_that_headings_hold_offers_those_headings(
+        self, section: str, wanted: str, held: str
+    ):
+        (finding,) = findings(call("get_spec", {"section": section, "heading": wanted + "  "}))
+        assert finding["allowed"]
+        assert all(held in heading.casefold() for heading in finding["allowed"])
+        assert "hold that word" in finding["message"]
+        for heading in finding["allowed"]:
+            get_spec(section=cast("Section", section), heading=heading)
+
+    def test_a_word_no_heading_holds_offers_the_headings_that_mention_it(self):
+        (finding,) = findings(call("get_spec", {"section": "language", "heading": "balloons"}))
+        assert 1 < len(finding["allowed"]) <= 10
+        assert finding["allowed"][0] == "`script`"
+        assert "mention it" in finding["message"]
+        for heading in finding["allowed"]:
+            assert "balloon" in get_spec(section="language", heading=heading).casefold()
+
+    def test_a_word_is_looked_for_in_every_part_without_a_section(self):
+        (finding,) = findings(call("get_spec", {"heading": "captionses"}))
+        assert finding["allowed"]
+
+    def test_a_word_no_heading_holds_offers_the_headings_there_are(self):
+        (finding,) = findings(call("get_spec", {"section": "language", "heading": "zzzqqq"}))
+        assert "`camera`" in finding["allowed"]
+
     def test_heading_and_search_together_are_refused(self):
         (finding,) = findings(call("get_spec", {"heading": "Table", "search": "close_up"}))
         assert finding["rule"] == "scenet/bad-argument"
 
 
 #: How a `get_spec` answer begins when it is the contents of a section or heading, not its text.
-CONTENTS = "**Contents only, not the text"
+CONTENTS = "**Contents only, not the text of "
 
 
 def _listed(answer: str) -> list[str]:
@@ -440,15 +475,20 @@ class TestALongSectionAnswersWithItsContents:
             if len(leaf) > scenet_mcp.SECTION_CHARACTERS:
                 # Only what has no heading to divide it at, and never near the cap: a part
                 # that comes near it fails here, not in a model's call.
-                assert not re.search(r"(?m)^##+ ", leaf)
-                assert len(leaf) <= MAX_RESULT_CHARACTERS * 3 // 4
+                undivided = (
+                    f"{leaf.splitlines()[0]!r} of `{section}` answers {len(leaf):,} characters "
+                    "with no heading under it to divide it at: give it sub-headings in the "
+                    "page it comes from, then run scripts/build_spec.py"
+                )
+                assert not re.search(r"(?m)^##+ ", leaf), undivided
+                assert len(leaf) <= MAX_RESULT_CHARACTERS * 3 // 4, undivided
 
     def test_the_language_answers_with_its_contents(self):
         text = texts(call("get_spec", {"section": "language"}))[0]
         first, *_ = text.split("\n")
         assert first.startswith(CONTENTS)
-        assert f"{len(part('language')):,} characters" in first
-        assert '    get_spec(section="language", heading="The layers")\n' in text
+        assert '`get_spec(section="language", heading="The layers")`' in first
+        assert f"{len(part('language')):,} characters" in text
         assert "`camera`" in _listed(text)
 
     def test_the_call_it_shows_answers_with_that_heading(self):
@@ -472,9 +512,25 @@ class TestALongSectionAnswersWithItsContents:
         assert "To write a panel, call it with no argument first" in description
         assert "answered with its contents" in description
 
+    def test_the_opening_words_are_those_of_a_contents_answer_alone(self):
+        assert scenet_mcp.CONTENTS_OPENING == CONTENTS
+        assert get_spec(section="language").startswith(CONTENTS)
+        assert CONTENTS not in "".join(part(name) for name in SPEC_PARTS)
+        assert not get_spec().startswith(CONTENTS)
+        assert not get_spec(search="balloon").startswith(CONTENTS)
+
     def test_the_reference_says_what_is_promised(self):
         reference = (ROOT / "docs" / "reference" / "mcp.md").read_text(encoding="utf-8")
-        assert f"{scenet_mcp.SECTION_CHARACTERS:,}" in reference
+        section = reference.split("### Long parts answer with their contents\n")[1]
+        promised = " ".join(section.split("\n### ")[0].split())
+        for promise in (
+            "What a client can rely on is the arguments",
+            "these two kinds of answer",
+            f"begins with the words `{CONTENTS.rstrip()}`",
+            "and no other answer does",
+            "are not part of that promise",
+        ):
+            assert promise in promised, promise
 
 
 #: A part whose headings are hard to name: the same words twice, marks and code.

@@ -103,6 +103,7 @@ against the installed command to make sure neither ever matters.
 
 import base64
 import binascii
+import collections
 import contextlib
 import difflib
 import errno
@@ -172,6 +173,7 @@ from scenet.safe_yaml import echo, echo_few, echo_quoted
 from scenet.spec_pack import SPEC_PARTS, part
 
 __all__ = [
+    "CONTENTS_OPENING",
     "DEFAULT_TIMEOUT",
     "MAX_REQUEST_BYTES",
     "MAX_RESULT_CHARACTERS",
@@ -229,11 +231,19 @@ MAX_RESULT_CHARACTERS = 262_144
 #: The most lines `get_spec` returns for one search; it says so when there were more.
 SEARCH_MATCHES = 50
 
+#: The most headings `get_spec` offers for a word none is named for.
+MENTIONING_HEADINGS = 10
+
 #: The most characters of the spec pack `get_spec` answers with at once: a longer section or
 #: heading is answered with its contents, each entry to be read by `heading`. Past about this
 #: much, Claude Code writes a tool's text to a file instead of showing it to the model. The
 #: number is not part of the tool's promise; a text with no heading to divide it comes whole.
 SECTION_CHARACTERS = 50_000
+
+#: How an answer of `get_spec` begins when it is the contents of a part or heading and not its
+#: text, and no other answer does: what a program tells them apart by. A field would not do:
+#: Claude Code shows a model a result's structured content in place of its text.
+CONTENTS_OPENING = "**Contents only, not the text of "
 
 #: What a client is told when it connects. Many hosts hand this straight to the model,
 #: so it says what to do first rather than what the server is.
@@ -644,8 +654,8 @@ def get_spec(
     With a section: that part -- `language` for every construct, `comic-script` for the
     script format, `gallery` for worked examples that are known to compile. A long section
     or heading, as `language` and `gallery` are, is answered with its contents instead of its
-    text: the first line says so and shows the call that reads one heading. Read the
-    headings you need, or `search`.
+    text: the first line says so, always in the same words, and shows the call that reads one
+    heading. Read the headings you need, or `search`.
 
     Returns:
         Markdown, exactly as it appears in the spec pack; the contents of a long section or
@@ -769,16 +779,17 @@ def _contents(name: str, within: tuple[str, _Heading] | None) -> str | None:
     if not below:
         return None
     opening = "\n".join(lines[start : below[0][1].start]).rstrip("\n")
-    first = json.dumps(below[0][0], ensure_ascii=False)
+    # Backticks do not count when a heading is matched, and would end the code span.
+    first = json.dumps(below[0][0].replace("`", ""), ensure_ascii=False)
     listed = "\n".join(
         f"- {size(heading.start, heading.end):,} characters: {asked}" for asked, heading in below
     )
+    call = f"get_spec(section={json.dumps(name)}, heading={first})"
     return (
-        f"**Contents only, not the text of {what}:** it is {size(start, end):,} characters, "
-        "too long for one answer. Read one heading in full:\n\n"
-        f"    get_spec(section={json.dumps(name)}, heading={first})\n\n"
-        "One that is itself too long answers with its contents. Or find a word with "
-        f'get_spec(section={json.dumps(name)}, search="...").\n\n'
+        f"{CONTENTS_OPENING}{what}.** Read one heading in full: `{call}`\n\n"
+        f"It is {size(start, end):,} characters, too long for one answer. A heading that is "
+        "itself too long answers with its contents. Or find a word with "
+        f'`get_spec(section={json.dumps(name)}, search="...")`.\n\n'
         f"---\n\n{opening}\n\nHeadings to ask for:\n\n{listed}\n"
     )
 
@@ -805,15 +816,22 @@ def _heading(wanted: str, section: str | None) -> str:
                 if len(text) <= SECTION_CHARACTERS:
                     return text
                 return _contents(name, (asked, heading)) or text
-    offered = sorted(
-        {asked for name in names for asked, heading in _named_headings(name) if heading.level <= 3}
-    )
     where = f"the `{section}` part" if section is not None else "any part"
+    message = f"{where} has no heading {_shortened(wanted)}"
+    named = [entry for name in names for entry in _named_headings(name)]
+    forms = _forms(wanted)
+    offered = sorted({asked for asked, _ in named if _has_word(asked, forms)})
+    if offered:
+        message += "; the headings in `allowed` hold that word"
+    elif offered := _mentioning(forms, names):
+        message += ", and none holds that word; those in `allowed` mention it, the most first"
+    else:
+        offered = sorted({asked for asked, heading in named if heading.level <= 3})
     raise RefusedError(
         [
             _refusal(
                 "bad-argument",
-                f"{where} has no heading {_shortened(wanted)}",
+                message,
                 "Ask for one of the headings in `allowed`, or `search` for the word instead.",
                 argument="heading",
                 allowed=offered,
@@ -821,6 +839,33 @@ def _heading(wanted: str, section: str | None) -> str:
             )
         ]
     )
+
+
+def _forms(wanted: str) -> set[str]:
+    """The word asked for, its singular and its plural, as a heading is matched."""
+    word = _plain(wanted)
+    forms = {word, word.removesuffix("s"), word.removesuffix("es")}
+    if word.endswith("ies"):
+        forms.add(f"{word.removesuffix('ies')}y")
+    # A form of one or two letters is in nearly every heading.
+    return {form for form in forms if len(form) > 2}
+
+
+def _has_word(text: str, forms: set[str]) -> bool:
+    plain = _plain(text)
+    return any(form in plain for form in forms)
+
+
+def _mentioning(forms: set[str], names: list[str]) -> list[str]:
+    """The headings whose own text mentions a word no heading is named for, the most first."""
+    mentions: collections.Counter[str] = collections.Counter()
+    for name in names:
+        named = _named_headings(name)
+        for number, line in enumerate(part(name).split("\n")):
+            if _has_word(line, forms):
+                under = [asked for asked, heading in named if heading.start <= number]
+                mentions.update(under[-1:])
+    return [asked for asked, _ in mentions.most_common(MENTIONING_HEADINGS)]
 
 
 def _search(wanted: str, section: str | None) -> str:
