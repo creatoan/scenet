@@ -6,13 +6,15 @@ tests below exist specifically to fail against it.
 """
 
 from collections.abc import Callable
+from dataclasses import replace
 from itertools import pairwise
 from pathlib import Path
 
 import pytest
 
 import scenet
-from scenet.assets.contract import Landmark, PuppetLibrary, PuppetSpec, default_library
+from scenet.assets.contract import DEFAULT_POSE, Landmark, PuppetLibrary, default_library
+from scenet.assets.kinematics import Stature, stature
 from scenet.ir import CameraAngle, ShotType
 from scenet.solve.camera import (
     ANGLE_HEADROOM_FACTOR,
@@ -32,13 +34,13 @@ def library() -> PuppetLibrary:
 
 
 @pytest.fixture(scope="module")
-def alice(library: PuppetLibrary) -> PuppetSpec:
-    return library.get("alice")
+def alice(library: PuppetLibrary) -> Stature:
+    return stature(library.get("alice"), DEFAULT_POSE)
 
 
 @pytest.fixture(scope="module")
-def bob(library: PuppetLibrary) -> PuppetSpec:
-    return library.get("bob")
+def bob(library: PuppetLibrary) -> Stature:
+    return stature(library.get("bob"), DEFAULT_POSE)
 
 
 class TestShotTable:
@@ -62,7 +64,7 @@ class TestShotTable:
         assert SHOT_TABLE[ShotType.COWBOY_SHOT].crop is Landmark.MID_THIGH
         assert SHOT_TABLE[ShotType.MEDIUM_FULL_SHOT] != SHOT_TABLE[ShotType.COWBOY_SHOT]
 
-    def test_tighter_shots_crop_higher_up_the_body(self, alice: PuppetSpec):
+    def test_tighter_shots_crop_higher_up_the_body(self, alice: Stature):
         """The ordering that gives shot types their meaning."""
         progression = [
             ShotType.FULL_SHOT,
@@ -76,7 +78,7 @@ class TestShotTable:
         heights = [visible_height(alice, shot) for shot in progression]
         assert heights == sorted(heights, reverse=True)
 
-    def test_tighter_shots_scale_the_figure_up(self, alice: PuppetSpec):
+    def test_tighter_shots_scale_the_figure_up(self, alice: Stature):
         wide = solve_camera(
             alice, shot=ShotType.FULL_SHOT, angle=CameraAngle.EYE_LEVEL, panel_height=PANEL
         )
@@ -89,7 +91,7 @@ class TestShotTable:
 class TestCropLandmarkSemantics:
     """Shot types name a crop line on the body, not a fraction of the panel."""
 
-    def test_crop_line_lands_at_the_bottom_of_the_available_area(self, alice: PuppetSpec):
+    def test_crop_line_lands_at_the_bottom_of_the_available_area(self, alice: Stature):
         camera = solve_camera(
             alice, shot=ShotType.MEDIUM_SHOT, angle=CameraAngle.EYE_LEVEL, panel_height=PANEL
         )
@@ -99,7 +101,7 @@ class TestCropLandmarkSemantics:
         assert crop_y == pytest.approx(PANEL * (1 - camera.footroom))
 
     def test_differently_proportioned_puppets_get_different_scales(
-        self, alice: PuppetSpec, bob: PuppetSpec
+        self, alice: Stature, bob: Stature
     ):
         """The decisive test against 'a medium shot fills 60% of the panel'.
 
@@ -112,7 +114,7 @@ class TestCropLandmarkSemantics:
             b = solve_camera(bob, shot=shot, angle=CameraAngle.EYE_LEVEL, panel_height=PANEL)
             assert a.scale != b.scale
 
-    def test_head_top_sits_at_the_headroom_fraction(self, alice: PuppetSpec):
+    def test_head_top_sits_at_the_headroom_fraction(self, alice: Stature):
         camera = solve_camera(
             alice, shot=ShotType.MEDIUM_SHOT, angle=CameraAngle.EYE_LEVEL, panel_height=PANEL
         )
@@ -138,7 +140,7 @@ class TestWhatAShotFramesFitsInThePanel:
     def test_head_top_and_crop_line_land_inside_the_panel(
         self, library: PuppetLibrary, reference: str, shot: ShotType, angle: CameraAngle
     ):
-        puppet = library.get(reference)
+        puppet = stature(library.get(reference), DEFAULT_POSE)
         camera = solve_camera(puppet, shot=shot, angle=angle, panel_height=PANEL)
         crop = SHOT_TABLE[shot].crop
         crop_y = camera.head_top_y + visible_height(puppet, shot) * camera.scale
@@ -179,7 +181,7 @@ class TestAngle:
 
 
 class TestGrounding:
-    def test_shared_ground_aligns_feet_not_heads(self, alice: PuppetSpec, bob: PuppetSpec):
+    def test_shared_ground_aligns_feet_not_heads(self, alice: Stature, bob: Stature):
         """The point of a ground line: two people of different heights standing
         together have their feet level and their heads at different heights."""
         camera = solve_camera(
@@ -193,7 +195,7 @@ class TestGrounding:
         # Bob is the taller puppet, so his waist sits higher on the same ground.
         assert bob_root < alice_root
 
-    def test_round_trip_between_root_and_ground(self, alice: PuppetSpec):
+    def test_round_trip_between_root_and_ground(self, alice: Stature):
         camera = solve_camera(
             alice, shot=ShotType.MEDIUM_SHOT, angle=CameraAngle.EYE_LEVEL, panel_height=PANEL
         )
@@ -204,14 +206,14 @@ class TestGrounding:
 
 
 class TestPullback:
-    def test_untouched_camera_reports_no_pullback(self, alice: PuppetSpec):
+    def test_untouched_camera_reports_no_pullback(self, alice: Stature):
         camera = solve_camera(
             alice, shot=ShotType.MEDIUM_SHOT, angle=CameraAngle.EYE_LEVEL, panel_height=PANEL
         )
         assert camera.pullback == 1.0
         assert not camera.was_pulled_back
 
-    def test_retreating_records_the_ratio(self, alice: PuppetSpec):
+    def test_retreating_records_the_ratio(self, alice: Stature):
         camera = solve_camera(
             alice, shot=ShotType.MEDIUM_SHOT, angle=CameraAngle.EYE_LEVEL, panel_height=PANEL
         )
@@ -219,7 +221,7 @@ class TestPullback:
         assert pulled.pullback == pytest.approx(0.5)
         assert pulled.was_pulled_back
 
-    def test_the_camera_never_moves_closer(self, alice: PuppetSpec):
+    def test_the_camera_never_moves_closer(self, alice: Stature):
         """Fitting may only loosen a shot. Tightening it would crop the actor more
         than the author asked for, which is a change of meaning rather than of
         composition."""
@@ -228,7 +230,7 @@ class TestPullback:
         )
         assert camera.pulled_back_to(camera.scale * 2) is camera
 
-    def test_headroom_survives_a_pullback(self, alice: PuppetSpec):
+    def test_headroom_survives_a_pullback(self, alice: Stature):
         camera = solve_camera(
             alice, shot=ShotType.MEDIUM_SHOT, angle=CameraAngle.EYE_LEVEL, panel_height=PANEL
         )
@@ -238,7 +240,7 @@ class TestPullback:
 
 
 class TestValidation:
-    def test_impossible_headroom_is_rejected(self, alice: PuppetSpec):
+    def test_impossible_headroom_is_rejected(self, alice: Stature):
         with pytest.raises(ValueError, match="no room for the figure"):
             solve_camera(
                 alice,
@@ -270,7 +272,7 @@ class TestTheLadderIsALadder:
     ]
 
     def _scales(self) -> list[float]:
-        reference = default_library().get("alice")
+        reference = stature(default_library().get("alice"), DEFAULT_POSE)
         return [
             solve_camera(
                 reference, shot=shot, angle=CameraAngle.EYE_LEVEL, panel_height=1000.0
@@ -306,7 +308,7 @@ class TestTheLadderIsALadder:
 
     def test_cowboy_is_tighter_than_medium_full(self):
         """Mid-thigh is above the knees, so the cowboy shot draws the figure larger."""
-        reference = default_library().get("alice")
+        reference = stature(default_library().get("alice"), DEFAULT_POSE)
         looser = solve_camera(
             reference,
             shot=ShotType.MEDIUM_FULL_SHOT,
@@ -462,24 +464,24 @@ class TestTheAngleTableMatchesTheCode:
 # ---------------------------------------------------------------- mutation triage (#95)
 
 
-def _with_landmarks(puppet: PuppetSpec, change: Callable[[float], float]) -> PuppetSpec:
+def _with_landmarks(puppet: Stature, change: Callable[[float], float]) -> Stature:
     """The same puppet with every landmark moved by `change` -- a body measured from
     somewhere other than the top of its head, or drawn at another size."""
     landmarks = {landmark: change(value) for landmark, value in puppet.landmarks.items()}
-    return puppet.model_copy(update={"landmarks": landmarks})
+    return replace(puppet, landmarks=landmarks, root=change(puppet.root))
 
 
 class TestLandmarksAreMeasuredFromTheHead:
     """Both shipped puppets put the top of the head at 0, so a sum and a difference from
     it agree for them. A puppet measured from anywhere else must frame the same."""
 
-    def test_the_visible_height_is_a_distance_from_the_head(self, alice: PuppetSpec):
+    def test_the_visible_height_is_a_distance_from_the_head(self, alice: Stature):
         lowered = _with_landmarks(alice, lambda value: value + 100.0)
         assert visible_height(lowered, ShotType.MEDIUM_SHOT) == visible_height(
             alice, ShotType.MEDIUM_SHOT
         )
 
-    def test_a_figure_framed_alone_stands_where_its_head_says(self, alice: PuppetSpec):
+    def test_a_figure_framed_alone_stands_where_its_head_says(self, alice: Stature):
         lowered = _with_landmarks(alice, lambda value: value + 100.0)
         camera = solve_camera(
             alice, shot=ShotType.MEDIUM_SHOT, angle=CameraAngle.EYE_LEVEL, panel_height=1000.0
@@ -488,9 +490,7 @@ class TestLandmarksAreMeasuredFromTheHead:
 
 
 class TestTheCameraRefusesAFrameItCannotFill:
-    def test_headroom_and_footroom_that_are_the_whole_panel_leave_no_figure(
-        self, alice: PuppetSpec
-    ):
+    def test_headroom_and_footroom_that_are_the_whole_panel_leave_no_figure(self, alice: Stature):
         """Medium shot at eye level has a tenth of headroom; nine tenths of footroom
         make exactly one, and a figure zero units tall is not a framing."""
         with pytest.raises(ValueError, match="leaves no room for the figure"):
@@ -502,14 +502,14 @@ class TestTheCameraRefusesAFrameItCannotFill:
                 footroom=0.9,
             )
 
-    def test_a_crop_level_with_the_head_shows_nothing(self, alice: PuppetSpec):
-        flat = alice.model_copy(update={"landmarks": {**alice.landmarks, Landmark.WAIST: 0.0}})
+    def test_a_crop_level_with_the_head_shows_nothing(self, alice: Stature):
+        flat = replace(alice, landmarks={**alice.landmarks, Landmark.WAIST: 0.0})
         with pytest.raises(ValueError, match="no visible height"):
             solve_camera(
                 flat, shot=ShotType.MEDIUM_SHOT, angle=CameraAngle.EYE_LEVEL, panel_height=1000.0
             )
 
-    def test_a_puppet_drawn_in_tiny_units_is_still_framed(self, alice: PuppetSpec):
+    def test_a_puppet_drawn_in_tiny_units_is_still_framed(self, alice: Stature):
         """Units are the puppet's own; a body a thousandth the size scales up to fit."""
         tiny = _with_landmarks(alice, lambda value: value / 1000.0)
         camera = solve_camera(
@@ -522,7 +522,7 @@ class TestTheCameraRefusesAFrameItCannotFill:
 
 
 class TestARetreatKeepsTheFraming:
-    def test_pulling_back_keeps_the_headroom_and_footroom(self, alice: PuppetSpec):
+    def test_pulling_back_keeps_the_headroom_and_footroom(self, alice: Stature):
         camera = solve_camera(
             alice, shot=ShotType.MEDIUM_SHOT, angle=CameraAngle.EYE_LEVEL, panel_height=1000.0
         )

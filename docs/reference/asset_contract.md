@@ -521,15 +521,25 @@ only the four:
 
 Rex, [above](#body-plans), declares `shoulders` as well, so its `close_up` stops at its back.
 
-`feet` is the ground line. A shot that crops at it leaves a footroom below for the round caps of the
-legs, which continue past the landmark, and frames the whole figure only while the drawing stays at
-or above that line in the pose it takes: framing works from landmarks, never from the drawing, so a
-pose that swings part of the body below the feet line -- a sitting dog's rump sunk under the ground
--- puts that part outside the rule. Rex's `sitting` keeps its rump above the line and folds its
-hind legs under it.
+The landmarks are those of `standing_neutral`, and `feet` is the ground line there. In another pose
+the camera measures from the head as posed, down to a floor under the lowest part of the drawing;
+[A figure in a pose](shot_types.md#a-figure-in-a-pose) gives the rules. So a pose need not keep the
+feet on the `feet` line, or the root at the height it stands at: somebody seated, kneeling or lying
+down is framed by the height they have there. Two things follow for whoever draws a puppet:
 
-The footroom keeps a round cap below the feet line in the panel only while the cap fits within it:
-0.04 of the panel's height at `full_shot`. A low angle leaves the footroom as it is but draws the
-figure larger, its headroom being smaller, and the cap with it. So a puppet whose legs are thick for
-its height must keep its caps inside that band: Rex's legs, 22 units wide on a figure 3.2 heads
-tall, take about 0.034 of the panel at every angle, where 26 would overflow at a low one.
+- Whatever is lowest rests on the floor. Two soles meant to be on the ground must be level in the
+  pose, or the figure stands on the lower one.
+- `standing_neutral` is what the other poses are measured from, so its legs must reach the `feet`
+  line. A puppet with nothing drawn down to that line keeps it as its floor in every pose.
+
+An anchor named `feet` is not the floor. It rides along with its joint like any other anchor, and
+Alice's is on her root: in a pose that folds her legs, Panel Core has it below where she rests.
+Nothing in Scenet reads that anchor.
+
+A shot that crops at the floor leaves a footroom below it for the round caps of the legs, which
+continue past the landmark. The footroom keeps a round cap below the feet line in the panel only
+while the cap fits within it: 0.04 of the panel's height at `full_shot`. A low angle leaves the
+footroom as it is but draws the figure larger, its headroom being smaller, and the cap with it. So a
+puppet whose legs are thick for its height must keep its caps inside that band: Rex's legs, 22 units
+wide on a figure 3.2 heads tall, take about 0.034 of the panel at every angle, where 26 would
+overflow at a low one.

@@ -26,7 +26,7 @@ from itertools import pairwise
 from kiwisolver import Solver, UnsatisfiableConstraint, Variable, strength
 
 from scenet.assets.contract import Landmark, PuppetLibrary, PuppetSpec
-from scenet.assets.kinematics import ResolvedPuppet, resolve
+from scenet.assets.kinematics import ResolvedPuppet, Stature, resolve, stature
 from scenet.errors import LayoutError
 from scenet.geom import Point
 from scenet.ir import AnchorX, Facing, PanelIR, Predicate, Side
@@ -207,13 +207,13 @@ def depth_order(panel: PanelIR) -> dict[str, int]:
     return depths
 
 
-def _above_feet(puppet: PuppetSpec, landmark: Landmark) -> float:
-    """How far above the feet a landmark is, in the puppet's own units."""
+def _above_feet(puppet: Stature, landmark: Landmark) -> float:
+    """How far above the floor a landmark is in the pose, in the puppet's own units."""
     return puppet.landmarks[Landmark.FEET] - puppet.landmarks[landmark]
 
 
 def _ground_line_limit(
-    panel: PanelIR, puppets: dict[str, PuppetSpec], camera: CameraSolution
+    panel: PanelIR, puppets: dict[str, Stature], camera: CameraSolution
 ) -> tuple[float, Retreat]:
     """The largest scale at which every shared ground line keeps its figures in the frame.
 
@@ -269,7 +269,7 @@ def _ground_line_limit(
 
 
 def _vertical_placement(
-    panel: PanelIR, puppets: dict[str, PuppetSpec], camera: CameraSolution
+    panel: PanelIR, puppets: dict[str, Stature], camera: CameraSolution
 ) -> dict[str, float]:
     """Root-joint y for every actor.
 
@@ -299,7 +299,12 @@ def _vertical_placement(
     return ys
 
 
-def _width_limit(panel: PanelIR, puppets: dict[str, PuppetSpec], camera: CameraSolution) -> float:
+def _width_limit(
+    panel: PanelIR,
+    puppets: dict[str, PuppetSpec],
+    statures: dict[str, Stature],
+    camera: CameraSolution,
+) -> float:
     """The largest scale at which the whole cast fits across the frame.
 
     Without this, asking for a medium shot of two people produces two figures each
@@ -327,7 +332,7 @@ def _width_limit(panel: PanelIR, puppets: dict[str, PuppetSpec], camera: CameraS
     """
     if len(panel.cast) < 2:
         (actor,) = panel.cast
-        if puppets[actor].crop_landmark(SHOT_TABLE[camera.shot].crop) is not Landmark.FEET:
+        if statures[actor].crop_landmark(SHOT_TABLE[camera.shot].crop) is not Landmark.FEET:
             return math.inf
 
     native_total = 0.0
@@ -352,15 +357,18 @@ def _width_limit(panel: PanelIR, puppets: dict[str, PuppetSpec], camera: CameraS
 
 
 def _fit_cast_across_frame(
-    panel: PanelIR, puppets: dict[str, PuppetSpec], camera: CameraSolution
+    panel: PanelIR,
+    puppets: dict[str, PuppetSpec],
+    statures: dict[str, Stature],
+    camera: CameraSolution,
 ) -> CameraSolution:
     """Retreat the camera until the cast fits the frame, across it and on its ground lines.
 
     The tighter of the two limits is taken, in one retreat from the shot as asked, so that
     the share the note gives is of that shot. The width wins a tie.
     """
-    across = _width_limit(panel, puppets, camera)
-    on_the_ground, kept = _ground_line_limit(panel, puppets, camera)
+    across = _width_limit(panel, puppets, statures, camera)
+    on_the_ground, kept = _ground_line_limit(panel, statures, camera)
     if on_the_ground < across:
         return camera.pulled_back_to(on_the_ground, kept)
     return camera.pulled_back_to(across)
@@ -398,13 +406,15 @@ def solve_staging(
 
     references = panel.puppets()
     puppets = {actor: library.get(references[actor]) for actor in panel.cast}
+    # How tall each is in its pose: what the camera and the ground lines read of a figure.
+    statures = {actor: stature(puppets[actor], panel.cast[actor].pose) for actor in panel.cast}
 
     if camera is None:
         # The reference is the first actor the author wrote, which is the one the
         # panel is about.
         first = next(iter(panel.cast))
         camera = solve_camera(
-            puppets[first],
+            statures[first],
             shot=panel.camera.shot,
             angle=panel.camera.angle,
             panel_height=panel.panel.height,
@@ -413,8 +423,8 @@ def solve_staging(
 
     order = horizontal_order(panel)
     depths = depth_order(panel)
-    camera = _fit_cast_across_frame(panel, puppets, camera)
-    ys = _vertical_placement(panel, puppets, camera)
+    camera = _fit_cast_across_frame(panel, puppets, statures, camera)
+    ys = _vertical_placement(panel, statures, camera)
     facings = {actor: _facing_for(panel, actor, order) for actor in panel.cast}
 
     # Silhouette extents must be measured with the final facing and scale already

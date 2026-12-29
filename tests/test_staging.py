@@ -13,7 +13,7 @@ import pytest
 import yaml
 
 from scenet.assets.contract import PuppetLibrary, PuppetSpec, default_library
-from scenet.assets.kinematics import resolve
+from scenet.assets.kinematics import resolve, stature
 from scenet.frontends.yaml_front import parse_panel
 from scenet.geom import BBox, Point
 from scenet.ir import AnchorX
@@ -477,13 +477,14 @@ def _two_across(width: float, margin: float) -> str:
 def _fitted(source: str, library: PuppetLibrary) -> tuple[CameraSolution, CameraSolution]:
     panel = parse_panel(source)
     puppets = {actor: library.get(reference) for actor, reference in panel.puppets().items()}
+    statures = {actor: stature(puppets[actor], panel.cast[actor].pose) for actor in panel.cast}
     camera = solve_camera(
-        puppets["a"],
+        statures["a"],
         shot=panel.camera.shot,
         angle=panel.camera.angle,
         panel_height=panel.panel.height,
     )
-    return camera, _fit_cast_across_frame(panel, puppets, camera)
+    return camera, _fit_cast_across_frame(panel, puppets, statures, camera)
 
 
 class TestTheRoomTheCastIsFittedTo:

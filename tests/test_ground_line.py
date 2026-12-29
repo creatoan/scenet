@@ -19,8 +19,8 @@ from pathlib import Path
 import pytest
 
 import scenet
-from scenet.assets.contract import Landmark, PuppetSpec, default_library, library_for
-from scenet.assets.kinematics import ResolvedPuppet, resolve
+from scenet.assets.contract import DEFAULT_POSE, Landmark, PuppetSpec, default_library, library_for
+from scenet.assets.kinematics import ResolvedPuppet, Stature, resolve, stature
 from scenet.frontends.yaml_front import parse_panel
 from scenet.ir import ShotType
 from scenet.solve import staging
@@ -203,6 +203,10 @@ class TestTheNoteNamesTheTighterLimit:
         assert note.endswith("framing so the cast would fit across the panel")
 
 
+def _standing(puppets: dict[str, PuppetSpec]) -> dict[str, Stature]:
+    return {name: stature(puppet, DEFAULT_POSE) for name, puppet in puppets.items()}
+
+
 def _with_height(puppet: PuppetSpec, *, feet: float) -> PuppetSpec:
     """The puppet `feet` units tall, head top to feet, with its chin 100 below its head top."""
     landmarks = {**puppet.landmarks, Landmark.FEET: feet, Landmark.CHIN: 100.0}
@@ -229,7 +233,7 @@ def _retreated(
         shot=shot,
         reference="alice",
     )
-    return _fit_cast_across_frame(panel, puppets, camera)
+    return _fit_cast_across_frame(panel, puppets, _standing(puppets), camera)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -361,4 +365,4 @@ class TestEachLimitAtItsBoundary:
             reference="alice",
         )
         # The tall pair's line: 750 / 750. The short pair's alone would allow 750 / 500.
-        assert _ground_line_limit(panel, puppets, camera) == (1.0, Retreat.FEET)
+        assert _ground_line_limit(panel, _standing(puppets), camera) == (1.0, Retreat.FEET)

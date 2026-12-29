@@ -21,6 +21,7 @@ from jsonschema import Draft202012Validator
 import scenet
 from scenet.assets.contract import (
     CORE_POSES,
+    DEFAULT_POSE,
     REQUIRED_LANDMARKS,
     BodyPlan,
     FaceView,
@@ -31,6 +32,7 @@ from scenet.assets.contract import (
     load_puppet,
     load_puppet_file,
 )
+from scenet.assets.kinematics import stature
 from scenet.core import FaceStroke, PanelCore
 from scenet.ir import ShotType
 from scenet.safe_yaml import load
@@ -177,18 +179,19 @@ def _fallback_table() -> dict[ShotType, tuple[Landmark, Landmark]]:
 class TestAShotCropsAtTheNextLandmarkBelow:
     @pytest.mark.parametrize("name", sorted(default_library().names()))
     def test_a_person_is_framed_by_the_shot_asked_for(self, name: str):
-        puppet = default_library().get(name)
+        puppet = stature(default_library().get(name), DEFAULT_POSE)
         assert [framed_as(puppet, shot) for shot in ShotType] == list(ShotType)
 
     def test_a_fallback_borrows_the_air_of_the_tightest_shot_cropping_there(self):
-        rex = PuppetSpec.model_validate(_rex())
+        rex = stature(PuppetSpec.model_validate(_rex()), DEFAULT_POSE)
         assert framed_as(rex, ShotType.MEDIUM_SHOT) is ShotType.FULL_SHOT
         assert framed_as(rex, ShotType.LONG_SHOT) is ShotType.LONG_SHOT
         assert framed_as(rex, ShotType.CLOSE_UP) is ShotType.CLOSE_UP
         four = _rex()
         del four["landmarks"]["shoulders"]
         four["root_landmark"] = "chin"
-        assert framed_as(PuppetSpec.model_validate(four), ShotType.CLOSE_UP) is ShotType.FULL_SHOT
+        plain = stature(PuppetSpec.model_validate(four), DEFAULT_POSE)
+        assert framed_as(plain, ShotType.CLOSE_UP) is ShotType.FULL_SHOT
 
     @pytest.mark.parametrize("angle", ["low", "eye_level", "high"])
     def test_the_angle_scales_the_borrowed_headroom(self, angle: str):
@@ -213,7 +216,7 @@ class TestAShotCropsAtTheNextLandmarkBelow:
         for shot, (names, crops) in table.items():
             assert SHOT_TABLE[shot].crop is names
             assert puppet.crop_landmark(names) is crops
-            assert visible_height(puppet, shot) == puppet.landmarks[crops]
+            assert visible_height(stature(puppet, DEFAULT_POSE), shot) == puppet.landmarks[crops]
 
     def test_a_declared_landmark_is_its_own_crop(self):
         rex = PuppetSpec.model_validate(_rex())

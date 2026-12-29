@@ -17,7 +17,8 @@ A tempting shortcut is to define each shot as a fixed fraction of panel height. 
 what a shot type actually names is **where the frame cuts the body** — the waist, the chest, the
 shoulders. The fraction of the panel that a figure then occupies falls out of that crop, and differs
 between a child and an adult, or between a standing and a seated pose. Encoding the fraction instead
-of the crop line bakes in one body and one pose.
+of the crop line bakes in one body and one pose. [A figure in a pose](#a-figure-in-a-pose) says how
+a pose moves the crop lines.
 
 So a shot type is defined by two things: a **crop landmark**, and a **headroom** fraction — the empty
 space above the head that stops the figure colliding with the top edge.
@@ -46,9 +47,44 @@ exactly the same amount, so the crop line stays pinned to `panel_height * (1 - f
 regardless of headroom. Footroom is the only lever that moves a crop line up from the bottom edge,
 which is why `extreme_close_up` is the one shot in the table that needs it despite showing no feet.
 
+## A figure in a pose
+
+A pose moves the head and the feet: somebody seated is shorter than they are standing, and
+somebody bowing has their head lower. So a shot frames a figure **as the pose draws it**. The
+camera reads two numbers from the pose, how far the head moved and where the floor is, and
+nothing else about the drawing. In a pose that moves neither, every length is the one the puppet
+declares.
+
+1. **The crop lines are measured down from the top of the head as posed.** The head moves by as much
+   as the centre of the face does from `standing_neutral`. A chest or a chin is as far below the
+   head as when standing, so a `close_up` of somebody seated is a `close_up` of them standing.
+2. **The floor is where the lowest part of the figure rests**, and it takes the place of the `feet`
+   landmark. A part that reaches the `feet` line when the puppet stands, such as a leg, rests on the
+   floor as it does then, its round cap just below. Any other part, a knee or a hand, rests on it
+   by its lowest point. The floor is never above the chin. A puppet not drawn down to its feet, a
+   bust, keeps the line it declares.
+3. **A line too near a floor that moved is left out**, as if the puppet had not declared it: the shot
+   would cut through a lap or a shin. A line below the chin needs half a head of the body below it,
+   or half of what it has there when the puppet stands, where that is less, as at the knees of a
+   puppet two heads tall. [The rule for a landmark left out](#a-landmark-the-puppet-leaves-out) then says what the shot
+   crops at.
+4. **A shot that crops at the floor cuts nothing off below it.** The figure is drawn no larger than
+   lets what is below the floor, the round caps, fit in the footroom of a `full_shot`, and never
+   smaller for it than the puppet standing at a `full_shot`. The limit is the same at a `long_shot`,
+   so a long shot is never the closer of the two.
+
+**Somebody seated on a chair has the same picture at `medium_full_shot` and at `full_shot`.** A
+`medium_full_shot` cuts as far below the head as the knees are when standing. Somebody seated is
+hardly taller than that, so there is next to nothing left to cut off, and both shots show all of
+them. `cowboy_shot` is still closer. So down the ladder a figure never
+gets smaller, in any pose, but two neighbouring shots can be the same.
+
+Seated means seated on something. The floor is under the feet, not under the seat, and no chair is
+drawn: draw one in the [setting](https://creatoan.github.io/scenet/reference/language/setting.html#setting), or crop above it.
+
 ## A landmark the puppet leaves out
 
-A person declares every landmark, so a shot crops a person where the table says. A quadruped
+A person declares every landmark, so a shot crops a person standing where the table says. A quadruped
 declares only `head_top`, `eyes`, `chin` and `feet`, and any others it likes; it has no waist in
 any sense a shot could use. A shot whose crop landmark the puppet leaves out crops it at the next
 landmark it declares below, so the shot shows more of it, never less, and is still a crop line plus
@@ -61,13 +97,11 @@ at that landmark, not its own. A `medium_shot` of a dog cropped at its feet is f
 `medium_shot`'s own 0.10 above and nothing below, its paws would run off the bottom edge, where the
 shin's round cap continues past the `feet` landmark. The [angle](#angle) scales the borrowed
 headroom as it scales a shot's own. So down the ladder a quadruped's scale never decreases, and at
-every shot that crops it at its feet the whole of it is in the panel, provided its drawing in that
-pose stays at or above its feet line, the round caps of its legs aside. Framing works from
-landmarks, not from the drawing: a pose that swings part of the body below the feet line -- a rump
-sunk under the ground -- falls outside this rule, and that part can leave the panel. The round caps
-are kept in only while they fit within the footroom, 0.04 of the panel at `full_shot`; a low angle
-draws the figure larger, and the caps with it, in the same footroom. A puppet whose legs are thick
-for its height must keep that in mind: the
+every shot that crops it at its feet the panel's bottom edge cuts nothing off it, in every pose:
+its floor is [where the pose rests](#a-figure-in-a-pose), so a rump lower than the paws is what
+sits on it. The round caps of the legs of a puppet that stands are kept in only while they fit within the footroom,
+0.04 of the panel at `full_shot`; a low angle draws the figure larger, and the caps with it, in the
+same footroom. A puppet whose legs are thick for its height must keep that in mind: the
 [landmark requirements](https://creatoan.github.io/scenet/reference/asset_contract.html#landmark-requirements) give Rex's numbers.
 
 A lone figure at a shot that shows all of it, crop line at its feet, is also fitted across the
@@ -168,10 +202,13 @@ line they stand on is placed to keep them all in the frame:
 
 Each of these is a limit on the camera's one scale. It takes the tighter of them and of the
 width the cast needs, in one retreat from the shot asked for, with a
-[`camera-retreated`](https://creatoan.github.io/scenet/reference/diagnostics.html#camera-retreated) note. Heights are measured by landmarks,
-head top to feet, not by the drawing. Figures of one height are not moved, and a figure that
+[`camera-retreated`](https://creatoan.github.io/scenet/reference/diagnostics.html#camera-retreated) note. Heights are those of the
+[poses](#a-figure-in-a-pose), the top of the head to the floor, so somebody seated beside somebody
+standing has their soles on the same floor and their head lower. Figures of one height are not
+moved, and a figure that
 shares no ground is framed alone, its head under the top of the panel. So at a `long_shot` or a
-`full_shot`, one much taller than the first of the cast has its feet below the frame, and a
+`full_shot`, one much taller than the first of the cast, as somebody standing after somebody seated is, has its
+feet below the frame, and a
 [`cropped-feet`](https://creatoan.github.io/scenet/reference/diagnostics.html#cropped-feet) note says so.
 
 ## A panel with nobody in it

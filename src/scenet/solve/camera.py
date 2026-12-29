@@ -11,10 +11,12 @@ taller in frame. Scaling each actor to fit its own crop would silently erase hei
 differences, which is precisely what a comic uses to characterise people.
 """
 
+import math
 from dataclasses import dataclass
 from enum import StrEnum
 
-from scenet.assets.contract import Landmark, PuppetSpec
+from scenet.assets.contract import Landmark
+from scenet.assets.kinematics import Stature
 from scenet.ir import CameraAngle, ShotType
 
 
@@ -164,16 +166,16 @@ class CameraSolution:
         """Where the reference actor's head-top lands."""
         return self.panel_height * self.headroom
 
-    def root_y_framed(self, puppet: PuppetSpec) -> float:
+    def root_y_framed(self, puppet: Stature) -> float:
         """Place this puppet by its own head, as if framed alone.
 
         Used for actors that share no ground line with anyone: each is composed
         independently within the frame.
         """
-        head_to_root = puppet.landmarks[puppet.root_landmark] - puppet.landmarks[Landmark.HEAD_TOP]
+        head_to_root = puppet.root - puppet.landmarks[Landmark.HEAD_TOP]
         return self.head_top_y + head_to_root * self.scale
 
-    def root_y_on_ground(self, puppet: PuppetSpec, ground_y: float) -> float:
+    def root_y_on_ground(self, puppet: Stature, ground_y: float) -> float:
         """Place this puppet so its feet meet a given ground line.
 
         This is what makes two characters of different heights stand together
@@ -181,7 +183,7 @@ class CameraSolution:
         """
         return ground_y - self.feet_below_root(puppet)
 
-    def feet_below_root(self, puppet: PuppetSpec) -> float:
+    def feet_below_root(self, puppet: Stature) -> float:
         """How far below the root joint this puppet's feet sit, at this camera scale.
 
         Args:
@@ -190,11 +192,9 @@ class CameraSolution:
         Returns:
             Distance in panel units.
         """
-        return (
-            puppet.landmarks[Landmark.FEET] - puppet.landmarks[puppet.root_landmark]
-        ) * self.scale
+        return (puppet.landmarks[Landmark.FEET] - puppet.root) * self.scale
 
-    def ground_y_of(self, puppet: PuppetSpec, root_y: float) -> float:
+    def ground_y_of(self, puppet: Stature, root_y: float) -> float:
         """The ground line a puppet stands on, given where its root joint is.
 
         The inverse of
@@ -255,18 +255,18 @@ def headroom_for(shot: ShotType, angle: CameraAngle) -> float:
     return max(scaled, MINIMUM_ANGLE_HEADROOM)
 
 
-def framed_as(puppet: PuppetSpec, shot: ShotType) -> ShotType:
+def framed_as(puppet: Stature, shot: ShotType) -> ShotType:
     """The shot whose headroom and footroom frame this puppet at `shot`.
 
-    `shot` itself when the puppet declares its crop landmark, which a person always does.
-    Otherwise the shot crops at the next landmark the puppet declares below, and takes the
+    `shot` itself when the figure has its crop landmark, which a person standing always does.
+    Otherwise the shot crops at the next landmark it has below, and takes the
     air of the tightest shot in the table that crops there: a quadruped with no shoulders
     at `close_up` is cropped at its feet and framed as at `full_shot`, whose footroom keeps
     its paws in the panel. The camera angle scales the borrowed headroom as it would the
     shot's own.
 
     Args:
-        puppet: The puppet the shot is composed on.
+        puppet: The figure the shot is composed on, in its pose.
         shot: The shot the panel asks for.
 
     Returns:
@@ -274,8 +274,10 @@ def framed_as(puppet: PuppetSpec, shot: ShotType) -> ShotType:
 
     Example:
         >>> from scenet import ShotType, default_library
+        >>> from scenet.assets.kinematics import stature
         >>> from scenet.solve.camera import framed_as
-        >>> framed_as(default_library().get("alice"), ShotType.CLOSE_UP).value
+        >>> alice = stature(default_library().get("alice"), "standing_neutral")
+        >>> framed_as(alice, ShotType.CLOSE_UP).value
         'close_up'
     """
     crop = SHOT_TABLE[shot].crop
@@ -286,7 +288,7 @@ def framed_as(puppet: PuppetSpec, shot: ShotType) -> ShotType:
     return [each for each, spec in SHOT_TABLE.items() if spec.crop is fallback][-1]
 
 
-def visible_height(puppet: PuppetSpec, shot: ShotType) -> float:
+def visible_height(puppet: Stature, shot: ShotType) -> float:
     """Native height of the portion of the body the frame will show.
 
     Down to the shot's crop landmark, or to the next one below it that the puppet declares:
@@ -296,8 +298,32 @@ def visible_height(puppet: PuppetSpec, shot: ShotType) -> float:
     return puppet.crop_line(spec.crop) - puppet.landmarks[Landmark.HEAD_TOP]
 
 
+def _whole_limit(
+    reference: Stature, shot: ShotType, angle: CameraAngle, panel_height: float
+) -> float:
+    """The largest scale at which a shot that shows a whole figure shows all of its drawing.
+
+    A leg's round cap goes below the floor, by a share of the figure that grows as a pose makes
+    it shorter, so somebody lying down, framed to fill the panel, would lose their underside
+    off the bottom edge. It has the footroom of a full shot, at a long shot too, or a long shot
+    could draw the figure larger than a full one. It never makes a figure smaller than it is
+    standing at a full shot, so it limits nobody who stands.
+
+    Returns:
+        The scale, infinite at a shot that crops the figure higher, or with nothing below.
+    """
+    if reference.crop_landmark(SHOT_TABLE[shot].crop) is not Landmark.FEET:
+        return math.inf
+    if reference.overhang <= 0:
+        return math.inf
+    footroom = SHOT_TABLE[ShotType.FULL_SHOT].footroom
+    # Computed as `solve_camera` computes a scale, so that one who stands is exactly at it.
+    available = panel_height * (1.0 - headroom_for(ShotType.FULL_SHOT, angle) - footroom)
+    return max(available / reference.standing, panel_height * footroom / reference.overhang)
+
+
 def solve_camera(
-    reference: PuppetSpec,
+    reference: Stature,
     *,
     shot: ShotType,
     angle: CameraAngle,
@@ -331,7 +357,7 @@ def solve_camera(
             "its landmarks may be misordered"
         )
     return CameraSolution(
-        scale=available / native,
+        scale=min(available / native, _whole_limit(reference, shot, angle, panel_height)),
         headroom=headroom,
         footroom=footroom,
         panel_height=panel_height,
