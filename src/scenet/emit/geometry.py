@@ -36,7 +36,7 @@ BALLOON_CORNER = 0.42
 #: The most a speech balloon's corners are rounded, as a fraction of its type size: what
 #: leaves 0.4 em of paper between the ink of a first or last letter and the line, in the
 #: shipped faces. Rounded in proportion to its height alone, a corner cut into the text.
-BALLOON_CORNER_LIMIT = 0.8
+BALLOON_CORNER_LIMIT = 0.7
 
 #: Half-width of a tail where it meets the balloon, as a fraction of balloon height.
 TAIL_BASE_FRACTION = 0.18

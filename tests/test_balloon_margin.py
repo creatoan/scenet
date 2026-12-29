@@ -14,7 +14,6 @@ import math
 from pathlib import Path
 
 import pytest
-import shapely
 
 import scenet
 from scenet.core import Box, CoreBalloon, PanelCore
@@ -23,7 +22,6 @@ from scenet.emit import geometry
 from scenet.emit.svg import render
 from scenet.errors import BalloonPlacementError
 from scenet.ir import BalloonKind
-from scenet.lettering import typeface_of
 from scenet.solve.balloons import (
     ELLIPSE_REACH,
     SPIKE_LINE,
@@ -32,8 +30,7 @@ from scenet.solve.balloons import (
 from tests.invariants import (
     assert_letters_are_inside,
     assert_nothing_leaves_the_panel,
-    drawn_outline,
-    letters_of,
+    clear_paper,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -65,25 +62,27 @@ def _balloon(kind: BalloonKind, lines: int, *, more: str = "") -> tuple[PanelCor
     return core, balloon
 
 
-def _clearance(core: PanelCore, balloon: CoreBalloon) -> float:
-    """The least paper between a letter's ink and the inside of the line, in ems."""
-    paper = drawn_outline(balloon).buffer(-geometry.BALLOON_STROKE_WIDTH / 2)
-    family = typeface_of(core, None)
-    ink = [
-        point
-        for _, points in letters_of(balloon, {face: family.face(face) for face in core.fonts})
-        for point in points
-    ]
-    return float(shapely.distance(paper.boundary, shapely.points(ink)).min()) / balloon.font_size
-
-
 @pytest.mark.parametrize("more", ["", ", size: small"])
 @pytest.mark.parametrize("lines", LINES)
 @pytest.mark.parametrize("kind", BalloonKind)
 def test_every_kind_leaves_paper_round_its_letters(kind: BalloonKind, lines: int, more: str):
     core, balloon = _balloon(kind, lines, more=more)
     assert_letters_are_inside(core)
-    assert _clearance(core, balloon) >= CLEAR
+    assert clear_paper(core, balloon) >= CLEAR
+
+
+@pytest.mark.parametrize("kind", BalloonKind)
+@pytest.mark.parametrize(
+    "text", ["Back, a notice of", "To think that it was you of", "Yes. If", "Jf"]
+)
+def test_a_letter_wider_than_its_width_keeps_its_paper(kind: BalloonKind, text: str):
+    """An "f" ends past its own advance, and at the end of a first or last line it meets the
+    corner: 0.38 em was left, at a rounding of 0.8 em."""
+    core = scenet.compile_panel(
+        "panel: {size: [1200, 600]}\ncast: {alice: {reference: alice, at: left_third}}\n"
+        f'script: [{{say: {{by: alice, kind: {kind.value}, text: "{text}"}}}}]\n'
+    ).core
+    assert clear_paper(core, core.balloons[0]) >= CLEAR
 
 
 class TestTheSolverKnowsTheShapesItSizesFor:
@@ -175,13 +174,13 @@ class TestAShoutsSpikes:
 
     def test_a_panel_with_no_place_for_them_still_compiles(self):
         """A spike cut by the edge is a blemish; refusing the panel over it would be worse."""
-        line = "{say: {by: alice, kind: shout, text: 'Get out of there, all of you!'}}"
+        shout = "kind: shout, text: 'Everybody get out of there this minute, please!'"
         core = scenet.compile_panel(
-            "panel: {size: [600, 700]}\n"
+            "panel: {size: [500, 700]}\n"
             "camera: {shot: close_up}\n"
             "cast: {alice: {reference: alice, at: left_third},"
             " bob: {reference: bob, at: right_third}}\n"
-            f"script: [{line}, {line}]\n"
+            f"script: [{{say: {{by: alice, {shout}}}}}, {{say: {{by: bob, {shout}}}}}]\n"
         ).core
         assert_letters_are_inside(core)
         with pytest.raises(AssertionError, match="b1 leaves the panel"):

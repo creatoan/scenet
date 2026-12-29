@@ -166,7 +166,7 @@ ELLIPSE_REACH: dict[BalloonKind, float] = {
 #: The clear space between a line of lettering and an outline drawn round an ellipse, as a
 #: fraction of the type size. A curve comes nearest the corners of the text, so a box sized by
 #: padding alone put them on the line, or past it.
-CURVE_MARGIN = 0.3
+CURVE_MARGIN = 0.4
 
 #: How far past its box a shout's spikes reach on each side: a fraction of the box's width and
 #: height, and half the line they are drawn in, in panel units.
@@ -247,6 +247,8 @@ class _Fit:
     """One way of setting all the lettering of a panel.
 
     Attributes:
+        everywhere: Whether a box with none of the usual places free is looked a place for all
+            over the panel.
         breaks: Whether a box with no room for its best shaped text may break it otherwise.
         packed: Whether each box goes as near as it can to where reading starts.
         tight: Whether the margins come down to their floor.
@@ -1565,7 +1567,7 @@ class _Lettering:
             >>> speech = _Lettering(30).box_around(block)
             >>> thought = _Lettering(30, kind=BalloonKind.THOUGHT).box_around(block)
             >>> [round(b / a, 2) for a, b in zip(speech, thought)]
-            [1.26, 1.26]
+            [1.32, 1.32]
         """
         width, height = balloon_size(block, self.padding_factor)
         reach = ELLIPSE_REACH.get(self.kind)

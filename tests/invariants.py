@@ -724,6 +724,18 @@ def assert_letters_are_inside(
         )
 
 
+def clear_paper(core: PanelCore, balloon: CoreBalloon) -> float:
+    """The least paper between a letter's ink and the inside of the line, in ems."""
+    paper = drawn_outline(balloon).buffer(-geometry.BALLOON_STROKE_WIDTH / 2)
+    family = typeface_of(core, None)
+    ink = [
+        point
+        for _, points in letters_of(balloon, {face: family.face(face) for face in core.fonts})
+        for point in points
+    ]
+    return float(shapely.distance(paper.boundary, shapely.points(ink)).min()) / balloon.font_size
+
+
 def _lettering(core: PanelCore) -> list[tuple[str, BaseGeometry]]:
     """Every balloon's outline and caption's box, as drawn."""
     shapes: list[tuple[str, BaseGeometry]] = [

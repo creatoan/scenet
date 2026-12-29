@@ -2281,13 +2281,13 @@ def line_breaks(
                 return
             measure = overflow
 
-    def scored(found: Iterable[_Wrapping]) -> Iterator[tuple[_Wrapping, float]]:
-        return (
+    def best_shaped(found: Iterable[_Wrapping]) -> _Wrapping | None:
+        return cheapest(
             (wrapping, _shape_score(block(*wrapping, faces=False), target_aspect))
             for wrapping in found
         )
 
-    best = cheapest(scored(wrappings()))
+    best = best_shaped(wrappings())
     if best is None:
         # Only reachable when every wrapping scores as no shape at all: a text whose letters
         # have no width. It is set on one line.
@@ -2308,9 +2308,9 @@ def line_breaks(
     for wrapping in wrappings():
         by_lines.setdefault(len(wrapping[0]), []).append(wrapping)
     del by_lines[len(best[0])]
-    others = [other for found in by_lines.values() if (other := cheapest(scored(found)))]
+    others = [other for found in by_lines.values() if (other := best_shaped(found))]
     for _ in range(OTHER_BREAKS):
-        following = cheapest(scored(others))
+        following = best_shaped(others)
         if following is None:
             return
         others.remove(following)
