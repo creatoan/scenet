@@ -13,6 +13,7 @@ import pytest
 
 from scenet.ir import CaptionTone, PanelIR
 from tests import myst
+from tests.under_mutmut import reads_the_source
 
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = ROOT / "docs" / "reference"
@@ -149,6 +150,7 @@ PUBLISHED = re.compile(
 AFTER_THE_CONSTANT = re.compile(r"\{LANGUAGE_REFERENCE\}([\w-]*\.html)?(#[\w-]+)?")
 
 
+@reads_the_source
 def test_every_link_the_package_gives_to_the_reference_lands():
     """A finding's help, a message and the command line's epilogue name the published pages."""
     found = [

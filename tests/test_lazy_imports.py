@@ -13,6 +13,7 @@ import pytest
 
 import scenet
 from scenet.emit import export, pdf
+from tests.under_mutmut import reads_the_source
 
 #: The modules a command only pays for when it needs them.
 HEAVY = ("scenet.emit.pdf", "scenet.emit.export", "scenet.diagnostics", "scenet.schema")
@@ -136,6 +137,7 @@ print(render_pdf, render_pfd, scenet.no_such_thing)
 """
 
 
+@reads_the_source
 class TestTypeCheckersStillSeeWhichNamesExist:
     """A module `__getattr__` that a checker reads makes every name of `scenet` valid, and
     a misspelled import pass; it is hidden from them, which this keeps from being dropped."""

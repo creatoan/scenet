@@ -368,6 +368,7 @@ class TestNoErrorIsAmended:
         )
         assert sorted(_assigned_attributes(tree)) == [(4, "exc.panel"), (7, "exc.loc")]
 
+    @reads_the_source
     @pytest.mark.parametrize(
         "path", sorted(SRC.rglob("*.py")), ids=lambda path: path.relative_to(SRC).as_posix()
     )

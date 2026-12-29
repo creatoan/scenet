@@ -14,6 +14,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.under_mutmut import reads_the_source
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = [
     ROOT / ".claude" / "hooks" / "guard_public_actions.py",
@@ -27,6 +29,9 @@ reportMissingTypeStubs = false
 """
 
 
+# No script here is mutated, so no mutant can be killed, and under the clean run's
+# memory cap the checker's node process can run out of heap.
+@reads_the_source
 def test_the_scripts_pass_the_strict_type_check():
     tool = shutil.which("basedpyright", path=str(Path(sys.executable).parent))
     if tool is None:

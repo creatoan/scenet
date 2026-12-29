@@ -27,6 +27,7 @@ from sphinx.ext.napoleon.docstring import GoogleDocstring
 from scenet.assets import artwork
 from scenet.core import CoreModel
 from scenet.ir import BalloonKind, CaptionEvent, CaptionKind, PanelSpec
+from tests.under_mutmut import reads_the_source
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
@@ -273,6 +274,7 @@ class TestSources:
         "a link": re.compile(r"\[[^\]]+\]\((?:https?://|\.{0,2}/)"),
     }
 
+    @reads_the_source
     @pytest.mark.parametrize("markdown", sorted(MARKDOWN))
     def test_no_docstring_holds_markdown(self, markdown: str):
         """Docstrings are reStructuredText, and these only rendered while MyST read them."""

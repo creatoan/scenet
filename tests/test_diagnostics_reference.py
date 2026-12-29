@@ -22,6 +22,7 @@ from scenet.diagnostics import COMPILE_NOTES, RULES, help_uri
 from scenet.pipeline import CompileNoteRule
 from tests import myst
 from tests.doc_examples import fences
+from tests.under_mutmut import reads_the_source
 
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = ROOT / "docs" / "reference"
@@ -301,6 +302,7 @@ class TestARuleNamesItsEntry:
         rule = build.catalogue()[name]
         assert not re.search(r"\bdocs/", rule.help + rule.description), name
 
+    @reads_the_source
     def test_every_link_the_package_gives_to_the_site_lands(self):
         found = [
             match

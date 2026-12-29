@@ -15,6 +15,7 @@ import pytest
 import scenet
 from scenet.emit.pdf import printed_panels, render_pdf
 from tests.cores import book_of
+from tests.under_mutmut import reads_the_source
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src" / "scenet"
@@ -59,6 +60,7 @@ _XML_PARSERS = ("xml.etree", "xml.dom", "xml.parsers", "xml.sax.parse", "xml.sax
 _FORBIDDEN_CALLS = {"eval", "exec", "compile", "__import__", "os.system", "os.popen", "os.execv"}
 
 
+@reads_the_source
 class TestNothingRunsWhatItReads:
     @pytest.mark.parametrize("path", _modules(), ids=lambda p: p.relative_to(SOURCE).as_posix())
     def test_no_module_runs_or_rebuilds_what_it_is_handed(self, path: Path):
