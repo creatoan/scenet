@@ -353,6 +353,28 @@ A shout's spikes also reach past its box. Keeping them off the panel's edge, the
 lettering is a preference and the last one given up, not a rule: as a rule, it refused crowded panels
 that have a readable solution.
 
+### A panel too full gives way before it is refused
+
+Balloons sized from their outline are larger, and a crowded panel that was drawn with its letters
+across the line had no room for them. Refusing it would have traded a flaw for nothing at all. So the
+whole panel is laid out again, giving up a little more each time: first the usual places, then the
+best line breaks, then the best positions, then the margins, and the size of the type last, since
+that is what a reader misses most. The first layout in which everything fits is taken.
+
+The order is by what the reader loses, and three things follow from it.
+
+- **The type of the whole panel is set smaller, never one balloon's.** One line in smaller type
+  reads as muttered, which the author did not write.
+- **A layout with a tail through somebody's words is passed over for a later one without**, even
+  one in smaller type: small words can be read, and struck out words cannot. It is taken when no
+  other fits.
+- **A size the author wrote does not change.** They chose it, and a refusal that says so is worth
+  more to them than a size they did not ask for.
+
+The floor is 4.5 points in print. The faces, other boxes, insets and reading order are never given
+up. The work is bounded: at most twelve layouts, of at most nine shapes a box. A panel that fits is
+laid out once, as it always was.
+
 ### Kerning is applied, because the outlines are positioned here
 
 Pair kerning was ignored at first, on a sound argument: SVG renderers do not agree on whether to

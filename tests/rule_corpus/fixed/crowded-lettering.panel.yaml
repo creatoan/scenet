@@ -1,0 +1,6 @@
+# A looser shot leaves the line its room.
+panel: {size: [600, 600]}
+camera: {shot: medium_shot}
+cast: {alice: {reference: alice}}
+script:
+  - say: {by: alice, kind: shout, text: "Nobody told me that the last train had already gone!"}

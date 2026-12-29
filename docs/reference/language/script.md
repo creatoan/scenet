@@ -9,7 +9,7 @@ What is said and heard, in the order it is read: `say` for a balloon, `caption` 
 | Type | a list of mappings |
 | Default | none |
 | Since | 0.1 |
-| Diagnostics | [`invalid-field`](../diagnostics.md#invalid-field), [`balloon-placement`](../diagnostics.md#balloon-placement), [`word-limit`](../diagnostics.md#word-limit), [`missing-glyph`](../diagnostics.md#missing-glyph), [`unknown-key`](../diagnostics.md#unknown-key), [`limit`](../diagnostics.md#limit) |
+| Diagnostics | [`invalid-field`](../diagnostics.md#invalid-field), [`balloon-placement`](../diagnostics.md#balloon-placement), [`crowded-lettering`](../diagnostics.md#crowded-lettering), [`word-limit`](../diagnostics.md#word-limit), [`missing-glyph`](../diagnostics.md#missing-glyph), [`unknown-key`](../diagnostics.md#unknown-key), [`limit`](../diagnostics.md#limit) |
 | In the gallery | [Reading order](../../gallery.md#reading-order) |
 <!-- /facts -->
 

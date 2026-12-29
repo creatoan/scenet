@@ -77,6 +77,7 @@ puppet the gallery has beside it, which the playground has beside every document
 | [`cropped-feet`](#cropped-feet) | note | A long or full shot cuts a figure at the feet |
 | [`cropped-marks`](#cropped-marks) | note | A character's marks run off the panel at this framing |
 | [`cropped-mouth`](#cropped-mouth) | note | A speaking figure's mouth is cropped out of the panel by the picture's fit |
+| [`crowded-lettering`](#crowded-lettering) | note | The lettering did not fit as it is normally set, so it is set more closely |
 | [`curved-tail`](#curved-tail) | note | A balloon's tail bends around a face |
 | [`inset-covers-face`](#inset-covers-face) | note | An inset is drawn over a face |
 | [`italic-stand-in`](#italic-stand-in) | note | No italic face is named, so the regular face stands in for it |
@@ -2569,6 +2570,53 @@ cast:
   ana: {figure: ana}
 script:
   - say: {by: ana, text: "Is it always this late?"}
+```
+
+### `crowded-lettering`
+
+| | |
+|---|---|
+| Level | note |
+| Says | The lettering did not fit as it is normally set, so it is set more closely |
+| Keys | [`lettering.size`](language/lettering.md#letteringsize), [`script`](language/script.md#script) |
+| Since | 0.18 |
+| In the gallery | [A panel too full](../gallery.md#a-panel-too-full) |
+
+**Why it happens.** Every balloon and caption is set in its best shape, with a clear margin, at the panel's type size. When there is no place in the panel for all of them so, the lettering gives way rather than the panel being refused, and in this order: a line is broken otherwise, the boxes are packed towards where reading starts, the margins come down, and last the type of the whole panel is set smaller, never under 15.75 units, 4.5 points in print. The first way in which it all fits, with no tail drawn through words, is taken, and the note names what was given up. A `lettering.size` you wrote is never changed. When nothing is enough, the panel is refused as `balloon-placement`.
+
+**How to fix it.** Use fewer words or a wider panel, or split the lines across two panels. Or keep it, if it reads well enough.
+
+Checked as `crowded-lettering.panel.yaml`:
+
+```{scenet-example}
+:gives: crowded-lettering
+:beside: examples/gallery
+
+# Valid, but a close-up leaves no place for this line as lettering is normally set.
+panel: {size: [600, 600]}
+camera: {shot: close_up}
+cast: {alice: {reference: alice}}
+script:
+  - say: {by: alice, kind: shout, text: "Nobody told me that the last train had already gone!"}
+```
+
+`scenet build crowded-lettering.panel.yaml` says:
+
+```text
+note: the lettering did not fit as it is normally set, so it is set with other line breaks, less margin and type of 16.8 units instead of 21; use fewer words or a wider panel
+```
+
+Fixed:
+
+```{scenet-example}
+:beside: examples/gallery
+
+# A looser shot leaves the line its room.
+panel: {size: [600, 600]}
+camera: {shot: medium_shot}
+cast: {alice: {reference: alice}}
+script:
+  - say: {by: alice, kind: shout, text: "Nobody told me that the last train had already gone!"}
 ```
 
 ### `curved-tail`

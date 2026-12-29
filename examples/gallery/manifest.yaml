@@ -534,6 +534,14 @@ examples:
     summary: "A panel that leaves Bob out with null leaves out the relation naming him too, and the checker notes it."
     doc: reference/diagnostics.md#dropped-relation
     notes: [dropped-relation]
+  - id: a-panel-too-full
+    file: 76-a-panel-too-full.panel.yaml
+    title: "A panel too full"
+    kind: panel
+    group: What Scenet tells you
+    summary: "Two lines a close-up has no room for as lettering is normally set: they take other breaks, less margin and smaller type, and a note says so."
+    doc: reference/diagnostics.md#crowded-lettering
+    notes: [crowded-lettering]
   - id: a-tail-that-bends
     file: 57-a-tail-that-bends.panel.yaml
     title: "A tail that bends"

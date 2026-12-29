@@ -466,6 +466,12 @@ A speaker's name misspelled in a script makes the line prose, not dialogue, and 
 
 A panel that leaves Bob out with null leaves out the relation naming him too, and the checker notes it.
 
+### A panel too full
+
+[![Close-up. Alice, centre, angry. Alice: You told me the last train left at midnight. Alice, shouting: It left at ten. We are walking home, all the way, in the rain!](images/gallery/76-a-panel-too-full.svg)](gallery/a-panel-too-full.md)
+
+Two lines a close-up has no room for as lettering is normally set: they take other breaks, less margin and smaller type, and a note says so.
+
 ### A tail that bends
 
 [![Medium close-up. Bob, centre. Carol, off panel: Behind you!](images/gallery/57-a-tail-that-bends.svg)](gallery/a-tail-that-bends.md)

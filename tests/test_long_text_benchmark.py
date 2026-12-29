@@ -18,7 +18,7 @@ import pytest
 from scenet.cli import main
 from scenet.limits import LIMITS
 from scenet.solve import balloons
-from scenet.solve.text import FontMetrics, _Runs
+from scenet.solve.text import OTHER_BREAKS, FontMetrics, _Runs
 
 GALLERY = Path(__file__).resolve().parents[1] / "examples" / "gallery"
 
@@ -140,14 +140,27 @@ class TestA400WordBalloon:
     def test_where_it_does_not_fit_the_deep_check_locates_it(
         self, tmp_path: Path, work: _Work, capsys: pytest.CaptureFixture[str]
     ):
-        panel = _panel(tmp_path, self.TEXT)
+        panel = _panel(tmp_path, self.TEXT, size=(500, 400))
         assert main(["check", "--deep", str(panel)]) == 1
         out = capsys.readouterr()
         assert f"{panel}:20:" in out.out + out.err
         assert "balloon-placement" in out.out + out.err
-        assert work.stepped <= _STEPS_PER_CHARACTER * (len(self.TEXT) + len("I know."))
-        assert work.added <= _additions(self.TEXT, "I know.")
-        assert work.scored <= _PLACES_PER_BALLOON * 2
+        self._every_way_costs_no_more_than_one(work)
+
+    def test_where_it_fits_set_closer_it_is_built_in_as_much(self, tmp_path: Path, work: _Work):
+        """A panel too full is laid out again, giving up a little more each time (#458)."""
+        panel = _panel(tmp_path, self.TEXT)
+        assert main(["build", str(panel), "-o", str(tmp_path / "long.svg")]) == 0
+        self._every_way_costs_no_more_than_one(work)
+
+    def _every_way_costs_no_more_than_one(self, work: _Work) -> None:
+        """Laying a panel out again multiplies the work by the ways there are, and no more."""
+        ways = len(balloons._FITS)
+        lettered = len(self.TEXT) + len("I know.")
+        assert 0 < work.stepped <= _STEPS_PER_CHARACTER * lettered * ways
+        assert 0 < work.added <= _additions(self.TEXT, "I know.") * ways
+        places = _PLACES_PER_BALLOON + (balloons.SPREAD_STEPS + 1) ** 2
+        assert 0 < work.scored <= places * (OTHER_BREAKS + 1) * 2 * ways
 
 
 def test_a_4000_word_balloon_is_refused_before_it_is_lettered(

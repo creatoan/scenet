@@ -2379,7 +2379,7 @@ What is said and heard, in the order it is read: `say` for a balloon, `caption` 
 | Type | a list of mappings |
 | Default | none |
 | Since | 0.1 |
-| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`balloon-placement`](https://creatoan.github.io/scenet/reference/diagnostics.html#balloon-placement), [`word-limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#word-limit), [`missing-glyph`](https://creatoan.github.io/scenet/reference/diagnostics.html#missing-glyph), [`unknown-key`](https://creatoan.github.io/scenet/reference/diagnostics.html#unknown-key), [`limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#limit) |
+| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`balloon-placement`](https://creatoan.github.io/scenet/reference/diagnostics.html#balloon-placement), [`crowded-lettering`](https://creatoan.github.io/scenet/reference/diagnostics.html#crowded-lettering), [`word-limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#word-limit), [`missing-glyph`](https://creatoan.github.io/scenet/reference/diagnostics.html#missing-glyph), [`unknown-key`](https://creatoan.github.io/scenet/reference/diagnostics.html#unknown-key), [`limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#limit) |
 | In the gallery | [Reading order](https://creatoan.github.io/scenet/gallery.html#reading-order) |
 <!-- /facts -->
 
@@ -3242,7 +3242,7 @@ The dialogue type size, in panel units; captions keep 30 parts in 35 of it. Left
 | Values | above 0 |
 | Default | none |
 | Since | 0.11 |
-| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`balloon-placement`](https://creatoan.github.io/scenet/reference/diagnostics.html#balloon-placement) |
+| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`balloon-placement`](https://creatoan.github.io/scenet/reference/diagnostics.html#balloon-placement), [`crowded-lettering`](https://creatoan.github.io/scenet/reference/diagnostics.html#crowded-lettering) |
 | In the gallery | [Type size](https://creatoan.github.io/scenet/gallery.html#type-size) |
 <!-- /facts -->
 
@@ -3262,6 +3262,11 @@ written `size: small` and a sound effect are measured from it too.
 The type is measured at exactly this size, so it decides how big every balloon is. A size too
 large for the panel leaves a balloon nowhere to go, which `scenet check --deep` reports as
 `balloon-placement`.
+
+In a panel too full for its lettering as it is normally set, the lettering takes other line breaks,
+closer boxes, less margin and last a smaller type for the whole panel, never under 15.75 units, 4.5
+points in print. A note, [`crowded-lettering`](https://creatoan.github.io/scenet/reference/diagnostics.html#crowded-lettering), says which. A
+size you write is never made smaller.
 
 ```yaml
 lettering: {size: 24}
@@ -6854,6 +6859,7 @@ puppet the gallery has beside it, which the playground has beside every document
 | [`cropped-feet`](#cropped-feet) | note | A long or full shot cuts a figure at the feet |
 | [`cropped-marks`](#cropped-marks) | note | A character's marks run off the panel at this framing |
 | [`cropped-mouth`](#cropped-mouth) | note | A speaking figure's mouth is cropped out of the panel by the picture's fit |
+| [`crowded-lettering`](#crowded-lettering) | note | The lettering did not fit as it is normally set, so it is set more closely |
 | [`curved-tail`](#curved-tail) | note | A balloon's tail bends around a face |
 | [`inset-covers-face`](#inset-covers-face) | note | An inset is drawn over a face |
 | [`italic-stand-in`](#italic-stand-in) | note | No italic face is named, so the regular face stands in for it |
@@ -9065,6 +9071,48 @@ cast:
   ana: {figure: ana}
 script:
   - say: {by: ana, text: "Is it always this late?"}
+```
+
+### `crowded-lettering`
+
+| | |
+|---|---|
+| Level | note |
+| Says | The lettering did not fit as it is normally set, so it is set more closely |
+| Keys | [`lettering.size`](https://creatoan.github.io/scenet/reference/language/lettering.html#letteringsize), [`script`](https://creatoan.github.io/scenet/reference/language/script.html#script) |
+| Since | 0.18 |
+| In the gallery | [A panel too full](https://creatoan.github.io/scenet/gallery.html#a-panel-too-full) |
+
+**Why it happens.** Every balloon and caption is set in its best shape, with a clear margin, at the panel's type size. When there is no place in the panel for all of them so, the lettering gives way rather than the panel being refused, and in this order: a line is broken otherwise, the boxes are packed towards where reading starts, the margins come down, and last the type of the whole panel is set smaller, never under 15.75 units, 4.5 points in print. The first way in which it all fits, with no tail drawn through words, is taken, and the note names what was given up. A `lettering.size` you wrote is never changed. When nothing is enough, the panel is refused as `balloon-placement`.
+
+**How to fix it.** Use fewer words or a wider panel, or split the lines across two panels. Or keep it, if it reads well enough.
+
+Checked as `crowded-lettering.panel.yaml`:
+
+```yaml
+# Valid, but a close-up leaves no place for this line as lettering is normally set.
+panel: {size: [600, 600]}
+camera: {shot: close_up}
+cast: {alice: {reference: alice}}
+script:
+  - say: {by: alice, kind: shout, text: "Nobody told me that the last train had already gone!"}
+```
+
+`scenet build crowded-lettering.panel.yaml` says:
+
+```text
+note: the lettering did not fit as it is normally set, so it is set with other line breaks, less margin and type of 16.8 units instead of 21; use fewer words or a wider panel
+```
+
+Fixed:
+
+```yaml
+# A looser shot leaves the line its room.
+panel: {size: [600, 600]}
+camera: {shot: medium_shot}
+cast: {alice: {reference: alice}}
+script:
+  - say: {by: alice, kind: shout, text: "Nobody told me that the last train had already gone!"}
 ```
 
 ### `curved-tail`
@@ -14539,6 +14587,42 @@ panels:
 # Try this: delete the "# " that starts the last line. Bob is drawn in this panel, so he
 # cannot speak in it from off panel: the error `off-panel-speaker`, on that line.
 #       - say: {by: bob, text: "Only me.", off_panel: true}
+```
+
+## A panel too full
+
+Two lines a close-up has no room for as lettering is normally set: they take other breaks, less margin and smaller type, and a note says so.
+
+It gives the note `crowded-lettering`: no fault, since a note never stops a document.
+
+`76-a-panel-too-full.panel.yaml`
+
+```yaml
+# A panel too full for its lettering: a note, not an error.
+#
+# Every balloon is set in its best shape, with a clear margin, in type sized to the panel.
+# A face this close leaves no place for these two lines so, and the lettering gives way
+# rather than the panel being refused: other line breaks, boxes packed together, less
+# margin, and last, smaller type for the whole panel. The note, `crowded-lettering`, says
+# what was given up.
+#
+# To make it go away, use fewer words or a wider panel, or ask for a looser shot. A
+# `lettering: {size: 28}` of your own is never made smaller: write one, and a panel with no
+# room for it is refused as `balloon-placement`.
+
+panel: {size: [700, 800]}
+camera: {shot: close_up}
+
+cast:
+  alice: {reference: alice, expression: angry}
+
+script:
+  - say: {by: alice, text: "You told me the last train left at midnight."}
+  - say: {by: alice, text: "It left at ten. We are walking home, all the way, in the rain!", kind: shout}
+
+# Try this: delete the "# " that starts the last line. Nobody called Carol is in the cast,
+# so a line she speaks is the error `unknown-actor`, on that line.
+#   - say: {by: carol, text: "I have a car."}
 ```
 
 ## A tail that bends

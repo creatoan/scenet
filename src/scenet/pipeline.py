@@ -128,7 +128,7 @@ from scenet.paths import (
 from scenet.places import place_of
 from scenet.safe_yaml import echo, echo_few, echo_quoted
 from scenet.solve.backdrop import ResolvedBackdrop, solve_backdrop
-from scenet.solve.balloons import place_script
+from scenet.solve.balloons import Crowding, place_script
 from scenet.solve.camera import CameraSolution, Retreat
 from scenet.solve.describe import describe, labels
 from scenet.solve.figures import PlacedPicture, place_figures
@@ -151,6 +151,7 @@ CompileNoteRule = Literal[
     "cropped-feet",
     "inset-covers-face",
     "slant-cuts-face",
+    "crowded-lettering",
     "italic-stand-in",
     "bold-italic-stand-in",
 ]
@@ -716,6 +717,31 @@ def _declared_faces(family: Typeface) -> dict[Face, FontMetrics]:
         if chosen is not None and chosen.path != SHIPPED_FACES[face]:
             declared[face] = chosen
     return declared
+
+
+def _crowded_note(crowding: Crowding | None) -> tuple[Diagnostic, ...]:
+    """Say what lettering that did not fit as it is normally set gave up to fit."""
+    if crowding is None:
+        return ()
+    given_up: list[str] = []
+    if crowding.rebroken:
+        given_up.append("other line breaks")
+    if crowding.packed:
+        given_up.append("its boxes packed together")
+    if crowding.tightened:
+        given_up.append("less margin")
+    if crowding.type_size is not None:
+        size, normal = crowding.type_size
+        given_up.append(f"type of {size:g} units instead of {normal:g}")
+    if len(given_up) > 1:
+        given_up[-2:] = [f"{given_up[-2]} and {given_up[-1]}"]
+    return (
+        _compile_note(
+            rule="crowded-lettering",
+            message="the lettering did not fit as it is normally set, so it is set with "
+            f"{', '.join(given_up)}; use fewer words or a wider panel",
+        ),
+    )
 
 
 def _stand_in_notes(
@@ -1289,7 +1315,10 @@ def _compile_ir(
             **{font.sha256: font.data for face, font in declared.items() if face in core.fonts},
             **({image.sha256: image.data} if image is not None else {}),
         },
-        _lettering_notes=_stand_in_notes(core, lettering, family),
+        _lettering_notes=(
+            *_crowded_note(layout.crowding),
+            *_stand_in_notes(core, lettering, family),
+        ),
     )
 
 

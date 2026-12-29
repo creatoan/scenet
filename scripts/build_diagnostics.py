@@ -90,6 +90,7 @@ NOTE_SENTENCES = {
     "cropped-feet": "are below the frame",
     "inset-covers-face": "an inset covers",
     "slant-cuts-face": "the slanted edge of this panel",
+    "crowded-lettering": "the lettering did not fit as it is normally set",
     "italic-stand-in": "no italic face is named",
     "bold-italic-stand-in": "no bold italic face is named",
 }

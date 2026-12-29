@@ -2047,7 +2047,7 @@ What is said and heard, in the order it is read: `say` for a balloon, `caption` 
 | Type | a list of mappings |
 | Default | none |
 | Since | 0.1 |
-| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`balloon-placement`](https://creatoan.github.io/scenet/reference/diagnostics.html#balloon-placement), [`word-limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#word-limit), [`missing-glyph`](https://creatoan.github.io/scenet/reference/diagnostics.html#missing-glyph), [`unknown-key`](https://creatoan.github.io/scenet/reference/diagnostics.html#unknown-key), [`limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#limit) |
+| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`balloon-placement`](https://creatoan.github.io/scenet/reference/diagnostics.html#balloon-placement), [`crowded-lettering`](https://creatoan.github.io/scenet/reference/diagnostics.html#crowded-lettering), [`word-limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#word-limit), [`missing-glyph`](https://creatoan.github.io/scenet/reference/diagnostics.html#missing-glyph), [`unknown-key`](https://creatoan.github.io/scenet/reference/diagnostics.html#unknown-key), [`limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#limit) |
 | In the gallery | [Reading order](https://creatoan.github.io/scenet/gallery.html#reading-order) |
 <!-- /facts -->
 
@@ -2910,7 +2910,7 @@ The dialogue type size, in panel units; captions keep 30 parts in 35 of it. Left
 | Values | above 0 |
 | Default | none |
 | Since | 0.11 |
-| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`balloon-placement`](https://creatoan.github.io/scenet/reference/diagnostics.html#balloon-placement) |
+| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`balloon-placement`](https://creatoan.github.io/scenet/reference/diagnostics.html#balloon-placement), [`crowded-lettering`](https://creatoan.github.io/scenet/reference/diagnostics.html#crowded-lettering) |
 | In the gallery | [Type size](https://creatoan.github.io/scenet/gallery.html#type-size) |
 <!-- /facts -->
 
@@ -2930,6 +2930,11 @@ written `size: small` and a sound effect are measured from it too.
 The type is measured at exactly this size, so it decides how big every balloon is. A size too
 large for the panel leaves a balloon nowhere to go, which `scenet check --deep` reports as
 `balloon-placement`.
+
+In a panel too full for its lettering as it is normally set, the lettering takes other line breaks,
+closer boxes, less margin and last a smaller type for the whole panel, never under 15.75 units, 4.5
+points in print. A note, [`crowded-lettering`](https://creatoan.github.io/scenet/reference/diagnostics.html#crowded-lettering), says which. A
+size you write is never made smaller.
 
 ```yaml
 lettering: {size: 24}

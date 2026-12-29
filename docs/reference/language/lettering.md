@@ -44,7 +44,7 @@ The dialogue type size, in panel units; captions keep 30 parts in 35 of it. Left
 | Values | above 0 |
 | Default | none |
 | Since | 0.11 |
-| Diagnostics | [`invalid-field`](../diagnostics.md#invalid-field), [`balloon-placement`](../diagnostics.md#balloon-placement) |
+| Diagnostics | [`invalid-field`](../diagnostics.md#invalid-field), [`balloon-placement`](../diagnostics.md#balloon-placement), [`crowded-lettering`](../diagnostics.md#crowded-lettering) |
 | In the gallery | [Type size](../../gallery.md#type-size) |
 <!-- /facts -->
 
@@ -64,6 +64,11 @@ written `size: small` and a sound effect are measured from it too.
 The type is measured at exactly this size, so it decides how big every balloon is. A size too
 large for the panel leaves a balloon nowhere to go, which `scenet check --deep` reports as
 `balloon-placement`.
+
+In a panel too full for its lettering as it is normally set, the lettering takes other line breaks,
+closer boxes, less margin and last a smaller type for the whole panel, never under 15.75 units, 4.5
+points in print. A note, [`crowded-lettering`](../diagnostics.md#crowded-lettering), says which. A
+size you write is never made smaller.
 
 ```{scenet-example}
 lettering: {size: 24}

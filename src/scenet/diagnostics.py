@@ -1058,6 +1058,25 @@ _COMPILE_NOTES: dict[CompileNoteRule, Rule] = {
         ),
         level="note",
     ),
+    "crowded-lettering": Rule(
+        summary="The lettering did not fit as it is normally set, so it is set more closely",
+        description=(
+            "Every balloon and caption is set in its best shape, with a clear margin, at the "
+            "panel's type size. When there is no place in the panel for all of them so, the "
+            "lettering gives way rather than the panel being refused, and in this order: a line "
+            "is broken otherwise, the boxes are packed towards where reading starts, the margins "
+            "come down, and last the type of the whole panel is set smaller, never under 15.75 "
+            "units, 4.5 points in print. The first way in which it all fits, with no tail drawn "
+            "through words, is taken, and the note names what was given up. A `lettering.size` "
+            "you wrote is never changed. When nothing is enough, the panel is refused as "
+            "`balloon-placement`."
+        ),
+        help=(
+            "Use fewer words or a wider panel, or split the lines across two panels. Or keep it, "
+            "if it reads well enough."
+        ),
+        level="note",
+    ),
     "italic-stand-in": Rule(
         summary="No italic face is named, so the regular face stands in for it",
         description=(

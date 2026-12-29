@@ -1,0 +1,661 @@
+# Crowded documents that release 0.17 drew, with letters across the outline in most of them, and that
+# the larger balloons of #458 had no room for as lettering is normally set. Drawn once by a
+# seeded script over random words, the three shortest of each sort kept, and committed:
+# `tests/test_crowded_note.py` holds that none of them is refused, since the documents a release
+# accepts only ever grow.
+
+an inset 1: |
+  page: {size: [1050, 1480], margin: 60, gutter: 24}
+  direction: rtl
+  setting: {place: street, time: day}
+  pages:
+    - tiers:
+        - {height: 1.5, panels: [{use: p0, insets: [{use: ins, at: top_left, scale: 0.45}]}]}
+        - {height: 1, panels: [p1]}
+  panels:
+    p0:
+      camera: {shot: full_shot}
+      cast:
+        alice: {reference: alice, at: center}
+      script:
+        - say: {by: alice, kind: speech, text: "About window exactly before we please understands come tomorrow notices please somebody rain."}
+    ins:
+      camera: {shot: close_up}
+      cast:
+        alice: {reference: alice, at: left_third}
+        bob: {reference: bob, at: right_third}
+      script:
+        - sfx: {text: KRAK, size: large}
+    p1:
+      camera: {shot: medium_shot}
+      cast:
+        alice: {reference: alice, at: left_edge}
+        bob: {reference: bob, at: center}
+        carol: {reference: alice, at: right_edge}
+      script:
+        - sfx: {text: KRAK, size: medium, rotate: 12}
+        - sfx: {text: KRAK, size: large}
+
+an inset 2: |
+  page: {size: [1050, 1480], margin: 60, gutter: 24}
+  pages:
+    - tiers:
+        - {height: 1, panels: [{use: p0, insets: [{use: ins, at: top_left, scale: 0.25}]}, p1]}
+        - {height: 1, panels: [p2]}
+  panels:
+    p0:
+      camera: {shot: medium_shot}
+      cast:
+        alice: {reference: alice, at: center}
+      script:
+        - sfx: {text: TOK TOK, size: small}
+        - say: {by: alice, kind: shout, text: "Understands anymore understands window night somebody about please nothing happened everybody notices!"}
+    p1:
+      camera: {shot: medium_shot}
+      cast:
+        alice: {reference: alice, at: left_edge}
+        bob: {reference: bob, at: center}
+        carol: {reference: alice, at: right_edge}
+      script:
+        - sfx: {text: KRAK, size: medium}
+    ins:
+      camera: {shot: medium_close_up}
+      cast:
+        alice: {reference: alice, at: center}
+      script:
+        - sfx: {text: WHOOOSH, size: small}
+    p2:
+      camera: {shot: close_up}
+      cast:
+        alice: {reference: alice, at: center}
+      script:
+        - sfx: {text: TOK TOK, size: small}
+
+an inset 3: |
+  page: {size: [1050, 1480], margin: 60, gutter: 24}
+  setting: {place: street, time: day}
+  pages:
+    - tiers:
+        - {height: 1.5, panels: [{use: p0, insets: [{use: ins, at: top_left, scale: 0.45}]}]}
+        - {height: 1, panels: [p1]}
+  panels:
+    p0:
+      camera: {shot: cowboy_shot}
+      cast:
+        alice: {reference: alice, at: left_third}
+        bob: {reference: bob, at: right_third}
+      script:
+        - say: {by: alice, kind: speech, text: "Before come notices somebody tomorrow you of we night rain night.", size: small}
+        - sfx: {text: BOOM, size: small}
+    ins:
+      camera: {shot: close_up}
+      cast:
+        alice: {reference: alice, at: left_third}
+        bob: {reference: bob, at: right_third}
+      script:
+        - say: {by: bob, kind: thought, text: "Station last back please please the listen come."}
+    p1:
+      camera: {shot: long_shot}
+      cast:
+        alice: {reference: alice, at: left_third}
+        bob: {reference: bob, at: right_third}
+      script:
+        - sfx: {text: BOOM, size: large}
+        - say: {by: bob, kind: whisper, text: "Somebody we what rain before last notices is nothing about somebody.", size: small}
+
+a page 1: |
+  page: {size: [1050, 1480], margin: 60, gutter: 24}
+  setting: {place: street, time: day}
+  pages:
+    - tiers:
+        - {height: 1.5, panels: [p0]}
+        - {height: 1, panels: [p1, p2]}
+  panels:
+    p0:
+      camera: {shot: long_shot}
+      cast:
+        alice: {reference: alice, at: left_third}
+        bob: {reference: bob, at: right_third}
+      script:
+        - sfx: {text: KRAK, size: small}
+        - sfx: {text: TOK TOK, size: small, rotate: 12}
+    p1:
+      camera: {shot: cowboy_shot}
+      cast:
+        alice: {reference: alice, at: left_third}
+        bob: {reference: bob, at: right_third}
+      script:
+        - sfx: {text: BOOM, size: large}
+        - sfx: {text: WHOOOSH, size: small}
+        - sfx: {text: TOK TOK, size: medium}
+    p2:
+      camera: {shot: medium_shot}
+      cast:
+        alice: {reference: alice, at: left_edge}
+        bob: {reference: bob, at: center}
+        carol: {reference: alice, at: right_edge}
+      script:
+        - sfx: {text: WHOOOSH, size: medium, rotate: 12}
+
+a page 2: |
+  page: {size: [1050, 1480], margin: 60, gutter: 24}
+  pages:
+    - tiers:
+        - {height: 1.5, panels: [p0, p1]}
+        - {height: 1, panels: [p2, p3]}
+  panels:
+    p0:
+      camera: {shot: cowboy_shot}
+      cast:
+        alice: {reference: alice, at: left_edge}
+        bob: {reference: bob, at: center}
+        carol: {reference: alice, at: right_edge}
+      script:
+        - sfx: {text: TOK TOK, size: large}
+        - sfx: {text: KRAK, size: large, rotate: 12}
+    p1:
+      camera: {shot: medium_shot}
+      cast:
+        alice: {reference: alice, at: center}
+      script:
+        - sfx: {text: TOK TOK, size: medium}
+        - sfx: {text: TOK TOK, size: large}
+    p2:
+      camera: {shot: cowboy_shot}
+      cast:
+        alice: {reference: alice, at: left_third}
+        bob: {reference: bob, at: right_third}
+      script:
+        - say: {by: bob, kind: whisper, text: "Tomorrow told never."}
+    p3:
+      camera: {shot: close_up}
+      cast:
+        alice: {reference: alice, at: left_third}
+        bob: {reference: bob, at: right_third}
+      script:
+        - sfx: {text: KRAK, size: large}
+        - sfx: {text: TOK TOK, size: large}
+
+a page 3: |
+  page: {size: [1050, 1480], margin: 60, gutter: 24}
+  pages:
+    - tiers:
+        - {height: 1.5, panels: [p0]}
+        - {height: 1, panels: [p1, p2]}
+  panels:
+    p0:
+      camera: {shot: close_up}
+      cast:
+        alice: {reference: alice, at: left_third}
+        bob: {reference: bob, at: right_third}
+      script:
+        - say: {by: bob, kind: thought, text: "About the come we exactly tomorrow told nothing never tomorrow about told tomorrow."}
+        - say: {by: bob, kind: whisper, text: "Train you you window."}
+        - caption: {text: "What told window here.", kind: locale, prefer: bottom_right}
+    p1:
+      camera: {shot: medium_close_up}
+      cast:
+        alice: {reference: alice, at: center}
+      script:
+        - say: {by: alice, kind: whisper, text: "Notices notices we.", prefer: top_center}
+    p2:
+      camera: {shot: medium_close_up}
+      cast:
+        alice: {reference: alice, at: center}
+      script:
+        - say: {by: alice, kind: shout, text: "Safe train train before!"}
+        - say: {by: alice, kind: speech, text: "Back everybody notices back we the listen understands exactly you exactly before listen."}
+        - caption: {text: "Listen safe happened told the.", kind: locale}
+
+a slanted tier 1: |
+  page: {size: [1050, 1480], margin: 60, gutter: 24}
+  direction: rtl
+  setting: {place: street, time: day}
+  pages:
+    - tiers:
+        - {height: 1, slant: 8, panels: [p0, p1]}
+        - {height: 1, slant: 8, panels: [p2, p3]}
+  panels:
+    p0:
+      camera: {shot: close_up}
+      cast:
+        alice: {reference: alice, at: left_third}
+        bob: {reference: bob, at: right_third}
+      script:
+        - say: {by: bob, kind: whisper, text: "Understands the the back listen about station safe here nothing listen please."}
+        - say: {by: alice, kind: whisper, text: "Exactly is please never never anymore before before is come happened."}
+        - say: {by: bob, kind: thought, text: "Nothing station."}
+    p1:
+      camera: {shot: close_up}
+      cast:
+        alice: {reference: alice, at: center}
+      script:
+        - say: {by: alice, kind: thought, text: "Of about back before the tomorrow."}
+    p2:
+      camera: {shot: cowboy_shot}
+      cast:
+        alice: {reference: alice, at: left_third}
+        bob: {reference: bob, at: right_third}
+      script:
+        - sfx: {text: BOOM, size: small}
+    p3:
+      camera: {shot: medium_close_up}
+      cast:
+        alice: {reference: alice, at: center}
+      script:
+        - sfx: {text: BOOM, size: medium, rotate: 12}
+
+a slanted tier 2: |
+  page: {size: [1050, 1480], margin: 60, gutter: 24}
+  pages:
+    - tiers:
+        - {height: 1, slant: -12, panels: [p0, p1]}
+        - {height: 1, slant: 8, panels: [p2, p3]}
+  panels:
+    p0:
+      camera: {shot: long_shot}
+      cast:
+        alice: {reference: alice, at: left_third}
+        bob: {reference: bob, at: right_third}
+      script:
+        - say: {by: bob, kind: shout, text: "Happened never everybody happened everybody somebody please the come anymore before never you you!", size: small}
+    p1:
+      camera: {shot: close_up}
+      cast:
+        alice: {reference: alice, at: center}
+      script:
+        - say: {by: alice, kind: whisper, text: "Last come notices quickly please rain."}
+    p2:
+      camera: {shot: cowboy_shot}
+      cast:
+        alice: {reference: alice, at: left_third}
+        bob: {reference: bob, at: right_third}
+      script:
+        - caption: {text: "You happened you rain the tomorrow listen never back.", kind: spoken, by: dora}
+        - caption: {text: "Night we.", kind: monologue}
+    p3:
+      camera: {shot: medium_shot}
+      cast:
+        alice: {reference: alice, at: left_third}
+        bob: {reference: bob, at: right_third}
+      script:
+        - say: {by: bob, kind: speech, text: "Last tomorrow anymore.", size: small}
+        - say: {by: dora, kind: shout, text: "The rain night!", off_panel: right}
+
+a slanted tier 3: |
+  page: {size: [1050, 1480], margin: 60, gutter: 24}
+  pages:
+    - tiers:
+        - {height: 1, slant: 8, panels: [p0, p1, p2]}
+        - {height: 1.5, slant: -12, panels: [p3, p4]}
+  panels:
+    p0:
+      camera: {shot: long_shot}
+      cast:
+        alice: {reference: alice, at: center}
+      script:
+        - sfx: {text: WHOOOSH, size: large}
+        - sfx: {text: TOK TOK, size: medium, rotate: 12}
+    p1:
+      camera: {shot: long_shot}
+      cast:
+        alice: {reference: alice, at: left_third}
+        bob: {reference: bob, at: right_third}
+      script:
+        - say: {by: alice, kind: whisper, text: "Of train quickly here."}
+    p2:
+      camera: {shot: long_shot}
+      cast:
+        alice: {reference: alice, at: center}
+      script:
+        - sfx: {text: TOK TOK, size: small}
+    p3:
+      camera: {shot: full_shot}
+      cast:
+        alice: {reference: alice, at: left_third}
+        bob: {reference: bob, at: right_third}
+      script:
+        - sfx: {text: TOK TOK, size: medium}
+        - say: {by: bob, kind: speech, text: "Window come before please night station."}
+        - say: {by: bob, kind: shout, text: "Here the before train window!"}
+    p4:
+      camera: {shot: cowboy_shot}
+      cast:
+        alice: {reference: alice, at: center}
+      script:
+        - sfx: {text: TOK TOK, size: large, rotate: 12}
+        - sfx: {text: BOOM, size: small}
+
+a page read right to left 1: |
+  page: {size: [1050, 1480], margin: 60, gutter: 24}
+  direction: rtl
+  pages:
+    - tiers:
+        - {height: 1, panels: [p0]}
+        - {height: 1, panels: [p1, p2]}
+  panels:
+    p0:
+      camera: {shot: cowboy_shot}
+      cast:
+        alice: {reference: alice, at: center}
+      script:
+        - sfx: {text: KRAK, size: medium}
+    p1:
+      camera: {shot: long_shot}
+      cast:
+        alice: {reference: alice, at: left_edge}
+        bob: {reference: bob, at: center}
+        carol: {reference: alice, at: right_edge}
+      script:
+        - say: {by: bob, kind: thought, text: "Understands tomorrow come safe understands anymore what tomorrow come."}
+        - say: {by: carol, kind: whisper, text: "Night before the window back safe happened anymore come come."}
+        - say: {by: bob, kind: thought, text: "Never never what notices before come back train.", prefer: middle_left}
+    p2:
+      camera: {shot: cowboy_shot}
+      cast:
+        alice: {reference: alice, at: left_third}
+        bob: {reference: bob, at: right_third}
+      script:
+        - sfx: {text: KRAK, size: large}
+        - sfx: {text: WHOOOSH, size: medium, rotate: 12}
+        - sfx: {text: BOOM, size: medium}
+
+a page read right to left 2: |
+  page: {size: [1050, 1480], margin: 60, gutter: 24}
+  direction: rtl
+  setting: {place: street, time: day}
+  pages:
+    - tiers:
+        - {height: 1, panels: [p0, p1]}
+        - {height: 1, panels: [p2, p3]}
+  panels:
+    p0:
+      camera: {shot: medium_close_up}
+      cast:
+        alice: {reference: alice, at: center}
+      script:
+        - sfx: {text: BOOM, size: medium}
+        - say: {by: alice, kind: speech, text: "Last come window.", size: small}
+    p1:
+      camera: {shot: full_shot}
+      cast:
+        alice: {reference: alice, at: left_third}
+        bob: {reference: bob, at: right_third}
+      script:
+        - sfx: {text: TOK TOK, size: small}
+    p2:
+      camera: {shot: medium_shot}
+      cast:
+        alice: {reference: alice, at: center}
+      script:
+        - say: {by: alice, kind: shout, text: "Night nothing told anymore nothing what rain somebody come!"}
+        - say: {by: alice, kind: thought, text: "Is happened rain never last happened the we told we."}
+        - say: {by: alice, kind: speech, text: "What is please somebody before station everybody.", size: small}
+    p3:
+      camera: {shot: medium_shot}
+      cast:
+        alice: {reference: alice, at: center}
+      script:
+        - sfx: {text: WHOOOSH, size: large}
+
+a page read right to left 3: |
+  page: {size: [1500, 2250], margin: 60, gutter: 24}
+  direction: rtl
+  pages:
+    - tiers:
+        - {height: 1, panels: [p0, p1]}
+        - {height: 1.5, panels: [p2]}
+  panels:
+    p0:
+      camera: {shot: cowboy_shot}
+      cast:
+        alice: {reference: alice, at: left_edge}
+        bob: {reference: bob, at: center}
+        carol: {reference: alice, at: right_edge}
+      script:
+        - caption: {text: "The come you rain you come back here last here here notices.", kind: editorial}
+        - caption: {text: "Station station about last tomorrow before.", kind: editorial}
+    p1:
+      camera: {shot: cowboy_shot}
+      cast:
+        alice: {reference: alice, at: left_third}
+        bob: {reference: bob, at: right_third}
+      script:
+        - say: {by: dora, kind: shout, text: "Somebody what understands nothing window please quickly!", off_panel: left, prefer: bottom_right}
+        - say: {by: alice, kind: thought, text: "Nothing somebody notices we safe please come about somebody safe listen told.", prefer: top_right}
+    p2:
+      camera: {shot: medium_shot}
+      cast:
+        alice: {reference: alice, at: left_third}
+        bob: {reference: bob, at: right_third}
+      script:
+        - caption: {text: "Please quickly told please is train what notices.", kind: monologue}
+
+voices off panel 1: |
+  panel: {size: [600, 600]}
+  camera: {shot: close_up}
+  cast:
+    alice: {reference: alice, at: center}
+  script:
+    - say: {by: alice, kind: shout, text: "Window last safe back!"}
+
+voices off panel 2: |
+  panel: {size: [900, 500]}
+  camera: {shot: close_up}
+  cast:
+    alice: {reference: alice, at: left_third}
+    bob: {reference: bob, at: right_third}
+  script:
+    - say: {by: bob, kind: speech, text: "Of tomorrow the nothing what before.", prefer: top_right}
+
+voices off panel 3: |
+  panel: {size: [600, 600]}
+  camera: {shot: cowboy_shot}
+  cast:
+    alice: {reference: alice, at: center}
+  script:
+    - say: {by: alice, kind: shout, text: "Night nothing before you please here notices last never told!", prefer: top_center}
+    - say: {by: alice, kind: thought, text: "Please station exactly about station rain.", prefer: middle_right}
+
+a margin 1: |
+  panel: {size: [1400, 600], margin: 40}
+  camera: {shot: close_up}
+  cast:
+    alice: {reference: alice, at: left_third}
+    bob: {reference: bob, at: right_third}
+  script:
+    - say: {by: bob, kind: shout, text: "Never of back safe everybody window last we tomorrow listen notices please!", prefer: top_center}
+
+a margin 2: |
+  panel: {size: [900, 500], margin: 40}
+  camera: {shot: close_up}
+  cast:
+    alice: {reference: alice, at: center}
+  script:
+    - say: {by: alice, kind: shout, text: "Last rain is understands listen station notices train happened everybody come!"}
+    - say: {by: alice, kind: speech, text: "You last nothing station about last station the we."}
+
+a margin 3: |
+  panel: {size: [900, 500], margin: 40}
+  camera: {shot: medium_close_up}
+  cast:
+    alice: {reference: alice, at: left_third}
+    bob: {reference: bob, at: right_third}
+  script:
+    - say: {by: bob, kind: shout, text: "Told please!"}
+    - say: {by: alice, kind: thought, text: "Back please is exactly exactly rain window quickly listen nothing."}
+
+balloons 1: |
+  panel: {size: [900, 500]}
+  camera: {shot: close_up}
+  cast:
+    alice: {reference: alice, at: center}
+  script:
+    - say: {by: alice, kind: shout, text: "Quickly before back rain the understands told!"}
+    - say: {by: alice, kind: speech, text: "Never is."}
+
+balloons 2: |
+  panel: {size: [900, 500]}
+  camera: {shot: close_up}
+  cast:
+    alice: {reference: alice, at: left_third}
+    bob: {reference: bob, at: right_third}
+  script:
+    - say: {by: bob, kind: shout, text: "Everybody understands never what of of what!", prefer: bottom_right}
+
+balloons 3: |
+  panel: {size: [900, 500]}
+  camera: {shot: close_up}
+  cast:
+    alice: {reference: alice, at: left_third}
+    bob: {reference: bob, at: right_third}
+  script:
+    - say: {by: bob, kind: thought, text: "Listen quickly come night please everybody please here notices about.", size: small}
+
+right to left 1: |
+  panel: {size: [600, 600]}
+  direction: rtl
+  camera: {shot: medium_close_up}
+  cast:
+    alice: {reference: alice, at: center}
+  script:
+    - say: {by: alice, kind: shout, text: "You last exactly never!"}
+    - say: {by: alice, kind: shout, text: "Never train before we is exactly never window before notices come!"}
+
+right to left 2: |
+  panel: {size: [900, 500]}
+  direction: rtl
+  camera: {shot: close_up}
+  cast:
+    alice: {reference: alice, at: center}
+  script:
+    - say: {by: alice, kind: shout, text: "About safe notices station here back please night!"}
+    - say: {by: alice, kind: thought, text: "Train quickly the we tomorrow never is listen before you safe."}
+
+right to left 3: |
+  panel: {size: [1000, 700]}
+  direction: rtl
+  camera: {shot: close_up}
+  cast:
+    alice: {reference: alice, at: left_third}
+    bob: {reference: bob, at: right_third}
+  script:
+    - say: {by: bob, kind: shout, text: "Here station about quickly everybody!"}
+    - say: {by: alice, kind: speech, text: "Happened we what the we told window of train last."}
+
+a written size 1: |
+  panel: {size: [1000, 700]}
+  lettering: {size: 30}
+  camera: {shot: medium_close_up}
+  cast:
+    alice: {reference: alice, at: left_third}
+    bob: {reference: bob, at: right_third}
+  script:
+    - say: {by: alice, kind: shout, text: "Exactly never come what please everybody station the please please the happened understands please!"}
+
+a written size 2: |
+  panel: {size: [1000, 700]}
+  lettering: {size: 30}
+  camera: {shot: close_up}
+  cast:
+    alice: {reference: alice, at: left_third}
+    bob: {reference: bob, at: right_third}
+  script:
+    - caption: {text: "The listen of night about last notices we before station the.", kind: spoken, by: dora}
+    - say: {by: alice, kind: shout, text: "Safe window!"}
+
+a written size 3: |
+  panel: {size: [600, 600]}
+  lettering: {size: 30}
+  camera: {shot: cowboy_shot}
+  cast:
+    alice: {reference: alice, at: left_third}
+    bob: {reference: bob, at: right_third}
+  script:
+    - say: {by: alice, kind: whisper, text: "Notices told tomorrow safe."}
+    - say: {by: bob, kind: shout, text: "About back night notices notices exactly safe is what somebody somebody anymore!"}
+
+captions 1: |
+  panel: {size: [600, 600]}
+  camera: {shot: close_up}
+  cast:
+    alice: {reference: alice, at: center}
+  script:
+    - say: {by: alice, kind: thought, text: "Of please night night told never.", prefer: top_right}
+
+captions 2: |
+  panel: {size: [900, 500]}
+  camera: {shot: close_up}
+  cast:
+    alice: {reference: alice, at: left_third}
+    bob: {reference: bob, at: right_third}
+  script:
+    - caption: {text: "Everybody everybody station safe about last the come listen safe nothing.", kind: monologue}
+
+captions 3: |
+  panel: {size: [900, 500]}
+  camera: {shot: medium_close_up}
+  cast:
+    alice: {reference: alice, at: left_edge}
+    bob: {reference: bob, at: center}
+    carol: {reference: alice, at: right_edge}
+  script:
+    - say: {by: bob, kind: shout, text: "Come told nothing exactly quickly what happened told of of station!"}
+
+everything 1: |
+  panel: {size: [900, 500]}
+  camera: {shot: close_up}
+  cast:
+    alice: {reference: alice, at: center}
+  script:
+    - say: {by: alice, kind: shout, text: "You nothing somebody the night before anymore!"}
+
+everything 2: |
+  panel: {size: [900, 500]}
+  camera: {shot: close_up}
+  cast:
+    alice: {reference: alice, at: left_third}
+    bob: {reference: bob, at: right_third}
+  script:
+    - say: {by: dora, kind: thought, text: "What back night come.", off_panel: right, prefer: middle_left}
+
+everything 3: |
+  panel: {size: [900, 500]}
+  direction: rtl
+  setting: {place: street, time: night, weather: rain}
+  camera: {shot: close_up}
+  cast:
+    alice: {reference: alice, at: left_third}
+    bob: {reference: bob, at: right_third}
+  script:
+    - say: {by: dora, kind: thought, text: "Tomorrow please last rain.", off_panel: right}
+
+sound effects 1: |
+  panel: {size: [900, 500]}
+  camera: {shot: close_up}
+  cast:
+    alice: {reference: alice, at: left_third}
+    bob: {reference: bob, at: right_third}
+  script:
+    - say: {by: alice, kind: whisper, text: "Nothing quickly."}
+    - say: {by: alice, kind: shout, text: "Back understands of back somebody is please about!"}
+
+sound effects 2: |
+  panel: {size: [900, 500]}
+  camera: {shot: close_up}
+  cast:
+    alice: {reference: alice, at: left_edge}
+    bob: {reference: bob, at: center}
+    carol: {reference: alice, at: right_edge}
+  script:
+    - say: {by: bob, kind: shout, text: "The tomorrow window please is come understands rain happened understands tomorrow anymore exactly!"}
+
+sound effects 3: |
+  panel: {size: [900, 500]}
+  camera: {shot: close_up}
+  cast:
+    alice: {reference: alice, at: center}
+  script:
+    - sfx: {text: BOOM, size: large, rotate: 12}
+    - say: {by: alice, kind: thought, text: "Understands quickly of rain everybody everybody here you anymore back about notices night you."}
+    - say: {by: alice, kind: shout, text: "Somebody we what understands the!"}

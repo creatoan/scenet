@@ -525,7 +525,14 @@ DIAGNOSTICS: dict[str, tuple[str, ...]] = {
     "staging[].subject": ("unknown-actor", "reflexive-relation"),
     "staging[].object": ("unknown-actor", "reflexive-relation"),
     "staging[].predicate": ("ordering-cycle",),
-    "script": ("balloon-placement", "word-limit", "missing-glyph", "unknown-key", "limit"),
+    "script": (
+        "balloon-placement",
+        "crowded-lettering",
+        "word-limit",
+        "missing-glyph",
+        "unknown-key",
+        "limit",
+    ),
     "say.by": ("invalid-identifier", "unknown-actor", "off-panel-speaker"),
     "say.text": (
         "unbalanced-emphasis",
@@ -550,7 +557,7 @@ DIAGNOSTICS: dict[str, tuple[str, ...]] = {
     "caption.prefer": ("curved-tail",),
     "sfx": ("sfx-placement",),
     "sfx.from": ("unknown-actor",),
-    "lettering.size": ("balloon-placement",),
+    "lettering.size": ("balloon-placement", "crowded-lettering"),
     "lettering.font": (
         "font-file",
         "missing-glyph",

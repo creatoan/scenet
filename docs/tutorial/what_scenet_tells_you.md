@@ -139,8 +139,9 @@ a tail that had to bend round a balloon,
 [`cropped-marks`](../reference/diagnostics.md#cropped-marks); a tall figure a full shot cuts at the
 feet, [`cropped-feet`](../reference/diagnostics.md#cropped-feet); an inset over a face,
 [`inset-covers-face`](../reference/diagnostics.md#inset-covers-face); a slant through one,
-[`slant-cuts-face`](../reference/diagnostics.md#slant-cuts-face); and a face that stands in
-for one you did not name,
+[`slant-cuts-face`](../reference/diagnostics.md#slant-cuts-face); lettering set more closely in a
+panel too full for it, [`crowded-lettering`](../reference/diagnostics.md#crowded-lettering); and a
+face that stands in for one you did not name,
 [`italic-stand-in`](../reference/diagnostics.md#italic-stand-in).
 
 ## Reading the panel behind them
@@ -251,6 +252,8 @@ uncommented, makes it an error.
   `inset-covers-face`.
 - [A slant through a face](https://creatoan.github.io/scenet/playground/#example=a-slant-through-a-face):
   `slant-cuts-face`.
+- [A panel too full](https://creatoan.github.io/scenet/playground/#example=a-panel-too-full):
+  `crowded-lettering`.
 - [A face standing in](https://creatoan.github.io/scenet/playground/#example=a-face-standing-in):
   `italic-stand-in` and
   [`bold-italic-stand-in`](../reference/diagnostics.md#bold-italic-stand-in).

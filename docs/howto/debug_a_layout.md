@@ -45,6 +45,7 @@ why it happens, what to do about it, and a panel that gives it beside the same p
 | [`cropped-feet`](../reference/diagnostics.md#cropped-feet) | A long or full shot cuts a figure at the feet |
 | [`inset-covers-face`](../reference/diagnostics.md#inset-covers-face) | An inset is drawn over a face |
 | [`slant-cuts-face`](../reference/diagnostics.md#slant-cuts-face) | A slanted gutter cuts across a face |
+| [`crowded-lettering`](../reference/diagnostics.md#crowded-lettering) | The lettering did not fit as it is normally set, so it is set more closely |
 | [`italic-stand-in`](../reference/diagnostics.md#italic-stand-in) | No italic face is named, so the regular face stands in for it |
 | [`bold-italic-stand-in`](../reference/diagnostics.md#bold-italic-stand-in) | No bold italic face is named, so another face stands in for it |
 

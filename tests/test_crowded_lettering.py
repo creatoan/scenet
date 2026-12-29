@@ -103,12 +103,12 @@ class TestWhatGivesWay:
 
     def test_a_place_is_looked_for_everywhere_first(self, monkeypatch: pytest.MonkeyPatch):
         """A free place that is none of the usual ones costs the panel nothing to say."""
-        layout = _set(600.0, 600.0, 0.34, _say(RAIN, SHOUT))
+        layout = _set(1000.0, 1000.0, 0.38, _say(RAIN, THOUGHT))
         assert layout.crowding is None
-        assert layout.balloons[0].block == layout_text(RAIN, font_size=600.0 * FONT_SIZE_FRACTION)
+        assert layout.balloons[0].block == layout_text(RAIN, font_size=1000.0 * FONT_SIZE_FRACTION)
         monkeypatch.setattr(balloons, "_FITS", balloons._FITS[:1])
         with pytest.raises(BalloonPlacementError):
-            _set(600.0, 600.0, 0.34, _say(RAIN, SHOUT))
+            _set(1000.0, 1000.0, 0.38, _say(RAIN, THOUGHT))
 
     @pytest.mark.parametrize(
         ("panel", "across", "events", "given_up"),
