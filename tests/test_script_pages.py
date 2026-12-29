@@ -15,6 +15,7 @@ from scenet.cli import main
 from scenet.diagnostics import diagnose_script
 from scenet.errors import ScriptSyntaxError
 from scenet.frontends.script_front import default_tiers, parse_script_document
+from scenet.ir import LIMITS
 
 FRONT = "---\ncast: {ALICE: {reference: alice}}\n---\n"
 
@@ -76,6 +77,25 @@ class TestPages:
         with pytest.raises(ScriptSyntaxError) as raised:
             scenet.compile(FRONT + "PAGE ONE\n@tiers: 2 2\n" + panels(3), syntax="script")
         assert (raised.value.rule, raised.value.line) == ("page-layout", 5)
+
+    def test_tiers_past_any_page_are_refused_at_their_line(self):
+        source = Path("long.script")
+        with pytest.raises(ScriptSyntaxError) as caught:
+            parse_script_document(
+                f"{FRONT}PAGE ONE\n@tiers: 1 {'9' * 12}\nPANEL 1\n", source=source
+            )
+        raised = caught.value
+        assert (raised.rule, raised.line, raised.source) == ("page-layout", 5, source)
+        assert str(raised) == (
+            "long.script: line 5: '@tiers' places more panels than a page can hold: "
+            f"{LIMITS.panels_per_page} at most"
+        )
+
+    def test_a_page_with_no_panel_does_not_end_the_book(self):
+        assert tiers("PAGE ONE\nPAGE TWO\n" + panels(1) + "PAGE THREE\n" + panels(1)) == [
+            [["2-1"]],
+            [["3-1"]],
+        ]
 
     def test_tiers_belong_right_after_the_page_heading(self):
         with pytest.raises(ScriptSyntaxError, match="PAGE heading") as raised:

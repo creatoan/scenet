@@ -5,6 +5,8 @@ and `@shot medium_shot` as a description. Each is read now, or named by a note a
 `tests/script_corpus/headings.lines` says what each line is; this says the rest.
 """
 
+from pathlib import Path
+
 import pytest
 
 from scenet.errors import ScriptSyntaxError
@@ -69,6 +71,12 @@ class TestANoteAfterAPanelsNumber:
         raised = refusal("PANEL 1\nPANEL 2 (wi\u0007de)\n")
         assert raised.line == 5
         assert "this panel's description" in str(raised)
+
+
+def test_a_numbered_cue_with_a_colon_is_a_cue_whoever_it_names():
+    raised = refusal("PANEL 1\n1. ZED:\nHi.\n")
+    assert (raised.rule, raised.line) == ("unknown-actor", 5)
+    assert "is spoken by unknown actor 'ZED'" in str(raised)
 
 
 class TestALabelOfTwoWords:
@@ -173,6 +181,9 @@ class TestASpread:
             ("TWENTY-TWENTY-ONE", (20, 21)),
             ("TWENTY-ONE-TWENTY-TWO", (21, 22)),
             ("SEVENTY-SEVEN AND SEVENTY-EIGHT", (77, 78)),
+            ("FIVE-SIX", (5, 6)),
+            ("1" + " " * 37 + "-2", (1, 2)),
+            ("2-3X", None),
             ("TWENTY-ONE", None),
             ("3-2", None),
             ("2-2", None),
@@ -196,6 +207,11 @@ class TestASpread:
         assert (note.rule, note.line, note.path) == ("spread-as-one-page", 6, ("page", "2-3", 0))
         assert "is laid out as one page for now, named 2-3" in note.message
 
+    @pytest.mark.parametrize("written", ["FIVE-SIX", "2 AND 3 .", " 2-3", "2-3."])
+    def test_the_note_says_it_as_written_without_the_full_stop(self, written: str):
+        (note,) = read(f"PAGES {written}\nPANEL 1\n").notes
+        assert f": PAGES {written.strip(' .')} is a spread," in note.message
+
     def test_its_count_is_held_to(self):
         document = read("PAGES 2-3 (two panels)\nPANEL 1\n")
         assert [note.rule for note in document.notes] == ["spread-as-one-page", "panel-count"]
@@ -213,6 +229,7 @@ class TestAHeadingThatIsNotRead:
         [
             ("PANEL 2 Maya climbs.", "as 'PANEL 2. Maya climbs the stairs.'"),
             ("CASE DEUX Maya monte.", "as 'CASE DEUX. Maya climbs the stairs.'"),
+            ("VIGNETTE 2 Maya monte.", "as 'VIGNETTE 2. Maya climbs the stairs.'"),
             ("PLANCHE 2-3", "Write 'PLANCHE 2' alone on its line"),
             ("PAGE TWO is the splash.", "Write 'PAGE TWO' alone on its line"),
         ],
@@ -354,11 +371,16 @@ class TestShotNames:
 
 class TestAScriptWithNoPanel:
     def test_a_numbered_line_is_named(self):
-        raised = refusal("The pier.\n\n12. Wide shot of the pier.\n13. Closer.\n")
-        assert raised.line == 6
+        source = Path("pier.script")
+        with pytest.raises(ScriptSyntaxError) as caught:
+            parse_script_document(
+                f"{FRONT}The pier.\n\n12. Wide shot of the pier.\n13. Closer.\n", source=source
+            )
+        raised = caught.value
+        assert (raised.line, raised.source) == (6, source)
         assert str(raised) == (
-            "line 6: no PANEL headings found, and a number alone opens no panel; write it "
-            "'PANEL 12.', with its description after it"
+            "pier.script: line 6: no PANEL headings found, and a number alone opens no panel; "
+            "write it 'PANEL 12.', with its description after it"
         )
 
     @pytest.mark.parametrize("body", ["The pier.\n", "12.5 metres of pier.\n", "12\n"])

@@ -19,6 +19,7 @@ from scenet.cli import main
 from scenet.diagnostics import diagnose_file, diagnose_script
 from scenet.errors import ScriptSyntaxError
 from scenet.frontends.script_front import parse_script, parse_script_document
+from scenet.ir import LIMITS
 
 HEAD = "---\ncast: {ALICE: {reference: alice}, BOB: {reference: bob}}\n---\n"
 
@@ -234,6 +235,19 @@ def test_the_front_matter_is_read_once_however_many_panels_do_not_validate(
         return len(reads)
 
     assert read(40) == read(1)
+
+
+@pytest.mark.parametrize(
+    ("body", "where"),
+    [
+        ("PANEL 1\n@camera: {shot: 3, angle: 4}\n", "camera.shot"),
+        ("PANEL 1\n" + "ALICE: Hi.\n" * (LIMITS.events_per_panel + 1), "script"),
+    ],
+    ids=["two on one line", "of the whole script"],
+)
+def test_the_library_refuses_the_first_written(body: str, where: str) -> None:
+    with pytest.raises(ScriptSyntaxError, match=f"in PANEL 1, at {re.escape(where)}: "):
+        parse_script_document(HEAD + body)
 
 
 def test_the_document_the_library_reads_still_refuses_the_first_fault() -> None:
