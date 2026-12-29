@@ -22,6 +22,7 @@ from scenet.frontends.script_front import (
     _page_label,
     _read_script,
     _split_front_matter,
+    _spread,
     _unquoted,
     _unquoted_spoken,
 )
@@ -77,10 +78,12 @@ def _as_fixture_says(lines: list[Line]) -> list[dict[str, Any]]:
     for line in lines:
         spans = dict(line)
         if "page-keyword" in spans:
-            page = _page_label(spans["page-label"])
+            spread = _spread(spans["page-label"]) if spans["page-keyword"][-1] in "sS" else None
+            page = f"{spread[0]}-{spread[1]}" if spread else _page_label(spans["page-label"])
             speaker = None
             inside = False
-        elif "panel-keyword" in spans:
+        # A line may hold both: `PAGE 1, PANEL 1`.
+        if "panel-keyword" in spans:
             panels.append(
                 {
                     # `Panel One` is panel `1`, as `PAGE TWO` is page `2`.

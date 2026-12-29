@@ -1,0 +1,61 @@
+front matter                       | ---
+front matter                       | cast:
+front matter                       |  MAYA: {reference: alice, at: left_third}
+front matter                       |  THEO: {reference: bob, at: right_third, facing: left}
+front matter                       | ---
+title page                         | The Lamp
+title page                         | by Claire Aubert
+title page + looks-like-directive  | @tiers 1 1
+blank                              |
+page and panel                     | PAGE 1, PANEL 1
+description                        | Maya on the stairs.
+blank                              |
+panel                              | PAGE 1, PANEL 2
+description                        | Theo at the door.
+blank                              |
+panel                              | PANEL 3 (wide)
+directive                          | @shot: Close Up
+extension                          | @x-status: draft
+description                        | The lamp room, dark.
+blank                              |
+panel                              | PANEL 4 (wide). Maya waits.
+description + looks-like-directive | @shot medium_shot
+description + looks-like-directive | @angle:
+blank                              |
+cue                                | MAYA
+text                               | Who is there?
+more text + looks-like-directive   | @shot close_up
+blank                              |
+panel                              | CASE 5 (large)
+description                        | The same, from the sea.
+description + looks-like-heading   | PANEL 6 Theo climbs.
+blank                              |
+panel                              | PANEL TWENTY ONE
+description                        | Panel twenty one is the last of the page.
+blank                              |
+page + spread-as-one-page          | PAGES TWO-THREE (double-page spread)
+page note                          | The whole coast, from the lighthouse to the harbour.
+page note + looks-like-directive   | @tiers 1 1
+directive                          | @tiers: 1 1
+blank                              |
+panel                              | PANEL 22
+description                        | The coast.
+blank                              |
+panel                              | PANEL 23
+description                        | The harbour.
+blank                              |
+page + spread-as-one-page          | PLANCHES 4-5
+blank                              |
+panel                              | VIGNETTE 24 : La côte.
+blank                              |
+page and panel                     | PLANCHE 6 - CASE 25
+description                        | Léa attend.
+blank                              |
+page and panel                     | PAGE SEVEN PANEL TWENTY-SIX. Theo waits.
+blank                              |
+page and panel                     | PAGE 8 (one panel), PANEL 27
+description                        | Page three panel layout is the artist's.
+description                        | Panel 2 mirrors it.
+page + spread-as-one-page          | PAGES 9 AND 10
+panel                              | PANEL 28
+description                        | The end.

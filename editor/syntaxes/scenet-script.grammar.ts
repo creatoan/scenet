@@ -68,6 +68,9 @@ const FRENCH = "z[eé]ro|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze
 /** A page number in words, `ONE` to `NINETY-NINE`, however they are joined. */
 const NUMBER_PHRASE = raw`(?i:(?:${TENS})(?:[ \t-]+(?:${ONE_TO_NINE}))?|${UNITS})`;
 
+/** A page's number where nothing else may stand in its place: `1`, `TWENTY ONE`, `DIX-SEPT`. */
+const PAGE_NUMBER = raw`(?:\d+|${NUMBER_PHRASE}|(?i:dix[ \t-]+(?:sept|huit|neuf)|${FRENCH})(?!\p{L}))`;
+
 /**
  * A label a panel heading with a description on its line may have: digits, digits and a
  * letter, one letter, or a number in a word -- so `Panel shows Alice.` stays prose.
@@ -83,22 +86,46 @@ const PAGE: Shape = {
   test: raw`${MARKDOWN.openTest}(?i:page|planche)[ \t\x{00A0}\x{202F}]+(?:${NUMBER_PHRASE}(?=[ \t\x{00A0}\x{202F}]*(?:\(|[.:*_]|$))|[^\s:()]+?)[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.test}[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*${MARKDOWN.closeTest}[ \t\x{00A0}\x{202F}]*$`,
 };
 
+/** `PAGES TWO-THREE (double-page spread)`, `PLANCHES 2-3`: a spread, read as one page. */
+const SPREAD_LABEL = raw`${PAGE_NUMBER}(?:[ \t\x{00A0}\x{202F}]*[-–—/&,][ \t\x{00A0}\x{202F}]*|[ \t\x{00A0}\x{202F}]+(?i:and|to|et|à)[ \t\x{00A0}\x{202F}]+)${PAGE_NUMBER}`;
+const SPREAD: Shape = {
+  capture: raw`${MARKDOWN.open}((?i:pages|planches))[ \t\x{00A0}\x{202F}]+(${SPREAD_LABEL})[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.capture}[ \t\x{00A0}\x{202F}]*([.:]?)[ \t\x{00A0}\x{202F}]*${MARKDOWN.close}[ \t\x{00A0}\x{202F}]*$`,
+  test: raw`${MARKDOWN.openTest}(?i:pages|planches)[ \t\x{00A0}\x{202F}]+${SPREAD_LABEL}[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.test}[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*${MARKDOWN.closeTest}[ \t\x{00A0}\x{202F}]*$`,
+};
+
+/** A panel's number: `1`, `4B`, `C`, `TWENTY ONE`. */
+const PANEL_NUMBER = raw`(?:${NUMBER_PHRASE}(?!\p{L})|(?i:dix[ \t-]+(?:sept|huit|neuf))(?!\p{L})|${NUMBER_LIKE})`;
+/** `(wide)`, or `(wide). Maya waits.`: a note after a panel's number, which opens its description. */
+const NOTED = raw`\([^)]*\)(?:[ \t\x{00A0}\x{202F}]*[.:—–-][ \t\x{00A0}\x{202F}]*\S.*)?`;
+
+/** `PANEL 1 (wide)`: a panel heading with a note after its number. */
+const PANEL_NOTED: Shape = {
+  capture: raw`${MARKDOWN.open}((?i:panel|case|vignette))[ \t\x{00A0}\x{202F}]+(${PANEL_NUMBER})[ \t\x{00A0}\x{202F}]*(${NOTED})[ \t\x{00A0}\x{202F}]*([.:]?)[ \t\x{00A0}\x{202F}]*$`,
+  test: raw`${MARKDOWN.openTest}(?i:panel|case|vignette)[ \t\x{00A0}\x{202F}]+${PANEL_NUMBER}[ \t\x{00A0}\x{202F}]*${NOTED}[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*$`,
+};
+
+/** `PAGE 1, PANEL 1`: both headings on one line, the panel's in any of its forms. */
+const PAGE_AND_PANEL: Shape = {
+  capture: raw`${MARKDOWN.open}((?i:page|planche))[ \t\x{00A0}\x{202F}]+(${PAGE_NUMBER})[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.capture}[ \t\x{00A0}\x{202F}]*([,.:;—–-]?)[ \t\x{00A0}\x{202F}]*((?i:panel|case|vignette))[ \t\x{00A0}\x{202F}]+(${PANEL_NUMBER})[ \t\x{00A0}\x{202F}]*(?:(${NOTED})[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*|([.:]?)[ \t\x{00A0}\x{202F}]*${MARKDOWN.close}[ \t\x{00A0}\x{202F}]*|([.:—–]|[ \t\x{00A0}\x{202F}]-)[ \t\x{00A0}\x{202F}]*(\S.*))$`,
+  test: raw`${MARKDOWN.openTest}(?i:page|planche)[ \t\x{00A0}\x{202F}]+${PAGE_NUMBER}[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.test}[ \t\x{00A0}\x{202F}]*[,.:;—–-]?[ \t\x{00A0}\x{202F}]*(?i:panel|case|vignette)[ \t\x{00A0}\x{202F}]+${PANEL_NUMBER}[ \t\x{00A0}\x{202F}]*(?:${NOTED}[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*|[.:]?[ \t\x{00A0}\x{202F}]*${MARKDOWN.closeTest}[ \t\x{00A0}\x{202F}]*|(?:[.:—–]|[ \t\x{00A0}\x{202F}]-)[ \t\x{00A0}\x{202F}]*\S.*)$`,
+};
+
 /** `PANEL 1`, `Panel One:`: a panel heading alone on its line. */
 const PANEL: Shape = {
-  capture: raw`${MARKDOWN.open}((?i:panel))[ \t\x{00A0}\x{202F}]+([^\s:]+?)[ \t\x{00A0}\x{202F}]*([.:]?)[ \t\x{00A0}\x{202F}]*${MARKDOWN.close}[ \t\x{00A0}\x{202F}]*$`,
-  test: raw`${MARKDOWN.openTest}(?i:panel)[ \t\x{00A0}\x{202F}]+[^\s:]+?[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*${MARKDOWN.closeTest}[ \t\x{00A0}\x{202F}]*$`,
+  capture: raw`${MARKDOWN.open}((?i:panel))[ \t\x{00A0}\x{202F}]+(${NUMBER_PHRASE}(?=[ \t\x{00A0}\x{202F}]*(?:[.:*_]|$))|[^\s:]+?)[ \t\x{00A0}\x{202F}]*([.:]?)[ \t\x{00A0}\x{202F}]*${MARKDOWN.close}[ \t\x{00A0}\x{202F}]*$`,
+  test: raw`${MARKDOWN.openTest}(?i:panel)[ \t\x{00A0}\x{202F}]+(?:${NUMBER_PHRASE}(?=[ \t\x{00A0}\x{202F}]*(?:[.:*_]|$))|[^\s:]+?)[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*${MARKDOWN.closeTest}[ \t\x{00A0}\x{202F}]*$`,
 };
 
 /** `CASE 2`, `VIGNETTE 3`: French panel headings, alone on their line, with a number. */
 const FRENCH_PANEL: Shape = {
-  capture: raw`${MARKDOWN.open}((?i:case|vignette))[ \t\x{00A0}\x{202F}]+(${NUMBER_LIKE})[ \t\x{00A0}\x{202F}]*([.:]?)[ \t\x{00A0}\x{202F}]*${MARKDOWN.close}[ \t\x{00A0}\x{202F}]*$`,
-  test: raw`${MARKDOWN.openTest}(?i:case|vignette)[ \t\x{00A0}\x{202F}]+${NUMBER_LIKE}[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*${MARKDOWN.closeTest}[ \t\x{00A0}\x{202F}]*$`,
+  capture: raw`${MARKDOWN.open}((?i:case|vignette))[ \t\x{00A0}\x{202F}]+(${PANEL_NUMBER})[ \t\x{00A0}\x{202F}]*([.:]?)[ \t\x{00A0}\x{202F}]*${MARKDOWN.close}[ \t\x{00A0}\x{202F}]*$`,
+  test: raw`${MARKDOWN.openTest}(?i:case|vignette)[ \t\x{00A0}\x{202F}]+${PANEL_NUMBER}[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*${MARKDOWN.closeTest}[ \t\x{00A0}\x{202F}]*$`,
 };
 
 /** Dark Horse's `Panel 1. Alice and Bob on a corner.`, the description on the same line. */
 const PANEL_DESCRIBED: Shape = {
-  capture: raw`${MARKDOWN.open}((?i:panel|case|vignette))[ \t\x{00A0}\x{202F}]+(${NUMBER_LIKE})[ \t\x{00A0}\x{202F}]*([.:—–]|[ \t\x{00A0}\x{202F}]-)[ \t\x{00A0}\x{202F}]*(\S.*)$`,
-  test: raw`${MARKDOWN.openTest}(?i:panel|case|vignette)[ \t\x{00A0}\x{202F}]+${NUMBER_LIKE}[ \t\x{00A0}\x{202F}]*(?:[.:—–]|[ \t\x{00A0}\x{202F}]-)[ \t\x{00A0}\x{202F}]*\S`,
+  capture: raw`${MARKDOWN.open}((?i:panel|case|vignette))[ \t\x{00A0}\x{202F}]+(${PANEL_NUMBER})[ \t\x{00A0}\x{202F}]*([.:—–]|[ \t\x{00A0}\x{202F}]-)[ \t\x{00A0}\x{202F}]*(\S.*)$`,
+  test: raw`${MARKDOWN.openTest}(?i:panel|case|vignette)[ \t\x{00A0}\x{202F}]+${PANEL_NUMBER}[ \t\x{00A0}\x{202F}]*(?:[.:—–]|[ \t\x{00A0}\x{202F}]-)[ \t\x{00A0}\x{202F}]*\S`,
 };
 
 /** A Markdown horizontal rule, `---` or `* * *`, which the frontend reads as a blank line. */
@@ -170,9 +197,12 @@ const CUE_NAME = raw`\p{Lu}[\p{Lu}\p{M}\p{Nd} _'.\-]*?`;
 
 const SHAPES = {
   rule: RULE,
+  pageAndPanel: PAGE_AND_PANEL,
+  spread: SPREAD,
   page: PAGE,
   panel: PANEL,
   frenchPanel: FRENCH_PANEL,
+  panelNoted: PANEL_NOTED,
   panelDescribed: PANEL_DESCRIBED,
   directive: { capture: raw`(@)(\w+)[ \t\x{00A0}\x{202F}]*(:)[ \t\x{00A0}\x{202F}]*(.+)$`, test: raw`@\w+[ \t\x{00A0}\x{202F}]*:[ \t\x{00A0}\x{202F}]*\S` },
   captionLine: CAPTION_LINE,
@@ -200,9 +230,12 @@ const BLANK = raw`[ \t\x{00A0}\x{202F}]*$`;
  */
 const INTERRUPTS: readonly Shape[] = [
   SHAPES.rule,
+  SHAPES.pageAndPanel,
+  SHAPES.spread,
   SHAPES.page,
   SHAPES.panel,
   SHAPES.frenchPanel,
+  SHAPES.panelNoted,
   SHAPES.panelDescribed,
   SHAPES.captionLine,
   SHAPES.captionAlone,
@@ -228,6 +261,17 @@ const PARENTHETICAL_SCOPES = (kind: string): readonly string[] => [
   `punctuation.definition.${kind}.begin`,
   `markup.italic.${kind}`,
   `punctuation.definition.${kind}.end`,
+];
+
+/** The groups of a PAGE heading, up to the mark after it. */
+const PAGE_SCOPES: readonly string[] = [
+  "punctuation.definition.markdown",
+  "keyword.control.page",
+  "entity.name.section.page",
+  "punctuation.definition.page-count.begin",
+  "markup.italic.page-count",
+  "punctuation.definition.page-count.end",
+  "punctuation.separator",
 ];
 
 export const grammar = {
@@ -273,17 +317,30 @@ export const grammar = {
       captures: captures("punctuation.definition.markdown"),
     },
     page: {
-      match: line(SHAPES.page.capture),
-      captures: captures(
-        "punctuation.definition.markdown",
-        "keyword.control.page",
-        "entity.name.section.page",
-        "punctuation.definition.page-count.begin",
-        "markup.italic.page-count",
-        "punctuation.definition.page-count.end",
-        "punctuation.separator",
-        "punctuation.definition.markdown",
-      ),
+      comment: "`PAGE 1, PANEL 1` on one line, a spread, `PAGES 2-3`, or a page.",
+      patterns: [
+        {
+          match: line(SHAPES.pageAndPanel.capture),
+          captures: captures(
+            ...PAGE_SCOPES,
+            "keyword.control.panel",
+            "entity.name.section.panel",
+            "comment.line.prose",
+            "punctuation.separator",
+            "punctuation.definition.markdown",
+            "punctuation.separator",
+            "comment.line.prose",
+          ),
+        },
+        {
+          match: line(SHAPES.spread.capture),
+          captures: captures(...PAGE_SCOPES, "punctuation.definition.markdown"),
+        },
+        {
+          match: line(SHAPES.page.capture),
+          captures: captures(...PAGE_SCOPES, "punctuation.definition.markdown"),
+        },
+      ],
     },
     panel: {
       comment: "`PANEL 1` alone, or Dark Horse's `Panel 1. Alice and Bob on a corner.`",
@@ -306,6 +363,16 @@ export const grammar = {
             "entity.name.section.panel",
             "punctuation.separator",
             "punctuation.definition.markdown",
+          ),
+        },
+        {
+          match: line(SHAPES.panelNoted.capture),
+          captures: captures(
+            "punctuation.definition.markdown",
+            "keyword.control.panel",
+            "entity.name.section.panel",
+            "comment.line.prose",
+            "punctuation.separator",
           ),
         },
         {

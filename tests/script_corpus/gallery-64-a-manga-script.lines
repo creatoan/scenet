@@ -1,0 +1,84 @@
+front matter | ---
+front matter | # A manga script, read right to left. `direction: rtl` makes the whole script read from the
+front matter | # top right, as a manga is read: the panels of a page, and the balloons of a panel. Nothing
+front matter | # is mirrored -- Hana stands on the right because she is written there -- only what reading
+front matter | # decides follows the direction.
+front matter | #
+front matter | # `page:` gives every page the same format, here a tankobon's proportions. The first page is
+front matter | # a splash: its parenthetical is a note for the artist, not a count. Page two numbers its
+front matter | # panels from 1 again, as manga scripts do, so its panels are named 2-1 to 2-4, and
+front matter | # `@over: 1` there is panel 2-1.
+front matter | #
+front matter | # A chapter's first page is often printed in colour, so the splash writes `@palette: tinted`
+front matter | # for itself. Manga letter a lot of sound, so most of it is SFX with no parenthetical; and a
+front matter | # crowded panel sets its own type size with `@lettering`.
+front matter | #
+front matter | # A comic script has no comments of its own, so this one is in the front matter, which is
+front matter | # YAML.
+front matter | direction: rtl
+front matter | page: {size: [1280, 1820], margin: 64, gutter: 24, tier_gutter: 36}
+front matter | cast:
+front matter |   HANA: {reference: alice, pose: standing_neutral, at: right_third, facing: left}
+front matter |   REN: {reference: bob, pose: hands_on_hips, at: left_third, facing: right}
+front matter | staging:
+front matter |   - REN left_of HANA
+front matter |   - HANA looking_at REN
+front matter | setting: {place: field, time: dusk}
+front matter | ---
+blank        |
+page         | PAGE ONE (splash)
+blank        |
+panel        | PANEL 1
+directive    | @cast: {REN: {}}
+directive    | @shot: long_shot
+directive    | @palette: tinted
+description  | The field behind the school at dusk. Hana waits by the fence; Ren is running toward her.
+blank        |
+cue          | HANA (thought)
+text         | He said six o'clock.
+blank        |
+sound        | SFX: ZAAAA
+blank        |
+page         | PAGE TWO
+blank        |
+panel        | PANEL 1
+directive    | @cast: {HANA: {}}
+directive    | @shot: full_shot
+description  | Ren skids to a stop in front of her, out of breath.
+blank        |
+cue          | REN (yell)
+text         | Hana! Wait!
+blank        |
+sound        | SFX (medium): ZZAK
+blank        |
+panel        | PANEL 2
+directive    | @over: 1
+directive    | @shot: cowboy_shot
+description  | Closer. Hana does not turn round.
+blank        |
+cue          | HANA (thinking)
+text         | Late. Again.
+blank        |
+cue          | REN (small)
+text         | ...sorry.
+blank        |
+panel        | PANEL 3
+directive    | @shot: cowboy_shot
+directive    | @lettering: {size: 18}
+description  | Ren bows low. Hana looks at him at last.
+blank        |
+cue          | REN (shout)
+text         | I ran the whole way!
+blank        |
+cue          | HANA (yelling)
+text         | You ran the wrong way!
+blank        |
+panel        | PANEL 4
+directive    | @shot: long_shot
+description  | They walk off along the fence together.
+blank        |
+cue          | REN
+text         | Same time tomorrow?
+blank        |
+cue          | HANA
+text         | Six. Not seven.

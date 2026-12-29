@@ -1,0 +1,10 @@
+---
+# PANEL 2 has a full stop after its number, so it opens a panel.
+cast: {ALICE: {reference: alice}}
+---
+PANEL 1. A corner, in the rain.
+
+ALICE:
+Where is everybody?
+
+PANEL 2. The same corner, empty.

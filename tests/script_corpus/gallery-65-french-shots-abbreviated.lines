@@ -1,0 +1,73 @@
+front matter | ---
+front matter | # A French script, its shots abbreviated as a French découpage writes them: PE for plan
+front matter | # d'ensemble, PM, PA, PRT, PMM, PRP, PR, GP and TGP for très gros plan. Case, accents and
+front matter | # full stops do not matter, and each is the rung of the shot ladder its French name is.
+front matter | #
+front matter | # The nine cases of this planche walk the ladder from the farthest shot to the nearest, each
+front matter | # abbreviation once, and the line under the PLANCHE heading says so: a line between a page's
+front matter | # heading and its first case belongs to the page, and is kept, never read. The angles are in
+front matter | # French too: plongée looks down, angle normal at eye level.
+front matter | #
+front matter | # The delivery words are French: (murmure) and (chuchoté) a whisper, (cri) and (crié) a
+front matter | # shout, (à voix basse) and (voix basse) small type, and (off) somebody nobody draws.
+front matter | #
+front matter | # A comic script has no comments of its own, so this one is in the front matter, which is
+front matter | # YAML.
+front matter | cast:
+front matter |   LÉA: {reference: alice, pose: standing_neutral, at: center}
+front matter | setting: {place: shore, time: dusk}
+front matter | ---
+blank        |
+page         | PLANCHE 1 (neuf cases)
+page note    | La montée au phare, du plus loin au plus près : de case en case, on descend l'échelle des plans.
+blank        |
+panel        | CASE 1 : La côte et le phare, vus de très haut. Une silhouette sur le chemin de la falaise.
+directive    | @cast: {LÉA: {}}
+directive    | @shot: PE
+directive    | @angle: plongée
+blank        |
+caption      | NARRATIF : Port-Ellis, le soir où la lampe s'est éteinte.
+blank        |
+panel        | CASE 2 : Léa en pied, au bas de l'escalier du phare.
+directive    | @shot: PM
+directive    | @angle: angle normal
+blank        |
+speech       | LÉA (murmure) : Encore deux cents marches.
+blank        |
+panel        | CASE 3 : Léa, coupée à mi-cuisse, la main sur la rampe.
+directive    | @shot: PA
+blank        |
+speech       | TOM (off) : Léa ? C'est toi ?
+blank        |
+speech       | LÉA (cri) : J'arrive !
+blank        |
+panel        | CASE 4 : Léa, coupée à la taille. Elle reprend son souffle.
+directive    | @cast: {LÉA: {}}
+directive    | @shot: PRT
+blank        |
+speech       | TOM (off, crié) : La lampe ne s'allume plus !
+blank        |
+panel        | CASE 5 : Le même cadre. Elle lève les yeux vers le haut de l'escalier.
+directive    | @shot: PMM
+blank        |
+speech       | LÉA (à voix basse) : Évidemment.
+blank        |
+panel        | CASE 6 : Léa, coupée à la poitrine, sort une burette d'huile de sa poche.
+directive    | @shot: PRP
+blank        |
+speech       | LÉA (chuchoté) : J'ai ce qu'il faut.
+blank        |
+panel        | CASE 7 : Le même cadre, un temps.
+directive    | @shot: PR
+blank        |
+speech       | TOM (off, voix basse) : Tu as pensé à l'huile ?
+blank        |
+speech       | LÉA : « Je pense toujours à l'huile. »
+blank        |
+panel        | CASE 8 : Le visage de Léa. Elle sourit, sans un mot.
+directive    | @cast: {LÉA: {}}
+directive    | @shot: GP
+blank        |
+panel        | CASE 9 : Son œil, décidé.
+directive    | @cast: {LÉA: {}}
+directive    | @shot: TGP

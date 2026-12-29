@@ -1,0 +1,10 @@
+---
+# The drawing is on one page, and its heading says so.
+cast: {ALICE: {reference: alice}}
+---
+PAGE TWO
+
+Panel 1. The whole coast, in the rain.
+
+ALICE:
+So much sea.

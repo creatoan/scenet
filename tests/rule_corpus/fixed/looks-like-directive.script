@@ -1,0 +1,9 @@
+---
+# @shot has its colon, so it sets the shot.
+cast: {ALICE: {reference: alice}}
+---
+PANEL 1. A corner, in the rain.
+@shot: close_up
+
+ALICE:
+Where is everybody?

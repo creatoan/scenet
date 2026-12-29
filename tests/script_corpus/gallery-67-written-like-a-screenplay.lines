@@ -1,0 +1,70 @@
+front matter  | ---
+front matter  | # A comic script written the way a screenwriter writes one: a slugline opens each scene, and
+front matter  | # a cue is a name in capitals alone on its line, with the screenplay's extensions after it.
+front matter  | # (V.O.), or VOICE OVER in full, is a voice over, lettered as a caption by the speaker, and
+front matter  | # CAPTION (V.O.) one nobody is named for. (O.S.), and the older (O.C.), is somebody heard
+front matter  | # from off screen -- here off panel -- on the side the parenthetical names. (CONT'D), like
+front matter  | # any word Scenet does not letter by, is a note for the artist.
+front matter  | #
+front matter  | # One habit does not carry over. A screenplay puts a parenthetical such as (whispering) on
+front matter  | # the line under the cue, and in a comic script the line under a cue is what is said, so it
+front matter  | # goes on the cue's own line. A slugline in capitals alone on its line would look like a cue
+front matter  | # too, so the panel's description follows it on the same line.
+front matter  | #
+front matter  | # In the last panel Theo has gone: @cast takes him out with null and casts the keeper,
+front matter  | # @staging stages the two who are left, and @camera sets the shot and the angle at once.
+front matter  | #
+front matter  | # A comic script has no comments of its own, so this one is in the front matter, which is
+front matter  | # YAML.
+front matter  | panel:
+front matter  |   size: [900, 640]
+front matter  | cast:
+front matter  |   MAYA: {reference: alice, pose: pointing, at: left_third}
+front matter  |   THEO: {reference: bob, pose: arms_crossed, at: right_third, facing: left}
+front matter  | staging:
+front matter  |   - MAYA left_of THEO
+front matter  |   - MAYA looking_at THEO
+front matter  |   - MAYA ground_shared_with THEO
+front matter  | setting: {place: room, time: night}
+front matter  | ---
+blank         |
+panel         | PANEL 1
+directive     | @cast: {THEO: {}}
+description   | INT. LIGHTHOUSE, THE LAMP ROOM - NIGHT. Maya and Theo by the dead lamp, in the dark.
+directive     | @shot: full_shot
+blank         |
+caption label | MAYA (V.O.)
+text          | Nobody had climbed those stairs in thirty years.
+blank         |
+cue           | KEEPER (O.S., left)
+text          | Who's up there?
+blank         |
+cue           | MAYA (whispering)
+text          | Don't answer him.
+blank         |
+panel         | PANEL 2
+description   | Theo at the window. Far below, a lantern swings on the path.
+directive     | @shot: full_shot
+blank         |
+cue           | THEO
+text          | He has a lantern.
+blank         |
+cue           | RADIO (O.C., right)
+text          | ...harbour patrol, do you read...
+blank         |
+cue           | MAYA (CONT'D)
+text          | Then he has oil.
+blank         |
+panel         | PANEL 3
+description   | INT. THE LAMP ROOM - LATER. Theo has gone. The keeper fills the doorway, his lantern raised.
+directive     | @cast: {THEO: null, KEEPER: {reference: bob, pose: hands_on_hips, at: right_third, facing: left}}
+directive     | @staging: [MAYA left_of KEEPER, MAYA looking_at KEEPER]
+directive     | @camera: {shot: full_shot, angle: low}
+blank         |
+caption       | CAPTION (V.O.): Theo had gone for help. He took the long way.
+blank         |
+cue           | KEEPER
+text          | Thirty years. Who let you in?
+blank         |
+caption label | MAYA (VOICE OVER)
+text          | I let myself in.

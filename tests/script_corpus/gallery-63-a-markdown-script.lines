@@ -1,0 +1,57 @@
+front matter | ---
+front matter | # A comic script kept in Markdown, as many writers keep one: in a notes app, in a README,
+front matter | # in any editor that shows it formatted. Headings start with #, a label may be in bold, a
+front matter | # rule of three hyphens parts two panels, and a word to stress is written between
+front matter | # underscores. Scenet takes the markers off and reads the convention under them; the text
+front matter | # itself is never rewritten.
+front matter | #
+front matter | # The cast ids are in lower case, as YAML panels write them, so every line of dialogue is
+front matter | # a name, a colon and the line. A name alone on its line is a cue only in capitals.
+front matter | #
+front matter | # The first panel is the cover. It comes before the first PAGE heading, so it is on no
+front matter | # page, and @panel gives it a size of its own.
+front matter | #
+front matter | # A comic script has no comments of its own, so this one is in the front matter, which is
+front matter | # YAML.
+front matter | panel:
+front matter |   size: [900, 640]
+front matter | cast:
+front matter |   alice: {reference: alice, pose: hands_on_hips, at: left_third}
+front matter |   bob: {reference: bob, pose: standing_neutral, at: right_third, facing: left}
+front matter | staging:
+front matter |   - alice left_of bob
+front matter |   - alice looking_at bob
+front matter |   - alice ground_shared_with bob
+front matter | setting: {place: street, time: dusk, weather: rain}
+front matter | ---
+blank        |
+title page   | # The Umbrella
+blank        |
+panel        | ### PANEL 1
+directive    | @panel: {size: [900, 1200]}
+directive    | @cast: {alice: {}, bob: {}}
+directive    | @shot: long_shot
+directive    | @description: The cover: a street at dusk in the rain, Alice and Bob small on its corner.
+blank        |
+caption      | **CAPTION:** The Umbrella.
+blank        |
+page         | ## PAGE ONE
+blank        |
+panel        | ### PANEL 2
+directive    | @shot: full_shot
+description  | **Alice** waits on the corner, soaked. Bob comes round it, dry, and empty-handed.
+blank        |
+speech       | **alice:** You forgot your _umbrella_.
+blank        |
+speech       | **bob:** I did not _forget_ it.
+blank        |
+blank        | ---
+blank        |
+panel        | **PANEL 3**
+directive    | @shot: full_shot
+directive    | @angle: high
+description  | From above: the two of them, and the rain between them.
+blank        |
+speech       | **alice:** Then where is it?
+blank        |
+speech       | **bob:** Over the girl at the bus stop. She had further to go.

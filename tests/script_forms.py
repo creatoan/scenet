@@ -162,6 +162,13 @@ NOT_READ = {
     "FRONT_MATTER": "the front matter is YAML, read against the schemas by tests/written.py",
     "NUMBER_LIKE": "it tells a heading's label from a word, and is no form of its own",
     "RESERVED_NAMES": "the ids no cast member may take: writing one is an error",
+    "PANEL_WITH_NOTE": "the note after a panel's number is its description, on the same line",
+    "PAGE_AND_PANEL": "the two headings on its line are each read alone",
+    "SPREAD_HEADING": "a spread is read as one page, with a note, until it has a layout (#456)",
+    "SPREAD_SEPARATOR": "it parts a spread's two numbers, and is no form of its own",
+    "UNREAD_HEADING": "a line that is no heading, which a note names",
+    "UNREAD_DIRECTIVE": "a line that is no directive, which a note names",
+    "NUMBERED_ITEM": "a line of a script with no panel, which is refused",
     "EXTENSION_DIRECTIVE": "an extension, `@x-note:`, which writes nothing of the panel",
 }
 
