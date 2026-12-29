@@ -336,8 +336,14 @@ A balloon's box used to be the text and a padding, whatever was then drawn in it
 its box at four points, and a burst cuts back inside it between two spikes, so the corners of a
 block of text could reach the line of a thought or a shout, or cross it. The box of those two is now
 the smallest whose drawn outline keeps a margin of 0.3 em round every line. A speech balloon keeps its
-padding, and its corners are rounded no further than two lines of its type: the radius grew with
-the balloon, until the first and last lines ran into the curve.
+padding, and its corners are rounded by 0.8 em at most. The radius grew with the balloon, until the
+first and last lines ran into the curve.
+
+What is promised is 0.4 em of clear paper between the ink of every letter and the line, in every kind of
+balloon; the limit on the corner is only how a speech balloon keeps it. A limit of 1.5 em, the
+rounding two lines had, stops the letters touching the line and leaves as little as 0.15 em. At 0.9 em
+one balloon of the gallery is still short; at 0.8 em the least is 0.44 em. Widening the box instead
+would have moved every balloon of every page; a corner moves none.
 
 The solver still sees no artwork. It holds how far each outline reaches inside its box, as a number,
 and a test holds the number to the shape the emitter draws.

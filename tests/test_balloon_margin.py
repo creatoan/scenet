@@ -4,7 +4,7 @@ A balloon was sized as its text and a padding, whatever its shape. A rounded box
 an ellipse or a burst cuts its corners off, where the first and the last lines begin and end.
 And the corners of a tall speech balloon were rounded in proportion to its height, so from
 three lines on they cut into its text too. The box of a thought or a shout is now sized from
-the ellipse it is drawn round, and a corner's rounding stops at what two lines have.
+the ellipse it is drawn round, and a corner's rounding stops at a fraction of the type size.
 
 The outlines are the drawn ones, spikes and stroke included, and the letters are measured
 from their ink: what a reader sees.
@@ -24,11 +24,9 @@ from scenet.ir import BalloonKind
 from scenet.lettering import typeface_of
 from scenet.solve.balloons import (
     ELLIPSE_REACH,
-    PADDING_FACTOR,
     SPIKE_LINE,
     SPIKE_REACH,
 )
-from scenet.solve.text import LINE_HEIGHT_FACTOR
 from tests.invariants import (
     assert_letters_are_inside,
     assert_nothing_leaves_the_panel,
@@ -49,7 +47,7 @@ LINES = {
     "found them again, and then the door was locked anyway, so I just came back here.",
 }
 
-#: The clear paper round a thought's or a shout's letters, in ems.
+#: The clear paper round the letters of any balloon, in ems.
 CLEAR = 0.4
 
 
@@ -77,22 +75,11 @@ def _clearance(core: PanelCore, balloon: CoreBalloon) -> float:
     return float(shapely.distance(paper.boundary, shapely.points(ink)).min()) / balloon.font_size
 
 
+@pytest.mark.parametrize("more", ["", ", size: small"])
 @pytest.mark.parametrize("lines", LINES)
 @pytest.mark.parametrize("kind", BalloonKind)
-class TestEveryKindHoldsItsLetters:
-    def test_at_the_default_size(self, kind: BalloonKind, lines: int):
-        core, _ = _balloon(kind, lines)
-        assert_letters_are_inside(core)
-
-    def test_in_small_type(self, kind: BalloonKind, lines: int):
-        core, _ = _balloon(kind, lines, more=", size: small")
-        assert_letters_are_inside(core)
-
-
-@pytest.mark.parametrize("lines", LINES)
-@pytest.mark.parametrize("kind", ELLIPSE_REACH)
-def test_a_thought_or_a_shout_leaves_paper_round_its_letters(kind: BalloonKind, lines: int):
-    core, balloon = _balloon(kind, lines)
+def test_every_kind_leaves_paper_round_its_letters(kind: BalloonKind, lines: int, more: str):
+    core, balloon = _balloon(kind, lines, more=more)
     assert_letters_are_inside(core)
     assert _clearance(core, balloon) >= CLEAR
 
@@ -124,24 +111,17 @@ class TestTheSolverKnowsTheShapesItSizesFor:
 
 
 class TestASpeechBalloonsCorner:
-    def test_two_lines_are_rounded_as_they_always_were(self):
-        _, balloon = _balloon(BalloonKind.SPEECH, 2)
+    @pytest.mark.parametrize("lines", LINES)
+    def test_it_is_as_round_however_many_lines_it_has(self, lines: int):
+        _, balloon = _balloon(BalloonKind.SPEECH, lines)
         assert geometry.corner_radius(balloon) == pytest.approx(
-            balloon.box.height * geometry.BALLOON_CORNER, abs=0.01
+            balloon.font_size * geometry.BALLOON_CORNER_LIMIT
         )
 
-    def test_the_limit_is_what_two_lines_have(self):
-        two_lines = 2 * LINE_HEIGHT_FACTOR + 2 * PADDING_FACTOR
-        assert pytest.approx(two_lines * geometry.BALLOON_CORNER) == geometry.BALLOON_CORNER_LIMIT
-
-    @pytest.mark.parametrize("lines", [3, 4, 5])
-    def test_more_lines_are_rounded_no_more(self, lines: int):
-        _, two = _balloon(BalloonKind.SPEECH, 2)
-        _, taller = _balloon(BalloonKind.SPEECH, lines)
-        assert taller.box.height > two.box.height
-        assert geometry.corner_radius(taller) == pytest.approx(
-            geometry.corner_radius(two), abs=0.01
-        )
+    def test_a_balloon_smaller_than_its_type_is_rounded_in_proportion(self):
+        _, balloon = _balloon(BalloonKind.SPEECH, 1)
+        thin = balloon.model_copy(update={"box": Box(x=0.0, y=0.0, width=300.0, height=20.0)})
+        assert geometry.corner_radius(thin) == pytest.approx(20.0 * geometry.BALLOON_CORNER)
 
     def test_a_core_of_0_17_is_drawn_with_its_letters_inside(self):
         """Its box holds them; only its corners cut in, and a corner is the emitter's."""
