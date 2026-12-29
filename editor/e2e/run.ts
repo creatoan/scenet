@@ -22,7 +22,7 @@ import { join, resolve } from "node:path";
 import { downloadAndUnzipVSCode, runTests, runVSCodeCommand } from "@vscode/test-electron";
 
 import { endWhenSettled } from "./exit";
-import { withRetries } from "./retry";
+import { RETRY_PAUSES, downloadEditor, withRetries } from "./retry";
 import {
   USER_DATA_PREFIX,
   assertSocketPathFits,
@@ -42,7 +42,7 @@ async function main(): Promise<void> {
   };
   const version = manifest.engines.vscode.replace(/^[\^~>=]+/, "");
 
-  const executable = await downloadAndUnzipVSCode(version);
+  const executable = await downloadEditor(version, (wanted) => downloadAndUnzipVSCode(wanted));
   // The directory `@vscode/test-electron` launches with, written first so the install
   // below and the run both see the settings. See `settings.ts`: without them the pinned
   // YAML extension is auto-updated while the suite runs.
@@ -71,8 +71,8 @@ async function run(
   // version once, so the install is retried; the pin itself is not loosened.
   await withRetries(
     `installing ${YAML_EXTENSION} from the Marketplace`,
-    () => runVSCodeCommand(["--install-extension", YAML_EXTENSION, `--user-data-dir=${userData}`], { version }).then(() => undefined),
-    { attempts: 4, pauses: [5_000, 15_000, 45_000] },
+    () => runVSCodeCommand(["--install-extension", YAML_EXTENSION, `--user-data-dir=${userData}`], { version }),
+    { attempts: 4, pauses: RETRY_PAUSES },
   );
 
   await runTests({
