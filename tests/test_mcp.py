@@ -210,8 +210,9 @@ class TestGetSpec:
             if name != "core":
                 assert f"`{name}`" in body
 
-    @pytest.mark.parametrize("section", list(SPEC_PARTS))
-    def test_each_section_is_that_part_of_the_pack(self, section: str):
+    @pytest.mark.parametrize("section", ["core", "shot-types", "comic-script", "characters"])
+    def test_a_section_short_enough_is_that_part_of_the_pack(self, section: str):
+        """A longer one answers with its contents: `test_mcp_results.py`."""
         assert text_of(call("get_spec", {"section": section})) == part(section)
 
     def test_the_sections_offered_are_the_parts_of_the_pack(self):

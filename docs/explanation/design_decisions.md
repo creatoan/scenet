@@ -642,6 +642,7 @@ A model pays for every character a tool returns, and acts on what it can parse. 
 - **Pages, not pages and their panels.** A document with pages returns them, each holding its panels; `panels` and `pages` select the rest.
 - **A summary by default, the Core on request.** What a model checks after compiling is where each figure and balloon went, not every joint.
 - **Compact JSON in the text, once.** Cursor shows a model a result's `content` and drops one that is `structuredContent` alone, and the specification recommends serialized JSON beside structured content; so the text stays, unindented. Only `get_spec`, which has no structure, has no structured content.
+- **A long part of the spec answers with its contents.** A part over 50,000 characters is answered with its headings, each read whole through the `heading` argument: the names are what a model chooses by, and no new argument or result shape is needed. Numbered pages would cut by size rather than subject, and the protocol paginates lists, not tool results.
 - **A cap that leaves a way out.** A result over 262,144 characters is a finding naming what made it that size and how to narrow it, or, with `--output`, to `build`.
 - **One shape for every refusal.** A failed call returns the `findings` `validate` returns, and `validate` with `deep` compiles the document, so "clean" means the same in both.
 

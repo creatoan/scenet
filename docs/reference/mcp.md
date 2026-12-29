@@ -17,7 +17,7 @@ extra tool is more for a model to read before it can choose one.
 
 | Tool | Takes | Returns |
 |---|---|---|
-| `get_spec` | `section`, `heading`, `search` (all optional) | The spec pack, one part, one heading or one search at a time, as Markdown |
+| `get_spec` | `section`, `heading`, `search` (all optional) | The spec pack, one part, one heading or one search at a time, as Markdown; a long part or heading answers with its contents |
 | `list_puppets` | `files`, and with `--root` `paths` and `folder` (all optional) | Every shipped character, then every puppet file sent, with each pose and expression it declares |
 | `validate` | `source`, `syntax`, `deep`, `files`, and with `--root` `folder` | `{valid, findings}`, every finding at once; `valid` when none is an error |
 | `compile` | `source`, `syntax`, `files`, `detail`, `panels`, `pages`, and with `--root` `folder` | Each panel's size, actors' and balloons' boxes and notes, then each page's frames; with `detail: full`, each [Panel Core](panel_core.md) and [Page Core](panel_core.md#page-core) too |
@@ -69,21 +69,24 @@ identical call changes nothing. `render` never writes, with or without `--output
 : One of `core`, `language`, `shot-types`, `comic-script`, `characters`, `diagnostics`,
   `schema`, `gallery`. Omitted, `get_spec` returns [the agent core](agent_core.md), under 6,000
   tokens — the check-and-fix loop, the finding format, every enumeration and key, one panel, one
-  scene, one script, the puppets and what cannot be drawn — and a list of the other parts.
+  scene, one script, the puppets and what cannot be drawn — and a list of the other parts. To
+  write a panel, read that first. A part too long for one answer gives
+  [its contents](#long-parts-answer-with-their-contents).
 
 `heading`
 : Only on `get_spec`: the text under one heading, from its line down to the next heading of its
   level or above, such as `` `camera` `` in `language`. It is matched without its backticks, its
   spacing or its case; a `#` line inside a code block is no heading. Without `section`, every part
   is looked in, in order, with the core last. A heading that is not there is a `bad-argument` finding whose `allowed`
-  lists the part's headings down to the third level, with the nearest as `suggestion`.
+  lists the part's headings down to the third level, with the nearest as `suggestion`. A later
+  heading with the same words as an earlier one of its part is asked for with a number, `(2)`
+  and up, as the contents list it.
 
 `search`
 : Only on `get_spec`: every line that holds the text, ignoring case, each under its part and its
   heading, in the pack's order with the core last: at most 50, and the first line says how many there were and
   that the rest were left out. With `section`, only that part. `heading` and `search` are not
-  given together. `language` is about 240,000 characters and `gallery` 130,000: a model reads a
-  heading of them, or searches them, rather than the whole part.
+  given together.
 
 `deep`
 : Also compile the document, as `render` does, so that `validate` reports what `render` would:
@@ -123,6 +126,26 @@ identical call changes nothing. `render` never writes, with or without `--output
 : `true` draws every value as its grey and ignores a palette's colour, as `scenet build --mono`
   does: byte for byte what the same document draws with `palette: mono`. `false` (default) draws
   each colour the palette gave.
+
+### Long parts answer with their contents
+
+`language` is several times what a host shows a model in one tool result, and grows with the
+language. So a part, or a heading, of more than **50,000 characters** — about where Claude Code
+[writes a result to a file instead](https://code.claude.com/docs/en/mcp#mcp-output-limits-and-warnings)
+— is not returned as text. The answer is its contents:
+
+- its first line says that it holds the contents and not the text;
+- then the call that reads one heading, to be copied;
+- the text before the first heading below, so that nothing is missing: it and the headings
+  together are the whole part;
+- and every heading directly under it, each with its size and by the name `heading` takes.
+
+A heading that is itself too long answers the same way. A text with no heading to divide it, as
+the JSON Schema of `schema`, comes whole.
+
+What a client can rely on is the arguments and that there are these two kinds of answer, the
+text or the contents. The 50,000, which parts are long and how one is divided are not part of
+that promise, and change as the language grows.
 
 ### Findings
 
@@ -234,6 +257,7 @@ A model pays for every character a tool returns. Each tool's result is shaped fo
   it. `build`'s text leaves out each file's `file://` URI, which its links carry, so that the
   text never names where the output folder is.
 - `get_spec` returns Markdown and no structured content: there is no `{"result": ...}` copy of it.
+  A long part answers with [its contents](#long-parts-answer-with-their-contents).
 - `render`'s structured content describes the SVG and never holds it: each resource comes once.
 - `compile` summarises unless `detail: full` asks for every coordinate.
 

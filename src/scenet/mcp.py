@@ -57,8 +57,8 @@ told otherwise, the server never reads a folder of its own, and never writes one
 
 A model pays for every character a tool returns. A structured result's text is its JSON,
 compact and once; `render` returns the pages of a document with pages unless asked for its
-panels, `compile` a summary unless asked for the whole Core, and `get_spec` one heading or one
-search of a part; and a result over :data:`MAX_RESULT_CHARACTERS
+panels, `compile` a summary unless asked for the whole Core, and `get_spec` the contents of a long
+part, to be read by heading or by search; and a result over :data:`MAX_RESULT_CHARACTERS
 <scenet.mcp.MAX_RESULT_CHARACTERS>` is a finding that says how to narrow the call. Every call
 that fails -- a document that does not compile, an argument the tool does not take -- returns
 the findings `validate` returns, as data.
@@ -176,6 +176,7 @@ __all__ = [
     "MAX_REQUEST_BYTES",
     "MAX_RESULT_CHARACTERS",
     "SEARCH_MATCHES",
+    "SECTION_CHARACTERS",
     "Box",
     "BuildReport",
     "CompileReport",
@@ -228,6 +229,12 @@ MAX_RESULT_CHARACTERS = 262_144
 #: The most lines `get_spec` returns for one search; it says so when there were more.
 SEARCH_MATCHES = 50
 
+#: The most characters of the spec pack `get_spec` answers with at once: a longer section or
+#: heading is answered with its contents, each entry to be read by `heading`. Past about this
+#: much, Claude Code writes a tool's text to a file instead of showing it to the model. The
+#: number is not part of the tool's promise; a text with no heading to divide it comes whole.
+SECTION_CHARACTERS = 50_000
+
 #: What a client is told when it connects. Many hosts hand this straight to the model,
 #: so it says what to do first rather than what the server is.
 INSTRUCTIONS = """\
@@ -237,7 +244,8 @@ never write coordinates: the compiler decides every one.
 
 Before writing a document, call get_spec with no arguments: it returns the agent core, \
 enough to write a first valid panel; call it with a section, a heading or a search for the \
-full language, the comic-script format or worked examples. list_puppets names the \
+language, the comic-script format or worked examples; a long one answers with its \
+contents, to read by heading. list_puppets names the \
 characters you can cast.
 
 Then validate the document, fix every finding -- each names its rule, line and fix -- \
@@ -628,16 +636,20 @@ def get_spec(
 ) -> str:
     """Read the Scenet language specification, one part, one heading or one search at a time.
 
-    With no argument: the agent core, under 6,000 tokens -- the check-and-fix loop, the
-    finding format, every enumeration and key, one panel, one scene and one script, the
-    puppets, what cannot be drawn, and what every other part holds. Read it first.
-    With a section: that part in full -- `language` for every construct,
-    `comic-script` for the script format, `gallery` for worked examples that are known
-    to compile. `language` and `gallery` are long: read one `heading` of them, or `search`
-    them, rather than the whole part.
+    To write a panel, call it with no argument first: the agent core, under 6,000 tokens --
+    the check-and-fix loop, the finding format, every enumeration and key, one panel, one
+    scene and one script, the puppets, what cannot be drawn, and what every other part
+    holds. It is enough to write a first valid document.
+
+    With a section: that part -- `language` for every construct, `comic-script` for the
+    script format, `gallery` for worked examples that are known to compile. A long section
+    or heading, as `language` and `gallery` are, is answered with its contents instead of its
+    text: the first line says so and shows the call that reads one heading. Read the
+    headings you need, or `search`.
 
     Returns:
-        Markdown, exactly as it appears in the spec pack, or the lines a search found.
+        Markdown, exactly as it appears in the spec pack; the contents of a long section or
+        heading; or the lines a search found.
     """
     if heading is not None and search is not None:
         raise RefusedError(
@@ -657,7 +669,10 @@ def get_spec(
     if section is None:
         core = part("core").rstrip("\n")
         return f"{core}\n\nCall get_spec with a section to read any of these.\n"
-    return part(section)
+    text = part(section)
+    if len(text) <= SECTION_CHARACTERS:
+        return text
+    return _contents(section, None) or text
 
 
 @dataclass(frozen=True)
@@ -701,6 +716,73 @@ def _plain(heading: str) -> str:
     return " ".join(heading.replace("`", "").replace("#", " ").split()).casefold()
 
 
+@functools.cache
+def _named_headings(name: str) -> tuple[tuple[str, _Heading], ...]:
+    """Every heading of a part with the name `heading` takes for it, unique within the part.
+
+    A heading's name is its text. A later heading that would match an earlier name is
+    numbered, `Errors (2)`, past any number a heading of the part already carries.
+    """
+    headings = _headings(name)
+    taken = {_plain(heading.text) for heading in headings}
+    seen: dict[str, int] = {}
+    named = []
+    for heading in headings:
+        key = _plain(heading.text)
+        seen[key] = number = seen.get(key, 0) + 1
+        asked = heading.text
+        if number > 1:
+            while _plain(asked := f"{heading.text} ({number})") in taken:
+                number += 1
+            taken.add(_plain(asked))
+        named.append((asked, heading))
+    return tuple(named)
+
+
+def _contents(name: str, within: tuple[str, _Heading] | None) -> str | None:
+    """What answers for a part, or a heading of it, too long to give: what is under it.
+
+    The text before the first heading below it, then each of those headings with its size.
+    Nothing of the text is left out: it is that opening and what the headings answer.
+    None when there is no heading below to divide it at.
+    """
+    lines = part(name).split("\n")
+    named = _named_headings(name)
+
+    def size(first_line: int, end_line: int) -> int:
+        return len("\n".join(lines[first_line:end_line]))
+
+    # The headings are looked for from `inner` on, past the heading that is itself answered.
+    if within is None:
+        start, end, inner, what = 0, len(lines), 0, f"`{name}`"
+        title = named[0][1] if named else None
+        if title and title.end == end and not any(line.strip() for line in lines[: title.start]):
+            inner = title.start + 1  # a part's title spans it all
+    else:
+        asked, own = within
+        start, end, inner, what = own.start, own.end, own.start + 1, f"`{asked}` in `{name}`"
+    below: list[tuple[str, _Heading]] = []
+    for asked, heading in named:
+        if inner <= heading.start < end:
+            below.append((asked, heading))
+            inner = heading.end
+    if not below:
+        return None
+    opening = "\n".join(lines[start : below[0][1].start]).rstrip("\n")
+    first = json.dumps(below[0][0], ensure_ascii=False)
+    listed = "\n".join(
+        f"- {size(heading.start, heading.end):,} characters: {asked}" for asked, heading in below
+    )
+    return (
+        f"**Contents only, not the text of {what}:** it is {size(start, end):,} characters, "
+        "too long for one answer. Read one heading in full:\n\n"
+        f"    get_spec(section={json.dumps(name)}, heading={first})\n\n"
+        "One that is itself too long answers with its contents. Or find a word with "
+        f'get_spec(section={json.dumps(name)}, search="...").\n\n'
+        f"---\n\n{opening}\n\nHeadings to ask for:\n\n{listed}\n"
+    )
+
+
 def _parts_to_look_in(section: str | None) -> list[str]:
     """The part asked for, or every part with the core last.
 
@@ -716,12 +798,15 @@ def _heading(wanted: str, section: str | None) -> str:
     """The text under one heading, from its line to the next heading of its level or above."""
     names = _parts_to_look_in(section)
     for name in names:
-        for heading in _headings(name):
-            if _plain(heading.text) == _plain(wanted):
+        for asked, heading in _named_headings(name):
+            if _plain(asked) == _plain(wanted):
                 lines = part(name).split("\n")[heading.start : heading.end]
-                return "\n".join(lines).rstrip("\n") + "\n"
+                text = "\n".join(lines).rstrip("\n") + "\n"
+                if len(text) <= SECTION_CHARACTERS:
+                    return text
+                return _contents(name, (asked, heading)) or text
     offered = sorted(
-        {heading.text for name in names for heading in _headings(name) if heading.level <= 3}
+        {asked for name in names for asked, heading in _named_headings(name) if heading.level <= 3}
     )
     where = f"the `{section}` part" if section is not None else "any part"
     raise RefusedError(
@@ -747,12 +832,12 @@ def _search(wanted: str, section: str | None) -> str:
         )
     matches: list[tuple[str, str, str]] = []
     for name in _parts_to_look_in(section):
-        headings = _headings(name)
+        headings = _named_headings(name)
         for number, line in enumerate(part(name).split("\n")):
             if needle not in line.casefold():
                 continue
-            under = [heading for heading in headings if heading.start <= number]
-            title = f"{'#' * under[-1].level} {under[-1].text}" if under else ""
+            under = [(asked, heading) for asked, heading in headings if heading.start <= number]
+            title = f"{'#' * under[-1][1].level} {under[-1][0]}" if under else ""
             matches.append((name, title, line))
     if not matches:
         return f"No match for {_shortened(wanted)}.\n"

@@ -2,14 +2,16 @@
 
 A model pays for every character a tool returns. These tests hold each result to that: a
 document with pages returns its pages unless panels are asked for, `compile` summarises
-unless the whole Core is asked for, the spec is read by heading or by search, nothing comes
+unless the whole Core is asked for, a long part of the spec answers with its contents, to
+be read by heading or by search, nothing comes
 back twice, and a result over the server's cap is a finding that says how to narrow it --
 never megabytes of text.
 """
 
 import json
+import re
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import anyio
 import pytest
@@ -17,7 +19,8 @@ from mcp import Client
 from mcp.types import CallToolResult, EmbeddedResource, TextContent, TextResourceContents
 
 import scenet
-from scenet.mcp import MAX_RESULT_CHARACTERS, SEARCH_MATCHES, build_server
+from scenet import mcp as scenet_mcp
+from scenet.mcp import MAX_RESULT_CHARACTERS, SEARCH_MATCHES, Section, build_server, get_spec
 from scenet.spec_pack import SPEC_PARTS, part
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -248,7 +251,7 @@ class TestTheCap:
         assert "summary" in finding["fix"]
 
     def test_the_spec_over_it_says_to_read_by_heading_or_search(self):
-        (finding,) = findings(call("get_spec", {"section": "language"}, max_result=4_000))
+        (finding,) = findings(call("get_spec", {"section": "language"}, max_result=1_000))
         assert "heading" in finding["fix"]
         assert "search" in finding["fix"]
 
@@ -390,6 +393,162 @@ class TestSpecByHeading:
     def test_heading_and_search_together_are_refused(self):
         (finding,) = findings(call("get_spec", {"heading": "Table", "search": "close_up"}))
         assert finding["rule"] == "scenet/bad-argument"
+
+
+#: How a `get_spec` answer begins when it is the contents of a section or heading, not its text.
+CONTENTS = "**Contents only, not the text"
+
+
+def _listed(answer: str) -> list[str]:
+    """The headings a contents answer offers, each as `heading` is to be given."""
+    offered = answer.split("\nHeadings to ask for:\n\n")[1]
+    return [line.split(": ", 1)[1] for line in offered.splitlines() if line.startswith("- ")]
+
+
+def _opening(answer: str) -> str:
+    """The text a contents answer carries itself: what comes before the first sub-heading."""
+    return answer.split("\n---\n\n", 1)[1].split("\nHeadings to ask for:\n", maxsplit=1)[0]
+
+
+def _read(section: Section, answer: str, leaves: list[str]) -> str:
+    """All of `section` under an answer, following every heading each contents lists."""
+    if not answer.startswith(CONTENTS):
+        leaves.append(answer)
+        return answer
+    assert len(answer) <= scenet_mcp.SECTION_CHARACTERS
+    below = [
+        _read(section, get_spec(section=section, heading=heading), leaves)
+        for heading in _listed(answer)
+    ]
+    return "\n".join([_opening(answer), *below])
+
+
+def _words(text: str) -> list[str]:
+    """The lines with something on them: the blank ones between two headings are not kept."""
+    return [line for line in text.split("\n") if line.strip()]
+
+
+class TestALongSectionAnswersWithItsContents:
+    """A part of the pack grows with the language; one answer must not grow with it."""
+
+    @pytest.mark.parametrize("section", list(SPEC_PARTS))
+    def test_every_line_of_a_section_is_reached_through_short_answers(self, section: str):
+        leaves: list[str] = []
+        read = _read(cast("Section", section), get_spec(section=cast("Section", section)), leaves)
+        assert _words(read) == _words(part(section))
+        for leaf in leaves:
+            if len(leaf) > scenet_mcp.SECTION_CHARACTERS:
+                # Only what has no heading to divide it at, and never near the cap: a part
+                # that comes near it fails here, not in a model's call.
+                assert not re.search(r"(?m)^##+ ", leaf)
+                assert len(leaf) <= MAX_RESULT_CHARACTERS * 3 // 4
+
+    def test_the_language_answers_with_its_contents(self):
+        text = texts(call("get_spec", {"section": "language"}))[0]
+        first, *_ = text.split("\n")
+        assert first.startswith(CONTENTS)
+        assert f"{len(part('language')):,} characters" in first
+        assert '    get_spec(section="language", heading="The layers")\n' in text
+        assert "`camera`" in _listed(text)
+
+    def test_the_call_it_shows_answers_with_that_heading(self):
+        text = get_spec(section="language")
+        shown = re.search(r'get_spec\(section="(.*?)", heading=(".*?")\)', text)
+        assert shown is not None
+        asked = get_spec(section="language", heading=json.loads(shown[2]))
+        assert asked.startswith(f"## {_listed(text)[0]}\n")
+
+    def test_a_long_heading_answers_with_its_contents_too(self):
+        text = get_spec(heading="Errors")
+        assert text.startswith(CONTENTS)
+        assert 'get_spec(section="diagnostics", heading=' in text
+
+    def test_a_long_text_with_no_heading_comes_whole(self):
+        assert len(part("schema")) > scenet_mcp.SECTION_CHARACTERS
+        assert get_spec(section="schema") == part("schema")
+
+    def test_the_tool_says_where_to_begin(self):
+        description = " ".join((get_spec.__doc__ or "").split())
+        assert "To write a panel, call it with no argument first" in description
+        assert "answered with its contents" in description
+
+    def test_the_reference_says_what_is_promised(self):
+        reference = (ROOT / "docs" / "reference" / "mcp.md").read_text(encoding="utf-8")
+        assert f"{scenet_mcp.SECTION_CHARACTERS:,}" in reference
+
+
+#: A part whose headings are hard to name: the same words twice, marks and code.
+AWKWARD = """\
+# Title
+
+Opening.
+
+## Twice
+
+first
+PADDING
+
+## Twice
+
+second
+
+## Twice (2)
+
+a heading that is already called so
+
+## `a` > "b": c (1,000 characters) — d
+
+third
+
+## C
+
+plain
+
+## C#
+
+sharp
+
+## Deep
+
+### Twice
+
+under Deep
+""".replace("PADDING", "long enough to outweigh a contents answer " * 40)
+
+
+class TestEveryListedHeadingCanBeAskedFor:
+    @pytest.fixture
+    def awkward(self, monkeypatch: pytest.MonkeyPatch):
+        def forget():
+            scenet_mcp._headings.cache_clear()
+            scenet_mcp._named_headings.cache_clear()
+
+        forget()
+
+        def awkward_part(_name: str) -> str:
+            return AWKWARD
+
+        monkeypatch.setattr(scenet_mcp, "part", awkward_part)
+        monkeypatch.setattr(scenet_mcp, "SECTION_CHARACTERS", len(AWKWARD) - 1)
+        yield
+        forget()
+
+    @pytest.mark.usefixtures("awkward")
+    def test_each_name_answers_with_its_own_text(self):
+        answer = get_spec(section="language")
+        names = _listed(answer)
+        assert len(set(names)) == len(names) == 7
+        assert names[:3] == ["Twice", "Twice (3)", "Twice (2)"]
+        leaves: list[str] = []
+        assert _words(_read("language", answer, leaves)) == _words(AWKWARD)
+
+    @pytest.mark.usefixtures("awkward")
+    def test_a_search_names_a_heading_as_it_is_asked_for(self):
+        assert "## Twice (3)\n> second" in get_spec(section="language", search="second")
+
+    @pytest.mark.usefixtures("awkward")
+    def test_a_name_listed_is_matched_without_its_marks_or_case(self):
+        assert "third" in get_spec(section="language", heading='a > "B": C (1,000 CHARACTERS) — d')
 
 
 class TestSpecSearch:
