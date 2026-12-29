@@ -58,6 +58,7 @@ __all__ = [
     "assert_tails_reach_the_mouth",
     "held",
     "lettered_boxes",
+    "letters_of",
 ]
 
 #: How far a Core box may stray past a limit. Core coordinates are rounded to two places
@@ -647,7 +648,7 @@ def _ink(path: str) -> tuple[tuple[float, float], ...]:
     return tuple(pen.points)
 
 
-def _letters(
+def letters_of(
     item: CoreBalloon | CoreCaption, faces: Mapping[Face, FontMetrics]
 ) -> Iterator[tuple[str, list[tuple[float, float]]]]:
     """Every inked letter of a balloon or caption, with its outline where it is drawn."""
@@ -711,7 +712,7 @@ def assert_letters_are_inside(
         inside = paper.buffer(TOLERANCE)
         shapely.prepare(inside)
         worst: tuple[float, str] | None = None
-        for character, points in _letters(item, family):
+        for character, points in letters_of(item, family):
             xs, ys = zip(*points, strict=True)
             outside = ~shapely.intersects_xy(inside, xs, ys)
             for x, y, out in zip(xs, ys, outside, strict=True):

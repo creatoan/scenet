@@ -107,6 +107,10 @@ PLANE_OCCLUSION_WEIGHT: dict[Plane, float] = {
 # own speaker's sweat hides the sweat just the same.
 W_EMANATA_OCCLUSION = 1.5
 
+# A shout's spikes past the panel's edge, over a face or over other lettering. Above every
+# other cost together: a last resort, taken before giving the panel up.
+W_CUT = 100.0
+
 # Tolerance when comparing balloon positions for reading order, in panel units.
 READING_EPSILON = 2.0
 
@@ -125,6 +129,25 @@ CAPTION_FONT_SIZE_FRACTION = 0.030
 # generous because the outline is a curve pulling away from the text at the corners; a
 # rectangle does not, so the same padding would look slack.
 CAPTION_PADDING_FACTOR = 0.42
+
+#: How far out, as a fraction of its box's half-width and half-height, the outline of each
+#: kind that is drawn round an ellipse is sure to lie: a thought is the ellipse in its box,
+#: and a shout's burst comes in to 0.94 of it between two spikes. The solver needs no more of
+#: the shape than that, and `tests/test_balloon_margin.py` holds the drawn outlines to it.
+ELLIPSE_REACH: dict[BalloonKind, float] = {
+    BalloonKind.THOUGHT: 1.0,
+    BalloonKind.SHOUT: 0.94,
+}
+
+#: The clear space between a line of lettering and an outline drawn round an ellipse, as a
+#: fraction of the type size. A curve comes nearest the corners of the text, so a box sized by
+#: padding alone put them on the line, or past it.
+CURVE_MARGIN = 0.3
+
+#: How far past its box a shout's spikes reach on each side: a fraction of the box's width and
+#: height, and half the line they are drawn in, in panel units.
+SPIKE_REACH = 0.11
+SPIKE_LINE = 1.5
 
 #: Small lettering against the panel's dialogue size: a step down a letterer would make
 #: by eye, as the caption size is one. The balloon keeps the padding the normal size
@@ -446,11 +469,31 @@ class _Limits:
         blocked: Areas drawn over the panel, such as insets.
         inside: The shape a box must lie within, for a panel that is not a rectangle.
         direction: Which way the panel is read, which every box is placed in order for.
+        overhang: How far past the box, across and down, what is drawn of it reaches on each
+            side: a shout's spikes, which the panel's edge may no more cut than its words.
     """
 
     blocked: tuple[BBox, ...] = ()
     inside: Polygon | None = None
     direction: Direction = Direction.LTR
+    overhang: tuple[float, float] = (0.0, 0.0)
+
+    def room(self, panel: BBox) -> BBox:
+        """Where in a panel a box may be, for what is drawn of it to stay inside."""
+        across, down = self.overhang
+        return BBox(
+            panel.x + across, panel.y + down, panel.width - 2 * across, panel.height - 2 * down
+        )
+
+    def drawn(self, candidate: BBox) -> BBox:
+        """What the drawing of a box covers: the box and its overhang."""
+        across, down = self.overhang
+        return BBox(
+            candidate.x - across,
+            candidate.y - down,
+            candidate.width + 2 * across,
+            candidate.height + 2 * down,
+        )
 
     def allow(self, candidate: BBox) -> bool:
         """Whether a box clears every blocked area and lies inside the shape."""
@@ -489,6 +532,26 @@ def _is_legal(
     if not limits.allow(candidate):
         return False
     return all(candidate.overlap_area(existing) == 0 for existing in placed)
+
+
+def _overhang_cost(
+    candidate: BBox,
+    actors: Mapping[str, Speaker],
+    panel: BBox,
+    placed: list[BBox],
+    limits: _Limits,
+    *,
+    bystanders: Bystanders,
+) -> float:
+    """What it costs to put a shout where its spikes, and not its box, break a hard rule.
+
+    More than everything else together, so it happens only where no place is free of it: a
+    spike cut by the panel's edge is a blemish, and refusing the panel over one is worse.
+    """
+    if limits.overhang == (0.0, 0.0):
+        return 0.0
+    drawn = limits.drawn(candidate)
+    return 0.0 if _is_legal(drawn, actors, panel, placed, limits, bystanders=bystanders) else W_CUT
 
 
 def _occlusion_cost(
@@ -634,6 +697,7 @@ def _score(
         candidate, masses
     )
     cost += _emanata_cost(candidate, emanata)
+    cost += _overhang_cost(candidate, actors, panel, placed, limits, bystanders=bystanders)
 
     diagonal = math.hypot(panel.width, panel.height)
     cost += W_MOUTH_DISTANCE * (candidate.centre.distance_to(speaker.mouth) / diagonal)
@@ -680,6 +744,7 @@ def _score_caption(
         candidate, masses
     )
     cost += _emanata_cost(candidate, emanata)
+    cost += _overhang_cost(candidate, actors, panel, placed, limits, bystanders=bystanders)
 
     diagonal = math.hypot(panel.width, panel.height)
     across, down = prefer.fractions
@@ -1079,7 +1144,8 @@ def _place_balloon(
     """Choose a position for one balloon and route its tail."""
     speaker = actors[event.by]
     block = layout_text(lettered((event,), 0), font_size=lettering.font_size, typeface=typeface)
-    balloon_box = balloon_size(block, lettering.padding_factor)
+    balloon_box = lettering.box_around(block)
+    limits = replace(limits, overhang=lettering.overhang(balloon_box))
 
     best = cheapest(
         (
@@ -1099,7 +1165,9 @@ def _place_balloon(
                 bystanders=bystanders,
             ),
         )
-        for candidate in _candidate_positions(speaker, balloon_box, panel, limits.direction)
+        for candidate in _candidate_positions(
+            speaker, balloon_box, limits.room(panel), limits.direction
+        )
         if _reading_order_allows(placed, candidate, limits.direction)
     )
 
@@ -1162,10 +1230,11 @@ def _within_frame(origin: Point, target: Point, frame: "_Frame") -> Point:
 
 @dataclass(frozen=True, slots=True)
 class _Lettering:
-    """How one balloon is lettered: its type size, and the padding that goes around it."""
+    """How one balloon is lettered: its type size, and the room that goes around it."""
 
     font_size: float
     padding_factor: float = PADDING_FACTOR
+    kind: BalloonKind = BalloonKind.SPEECH
 
     @classmethod
     def of(cls, event: SayEvent, size: float) -> "_Lettering":
@@ -1175,8 +1244,46 @@ class _Lettering:
         room -- so its factor grows as its size shrinks.
         """
         if event.size is TypeSize.SMALL:
-            return cls(size * SMALL_TYPE_FRACTION, PADDING_FACTOR / SMALL_TYPE_FRACTION)
-        return cls(size)
+            return cls(size * SMALL_TYPE_FRACTION, PADDING_FACTOR / SMALL_TYPE_FRACTION, event.kind)
+        return cls(size, kind=event.kind)
+
+    def box_around(self, block: TextBlock) -> tuple[float, float]:
+        """The width and height of this balloon around its text.
+
+        The text and its padding, which a rounded box holds. An outline drawn round an ellipse
+        cuts the corners of that box, so it is enlarged, in proportion, until every line and
+        the margin around it are inside the ellipse: a line at the middle of the balloon may
+        be longer than the first or the last, as a letterer sets them.
+
+        Example:
+            >>> from scenet import BalloonKind
+            >>> from scenet.solve.balloons import _Lettering
+            >>> from scenet.solve.text import layout_text
+            >>> block = layout_text("She is going to notice.", font_size=30)
+            >>> speech = _Lettering(30).box_around(block)
+            >>> thought = _Lettering(30, kind=BalloonKind.THOUGHT).box_around(block)
+            >>> [round(b / a, 2) for a, b in zip(speech, thought)]
+            [1.26, 1.26]
+        """
+        width, height = balloon_size(block, self.padding_factor)
+        reach = ELLIPSE_REACH.get(self.kind)
+        if reach is None:
+            return width, height
+        margin = block.font_size * CURVE_MARGIN
+        needed = 1.0
+        for index, line in enumerate(block.line_widths):
+            top = index * block.line_height - block.height / 2
+            across = (line / 2 + margin) / (width / 2)
+            down = (max(-top, top + block.line_height) + margin) / (height / 2)
+            needed = max(needed, math.sqrt(across * across + down * down) / reach)
+        return width * needed, height * needed
+
+    def overhang(self, size: tuple[float, float]) -> tuple[float, float]:
+        """How far past a box of this size its drawing reaches on each side, across and down."""
+        if self.kind is not BalloonKind.SHOUT:
+            return 0.0, 0.0
+        width, height = size
+        return width * SPIKE_REACH + SPIKE_LINE, height * SPIKE_REACH + SPIKE_LINE
 
 
 @dataclass(frozen=True, slots=True)
@@ -1227,7 +1334,8 @@ def _place_off_panel(
     """
     named = event.off_panel if isinstance(event.off_panel, Side) else None
     block = layout_text(lettered((event,), 0), font_size=lettering.font_size, typeface=typeface)
-    balloon_box = balloon_size(block, lettering.padding_factor)
+    balloon_box = lettering.box_around(block)
+    limits = replace(limits, overhang=lettering.overhang(balloon_box))
     start = READING_STARTS[limits.direction]
     prefer = event.prefer or (_SIDE_ZONES[named] if named is not None else start)
 
@@ -1247,7 +1355,7 @@ def _place_off_panel(
                 bystanders=bystanders,
             ),
         )
-        for candidate in _caption_positions(balloon_box, panel, limits.direction)
+        for candidate in _caption_positions(balloon_box, limits.room(panel), limits.direction)
         if _reading_order_allows(placed, candidate, limits.direction)
     )
 
