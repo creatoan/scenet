@@ -45,13 +45,10 @@ finding that says the range:
 | The size of a face feature | 0 to 100 000 units |
 | The angle of a joint in a pose | -360 to 360 degrees |
 
-So a puppet may be measured in the pixels of a large drawing, in heads, or in metres. A shot divides
-by the distance to its crop line, so a length has a least value as well as a greatest: the two
-together keep every figure one that can be drawn on the largest panel.
+So a puppet may be measured in the pixels of a large drawing, in heads, or in metres.
 
 A puppet has at most 200 joints, 200 anchors, 200 poses and 200 expressions, and a pose turns at most
-200 joints. The limits on what it is drawn from are at [`parts`](#parts) and
-[`points`](#partspoints).
+200 joints; [`parts`](#parts) and [`points`](#partspoints) have limits of their own.
 
 ## The core vocabulary
 

@@ -26,13 +26,9 @@ A panel unit is a tenth of a millimetre printed, so a panel of 10 000 units is a
 An identifier, an actor id or a panel name, is at most 64 characters; see
 [identifiers](identifiers.md). A [puppet file](puppet.md#parts) has at most 200 parts, a shape among
 them at most 200 points, and all its shapes together at most 2 000: more is a finding of
-`puppet-file`, and a host cannot change any of the three. Every number in a puppet file has a
-[range](puppet.md#the-numbers): at most 100 000 of its units either way, at least 0.001 for a length
-that must be more than nothing, and at most 360 degrees for an angle. So has every number in an
-[artwork contract](../asset_contract.md#artwork-contracts). Every other list and mapping in either
-file -- joints, anchors, poses, expressions, figures, regions -- holds at most 200 entries, but an
-outline in a contract, which has at most 2 000 corners, and all of a contract's together at most
-100 000. A document's
+`puppet-file`, and a host cannot change any of the three. The numbers and lists of
+a puppet file have [their own limits](puppet.md#the-numbers), as do those of an
+[artwork contract](../asset_contract.md#artwork-contracts). A document's
 [`meta.creators`](document.md#metacreators) lists at most 100 creators, a `limit` finding past it.
 
 A file is refused by its size before a byte of it is read: a picture, a font, a puppet file or an
