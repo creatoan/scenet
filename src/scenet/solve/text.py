@@ -1846,6 +1846,24 @@ class Typeface:
         )
 
 
+def former_typeface() -> Typeface:
+    """The family a document that named no font was lettered in up to 0.17: Source Sans Pro.
+
+    For what was drawn then and does not say in what: a Core of format 1 names no face.
+
+    Example:
+        >>> from scenet.ir import Face
+        >>> from scenet.solve.text import former_typeface
+        >>> former_typeface().face(Face.REGULAR).family
+        'Source Sans Pro'
+    """
+    return Typeface(
+        regular=load_metrics(str(FORMER_FACES[Face.REGULAR])),
+        italic=load_metrics(str(FORMER_FACES[Face.ITALIC])),
+        bold_italic=load_metrics(str(FORMER_FACES[Face.BOLD_ITALIC])),
+    )
+
+
 def _words(text: Styled) -> tuple[list[Styled], list[Face]]:
     """Split styled text at whitespace, as `str.split` does.
 

@@ -1766,9 +1766,9 @@ def _shipped_where_unnamed(payload: dict[str, Any]) -> dict[str, Any] | None:
         return None
     # Imported here: which files the shipped faces are is the solver's, and only an old
     # document, which does not name them, is told.
-    from scenet.solve.text import Typeface  # noqa: PLC0415
+    from scenet.solve.text import former_typeface  # noqa: PLC0415
 
-    shipped = Typeface()
+    shipped = former_typeface()
     named = dict(fonts)
     for face in unnamed:
         metrics = shipped.face(face)
@@ -1799,7 +1799,7 @@ def _set_as_it_was(item: object, fonts: object) -> object:
     # Imported here: what a balloon says of its letters is the solver's, and only an old
     # document, which has none, is set after it is read.
     from scenet.solve.lines import set_lines  # noqa: PLC0415
-    from scenet.solve.text import Typeface  # noqa: PLC0415
+    from scenet.solve.text import former_typeface  # noqa: PLC0415
 
     try:
         box = Box.model_validate(item["box"])
@@ -1817,7 +1817,7 @@ def _set_as_it_was(item: object, fonts: object) -> object:
             line_height=float(item["line_height"]),
             base=base,
             centred="tail" in item,
-            family=Typeface(),
+            family=former_typeface(),
         )
     except (KeyError, TypeError, ValueError, OverflowError):
         return item

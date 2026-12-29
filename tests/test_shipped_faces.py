@@ -61,6 +61,18 @@ SOURCE_SANS = {
 #: Bangers 2.100, as `tests/test_display_face.py` pins it.
 BANGERS = "4160a7311de9342674cce9160cde9fcbb30f48190397d86ff1b70b455af65824"
 
+#: Each Core of 0.11 in `tests/data/`, and the first half of the SHA-256 of what 0.17 upgraded it
+#: to, while the default family was still the one these were drawn in.
+UPGRADED = {
+    "07-gaze.core.json": "aae09b2af54f6f7a091fe9aedfb89009",
+    "19-setting.outside.core.json": "8e5158d07401f239f2eda1caf1eed61e",
+    "21-atmosphere.midnight.core.json": "46e83b17c51941979c7089547b782a4e",
+    "27-slant.standoff.core.json": "2c1a5a7624843371b74d183a9ab9c566",
+    "30-sound-effects.core.json": "65485b36d1f414132174941e85aa8835",
+    "34-supplied-art.arrival.core.json": "608dfe053981453dc2419334699c491d",
+    "35-figures.platform.core.json": "cafa80025ce81e274d1634b945c36962",
+}
+
 FONT_SUFFIXES = {".ttf", ".otf", ".ttc", ".woff", ".woff2"}
 
 CAST = "cast: {alice: {reference: alice}}\n"
@@ -244,6 +256,12 @@ class TestACoreMustNameItsFaces:
         core = PanelCore.from_json(old.read_text(encoding="utf-8"))
         assert core.balloons
         assert core.fonts[Face.REGULAR].sha256 == SOURCE_SANS["SourceSansPro-Regular.ttf"]
+
+    @pytest.mark.parametrize("name", UPGRADED)
+    def test_a_format_one_core_upgrades_to_the_bytes_it_did(self, name: str):
+        old = (ROOT / "tests" / "data" / "core-0.11.1" / name).read_text(encoding="utf-8")
+        upgraded = PanelCore.from_json(old).to_json()
+        assert hashlib.sha256(upgraded.encode("utf-8")).hexdigest()[:32] == UPGRADED[name]
 
     def test_a_format_one_core_is_set_where_its_own_face_puts_the_letters(self):
         old = ROOT / "tests" / "data" / "core-0.11.1" / "07-gaze.core.json"

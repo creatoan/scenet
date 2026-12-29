@@ -1,9 +1,9 @@
 """A Core of format 1 reads as the format 2 it was written as (#433, #345).
 
-The upgrade is a pure rearrangement: a document compiled today, written the way format 1
-wrote it, and read back, is the document compiled today. These write one that way -- no
-header, the drawing at the actor's top, no setting, and fonts only where an author brought
-one -- and hold the reading to it, for each face a document can letter in.
+The upgrade is a pure rearrangement: a document compiled today in the face format 1 lettered in,
+written the way format 1 wrote it, and read back, is the document compiled today. These write
+one that way -- no header, the drawing at the actor's top, no setting, and fonts only where an
+author brought one -- and hold the reading to it, for each face a document can letter in.
 """
 
 import json
@@ -15,6 +15,7 @@ import scenet
 from scenet.core import PanelCore
 from scenet.errors import CoreSyntaxError
 from scenet.ir import Face
+from scenet.solve.text import FORMER_FACES
 
 CAST = (
     "cast:\n  alice: {reference: alice}\n  bob: {reference: bob}\nstaging:\n  - alice left_of bob\n"
@@ -35,8 +36,20 @@ script:
 AUTHOR = {"family": "Author Sans", "style": "Regular", "sha256": "ab" * 32}
 
 
+#: The faces every document that named none was lettered in while format 1 was written, and
+#: the key that names them now that they are not the default.
+FORMER = {f"{face.value}.ttf": path.read_bytes() for face, path in FORMER_FACES.items()}
+LETTERED = (
+    "lettering: {font: {regular: regular.ttf, italic: italic.ttf, bold_italic: bold_italic.ttf}}\n"
+)
+
+
 def _compiled(script: str) -> PanelCore:
-    return scenet.compile_panel(CAST + "script:\n" + script).core
+    return _in_the_former_faces(CAST + "script:\n" + script)
+
+
+def _in_the_former_faces(source: str) -> PanelCore:
+    return scenet.compile_panel(LETTERED + source, base=FORMER).core
 
 
 def _as_format_one(core: PanelCore, *, keep_setting: bool = False) -> dict[str, Any]:
@@ -62,12 +75,12 @@ def _read(payload: dict[str, Any]) -> PanelCore:
 
 class TestWhatIsPutBack:
     def test_a_document_in_every_face_is_the_document_it_was(self):
-        core = scenet.compile_panel(EVERYTHING).core
+        core = _in_the_former_faces(EVERYTHING)
         assert _read(_as_format_one(core)).to_json() == core.to_json()
 
     def test_it_is_lettered_where_the_emitters_walked_it(self):
         """Each line of each balloon and caption has the setting compiling gave it."""
-        core = scenet.compile_panel(EVERYTHING).core
+        core = _in_the_former_faces(EVERYTHING)
         upgraded = _read(_as_format_one(core))
         for kind in ("balloons", "captions"):
             for was, now in zip(getattr(core, kind), getattr(upgraded, kind), strict=True):
@@ -75,7 +88,7 @@ class TestWhatIsPutBack:
                 assert now.setting
 
     def test_an_italic_caption_is_set_in_italic_and_a_spoken_one_in_roman(self):
-        core = scenet.compile_panel(EVERYTHING).core
+        core = _in_the_former_faces(EVERYTHING)
         upgraded = _read(_as_format_one(core))
         assert [caption.italic for caption in upgraded.captions] == [True, False]
         assert [caption.setting for caption in upgraded.captions] == [
@@ -83,13 +96,13 @@ class TestWhatIsPutBack:
         ]
 
     def test_a_balloon_with_a_tail_is_centred_and_a_caption_is_not(self):
-        core = scenet.compile_panel(EVERYTHING).core
+        core = _in_the_former_faces(EVERYTHING)
         upgraded = _read(_as_format_one(core))
         assert upgraded.balloons[1].setting == core.balloons[1].setting
         assert upgraded.captions[0].setting == core.captions[0].setting
 
     def test_emphasis_is_set_in_its_own_face(self):
-        core = scenet.compile_panel(EVERYTHING).core
+        core = _in_the_former_faces(EVERYTHING)
         upgraded = _read(_as_format_one(core))
         faces = [run.face.value for run in upgraded.balloons[0].runs[0]]
         assert faces == ["regular", "bold_italic", "regular"]
