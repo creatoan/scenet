@@ -200,14 +200,14 @@ class TestHowManyThereMayBe:
         assert isinstance(part, ShapePart)
         assert len(part.points) == 200
 
-    def test_one_part_more_is_refused_with_the_count_and_the_limit(self):
+    def test_one_part_more_is_refused_with_the_limit(self):
         said, where = self._said(self._parts(201))
-        assert said.endswith("parts: a puppet has at most 200 parts in Scenet, and this one 201")
+        assert said.endswith("parts: a puppet has at most 200 parts in Scenet")
         assert where == ("parts",)
 
-    def test_one_point_more_is_refused_with_the_count_and_the_limit(self):
+    def test_one_point_more_is_refused_with_the_limit(self):
         said, where = self._said(self._points(201))
-        assert "a shape has at most 200 points in Scenet, and this one 201" in said
+        assert said.endswith("points: a shape has at most 200 points in Scenet")
         assert where == ("parts", len(_spec(KID).parts), "points")
 
     def _shapes(self, *counts: int) -> str:
@@ -223,12 +223,11 @@ class TestHowManyThereMayBe:
         parts = _spec(self._shapes(*[200] * 10)).parts
         assert sum(len(part.points) for part in parts if isinstance(part, ShapePart)) == 2000
 
-    def test_one_more_in_all_is_refused_with_the_count_and_the_limit(self):
+    def test_one_more_in_all_is_refused_with_the_limit(self):
         """Ten full shapes and a triangle, less two points: no shape is past its own limit."""
         said, where = self._said(self._shapes(*[200] * 9, 198, 3))
         assert said.endswith(
-            "parts: the shapes of a puppet have at most 2000 points in all in Scenet, "
-            "and these 2001"
+            "parts: the shapes of a puppet have at most 2000 points in all in Scenet"
         )
         assert where == ("parts",)
 
@@ -236,7 +235,7 @@ class TestHowManyThereMayBe:
         for text in (self._parts(201), self._points(201), self._shapes(*[200] * 10, 3)):
             (found,) = diagnose_source(PANEL, base={KID_PATH: text.encode()})
             assert found.rule == "puppet-file"
-            assert " in Scenet, and th" in found.message
+            assert found.message.endswith(" in Scenet")
 
     def test_no_fault_of_a_puppet_file_says_it_is_a_value_error(self):
         """What a validator raises, pydantic says with those two words before it."""
@@ -249,10 +248,7 @@ class TestHowManyThereMayBe:
         with pytest.raises(ValidationError) as caught:
             _with(*[{"at": "head", "radius": "wide"}] * 500)
         (error,) = caught.value.errors()
-        have = len(default_library().get("alice").parts)
-        assert error["msg"] == (
-            f"a puppet has at most 200 parts in Scenet, and this one {have + 500}"
-        )
+        assert error["msg"] == "a puppet has at most 200 parts in Scenet"
 
     @pytest.mark.parametrize("value", [3, "many", None, {"at": "head"}])
     def test_what_is_not_a_list_is_refused_as_that(self, value: object):

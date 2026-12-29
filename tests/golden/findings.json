@@ -1665,7 +1665,7 @@
     {
       "fingerprint": "64290df069f244fee5da6ffae0afc40e",
       "level": "error",
-      "message": "'DORA' speaks in script entry 0, as figure 'dora', which '../../examples/gallery/art/figures.png' does not draw: its contract declares ana, ben, carl. Check the name, or say the line from off panel, leaving the member out of this panel's cast",
+      "message": "'DORA' speaks in script entry 0, as figure 'dora', which '../../examples/gallery/art/figures.png' does not draw: the figures it draws are under `figures` in '../../examples/gallery/art/figures.art.yaml'. Check the name, or say the line from off panel, leaving the member out of this panel's cast",
       "panel": "1",
       "path": [
         "panels",
@@ -1689,7 +1689,7 @@
     {
       "fingerprint": "64290df069f244fee5da6ffae0afc40e",
       "level": "error",
-      "message": "'DORA' speaks in script entry 0, as figure 'dora', which '../../examples/gallery/art/figures.png' does not draw: its contract declares ana, ben, carl. Check the name, or say the line from off panel, leaving the member out of this panel's cast",
+      "message": "'DORA' speaks in script entry 0, as figure 'dora', which '../../examples/gallery/art/figures.png' does not draw: the figures it draws are under `figures` in '../../examples/gallery/art/figures.art.yaml'. Check the name, or say the line from off panel, leaving the member out of this panel's cast",
       "panel": "1",
       "path": [
         "panels",
@@ -2115,7 +2115,7 @@
     {
       "fingerprint": "1b2804078137914274e376285e79bfbf",
       "level": "error",
-      "message": "'a' speaks in script entry 0, as figure 'dora', which '../../examples/gallery/art/figures.png' does not draw: its contract declares ana, ben, carl. Check the name, or say the line from off panel, leaving the member out of this panel's cast",
+      "message": "'a' speaks in script entry 0, as figure 'dora', which '../../examples/gallery/art/figures.png' does not draw: the figures it draws are under `figures` in '../../examples/gallery/art/figures.art.yaml'. Check the name, or say the line from off panel, leaving the member out of this panel's cast",
       "path": [
         "script",
         0,
@@ -2136,7 +2136,7 @@
     {
       "fingerprint": "1b2804078137914274e376285e79bfbf",
       "level": "error",
-      "message": "'a' speaks in script entry 0, as figure 'dora', which '../../examples/gallery/art/figures.png' does not draw: its contract declares ana, ben, carl. Check the name, or say the line from off panel, leaving the member out of this panel's cast",
+      "message": "'a' speaks in script entry 0, as figure 'dora', which '../../examples/gallery/art/figures.png' does not draw: the figures it draws are under `figures` in '../../examples/gallery/art/figures.art.yaml'. Check the name, or say the line from off panel, leaving the member out of this panel's cast",
       "path": [
         "script",
         0,

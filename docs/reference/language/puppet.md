@@ -218,7 +218,7 @@ The joint it hangs from. Left out for the root.
 <!-- /facts -->
 
 The joint this one hangs from. The root has none, and every other joint must reach the root: a
-cycle, or a joint that hangs from nothing, is refused. See [the example](#a-puppet-file).
+cycle, or a joint that hangs from nothing, is refused, whether or not anything is drawn on it. See [the example](#a-puppet-file).
 
 ## `joints.<joint>.offset`
 

@@ -72,7 +72,7 @@
                 ],
                 "type": "array"
               },
-              "maxItems": 200,
+              "maxItems": 2000,
               "minItems": 3,
               "type": "array"
             },
@@ -342,7 +342,7 @@
           ],
           "type": "array"
         },
-        "maxItems": 200,
+        "maxItems": 2000,
         "minItems": 3,
         "type": "array"
       },

@@ -34,20 +34,37 @@ place, and nothing could tell.
 """
 
 import hashlib
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
+from itertools import chain
 from pathlib import PurePosixPath
 from typing import Annotated, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    PrivateAttr,
+    StrictFloat,
+    StrictInt,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 from shapely.geometry import Polygon
 
-from scenet.assets.contract import at_most, in_range
+from scenet.assets.contract import ReadFrom, at_most, in_range, out_of_range
 from scenet.errors import PanelSyntaxError, RuleViolationError
 from scenet.frontends.positions import locate
 from scenet.images import SuppliedImage
 from scenet.ir import HOLDABLE_PATTERN, PanelIR, SayEvent, SfxEvent, SvgKey, Text
-from scenet.limits import ASSET_ENTRIES, LIMITS, PUPPET_SMALLEST
+from scenet.limits import (
+    ASSET_ENTRIES,
+    LIMITS,
+    OUTLINE_CORNERS,
+    OUTLINE_CORNERS_PER_CONTRACT,
+    PUPPET_SMALLEST,
+)
 from scenet.paths import Folder, NamedFileError, NotBesideError, read_model
 from scenet.safe_yaml import echo_few, echo_quoted
 
@@ -95,8 +112,8 @@ _Side = Annotated[StrictInt, Field(ge=1, le=LIMITS.image_pixels), in_range(1, LI
 #: A region of the picture: a simple polygon, three corners or more.
 Outline = Annotated[
     tuple[Pixel, ...],
-    Field(min_length=3, max_length=ASSET_ENTRIES),
-    at_most(ASSET_ENTRIES, "an outline has at most {limit} corners in Scenet"),
+    Field(min_length=3, max_length=OUTLINE_CORNERS),
+    at_most(OUTLINE_CORNERS, "an outline has at most {limit} corners in Scenet"),
 ]
 
 #: A figure's name, as the cast's `figure:` gives it.
@@ -145,6 +162,27 @@ class ArtworkFigure(_Strict):
     """
 
 
+def _corners(outlines: Iterable[object]) -> int:
+    """How many corners these outlines have between them, read or not."""
+    return sum(len(outline) for outline in outlines if isinstance(outline, (list, tuple)))
+
+
+def _bodies(figures: object) -> Iterator[object]:
+    """Each figure's body, of a contract read or not. What is no figure has none."""
+    if isinstance(figures, Mapping):
+        for figure in figures.values():
+            yield (
+                figure.get("body") if isinstance(figure, Mapping) else getattr(figure, "body", None)
+            )
+
+
+#: What is said of a contract whose outlines have too many corners between them.
+_TOO_MANY_CORNERS = (
+    f"the outlines of an artwork contract have at most {OUTLINE_CORNERS_PER_CONTRACT} corners in "
+    "all in Scenet"
+)
+
+
 class ArtworkContract(_Strict):
     """Everything the solver may know about a supplied picture's content."""
 
@@ -171,6 +209,52 @@ class ArtworkContract(_Strict):
     """Regions lettering should stay off, each a polygon in pixels: a sign, a hand, what the
     panel is about. A cost, not a rule.
     """
+
+    _read_from: ReadFrom = PrivateAttr(default=ReadFrom())
+
+    @field_validator("figures", mode="before")
+    @classmethod
+    def check_corners_of_the_bodies(cls, figures: object) -> object:
+        """Count the corners of every body together, before reading any.
+
+        Returns:
+            The figures, untouched.
+
+        Raises:
+            PydanticCustomError: There are more than `OUTLINE_CORNERS_PER_CONTRACT`.
+        """
+        if _corners(_bodies(figures)) > OUTLINE_CORNERS_PER_CONTRACT:
+            raise out_of_range(_TOO_MANY_CORNERS)
+        return figures
+
+    @field_validator("keep_out", mode="before")
+    @classmethod
+    def check_corners_in_all(cls, regions: object, info: ValidationInfo) -> object:
+        """Count the corners of the regions with those of the bodies, before reading any.
+
+        Returns:
+            The regions, untouched.
+
+        Raises:
+            PydanticCustomError: There are more than `OUTLINE_CORNERS_PER_CONTRACT`.
+        """
+        outlines = regions if isinstance(regions, (list, tuple)) else ()
+        bodies = _bodies(info.data.get("figures"))
+        if _corners(chain(outlines, bodies)) > OUTLINE_CORNERS_PER_CONTRACT:
+            raise out_of_range(_TOO_MANY_CORNERS)
+        return regions
+
+    def drawn(self) -> str:
+        """Which figures the picture draws, as a message says it.
+
+        Their names, or, of a contract read from disk, where they are: it may be any file the
+        document reached, and no message quotes what one holds.
+        """
+        if self._read_from.disk is not None:
+            return (
+                f"the figures it draws are under `figures` in {echo_quoted(self._read_from.disk)}"
+            )
+        return f"its contract declares {', '.join(echo_few(self.figures)) or 'nobody'}"
 
     @model_validator(mode="after")
     def check_inside_the_picture(self) -> Self:
@@ -302,6 +386,8 @@ def load_contract(
             region=locate(text, ("size",)),
             loc=loc,
         )
+    if not isinstance(base, Mapping):
+        contract._read_from = ReadFrom(path)  # pyright: ignore[reportPrivateUsage]  # set by the reader, in the model's own module
     return LoadedContract(path=path, contract=contract, sha256=hashlib.sha256(data).hexdigest())
 
 
@@ -375,7 +461,6 @@ def undrawn(panel: PanelIR, contract: ArtworkContract, image: str) -> list[Panel
         One fault per such line, in script order, at the key naming the figure.
     """
     figures = panel.figures()
-    drawn = ", ".join(echo_few(contract.figures)) or "nobody"
     found: list[PanelSyntaxError] = []
     for index, event in enumerate(panel.script):
         if isinstance(event, SayEvent) and event.off_panel is False:
@@ -390,8 +475,8 @@ def undrawn(panel: PanelIR, contract: ArtworkContract, image: str) -> list[Panel
         found.append(
             PanelSyntaxError(
                 f"{echo_quoted(actor)} {does} in script entry {index}, as figure "
-                f"{echo_quoted(figure)}, which {echo_quoted(image)} does not draw: its contract "
-                f"declares {drawn}. Check the name, or say the line from off panel, leaving the "
+                f"{echo_quoted(figure)}, which {echo_quoted(image)} does not draw: "
+                f"{contract.drawn()}. Check the name, or say the line from off panel, leaving the "
                 "member out of this panel's cast",
                 rule=FIGURE_RULE,
                 loc=("script", index, event.verb, key),

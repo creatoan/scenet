@@ -33,7 +33,7 @@ from tests.test_mcp_folders import call
 type Name = str
 
 #: A finding that says a range or a count: words of Scenet's alone.
-BOUND = re.compile(r"must be from \S+ to \S+$|at most 200 \w+ in Scenet$")
+BOUND = re.compile(r"must be from \S+ to \S+$|at most \d+ \w+ (in all )?in Scenet$")
 type Keys = tuple[str | int, ...]
 
 
@@ -368,7 +368,7 @@ class TestAContractsNumbers:
 
 
 MANY = {f"n{index}": index for index in range(201)}
-CORNERS = [[index / 4, (index * index) / 400] for index in range(201)]
+CORNERS = [[index / 20, (index * index) / 40000] for index in range(2001)]
 
 
 def _more(data: dict[str, Any], keys: Keys, entries: object, count: int) -> dict[str, Any]:
@@ -414,10 +414,14 @@ COUNTS: dict[str, tuple[bool, Keys, object, str]] = {
         "an artwork contract has at most 200 regions",
     ),
     "body": (
-        False, ("figures", "ana", "body"), CORNERS, "an outline has at most 200 corners",
+        False, ("figures", "ana", "body"), CORNERS, "an outline has at most 2000 corners",
     ),
-    "one-region": (False, ("keep_out", 0), CORNERS, "an outline has at most 200 corners"),
+    "one-region": (False, ("keep_out", 0), CORNERS, "an outline has at most 2000 corners"),
 }  # fmt: skip
+
+
+def _limit(what: str) -> int:
+    return 2000 if COUNTS[what][2] is CORNERS else 200
 
 
 def _counted(what: str, count: int) -> tuple[bool, dict[str, Any]]:
@@ -462,7 +466,7 @@ class TestHowManyEntries:
 
     @pytest.mark.parametrize("what", COUNTS)
     def test_as_many_as_the_limit(self, what: str):
-        puppet, data = _counted(what, 200)
+        puppet, data = _counted(what, _limit(what))
         if puppet and what != "one-pose":
             PuppetSpec.model_validate(data)
         elif not puppet:
@@ -476,7 +480,7 @@ class TestHowManyEntries:
 
     @pytest.mark.parametrize("what", COUNTS)
     def test_one_more_is_refused_with_the_limit(self, tmp_path: Path, what: str):
-        puppet, data = _counted(what, 201)
+        puppet, data = _counted(what, _limit(what) + 1)
         document = (_cast if puppet else _lettered)(tmp_path, data)
         assert not _taken(document)
         said = _finding(document, "puppet-file" if puppet else "artwork-contract")
@@ -485,16 +489,100 @@ class TestHowManyEntries:
 
     @pytest.mark.parametrize("what", COUNTS)
     def test_it_is_said_once_and_of_nothing_inside(self, what: str):
-        """So 500 entries of no kind at all are one error, not 500."""
+        """So 2,500 entries of no kind at all are one error, not 2,500."""
         puppet, keys, entries, said = COUNTS[what]
-        wrong: object = dict.fromkeys(map(str, range(500)), "x")
+        wrong: object = dict.fromkeys(map(str, range(2500)), "x")
         if isinstance(entries, list):
-            wrong = ["x"] * 500
+            wrong = ["x"] * 2500
         data = _with(_puppet() if puppet else _contract(), keys, wrong)
         with pytest.raises(ValidationError) as caught:
             (PuppetSpec if puppet else ArtworkContract).model_validate(data)
         (error,) = caught.value.errors()
         assert error["msg"] == f"{said} in Scenet"
+
+
+class TestTheCornersOfAContractInAll:
+    """Two thousand to an outline, and no more than the solver reads in about two seconds."""
+
+    SAID = "the outlines of an artwork contract have at most 100000 corners in all in Scenet"
+
+    def _of(self, bodies: int, regions: int, last: int) -> dict[str, Any]:
+        """A contract of this many full bodies and regions, and one region more of `last`."""
+        face = {"center": [1, 1], "radius": 0.01}
+        return {
+            "size": list(PICTURE),
+            "figures": {
+                f"f{index}": {"face": face, "body": CORNERS[:2000]} for index in range(bodies)
+            },
+            "keep_out": [CORNERS[:2000]] * regions + [CORNERS[:last]],
+        }
+
+    def test_as_many_as_the_limit(self):
+        contract = ArtworkContract.model_validate(self._of(20, 29, 2000))
+        assert len(contract.keep_out) == 30
+
+    @pytest.mark.parametrize(
+        ("contract", "where"), [((20, 30, 3), "keep_out"), ((51, 0, 3), "figures")]
+    )
+    def test_more_is_refused_at_the_key_that_passes_it(
+        self, tmp_path: Path, contract: tuple[int, int, int], where: str
+    ):
+        (found,) = diagnose_file(_lettered(tmp_path, self._of(*contract)))
+        assert found.rule == "artwork-contract"
+        assert found.path[-1:] == (where,)
+        assert found.message.endswith(f": {self.SAID}")
+
+    def test_one_more_and_none_is_read(self):
+        data = self._of(20, 29, 2000)
+        data["keep_out"].append(["x"])
+        with pytest.raises(ValidationError) as caught:
+            ArtworkContract.model_validate(data)
+        (error,) = caught.value.errors()
+        assert (error["loc"], error["msg"]) == (("keep_out",), self.SAID)
+
+    def test_a_contract_built_in_python_is_counted_too(self):
+        built = ArtworkContract.model_validate(self._of(20, 0, 3))
+        with pytest.raises(ValidationError, match="100000 corners"):
+            ArtworkContract(
+                size=PICTURE, figures=dict(built.figures), keep_out=self._of(0, 40, 3)["keep_out"]
+            )
+
+    @pytest.mark.parametrize("figures", [3, ["x"], {"ana": 3}, {"ana": {"body": 3}}])
+    def test_what_is_no_outline_is_refused_as_that(self, figures: object):
+        with pytest.raises(ValidationError) as caught:
+            ArtworkContract.model_validate({"size": PICTURE, "figures": figures, "keep_out": 3})
+        assert "corners" not in str(caught.value)
+
+
+class TestEveryJointHangsFromTheRoot:
+    """A second root had no place in the figure, and a part on it ended a build in an error."""
+
+    @pytest.mark.parametrize("drawn", [False, True], ids=["unused", "drawn"])
+    def test_a_second_root_is_refused_at_the_joint(self, tmp_path: Path, drawn: bool):
+        puppet = _puppet()
+        puppet["joints"]["root2"] = {"offset": [5, 5]}
+        if drawn:
+            puppet["parts"].append({"at": "root2", "radius": 5})
+        self._refused(tmp_path, puppet, "root2")
+
+    def test_a_joint_that_lost_its_parent(self, tmp_path: Path):
+        puppet = _puppet()
+        del puppet["joints"]["head"]["parent"]
+        self._refused(tmp_path, puppet, "head")
+
+    def _refused(self, folder: Path, puppet: dict[str, Any], joint: str) -> None:
+        document = _cast(folder, puppet)
+        assert not _taken(document)
+        assert main(["check", "--deep", str(document)]) == 1
+        assert _finding(document, "puppet-file").endswith(
+            f"joints.{joint}: puppet 'kid': joint '{joint}' has no parent, and only the root "
+            "joint, 'root', has none"
+        )
+
+
+def test_a_head_top_that_is_not_zero_is_told_so():
+    with pytest.raises(ValidationError, match="head_top must be 0, it is the origin"):
+        PuppetSpec.model_validate(_with(_puppet(), ("landmarks", "head_top"), 0.0005))
 
 
 class _Counted(dict[str, JointSpec]):
@@ -538,6 +626,64 @@ class TestAFileOnDiskIsNeverQuoted:
         ]
         return said.out + said.err + "".join(each.model_dump_json() for each in by_mcp)
 
+    @pytest.mark.parametrize("key", ["pose", "expression"])
+    def test_a_name_the_puppet_does_not_have(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str], key: str
+    ):
+        """The file is a good one: what it holds is still nobody's to read in a message."""
+        puppet = _puppet()
+        puppet["name"] = MARKED_NAME
+        puppet["poses"][MARKED_NAME] = {}
+        puppet["expressions"][MARKED_NAME] = {}
+        document = _cast(tmp_path, puppet)
+        written = document.read_text(encoding="utf-8").replace(".json}", f".json, {key}: wrongly}}")
+        document.write_text(written, encoding="utf-8")
+        out = self._outputs(document, capsys)
+        assert MARKED_NAME not in out
+        said = (
+            f"puppet file 'kid.puppet.json' has no {key} 'wrongly'; the ones it has are under "
+            f"`{key}s` in it"
+        )
+        assert said in out
+        sent = {"kid.puppet.json": (tmp_path / "kid.puppet.json").read_bytes()}
+        (found,) = diagnose_source(written, base=sent)
+        assert MARKED_NAME in found.message
+
+    def test_a_figure_the_picture_does_not_draw(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ):
+        contract = _contract()
+        contract["figures"] = {MARKED_NAME: contract["figures"]["ana"]}
+        document = _lettered(tmp_path, contract)
+        out = self._outputs(document, capsys)
+        assert MARKED_NAME not in out
+        assert "does not draw: the figures it draws are under `figures` in 'a.art.json'. " in out
+        sent = {each.name: each.read_bytes() for each in tmp_path.iterdir()}
+        (found,) = diagnose_source(document.read_text(encoding="utf-8"), base=sent)
+        assert f"its contract declares {MARKED_NAME}." in found.message
+
+    @pytest.mark.parametrize(
+        ("part", "said"),
+        [
+            ({"parts": [{"at": MARKED_NAME, "radius": 1}] * 201}, "at most 200 parts in Scenet"),
+            (
+                {"parts": [{"at": "head", "points": [[1, 1]] * 201}]},
+                "a shape has at most 200 points in Scenet",
+            ),
+            (
+                {"parts": [{"at": "head", "points": [[1, 1]] * 200}] * 11},
+                "at most 2000 points in all in Scenet",
+            ),
+        ],
+        ids=["parts", "points", "points-in-all"],
+    )
+    def test_what_it_is_drawn_from(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str], part: dict[str, Any], said: str
+    ):
+        out = self._outputs(_cast(tmp_path, _puppet() | part), capsys)
+        assert said in out
+        assert MARKED_NAME not in out
+
     @pytest.mark.parametrize("name", [*PUPPET, *ARTWORK])
     def test_a_number(self, tmp_path: Path, capsys: pytest.CaptureFixture[str], name: Name):
         puppet = name in PUPPET
@@ -559,9 +705,9 @@ class TestAFileOnDiskIsNeverQuoted:
         data = _with(
             _puppet() if puppet else _contract(),
             keys,
-            {f"{MARKED_NAME}{index}": MARKED_NUMBER for index in range(500)}
+            {f"{MARKED_NAME}{index}": MARKED_NUMBER for index in range(2500)}
             if isinstance(entries, dict)
-            else [MARKED_NAME] * 500,
+            else [MARKED_NAME] * 2500,
         )
         out = self._outputs((_cast if puppet else _lettered)(tmp_path, data), capsys)
         assert said in out

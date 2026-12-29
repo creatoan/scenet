@@ -350,7 +350,8 @@ def _annotations(name: str, value: object) -> Iterator[tuple[str, object]]:
         function = member.fget if isinstance(member, property) else member
         if isinstance(function, (staticmethod, classmethod)):
             function = function.__func__
-        if inspect.isfunction(function):
+        # `model_post_init` is pydantic's own, which it writes on a model with a private field.
+        if inspect.isfunction(function) and not function.__module__.startswith("pydantic."):
             for parameter, hint in typing.get_type_hints(function).items():
                 yield f"{name}.{member_name}({parameter})", hint
 
