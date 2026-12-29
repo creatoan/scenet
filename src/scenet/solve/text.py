@@ -1116,6 +1116,8 @@ class FontMetrics:
         self._undrawable: dict[str, str | None] = {}
         self._expansion = _Expansion(self._font)
         self._kerned: dict[tuple[str, str], int] = {}
+        # By glyph name, never by character: a cmap can send every code point there is to
+        # one glyph, and a face is kept across documents.
         self._present: dict[str, bool] = {}
         self.family = _name(self._font, FAMILY_NAME) or self.sha256[:ANONYMOUS_FAMILY_DIGITS]
         self.style = _name(self._font, STYLE_NAME) or "Regular"
@@ -1239,15 +1241,17 @@ class FontMetrics:
             >>> load_metrics().has("A"), load_metrics().has("\u6f22")
             (True, False)
         """
-        known = self._present.get(character)
+        name = self._cmap.get(ord(character))
+        if name is None:
+            return False
+        known = self._present.get(name)
         if known is not None:
             return known
-        name = self._cmap.get(ord(character))
         try:
-            found = name is not None and bool(self._font.getReverseGlyphMap().get(name))
+            found = bool(self._font.getReverseGlyphMap().get(name))
         except Exception as exc:
             raise self._unreadable("glyph order") from exc
-        self._present[character] = found
+        self._present[name] = found
         return found
 
     def _raw_advance(self, character: str) -> int:

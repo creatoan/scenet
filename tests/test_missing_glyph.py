@@ -16,6 +16,8 @@ from pathlib import Path
 
 import pytest
 from fontTools import subset
+from fontTools.fontBuilder import FontBuilder
+from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 from hypothesis import given, settings
 from hypothesis import strategies as st
@@ -213,6 +215,70 @@ class TestWhatCountsAsPresent:
         assert metrics.glyph_id("漢") is None
         assert metrics.outline("漢") == ""
         assert metrics.glyph_pdf_path("漢") == ""
+
+
+def _one_glyph_for_many(path: Path, characters: str, *, notdef: str = "") -> Path:
+    """A font whose character map sends each of `characters` to one glyph, `notdef` to glyph 0."""
+    builder = FontBuilder(1000, isTTF=True)
+    builder.setupGlyphOrder([".notdef", "mark"])
+    builder.setupCharacterMap(
+        {ord(character): "mark" for character in characters}
+        | {ord(character): ".notdef" for character in notdef}
+    )
+    builder.setupGlyf({name: TTGlyphPen(None).glyph() for name in (".notdef", "mark")})
+    builder.setupHorizontalMetrics({".notdef": (500, 0), "mark": (600, 0)})
+    builder.setupHorizontalHeader(ascent=800, descent=-200)
+    builder.save(str(path))
+    return path
+
+
+class TestWhatPresenceKeeps:
+    """What a face remembers of the characters it was asked about: one answer per glyph.
+
+    A face is kept across documents (in watch mode, in the MCP server), and every character
+    of every document is asked about. A character map can send all of Unicode's 1.1 million
+    code points to one glyph in a file of a few kilobytes, so an answer kept per character
+    grew with every document read.
+    """
+
+    def test_a_character_the_face_lacks_is_answered_and_not_kept(self, ascii_font: Path):
+        metrics = FontMetrics(ascii_font)
+        absent = [chr(code) for code in range(0x4E00, 0x4E00 + 5000)]
+        assert not any(metrics.has(character) for character in absent)
+        assert metrics._present == {}
+
+    def test_characters_drawn_with_one_glyph_keep_one_answer(self, tmp_path: Path):
+        many = "".join(chr(code) for code in range(0x4E00, 0x4E00 + 5000))
+        metrics = FontMetrics(_one_glyph_for_many(tmp_path / "many.ttf", many))
+        assert all(metrics.has(character) for character in many)
+        assert len(metrics._present) == 1
+
+    def test_the_answer_kept_for_a_glyph_is_the_one_given(
+        self, ascii_font: Path, monkeypatch: pytest.MonkeyPatch
+    ):
+        metrics = FontMetrics(ascii_font)
+        assert metrics.has("A")
+        monkeypatch.setattr(metrics._font, "getReverseGlyphMap", lambda: pytest.fail("asked again"))
+        assert metrics.has("A")
+
+    def test_a_character_mapped_to_glyph_zero_is_not_present(self, tmp_path: Path):
+        metrics = FontMetrics(_one_glyph_for_many(tmp_path / "zero.ttf", "AB", notdef="CD"))
+        assert [metrics.has(character) for character in "ABCDE"] == [
+            True,
+            True,
+            False,
+            False,
+            False,
+        ]
+        assert [metrics.has(character) for character in "ABCDE"] == [
+            True,
+            True,
+            False,
+            False,
+            False,
+        ]
+        # A code point sent to glyph 0 is one the character map does not list: nothing kept.
+        assert list(metrics._present.values()) == [True]
 
 
 class TestTheBuild:
