@@ -285,6 +285,42 @@ class TestADirectiveThatIsNotRead:
         assert read(script).notes == ()
 
 
+class TestALineNewlyReadAsAHeading:
+    """It is held to what every heading is, by the error that `PANEL 2` or `PAGE 2` gives."""
+
+    @pytest.mark.parametrize("heading", ["PANEL 2", "PANEL 2 (wide)", "PANEL TWO (wide)"])
+    def test_its_number_may_not_be_another_panels(self, heading: str):
+        raised = refusal(f"PANEL 2\nThe lamp.\n{heading}\n")
+        assert (raised.rule, raised.line) == ("duplicate-panel", 6)
+        assert str(raised) == (
+            "line 6: PANEL 2 appears twice; the first is on line 4. Number panels straight "
+            "through, or start each page with a PAGE heading"
+        )
+
+    @pytest.mark.parametrize(("page", "label"), [("PAGE 2", "2"), ("PAGES 2-3", "2-3")])
+    @pytest.mark.parametrize(
+        ("line", "says"),
+        [
+            (
+                "MAYA",
+                "MAYA speaks between PAGE {} and its first PANEL heading, so the line belongs to "
+                "no panel. Is a PANEL heading missing above it?",
+            ),
+            (
+                "SFX: BLAM",
+                "'SFX: BLAM' is between PAGE {} and its first PANEL heading, so it belongs to no "
+                "panel",
+            ),
+        ],
+    )
+    def test_nothing_is_said_between_a_page_and_its_first_panel(
+        self, page: str, label: str, line: str, says: str
+    ):
+        raised = refusal(f"PANEL 1\nThe lamp.\n{page}\n{line}\nHi.\n")
+        assert (raised.rule, raised.line) == ("invalid-field", 7)
+        assert str(raised) == f"line 7: {says.format(label)}"
+
+
 class TestShotNames:
     """English names are folded as French ones are: case, hyphens and spaces do not matter."""
 
