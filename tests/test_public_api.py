@@ -10,6 +10,7 @@ import importlib
 import inspect
 import pickle
 import pkgutil
+import re
 import sys
 import typing
 from collections.abc import Iterator, Mapping
@@ -18,7 +19,7 @@ from pathlib import Path
 import pytest
 
 import scenet
-from scenet import diagnostics, errors
+from scenet import diagnostics, errors, places
 
 
 class TestPublicNames:
@@ -48,9 +49,23 @@ class TestPublicNames:
         undocumented = [
             name
             for name in scenet.__all__
-            if not name.startswith("__") and not (getattr(scenet, name).__doc__ or "").strip()
+            if not name.startswith("__")
+            and callable(getattr(scenet, name))
+            and not (getattr(scenet, name).__doc__ or "").strip()
         ]
         assert undocumented == []
+
+    def test_a_table_is_documented_by_the_comment_above_it(self):
+        """A value's `__doc__` is its type's, or none: what explains a table is the `#:`
+        comment autodoc reads."""
+        tables = [
+            name
+            for name in scenet.__all__
+            if not name.startswith("__") and not callable(getattr(scenet, name))
+        ]
+        assert tables == ["PLACES"]
+        source = Path(places.__file__).read_text(encoding="utf-8")
+        assert re.search(r"^#: .*\S\nPLACES: ", source, re.MULTILINE)
 
 
 class TestTypeMarker:
