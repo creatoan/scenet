@@ -99,7 +99,7 @@ What it adds to CI:
   no finding; a line it is wrong about says so: `# pitfall-ok: <rule> -- <reason>`.
 - A leak check: with `SCENET_LEAK_CHECK` set, `tests/leaks.py` fails the session and names
   each test that left a thread or a child process running. Leaked threads are what made
-  later tests of a mutation shard fail to start one, under its 2 GiB cap.
+  later tests of a mutation shard fail to start one, under its cap on address space.
 - `mutation-changed`: mutmut's clean run on the changed test files alone, in a copy of the
   tree, about 15 seconds where a shard takes ten minutes. `tests/test_choice.py` is always in
   the selection: mutmut stops before its forced-fail test when no selected test reaches a
@@ -153,7 +153,7 @@ Code. `zizmor`'s row was measured later, on a 4-core PC under load.
 | `mutation-3` | full | 356 | 1,528 | Mutation clean run (3 of 4) |
 | `mutation-4` | full | 213 | 1,323 | Mutation clean run (4 of 4) |
 
-`ulimit -v` does not exist on macOS, so the shards run without CI's 2 GiB cap there; the
+`ulimit -v` does not exist on macOS, so the shards run without CI's 3 GiB cap there; the
 leak check stands in for it.
 
 ### Windows pitfalls

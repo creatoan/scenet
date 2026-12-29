@@ -57,7 +57,7 @@ SHARDS = 4
 #: The characters `cmd.exe` acts on in an argument, quoted or not.
 _CMD_READS = frozenset('&|<>^%"')
 #: The address space CI gives a mutation shard (`ulimit -v`, in KiB).
-SHARD_MEMORY_KIB = 2097152
+SHARD_MEMORY_KIB = 3145728
 MODES = ("fast", "default", "full")
 
 #: The checks the `main` ruleset requires, as GitHub names them. A test cannot read the
@@ -551,7 +551,7 @@ def _decide(
         else:
             reason = "the print-plate tests skip: Ghostscript and qpdf are not installed"
     if step.forks and platform != "linux":
-        reason = "the 2 GiB cap CI sets is not enforced here; the leak check stands in"
+        reason = "the 3 GiB cap CI sets is not enforced here; the leak check stands in"
     return Decision(
         step, runs=True, reason=reason, env=env, tests=tests if step.wants_tests else ()
     )

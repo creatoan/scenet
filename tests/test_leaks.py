@@ -1,6 +1,6 @@
 """`tests/leaks.py` names a test that leaves a thread or a child process running.
 
-A mutation shard runs a quarter of the suite in one process, capped at 2 GiB of address
+A mutation shard runs a quarter of the suite in one process, capped at 3 GiB of address
 space. A test that left threads running, each with its stack and its allocator arena,
 took the shard's room away from every test after it, which then failed to start a thread
 of its own or ran out of memory, far from the cause (#444). The plugin is off unless

@@ -248,6 +248,18 @@ def test_the_mutation_run_installs_what_the_tests_import():
         assert all("--all-groups" in line for line in syncs), syncs
 
 
+def test_a_pull_requests_clean_run_has_the_weekly_runs_memory_cap():
+    """The clean run tries no mutant, so the cap guards nothing there that the weekly one does
+    not; a smaller one ends it with a `MemoryError` the weekly run would not meet."""
+    jobs = {
+        "ci.yml": _load("ci.yml")["jobs"]["mutmut-clean"],
+        "mutation.yml": _load("mutation.yml")["jobs"]["mutmut"],
+    }
+    caps = {name: re.findall(r"ulimit -v (\d+)", _script(job)) for name, job in jobs.items()}
+    assert len(caps["mutation.yml"]) == 1
+    assert caps["ci.yml"] == caps["mutation.yml"]
+
+
 def test_the_exploration_installs_what_the_conftest_imports():
     """The root `conftest.py` loads the documentation's example parsers, which import
     `markdown_it` from the `docs` group. The exploring job synced the default groups

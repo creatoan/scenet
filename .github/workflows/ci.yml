@@ -295,9 +295,14 @@ jobs:
 
       # Every path the weekly legs mutate, together, and no cache: a fresh tree, as a leg
       # with no cache builds it.
+      #
+      # The cap on each process's address space is the weekly run's (mutation.yml), so a
+      # clean run that passes here has its room there. The files mutmut rewrites are many
+      # times larger than the sources, and parsing one takes most of a gigabyte: at 2 GiB
+      # such a test ended the run with a MemoryError. No mutant is tried here.
       - name: Run mutmut's clean run
         run: |
-          ulimit -v 2097152
+          ulimit -v 3145728
           uv run python scripts/mutation.py clean-run --shard ${{ matrix.shard }}/4 --max-children 4
 
   typecheck-strict:

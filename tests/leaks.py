@@ -1,6 +1,6 @@
 """A pytest plugin that names each test leaving a thread or a child process running.
 
-A mutation shard runs a quarter of the suite in one process, under `ulimit -v` of 2 GiB.
+A mutation shard runs a quarter of the suite in one process, under `ulimit -v` of 3 GiB.
 Each thread left running keeps its stack and its allocator arena in that space, so a test
 that leaks a few took the room of every test after it, which then could not start a
 thread or ran out of memory, far from the cause (#444). This finds the cause.
