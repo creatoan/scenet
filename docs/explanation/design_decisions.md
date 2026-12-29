@@ -101,6 +101,23 @@ slower and worse. Balloons belong in a small number of sensible positions relati
 So candidates are generated map-labelling style — a ring of directions and radii around the
 speaker's head, plus the panel corners — and scored. Fewer evaluations, more natural results.
 
+Those positions are a sample, though, and a balloon a little wider can miss a gap that is there. So
+when the best of them covers a figure, or its tail runs through another balloon's words, the places
+between are looked at too, and only then. The first try at this treated the speaker's body like
+anybody else's in that second look, and balloons moved off their speaker onto a bystander, or across
+the panel at the end of a long tail. What holds now is narrower:
+
+- **The costs do not change.** A balloon on its own speaker still costs half of one on somebody else.
+- **A place clear of every figure is taken when there is one**; otherwise only a place that covers no
+  more of the speaker, and no more of anybody else, is any better.
+- **It looks no farther from the speaker than the ring goes**, so the tail stays short.
+- **The tail keeps its room**, one em of it, as a cost of its own. The ring keeps off the face by
+  itself; the places between do not, and the cheapest was the one against the face, with no tail to see.
+
+The grid is coarse, with the places against the last few boxes added, since a gap little larger than
+a balloon is most often there. The step is then halved a few times round the best place. The work a
+balloon takes is bounded, and a panel whose balloons are clear does none of it.
+
 ### Emanata are a soft cost, not part of the hull
 
 Plewds, squeans, grawlixes and briffits are drawn outside the head circle, which is exactly where

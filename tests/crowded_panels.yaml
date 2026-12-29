@@ -332,33 +332,39 @@ a page read right to left 1: |
   pages:
     - tiers:
         - {height: 1, panels: [p0]}
-        - {height: 1, panels: [p1, p2]}
+        - {height: 1, panels: [p1, p2, p3]}
   panels:
     p0:
-      camera: {shot: cowboy_shot}
-      cast:
-        alice: {reference: alice, at: center}
-      script:
-        - sfx: {text: KRAK, size: medium}
-    p1:
       camera: {shot: long_shot}
+      cast:
+        alice: {reference: alice, at: left_third}
+        bob: {reference: bob, at: right_third}
+      script:
+        - sfx: {text: WHOOOSH, size: medium}
+        - say: {by: alice, kind: shout, text: "Come what station somebody the happened safe please you you happened nothing station what!"}
+    p1:
+      camera: {shot: medium_shot}
       cast:
         alice: {reference: alice, at: left_edge}
         bob: {reference: bob, at: center}
         carol: {reference: alice, at: right_edge}
       script:
-        - say: {by: bob, kind: thought, text: "Understands tomorrow come safe understands anymore what tomorrow come."}
-        - say: {by: carol, kind: whisper, text: "Night before the window back safe happened anymore come come."}
-        - say: {by: bob, kind: thought, text: "Never never what notices before come back train.", prefer: middle_left}
+        - sfx: {text: TOK TOK, size: large}
     p2:
-      camera: {shot: cowboy_shot}
+      camera: {shot: close_up}
+      cast:
+        alice: {reference: alice, at: center}
+      script:
+        - say: {by: alice, kind: speech, text: "Please understands last before nothing back of here here quickly."}
+    p3:
+      camera: {shot: close_up}
       cast:
         alice: {reference: alice, at: left_third}
         bob: {reference: bob, at: right_third}
       script:
-        - sfx: {text: KRAK, size: large}
-        - sfx: {text: WHOOOSH, size: medium, rotate: 12}
-        - sfx: {text: BOOM, size: medium}
+        - sfx: {text: WHOOOSH, size: small}
+        - sfx: {text: WHOOOSH, size: small, rotate: 12}
+        - sfx: {text: BOOM, size: small, rotate: 12}
 
 a page read right to left 2: |
   page: {size: [1050, 1480], margin: 60, gutter: 24}
@@ -477,13 +483,13 @@ a margin 2: |
 
 a margin 3: |
   panel: {size: [900, 500], margin: 40}
-  camera: {shot: medium_close_up}
+  camera: {shot: close_up}
   cast:
-    alice: {reference: alice, at: left_third}
-    bob: {reference: bob, at: right_third}
+    alice: {reference: alice, at: left_edge}
+    bob: {reference: bob, at: center}
+    carol: {reference: alice, at: right_edge}
   script:
-    - say: {by: bob, kind: shout, text: "Told please!"}
-    - say: {by: alice, kind: thought, text: "Back please is exactly exactly rain window quickly listen nothing."}
+    - say: {by: carol, kind: shout, text: "You last happened tomorrow tomorrow anymore exactly!"}
 
 balloons 1: |
   panel: {size: [900, 500]}

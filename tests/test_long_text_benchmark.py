@@ -48,6 +48,14 @@ def _additions(*texts: str) -> int:
 #: The places a balloon is tried in: a ring round its speaker's head, and the four corners.
 _PLACES_PER_BALLOON = balloons.RING_DIRECTIONS * len(balloons.RING_RADII) + 4
 
+#: And those looked at when the best of them covers somebody: a grid, the places against the
+#: last boxes, and nine round the best each time the step is halved.
+_PLACES_BETWEEN = (
+    (balloons.LOOK_STEPS + 1) ** 2
+    + balloons.LOOK_BESIDE * 4 * (balloons.LOOK_STEPS + 1)
+    + 9 * balloons.LOOK_FINER
+)
+
 
 def _text(count: int, offset: int = 0) -> str:
     return " ".join(_WORDS[(index + offset) % len(_WORDS)] for index in range(count))
@@ -135,7 +143,7 @@ class TestA400WordBalloon:
         lettered = len(self.TEXT) + len("I know.")
         assert 0 < work.stepped <= _STEPS_PER_CHARACTER * lettered
         assert 0 < work.added <= _additions(self.TEXT, "I know.")
-        assert 0 < work.scored <= _PLACES_PER_BALLOON * 2
+        assert 0 < work.scored <= (_PLACES_PER_BALLOON + _PLACES_BETWEEN) * 2
 
     def test_where_it_does_not_fit_the_deep_check_locates_it(
         self, tmp_path: Path, work: _Work, capsys: pytest.CaptureFixture[str]
@@ -159,7 +167,7 @@ class TestA400WordBalloon:
         lettered = len(self.TEXT) + len("I know.")
         assert 0 < work.stepped <= _STEPS_PER_CHARACTER * lettered * ways
         assert 0 < work.added <= _additions(self.TEXT, "I know.") * ways
-        places = _PLACES_PER_BALLOON + (balloons.SPREAD_STEPS + 1) ** 2
+        places = _PLACES_PER_BALLOON + _PLACES_BETWEEN + (balloons.SPREAD_STEPS + 1) ** 2
         assert 0 < work.scored <= places * (OTHER_BREAKS + 1) * 2 * ways
 
 
@@ -195,4 +203,4 @@ def test_a_nine_panel_script_is_built_in_work_proportional_to_its_lettering(
     lettered = sum(len(alice) + len(bob) for alice, bob in panels)
     assert 0 < work.stepped <= _STEPS_PER_CHARACTER * lettered
     assert 0 < work.added <= _additions(*(text for pair in panels for text in pair))
-    assert 0 < work.scored <= _PLACES_PER_BALLOON * 2 * len(panels)
+    assert 0 < work.scored <= (_PLACES_PER_BALLOON + _PLACES_BETWEEN) * 2 * len(panels)

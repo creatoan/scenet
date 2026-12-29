@@ -31,10 +31,11 @@ it.
 """
 
 import math
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
-from shapely import get_coordinates
+from shapely import area, get_coordinates, intersection
+from shapely import box as rectangles
 from shapely.geometry import LineString, Polygon, box
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
@@ -58,7 +59,7 @@ from scenet.ir import (
     TypeSize,
 )
 from scenet.solve.backdrop import ATMOSPHERE, LADDER, ResolvedBackdrop, contrast_ratio
-from scenet.solve.choice import cheapest
+from scenet.solve.choice import QUANTUM, cheapest
 from scenet.solve.page import type_height
 from scenet.solve.sfx import PlacedEffect, place_effects
 from scenet.solve.speakers import NOBODY, Bystanders, Speaker
@@ -124,6 +125,30 @@ W_STRUCK = 50.0
 
 # How many steps packed lettering is tried in across a panel, and down it.
 SPREAD_STEPS = 10
+
+#: The share of its own area a balloon may lay over somebody and still count as clear of them. A
+#: silhouette is a convex hull, and takes in air the figure does not.
+CLEAR_SHARE = 0.01
+
+# How a better place is looked for when a balloon covers somebody: the steps taken across the
+# panel and down it, and how many times the step is then halved round the best of them.
+LOOK_STEPS = 16
+LOOK_FINER = 4
+
+# How many of the boxes read before it a balloon is tried against, the latest: the work a panel
+# takes must not grow with the square of what it says.
+LOOK_BESIDE = 6
+
+# What such a place keeps clear between it and other lettering, as a fraction of the panel's
+# smaller side: half of what a corner leaves to the edge, which is what a place set beside or
+# under another box keeps.
+LOOK_GAP = 0.01
+
+#: The length a tail needs to be read as one, as a fraction of the type size, and what having
+#: none of it costs such a place. The ring keeps off the face by itself; nearer places do not,
+#: and every other cost would sooner have the balloon against it.
+TAIL_ROOM = 1.0
+W_TAIL_ROOM = 1.0
 
 #: What the margins of a crowded panel's lettering may come down to, as fractions of the type
 #: size: the space round the text of a box, and between a line and an outline drawn round an
@@ -526,6 +551,48 @@ def _spread_positions(
     ]
 
 
+def _look_positions(
+    size: tuple[float, float],
+    room: BBox,
+    placed: Sequence[BBox],
+    gap: float,
+    direction: Direction = Direction.LTR,
+) -> Iterator[BBox]:
+    """Places for a box of this size all over a room, those set against other boxes included.
+
+    An even grid from edge to edge, then, on its lines, the places against each of the last
+    boxes placed: beside it, over it and under it. A free place little larger than the box falls
+    between the steps of any grid, and is most often there.
+
+    Example:
+        >>> from scenet.geom import BBox
+        >>> from scenet.solve.balloons import _look_positions
+        >>> room, other = BBox(0.0, 0.0, 100.0, 50.0), BBox(0.0, 0.0, 41.0, 13.0)
+        >>> places = list(_look_positions((20.0, 10.0), room, [other], 2.0))
+        >>> any((place.x, place.y) == (43.0, 15.0) for place in places)
+        True
+    """
+    width, height = size
+    across, down = room.width - width, room.height - height
+    if across < 0 or down < 0:
+        return
+    steps = [step / LOOK_STEPS for step in range(LOOK_STEPS + 1)]
+    rtl = direction is Direction.RTL
+    lefts = [room.x + across * (1.0 - step if rtl else step) for step in steps]
+    tops = [room.y + down * step for step in steps]
+    yield from (BBox(x, y, width, height) for y in tops for x in lefts)
+    for other in placed[-LOOK_BESIDE:]:
+        beside = (other.x - gap - width, other.right + gap)
+        yield from (
+            BBox(x, y, width, height) for y in tops for x in (reversed(beside) if rtl else beside)
+        )
+        yield from (
+            BBox(x, y, width, height)
+            for y in (other.y - gap - height, other.bottom + gap)
+            for x in lefts
+        )
+
+
 def _blocks_gaze(candidate: BBox, actor: Speaker, reach: float) -> bool:
     """Whether a balloon stands in the line of sight.
 
@@ -549,6 +616,13 @@ def _segment_hits_box(start: Point, end: Point, target: BBox) -> bool:
     short, and an exact Liang-Barsky implementation would be more code than the
     approximation is worth.
     """
+    if (
+        max(start.x, end.x) < target.x
+        or min(start.x, end.x) > target.right
+        or max(start.y, end.y) < target.y
+        or min(start.y, end.y) > target.bottom
+    ):
+        return False
     samples = 12
     for step in range(samples + 1):
         t = step / samples
@@ -706,6 +780,31 @@ def _occlusion_cost(
         if overlap:
             cost += W_OCCLUSION * overlap / area
     return cost
+
+
+def _shares_over(candidates: Sequence[BBox], bodies: Sequence[Polygon]) -> list[float]:
+    """The share of each box's own area that lies over these bodies, each counted whole.
+
+    Every box against one body at a time, in one call: hundreds of places are asked about.
+
+    Example:
+        >>> from shapely.geometry import box
+        >>> from scenet.geom import BBox
+        >>> from scenet.solve.balloons import _shares_over
+        >>> _shares_over([BBox(0, 0, 10, 10), BBox(5, 0, 10, 10)], [box(0, 0, 10, 20)])
+        [1.0, 0.5]
+    """
+    boxes = rectangles(
+        [candidate.x for candidate in candidates],
+        [candidate.y for candidate in candidates],
+        [candidate.right for candidate in candidates],
+        [candidate.bottom for candidate in candidates],
+    )
+    shares = [0.0] * len(candidates)
+    for body in bodies:
+        for index, overlap in enumerate(area(intersection(boxes, body)).tolist()):
+            shares[index] += overlap / max(candidates[index].area, 1.0)
+    return shares
 
 
 def _mass_polygons(backdrop: ResolvedBackdrop | None) -> list[tuple[Polygon, float]]:
@@ -1464,7 +1563,22 @@ def _place_balloon(
         def aim(candidate: BBox) -> Point:
             return _within_frame(candidate.centre, speaker.mouth, scene.frame)
 
-        return _best_place(scene, fit, usual, score, down=down, limits=limits, aim=aim)
+        found = _best_place(scene, fit, usual, score, down=down, limits=limits, aim=aim)
+        if found is None or fit.packed:
+            return found
+        place, clear = found
+        better = _better_place(
+            scene,
+            event.by,
+            place,
+            score,
+            clear=clear,
+            down=down,
+            limits=limits,
+            aim=aim,
+            em=lettering.font_size,
+        )
+        return (place, clear) if better is None else (better, True)
 
     found = _set_where_it_fits(
         lettered((event,), 0), lettering.font_size, scene.typeface, fit, find
@@ -1499,6 +1613,123 @@ def _place_balloon(
         ),
     )
     return balloon, found
+
+
+def _better_place(
+    scene: _Scene,
+    speaker_id: str,
+    place: BBox,
+    score: Callable[[BBox], float],
+    *,
+    clear: bool,
+    down: _Down,
+    limits: _Limits,
+    aim: Callable[[BBox], Point],
+    em: float,
+) -> BBox | None:
+    """A better place for a balloon that covers somebody or strikes out words, if there is one.
+
+    The ring and the corners are a sample, and a balloon a little wider can miss a gap that is
+    there. So the places between them are looked at, no farther from the speaker than the ring
+    goes or this place is, for the cheapest that is clear of everybody; and with none, for the
+    cheapest that covers no more of the speaker, nor of anybody else -- or, for a balloon that
+    strikes out words, the cheapest that does not. What a place costs is what it always costs,
+    and what it leaves the tail, which the ring sees to by itself.
+
+    Args:
+        scene: What it is placed in.
+        speaker_id: Who speaks: covering somebody else instead is not better.
+        place: The best of the usual places.
+        score: What a place costs, infinite where the balloon may not go.
+        clear: Whether that place strikes out no words, and nothing strikes out its.
+        down: The boxes read before it.
+        limits: Where it may go, what is drawn past it included.
+        aim: Where its tail would point from a place.
+        em: The type size.
+
+    Returns:
+        A place that strikes out no words, or `None` when nothing is wrong with this one or no
+        other is better.
+    """
+    speaker = scene.speakers[speaker_id]
+    own = [hull for actor, hull in scene.hulls.items() if actor == speaker_id]
+    others = [hull for actor, hull in scene.hulls.items() if actor != speaker_id]
+    others += scene.bystanders.bodies
+
+    (of_speaker,), (of_others,) = _shares_over([place], own), _shares_over([place], others)
+    if clear and of_speaker + of_others < CLEAR_SHARE:
+        return None
+
+    size = (place.width, place.height)
+    head = speaker.face.centre
+    ring = RING_RADII[-1] * (speaker.face.r + math.hypot(*size) / 2)
+    reach = max(ring, place.centre.distance_to(head))
+    room = limits.room(scene.panel)
+    gap = LOOK_GAP * min(scene.panel.width, scene.panel.height)
+
+    def is_free(candidate: BBox) -> bool:
+        clearance = BBox(
+            candidate.x - gap,
+            candidate.y - gap,
+            candidate.width + 2 * gap,
+            candidate.height + 2 * gap,
+        )
+        return (
+            room.contains(candidate)
+            and candidate.centre.distance_to(head) <= reach
+            and not any(clearance.overlap_area(other) > 0 for other in down.boxes)
+            and _reading_order_allows(down.boxes, candidate, limits.direction)
+            and _is_legal(
+                candidate,
+                scene.speakers,
+                scene.panel,
+                down.boxes,
+                limits,
+                bystanders=scene.bystanders,
+            )
+            and not down.struck_by(
+                candidate, limits.drawn(candidate), (candidate.centre, aim(candidate))
+            )
+        )
+
+    def sorted_out(candidates: Iterable[BBox]) -> tuple[list[BBox], list[BBox]]:
+        """The free ones that are off everybody, and the free ones that are no worse."""
+        free = [candidate for candidate in candidates if is_free(candidate)]
+        covering = zip(free, _shares_over(free, own), _shares_over(free, others), strict=True)
+        off: list[BBox] = []
+        no_worse: list[BBox] = []
+        for candidate, same, more in covering:
+            if same + more < CLEAR_SHARE:
+                off.append(candidate)
+            elif not clear or (same <= of_speaker + QUANTUM and more <= of_others + QUANTUM):
+                no_worse.append(candidate)
+        return off, no_worse
+
+    def cost(candidate: BBox) -> float:
+        rim, mouth = _rim_point(candidate, aim(candidate)), aim(candidate)
+        tail = rim.distance_to(_stop_at_face(rim, mouth, speaker.face))
+        return score(candidate) + W_TAIL_ROOM * max(0.0, 1.0 - tail / (TAIL_ROOM * em))
+
+    off, no_worse = sorted_out(_look_positions(size, room, down.boxes, 2 * gap, limits.direction))
+    candidates = off or ([place, *no_worse] if clear else no_worse)
+    best = cheapest((candidate, cost(candidate)) for candidate in candidates)
+    if best is None:
+        return None
+    # The best of the grid is a step away from the best there is: go the rest of the way.
+    sides = (1, 0, -1) if limits.direction is Direction.RTL else (-1, 0, 1)
+    for halving in range(1, LOOK_FINER + 1):
+        step = 1.0 / (LOOK_STEPS * 2**halving)
+        across, along = (room.width - size[0]) * step, (room.height - size[1]) * step
+        around = [
+            BBox(best.x + side * across, best.y + rise * along, *size)
+            for rise in (-1, 0, 1)
+            for side in sides
+            if side or rise
+        ]
+        near_off, near_no_worse = sorted_out(around)
+        nearer = near_off if off else [*near_off, *near_no_worse]
+        best = cheapest((near, cost(near)) for near in (best, *nearer)) or best
+    return None if best is place else best
 
 
 def _within_frame(origin: Point, target: Point, frame: "_Frame") -> Point:
