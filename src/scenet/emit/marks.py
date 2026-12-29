@@ -493,7 +493,7 @@ def _balloon(balloon: CoreBalloon, family: Faces, *, live_text: bool) -> list[Ma
     elif balloon.kind is BalloonKind.THOUGHT:
         outline = Ellipse(*geometry.ellipse(box))
     else:
-        outline = Rect(box.x, box.y, box.width, box.height, geometry.corner_radius(box))
+        outline = Rect(box.x, box.y, box.width, box.height, geometry.corner_radius(balloon))
     dash = WHISPER_DASH if balloon.kind is BalloonKind.WHISPER else ()
     drawn.append(_outlined(owner, outline, dash=dash))
 

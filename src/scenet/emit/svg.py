@@ -760,7 +760,7 @@ def _balloon_outline(balloon: CoreBalloon) -> str:
             f'stroke-width="{fmt(BALLOON_STROKE_WIDTH)}"/>'
         )
 
-    radius = geometry.corner_radius(box)
+    radius = geometry.corner_radius(balloon)
     return (
         f'      <rect x="{fmt(box.x)}" y="{fmt(box.y)}" width="{fmt(box.width)}" '
         f'height="{fmt(box.height)}" rx="{fmt(radius)}" ry="{fmt(radius)}" '

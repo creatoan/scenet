@@ -567,7 +567,7 @@ def drawn_outline(balloon: CoreBalloon) -> Polygon:
         cx, cy, rx, ry = geometry.ellipse(box)
         turns = [2 * math.pi * step / 256 for step in range(256)]
         return Polygon([(cx + rx * math.cos(a), cy + ry * math.sin(a)) for a in turns])
-    radius = min(geometry.corner_radius(box), box.width / 2, box.height / 2)
+    radius = min(geometry.corner_radius(balloon), box.width / 2, box.height / 2)
     core = rectangle(box.x + radius, box.y + radius, box.right - radius, box.bottom - radius)
     return core.buffer(radius, quad_segs=64)
 

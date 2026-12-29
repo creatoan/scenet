@@ -33,6 +33,11 @@ BALLOON_STROKE_WIDTH = 3.0
 #: Corner rounding of a speech balloon, as a fraction of its smaller side.
 BALLOON_CORNER = 0.42
 
+#: The most a speech balloon's corners are rounded, as a fraction of its type size: what a
+#: balloon of two lines has. Past it, the corner of a taller balloon cut into its first and
+#: last lines.
+BALLOON_CORNER_LIMIT = 1.512
+
 #: Half-width of a tail where it meets the balloon, as a fraction of balloon height.
 TAIL_BASE_FRACTION = 0.18
 
@@ -82,9 +87,11 @@ def burst(box: Box) -> list[tuple[float, float]]:
     return points
 
 
-def corner_radius(box: Box) -> float:
-    """How round a speech balloon's corners are."""
-    return min(box.width, box.height) * BALLOON_CORNER
+def corner_radius(balloon: CoreBalloon) -> float:
+    """How round a speech balloon's corners are: with its size, up to a limit its type sets."""
+    box = balloon.box
+    round_corner = min(box.width, box.height) * BALLOON_CORNER
+    return min(round_corner, balloon.font_size * BALLOON_CORNER_LIMIT)
 
 
 def ellipse(box: Box) -> tuple[float, float, float, float]:

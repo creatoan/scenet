@@ -2,13 +2,16 @@
 
 A balloon was sized as its text and a padding, whatever its shape. A rounded box holds that;
 an ellipse or a burst cuts its corners off, where the first and the last lines begin and end.
-The box of a thought or a shout is now sized from the ellipse it is drawn round.
+And the corners of a tall speech balloon were rounded in proportion to its height, so from
+three lines on they cut into its text too. The box of a thought or a shout is now sized from
+the ellipse it is drawn round, and a corner's rounding stops at what two lines have.
 
 The outlines are the drawn ones, spikes and stroke included, and the letters are measured
 from their ink: what a reader sees.
 """
 
 import math
+from pathlib import Path
 
 import pytest
 import shapely
@@ -16,19 +19,24 @@ import shapely
 import scenet
 from scenet.core import Box, CoreBalloon, PanelCore
 from scenet.emit import geometry
+from scenet.emit.svg import render
 from scenet.ir import BalloonKind
 from scenet.lettering import typeface_of
 from scenet.solve.balloons import (
     ELLIPSE_REACH,
+    PADDING_FACTOR,
     SPIKE_LINE,
     SPIKE_REACH,
 )
+from scenet.solve.text import LINE_HEIGHT_FACTOR
 from tests.invariants import (
     assert_letters_are_inside,
     assert_nothing_leaves_the_panel,
     drawn_outline,
     letters_of,
 )
+
+ROOT = Path(__file__).resolve().parent.parent
 
 #: What a line breaker sets in one line, two, and so on to five.
 LINES = {
@@ -70,7 +78,7 @@ def _clearance(core: PanelCore, balloon: CoreBalloon) -> float:
 
 
 @pytest.mark.parametrize("lines", LINES)
-@pytest.mark.parametrize("kind", ELLIPSE_REACH)
+@pytest.mark.parametrize("kind", BalloonKind)
 class TestEveryKindHoldsItsLetters:
     def test_at_the_default_size(self, kind: BalloonKind, lines: int):
         core, _ = _balloon(kind, lines)
@@ -113,6 +121,35 @@ class TestTheSolverKnowsTheShapesItSizesFor:
 
     def test_a_spikes_line_is_half_outside_it(self):
         assert SPIKE_LINE == geometry.BALLOON_STROKE_WIDTH / 2
+
+
+class TestASpeechBalloonsCorner:
+    def test_two_lines_are_rounded_as_they_always_were(self):
+        _, balloon = _balloon(BalloonKind.SPEECH, 2)
+        assert geometry.corner_radius(balloon) == pytest.approx(
+            balloon.box.height * geometry.BALLOON_CORNER, abs=0.01
+        )
+
+    def test_the_limit_is_what_two_lines_have(self):
+        two_lines = 2 * LINE_HEIGHT_FACTOR + 2 * PADDING_FACTOR
+        assert pytest.approx(two_lines * geometry.BALLOON_CORNER) == geometry.BALLOON_CORNER_LIMIT
+
+    @pytest.mark.parametrize("lines", [3, 4, 5])
+    def test_more_lines_are_rounded_no_more(self, lines: int):
+        _, two = _balloon(BalloonKind.SPEECH, 2)
+        _, taller = _balloon(BalloonKind.SPEECH, lines)
+        assert taller.box.height > two.box.height
+        assert geometry.corner_radius(taller) == pytest.approx(
+            geometry.corner_radius(two), abs=0.01
+        )
+
+    def test_a_core_of_0_17_is_drawn_with_its_letters_inside(self):
+        """Its box holds them; only its corners cut in, and a corner is the emitter's."""
+        old = ROOT / "tests" / "data" / "core-0.17.0" / "53-too-many-words.core.json"
+        core = PanelCore.from_json(old.read_text(encoding="utf-8"))
+        assert max(len(balloon.lines) for balloon in core.balloons) == 5
+        assert_letters_are_inside(core)
+        assert render(core).startswith("<?xml") or render(core).startswith("<svg")
 
 
 class TestAShoutsSpikes:
