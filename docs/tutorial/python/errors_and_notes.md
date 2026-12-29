@@ -265,8 +265,9 @@ accepted ['bold-italic-stand-in', 'camera-retreated', 'cropped-feet', 'cropped-m
 
 A [`Book`](../../reference/api/public/Book.md) has the notes of each of its panels, on each
 panel's result, and `book.notes` for what reading the document noticed. All are the same type,
-so one function prints them all; the key in `book.panels` says which panel a panel's own notes
-are about.
+so one function prints them all, and each says where it is from: `note.panel` is the panel's
+name, or `None` in a document of one panel written alone, and `note.source` the file, or `None`
+for a text you gave no `path=`.
 
 ## What you learned
 

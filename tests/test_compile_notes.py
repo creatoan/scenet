@@ -16,7 +16,9 @@ import pytest
 import scenet
 from scenet import Diagnostic
 from scenet.diagnostics import COMPILE_NOTES, RULES, to_sarif
+from scenet.ir import Face
 from scenet.pipeline import CompileNoteRule
+from scenet.solve.text import SHIPPED_FACES
 
 ROOT = Path(__file__).resolve().parents[1]
 DEBUG = ROOT / "docs" / "howto" / "debug_a_layout.md"
@@ -27,6 +29,17 @@ CROWDED = (
     "{panel: {size: [600.0, 400.0]}, camera: {shot: close_up},"
     " cast: {a: {reference: alice}, b: {reference: bob}}, staging: [a left_of b]}"
 )
+
+_PANEL = "camera: {shot: close_up}, staging: [a left_of b]"
+_CAST = "panel: {size: [600.0, 400.0]}\ncast: {a: {reference: alice}, b: {reference: bob}}\n"
+
+#: The same crowded panel twice, its panels a mapping, then a list, then a comic script's.
+SCENE = f"{_CAST}panels: {{one: {{{_PANEL}}}, two: {{{_PANEL}}}}}\n"
+LISTED = f"{_CAST}panels: [{{id: one, {_PANEL}}}, {{id: two, {_PANEL}}}]\n"
+SCRIPT = (
+    "---\npanel: {size: [600.0, 400.0]}\n"
+    "cast: {ANN: {reference: alice}, BEN: {reference: bob}}\n---\n"
+) + "".join(f"PANEL {number}\n@shot: close_up\n\nANN\nHi.\n\nBEN\nHello.\n\n" for number in (1, 2))
 
 
 class TestTheNames:
@@ -59,9 +72,60 @@ class TestTheNotes:
         assert note == Diagnostic(rule="camera-retreated", message=note.message)
         assert note.message.startswith("camera retreated to ")
 
-    def test_it_has_no_place_in_the_document(self):
+    def test_a_lone_panels_note_names_no_panel_and_no_file(self):
+        """As an error in one does: there is no other panel, and a text came from no file."""
         (note,) = scenet.compile_panel(CROWDED).notes
         assert (note.path, note.source, note.region, note.panel) == ((), None, None, None)
+
+    def test_a_note_names_the_file_compiled(self, tmp_path: Path):
+        file = tmp_path / "crowded.panel.yaml"
+        file.write_text(CROWDED, encoding="utf-8")
+        (read,) = scenet.compile_panel(file).notes
+        (given,) = scenet.compile_panel(CROWDED, path="crowded.panel.yaml").notes
+        assert (read.source, given.source) == (file, Path("crowded.panel.yaml"))
+
+    def test_a_note_names_its_panel_as_an_error_does(self):
+        """The mapping form and the list form alike: the path holds the name."""
+        for text in (SCENE, LISTED):
+            book = scenet.compile(text)
+            assert [
+                (note.panel, note.path) for result in book.panels.values() for note in result.notes
+            ] == [("one", ("panels", "one")), ("two", ("panels", "two"))]
+
+    def test_a_scripts_panels_are_named_too(self):
+        book = scenet.compile(SCRIPT, syntax="script", path="two.scenet")
+        assert [
+            (note.panel, note.path, note.source)
+            for result in book.panels.values()
+            for note in result.notes
+        ] == [
+            ("1", ("panels", "1"), Path("two.scenet")),
+            ("2", ("panels", "2"), Path("two.scenet")),
+        ]
+
+    def test_a_note_on_the_lettering_is_placed_as_the_others_are(self):
+        """It is found on another path than the rest, while the panel is lettered."""
+        face = Path(SHIPPED_FACES[Face.REGULAR])
+        text = (
+            f"lettering: {{font: {face.name}}}\ncast: {{a: {{reference: alice}}}}\n"
+            "panels: {one: {script: [{caption: {text: Later., kind: locale}}]}, two: {}}\n"
+        )
+        (note,) = scenet.compile(text, base=face.parent).panels["one"].notes
+        assert (note.rule, note.panel) == ("italic-stand-in", "one")
+
+    def test_the_same_note_in_two_panels_is_two_notes(self):
+        """In a `set`, and in SARIF, where one fingerprint would make them one alert."""
+        book = scenet.compile(SCENE, path="scene.yaml")
+        found = [note for result in book.panels.values() for note in result.notes]
+        assert len({note.message for note in found}) == 1
+        assert len(set(found)) == 2
+        (run,) = to_sarif(found)["runs"]
+        prints = [result["partialFingerprints"] for result in run["results"]]
+        assert prints[0] != prints[1]
+        assert [
+            result["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
+            for result in run["results"]
+        ] == ["scene.yaml", "scene.yaml"]
 
     def test_every_one_is_of_level_note(self):
         assert {Diagnostic(rule=rule, message="").level for rule in COMPILE_NOTES} == {"note"}

@@ -168,7 +168,7 @@ _RETREATED_SO: dict[Retreat, str] = {
 
 
 def _compile_note(rule: CompileNoteRule, message: str) -> Diagnostic:
-    """A note on something the compiler decided: a finding with a name, and no place."""
+    """A note on something the compiler decided; `CompileResult.notes` says in which panel."""
     return Diagnostic(rule=rule, message=message)
 
 
@@ -228,6 +228,13 @@ class CompileResult:
     #: Faces the document named no file for, and what was used instead -- reported in
     #: `notes` only when something was actually set in one.
     _lettering_notes: tuple[Diagnostic, ...] = ()
+    #: The panel's name, as an error in it gives it, for every one of `notes`; `None` for
+    #: a panel written alone.
+    _panel: str | None = None
+    #: The path to the panel in its document, for every one of `notes`.
+    _path: tuple[str | int, ...] = ()
+    #: The document's file, for every one of `notes`; `None` for a text with no path.
+    _source: Path | None = None
 
     @property
     def notes(self) -> tuple[Diagnostic, ...]:
@@ -243,9 +250,11 @@ class CompileResult:
             on the rule, which stays when the sentence is reworded, and keep a case for one
             you do not know: a later release may add a name.
 
-            A decision is about the drawn panel and not about a place in the text, so
-            `path` is empty, and `source`, `region` and `panel` are `None`. In a
-            :class:`Book <scenet.pipeline.Book>`, the key of `panels` says which panel.
+            Each says which panel it is about, as an error in that panel does: `panel` is
+            its name and `path` is `("panels", name)`, or `None` and `()` for a document
+            of one panel written alone. `source` is the document's file, or `None` for a
+            text compiled with no `path=`. A decision is about the drawn panel and not
+            about a place in the text, so `region` is `None`.
 
         These are returned rather than logged so that tooling can put them in front of
         the person who wrote the panel. A camera that silently retreats leaves you with
@@ -325,7 +334,9 @@ class CompileResult:
                         )
                     )
         notes.extend(self._lettering_notes)
-        return tuple(notes)
+        return tuple(
+            replace(note, panel=self._panel, path=self._path, source=self._source) for note in notes
+        )
 
 
 def _cropped_mouths(core: PanelCore) -> list[Diagnostic]:
@@ -1590,7 +1601,7 @@ def _compile(
                     rule="document-kind",
                 )
             return _compile_document(
-                document, library, font, _folder(where, base), error=frontend.error
+                document, library, font, _folder(where, base), source=where, error=frontend.error
             )
     except SourceError as exc:
         if isinstance(source, str) and where is None and _names_a_file(source):
@@ -1686,6 +1697,7 @@ def compile_text(
             library,
             font,
             _folder(source, base),
+            source=source,
             error=frontend.error,
         )
 
@@ -1696,13 +1708,15 @@ def _compile_document(
     font: Font | None,
     base: Folder | None,
     *,
+    source: Path | None,
     error: type[PanelSyntaxError] = PanelSyntaxError,
 ) -> Book:
     """Lay out every page, then compile every panel at the size its page gave it.
 
     Every letter of every panel is checked first, so a character no face draws is said
     before anything is solved, as the error its syntax raises: a comic script's is a
-    :exc:`ScriptSyntaxError <scenet.errors.ScriptSyntaxError>`.
+    :exc:`ScriptSyntaxError <scenet.errors.ScriptSyntaxError>`. `source` is the document's
+    file, which each panel's notes name.
     """
     alone = document.form == "panel"
     for name, panel in document.panels.items():
@@ -1758,7 +1772,17 @@ def _compile_document(
                 lettering_box=_local(frame.live, frame),
                 open_sides=frame.bleed,
             )
-    return Book(panels=panels, pages=tuple(pages), notes=document.findings)
+    # What an error raised above says of itself, each panel's notes say too.
+    placed = {
+        name: replace(
+            result,
+            _panel=None if alone else name,
+            _path=document.path_to(name),
+            _source=source,
+        )
+        for name, result in panels.items()
+    }
+    return Book(panels=placed, pages=tuple(pages), notes=document.findings)
 
 
 def _core_frame(frame: Frame) -> CoreFrame:
