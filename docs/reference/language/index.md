@@ -63,7 +63,7 @@ everything else, and a document that shows it, compiled. [All keys, A to Z](keys
 one table, and the [glossary](../glossary.md) says what the words the cards use mean.
 
 Blocks are separable on purpose. Changing `camera.shot` re-frames the same scene without touching
-anything else, exactly as transposing a score changes its key without rewriting the melody.
+anything else: the cast, their poses and their lines stay as they are written.
 
 ## A complete example
 

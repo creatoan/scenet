@@ -705,8 +705,10 @@ def _core() -> str:
     return f"""\
 # Scenet agent core
 
-> This project is deliberately AI-generated: the compiler, its documentation and this page are
-> almost entirely written by AI under human direction, checked by automated tests and AI review.
+> **This project is deliberately AI-generated.** Its architecture, code, tests and documentation
+> are almost entirely written by AI, under human direction, checked by automated tests and AI
+> review. It is a personal training ground for learning to work with AI coding tools, so treat it
+> accordingly.
 
 Scenet compiles a *semantic* description of a comic panel — who is in it, how they stand,
 what they say — into SVG. It is deterministic: the same document gives the same bytes, and
@@ -1236,7 +1238,7 @@ def llms_txt(site: str = SITE) -> str:
 > geometry; no generative image model is involved.
 
 This file follows llms.txt, a community convention with no standards body behind it;
-it is a distribution format, not a protocol. The project is deliberately AI-generated.
+it is a distribution format, not a protocol. This project is deliberately AI-generated.
 To write a panel, read the agent core first: one document, under {AGENT_CORE_TOKEN_BUDGET:,}
 tokens, with the loop, every enumeration, a panel, a scene, a script, the finding format and
 what cannot be drawn. The spec pack is the whole reference, over 100,000 tokens: search it

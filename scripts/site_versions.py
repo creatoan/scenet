@@ -436,7 +436,7 @@ RETIRED_PLAYGROUND = """\
         <code>{archive}</code>. Serve it from any local web server.
       </li>
     </ul>
-    <p>Scenet is a deliberately AI-generated project.</p>
+    <p>This project is deliberately AI-generated.</p>
   </body>
 </html>
 """

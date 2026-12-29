@@ -431,6 +431,10 @@ AI-generated. Not as a courtesy — as a condition of publishing. Anyone who fin
 package on PyPI, installs the extension, or opens the playground is entitled to know what
 they are looking at before they decide to rely on it.
 
+It is said in one wording everywhere. A surface with room carries the whole notice, and a
+surface of one line carries its first sentence, "This project is deliberately AI-generated."
+Both are written in `tests/test_disclosure.py`: change the words there, then on each surface.
+
 | Surface | Where it comes from |
 |---|---|
 | The PyPI project page | `README.md`, via `readme = "README.md"` |
@@ -439,8 +443,8 @@ they are looking at before they decide to rely on it.
 | The playground | the header of `playground/index.html` |
 | The VS Code extension | the `description` in `editor/package.json`, and `editor/README.md` |
 
-`tests/test_disclosure.py` checks all of them, and checks that the README's disclosure is
-above the fold and is a heading rather than a footnote. It is tested rather than trusted
+`tests/test_disclosure.py` checks all of them, and checks that the README's disclosure comes
+before its first section, in bold. It is tested rather than trusted
 because it is exactly the kind of thing that quietly disappears: somebody rewrites a
 description, trims a README, restructures a page, and it goes with them. Nobody notices,
 because nothing was watching.

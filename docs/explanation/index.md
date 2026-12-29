@@ -6,7 +6,7 @@ interesting part, and because a decision whose reasoning is lost gets reversed b
 
 | | |
 |---|---|
-| [Why Scenet](why.md) | A score for comics: what it is, who performs it, and what that buys |
+| [Why Scenet](why.md) | Why a panel is written as a document, who draws it, and what that buys |
 | [What Scenet does today](status.md) | Every feature, with the release it arrived in |
 | [What's new](whats_new.md) | The CHANGELOG, release by release |
 | [Design decisions](design_decisions.md) | The load-bearing choices, by theme, and what each one costs |

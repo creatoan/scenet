@@ -17,9 +17,10 @@ compatibility: >-
 
 # Scenet
 
-> Scenet is deliberately AI-generated: the compiler, its documentation and this skill
-> are almost entirely written by AI under human direction, checked by automated tests and AI
-> review.
+> **This project is deliberately AI-generated.** Its architecture, code, tests and documentation
+> are almost entirely written by AI, under human direction, checked by automated tests and AI
+> review. It is a personal training ground for learning to work with AI coding tools, so treat it
+> accordingly.
 
 Scenet compiles a description of **what is in** a comic panel into SVG. You never place
 anything — no coordinates, no pixel sizes, no balloon positions. The compiler decides

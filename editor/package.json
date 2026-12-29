@@ -1,7 +1,7 @@
 {
   "name": "scenet",
   "displayName": "Scenet",
-  "description": "Authoring support for Scenet comic-panel documents: schema-driven completion, validation, the findings of scenet check as you save, comic-script highlighting, and a live preview. Deliberately AI-generated -- an experiment first, a usable tool second.",
+  "description": "Authoring support for Scenet comic-panel documents: schema-driven completion, validation, the findings of scenet check as you save, comic-script highlighting, and a live preview. This project is deliberately AI-generated.",
   "version": "0.17.0",
   "publisher": "scenet",
   "license": "0BSD",

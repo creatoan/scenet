@@ -1,7 +1,7 @@
 [project]
 name = "scenet"
 version = "0.17.0"
-description = "A semantic DSL for comic panels, compiled to SVG."
+description = "The comic compiler. Script in, lettered pages out. Write what is in a comic panel. Scenet works out where everything goes, and draws it."
 readme = "README.md"
 requires-python = ">=3.12"
 license = "0BSD"
