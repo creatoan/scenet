@@ -1,21 +1,25 @@
 # Lettering faces, side by side
 
-Scenet letters in Source Sans Pro, a mixed-case humanist sans, and a design review called the
-result "a diagram, not a comic". This page sets the same page in three open-licence faces, two of
-them weights of one family, so the default can be chosen by looking, not by argument. It is the
-comparison [Design decisions](design_decisions.md) promised before any change of the default; it
-changes nothing itself. The default is still Source Sans Pro, and the choice is the project
-owner's.
+Scenet lettered in Source Sans Pro up to 0.17, a mixed-case humanist sans, and a design review called
+the result "a diagram, not a comic". This page sets the same page in three open-licence faces, two of
+them weights of one family, so that the default could be chosen by looking, not by argument.
 
-The page is [the tour](../gallery/tour.md), exactly as `scenet build` draws it, three times over:
+**Comic Neue Regular was chosen**, with its own italic for captions and its bold italic for
+emphasis, and it is the default since. [Design decisions](design_decisions.md) says why, and what
+was left out of the choice: capitals, and the "I" with a crossbar. To letter in Source Sans Pro
+again, [name its files](../howto/letter_in_your_own_font.md#keep-source-sans-pro).
 
-- **Source Sans Pro**, the default: regular for speech, italic for captions, bold italic for emphasis.
+The page is [the tour](../gallery/tour.md), as `scenet build` draws it, three times over:
+
+- **Source Sans Pro**, the default up to 0.17: regular for speech, italic for captions, bold italic for
+  emphasis.
 - **Comic Neue Regular**, named as the one file that letters every face (`lettering: {font: fonts/ComicNeue-Regular.ttf}`).
 - **Comic Neue Bold**, named the same way (`lettering: {font: fonts/ComicNeue-Bold.ttf}`).
 
-So the question the pictures put is the weight: Source Sans today, or Comic Neue, regular or bold.
-Bangers, which Scenet ships as the display face for sound effects and shouts, stays that and is out
-of scope here: it is drawn in capitals only and has no italic, so it is not a candidate for body
+So the question the pictures put was the design, and then the weight. The default sets captions and
+stressed words in Comic Neue's italic and bold italic, which one file for every face does not.
+Bangers, which Scenet ships as the display face for sound effects, stays that and is out of scope
+here: it is drawn in capitals only and has no italic, so it is not a candidate for body
 lettering.
 
 Each is set in mixed case, as the tour is written, and in capitals, which is the tour's text
@@ -26,7 +30,7 @@ picture to open it at its full size, 1500 × 2250.
 
 Mixed case on the left, capitals on the right.
 
-### Source Sans Pro (the default)
+### Source Sans Pro (the default up to 0.17)
 
 ::::{grid} 2
 :gutter: 2
@@ -101,7 +105,7 @@ The same six pictures at 160 pixels wide, which is what a page looks like in a c
 store listing or a phone's first screen. Rows are faces; the left column is mixed case, the right
 column capitals.
 
-**Source Sans Pro (the default)**
+**Source Sans Pro (the default up to 0.17)**
 
 ::::{grid} 2 2 4 4
 :gutter: 2
@@ -183,9 +187,9 @@ the x-height the face gives at print size.
 | Copyright line | 2010, 2012, 2014 Adobe Systems Incorporated, Reserved Font Name "Source" | 2014 The Comic Neue Project Authors | 2014 The Comic Neue Project Authors |
 | Version | 2.020 | 2.003 | 2.003 |
 | Static TrueType (`glyf`, no variation tables) | yes | yes | yes |
-| The faces Scenet names: regular, italic, bold italic | all three vendored in the wheel (`scenet/fonts/`) | all four weights are in `examples/gallery/fonts/` (regular, italic, bold, bold italic) | same family |
+| The faces Scenet names: regular, italic, bold italic | all three vendored in the wheel (`scenet/fonts/`) | all three vendored in the wheel (`scenet/fonts/`) | same family |
 | Embedding flag (`OS/2` `fsType`) | 0, installable: no restriction | 0, installable: no restriction | 0, installable: no restriction |
-| Where it is today | vendored in the wheel | gallery examples only | gallery examples only |
+| Where it is today | vendored in the wheel | vendored in the wheel | gallery examples only |
 | Accents (é è ê ë à â ç î ï ô ù û ü ÿ, É È Ê À Ç, ñ) | all present | all present | all present |
 | œ Œ æ Æ ß | all present | all present | all present |
 | Ellipsis … | present | present | present |
@@ -202,14 +206,16 @@ The x-heights are the same to a thousandth of an em, so at one type size the fac
 are equally tall; what differs is the design and the weight, which the pictures show. All three
 licences allow bundling and embedding in a PDF, and the Reserved Font Name clause only matters if
 a font is modified and renamed. Whether a face is *legible* is for the pictures above, not for this
-table. The wheel today carries Source Sans Pro and Bangers; choosing Comic Neue as the default
-would mean vendoring its files with their `OFL.txt`, as
-[the sources](https://github.com/creatoan/scenet/tree/main/src/scenet/fonts) already do for the
-others.
+table. The wheel carries Comic Neue, Bangers and Source Sans Pro, each with its `OFL.txt` beside it
+([the sources](https://github.com/creatoan/scenet/tree/main/src/scenet/fonts)).
+
+The number of glyphs is where they part. Both Comic Neue weights lack Greek, Cyrillic, Vietnamese,
+and some letters of Turkish, Romanian, Latvian, Lithuanian, Welsh, Maltese and romanised Japanese,
+all of which Source Sans Pro draws.
 
 ## What to look at
 
-- **Do the captions read at page size?** The default sets them in small italic; with one
+- **Do the captions read at page size?** Source Sans Pro sets them in small italic here; with one
   Comic Neue file they are upright, because a single file letters every face
   ([Letter in your own font](../howto/letter_in_your_own_font.md)), which also means emphasis is
   set in the same face and shows only as the note says.

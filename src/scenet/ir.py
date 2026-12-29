@@ -1426,7 +1426,7 @@ class LetteringSpec(Strict):
     """
     font: FontSpec | None = None
     """The font files to letter in, relative to the document: one file for every face, or one
-    for each. Left out, Source Sans Pro.
+    for each. Left out, Comic Neue.
     """
 
 

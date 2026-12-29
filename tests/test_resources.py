@@ -35,7 +35,7 @@ from tests.cores import book_of
 
 ROOT = Path(__file__).parent.parent
 GALLERY = ROOT / "examples" / "gallery"
-NEUE = GALLERY / "fonts" / "ComicNeue-Regular.ttf"
+NEUE = GALLERY / "fonts" / "ComicNeue-Bold.ttf"
 NEUE_ITALIC = GALLERY / "fonts" / "ComicNeue-Italic.ttf"
 DIGESTS: dict[str, str] = json.loads(
     (ROOT / "tests" / "golden" / "digests.json").read_text(encoding="utf-8")
@@ -69,7 +69,7 @@ class TestFont:
     def test_it_is_read_from_bytes_and_says_what_it_is(self):
         data = NEUE.read_bytes()
         font = Font.from_bytes(data)
-        assert (font.family, font.style) == ("Comic Neue", "Regular")
+        assert (font.family, font.style) == ("Comic Neue", "Bold")
         assert font.sha256 == _digest(data)
 
     def test_the_same_bytes_are_the_same_font(self):

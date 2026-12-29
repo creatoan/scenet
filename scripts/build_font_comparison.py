@@ -1,6 +1,7 @@
 """Set the tour in three open-licence faces, for the lettering comparison page (#389).
 
-The faces are Source Sans Pro (the default), Comic Neue Regular and Comic Neue Bold.
+The faces are Source Sans Pro (the default up to 0.17), Comic Neue Regular (the default since)
+and Comic Neue Bold.
 
 Writes `docs/images/lettering/<face>-<case>.svg`, six pictures of the gallery's tour
 (`examples/gallery/38-tour.scene.yaml`): three faces, each in mixed case and in capitals.
@@ -23,11 +24,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 GALLERY = ROOT / "examples" / "gallery"
+SOURCE_SANS = ROOT / "src" / "scenet" / "fonts" / "source-sans-pro"
 OUT = ROOT / "docs" / "images" / "lettering"
 
-#: Face name -> the `lettering:` block to add (None: the tour as it ships, in the default).
-FACES: dict[str, str | None] = {
-    "source-sans": None,
+#: Face name -> the `lettering:` block to add.
+FACES: dict[str, str] = {
+    "source-sans": (
+        "lettering: {font: {regular: fonts/SourceSansPro-Regular.ttf, "
+        "italic: fonts/SourceSansPro-It.ttf, bold_italic: fonts/SourceSansPro-BoldIt.ttf}}\n"
+    ),
     "comic-neue-bold": "lettering: {font: fonts/ComicNeue-Bold.ttf}\n",
     "comic-neue-regular": "lettering: {font: fonts/ComicNeue-Regular.ttf}\n",
 }
@@ -39,10 +44,9 @@ def _capitals(source: str) -> str:
     return TEXT.sub(lambda m: m.group(1) + m.group(2).upper() + m.group(3), source)
 
 
-def _build(face: str, block: str | None, capitals: bool) -> Path:
+def _build(face: str, block: str, capitals: bool) -> Path:
     source = (GALLERY / "38-tour.scene.yaml").read_text(encoding="utf-8")
-    if block is not None:
-        source = source.replace("\npages:\n", f"\n{block}\npages:\n", 1)
+    source = source.replace("\npages:\n", f"\n{block}\npages:\n", 1)
     if capitals:
         source = _capitals(source)
     with tempfile.TemporaryDirectory() as tmp:
@@ -50,8 +54,9 @@ def _build(face: str, block: str | None, capitals: bool) -> Path:
         shutil.copytree(GALLERY / "art", work / "art")
         shutil.copytree(GALLERY / "puppets", work / "puppets")
         (work / "fonts").mkdir()
-        for font in (GALLERY / "fonts").glob("*.ttf"):
-            shutil.copy(font, work / "fonts" / font.name)
+        for folder in (GALLERY / "fonts", SOURCE_SANS):
+            for font in folder.glob("*.ttf"):
+                shutil.copy(font, work / "fonts" / font.name)
         (work / "tour.scene.yaml").write_text(source, encoding="utf-8", newline="\n")
         subprocess.run(
             [

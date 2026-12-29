@@ -294,14 +294,26 @@ of its bytes. A caller with no folder â€” text compiled with nothing behind it â
 files themselves instead, by the path the document writes; they are read from memory, never
 written to a folder of the server's.
 
-### The default face stays Source Sans Pro
+### The default face is Comic Neue
 
-Comic Neue (Craig Rozynski, SIL OFL 1.1) was the candidate to replace it, as a face with a lettering
-feel that can be shipped. It was not adopted here. The choice is to be made on legibility at balloon
-sizes rather than taste, which is a comparison of pictures, and the change that makes it cheap to
-run is this one: declare the face beside a document and compile the gallery in both. Switching the
-default would also move every example's output a second time and needs the face packaged, since no
-PyPI package carries it. Until a comparison says otherwise, an author who wants it names it.
+Source Sans Pro was the default up to 0.17, and always as a placeholder: it reads well, and a page
+lettered in it looks like a diagram. Comic Neue (Craig Rozynski and Hrant Papazian, SIL OFL 1.1) is
+drawn after the way comics are lettered, ships as static files with an italic and a bold italic of
+its own, and its small letters are as tall as Source Sans's, so a page loses no legibility at the
+same size. [The same page in each face](lettering_faces.md) is what the choice was made on, and the
+regular weight was chosen: captions are its italic, a stressed word its bold italic, and sound
+effects stay in Bangers.
+
+What it costs is coverage. Comic Neue has the letters of most languages of western and central
+Europe, and no Greek, Cyrillic or Vietnamese; Source Sans Pro has them. A character the face lacks
+is an error and never a blank, so such a document is told, and names a font that has it.
+
+Source Sans Pro ships on. A Panel Core names its faces by the digest of their files and is drawn in
+no other, so dropping the files would leave every Core of an earlier release undrawable.
+
+Two things were left out of the choice. Scenet still sets text as it is written, and does not put it
+in capitals, which is how much of comics is lettered. And the "I" with a crossbar that lettering in
+capitals keeps for the pronoun is not produced, in this face or any other.
 
 ### The default size is a size a page is printed at
 
@@ -317,6 +329,22 @@ page-sized panel and a small one are not lettered at the same size, but both are
 reads. The limits hold the default alone: a `lettering.size` is the author's, whatever it prints at.
 A page's Core records the height within the limits, since it is the one its panels did letter
 against, and the format is unchanged.
+
+### A balloon is sized from the outline it is drawn with
+
+A balloon's box used to be the text and a padding, whatever was then drawn in it. An ellipse touches
+its box at four points, and a burst cuts back inside it between two spikes, so the corners of a
+block of text could reach the line of a thought or a shout, or cross it. The box of those two is now
+the smallest whose drawn outline keeps a margin of 0.3 em round every line. A speech balloon keeps its
+padding, and its corners are rounded no further than two lines of its type: the radius grew with
+the balloon, until the first and last lines ran into the curve.
+
+The solver still sees no artwork. It holds how far each outline reaches inside its box, as a number,
+and a test holds the number to the shape the emitter draws.
+
+A shout's spikes also reach past its box. Keeping them off the panel's edge, the faces and the other
+lettering is a preference and the last one given up, not a rule: as a rule, it refused crowded panels
+that have a readable solution.
 
 ### Kerning is applied, because the outlines are positioned here
 

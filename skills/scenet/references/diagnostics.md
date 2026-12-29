@@ -864,7 +864,7 @@ script:
 `scenet check missing-glyph.panel.yaml` says:
 
 ```text
-missing-glyph.panel.yaml:5:28: missing-glyph: '漢' (U+6F22) has no glyph in Source Sans Pro Regular, the regular face this balloon is lettered in, so it would not be drawn
+missing-glyph.panel.yaml:5:28: missing-glyph: '漢' (U+6F22) has no glyph in Comic Neue Regular, the regular face this balloon is lettered in, so it would not be drawn
 ```
 
 Fixed:

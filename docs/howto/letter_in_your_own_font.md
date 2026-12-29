@@ -1,6 +1,6 @@
 # Letter in your own font
 
-Scenet letters in Source Sans Pro, which ships with it. To letter in a face of your own, put the
+Scenet letters in Comic Neue, which ships with it. To letter in a face of your own, put the
 font files beside your document and name them in `lettering`.
 
 ## Keep the fonts beside the document
@@ -90,6 +90,32 @@ it was not measured in.
 
 **Font…**, above the editor, adds `.ttf` and `.otf` files to the document's `fonts/` folder; name
 them as above. They last as long as the tab: a reload, or a share link, does not keep them.
+
+## Keep Source Sans Pro
+
+Up to Scenet 0.17 the default was Source Sans Pro. It still ships, so that a Panel Core compiled then
+is drawn in the face it names, and it has letters Comic Neue lacks: Greek, Cyrillic, Vietnamese, and
+some of Turkish, Romanian, Latvian, Lithuanian, Welsh, Maltese and romanised Japanese. To letter in
+it, copy its folder out of the package, in the folder your document is in:
+
+<!--- skip: next -->
+
+```bash
+python -c "import pathlib, shutil, scenet; shutil.copytree(pathlib.Path(scenet.__file__).parent / 'fonts/source-sans-pro', 'fonts', dirs_exist_ok=True)"
+```
+
+or take [the three files from the repository](https://github.com/creatoan/scenet/tree/main/src/scenet/fonts/source-sans-pro).
+Then name them:
+
+```{code-block} yaml
+:caption: Part of comic/chapter-one.scene.yaml
+
+lettering:
+  font:
+    regular: fonts/SourceSansPro-Regular.ttf
+    italic: fonts/SourceSansPro-It.ttf
+    bold_italic: fonts/SourceSansPro-BoldIt.ttf
+```
 
 ## Which fonts
 

@@ -103,8 +103,9 @@ CI gate that fails if any dependency ever changes to a license outside the allow
 
 None of them supplies the lettering faces. Determinism requires that text measures identically
 everywhere, and a system font lookup cannot promise that, nor can a font package that may publish
-other glyphs: so the faces are files of Scenet's own package, Source Sans Pro for the text and
-Bangers for sound effects, each with its licence beside it. They are under the SIL Open Font
+other glyphs: so the faces are files of Scenet's own package, Comic Neue for the text,
+Bangers for sound effects and Source Sans Pro, the text face up to 0.17, for the Panel Cores that name
+it, each with its licence beside it. They are under the SIL Open Font
 License, whose notice must travel with redistribution; see `THIRD_PARTY_NOTICES.md`.
 
 ## Without installing anything

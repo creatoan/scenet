@@ -12,6 +12,9 @@ another one.
 
 import hashlib
 import json
+import shlex
+import subprocess
+import sys
 from importlib.metadata import distribution
 from importlib.resources import files
 from pathlib import Path
@@ -28,17 +31,27 @@ from scenet.emit.strip import render_strip
 from scenet.emit.svg import render
 from scenet.errors import CoreSyntaxError, RenderError
 from scenet.ir import Face
-from scenet.solve.text import SHIPPED_FACES, FontMetrics
+from scenet.lettering import shipped_by_digest
+from scenet.solve.text import FORMER_FACES, SHIPPED_FACES, FontMetrics
 from tests.borrowed_faces import OTHER_REGULAR
 from tests.cores import book_of
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE_FONTS = Path(str(files("scenet").joinpath("fonts")))
 
-#: The files the shipped text faces are, by name: Source Sans Pro 2.020 (regular) and
-#: 1.075 (italic, bold italic), byte for byte the files the `font-source-sans-pro` 0.0.1
-#: package carried, which every golden was measured in. A different file is a different
-#: font: it moves the goldens, and needs its licence read again.
+#: The files the shipped text faces are, by name: Comic Neue as `scripts/build_lettering_face.py`
+#: completes it, which every golden was measured in. A different file is a different font: it
+#: moves the goldens, needs its licence read again, and once a release has carried it, a Core
+#: names it by this digest.
+COMIC_NEUE = {
+    "ComicNeue-Regular.ttf": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
+    "ComicNeue-Italic.ttf": "0d367cd952a47c60a3a7276c59a0fb43edbe7e04afec2a3b307b9b790cd5635e",
+    "ComicNeue-BoldItalic.ttf": "de7e6da80fd5f6686f7a3855d7726fac4531966ca5fd55d84f618aa2d090f3f5",
+}
+
+#: The files the text faces were up to 0.17: Source Sans Pro 2.020 (regular) and 1.075
+#: (italic, bold italic), byte for byte the files the `font-source-sans-pro` 0.0.1 package
+#: carried. A Core compiled then names them by these digests, so they ship still.
 SOURCE_SANS = {
     "SourceSansPro-Regular.ttf": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
     "SourceSansPro-It.ttf": "36133e9f508b0b4c639e84b2a09855350be0b13700ad729ab519aa78e5c48d20",
@@ -75,13 +88,20 @@ class TestTheyShipInThePackage:
 
     def test_the_text_faces_are_the_files_the_goldens_were_measured_in(self):
         found = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in _font_files()}
-        assert {name: found.get(name) for name in SOURCE_SANS} == SOURCE_SANS
+        assert {name: found.get(name) for name in COMIC_NEUE} == COMIC_NEUE
 
-    def test_the_shipped_faces_are_every_font_the_package_carries(self):
-        # Beside them, Comic Neue completed (#389), which nothing is lettered in yet:
-        # `tests/test_comic_neue_completed.py` holds its three files.
-        used = [path.resolve() for path in _font_files() if path.parent.name != "comic-neue"]
-        assert sorted(path.resolve() for path in SHIPPED_FACES.values()) == used
+    def test_the_former_text_faces_are_the_files_older_cores_name(self):
+        found = {
+            path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in FORMER_FACES.values()
+        }
+        assert found == SOURCE_SANS
+
+    def test_the_faces_named_are_every_font_the_package_carries(self):
+        named = (*SHIPPED_FACES.values(), *FORMER_FACES.values())
+        assert sorted(path.resolve() for path in named) == [
+            path.resolve() for path in _font_files()
+        ]
 
     @pytest.mark.parametrize("font", _font_files(), ids=lambda path: path.name)
     def test_each_font_has_its_licence_beside_it(self, font: Path):
@@ -146,20 +166,20 @@ class TestCoreNamesEveryFaceItLettersIn:
     def test_the_regular_face_is_named_by_the_digest_of_its_file(self):
         font = scenet.compile_panel(CAST + PLAIN).core.fonts[Face.REGULAR]
         assert font == CoreFont(
-            family="Source Sans Pro",
+            family="Comic Neue",
             style="Regular",
-            sha256=SOURCE_SANS["SourceSansPro-Regular.ttf"],
+            sha256=COMIC_NEUE["ComicNeue-Regular.ttf"],
         )
 
     def test_emphasis_names_the_bold_italic(self):
         fonts = scenet.compile_panel(CAST + STRESSED).core.fonts
         assert set(fonts) == {Face.REGULAR, Face.BOLD_ITALIC}
-        assert fonts[Face.BOLD_ITALIC].sha256 == SOURCE_SANS["SourceSansPro-BoldIt.ttf"]
+        assert fonts[Face.BOLD_ITALIC].sha256 == COMIC_NEUE["ComicNeue-BoldItalic.ttf"]
 
     def test_an_italic_caption_names_the_italic(self):
         fonts = scenet.compile_panel(CAST + CAPTIONED).core.fonts
         assert fonts == {Face.ITALIC: _shipped(Face.ITALIC)}
-        assert fonts[Face.ITALIC].sha256 == SOURCE_SANS["SourceSansPro-It.ttf"]
+        assert fonts[Face.ITALIC].sha256 == COMIC_NEUE["ComicNeue-Italic.ttf"]
 
     def test_a_sound_effect_names_the_display_face(self):
         fonts = scenet.compile_panel(CAST + SOUNDED).core.fonts
@@ -177,12 +197,12 @@ class TestCoreNamesEveryFaceItLettersIn:
             "lettering: {font: fonts/Own.ttf}\n" + CAST + PLAIN, base=base
         ).core
         assert set(core.fonts) == {Face.REGULAR}
-        assert core.fonts[Face.REGULAR].family == "Comic Neue"
+        assert core.fonts[Face.REGULAR].style == "Bold"
 
     def test_it_is_written_and_read_back(self):
         core = scenet.compile_panel(CAST + STRESSED + "  - sfx: {text: KRAK}\n").core
         payload = json.loads(core.to_json())
-        assert payload["fonts"]["regular"]["sha256"] == SOURCE_SANS["SourceSansPro-Regular.ttf"]
+        assert payload["fonts"]["regular"]["sha256"] == COMIC_NEUE["ComicNeue-Regular.ttf"]
         assert PanelCore.from_json(core.to_json()) == core
 
     def test_every_panel_of_a_book_names_its_faces(self):
@@ -218,11 +238,20 @@ class TestACoreMustNameItsFaces:
         payload["fonts"]["italic"] = payload["fonts"]["regular"]
         assert Face.ITALIC in PanelCore.from_json(json.dumps(payload)).fonts
 
-    def test_a_format_one_core_is_named_in_the_shipped_faces(self):
+    def test_a_format_one_core_is_named_in_the_faces_shipped_when_it_was_written(self):
+        """It names no face, and was drawn in the one Scenet had: never today's default."""
         old = ROOT / "tests" / "data" / "core-0.11.1" / "07-gaze.core.json"
         core = PanelCore.from_json(old.read_text(encoding="utf-8"))
         assert core.balloons
-        assert core.fonts[Face.REGULAR] == _shipped(Face.REGULAR)
+        assert core.fonts[Face.REGULAR].sha256 == SOURCE_SANS["SourceSansPro-Regular.ttf"]
+
+    def test_a_format_one_core_is_set_where_its_own_face_puts_the_letters(self):
+        old = ROOT / "tests" / "data" / "core-0.11.1" / "07-gaze.core.json"
+        core = PanelCore.from_json(old.read_text(encoding="utf-8"))
+        regular = FontMetrics(FORMER_FACES[Face.REGULAR])
+        balloon = core.balloons[0]
+        width = regular.measure(balloon.lines[0], balloon.font_size)
+        assert balloon.setting[0].width == pytest.approx(width, abs=0.01)
 
     @pytest.mark.parametrize(
         "path",
@@ -240,6 +269,25 @@ class TestACoreMustNameItsFaces:
             assert len(font["sha256"]) == 64
             assert font["family"]
             assert font["style"]
+
+
+class TestACoreOfAnEarlierReleaseStillDraws:
+    """The faces of 0.17 ship on, so a Core that names them needs no font handed over."""
+
+    OLD = ROOT / "tests" / "data" / "core-0.17.0" / "53-too-many-words.core.json"
+
+    def test_the_former_faces_are_found_by_digest(self):
+        found = shipped_by_digest()
+        assert {found[digest].family for digest in SOURCE_SANS.values()} == {"Source Sans Pro"}
+        assert {found[digest].family for digest in COMIC_NEUE.values()} == {"Comic Neue"}
+        assert BANGERS in found
+
+    def test_a_core_of_0_17_is_drawn_in_the_face_it_names(self):
+        core = PanelCore.from_json(self.OLD.read_text(encoding="utf-8"))
+        regular = FontMetrics(FORMER_FACES[Face.REGULAR])
+        assert core.fonts[Face.REGULAR].sha256 == regular.sha256
+        letter = core.balloons[0].lines[0][0]
+        assert regular.glyph_outlines(letter)[0][0] in render(core)
 
 
 class TestADifferentFaceIsRefused:
@@ -266,7 +314,7 @@ class TestADifferentFaceIsRefused:
 
     def test_a_default_face_of_another_digest_is_refused_naming_the_face(self):
         core = self._with_regular("0" * 64)
-        with pytest.raises(RenderError, match=r"regular face .*Source Sans Pro Regular"):
+        with pytest.raises(RenderError, match=r"regular face .*Comic Neue Regular"):
             render(core)
 
     def test_the_refusal_names_the_digest_it_wanted(self):
@@ -276,13 +324,13 @@ class TestADifferentFaceIsRefused:
 
     def test_every_renderer_refuses_it(self):
         core = self._with_regular("0" * 64)
-        with pytest.raises(RenderError, match="Source Sans Pro Regular"):
+        with pytest.raises(RenderError, match="Comic Neue Regular"):
             render_strip([("one", core)])
-        with pytest.raises(RenderError, match="Source Sans Pro Regular"):
+        with pytest.raises(RenderError, match="Comic Neue Regular"):
             render_pdf(book_of([], {"one": core}))
 
     def test_live_text_refuses_it_too(self):
-        with pytest.raises(RenderError, match="Source Sans Pro Regular"):
+        with pytest.raises(RenderError, match="Comic Neue Regular"):
             render(self._with_regular("0" * 64), live_text=True)
 
     def test_handing_over_the_font_with_that_digest_draws_it(self):
@@ -291,3 +339,23 @@ class TestADifferentFaceIsRefused:
         assert render(core, resources={other.sha256: other.data}) != render(
             scenet.compile_panel(CAST + PLAIN).core
         )
+
+
+class TestTheFormerFaceIsOneYouCanName:
+    """The way back the changelog gives, as `docs/howto/letter_in_your_own_font.md` writes it."""
+
+    def test_the_command_and_the_key_letter_in_source_sans_pro(self, tmp_path: Path):
+        page = (ROOT / "docs" / "howto" / "letter_in_your_own_font.md").read_text(encoding="utf-8")
+        section = page.split("## Keep Source Sans Pro\n", 1)[1]
+        command = section.split("```bash\n", 1)[1].split("\n```", 1)[0]
+        key = section.split(".scene.yaml\n\n", 1)[1].split("```", 1)[0]
+        program, *arguments = shlex.split(command)
+        assert program == "python"
+        subprocess.run([sys.executable, *arguments], cwd=tmp_path, check=True)  # noqa: S603 -- the command the page gives, on this Python
+        document = tmp_path / "one.panel.yaml"
+        document.write_text(
+            key + CAST + STRESSED + "  - caption: {text: The next day., kind: locale}\n",
+            encoding="utf-8",
+        )
+        fonts = scenet.compile_panel(document).core.fonts
+        assert {font.sha256 for font in fonts.values()} == set(SOURCE_SANS.values())

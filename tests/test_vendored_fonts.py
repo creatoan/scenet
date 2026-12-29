@@ -38,6 +38,7 @@ def test_it_passes_on_the_package_and_lists_every_shipped_face(script: ModuleTyp
     out = capsys.readouterr().out
     for path in SHIPPED_FACES.values():
         assert path.name in out
+    assert "Comic Neue" in out
     assert "Source Sans Pro" in out
     assert "Bangers" in out
     assert "OFL-1.1" in out
@@ -46,15 +47,15 @@ def test_it_passes_on_the_package_and_lists_every_shipped_face(script: ModuleTyp
 def test_a_font_with_no_licence_beside_it_fails_and_is_named(script: ModuleType, tmp_path, capsys):
     family = tmp_path / "comic"
     family.mkdir()
-    shutil.copy(OTHER_REGULAR, family / "ComicNeue-Regular.ttf")
+    shutil.copy(OTHER_REGULAR, family / "ComicNeue-Bold.ttf")
     assert script.main([str(tmp_path)]) == 1
-    assert "comic/ComicNeue-Regular.ttf: no OFL.txt beside it" in capsys.readouterr().err
+    assert "comic/ComicNeue-Bold.ttf: no OFL.txt beside it" in capsys.readouterr().err
 
 
 def test_a_licence_of_another_holder_fails(script: ModuleType, tmp_path, capsys):
     family = tmp_path / "comic"
     family.mkdir()
-    shutil.copy(OTHER_REGULAR, family / "ComicNeue-Regular.ttf")
+    shutil.copy(OTHER_REGULAR, family / "ComicNeue-Bold.ttf")
     bangers = next(path for path in SHIPPED_FACES.values() if path.name.startswith("Bangers"))
     shutil.copy(bangers.parent / "OFL.txt", family / "OFL.txt")
     assert script.main([str(tmp_path)]) == 1
@@ -64,7 +65,7 @@ def test_a_licence_of_another_holder_fails(script: ModuleType, tmp_path, capsys)
 def test_a_licence_that_names_the_holder_passes(script: ModuleType, tmp_path):
     family = tmp_path / "comic"
     family.mkdir()
-    shutil.copy(OTHER_REGULAR, family / "ComicNeue-Regular.ttf")
+    shutil.copy(OTHER_REGULAR, family / "ComicNeue-Bold.ttf")
     shutil.copy(GALLERY_FONTS / "OFL.txt", family / "OFL.txt")
     assert script.main([str(tmp_path)]) == 0
 

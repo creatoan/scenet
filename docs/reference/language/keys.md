@@ -71,7 +71,7 @@ in. A name in angle brackets is the author's: `cast.<id>.pose` is `pose` under a
 | [`landmarks`](puppet.md#landmarks) | puppet | Each vertical body landmark, as a distance down from the top of the head, in the puppet's own units: the crop lines a shot type names. | 0.13 |
 | [`landmarks.head_top`](puppet.md#landmarkshead_top) | puppet | The origin every other landmark is measured down from. | 0.13 |
 | [`lettering`](lettering.md#lettering) | panel, scene | How the lettering is set: the dialogue type size, and the font files. | 0.11 |
-| [`lettering.font`](lettering.md#letteringfont) | panel, scene | The font files to letter in, relative to the document: one file for every face, or one for each. Left out, Source Sans Pro. | 0.11 |
+| [`lettering.font`](lettering.md#letteringfont) | panel, scene | The font files to letter in, relative to the document: one file for every face, or one for each. Left out, Comic Neue. | 0.11 |
 | [`lettering.font.bold_italic`](lettering.md#letteringfontbold_italic) | panel, scene | The font file a stressed word, `_word_`, is lettered in. Left out, it is `italic`, or `regular` when there is no italic, and a note says so. | 0.11 |
 | [`lettering.font.display`](lettering.md#letteringfontdisplay) | panel, scene | The font file sound effects are lettered in. Left out, the shipped display face, Bangers, whatever the other faces are. | 0.11 |
 | [`lettering.font.italic`](lettering.md#letteringfontitalic) | panel, scene | The font file every caption but a `spoken` one is lettered in. Left out, they are set in `regular`. | 0.11 |

@@ -6,42 +6,6 @@ what that means for the pages you make, in plain words.
 
 ## Fonts
 
-### Source Sans Pro
-
-Licensed under the [SIL Open Font License 1.1][ofl]. Copyright 2010, 2012, 2014 Adobe Systems
-Incorporated (<http://www.adobe.com/>), with Reserved Font Name 'Source'. Designed by Paul D. Hunt.
-
-The text face balloons and captions are lettered in: the regular (version 2.020), the italic and
-the bold italic (1.075). It is vendored: `src/scenet/fonts/source-sans-pro/` ships inside the
-`scenet` wheel, with the licence beside the fonts as `OFL.txt`, as the OFL requires. The three
-files are byte for byte those the `font-source-sans-pro` 0.0.1 package carried, which Scenet
-depended on until #435; `tests/test_shipped_faces.py` pins each file's SHA-256 and checks the
-licence, in each font's own `name` table and beside it.
-
-No dependency supplies font bytes. A font package could publish other glyphs under the same
-version range, and the compiler measures glyph advance widths to size speech balloons: Panel Core
-names each face by the digest of its file, and a renderer refuses a face it does not hold. Looking
-up a system font would make the result depend on whichever machine compiled it, which is
-precisely what a reproducible compiler cannot allow.
-
-Source Sans Pro is a legible humanist sans rather than a comic lettering face. That is a placeholder
-choice: style belongs to the deferred interpretation layer, and the font is configurable.
-
-### Bangers
-
-Licensed under the [SIL Open Font License 1.1][ofl]. Copyright 2010 The Bangers Project Authors
-(<https://github.com/googlefonts/bangers>). Drawn by Vernon Adams.
-
-The display face sound effects are lettered in. It is vendored: `src/scenet/fonts/bangers/`
-ships inside the `scenet` wheel, `Bangers-Regular.ttf` with the licence beside it as `OFL.txt`, as
-the OFL requires. It is the file from
-[google/fonts](https://github.com/google/fonts/tree/cf67eacb4b4c70430d1c02e55ba0d02232e85fa1/ofl/bangers)
-at commit `cf67eac` (version 2.100); `tests/test_display_face.py` pins its SHA-256 and checks the
-licence, in the font's own `name` table and beside it. The dependency licence gate checks installed
-distributions and cannot see a file inside one, which is why the *Dependency licenses* job also
-runs `scripts/vendored_fonts.py`: it lists every font the package ships, and fails on one without
-its licence beside it.
-
 ### Comic Neue, completed
 
 Licensed under the [SIL Open Font License 1.1][ofl]. Made of four fonts under that licence:
@@ -55,6 +19,7 @@ Licensed under the [SIL Open Font License 1.1][ofl]. Made of four fonts under th
 - Comic Relief 1.200, copyright 2013 The Comic Relief Project Authors
   (<https://github.com/loudifier/Comic-Relief>), by Jeff Davis.
 
+The face balloons and captions are lettered in when a document names no font.
 `src/scenet/fonts/comic-neue/` ships inside the `scenet` wheel: the regular, the italic and the bold
 italic of Comic Neue, with the Latin, Greek and Cyrillic letters and the signs they lack added by
 Scenet contributors. The characters they had are drawn as they were, but for three that the
@@ -71,6 +36,40 @@ Neue's in `examples/gallery/fonts/`, the others in `scripts/lettering_sources/`,
 [google/fonts](https://github.com/google/fonts/tree/8b4437f3c0cb803ab2d1a36c7fcebadee3b1a5d4/ofl)
 at commit `8b4437f`, and the script refuses any other. `tests/test_comic_neue_completed.py` builds the
 faces again and compares every byte.
+
+### Source Sans Pro
+
+Licensed under the [SIL Open Font License 1.1][ofl]. Copyright 2010, 2012, 2014 Adobe Systems
+Incorporated (<http://www.adobe.com/>), with Reserved Font Name 'Source'. Designed by Paul D. Hunt.
+
+The text face balloons and captions were lettered in up to Scenet 0.17: the regular (version 2.020),
+the italic and the bold italic (1.075). Nothing is compiled in it unless a document names it; it
+ships because a Panel Core written then names it by digest, and is drawn in it. It is vendored: `src/scenet/fonts/source-sans-pro/` ships inside the
+`scenet` wheel, with the licence beside the fonts as `OFL.txt`, as the OFL requires. The three
+files are byte for byte those the `font-source-sans-pro` 0.0.1 package carried, which Scenet
+depended on until #435; `tests/test_shipped_faces.py` pins each file's SHA-256 and checks the
+licence, in each font's own `name` table and beside it.
+
+No dependency supplies font bytes. A font package could publish other glyphs under the same
+version range, and the compiler measures glyph advance widths to size speech balloons: Panel Core
+names each face by the digest of its file, and a renderer refuses a face it does not hold. Looking
+up a system font would make the result depend on whichever machine compiled it, which is
+precisely what a reproducible compiler cannot allow.
+
+### Bangers
+
+Licensed under the [SIL Open Font License 1.1][ofl]. Copyright 2010 The Bangers Project Authors
+(<https://github.com/googlefonts/bangers>). Drawn by Vernon Adams.
+
+The display face sound effects are lettered in. It is vendored: `src/scenet/fonts/bangers/`
+ships inside the `scenet` wheel, `Bangers-Regular.ttf` with the licence beside it as `OFL.txt`, as
+the OFL requires. It is the file from
+[google/fonts](https://github.com/google/fonts/tree/cf67eacb4b4c70430d1c02e55ba0d02232e85fa1/ofl/bangers)
+at commit `cf67eac` (version 2.100); `tests/test_display_face.py` pins its SHA-256 and checks the
+licence, in the font's own `name` table and beside it. The dependency licence gate checks installed
+distributions and cannot see a file inside one, which is why the *Dependency licenses* job also
+runs `scripts/vendored_fonts.py`: it lists every font the package ships, and fails on one without
+its licence beside it.
 
 ### Comic Neue (gallery example only)
 

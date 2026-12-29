@@ -17,10 +17,12 @@ import scenet.emit.pdf_fonts
 from scenet.diagnostics import diagnose_source
 from scenet.emit.pdf_fonts import pdf_font
 from scenet.errors import MalformedAssetError, RenderError
+from scenet.ir import Face
 from scenet.solve.text import (
     _PROBED,
     DEFAULT_FONT_PATH,
     EXTENSION_LOOKUP,
+    FORMER_FACES,
     FontMetrics,
     _ClassPairs,
 )
@@ -104,11 +106,11 @@ def test_a_later_read_of_broken_kerning_is_refused_alike():
 
 
 def _with_a_class_past_its_rows(glyph: str) -> bytes:
-    """The shipped face, with one glyph put in a first class its class pairs have no row for.
+    """Source Sans, with one glyph put in a first class its class pairs have no row for.
 
-    The ones it shares a class with in Source Sans (`e`, `egrave`) are kerned as before.
+    The ones it shares a class with (`e`, `egrave`) are kerned as before.
     """
-    font = TTFont(DEFAULT_FONT_PATH)
+    font = TTFont(FORMER_FACES[Face.REGULAR])
     table: Any = font["GPOS"].table  # fontTools builds its tables at run time
     for lookup in table.LookupList.Lookup:
         for subtable in lookup.SubTable:
@@ -133,7 +135,8 @@ class TestKerningClassRows:
     def test_a_class_with_no_row_is_refused_when_measured(self):
         """Never fontTools' or Python's own exception, half way through a compile."""
         damaged = FontMetrics(Path("fonts/a.ttf"), data=_with_a_class_past_its_rows("eacute"))
-        assert damaged.measure("Hello", 20) == FontMetrics(DEFAULT_FONT_PATH).measure("Hello", 20)
+        whole = FontMetrics(FORMER_FACES[Face.REGULAR])
+        assert damaged.measure("Hello", 20) == whole.measure("Hello", 20)
         with pytest.raises(MalformedAssetError, match=r"its kerning cannot be read$"):
             damaged.measure("Caf\u00e9 V", 20)
 

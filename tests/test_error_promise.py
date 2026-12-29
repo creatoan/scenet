@@ -54,7 +54,7 @@ from tests.under_mutmut import reads_the_source
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src" / "scenet"
 GALLERY = ROOT / "examples" / "gallery"
-COMIC_NEUE = (GALLERY / "fonts" / "ComicNeue-Regular.ttf").read_bytes()
+COMIC_NEUE = (GALLERY / "fonts" / "ComicNeue-Bold.ttf").read_bytes()
 
 PANEL = "cast: {a: {reference: alice}}\nscript: [{say: {by: a, text: Hello.}}]\n"
 PAGE = "cast: {a: {reference: alice}}\npanels: {one: {}}\npages: [{tiers: [{panels: [one]}]}]\n"

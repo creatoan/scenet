@@ -104,7 +104,7 @@ class TestTheFaceIsUsed:
         core = scenet.compile_panel(path).core
         assert core.fonts[Face.REGULAR] == CoreFont(
             family="Comic Neue",
-            style="Regular",
+            style="Bold",
             sha256=_digest(folder / "fonts" / "Lettering-Regular.ttf"),
         )
 
@@ -143,7 +143,7 @@ class TestTheFaceIsUsed:
 
     def test_a_panel_without_a_font_records_the_shipped_faces(self):
         fonts = scenet.compile_panel(CAST + SAY).core.fonts
-        assert {font.family for font in fonts.values()} == {"Source Sans Pro"}
+        assert {font.family for font in fonts.values()} == {"Comic Neue"}
         assert not scenet.compile_panel(CAST + SAY).resources
 
     def test_the_scene_default_letters_every_panel(self, folder: Path):
@@ -170,14 +170,14 @@ class TestTheFaceIsUsed:
         assert book.panels["1"].core.fonts[Face.REGULAR].sha256 == _digest(OTHER_REGULAR)
 
     def test_live_text_names_the_declared_family(self, folder: Path):
-        path = _write(folder, f"lettering: {{font: fonts/Lettering-Regular.ttf}}\n{CAST}{SAY}")
+        path = _write(folder, f"lettering: {{font: fonts/Lettering-Italic.ttf}}\n{CAST}{SAY}")
         result = scenet.compile_panel(path)
         svg = render(result.core, resources=result.resources, live_text=True)
-        assert 'font-family="Comic Neue, sans-serif"' in svg
+        assert 'font-family="Source Sans Pro, sans-serif"' in svg
 
     def test_live_text_without_a_font_names_the_shipped_family(self):
         svg = render(scenet.compile_panel(CAST + SAY).core, live_text=True)
-        assert 'font-family="Source Sans Pro, sans-serif"' in svg
+        assert 'font-family="Comic Neue, sans-serif"' in svg
 
     def test_the_drawing_is_at_the_size_measured(self, folder: Path):
         path = _write(folder, f"lettering: {{font: fonts/Lettering-Regular.ttf}}\n{CAST}{SAY}")
@@ -441,7 +441,7 @@ class TestRenderingNeedsTheFont:
         shipped = Font.from_bytes(load_metrics().data)
         result = scenet.compile_panel(CAST + SAY, font=shipped)
         assert result.core == scenet.compile_panel(CAST + SAY).core
-        assert result.core.fonts[Face.REGULAR].family == "Source Sans Pro"
+        assert result.core.fonts[Face.REGULAR].family == "Comic Neue"
 
     def test_compile_ir_takes_the_folder_too(self, folder: Path):
         panel = parse_panel(f"lettering: {{font: fonts/Lettering-Regular.ttf}}\n{CAST}{SAY}")
@@ -453,8 +453,7 @@ class TestRenderingNeedsTheFont:
         body = "lettering: {font: fonts/Lettering-Regular.ttf}\n" + CAST + SAY
         book = scenet.compile(body, base=folder)
         assert (
-            json.loads(book.panels["panel"].core.to_json())["fonts"]["regular"]["style"]
-            == "Regular"
+            json.loads(book.panels["panel"].core.to_json())["fonts"]["regular"]["style"] == "Bold"
         )
 
     def test_a_script_parsed_alone_can_be_compiled_against_its_folder(self, folder: Path):

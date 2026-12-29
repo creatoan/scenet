@@ -131,7 +131,7 @@ A face goes in only if its licence allows it, as the font itself says in its `OS
 (`fsType`). Installable, print-and-preview and editable faces are embedded, and one that may not
 be subset is embedded whole. A face with a restricted licence, or one whose bitmaps alone may go
 in, keeps its lettering in outlines, and a note names it. So does a CFF2 face, which a PDF 1.6 file
-cannot carry. Source Sans Pro, Bangers and the gallery's Comic Neue are under the SIL Open Font
+cannot carry. Comic Neue, Bangers and Source Sans Pro, the faces Scenet ships, are under the SIL Open Font
 License, which lets a document embed them, whole or as a subset. What you build is yours, and so
 is the right to embed the bundled fonts in a comic you sell: see
 [Who owns what you build](../explanation/licensing.md).

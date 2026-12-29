@@ -68,31 +68,42 @@ RAGGEDNESS_WEIGHT = 0.3
 #: are part of what one release of Scenet is, so they ship in its wheel.
 SHIPPED_FONTS = Path(str(files("scenet").joinpath("fonts")))
 
-#: The regular face: Source Sans Pro, by Paul D. Hunt for Adobe, version 2.020.
-DEFAULT_FONT_PATH = SHIPPED_FONTS / "source-sans-pro" / "SourceSansPro-Regular.ttf"
+#: The regular face: Comic Neue, by Craig Rozynski and Hrant Papazian, version 2.003. Drawn
+#: after the way comics are lettered, in mixed case, with an italic and a bold italic of
+#: its own.
+DEFAULT_FONT_PATH = SHIPPED_FONTS / "comic-neue" / "ComicNeue-Regular.ttf"
 
 #: The italic face of the same family, for the caption kinds letterers set in italic.
 #: A real font file rather than a skew transform: a synthetic oblique measures as the
 #: roman face and draws as neither, which is exactly the disagreement between
 #: measurement and rendering this module exists to prevent.
-ITALIC_FONT_PATH = SHIPPED_FONTS / "source-sans-pro" / "SourceSansPro-It.ttf"
+ITALIC_FONT_PATH = SHIPPED_FONTS / "comic-neue" / "ComicNeue-Italic.ttf"
 
 #: The bold italic face of the same family, for emphasis. Blambot: "There's almost no
 #: plain bold in comics dialogue. Typically, bold italic is used when emphasis is placed
 #: on a word." A real file for the same reason the italic is one.
-BOLD_ITALIC_FONT_PATH = SHIPPED_FONTS / "source-sans-pro" / "SourceSansPro-BoldIt.ttf"
+BOLD_ITALIC_FONT_PATH = SHIPPED_FONTS / "comic-neue" / "ComicNeue-BoldItalic.ttf"
 
 #: The display face sound effects are lettered in: Bangers, by Vernon Adams, drawn in the
 #: manner of mid-century comic cover lettering. Not of the same family, and not meant to
 #: be -- a sound effect is letters treated as picture, not as text.
 DISPLAY_FONT_PATH = SHIPPED_FONTS / "bangers" / "Bangers-Regular.ttf"
 
-#: The shipped family, face by face.
+#: The family a document that names no font is lettered in, face by face.
 SHIPPED_FACES: dict[Face, Path] = {
     Face.REGULAR: DEFAULT_FONT_PATH,
     Face.ITALIC: ITALIC_FONT_PATH,
     Face.BOLD_ITALIC: BOLD_ITALIC_FONT_PATH,
     Face.DISPLAY: DISPLAY_FONT_PATH,
+}
+
+#: The text faces a document that named no font was lettered in up to 0.17: Source Sans Pro,
+#: by Paul D. Hunt for Adobe. Nothing is compiled in them now. They ship because a Panel Core
+#: names its faces by the digest of their files, and one written then is drawn only in these.
+FORMER_FACES: dict[Face, Path] = {
+    Face.REGULAR: SHIPPED_FONTS / "source-sans-pro" / "SourceSansPro-Regular.ttf",
+    Face.ITALIC: SHIPPED_FONTS / "source-sans-pro" / "SourceSansPro-It.ttf",
+    Face.BOLD_ITALIC: SHIPPED_FONTS / "source-sans-pro" / "SourceSansPro-BoldIt.ttf",
 }
 
 #: A run of text in one face: what a line of lettering is made of.
@@ -1224,7 +1235,7 @@ class FontMetrics:
         >>> from scenet.solve.text import DEFAULT_FONT_PATH, FontMetrics
         >>> font = FontMetrics(DEFAULT_FONT_PATH)
         >>> font.family
-        'Source Sans Pro'
+        'Comic Neue'
 
     See Also:
         :class:`Font <scenet.lettering.Font>`, the font a compile is given.
@@ -1791,7 +1802,7 @@ class Typeface:
         >>> from scenet.ir import Face
         >>> from scenet.solve.text import Typeface
         >>> Typeface().face(Face.BOLD_ITALIC).path.name
-        'SourceSansPro-BoldIt.ttf'
+        'ComicNeue-BoldItalic.ttf'
     """
 
     regular: FontMetrics | None = None

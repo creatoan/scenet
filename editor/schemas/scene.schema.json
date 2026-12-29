@@ -1293,7 +1293,7 @@
             }
           ],
           "default": null,
-          "description": "The font files to letter in, relative to the document: one file for every face, or one for each. Left out, Source Sans Pro."
+          "description": "The font files to letter in, relative to the document: one file for every face, or one for each. Left out, Comic Neue."
         },
         "size": {
           "anyOf": [
@@ -2935,7 +2935,7 @@
             }
           ],
           "default": null,
-          "description": "The font files to letter in, relative to the document: one file for every face, or one for each. Left out, Source Sans Pro."
+          "description": "The font files to letter in, relative to the document: one file for every face, or one for each. Left out, Comic Neue."
         },
         "size": {
           "anyOf": [

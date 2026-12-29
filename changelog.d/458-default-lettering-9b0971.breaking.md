@@ -1,0 +1,19 @@
+- **Lettering nobody set is Comic Neue, at a size that prints, inside its outline**
+  ([#458](https://github.com/creatoan/scenet/issues/458),
+  [#389](https://github.com/creatoan/scenet/issues/389),
+  [#387](https://github.com/creatoan/scenet/issues/387)). Every panel with a balloon or a caption
+  that names no font is drawn anew.
+  - *The face.* Dialogue is set in Comic Neue, captions in its italic, a stressed word in its bold
+    italic; sound effects stay in Bangers. To keep Source Sans Pro, copy its files beside the
+    document and name them:
+    `lettering: {font: {regular: fonts/SourceSansPro-Regular.ttf, italic: fonts/SourceSansPro-It.ttf, bold_italic: fonts/SourceSansPro-BoldIt.ttf}}`;
+    [Keep Source Sans Pro](https://creatoan.github.io/scenet/howto/letter_in_your_own_font.html#keep-source-sans-pro)
+    has the command that copies them. Do it for a document in Greek, Cyrillic or Vietnamese, or with
+    letters of Turkish, Romanian, Latvian, Lithuanian, Welsh, Maltese or romanised Japanese that
+    Comic Neue lacks: it is now refused as `missing-glyph`. A Panel Core compiled by an earlier
+    release still renders, in Source Sans Pro.
+  - *The size.* Dialogue is 3.5% of the panel's height, or of the page's tier, held between 21 and 35
+    units: 6 to 10 points in print. A `lettering.size` is taken as written, as before.
+  - *The outline.* The balloon of a thought or a shout is large enough for the ellipse or the burst
+    drawn in it, and the corners of a speech balloon no longer reach its letters. A very crowded
+    panel can be refused, for want of room, where it was drawn with letters across the line.

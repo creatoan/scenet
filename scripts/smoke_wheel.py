@@ -19,6 +19,11 @@ import scenet
 #: `OFL.txt` beside them. No dependency supplies font bytes (#435): without these, the wheel
 #: installs and imports, and fails at the first balloon.
 SHIPPED_FONTS = {
+    "comic-neue": (
+        "ComicNeue-Regular.ttf",
+        "ComicNeue-Italic.ttf",
+        "ComicNeue-BoldItalic.ttf",
+    ),
     "source-sans-pro": (
         "SourceSansPro-Regular.ttf",
         "SourceSansPro-It.ttf",

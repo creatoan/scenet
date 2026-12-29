@@ -22,6 +22,7 @@ from scenet.limits import LIMITS
 from scenet.solve.choice import cheapest
 from scenet.solve.text import (
     DEFAULT_FONT_PATH,
+    FORMER_FACES,
     ITALIC_FONT_PATH,
     LINE_PENALTY,
     TARGET_ASPECT,
@@ -192,7 +193,7 @@ class TestLineBreakingCraft:
         ]
 
     def test_plain_text_is_wrapped_and_measured_in_the_face_given(self, metrics: FontMetrics):
-        italic = load_metrics(str(ITALIC_FONT_PATH))
+        italic = load_metrics(str(FORMER_FACES[Face.ITALIC]))
         text = "mmmm mmmm"
         assert metrics.measure(text, 40) > italic.measure(text, 40)
         assert wrap_to_width(text, italic, 40, italic.measure(text, 40)) == [text]

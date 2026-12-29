@@ -2946,7 +2946,7 @@ script:
 ### `lettering.font`
 
 <!-- facts: lettering.font -->
-The font files to letter in, relative to the document: one file for every face, or one for each. Left out, Source Sans Pro.
+The font files to letter in, relative to the document: one file for every face, or one for each. Left out, Comic Neue.
 
 | | |
 |---|---|
@@ -2958,7 +2958,7 @@ The font files to letter in, relative to the document: one file for every face, 
 | In the gallery | [Your own font](https://creatoan.github.io/scenet/gallery.html#your-own-font) |
 <!-- /facts -->
 
-Scenet letters in Source Sans Pro unless you name a face of your own. A font is always a **file
+Scenet letters in Comic Neue unless you name a face of your own. A font is always a **file
 you name**, never a font installed on the machine: what is measured has to be the same
 everywhere, or the same document would letter differently on two computers. Write one file for
 every face, `font: fonts/Comic-Regular.ttf`, or a mapping with a file for each.
@@ -2998,8 +2998,12 @@ whose fonts it was not given rather than draw its lettering in a face it was not
 `scenet build` and the playground hand them over for you. `--live-text` names your font's family.
 
 The faces letterers use are mostly commercial, or free only on their own terms. You can name one;
-Scenet can only ship a face whose licence allows it, which is why Source Sans Pro, under the SIL
-Open Font License, is the default. In the
+Scenet can only ship a face whose licence allows it, which is why the default is Comic Neue, under
+the SIL Open Font License. It draws the letters of most languages of western and central Europe. It
+has no Greek, no Cyrillic and no Vietnamese, and lacks some letters of Turkish, Romanian, Latvian,
+Lithuanian, Welsh and Maltese and the long vowels of romanised Japanese: for those, name a font that
+has them, such as
+[Source Sans Pro, the default up to 0.17](https://creatoan.github.io/scenet/howto/letter_in_your_own_font.html#keep-source-sans-pro). In the
 [playground](https://creatoan.github.io/scenet/playground/), **Font…** adds a file to the
 document's `fonts/` folder for as long as the tab is open.
 

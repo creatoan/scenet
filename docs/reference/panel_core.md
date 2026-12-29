@@ -400,8 +400,8 @@ have the same family in every document and every process.
 
 ```json
 "fonts": {
-  "regular": { "family": "Source Sans Pro", "style": "Regular", "sha256": "b77f…" },
-  "bold_italic": { "family": "Source Sans Pro", "style": "Bold Italic", "sha256": "eab3…" },
+  "regular": { "family": "Comic Neue", "style": "Regular", "sha256": "a0ee…" },
+  "bold_italic": { "family": "Comic Neue", "style": "Bold Italic", "sha256": "5c31…" },
   "display": { "family": "Bangers", "style": "Regular", "sha256": "4160…" }
 }
 ```

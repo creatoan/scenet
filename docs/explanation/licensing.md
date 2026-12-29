@@ -32,11 +32,12 @@ and no image model has been used anywhere in making them.
 Three families ship inside the package, all under the
 [SIL Open Font License 1.1](https://openfontlicense.org/) (OFL):
 
-- **Source Sans Pro** letters balloons and captions.
+- **Comic Neue** letters balloons and captions. It is completed with letters of Playpen Sans,
+  Shantell Sans and Comic Relief so that it writes the Latin alphabets of Europe, Vietnamese,
+  romanised Japanese, Greek, and the Cyrillic of the Slavic languages.
 - **Bangers** letters sound effects.
-- **Comic Neue**, completed with letters of Playpen Sans, Shantell Sans and Comic Relief so that it
-  writes the Latin alphabets of Europe, Vietnamese, romanised Japanese, Greek, and the Cyrillic of
-  the Slavic languages. Nothing is lettered in it yet.
+- **Source Sans Pro** lettered balloons and captions up to Scenet 0.17. It ships so that a Panel Core
+  compiled then is still drawn in the face it was measured in.
 
 Your comic may use them freely, and **embedding them in a comic you sell is allowed**: the OFL
 lets a document carry a font, whole or as a subset, in print or on screen. Lettering is also
