@@ -827,6 +827,45 @@ _RULES: dict[str, Rule] = {
         help="If it is dialogue, put the line under its cue, inside a panel; if not, ignore it.",
         level="note",
     ),
+    "looks-like-heading": Rule(
+        summary="A line in a comic script opens like a heading but is not read as one",
+        description=(
+            "A line opens as `PANEL 2 Maya climbs.` does, with a heading's word in capitals"
+            " and a number, and goes on as no heading may. It is read as prose, so the "
+            "lines under it stay in the panel above."
+        ),
+        help=(
+            "If it is a heading, put a full stop or a colon after its number: `PANEL 2. "
+            "Maya climbs.`"
+        ),
+        level="note",
+    ),
+    "looks-like-directive": Rule(
+        summary="A line in a comic script is set like a directive but sets nothing",
+        description=(
+            "A line opens with the name of a directive, `@shot medium_shot`, but has no "
+            "colon after it, or has no value on its line. It is read as prose, and nothing "
+            "is set."
+        ),
+        help=(
+            "Write the directive with a colon, and its value on the same line: `@shot: "
+            "medium_shot`."
+        ),
+        level="note",
+    ),
+    "spread-as-one-page": Rule(
+        summary="A double-page spread is laid out as one page",
+        description=(
+            "A heading opens a spread, `PAGES TWO-THREE`. Its panels are laid out on one "
+            "page, as wide as any other, named by both numbers. A later version may lay it "
+            "out as two facing pages."
+        ),
+        help=(
+            "Nothing is wrong with the script. To lay the panels out on two pages for now, "
+            "give each page a heading of its own."
+        ),
+        level="note",
+    ),
     "file-read": Rule(
         summary="A file a call names cannot be read",
         description=(

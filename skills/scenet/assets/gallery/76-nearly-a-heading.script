@@ -1,0 +1,43 @@
+---
+# Lines set nearly as a heading or a directive are, and a double-page spread.
+#
+# Three notes, and no error. The spread, PAGES TWO-THREE, is laid out as one page for now:
+# `spread-as-one-page`, with nothing to mend. The other two are slips. @shot in panel 2 has no
+# colon, so the panel keeps the shot the front matter sets, `looks-like-directive`: write it as
+# panel 1 does. And PANEL 3 has no full stop after its number, so it opens no panel,
+# `looks-like-heading`: the line is panel 2's description, and Theo's line is said in panel 2.
+# Write the heading as panel 2's is written, and the spread has its two panels.
+#
+# A comic script has no comments of its own, so this one is in the front matter, which is
+# YAML.
+page: {size: [1280, 900], margin: 40, gutter: 24, tier_gutter: 36}
+camera: {shot: full_shot}
+setting: {place: shore, time: dawn}
+staging:
+  - MAYA left_of THEO
+  - MAYA ground_shared_with THEO
+cast:
+  MAYA: {reference: alice, at: left_third}
+  THEO: {reference: bob, at: right_third, facing: left}
+# Try this: delete the "# " that starts the next line. The alice puppet has no `sleepy`
+# face: the error `unknown-expression`, on that line.
+#   NELL: {reference: alice, at: center, expression: sleepy}
+---
+
+PAGE ONE
+
+Panel 1. The top of the lighthouse steps, before dawn. Maya has run all the way up.
+@shot: medium_shot
+
+MAYA: The lamp's out!
+
+PAGES TWO-THREE (double-page spread)
+
+Panel 2. The whole coast, with the two of them small against it.
+@shot long_shot
+
+MAYA: Every ship out there is blind.
+
+PANEL 3 Closer. Theo has the matches.
+
+THEO: Then we light it by hand.

@@ -680,3 +680,11 @@ examples:
     group: Setting and colour
     summary: "An establishing shot and an insert with nobody in them, their setting drawn and their lettering placed, before the cast arrives."
     doc: reference/language/cast.md#cast
+  - id: nearly-a-heading
+    file: 76-nearly-a-heading.script
+    title: "Nearly a heading"
+    kind: script
+    group: What Scenet tells you
+    summary: "A script with a double-page spread, a heading that lacks its full stop and a directive that lacks its colon: each is noted at its line."
+    doc: reference/diagnostics.md#looks-like-heading
+    notes: [spread-as-one-page, looks-like-heading, looks-like-directive]

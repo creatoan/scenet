@@ -67,7 +67,10 @@ puppet the gallery has beside it, which the playground has beside every document
 | [`yaml-tag`](#yaml-tag) | error | A YAML tag is written |
 | [`dropped-relation`](#dropped-relation) | note | A shared staging relation does not apply in a panel its actor is left out of |
 | [`looks-like-dialogue`](#looks-like-dialogue) | note | A line in a comic script is set like dialogue but is not read as dialogue |
+| [`looks-like-directive`](#looks-like-directive) | note | A line in a comic script is set like a directive but sets nothing |
+| [`looks-like-heading`](#looks-like-heading) | note | A line in a comic script opens like a heading but is not read as one |
 | [`panel-count`](#panel-count) | note | A comic script's PAGE heading states a count its panels do not match |
+| [`spread-as-one-page`](#spread-as-one-page) | note | A double-page spread is laid out as one page |
 | [`word-limit`](#word-limit) | note | A balloon, caption or panel holds more words than a letterer fits well |
 | [`bold-italic-stand-in`](#bold-italic-stand-in) | note | No bold italic face is named, so another face stands in for it |
 | [`camera-retreated`](#camera-retreated) | note | The camera stepped back so the cast would fit in the frame |
@@ -1810,6 +1813,104 @@ ALICE:
 Nobody comes.
 ```
 
+### `looks-like-directive`
+
+| | |
+|---|---|
+| Level | note |
+| Says | A line in a comic script is set like a directive but sets nothing |
+| Keys | None: it is about the whole document, not about one key |
+| Since | 0.18 |
+| In the gallery | [Nearly a heading](https://creatoan.github.io/scenet/gallery.html#nearly-a-heading) |
+
+**Why it happens.** A line opens with the name of a directive, `@shot medium_shot`, but has no colon after it, or has no value on its line. It is read as prose, and nothing is set.
+
+**How to fix it.** Write the directive with a colon, and its value on the same line: `@shot: medium_shot`.
+
+Checked as `looks-like-directive.script`:
+
+```text
+---
+# @shot has no colon, so it sets nothing, and is read as prose.
+cast: {ALICE: {reference: alice}}
+---
+PANEL 1. A corner, in the rain.
+@shot close_up
+
+ALICE:
+Where is everybody?
+```
+
+`scenet check looks-like-directive.script` says:
+
+```text
+looks-like-directive.script:6:1: note: looks-like-directive: line 6: '@shot' is set like a directive, but has no colon or no value, so the line is read as prose. Write '@shot: ' and its value on one line
+```
+
+Fixed:
+
+```text
+---
+# @shot has its colon, so it sets the shot.
+cast: {ALICE: {reference: alice}}
+---
+PANEL 1. A corner, in the rain.
+@shot: close_up
+
+ALICE:
+Where is everybody?
+```
+
+### `looks-like-heading`
+
+| | |
+|---|---|
+| Level | note |
+| Says | A line in a comic script opens like a heading but is not read as one |
+| Keys | None: it is about the whole document, not about one key |
+| Since | 0.18 |
+| In the gallery | [Nearly a heading](https://creatoan.github.io/scenet/gallery.html#nearly-a-heading) |
+
+**Why it happens.** A line opens as `PANEL 2 Maya climbs.` does, with a heading's word in capitals and a number, and goes on as no heading may. It is read as prose, so the lines under it stay in the panel above.
+
+**How to fix it.** If it is a heading, put a full stop or a colon after its number: `PANEL 2. Maya climbs.`
+
+Checked as `looks-like-heading.script`:
+
+```text
+---
+# PANEL 2 has no full stop after its number, so it opens no panel.
+cast: {ALICE: {reference: alice}}
+---
+PANEL 1. A corner, in the rain.
+
+ALICE:
+Where is everybody?
+
+PANEL 2 The same corner, empty.
+```
+
+`scenet check looks-like-heading.script` says:
+
+```text
+looks-like-heading.script:10:1: note: looks-like-heading: line 10: 'PANEL 2 The same corner, empty.' opens like a PANEL heading, but is not read as one: it is read as prose. Put a full stop after the number, as 'PANEL 2. Maya climbs the stairs.'
+```
+
+Fixed:
+
+```text
+---
+# PANEL 2 has a full stop after its number, so it opens a panel.
+cast: {ALICE: {reference: alice}}
+---
+PANEL 1. A corner, in the rain.
+
+ALICE:
+Where is everybody?
+
+PANEL 2. The same corner, empty.
+```
+
 ### `panel-count`
 
 | | |
@@ -1862,6 +1963,56 @@ ALICE:
 Where is everybody?
 
 Panel 2. The same corner, empty.
+```
+
+### `spread-as-one-page`
+
+| | |
+|---|---|
+| Level | note |
+| Says | A double-page spread is laid out as one page |
+| Keys | None: it is about the whole document, not about one key |
+| Since | 0.18 |
+| In the gallery | [Nearly a heading](https://creatoan.github.io/scenet/gallery.html#nearly-a-heading) |
+
+**Why it happens.** A heading opens a spread, `PAGES TWO-THREE`. Its panels are laid out on one page, as wide as any other, named by both numbers. A later version may lay it out as two facing pages.
+
+**How to fix it.** Nothing is wrong with the script. To lay the panels out on two pages for now, give each page a heading of its own.
+
+Checked as `spread-as-one-page.script`:
+
+```text
+---
+# Pages two and three are one drawing, and Scenet lays a spread out as one page for now.
+cast: {ALICE: {reference: alice}}
+---
+PAGES TWO-THREE (double-page spread)
+
+Panel 1. The whole coast, in the rain.
+
+ALICE:
+So much sea.
+```
+
+`scenet check spread-as-one-page.script` says:
+
+```text
+spread-as-one-page.script:5:1: note: spread-as-one-page: line 5: PAGES TWO-THREE is a spread, which is laid out as one page for now, named 2-3: its panels share one page's tiers
+```
+
+Fixed:
+
+```text
+---
+# The drawing is on one page, and its heading says so.
+cast: {ALICE: {reference: alice}}
+---
+PAGE TWO
+
+Panel 1. The whole coast, in the rain.
+
+ALICE:
+So much sea.
 ```
 
 ### `word-limit`

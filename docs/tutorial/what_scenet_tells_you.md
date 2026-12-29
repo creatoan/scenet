@@ -234,6 +234,9 @@ uncommented, makes it an error.
   `panel-count`.
 - [Not read as dialogue](https://creatoan.github.io/scenet/playground/#example=not-read-as-dialogue):
   `looks-like-dialogue`.
+- [Nearly a heading](https://creatoan.github.io/scenet/playground/#example=nearly-a-heading):
+  `looks-like-heading`, [`looks-like-directive`](../reference/diagnostics.md#looks-like-directive)
+  and [`spread-as-one-page`](../reference/diagnostics.md#spread-as-one-page).
 - [A relation left out](https://creatoan.github.io/scenet/playground/#example=a-relation-left-out):
   [`dropped-relation`](../reference/diagnostics.md#dropped-relation).
 - [A tail that bends](https://creatoan.github.io/scenet/playground/#example=a-tail-that-bends):

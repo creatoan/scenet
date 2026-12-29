@@ -1,0 +1,18 @@
+{
+  "$schema": "https://creatoan.github.io/scenet/schemas/core/2.1/page.schema.json",
+  "format": "scenet.page",
+  "format_version": "2.1",
+  "frames": [
+    {
+      "height": 820.0,
+      "panel": "1",
+      "width": 1200.0,
+      "x": 40.0,
+      "y": 40.0
+    }
+  ],
+  "height": 900.0,
+  "lettering_height": 273.33,
+  "units": "0.1mm",
+  "width": 1280.0
+}

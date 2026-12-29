@@ -311,6 +311,126 @@
   "examples/gallery/74-a-panel-with-nobody-in-it.scene.yaml --deep": [],
   "examples/gallery/75-feet-cut-off.panel.yaml": [],
   "examples/gallery/75-feet-cut-off.panel.yaml --deep": [],
+  "examples/gallery/76-nearly-a-heading.script": [
+    {
+      "fingerprint": "4e1a93a39b4c65245234f6d2272a45c1",
+      "level": "note",
+      "message": "line 34: PAGES TWO-THREE is a spread, which is laid out as one page for now, named 2-3: its panels share one page's tiers",
+      "path": [
+        "page",
+        "2-3",
+        0
+      ],
+      "region": [
+        34,
+        1,
+        34,
+        37
+      ],
+      "rule": "spread-as-one-page",
+      "source": "examples/gallery/76-nearly-a-heading.script"
+    },
+    {
+      "fingerprint": "e717427139312beeebacab1ccc4a4560",
+      "level": "note",
+      "message": "line 37: '@shot' is set like a directive, but has no colon or no value, so the line is read as prose. Write '@shot: ' and its value on one line",
+      "panel": "2",
+      "path": [
+        "panels",
+        "2",
+        "line",
+        1
+      ],
+      "region": [
+        37,
+        1,
+        37,
+        16
+      ],
+      "rule": "looks-like-directive",
+      "source": "examples/gallery/76-nearly-a-heading.script"
+    },
+    {
+      "fingerprint": "87448017e362a60586aae5624b704ea8",
+      "level": "note",
+      "message": "line 41: 'PANEL 3 Closer. Theo has the matches.' opens like a PANEL heading, but is not read as one: it is read as prose. Put a full stop after the number, as 'PANEL 3. Maya climbs the stairs.'",
+      "panel": "2",
+      "path": [
+        "panels",
+        "2",
+        "line",
+        5
+      ],
+      "region": [
+        41,
+        1,
+        41,
+        38
+      ],
+      "rule": "looks-like-heading",
+      "source": "examples/gallery/76-nearly-a-heading.script"
+    }
+  ],
+  "examples/gallery/76-nearly-a-heading.script --deep": [
+    {
+      "fingerprint": "4e1a93a39b4c65245234f6d2272a45c1",
+      "level": "note",
+      "message": "line 34: PAGES TWO-THREE is a spread, which is laid out as one page for now, named 2-3: its panels share one page's tiers",
+      "path": [
+        "page",
+        "2-3",
+        0
+      ],
+      "region": [
+        34,
+        1,
+        34,
+        37
+      ],
+      "rule": "spread-as-one-page",
+      "source": "examples/gallery/76-nearly-a-heading.script"
+    },
+    {
+      "fingerprint": "e717427139312beeebacab1ccc4a4560",
+      "level": "note",
+      "message": "line 37: '@shot' is set like a directive, but has no colon or no value, so the line is read as prose. Write '@shot: ' and its value on one line",
+      "panel": "2",
+      "path": [
+        "panels",
+        "2",
+        "line",
+        1
+      ],
+      "region": [
+        37,
+        1,
+        37,
+        16
+      ],
+      "rule": "looks-like-directive",
+      "source": "examples/gallery/76-nearly-a-heading.script"
+    },
+    {
+      "fingerprint": "87448017e362a60586aae5624b704ea8",
+      "level": "note",
+      "message": "line 41: 'PANEL 3 Closer. Theo has the matches.' opens like a PANEL heading, but is not read as one: it is read as prose. Put a full stop after the number, as 'PANEL 3. Maya climbs the stairs.'",
+      "panel": "2",
+      "path": [
+        "panels",
+        "2",
+        "line",
+        5
+      ],
+      "region": [
+        41,
+        1,
+        41,
+        38
+      ],
+      "rule": "looks-like-heading",
+      "source": "examples/gallery/76-nearly-a-heading.script"
+    }
+  ],
   "tests/finding_corpus/a-book.scene.yaml": [
     {
       "fingerprint": "fc1e7187840f928216ec7fd255af5054",
@@ -10074,6 +10194,10 @@
   "tests/rule_corpus/fixed/limit.panel.yaml --deep": [],
   "tests/rule_corpus/fixed/looks-like-dialogue.script": [],
   "tests/rule_corpus/fixed/looks-like-dialogue.script --deep": [],
+  "tests/rule_corpus/fixed/looks-like-directive.script": [],
+  "tests/rule_corpus/fixed/looks-like-directive.script --deep": [],
+  "tests/rule_corpus/fixed/looks-like-heading.script": [],
+  "tests/rule_corpus/fixed/looks-like-heading.script --deep": [],
   "tests/rule_corpus/fixed/missing-field.panel.yaml": [],
   "tests/rule_corpus/fixed/missing-field.panel.yaml --deep": [],
   "tests/rule_corpus/fixed/missing-glyph.panel.yaml": [],
@@ -10140,6 +10264,8 @@
   "tests/rule_corpus/fixed/sfx-placement.panel.yaml --deep": [],
   "tests/rule_corpus/fixed/slant-cuts-face.scene.yaml": [],
   "tests/rule_corpus/fixed/slant-cuts-face.scene.yaml --deep": [],
+  "tests/rule_corpus/fixed/spread-as-one-page.script": [],
+  "tests/rule_corpus/fixed/spread-as-one-page.script --deep": [],
   "tests/rule_corpus/fixed/syntax.panel.yaml": [],
   "tests/rule_corpus/fixed/syntax.panel.yaml --deep": [],
   "tests/rule_corpus/fixed/unbalanced-emphasis.panel.yaml": [],
@@ -10538,6 +10664,94 @@
       ],
       "rule": "looks-like-dialogue",
       "source": "tests/rule_corpus/looks-like-dialogue.script"
+    }
+  ],
+  "tests/rule_corpus/looks-like-directive.script": [
+    {
+      "fingerprint": "e79692fe3bb5f36ed5b8743aedc6a834",
+      "level": "note",
+      "message": "line 6: '@shot' is set like a directive, but has no colon or no value, so the line is read as prose. Write '@shot: ' and its value on one line",
+      "panel": "1",
+      "path": [
+        "panels",
+        "1",
+        "line",
+        1
+      ],
+      "region": [
+        6,
+        1,
+        6,
+        15
+      ],
+      "rule": "looks-like-directive",
+      "source": "tests/rule_corpus/looks-like-directive.script"
+    }
+  ],
+  "tests/rule_corpus/looks-like-directive.script --deep": [
+    {
+      "fingerprint": "e79692fe3bb5f36ed5b8743aedc6a834",
+      "level": "note",
+      "message": "line 6: '@shot' is set like a directive, but has no colon or no value, so the line is read as prose. Write '@shot: ' and its value on one line",
+      "panel": "1",
+      "path": [
+        "panels",
+        "1",
+        "line",
+        1
+      ],
+      "region": [
+        6,
+        1,
+        6,
+        15
+      ],
+      "rule": "looks-like-directive",
+      "source": "tests/rule_corpus/looks-like-directive.script"
+    }
+  ],
+  "tests/rule_corpus/looks-like-heading.script": [
+    {
+      "fingerprint": "182888ea9e696d243bce894da981b3e8",
+      "level": "note",
+      "message": "line 10: 'PANEL 2 The same corner, empty.' opens like a PANEL heading, but is not read as one: it is read as prose. Put a full stop after the number, as 'PANEL 2. Maya climbs the stairs.'",
+      "panel": "1",
+      "path": [
+        "panels",
+        "1",
+        "line",
+        5
+      ],
+      "region": [
+        10,
+        1,
+        10,
+        32
+      ],
+      "rule": "looks-like-heading",
+      "source": "tests/rule_corpus/looks-like-heading.script"
+    }
+  ],
+  "tests/rule_corpus/looks-like-heading.script --deep": [
+    {
+      "fingerprint": "182888ea9e696d243bce894da981b3e8",
+      "level": "note",
+      "message": "line 10: 'PANEL 2 The same corner, empty.' opens like a PANEL heading, but is not read as one: it is read as prose. Put a full stop after the number, as 'PANEL 2. Maya climbs the stairs.'",
+      "panel": "1",
+      "path": [
+        "panels",
+        "1",
+        "line",
+        5
+      ],
+      "region": [
+        10,
+        1,
+        10,
+        32
+      ],
+      "rule": "looks-like-heading",
+      "source": "tests/rule_corpus/looks-like-heading.script"
     }
   ],
   "tests/rule_corpus/missing-field.panel.yaml": [
@@ -11034,6 +11248,46 @@
   ],
   "tests/rule_corpus/slant-cuts-face.scene.yaml": [],
   "tests/rule_corpus/slant-cuts-face.scene.yaml --deep": [],
+  "tests/rule_corpus/spread-as-one-page.script": [
+    {
+      "fingerprint": "5d43c0c9c83730207489f105518dc53a",
+      "level": "note",
+      "message": "line 5: PAGES TWO-THREE is a spread, which is laid out as one page for now, named 2-3: its panels share one page's tiers",
+      "path": [
+        "page",
+        "2-3",
+        0
+      ],
+      "region": [
+        5,
+        1,
+        5,
+        37
+      ],
+      "rule": "spread-as-one-page",
+      "source": "tests/rule_corpus/spread-as-one-page.script"
+    }
+  ],
+  "tests/rule_corpus/spread-as-one-page.script --deep": [
+    {
+      "fingerprint": "5d43c0c9c83730207489f105518dc53a",
+      "level": "note",
+      "message": "line 5: PAGES TWO-THREE is a spread, which is laid out as one page for now, named 2-3: its panels share one page's tiers",
+      "path": [
+        "page",
+        "2-3",
+        0
+      ],
+      "region": [
+        5,
+        1,
+        5,
+        37
+      ],
+      "rule": "spread-as-one-page",
+      "source": "tests/rule_corpus/spread-as-one-page.script"
+    }
+  ],
   "tests/rule_corpus/syntax.panel.yaml": [
     {
       "fingerprint": "dd247aff1f87704429f4d19ef948fc4d",

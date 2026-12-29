@@ -507,3 +507,9 @@ A slanted gutter cuts across Bob's face in a close-up, since the camera does not
 [![Full shot. Alice, left, looking at Bob; Bob, right. Caption: Later, at the type foundry. Alice: Is this really italic?](images/gallery/62-a-face-standing-in.svg)](gallery/a-face-standing-in.md)
 
 Comic Neue Regular named alone stands in for the italic and the bold italic faces, and a note says so for each.
+
+### Nearly a heading
+
+[![A page of 1 panel. The top of the lighthouse steps, before dawn. Maya has run all the way up. MAYA: The lamp's out!](images/gallery/76-nearly-a-heading.page-1.svg)](gallery/nearly-a-heading.md)
+
+A script with a double-page spread, a heading that lacks its full stop and a directive that lacks its colon: each is noted at its line.

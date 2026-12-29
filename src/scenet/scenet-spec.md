@@ -6175,6 +6175,8 @@ Each convention below has an example of its own there, written the way writers w
 |---|---|
 | `PANEL 1` | Starts a new panel. `PANEL 1:`, `PANEL 1.` and `Panel One` are the same panel. |
 | `Panel 1. Alice and Bob on a corner.` | Dark Horse's form: the panel, and its description on the same line. |
+| `PANEL 1 (wide)` | The panel, with a note to the artist, which opens its description. `PANEL 1 (wide). Maya waits.` too. |
+| `PAGE 1, PANEL 1` | Both headings on one line. Under a page that is already open, it only starts the panel. |
 | `@shot: full_shot` | A directive. `@shot` and `@angle` set the camera; anything else sets a top-level panel key. Each is written once per panel: a second is reported, not quietly kept. |
 | `ALICE` (all caps, alone) | The lines after it, up to a blank line, are one speech by `ALICE`. |
 | `BOB (small)` | Muttered: smaller type, in a balloon that keeps its room. `(weak)` is the same. |
@@ -6194,9 +6196,18 @@ Each convention below has an example of its own there, written the way writers w
 | Anything else | Prose. Preserved, never interpreted. |
 | `PAGE ONE` | Starts a page: the panels under it are laid out on it. See [Pages](#pages). |
 | `PAGE ONE (five panels)` | Dark Horse's form: the page, and how many panels it has. A count its panels do not match is a `panel-count` note. |
+| `PAGES TWO-THREE` | A double-page spread, laid out as one page for now, with a `spread-as-one-page` note. See [Pages](#pages). |
 | `@tiers: 2 1 2` | Right after a PAGE heading: how many panels each tier of that page holds, from the top. |
 | `## PANEL 2`, `**PANEL 2**`, `---` | Markdown: the markers are stripped and the heading read; a horizontal rule is a blank line. |
 | Before the first heading | The title page: the writer's name and address, the title. Kept, never interpreted. |
+
+**The name of a shot or an angle may be written as you would say it**: `@shot: Close Up`,
+`close-up` and `close_up` are the same shot, as `Plan d'ensemble` and `plan d'ensemble` are.
+
+**A line that only looks like a heading or a directive is prose, and a note says so.** `PANEL 2 Maya
+climbs.` has no full stop after its number, so it opens no panel: `looks-like-heading`. `@shot
+medium_shot` has no colon, and `@shot:` alone no value, so neither sets the shot:
+`looks-like-directive`. A sentence that names a panel, `Panel 2 mirrors it.`, is left alone.
 
 The one detail that trips people up: **a speaker cue is recognised by the name being all
 caps, not the whole line.** `BOB (whisper)` qualifies, because only `BOB` is tested. Capitals
@@ -6405,6 +6416,11 @@ counts must add up to the page's panels; when they do not, or `@tiers:` is writt
 it is a `page-layout` error at its line. Anything finer — a panel twice as wide, a tier taller than
 the rest, columns, insets, slants, a panel that bleeds past the trim — is a scene's `pages:`; see
 [Compose a page](https://creatoan.github.io/scenet/howto/compose_a_page.html).
+
+**A double-page spread is laid out as one page for now.** `PAGES TWO-THREE (double-page spread)`,
+`PAGES 2 AND 3` or `PLANCHES 2-3` opens one page named `2-3`, as wide as any other, whose panels
+share its tiers, and a `spread-as-one-page` note says so. A later version may lay a spread out as
+two facing pages.
 
 **The front matter's `page:` sets the format** every page shares: its size, margin, gutters and
 bleed.
@@ -6799,7 +6815,10 @@ puppet the gallery has beside it, which the playground has beside every document
 | [`yaml-tag`](#yaml-tag) | error | A YAML tag is written |
 | [`dropped-relation`](#dropped-relation) | note | A shared staging relation does not apply in a panel its actor is left out of |
 | [`looks-like-dialogue`](#looks-like-dialogue) | note | A line in a comic script is set like dialogue but is not read as dialogue |
+| [`looks-like-directive`](#looks-like-directive) | note | A line in a comic script is set like a directive but sets nothing |
+| [`looks-like-heading`](#looks-like-heading) | note | A line in a comic script opens like a heading but is not read as one |
 | [`panel-count`](#panel-count) | note | A comic script's PAGE heading states a count its panels do not match |
+| [`spread-as-one-page`](#spread-as-one-page) | note | A double-page spread is laid out as one page |
 | [`word-limit`](#word-limit) | note | A balloon, caption or panel holds more words than a letterer fits well |
 | [`bold-italic-stand-in`](#bold-italic-stand-in) | note | No bold italic face is named, so another face stands in for it |
 | [`camera-retreated`](#camera-retreated) | note | The camera stepped back so the cast would fit in the frame |
@@ -8542,6 +8561,104 @@ ALICE:
 Nobody comes.
 ```
 
+### `looks-like-directive`
+
+| | |
+|---|---|
+| Level | note |
+| Says | A line in a comic script is set like a directive but sets nothing |
+| Keys | None: it is about the whole document, not about one key |
+| Since | 0.18 |
+| In the gallery | [Nearly a heading](https://creatoan.github.io/scenet/gallery.html#nearly-a-heading) |
+
+**Why it happens.** A line opens with the name of a directive, `@shot medium_shot`, but has no colon after it, or has no value on its line. It is read as prose, and nothing is set.
+
+**How to fix it.** Write the directive with a colon, and its value on the same line: `@shot: medium_shot`.
+
+Checked as `looks-like-directive.script`:
+
+```text
+---
+# @shot has no colon, so it sets nothing, and is read as prose.
+cast: {ALICE: {reference: alice}}
+---
+PANEL 1. A corner, in the rain.
+@shot close_up
+
+ALICE:
+Where is everybody?
+```
+
+`scenet check looks-like-directive.script` says:
+
+```text
+looks-like-directive.script:6:1: note: looks-like-directive: line 6: '@shot' is set like a directive, but has no colon or no value, so the line is read as prose. Write '@shot: ' and its value on one line
+```
+
+Fixed:
+
+```text
+---
+# @shot has its colon, so it sets the shot.
+cast: {ALICE: {reference: alice}}
+---
+PANEL 1. A corner, in the rain.
+@shot: close_up
+
+ALICE:
+Where is everybody?
+```
+
+### `looks-like-heading`
+
+| | |
+|---|---|
+| Level | note |
+| Says | A line in a comic script opens like a heading but is not read as one |
+| Keys | None: it is about the whole document, not about one key |
+| Since | 0.18 |
+| In the gallery | [Nearly a heading](https://creatoan.github.io/scenet/gallery.html#nearly-a-heading) |
+
+**Why it happens.** A line opens as `PANEL 2 Maya climbs.` does, with a heading's word in capitals and a number, and goes on as no heading may. It is read as prose, so the lines under it stay in the panel above.
+
+**How to fix it.** If it is a heading, put a full stop or a colon after its number: `PANEL 2. Maya climbs.`
+
+Checked as `looks-like-heading.script`:
+
+```text
+---
+# PANEL 2 has no full stop after its number, so it opens no panel.
+cast: {ALICE: {reference: alice}}
+---
+PANEL 1. A corner, in the rain.
+
+ALICE:
+Where is everybody?
+
+PANEL 2 The same corner, empty.
+```
+
+`scenet check looks-like-heading.script` says:
+
+```text
+looks-like-heading.script:10:1: note: looks-like-heading: line 10: 'PANEL 2 The same corner, empty.' opens like a PANEL heading, but is not read as one: it is read as prose. Put a full stop after the number, as 'PANEL 2. Maya climbs the stairs.'
+```
+
+Fixed:
+
+```text
+---
+# PANEL 2 has a full stop after its number, so it opens a panel.
+cast: {ALICE: {reference: alice}}
+---
+PANEL 1. A corner, in the rain.
+
+ALICE:
+Where is everybody?
+
+PANEL 2. The same corner, empty.
+```
+
 ### `panel-count`
 
 | | |
@@ -8594,6 +8711,56 @@ ALICE:
 Where is everybody?
 
 Panel 2. The same corner, empty.
+```
+
+### `spread-as-one-page`
+
+| | |
+|---|---|
+| Level | note |
+| Says | A double-page spread is laid out as one page |
+| Keys | None: it is about the whole document, not about one key |
+| Since | 0.18 |
+| In the gallery | [Nearly a heading](https://creatoan.github.io/scenet/gallery.html#nearly-a-heading) |
+
+**Why it happens.** A heading opens a spread, `PAGES TWO-THREE`. Its panels are laid out on one page, as wide as any other, named by both numbers. A later version may lay it out as two facing pages.
+
+**How to fix it.** Nothing is wrong with the script. To lay the panels out on two pages for now, give each page a heading of its own.
+
+Checked as `spread-as-one-page.script`:
+
+```text
+---
+# Pages two and three are one drawing, and Scenet lays a spread out as one page for now.
+cast: {ALICE: {reference: alice}}
+---
+PAGES TWO-THREE (double-page spread)
+
+Panel 1. The whole coast, in the rain.
+
+ALICE:
+So much sea.
+```
+
+`scenet check spread-as-one-page.script` says:
+
+```text
+spread-as-one-page.script:5:1: note: spread-as-one-page: line 5: PAGES TWO-THREE is a spread, which is laid out as one page for now, named 2-3: its panels share one page's tiers
+```
+
+Fixed:
+
+```text
+---
+# The drawing is on one page, and its heading says so.
+cast: {ALICE: {reference: alice}}
+---
+PAGE TWO
+
+Panel 1. The whole coast, in the rain.
+
+ALICE:
+So much sea.
 ```
 
 ### `word-limit`
@@ -15781,4 +15948,58 @@ pages:
   - tiers:
       - panels: [establishing]
       - panels: [lamp, answer]
+```
+
+## Nearly a heading
+
+A script with a double-page spread, a heading that lacks its full stop and a directive that lacks its colon: each is noted at its line.
+
+It gives the notes `spread-as-one-page`, `looks-like-heading` and `looks-like-directive`: no fault, since a note never stops a document.
+
+`76-nearly-a-heading.script`
+
+```text
+---
+# Lines set nearly as a heading or a directive are, and a double-page spread.
+#
+# Three notes, and no error. The spread, PAGES TWO-THREE, is laid out as one page for now:
+# `spread-as-one-page`, with nothing to mend. The other two are slips. @shot in panel 2 has no
+# colon, so the panel keeps the shot the front matter sets, `looks-like-directive`: write it as
+# panel 1 does. And PANEL 3 has no full stop after its number, so it opens no panel,
+# `looks-like-heading`: the line is panel 2's description, and Theo's line is said in panel 2.
+# Write the heading as panel 2's is written, and the spread has its two panels.
+#
+# A comic script has no comments of its own, so this one is in the front matter, which is
+# YAML.
+page: {size: [1280, 900], margin: 40, gutter: 24, tier_gutter: 36}
+camera: {shot: full_shot}
+setting: {place: shore, time: dawn}
+staging:
+  - MAYA left_of THEO
+  - MAYA ground_shared_with THEO
+cast:
+  MAYA: {reference: alice, at: left_third}
+  THEO: {reference: bob, at: right_third, facing: left}
+# Try this: delete the "# " that starts the next line. The alice puppet has no `sleepy`
+# face: the error `unknown-expression`, on that line.
+#   NELL: {reference: alice, at: center, expression: sleepy}
+---
+
+PAGE ONE
+
+Panel 1. The top of the lighthouse steps, before dawn. Maya has run all the way up.
+@shot: medium_shot
+
+MAYA: The lamp's out!
+
+PAGES TWO-THREE (double-page spread)
+
+Panel 2. The whole coast, with the two of them small against it.
+@shot long_shot
+
+MAYA: Every ship out there is blind.
+
+PANEL 3 Closer. Theo has the matches.
+
+THEO: Then we light it by hand.
 ```
