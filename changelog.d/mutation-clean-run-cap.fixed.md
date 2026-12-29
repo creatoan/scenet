@@ -1,2 +1,2 @@
-- **The mutation clean run of a pull request no longer ends in a `MemoryError`**: it has the
-  weekly run's cap on each process, 3 GiB of address space.
+- **The mutation clean run of a pull request has the weekly run's memory cap**, 3 GiB of address
+  space per process, so it no longer runs short where the weekly run would not.
