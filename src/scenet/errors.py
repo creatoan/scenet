@@ -806,8 +806,8 @@ class BalloonPlacementError(SolverError):
 
     Every candidate position was rejected: it covered a face, left the panel,
     overlapped a box already placed, or would have broken reading order. Usually this
-    means too many words for the panel size -- widen the panel, shorten the line, or
-    split it across two panels.
+    means too many words for the panel size -- widen the panel, shorten the line, letter
+    smaller with `lettering.size`, or split it across two panels.
 
     Captions raise this too. They obey the same hard rules and are placed in the same
     pass, so the failure is the same failure; the name is kept because the rule id

@@ -753,9 +753,14 @@ _RULES: dict[str, Rule] = {
         summary="A balloon or caption has no legal position",
         description=(
             "Every candidate position covered a face, left the panel, overlapped a "
-            "box already placed, or would have broken reading order."
+            "box already placed, or would have broken reading order. A shout or a thought "
+            "takes a larger balloon than speech does for the same words, since its outline "
+            "cuts the corners of the text."
         ),
-        help="Widen the panel, shorten the line, or split it across two panels.",
+        help=(
+            "Shorten the line, widen the panel, letter smaller with `lettering.size`, or split "
+            "the line across two panels."
+        ),
     ),
     "sfx-placement": Rule(
         summary="A sound effect has no legal position",

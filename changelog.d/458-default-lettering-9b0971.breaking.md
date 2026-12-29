@@ -15,5 +15,7 @@
   - *The size.* Dialogue is 3.5% of the panel's height, or of the page's tier, held between 21 and 35
     units: 6 to 10 points in print. A `lettering.size` is taken as written, as before.
   - *The outline.* The balloon of a thought or a shout is large enough for the ellipse or the burst
-    drawn in it, and the corners of a speech balloon no longer reach its letters. A very crowded
-    panel can be refused, for want of room, where it was drawn with letters across the line.
+    drawn in it, and the corners of a speech balloon no longer reach its letters. These balloons
+    are larger, so a crowded panel that was drawn with letters across the line may now be refused
+    as `balloon-placement`: `scenet build` and `scenet check --deep` say which line has no room. Use
+    fewer words, a wider panel or a smaller `lettering.size`.

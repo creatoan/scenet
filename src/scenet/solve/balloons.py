@@ -111,6 +111,9 @@ W_EMANATA_OCCLUSION = 1.5
 # other cost together: a last resort, taken before giving the panel up.
 W_CUT = 100.0
 
+# What an author can do about a box with nowhere to go.
+MAKE_ROOM = "use fewer words, a wider panel or a smaller `lettering.size`"
+
 # Tolerance when comparing balloon positions for reading order, in panel units.
 READING_EPSILON = 2.0
 
@@ -1175,7 +1178,7 @@ def _place_balloon(
         raise BalloonPlacementError(
             f"no legal position for balloon {order} spoken by '{event.by}': every "
             "candidate either covered a face, left the panel, overlapped another "
-            "balloon, lay under an inset, or broke reading order",
+            f"balloon, lay under an inset, or broke reading order; {MAKE_ROOM}",
             loc=("script", order),
         )
 
@@ -1363,7 +1366,7 @@ def _place_off_panel(
         raise BalloonPlacementError(
             f"no legal position for balloon {order} spoken from off panel by '{event.by}': "
             "every candidate either covered a face, left the panel, overlapped another "
-            "balloon, lay under an inset, or broke reading order",
+            f"balloon, lay under an inset, or broke reading order; {MAKE_ROOM}",
             loc=("script", order),
         )
 
@@ -1494,7 +1497,7 @@ def _place_caption(
         raise BalloonPlacementError(
             f"no legal position for caption {order}: every candidate either covered a "
             "face, left the panel, overlapped another box, lay under an inset, or broke "
-            "reading order",
+            f"reading order; {MAKE_ROOM}",
             loc=("script", order),
         )
 

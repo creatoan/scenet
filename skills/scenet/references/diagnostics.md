@@ -130,9 +130,9 @@ setting: {image: art/figures.png}
 | Keys | [`caption.text`](https://creatoan.github.io/scenet/reference/language/script.html#captiontext), [`lettering.size`](https://creatoan.github.io/scenet/reference/language/lettering.html#letteringsize), [`say.text`](https://creatoan.github.io/scenet/reference/language/script.html#saytext), [`script`](https://creatoan.github.io/scenet/reference/language/script.html#script) |
 | Since | 0.3 |
 
-**Why it happens.** Every candidate position covered a face, left the panel, overlapped a box already placed, or would have broken reading order.
+**Why it happens.** Every candidate position covered a face, left the panel, overlapped a box already placed, or would have broken reading order. A shout or a thought takes a larger balloon than speech does for the same words, since its outline cuts the corners of the text.
 
-**How to fix it.** Widen the panel, shorten the line, or split it across two panels.
+**How to fix it.** Shorten the line, widen the panel, letter smaller with `lettering.size`, or split the line across two panels.
 
 Checked as `balloon-placement.panel.yaml`:
 
@@ -148,7 +148,7 @@ script:
 `scenet check --deep balloon-placement.panel.yaml` says:
 
 ```text
-balloon-placement.panel.yaml:6:5: balloon-placement: no legal position for balloon 0 spoken by 'alice': every candidate either covered a face, left the panel, overlapped another balloon, lay under an inset, or broke reading order
+balloon-placement.panel.yaml:6:5: balloon-placement: no legal position for balloon 0 spoken by 'alice': every candidate either covered a face, left the panel, overlapped another balloon, lay under an inset, or broke reading order; use fewer words, a wider panel or a smaller `lettering.size`
 ```
 
 Fixed:

@@ -18,8 +18,10 @@ import shapely
 
 import scenet
 from scenet.core import Box, CoreBalloon, PanelCore
+from scenet.diagnostics import diagnose_source
 from scenet.emit import geometry
 from scenet.emit.svg import render
+from scenet.errors import BalloonPlacementError
 from scenet.ir import BalloonKind
 from scenet.lettering import typeface_of
 from scenet.solve.balloons import (
@@ -184,3 +186,45 @@ class TestAShoutsSpikes:
         assert_letters_are_inside(core)
         with pytest.raises(AssertionError, match="b1 leaves the panel"):
             assert_nothing_leaves_the_panel(core)
+
+
+class TestAPanelWithNoRoom:
+    """A larger balloon can find no place; the message says what gives it one, and is right."""
+
+    LONG = (
+        "Well, I got up late, missed the bus, walked all the way, lost my keys, and nobody told "
+        "me the door was locked."
+    )
+
+    def _source(
+        self, kind: BalloonKind, *, text: str = LONG, width: int = 700, size: str = ""
+    ) -> str:
+        return (
+            f"{size}panel: {{size: [{width}, 600]}}\n"
+            "camera: {shot: close_up}\n"
+            "cast: {alice: {reference: alice}}\n"
+            f'script: [{{say: {{by: alice, kind: {kind.value}, text: "{text}"}}}}]\n'
+        )
+
+    @pytest.mark.parametrize("kind", BalloonKind)
+    def test_it_is_refused_by_a_deep_check_in_the_words_of_the_compile(self, kind: BalloonKind):
+        source = self._source(kind)
+        with pytest.raises(BalloonPlacementError) as caught:
+            scenet.compile_panel(source)
+        (finding,) = diagnose_source(source, deep=True)
+        assert finding.rule == "balloon-placement"
+        assert finding.message == str(caught.value)
+
+    @pytest.mark.parametrize("kind", BalloonKind)
+    def test_each_thing_it_proposes_makes_room(self, kind: BalloonKind):
+        with pytest.raises(BalloonPlacementError) as caught:
+            scenet.compile_panel(self._source(kind))
+        assert str(caught.value).endswith(
+            "; use fewer words, a wider panel or a smaller `lettering.size`"
+        )
+        for better in (
+            self._source(kind, text="Well, I got up late."),
+            self._source(kind, width=1400),
+            self._source(kind, size="lettering: {size: 10}\n"),
+        ):
+            assert_letters_are_inside(scenet.compile_panel(better).core)
