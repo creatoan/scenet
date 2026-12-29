@@ -175,6 +175,29 @@ class TestBuild:
         main(["build", str(crowded)])
         assert "note:" in capsys.readouterr().out
 
+    def test_a_compile_note_is_printed_as_its_sentence(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ):
+        """The whole line: the message, after its panel's name in a document of several."""
+        crowded = (
+            "{panel: {size: [600, 400]}, camera: {shot: close_up},"
+            " cast: {a: {reference: alice}, b: {reference: bob}}, staging: [a left_of b]}"
+        )
+        panel, scene = tmp_path / "one.panel.yaml", tmp_path / "two.scene.yaml"
+        panel.write_text(crowded, encoding="utf-8")
+        scene.write_text(f"panels:\n  one: {crowded}\n  two: {crowded}\n", encoding="utf-8")
+        sentence = (
+            "camera retreated to 94% of the requested 'close_up' framing so the cast would "
+            "fit across the panel"
+        )
+        for document, expected in (
+            (panel, [f"note: {sentence}"]),
+            (scene, [f"note: one: {sentence}", f"note: two: {sentence}"]),
+        ):
+            assert main(["build", str(document)]) == 0
+            printed = capsys.readouterr().out.splitlines()
+            assert [line for line in printed if line.startswith("note: ")] == expected
+
 
 class TestErrors:
     def test_missing_file_reports_cleanly(self, tmp_path: Path, capsys):

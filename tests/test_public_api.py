@@ -296,7 +296,9 @@ UNSTABLE = frozenset({("CompileResult", "trace")})
 #: The modules whose classes are internal unless `scenet.__all__` names them.
 INTERNAL = ("scenet.solve", "scenet.pipeline", "scenet.geom")
 
-#: The one property that returns an internal class, by where and what.
+#: What a public name may show of those modules all the same, each by where and what: it is
+#: read from a Core, and #366 decides what its type promises. Never a whole module: a new
+#: signature that names a class of `scenet.geom` fails.
 RETURNS_INTERNAL = frozenset({"PanelCore.bounds(return): scenet.geom.BBox"})
 
 
