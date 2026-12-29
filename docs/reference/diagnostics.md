@@ -2046,7 +2046,7 @@ Nobody comes.
 | Since | 0.18 |
 | In the gallery | [Nearly a heading](../gallery.md#nearly-a-heading) |
 
-**Why it happens.** A line opens with the name of a directive, `@shot medium_shot`, but has no colon after it, or has no value on its line. It is read as prose, and nothing is set.
+**Why it happens.** A line opens with the name of a directive, `@shot medium_shot`, in capitals or not, but has no colon after it, or has no value on its line. It is read as text, and nothing is set. Any other name after an `@` is somebody's, and is not noted.
 
 **How to fix it.** Write the directive with a colon, and its value on the same line: `@shot: medium_shot`.
 
@@ -2101,9 +2101,9 @@ Where is everybody?
 | Since | 0.18 |
 | In the gallery | [Nearly a heading](../gallery.md#nearly-a-heading) |
 
-**Why it happens.** A line opens as `PANEL 2 Maya climbs.` does, with a heading's word in capitals and a number, and goes on as no heading may. It is read as prose, so the lines under it stay in the panel above.
+**Why it happens.** A line opens as `PANEL 2 Maya climbs.` does, with a heading's word in capitals and a number, and goes on as no heading may; or names pages that are no spread, `PAGES 4-9`; or is `PANEL 2 (wide)` with no blank line between it and a speech, or in lower case. It is read as text, so the lines under it stay in the panel above.
 
-**How to fix it.** If it is a heading, put a full stop or a colon after its number: `PANEL 2. Maya climbs.`
+**How to fix it.** If it is a heading, write it as the note says: with a full stop after its number, `PANEL 2. Maya climbs.`, or with a blank line above it.
 
 Checked as `looks-like-heading.script`:
 

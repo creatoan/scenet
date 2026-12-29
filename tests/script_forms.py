@@ -168,6 +168,7 @@ NOT_READ = {
     "SPREAD_SEPARATOR": "it parts a spread's two numbers, and is no form of its own",
     "UNREAD_HEADING": "a line that is no heading, which a note names",
     "UNREAD_DIRECTIVE": "a line that is no directive, which a note names",
+    "PANEL_WORD": "it finds the line a script with no panel is refused at",
     "NUMBERED_ITEM": "a line of a script with no panel, which is refused",
     "EXTENSION_DIRECTIVE": "an extension, `@x-note:`, which writes nothing of the panel",
 }
@@ -346,7 +347,7 @@ class _Reading:
         """The heading a panel opens with."""
         self.markup(written, heading=True)
         line = _recognisable(written)
-        draft = _read_panel_heading(line, 0, None)
+        draft = _read_panel_heading(line, 0, None, longer=True)
         assert draft is not None, written
         described = bool(draft.description)
         heading = (PANEL_WITH_DESCRIPTION if described else PANEL_HEADING).match(line)

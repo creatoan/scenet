@@ -13,12 +13,14 @@ from scenet.errors import ScriptSyntaxError
 from scenet.frontends.script_front import (
     ScriptDocument,
     ScriptNote,
+    _Headings,  # pyright: ignore[reportPrivateUsage]
     _spread,  # pyright: ignore[reportPrivateUsage]
     parse_script_document,
 )
 from scenet.ir import CameraAngle, ShotType
 from tests.linear_time import Hostile, assert_linear
 
+GALLERY = Path(__file__).parent.parent / "examples" / "gallery"
 FRONT = "---\ncast: {MAYA: {reference: alice}}\n---\n"
 
 
@@ -228,10 +230,10 @@ class TestAHeadingThatIsNotRead:
         ("line", "how"),
         [
             ("PANEL 2 Maya climbs.", "as 'PANEL 2. Maya climbs the stairs.'"),
-            ("CASE DEUX Maya monte.", "as 'CASE DEUX. Maya climbs the stairs.'"),
+            ("CASE DEUX Maya monte.", "as 'CASE 2. Maya climbs the stairs.'"),
             ("VIGNETTE 2 Maya monte.", "as 'VIGNETTE 2. Maya climbs the stairs.'"),
-            ("PLANCHE 2-3", "Write 'PLANCHE 2' alone on its line"),
-            ("PAGE TWO is the splash.", "Write 'PAGE TWO' alone on its line"),
+            ("PLANCHE 2-3", "Write 'PLANCHES 2-3' alone on its line, with a blank line above it"),
+            ("PAGE TWO is the splash.", "Write 'PAGE 2' alone on its line"),
         ],
     )
     def test_it_is_prose_with_a_note(self, line: str, how: str):
@@ -255,8 +257,168 @@ class TestAHeadingThatIsNotRead:
         assert read(f"PANEL 1\n{line}\n").notes == ()
 
 
+class TestARangeThatIsNoSpread:
+    def test_how_long_the_script_is_opens_no_page(self):
+        document = read("The Lamp\nPages 1-22\n\nPANEL 1\nThe lamp.\n\nPANEL 2\nThe sea.\n")
+        assert document.layout.pages == ()
+        assert document.title_page == ("The Lamp", "Pages 1-22")
+        (note,) = document.notes
+        assert (note.rule, note.line) == ("looks-like-heading", 5)
+        assert "is read as part of the title page. Two pages in a row are a spread" in note.message
+
+    @pytest.mark.parametrize("line", ["PAGES 4-9", "PLANCHES 4 à 9", "PAGES 3-2", "PAGES 2-2"])
+    def test_it_is_prose_with_a_note(self, line: str):
+        document = read(f"PAGE 1\nPANEL 1\n\n{line}\n\nPANEL 2\n")
+        assert pages(document) == [["1"], ["2"]] or pages(document) == [["1", "2"]]
+        assert len(document.layout.pages) == 1
+        assert [note.rule for note in document.notes] == ["looks-like-heading"]
+
+
+class TestASentenceThatWraps:
+    """The longer forms are also how a sentence goes on, on a line of its own."""
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "The newspaper lies open at\npages 4 and 5.",
+            "Le journal est ouvert aux\npages 4 et 5.",
+            "Same framing as\npage 1, panel 1.",
+            "Same lamp as in\npage 1, panel 7.",
+            "Same lamp as in\nPage 1, panel 7.",
+            "It is the same as\npanel twenty one.",
+            "It mirrors\npanel 7 (the wide one).",
+            "The same as\npanel twenty-one: a lamp.",
+        ],
+    )
+    def test_it_stays_the_panels_description(self, text: str):
+        document = read(f"PAGE 1\nPANEL 1\n\nPAGE 2\nPANEL 2\n{text}\n\nMAYA\nRead this.\n")
+        assert list(document.panels) == ["1", "2"]
+        assert document.descriptions["2"] == tuple(text.split("\n"))
+        assert document.notes == ()
+
+    @pytest.mark.parametrize(
+        "cue", ["MAYA\n", "MAYA: Look:\n", "1. MAYA (whisper):\n", "CAPTION:\n"]
+    )
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "Case six (the empty one).",
+            "PANEL 6 (the empty one).",
+            "Panel twenty one.",
+            "Pages 4 and 5.",
+            "Page 1, Panel 7: same lamp.",
+            "pages 4 and 5.",
+            "case six (the empty one).",
+        ],
+    )
+    def test_words_in_a_speech_stay_in_it(self, cue: str, line: str):
+        document = read(f"PANEL 1\n{cue}{line}\n\nPANEL 2\n")
+        assert list(document.panels) == ["1", "2"]
+        (event,) = document.panels["1"].script
+        assert event.text.endswith(line)
+        capital = line[0].isupper()
+        assert [note.rule for note in document.notes] == ["looks-like-heading"] * capital
+        for note in document.notes:
+            assert note.message.endswith("If it is a heading, put a blank line above it")
+
+    @pytest.mark.parametrize("above", ["SFX: BLAM", "The lamp.", "MAYA: Hi.\n", "MAYA: Hi.\n---"])
+    def test_a_heading_after_a_speech_is_one(self, above: str):
+        assert list(read(f"PANEL 1\n{above}\nPANEL 2 (wide)\n").panels) == ["1", "2"]
+
+    def test_a_name_on_the_page_opens_no_speech(self):
+        document = read("PAGE 1\nTHE COAST\nPAGE 1, PANEL 1\n")
+        assert pages(document) == [["1"]]
+
+    @pytest.mark.parametrize("line", ["panel 2 (wide)", "pages 2-3", "Page 1, panel 2"])
+    def test_in_lower_case_on_its_own_it_is_noted(self, line: str):
+        document = read(f"PANEL 1\n\n{line}\n")
+        assert list(document.panels) == ["1"]
+        (note,) = document.notes
+        assert (note.rule, note.line) == ("looks-like-heading", 6)
+        assert note.message.endswith("If it is a heading, write its words in capitals")
+
+    def test_the_casts_are_those_of_the_panels_that_are_opened(self):
+        document = read(
+            "PANEL 1\n@cast: {bob: {reference: bob}}\nMAYA\nCase six (the empty one).\n\n"
+            "PANEL 2\n@cast: {zoe: {reference: alice}}\nzoe: Hi.\n"
+        )
+        (event,) = document.panels["2"].script
+        assert (event.model_dump()["by"], event.text) == ("zoe", "Hi.")
+
+    def test_no_gallery_script_wrapped_anywhere_opens_a_heading(self):
+        """Each word of its prose and its speech may be the first on a line."""
+        opened: list[tuple[str, str]] = []
+        for script in sorted(GALLERY.glob("*.script")):
+            document = parse_script_document(script.read_text(encoding="utf-8"))
+            texts = [line for lines in document.descriptions.values() for line in lines]
+            texts += [event.text for panel in document.panels.values() for event in panel.script]
+            for text in texts:
+                if _Headings().unread(text) is not None:
+                    continue  # `PANEL 3 Closer.`, noted: its number alone on a line is a heading
+                words = text.split()
+                for at in range(1, len(words)):
+                    headings = _Headings()
+                    lines = ["PANEL 1", " ".join(words[:at]), " ".join(words[at:])]
+                    found = [headings.read(line, 1) != (None, None) for line in lines]
+                    if found != [True, False, False]:
+                        opened.append((script.name, "\n".join(lines[1:])))
+        assert opened == []
+
+
+#: A line that is no heading, the one its note says to write, and the panel or page that opens.
+ADVICE = [
+    ("PANEL 2 Maya climbs.", "PANEL 2. Maya climbs the stairs.", "2"),
+    ("PANEL #2 Maya climbs.", "PANEL 2. Maya climbs the stairs.", "2"),
+    ("PANEL 2, Maya climbs.", "PANEL 2. Maya climbs the stairs.", "2"),
+    ("PANEL 1A Maya climbs.", "PANEL 1A. Maya climbs the stairs.", "1A"),
+    ("PANEL TWENTY ONE Maya climbs.", "PANEL 21. Maya climbs the stairs.", "21"),
+    ("PANEL TWENTY-ONE Maya climbs.", "PANEL 21. Maya climbs the stairs.", "21"),
+    ("CASE DEUX Maya monte.", "CASE 2. Maya climbs the stairs.", "2"),
+    ("VIGNETTE 2 Maya monte.", "VIGNETTE 2. Maya climbs the stairs.", "2"),
+    ("CASE VINGT-DEUX", None, None),
+    ("CASE VINGT DEUX Maya monte.", None, None),
+    ("PANEL 2nd Maya climbs.", None, None),
+    ("PAGE 2 Maya climbs.", "PAGE 2", "2"),
+    ("PAGES 2", "PAGE 2", "2"),
+    ("PLANCHES DEUX", "PLANCHE 2", "2"),
+    ("PLANCHE 2-3", "PLANCHES 2-3", "2-3"),
+    ("PLANCHE DEUX ET TROIS", "PLANCHES 2-3", "2-3"),
+    ("PAGES 2-3 The coast.", "PAGES 2-3", "2-3"),
+    ("PAGES TWENTY-ONE AND TWENTY-TWO The coast.", "PAGES 21-22", "21-22"),
+    ("PAGES 4-9", "PAGE 4", "4"),
+    ("PLANCHES 4 à 9", "PLANCHE 4", "4"),
+    ("PAGES 4-9 The coast.", "PAGE 4", "4"),
+    ("PLANCHE VINGT-DEUX", None, None),
+]
+
+
+@pytest.mark.parametrize("before", ["", "MAYA\nHi.\n"], ids=["in prose", "in a speech"])
+@pytest.mark.parametrize(("line", "written", "label"), ADVICE)
+def test_what_a_note_says_to_write_is_read_as_the_line_meant(
+    before: str, line: str, written: str | None, label: str | None
+):
+    (note,) = read(f"PANEL 9\n{before}{line}\n").notes
+    assert note.rule == "looks-like-heading"
+    if written is None:
+        assert "Write its number in digits" in note.message
+        return
+    assert note.message.partition("read as")[2].count(f"'{written}'") == 1
+    gap = "\n" if "with a blank line above it" in note.message else ""
+    paged = written.startswith("P") and not written.startswith("PANEL")
+    follow = "PANEL 1\n" if paged else ""
+    document = read(f"PAGE 1\nPANEL 9\n{before}{gap}{written}\n{follow}")
+    if paged:
+        assert pages(document) == [["9"], ["1"]]
+        assert document.layout.pages
+        assert {*document.page_notes} <= {"1", label}
+        return
+    assert list(document.panels) == ["9", label]
+
+
 class TestADirectiveThatIsNotRead:
-    @pytest.mark.parametrize("line", ["@shot medium_shot", "@shot:", "@shot :", "@page-break: 1"])
+    @pytest.mark.parametrize(
+        "line", ["@shot medium_shot", "@shot:", "@shot :", "@SHOT:", "@over 1"]
+    )
     def test_it_is_prose_with_a_note(self, line: str):
         document = read(f"PANEL 1\n{line}\n")
         assert document.descriptions == {"1": (line,)}
@@ -264,6 +426,34 @@ class TestADirectiveThatIsNotRead:
         assert (note.rule, note.line) == ("looks-like-directive", 5)
         assert note.path == ("panels", "1", "line", 1)
         assert "so the line is read as prose" in note.message
+
+    @pytest.mark.parametrize("line", ["@SHOT close_up", "@Shot close_up"])
+    def test_its_case_does_not_matter(self, line: str):
+        (note,) = read(f"PANEL 1\n{line}\n").notes
+        assert f"'{line.split(maxsplit=1)[0]}' is set like a directive" in note.message
+        assert note.message.endswith("Write '@shot: ' and its value on one line")
+
+    def test_somebodys_name_is_not_one(self):
+        document = read("The Lamp\n@claire_draws\n@aubert\n\nPANEL 1\n@claire_draws this one\n")
+        assert document.title_page == ("The Lamp", "@claire_draws", "@aubert")
+        assert document.notes == ()
+
+    def test_nor_is_a_cast_members_whatever_its_case(self):
+        script = "PANEL 1\n@cast: {Angle: {reference: bob}}\n@angle look at this\n"
+        assert read(script).notes == ()
+
+    @pytest.mark.parametrize(
+        ("script", "where"),
+        [
+            ("@shot close_up\nPANEL 1\n", ", under the PANEL heading it is for"),
+            ("@tiers 1\nPANEL 1\n", ", right after a PAGE heading"),
+            ("PANEL 1\n@tiers 1\n", ", right after a PAGE heading"),
+            ("PAGE 1\n@tiers 1\nPANEL 1\n", ""),
+        ],
+    )
+    def test_the_note_says_where_it_goes(self, script: str, where: str):
+        (note,) = read(script).notes
+        assert note.message.endswith(f"and its value on one line{where}")
 
     def test_the_note_says_how_to_write_it(self):
         (note,) = read("PANEL 1\n@shot close_up\n").notes
@@ -286,7 +476,7 @@ class TestADirectiveThatIsNotRead:
         assert f"so the line is read as {read_as}." in note.message
 
     def test_each_outside_a_panel_has_a_path_of_its_own(self):
-        script = "@a\n@b\nPAGE 1\n@tiers 1\n@tiers 2\nPANEL 1\n"
+        script = "@shot x\n@Cast\nPAGE 1\n@tiers 1\n@tiers 2\nPANEL 1\n"
         assert [note.path for note in read(script).notes] == [
             ("outside", "looks-like-directive", 0),
             ("outside", "looks-like-directive", 1),
@@ -295,7 +485,16 @@ class TestADirectiveThatIsNotRead:
         ]
 
     @pytest.mark.parametrize(
-        "line", ["@x-status: draft", "@shot: close_up", "@ the docks", "@MAYA", "@bob"]
+        "line",
+        [
+            "@x-status: draft",
+            "@shot: close_up",
+            "@ the docks",
+            "@MAYA",
+            "@bob",
+            "@theo look",
+            "@shot-list",
+        ],
     )
     def test_what_is_no_directive_or_a_good_one_is_not_noted(self, line: str):
         script = f"PANEL 1\n@cast: {{bob: {{reference: bob}}}}\n{line}\n"
@@ -381,6 +580,24 @@ class TestAScriptWithNoPanel:
         assert str(raised) == (
             "pier.script: line 6: no PANEL headings found, and a number alone opens no panel; "
             "write it 'PANEL 12.', with its description after it"
+        )
+
+    @pytest.mark.parametrize(
+        ("line", "advice"),
+        [
+            (
+                "PANEL 1 Maya climbs.",
+                "Put a full stop after the number, as 'PANEL 1. Maya climbs the stairs.'",
+            ),
+            ("panel 1 (wide)", "If it is a heading, write its words in capitals"),
+        ],
+    )
+    def test_a_line_that_opens_like_a_heading_is_named(self, line: str, advice: str):
+        raised = refusal(f"Pages 1-22\n\n{line}\n\n1. Wide.\n\nPANEL 2 Theo waits.\n")
+        assert raised.line == 6
+        assert str(raised) == (
+            f"line 6: no PANEL headings found; '{line}' opens like one, but is not read as one. "
+            f"{advice}"
         )
 
     @pytest.mark.parametrize("body", ["The pier.\n", "12.5 metres of pier.\n", "12\n"])

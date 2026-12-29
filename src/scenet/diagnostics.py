@@ -830,22 +830,23 @@ _RULES: dict[str, Rule] = {
     "looks-like-heading": Rule(
         summary="A line in a comic script opens like a heading but is not read as one",
         description=(
-            "A line opens as `PANEL 2 Maya climbs.` does, with a heading's word in capitals"
-            " and a number, and goes on as no heading may. It is read as prose, so the "
-            "lines under it stay in the panel above."
+            "A line opens as `PANEL 2 Maya climbs.` does, with a heading's word in capitals "
+            "and a number, and goes on as no heading may; or names pages that are no spread, "
+            "`PAGES 4-9`; or is `PANEL 2 (wide)` with no blank line between it and a speech, or "
+            "in lower case. It is read as text, so the lines under it stay in the panel above."
         ),
         help=(
-            "If it is a heading, put a full stop or a colon after its number: `PANEL 2. "
-            "Maya climbs.`"
+            "If it is a heading, write it as the note says: with a full stop after its number, "
+            "`PANEL 2. Maya climbs.`, or with a blank line above it."
         ),
         level="note",
     ),
     "looks-like-directive": Rule(
         summary="A line in a comic script is set like a directive but sets nothing",
         description=(
-            "A line opens with the name of a directive, `@shot medium_shot`, but has no "
-            "colon after it, or has no value on its line. It is read as prose, and nothing "
-            "is set."
+            "A line opens with the name of a directive, `@shot medium_shot`, in capitals or "
+            "not, but has no colon after it, or has no value on its line. It is read as text, "
+            "and nothing is set. Any other name after an `@` is somebody's, and is not noted."
         ),
         help=(
             "Write the directive with a colon, and its value on the same line: `@shot: "

@@ -88,9 +88,15 @@ const PAGE: Shape = {
 
 /** `PAGES TWO-THREE (double-page spread)`, `PLANCHES 2-3`: a spread, read as one page. */
 const SPREAD_LABEL = raw`${PAGE_NUMBER}(?:[ \t\x{00A0}\x{202F}]*[-–—/&,][ \t\x{00A0}\x{202F}]*|[ \t\x{00A0}\x{202F}]+(?i:and|to|et|à)[ \t\x{00A0}\x{202F}]+)${PAGE_NUMBER}`;
+/**
+ * With a capital, as every heading of more than a word and a number is read: `pages 4 and 5.`
+ * is how a wrapped sentence goes on.
+ */
+const PAGES_WORD = raw`P(?i:ages|lanches)`;
+const PANEL_WORD = raw`P(?i:anel)|C(?i:ase)|V(?i:ignette)`;
 const SPREAD: Shape = {
-  capture: raw`${MARKDOWN.open}((?i:pages|planches))[ \t\x{00A0}\x{202F}]+(${SPREAD_LABEL})[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.capture}[ \t\x{00A0}\x{202F}]*([.:]?)[ \t\x{00A0}\x{202F}]*${MARKDOWN.close}[ \t\x{00A0}\x{202F}]*$`,
-  test: raw`${MARKDOWN.openTest}(?i:pages|planches)[ \t\x{00A0}\x{202F}]+${SPREAD_LABEL}[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.test}[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*${MARKDOWN.closeTest}[ \t\x{00A0}\x{202F}]*$`,
+  capture: raw`${MARKDOWN.open}((?:${PAGES_WORD}))[ \t\x{00A0}\x{202F}]+(${SPREAD_LABEL})[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.capture}[ \t\x{00A0}\x{202F}]*([.:]?)[ \t\x{00A0}\x{202F}]*${MARKDOWN.close}[ \t\x{00A0}\x{202F}]*$`,
+  test: raw`${MARKDOWN.openTest}(?:${PAGES_WORD})[ \t\x{00A0}\x{202F}]+${SPREAD_LABEL}[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.test}[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*${MARKDOWN.closeTest}[ \t\x{00A0}\x{202F}]*$`,
 };
 
 /** A panel's number: `1`, `4B`, `C`, `TWENTY ONE`. */
@@ -100,14 +106,14 @@ const NOTED = raw`\([^)]*\)(?:[ \t\x{00A0}\x{202F}]*[.:—–-][ \t\x{00A0}\x{20
 
 /** `PANEL 1 (wide)`: a panel heading with a note after its number. */
 const PANEL_NOTED: Shape = {
-  capture: raw`${MARKDOWN.open}((?i:panel|case|vignette))[ \t\x{00A0}\x{202F}]+(${PANEL_NUMBER})[ \t\x{00A0}\x{202F}]*(${NOTED})[ \t\x{00A0}\x{202F}]*([.:]?)[ \t\x{00A0}\x{202F}]*$`,
-  test: raw`${MARKDOWN.openTest}(?i:panel|case|vignette)[ \t\x{00A0}\x{202F}]+${PANEL_NUMBER}[ \t\x{00A0}\x{202F}]*${NOTED}[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*$`,
+  capture: raw`${MARKDOWN.open}((?:${PANEL_WORD}))[ \t\x{00A0}\x{202F}]+(${PANEL_NUMBER})[ \t\x{00A0}\x{202F}]*(${NOTED})[ \t\x{00A0}\x{202F}]*([.:]?)[ \t\x{00A0}\x{202F}]*$`,
+  test: raw`${MARKDOWN.openTest}(?:${PANEL_WORD})[ \t\x{00A0}\x{202F}]+${PANEL_NUMBER}[ \t\x{00A0}\x{202F}]*${NOTED}[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*$`,
 };
 
 /** `PAGE 1, PANEL 1`: both headings on one line, the panel's in any of its forms. */
 const PAGE_AND_PANEL: Shape = {
-  capture: raw`${MARKDOWN.open}((?i:page|planche))[ \t\x{00A0}\x{202F}]+(${PAGE_NUMBER})[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.capture}[ \t\x{00A0}\x{202F}]*([,.:;—–-]?)[ \t\x{00A0}\x{202F}]*((?i:panel|case|vignette))[ \t\x{00A0}\x{202F}]+(${PANEL_NUMBER})[ \t\x{00A0}\x{202F}]*(?:(${NOTED})[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*|([.:]?)[ \t\x{00A0}\x{202F}]*${MARKDOWN.close}[ \t\x{00A0}\x{202F}]*|([.:—–]|[ \t\x{00A0}\x{202F}]-)[ \t\x{00A0}\x{202F}]*(\S.*))$`,
-  test: raw`${MARKDOWN.openTest}(?i:page|planche)[ \t\x{00A0}\x{202F}]+${PAGE_NUMBER}[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.test}[ \t\x{00A0}\x{202F}]*[,.:;—–-]?[ \t\x{00A0}\x{202F}]*(?i:panel|case|vignette)[ \t\x{00A0}\x{202F}]+${PANEL_NUMBER}[ \t\x{00A0}\x{202F}]*(?:${NOTED}[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*|[.:]?[ \t\x{00A0}\x{202F}]*${MARKDOWN.closeTest}[ \t\x{00A0}\x{202F}]*|(?:[.:—–]|[ \t\x{00A0}\x{202F}]-)[ \t\x{00A0}\x{202F}]*\S.*)$`,
+  capture: raw`${MARKDOWN.open}((?:P(?i:age|lanche)))[ \t\x{00A0}\x{202F}]+(${PAGE_NUMBER})[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.capture}[ \t\x{00A0}\x{202F}]*([,.:;—–-]?)[ \t\x{00A0}\x{202F}]*((?:${PANEL_WORD}))[ \t\x{00A0}\x{202F}]+(${PANEL_NUMBER})[ \t\x{00A0}\x{202F}]*(?:(${NOTED})[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*|([.:]?)[ \t\x{00A0}\x{202F}]*${MARKDOWN.close}[ \t\x{00A0}\x{202F}]*|([.:—–]|[ \t\x{00A0}\x{202F}]-)[ \t\x{00A0}\x{202F}]*(\S.*))$`,
+  test: raw`${MARKDOWN.openTest}(?:P(?i:age|lanche))[ \t\x{00A0}\x{202F}]+${PAGE_NUMBER}[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.test}[ \t\x{00A0}\x{202F}]*[,.:;—–-]?[ \t\x{00A0}\x{202F}]*(?:${PANEL_WORD})[ \t\x{00A0}\x{202F}]+${PANEL_NUMBER}[ \t\x{00A0}\x{202F}]*(?:${NOTED}[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*|[.:]?[ \t\x{00A0}\x{202F}]*${MARKDOWN.closeTest}[ \t\x{00A0}\x{202F}]*|(?:[.:—–]|[ \t\x{00A0}\x{202F}]-)[ \t\x{00A0}\x{202F}]*\S.*)$`,
 };
 
 /** `PANEL 1`, `Panel One:`: a panel heading alone on its line. */
@@ -226,16 +232,14 @@ const BLANK = raw`[ \t\x{00A0}\x{202F}]*$`;
 
 /**
  * Lines that end a speech even before its first line: the first line under a cue is
- * speech whatever it looks like, except these.
+ * speech whatever it looks like, except these. A heading of more than a word and a number,
+ * `Case six (the empty one).`, is a line of the speech too: a blank line ends it first.
  */
 const INTERRUPTS: readonly Shape[] = [
   SHAPES.rule,
-  SHAPES.pageAndPanel,
-  SHAPES.spread,
   SHAPES.page,
   SHAPES.panel,
   SHAPES.frenchPanel,
-  SHAPES.panelNoted,
   SHAPES.panelDescribed,
   SHAPES.captionLine,
   SHAPES.captionAlone,

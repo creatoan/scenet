@@ -6209,6 +6209,12 @@ climbs.` has no full stop after its number, so it opens no panel: `looks-like-he
 medium_shot` has no colon, and `@shot:` alone no value, so neither sets the shot:
 `looks-like-directive`. A sentence that names a panel, `Panel 2 mirrors it.`, is left alone.
 
+**A heading longer than its word and a number needs a capital, and no speech right above it.**
+`PANEL 2 (wide)`, `PANEL TWENTY ONE`, `PAGES 2-3` and `PAGE 1, PANEL 2` are also how a sentence may
+go on: in `pages 4 and 5.` on a line of its own, or `Case six (the empty one).` under a cue, the
+words stay where they were written. Leave a blank line between a speech and such a heading; a
+`looks-like-heading` note says where one is missing.
+
 The one detail that trips people up: **a speaker cue is recognised by the name being all
 caps, not the whole line.** `BOB (whisper)` qualifies, because only `BOB` is tested. Capitals
 with accents are capitals: `HÉLÈNE` and `ZOË` are cues. The script is read composed (Unicode
@@ -6420,7 +6426,8 @@ the rest, columns, insets, slants, a panel that bleeds past the trim — is a sc
 **A double-page spread is laid out as one page for now.** `PAGES TWO-THREE (double-page spread)`,
 `PAGES 2 AND 3` or `PLANCHES 2-3` opens one page named `2-3`, as wide as any other, whose panels
 share its tiers, and a `spread-as-one-page` note says so. A later version may lay a spread out as
-two facing pages.
+two facing pages. A spread is two pages in a row: `Pages 1-22`, on a title page, is only how long the
+script is.
 
 **The front matter's `page:` sets the format** every page shares: its size, margin, gutters and
 bleed.
@@ -8571,7 +8578,7 @@ Nobody comes.
 | Since | 0.18 |
 | In the gallery | [Nearly a heading](https://creatoan.github.io/scenet/gallery.html#nearly-a-heading) |
 
-**Why it happens.** A line opens with the name of a directive, `@shot medium_shot`, but has no colon after it, or has no value on its line. It is read as prose, and nothing is set.
+**Why it happens.** A line opens with the name of a directive, `@shot medium_shot`, in capitals or not, but has no colon after it, or has no value on its line. It is read as text, and nothing is set. Any other name after an `@` is somebody's, and is not noted.
 
 **How to fix it.** Write the directive with a colon, and its value on the same line: `@shot: medium_shot`.
 
@@ -8619,9 +8626,9 @@ Where is everybody?
 | Since | 0.18 |
 | In the gallery | [Nearly a heading](https://creatoan.github.io/scenet/gallery.html#nearly-a-heading) |
 
-**Why it happens.** A line opens as `PANEL 2 Maya climbs.` does, with a heading's word in capitals and a number, and goes on as no heading may. It is read as prose, so the lines under it stay in the panel above.
+**Why it happens.** A line opens as `PANEL 2 Maya climbs.` does, with a heading's word in capitals and a number, and goes on as no heading may; or names pages that are no spread, `PAGES 4-9`; or is `PANEL 2 (wide)` with no blank line between it and a speech, or in lower case. It is read as text, so the lines under it stay in the panel above.
 
-**How to fix it.** If it is a heading, put a full stop or a colon after its number: `PANEL 2. Maya climbs.`
+**How to fix it.** If it is a heading, write it as the note says: with a full stop after its number, `PANEL 2. Maya climbs.`, or with a blank line above it.
 
 Checked as `looks-like-heading.script`:
 

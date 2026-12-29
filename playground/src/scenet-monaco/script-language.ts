@@ -53,6 +53,12 @@ export const scriptLanguageConfiguration: Monaco.languages.LanguageConfiguration
 const anyCase = (word: string): string =>
   [...word].map((letter) => `[${letter.toUpperCase()}${letter.toLowerCase()}]`).join("");
 const oneOf = (words: readonly string[]): string => words.map(anyCase).join("|");
+/**
+ * One of `words` with a capital: the headings of more than a word and a number are read only
+ * so, since `pages 4 and 5.` is how a wrapped sentence goes on.
+ */
+const oneCapitalised = (words: readonly string[]): string =>
+  words.map((word) => word.charAt(0).toUpperCase() + anyCase(word.slice(1))).join("|");
 
 const UNITS = [
   "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
@@ -172,7 +178,7 @@ const HEADING_CLOSE = part(MARKDOWN_CLOSE, "keyword.markdown");
 const GAP = part(String.raw`\s+`, "");
 const REST = part(String.raw`\s*`, "");
 const MARK = part(String.raw`\s*[.:]?\s*`, "delimiter");
-const PANEL_WORD = part(oneOf(["panel", "case", "vignette"]), { token: "keyword.panel", switchTo: "@root" });
+const PANEL_WORD = part(oneCapitalised(["panel", "case", "vignette"]), { token: "keyword.panel", switchTo: "@root" });
 const PANEL_LABEL = part(PANEL_NUMBER, "number.panel");
 const NOTE = [REST, part(NOTED, "comment.prose"), MARK];
 const PAGE_COUNT = [
@@ -188,7 +194,7 @@ const SPREADS: Rule[] = variants(withOrWithout(PAGE_COUNT)).map((optional) =>
   rule([
     LEAD,
     HEADING_OPEN,
-    part(oneOf(["pages", "planches"]), { token: "keyword.page", switchTo: "@root" }),
+    part(oneCapitalised(["pages", "planches"]), { token: "keyword.page", switchTo: "@root" }),
     GAP,
     part(SPREAD_LABEL, "string.page"),
     ...optional,
@@ -208,7 +214,7 @@ const PAGES_AND_PANELS: Rule[] = withOrWithout(PAGE_COUNT).flatMap((count) =>
     rule([
       LEAD,
       HEADING_OPEN,
-      part(oneOf(["page", "planche"]), { token: "keyword.page", switchTo: "@root" }),
+      part(oneCapitalised(["page", "planche"]), { token: "keyword.page", switchTo: "@root" }),
       GAP,
       part(PAGE_NUMBER, "string.page"),
       ...count,
@@ -286,8 +292,6 @@ const INLINE_CUES: Rule[] = variants(withOrWithout(parentheticals("annotation"))
  */
 const STRUCTURE: Rule[] = [
   [RULE, ["", { token: "keyword.markdown", switchTo: "@root" }, ""]],
-  ...PAGES_AND_PANELS,
-  ...SPREADS,
   [
     PAGE_WITH_COUNT,
     [
@@ -315,7 +319,6 @@ const STRUCTURE: Rule[] = [
     FRENCH_PANEL,
     ["", "keyword.markdown", { token: "keyword.panel", switchTo: "@root" }, "", "number.panel", "delimiter", "keyword.markdown", ""],
   ],
-  PANEL_NOTED,
   [
     PANEL_DESCRIBED,
     ["", "keyword.markdown", { token: "keyword.panel", switchTo: "@root" }, "", "number.panel", "delimiter", "comment.prose"],
@@ -324,6 +327,12 @@ const STRUCTURE: Rule[] = [
   ...SOUNDS,
   ...INLINE_CUES,
 ];
+
+/**
+ * The headings that are words of a speech when they stand in one, `Case six (the empty one).`:
+ * a blank line ends it first.
+ */
+const LONGER_HEADINGS: Rule[] = [...PAGES_AND_PANELS, ...SPREADS, PANEL_NOTED];
 
 /** A directive, and the state it leaves the tokenizer in. */
 function directive(state: string): Rule {
@@ -379,6 +388,7 @@ export const scriptMonarchTokens: Monaco.languages.IMonarchLanguage = {
     frontMatter: [[/^---[ \t\u00A0\u202F]*$/, { token: "meta.separator", switchTo: "@root", nextEmbedded: "@pop" }]],
 
     root: [
+      ...LONGER_HEADINGS,
       ...STRUCTURE,
       directive("@root"),
       ...CUES,

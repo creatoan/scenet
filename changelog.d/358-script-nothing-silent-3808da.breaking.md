@@ -8,9 +8,11 @@
   `PAGE 2` already gave there. A panel's number used twice, once as `PANEL 2 (wide)`, is a
   `duplicate-panel` error: give the second its own number, or start its page with a PAGE heading.
   A speaker's name alone on its line, a caption, a sound effect or a directive between `PAGES 2-3`
-  and its first panel is an `invalid-field` error: write the `PANEL` heading above it. A line that
-  only looks like a heading, `PANEL 2 Maya climbs.`, or like a directive, `@shot medium_shot` or
-  `@shot:`, is still prose, and a `looks-like-heading` or `looks-like-directive` note names it.
-  English shot and angle names are read however they are spelled, `Close Up` or `close-up`, as
-  French ones already were. A script with no panel names its first numbered line, `1. Wide shot of
-  the pier.` ([#358](https://github.com/creatoan/scenet/issues/358)).
+  and its first panel is an `invalid-field` error: write the `PANEL` heading above it. Each of
+  these is a heading only with a capital, and with a blank line between it and a speech, since a
+  wrapped sentence may go on with `pages 4 and 5.` A line that only looks like a heading, `PANEL 2
+  Maya climbs.`, or like a directive, `@shot medium_shot` or `@shot:`, is still prose, and a
+  `looks-like-heading` or `looks-like-directive` note names it. English shot and angle names are
+  read however they are spelled, `Close Up` or `close-up`, as French ones already were. A script
+  with no panel names its first numbered line, `1. Wide shot of the pier.`
+  ([#358](https://github.com/creatoan/scenet/issues/358)).

@@ -56,6 +56,14 @@ blank                              |
 page and panel                     | PAGE 8 (one panel), PANEL 27
 description                        | Page three panel layout is the artist's.
 description                        | Panel 2 mirrors it.
+blank                              |
+cue                                | MAYA
+text + looks-like-heading          | Case six (the empty one).
+more text                          | pages 4 and 5.
+blank                              |
+description                        | It lies open at
+description                        | pages 4 and 5.
+description + looks-like-heading   | PAGES 4-9
 page + spread-as-one-page          | PAGES 9 AND 10
 panel                              | PANEL 28
 description                        | The end.

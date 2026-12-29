@@ -90,6 +90,12 @@ climbs.` has no full stop after its number, so it opens no panel: `looks-like-he
 medium_shot` has no colon, and `@shot:` alone no value, so neither sets the shot:
 `looks-like-directive`. A sentence that names a panel, `Panel 2 mirrors it.`, is left alone.
 
+**A heading longer than its word and a number needs a capital, and no speech right above it.**
+`PANEL 2 (wide)`, `PANEL TWENTY ONE`, `PAGES 2-3` and `PAGE 1, PANEL 2` are also how a sentence may
+go on: in `pages 4 and 5.` on a line of its own, or `Case six (the empty one).` under a cue, the
+words stay where they were written. Leave a blank line between a speech and such a heading; a
+`looks-like-heading` note says where one is missing.
+
 The one detail that trips people up: **a speaker cue is recognised by the name being all
 caps, not the whole line.** `BOB (whisper)` qualifies, because only `BOB` is tested. Capitals
 with accents are capitals: `HÉLÈNE` and `ZOË` are cues. The script is read composed (Unicode
@@ -301,7 +307,8 @@ the rest, columns, insets, slants, a panel that bleeds past the trim — is a sc
 **A double-page spread is laid out as one page for now.** `PAGES TWO-THREE (double-page spread)`,
 `PAGES 2 AND 3` or `PLANCHES 2-3` opens one page named `2-3`, as wide as any other, whose panels
 share its tiers, and a `spread-as-one-page` note says so. A later version may lay a spread out as
-two facing pages.
+two facing pages. A spread is two pages in a row: `Pages 1-22`, on a title page, is only how long the
+script is.
 
 **The front matter's `page:` sets the format** every page shares: its size, margin, gutters and
 bleed.
