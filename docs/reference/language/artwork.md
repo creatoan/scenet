@@ -119,7 +119,7 @@ How far the face reaches, in pixels. Generous is safer than tight: no lettering 
 |---|---|
 | Where | An artwork contract, the `.art.yaml` beside its picture. Not in a comic script |
 | Type | a number |
-| Values | above 0 |
+| Values | 0.001 to 200000000 |
 | Default | none: required |
 | Since | 0.12 |
 | Diagnostics | [`artwork-contract`](../diagnostics.md#artwork-contract) |

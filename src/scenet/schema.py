@@ -72,7 +72,7 @@ from scenet.ir import (
     PanelIR,
     Predicate,
 )
-from scenet.limits import LIMITS
+from scenet.limits import LIMITS, PUPPET_SMALLEST
 from scenet.namespace import DOCUMENT_KEYS, KIND_KEY, AssetHead, DocumentHead, Kind
 from scenet.places import Place
 
@@ -706,6 +706,8 @@ def _every_landmark(schema: dict[str, Any]) -> None:
             "description": "The origin every other landmark is measured down from.",
         }
     }
+    # Any other is a length below the top, which a shot divides by.
+    landmarks["additionalProperties"]["minimum"] = PUPPET_SMALLEST
     schema.setdefault("allOf", []).extend(
         {
             "if": _of_plan(plan),

@@ -42,10 +42,12 @@ from typing import Annotated, Self
 from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, model_validator
 from shapely.geometry import Polygon
 
+from scenet.assets.contract import in_range
 from scenet.errors import PanelSyntaxError, RuleViolationError
 from scenet.frontends.positions import locate
 from scenet.images import SuppliedImage
 from scenet.ir import HOLDABLE_PATTERN, PanelIR, SayEvent, SfxEvent, SvgKey, Text
+from scenet.limits import LIMITS, PUPPET_SMALLEST
 from scenet.paths import Folder, NamedFileError, NotBesideError, read_model
 from scenet.safe_yaml import echo_few, echo_quoted
 
@@ -77,8 +79,18 @@ CONTRACT_SUFFIX = ".art.yaml"
 #: The same contract written in JSON, read when there is none in YAML beside the picture.
 JSON_CONTRACT_SUFFIX = ".art.json"
 
+#: One number of a point. The contract holds it to its own `size`, which says more than any one
+#: range could; the schema cannot compare the two, and states the range of every picture.
+_Coordinate = Annotated[
+    StrictFloat, Field(json_schema_extra={"minimum": 0, "maximum": LIMITS.image_pixels})
+]
+
 #: A point in the picture's pixels: `x` rightward, `y` downward, from its top left.
-Pixel = tuple[StrictFloat, StrictFloat]
+Pixel = tuple[_Coordinate, _Coordinate]
+
+#: One side of the picture. No picture Scenet reads has a longer one, since that alone would be
+#: more pixels than it reads.
+_Side = Annotated[StrictInt, Field(ge=1, le=LIMITS.image_pixels), in_range(1, LIMITS.image_pixels)]
 
 #: A region of the picture: a simple polygon, three corners or more.
 Outline = Annotated[tuple[Pixel, ...], Field(min_length=3)]
@@ -104,7 +116,11 @@ class ArtworkFace(_Strict):
 
     center: Pixel
     """The face's centre, `[x, y]` in the picture's pixels, from its top left."""
-    radius: Annotated[StrictFloat, Field(gt=0)]
+    radius: Annotated[
+        StrictFloat,
+        Field(ge=PUPPET_SMALLEST, le=LIMITS.image_pixels),
+        in_range(PUPPET_SMALLEST, LIMITS.image_pixels),
+    ]
     """How far the face reaches, in pixels. Generous is safer than tight: no lettering overlaps
     this disc, and a tail stops on its edge.
     """
@@ -128,7 +144,7 @@ class ArtworkFigure(_Strict):
 class ArtworkContract(_Strict):
     """Everything the solver may know about a supplied picture's content."""
 
-    size: tuple[Annotated[StrictInt, Field(gt=0)], Annotated[StrictInt, Field(gt=0)]]
+    size: tuple[_Side, _Side]
     """The picture's size in pixels, `[width, height]`, as it was measured. It must be the
     picture's own.
     """

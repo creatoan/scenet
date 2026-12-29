@@ -28,9 +28,13 @@
           "minItems": 2,
           "prefixItems": [
             {
+              "maximum": 100000,
+              "minimum": -100000,
               "type": "number"
             },
             {
+              "maximum": 100000,
+              "minimum": -100000,
               "type": "number"
             }
           ],
@@ -104,9 +108,13 @@
           "minItems": 2,
           "prefixItems": [
             {
+              "maximum": 100000,
+              "minimum": -100000,
               "type": "number"
             },
             {
+              "maximum": 100000,
+              "minimum": -100000,
               "type": "number"
             }
           ],
@@ -115,7 +123,8 @@
         },
         "radius": {
           "description": "Its radius, in the puppet's own units.",
-          "exclusiveMinimum": 0,
+          "maximum": 100000,
+          "minimum": 0.001,
           "title": "Radius",
           "type": "number"
         }
@@ -209,7 +218,8 @@
         },
         "width": {
           "description": "How thick it is drawn, in the puppet's own units.",
-          "exclusiveMinimum": 0,
+          "maximum": 100000,
+          "minimum": 0.001,
           "title": "Width",
           "type": "number"
         }
@@ -412,9 +422,13 @@
           "minItems": 2,
           "prefixItems": [
             {
+              "maximum": 100000,
+              "minimum": -100000,
               "type": "number"
             },
             {
+              "maximum": 100000,
+              "minimum": -100000,
               "type": "number"
             }
           ],
@@ -423,7 +437,8 @@
         },
         "radius": {
           "description": "The face's radius, in the puppet's own units: the circle no balloon covers.",
-          "exclusiveMinimum": 0,
+          "maximum": 100000,
+          "minimum": 0.001,
           "title": "Radius",
           "type": "number"
         },
@@ -490,9 +505,13 @@
           "minItems": 2,
           "prefixItems": [
             {
+              "maximum": 100000,
+              "minimum": -100000,
               "type": "number"
             },
             {
+              "maximum": 100000,
+              "minimum": -100000,
               "type": "number"
             }
           ],
@@ -502,7 +521,8 @@
         "size": {
           "default": 0.0,
           "description": "How big the feature is drawn, in the puppet's own units: an eye's radius, a brow's or a mouth's half-width, a nose's length.",
-          "minimum": 0.0,
+          "maximum": 100000,
+          "minimum": 0,
           "title": "Size",
           "type": "number"
         }
@@ -580,9 +600,13 @@
           "minItems": 2,
           "prefixItems": [
             {
+              "maximum": 100000,
+              "minimum": -100000,
               "type": "number"
             },
             {
+              "maximum": 100000,
+              "minimum": -100000,
               "type": "number"
             }
           ],
@@ -814,9 +838,13 @@
           "minItems": 2,
           "prefixItems": [
             {
+              "maximum": 100000,
+              "minimum": -100000,
               "type": "number"
             },
             {
+              "maximum": 100000,
+              "minimum": -100000,
               "type": "number"
             }
           ],
@@ -830,9 +858,13 @@
             "minItems": 2,
             "prefixItems": [
               {
+                "maximum": 100000,
+                "minimum": -100000,
                 "type": "number"
               },
               {
+                "maximum": 100000,
+                "minimum": -100000,
                 "type": "number"
               }
             ],
@@ -1267,9 +1299,11 @@
     },
     "landmarks": {
       "additionalProperties": {
+        "maximum": 100000,
+        "minimum": 0.001,
         "type": "number"
       },
-      "description": "Each vertical body landmark, as a distance down from the top of the head, in head units: the crop lines a shot type names.",
+      "description": "Each vertical body landmark, as a distance down from the top of the head, in the puppet's own units: the crop lines a shot type names.",
       "patternProperties": {
         "^x-": {
           "description": "An extension: a key a tool writes, which Scenet ignores."
@@ -1344,6 +1378,8 @@
     "poses": {
       "additionalProperties": {
         "additionalProperties": {
+          "maximum": 360,
+          "minimum": -360,
           "type": "number"
         },
         "patternProperties": {
@@ -1353,7 +1389,7 @@
         },
         "type": "object"
       },
-      "description": "Named poses, each a set of joint angles. Every puppet declares the core poses of its body plan: a human, `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`; a quadruped, `standing_neutral`, `sitting`, `lying`, `running`; it may declare more of its own.",
+      "description": "Named poses, each a set of joint angles, in degrees. Every puppet declares the core poses of its body plan: a human, `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`; a quadruped, `standing_neutral`, `sitting`, `lying`, `running`; it may declare more of its own.",
       "patternProperties": {
         "^x-": {
           "description": "An extension: a key a tool writes, which Scenet ignores."
@@ -1397,7 +1433,8 @@
     },
     "units_per_head": {
       "description": "How many of the puppet's own units one head height is.",
-      "exclusiveMinimum": 0,
+      "maximum": 100000,
+      "minimum": 0.001,
       "title": "Units Per Head",
       "type": "number"
     }

@@ -30,7 +30,10 @@ __all__ = [
     "IMAGE_BYTES",
     "LIMITS",
     "LIMIT_RULE",
+    "PUPPET_ANGLE",
+    "PUPPET_LARGEST",
     "PUPPET_PARTS",
+    "PUPPET_SMALLEST",
     "SHAPE_POINTS",
     "SHAPE_POINTS_PER_PUPPET",
     "WHAT",
@@ -266,6 +269,21 @@ def exceeded(
 PUPPET_PARTS = 200
 SHAPE_POINTS = 200
 SHAPE_POINTS_PER_PUPPET = 2_000
+
+#: The range of every number a puppet file holds, in its own units: a length or a coordinate is
+#: at most the largest, either way, and one that must be more than nothing is at least the
+#: smallest. An artwork contract's radius is at least the smallest too, in pixels.
+#:
+#: The two are chosen together. A shot scales a puppet by the panel's height over the distance
+#: from the top of the head to where it crops, so on the largest panel one length is at most
+#: 10,000 * 100,000 / 0.001 = 10**12 panel units: a double still tells a thousandth of a unit
+#: there. Wide enough for art drawn in the pixels of a poster, and for a figure measured in
+#: heads or in metres.
+PUPPET_LARGEST = 100_000
+PUPPET_SMALLEST = 0.001
+
+#: The most a pose turns one joint, in degrees, either way: a full turn.
+PUPPET_ANGLE = 360
 
 _UNITS = (("GiB", 2**30), ("MiB", 2**20), ("KiB", 2**10))
 

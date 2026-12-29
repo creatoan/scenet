@@ -33,6 +33,22 @@ cast:
 staging: [alice ground_shared_with pip]
 ```
 
+## The numbers
+
+**Normative.** Every number in a puppet file has a range, and one out of it is a `puppet-file`
+finding that says the range:
+
+| A number | Range |
+|---|---|
+| An offset, or a corner of a shape | -100 000 to 100 000 of the puppet's units |
+| A width, a radius, `units_per_head`, a landmark below `head_top` | 0.001 to 100 000 units |
+| The size of a face feature | 0 to 100 000 units |
+| The angle of a joint in a pose | -360 to 360 degrees |
+
+So a puppet may be measured in the pixels of a large drawing, in heads, or in metres. A shot divides
+by the distance to its crop line, so a length has a least value as well as a greatest: the two
+together keep every figure one that can be drawn on the largest panel.
+
 ## The core vocabulary
 
 **Normative.** Every puppet, shipped or supplied, declares every pose of the core vocabulary of its
@@ -85,15 +101,16 @@ How many of the puppet's own units one head height is.
 |---|---|
 | Where | A puppet file, a `.puppet.yaml`. Not in a comic script |
 | Type | a number |
-| Values | above 0 |
+| Values | 0.001 to 100000 |
 | Default | none: required |
 | Since | 0.13 |
 | Diagnostics | [`puppet-file`](../diagnostics.md#puppet-file) |
 <!-- /facts -->
 
-The puppet's own unit, against the one measure every shot is defined in: a head height. Offsets,
-widths and radii are in the puppet's units; landmarks are in heads. A figure is as tall as its
-`feet` landmark says, in heads -- Pip is five, Alice seven and a half. See
+The puppet's own unit, against the one measure every shot is defined in: a head height. Every
+length in the file is in the puppet's units, landmarks among them. A figure is as tall as its
+`feet` landmark says: divided by this, that is its height in heads -- Pip is five, Alice seven and a
+half. See
 [the example](#a-puppet-file).
 
 ## `body_plan`
@@ -124,7 +141,7 @@ is a human, so every file written before body plans means what it meant. See
 ## `landmarks`
 
 <!-- facts: landmarks -->
-Each vertical body landmark, as a distance down from the top of the head, in head units: the crop lines a shot type names.
+Each vertical body landmark, as a distance down from the top of the head, in the puppet's own units: the crop lines a shot type names.
 
 | | |
 |---|---|
@@ -135,7 +152,8 @@ Each vertical body landmark, as a distance down from the top of the head, in hea
 | Diagnostics | [`puppet-file`](../diagnostics.md#puppet-file) |
 <!-- /facts -->
 
-The nine crop lines a shot names, each as a distance down from the top of the head, in heads:
+The nine crop lines a shot names, each as a distance down from the top of the head, in the
+puppet's units:
 `head_top`, `eyes`, `chin`, `shoulders`, `chest`, `waist`, `mid_thigh`, `knees` and `feet`. A
 `human` declares all nine, because any shot may crop at any of them; a `quadruped` declares
 `head_top`, `eyes`, `chin` and `feet`, and any of the others it likes. Whatever is declared must
@@ -321,7 +339,7 @@ How thick it is drawn, in the puppet's own units.
 |---|---|
 | Where | A puppet file, a `.puppet.yaml`. Not in a comic script |
 | Type | a number |
-| Values | above 0 |
+| Values | 0.001 to 100000 |
 | Default | none: required |
 | Since | 0.13 |
 | Diagnostics | [`puppet-file`](../diagnostics.md#puppet-file) |
@@ -356,7 +374,7 @@ Its radius, in the puppet's own units.
 |---|---|
 | Where | A puppet file, a `.puppet.yaml`. Not in a comic script |
 | Type | a number |
-| Values | above 0 |
+| Values | 0.001 to 100000 |
 | Default | none: required |
 | Since | 0.13 |
 | Diagnostics | [`puppet-file`](../diagnostics.md#puppet-file) |
@@ -631,7 +649,7 @@ The face's radius, in the puppet's own units: the circle no balloon covers.
 |---|---|
 | Where | A puppet file, a `.puppet.yaml`. Not in a comic script |
 | Type | a number |
-| Values | above 0 |
+| Values | 0.001 to 100000 |
 | Default | none: required |
 | Since | 0.13 |
 | Diagnostics | [`puppet-file`](../diagnostics.md#puppet-file) |
@@ -705,7 +723,7 @@ How big the feature is drawn, in the puppet's own units: an eye's radius, a brow
 |---|---|
 | Where | A puppet file, a `.puppet.yaml`. Not in a comic script |
 | Type | a number |
-| Values | 0 or more |
+| Values | 0 to 100000 |
 | Default | `0` |
 | Since | 0.13 |
 | Diagnostics | [`puppet-file`](../diagnostics.md#puppet-file) |
@@ -773,7 +791,7 @@ The anchor the line of sight starts at, which must be one of the puppet's [ancho
 ## `poses`
 
 <!-- facts: poses -->
-Named poses, each a set of joint angles. Every puppet declares the core poses of its body plan: a human, `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`; a quadruped, `standing_neutral`, `sitting`, `lying`, `running`; it may declare more of its own.
+Named poses, each a set of joint angles, in degrees. Every puppet declares the core poses of its body plan: a human, `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`; a quadruped, `standing_neutral`, `sitting`, `lying`, `running`; it may declare more of its own.
 
 | | |
 |---|---|

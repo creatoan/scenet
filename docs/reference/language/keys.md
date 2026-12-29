@@ -68,7 +68,7 @@ in. A name in angle brackets is the author's: `cast.<id>.pose` is `pose` under a
 | [`joints.<joint>.parent`](puppet.md#jointsjointparent) | puppet | The joint it hangs from. Left out for the root. | 0.13 |
 | [`keep_out`](artwork.md#keep_out) | artwork contract | Regions lettering should stay off, each a polygon in pixels: a sign, a hand, what the panel is about. A cost, not a rule. | 0.12 |
 | [`kind`](document.md#kind) | panel, scene | Which kind of document it is: `panel`, or `scene` for one with `panels:`. A document is read by its shape whether it says or not, so one that says it is a scene and has no `panels:` is refused, as is the other way round. `book` is kept for a later version of the language. | 0.14 |
-| [`landmarks`](puppet.md#landmarks) | puppet | Each vertical body landmark, as a distance down from the top of the head, in head units: the crop lines a shot type names. | 0.13 |
+| [`landmarks`](puppet.md#landmarks) | puppet | Each vertical body landmark, as a distance down from the top of the head, in the puppet's own units: the crop lines a shot type names. | 0.13 |
 | [`landmarks.head_top`](puppet.md#landmarkshead_top) | puppet | The origin every other landmark is measured down from. | 0.13 |
 | [`lettering`](lettering.md#lettering) | panel, scene | How the lettering is set: the dialogue type size, and the font files. | 0.11 |
 | [`lettering.font`](lettering.md#letteringfont) | panel, scene | The font files to letter in, relative to the document: one file for every face, or one for each. Left out, Source Sans Pro. | 0.11 |
@@ -117,7 +117,7 @@ in. A name in angle brackets is the author's: `cast.<id>.pose` is `pose` under a
 | [`parts[].smooth`](puppet.md#partssmooth) | puppet | Whether its corners are rounded into one closed curve. | 0.18 |
 | [`parts[].to`](puppet.md#partsto) | puppet | The joint the bone ends at. | 0.13 |
 | [`parts[].width`](puppet.md#partswidth) | puppet | How thick it is drawn, in the puppet's own units. | 0.13 |
-| [`poses`](puppet.md#poses) | puppet | Named poses, each a set of joint angles. Every puppet declares the core poses of its body plan: a human, `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`; a quadruped, `standing_neutral`, `sitting`, `lying`, `running`; it may declare more of its own. | 0.13 |
+| [`poses`](puppet.md#poses) | puppet | Named poses, each a set of joint angles, in degrees. Every puppet declares the core poses of its body plan: a human, `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`; a quadruped, `standing_neutral`, `sitting`, `lying`, `running`; it may declare more of its own. | 0.13 |
 | [`root`](puppet.md#root) | puppet | The joint every other one hangs from. | 0.13 |
 | [`root_landmark`](puppet.md#root_landmark) | puppet | The landmark the root joint sits at. | 0.13 |
 | [`say`](script.md#say) | panel, scene | A line of dialogue, in a balloon whose tail points at the speaker. | 0.1 |

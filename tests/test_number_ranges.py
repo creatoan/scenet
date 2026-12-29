@@ -1,0 +1,379 @@
+"""Every number a puppet file or an artwork contract holds has a range, and says it.
+
+The fields are found by walking the models, not listed by hand: one added later is missing from
+the table below, which fails, and with no bound it takes a number no file may hold, which fails
+too. The ranges are written out here because 1.0 freezes them: they may be widened, never
+narrowed.
+"""
+
+import contextlib
+import copy
+import io
+import json
+import re
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any, NamedTuple, get_args
+
+import pytest
+from jsonschema import Draft202012Validator
+from pydantic import BaseModel, ValidationError
+
+from scenet.assets.artwork import ArtworkContract
+from scenet.assets.contract import PuppetSpec
+from scenet.cli import main
+from scenet.diagnostics import diagnose_file, diagnose_source
+from scenet.safe_yaml import load
+from scenet.schema import artwork_schema, puppet_schema
+from tests.images import png
+from tests.puppets import KID
+
+#: A model and one of its fields: `BonePart.width`.
+type Name = str
+type Keys = tuple[str | int, ...]
+
+
+class Range(NamedTuple):
+    low: float
+    high: float
+    #: The least step past either end that is out of it.
+    step: float = 0.0001
+
+
+ALONG = Range(-100_000, 100_000, 0.5)
+LENGTH = Range(0.001, 100_000)
+PICTURE = (300, 200)
+ON_PICTURE = Range(0, 200)
+
+PUPPET: dict[Name, Range] = {
+    "PuppetSpec.units_per_head": LENGTH,
+    "PuppetSpec.landmarks": LENGTH,
+    "PuppetSpec.poses": Range(-360, 360),
+    "JointSpec.offset": ALONG,
+    "BonePart.width": LENGTH,
+    "BlobPart.radius": LENGTH,
+    "BlobPart.offset": ALONG,
+    "ShapePart.points": ALONG,
+    "ShapePart.offset": ALONG,
+    "AnchorSpec.offset": ALONG,
+    "FaceSpec.radius": LENGTH,
+    "FaceSpec.offset": ALONG,
+    "FeatureSpec.size": Range(0, 100_000),
+    "FeatureSpec.offset": ALONG,
+}
+
+#: In a picture 300 by 200. A contract's size is the picture's own, so it is tried apart.
+ARTWORK: dict[Name, Range] = {
+    "ArtworkContract.size": Range(1, 200_000_000, 1),
+    "ArtworkFace.center": ON_PICTURE,
+    "ArtworkFace.radius": Range(0.001, 200_000_000, 0.0005),
+    "ArtworkFigure.mouth": ON_PICTURE,
+    "ArtworkFigure.body": ON_PICTURE,
+    "ArtworkContract.keep_out": ON_PICTURE,
+}
+
+#: What no field takes. The whole number is one no float holds.
+HUGE = (1e308, -1e308, 1e18, -1e18, 10**400, -(10**400))
+#: What a field may take or refuse, and never fail on.
+ODD = (0, -1, 1e-300, -1e-300, 5e-324, 1e-7, 1, 359.999, 1e4, -1e4)
+
+
+def _models_in(annotation: object) -> Iterator[type[BaseModel]]:
+    if isinstance(annotation, type) and issubclass(annotation, BaseModel):
+        yield annotation
+    for inner in get_args(annotation):
+        yield from _models_in(inner)
+
+
+def _holds_a_number(annotation: object) -> bool:
+    return (
+        annotation is int or annotation is float or any(map(_holds_a_number, get_args(annotation)))
+    )
+
+
+def numeric_fields(model: type[BaseModel]) -> set[Name]:
+    """Each field a number can be written in, in this model and those it is made of."""
+    found: set[Name] = set()
+    waiting, seen = [model], {model}
+    while waiting:
+        each = waiting.pop()
+        for name, field in each.model_fields.items():
+            if _holds_a_number(field.annotation):
+                found.add(f"{each.__name__}.{name}")
+            new = set(_models_in(field.annotation)) - seen
+            seen |= new
+            waiting.extend(new)
+    return found
+
+
+def _puppet() -> dict[str, Any]:
+    """The kid, with a value written at every number a puppet may hold."""
+    data = json.loads(json.dumps(load(KID)))
+    data["parts"] += [
+        {"at": "head", "radius": 16, "offset": [0, -56]},
+        {"at": "head", "points": [[-9, -9], [9, -9], [0, -30]], "smooth": True, "offset": [1, 2]},
+    ]
+    data["face"]["offset"] = [1, 1]
+    data["face"]["features"]["nose"] = {"offset": [0, 12], "size": 6}
+    return data
+
+
+def _contract() -> dict[str, Any]:
+    return {
+        "size": list(PICTURE),
+        "figures": {
+            "ana": {
+                "face": {"center": [100, 50], "radius": 20},
+                "mouth": [100, 60],
+                "body": [[80, 30], [120, 30], [120, 190]],
+            }
+        },
+        "keep_out": [[[200, 100], [250, 100], [250, 150]]],
+    }
+
+
+def _numbers(value: object, name: Name, keys: Keys = ()) -> Iterator[tuple[Name, Keys]]:
+    """Each number of a validated file: the field that holds it, and its path in the file."""
+    if isinstance(value, BaseModel):
+        for field in value.model_fields_set:
+            alias = type(value).model_fields[field].alias or field
+            yield from _numbers(
+                getattr(value, field), f"{type(value).__name__}.{field}", (*keys, alias)
+            )
+    elif isinstance(value, dict):
+        for key, inner in value.items():
+            yield from _numbers(inner, name, (*keys, str(key)))
+    elif isinstance(value, tuple):
+        for index, inner in enumerate(value):
+            yield from _numbers(inner, name, (*keys, index))
+    elif isinstance(value, (int, float)) and not isinstance(value, bool):
+        yield name, keys
+
+
+def _places(model: BaseModel) -> dict[Name, Keys]:
+    """The first number each field holds, by path."""
+    places: dict[Name, Keys] = {}
+    for name, keys in sorted(_numbers(model, "")):
+        places.setdefault(name, keys)
+    return places
+
+
+PUPPET_PLACES = _places(PuppetSpec.model_validate(_puppet()))
+ARTWORK_PLACES = _places(ArtworkContract.model_validate(_contract()))
+# The first landmark below the top is the one that may be too small, and `feet` the only one
+# that may be as large as can be: the others are between them.
+EYES, FEET = ("landmarks", "eyes"), ("landmarks", "feet")
+
+
+def _place(name: Name, *, high: bool) -> Keys:
+    if name == "PuppetSpec.landmarks":
+        return FEET if high else EYES
+    return (PUPPET_PLACES | ARTWORK_PLACES)[name]
+
+
+def _with(data: dict[str, Any], keys: Keys, value: float) -> dict[str, Any]:
+    changed = copy.deepcopy(data)
+    holder: Any = changed
+    for key in keys[:-1]:
+        holder = holder[key]
+    holder[keys[-1]] = value
+    return changed
+
+
+def _cast(folder: Path, puppet: dict[str, Any], shot: str = "extreme_close_up") -> Path:
+    """A document that draws this puppet, alone so that nobody else moves the camera."""
+    (folder / "kid.puppet.json").write_text(json.dumps(puppet), encoding="utf-8")
+    document = folder / "p.panel.yaml"
+    document.write_text(
+        f"camera: {{shot: {shot}}}\ncast: {{kid: {{reference: kid.puppet.json}}}}\n",
+        encoding="utf-8",
+    )
+    return document
+
+
+def _lettered(folder: Path, contract: dict[str, Any]) -> Path:
+    (folder / "a.png").write_bytes(png(*PICTURE))
+    (folder / "a.art.json").write_text(json.dumps(contract), encoding="utf-8")
+    document = folder / "p.panel.yaml"
+    document.write_text(
+        "setting: {image: a.png}\ncast: {ana: {figure: ana}}\n"
+        'script: [{say: {by: ana, text: "Hm."}}]\n',
+        encoding="utf-8",
+    )
+    return document
+
+
+def _not_finite(written: str) -> float:
+    raise AssertionError(f"the Core holds {written}")
+
+
+def _taken(document: Path) -> bool:
+    """Whether `check` and `build` both take the document, which they do or refuse alike.
+
+    One case is `build`'s alone, since `check` places nothing: a face so large that no balloon
+    has a place, which is a finding of its own and not a fault in the file.
+    """
+    checked = main(["check", str(document)])
+    said = io.StringIO()
+    with contextlib.redirect_stderr(said):
+        built = main(["build", str(document), "--core", "--debug", "--pdf"])
+    if (checked, built) == (0, 1):
+        assert "balloon-placement: no legal position" in said.getvalue()
+        return True
+    assert (checked, built) in {(0, 0), (1, 1)}
+    if built == 0:
+        core = document.with_name("p.core.json").read_text(encoding="utf-8")
+        json.loads(core, parse_constant=_not_finite)
+        svg = document.with_name("p.svg").read_text(encoding="utf-8")
+        assert not re.search(r"[\"\s,-](nan|inf)\b", svg, re.IGNORECASE)
+    return built == 0
+
+
+def _finding(document: Path, rule: str) -> str:
+    """What the finding says when the files are sent with the document, which may be quoted."""
+    (on_disk,) = diagnose_file(document)
+    assert on_disk.region is not None
+    sent = {each.name: each.read_bytes() for each in document.parent.iterdir()}
+    (found,) = diagnose_source(document.read_text(encoding="utf-8"), base=sent)
+    assert found.rule == on_disk.rule == rule
+    return found.message
+
+
+class TestEveryNumberIsKnown:
+    """What makes a field added later say its range here."""
+
+    @pytest.mark.parametrize(
+        ("model", "ranges", "places"),
+        [(PuppetSpec, PUPPET, PUPPET_PLACES), (ArtworkContract, ARTWORK, ARTWORK_PLACES)],
+        ids=["puppet", "contract"],
+    )
+    def test_each_field_that_holds_one_is_in_the_table_and_in_the_file_tried(
+        self, model: type[BaseModel], ranges: dict[Name, Range], places: dict[Name, Keys]
+    ):
+        assert numeric_fields(model) == set(ranges) == set(places)
+
+
+class TestAPuppetsNumbers:
+    @pytest.mark.parametrize("value", HUGE, ids=["1e308", "-1e308", "1e18", "-1e18", "int", "-int"])
+    @pytest.mark.parametrize("name", PUPPET)
+    def test_none_takes_a_huge_one(self, tmp_path: Path, name: Name, value: float):
+        document = _cast(tmp_path, _with(_puppet(), _place(name, high=value > 0), value))
+        assert not _taken(document)
+        assert "must be from " in _finding(document, "puppet-file")
+
+    @pytest.mark.parametrize("name", PUPPET)
+    def test_a_strange_one_is_refused_or_drawn(self, tmp_path: Path, name: Name):
+        for index, value in enumerate(ODD):
+            folder = tmp_path / str(index)
+            folder.mkdir()
+            document = _cast(folder, _with(_puppet(), _place(name, high=False), value))
+            if not _taken(document):
+                assert _finding(document, "puppet-file")
+
+    @pytest.mark.parametrize("shot", ["extreme_close_up", "full_shot"])
+    @pytest.mark.parametrize("high", [False, True], ids=["low", "high"])
+    @pytest.mark.parametrize("name", PUPPET)
+    def test_the_ends_of_its_range_are_in_it(
+        self, tmp_path: Path, name: Name, high: bool, shot: str
+    ):
+        end = PUPPET[name].high if high else PUPPET[name].low
+        puppet = _with(_puppet(), _place(name, high=high), end)
+        assert _taken(_cast(tmp_path, puppet, shot))
+
+    @pytest.mark.parametrize("high", [False, True], ids=["low", "high"])
+    @pytest.mark.parametrize("name", PUPPET)
+    def test_just_past_an_end_is_refused_with_the_range(
+        self, tmp_path: Path, name: Name, high: bool
+    ):
+        low, highest, step = PUPPET[name]
+        value = highest + step if high else low - step
+        document = _cast(tmp_path, _with(_puppet(), _place(name, high=high), value))
+        assert not _taken(document)
+        said = _finding(document, "puppet-file")
+        if high and name == "PuppetSpec.landmarks":
+            low = 0  # what every landmark is held to, `head_top` among them, before the order
+        assert said.endswith(f"must be from {low} to {highest}")
+        assert str(value) not in said
+
+    def test_all_of_them_at_once_at_the_worst_ends(self, tmp_path: Path):
+        """The smallest head under the longest limbs: the largest figure a file can ask for."""
+        puppet = _puppet()
+        for name, keys in _numbers(PuppetSpec.model_validate(puppet), ""):
+            if name not in ("PuppetSpec.landmarks", "PuppetSpec.poses"):
+                puppet = _with(puppet, keys, PUPPET[name].high)
+        below = [key for key in puppet["landmarks"] if key != "head_top"]
+        for index, key in enumerate(below):
+            puppet["landmarks"][key] = 0.001 * (index + 1)
+        assert _taken(_cast(tmp_path, puppet))
+
+    def test_landmarks_below_the_first_are_still_held_to_their_order(self, tmp_path: Path):
+        puppet = _with(_puppet(), FEET, 0.0005)
+        said = _finding(_cast(tmp_path, puppet), "puppet-file")
+        assert "must increase downward" in said
+
+
+class TestAContractsNumbers:
+    IN_PICTURE = tuple(name for name in ARTWORK if name != "ArtworkContract.size")
+
+    @pytest.mark.parametrize("value", HUGE, ids=["1e308", "-1e308", "1e18", "-1e18", "int", "-int"])
+    @pytest.mark.parametrize("name", ARTWORK)
+    def test_none_takes_a_huge_one(self, tmp_path: Path, name: Name, value: float):
+        document = _lettered(tmp_path, _with(_contract(), _place(name, high=True), value))
+        assert not _taken(document)
+        assert _finding(document, "artwork-contract")
+
+    @pytest.mark.parametrize("name", ARTWORK)
+    def test_a_strange_one_is_refused_or_drawn(self, tmp_path: Path, name: Name):
+        for index, value in enumerate(ODD):
+            folder = tmp_path / str(index)
+            folder.mkdir()
+            document = _lettered(folder, _with(_contract(), _place(name, high=False), value))
+            if not _taken(document):
+                assert _finding(document, "artwork-contract")
+
+    @pytest.mark.parametrize("name", IN_PICTURE)
+    def test_the_ends_of_its_range_are_in_it(self, name: Name):
+        for end in ARTWORK[name][:2]:
+            ArtworkContract.model_validate(_with(_contract(), _place(name, high=True), end))
+
+    @pytest.mark.parametrize("high", [False, True], ids=["low", "high"])
+    def test_a_radius_past_an_end_is_refused_with_the_range(self, tmp_path: Path, high: bool):
+        keys = _place("ArtworkFace.radius", high=high)
+        contract = _with(_contract(), keys, 200_000_001 if high else 0.0009)
+        document = _lettered(tmp_path, contract)
+        assert not _taken(document)
+        said = _finding(document, "artwork-contract")
+        assert said.endswith("must be from 0.001 to 200000000")
+
+    def test_a_side_is_as_long_as_a_picture_scenet_reads_may_be(self):
+        for size in ([200_000_000, 1], [1, 200_000_000]):
+            assert ArtworkContract.model_validate({"size": size}).size == tuple(size)
+            for index, wrong in ((0, 0), (1, 200_000_001)):
+                with pytest.raises(ValidationError) as caught:
+                    ArtworkContract.model_validate(_with({"size": size}, ("size", index), wrong))
+                (error,) = caught.value.errors()
+                assert error["msg"] == "must be from 1 to 200000000"
+
+
+def _faults(schema: dict[str, Any], data: dict[str, Any]) -> bool:
+    return bool(list(Draft202012Validator(schema).iter_errors(data)))
+
+
+class TestTheSchemasSayTheSame:
+    @pytest.mark.parametrize("high", [False, True], ids=["low", "high"])
+    @pytest.mark.parametrize("name", PUPPET)
+    def test_a_puppets(self, name: Name, high: bool):
+        schema, keys = puppet_schema(), _place(name, high=high)
+        low, highest, step = PUPPET[name]
+        end, past = (highest, highest + step) if high else (low, low - step)
+        assert not _faults(schema, _with(_puppet(), keys, end))
+        assert _faults(schema, _with(_puppet(), keys, past))
+
+    @pytest.mark.parametrize("name", ARTWORK)
+    def test_a_contracts(self, name: Name):
+        """A schema cannot compare a point with the size, so its top is the longest side."""
+        schema, keys = artwork_schema(), _place(name, high=True)
+        low, _, step = ARTWORK[name]
+        for inside, outside in ((low, low - step), (200_000_000, 200_000_001)):
+            assert not _faults(schema, _with(_contract(), keys, inside))
+            assert _faults(schema, _with(_contract(), keys, outside))

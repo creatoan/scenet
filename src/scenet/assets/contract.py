@@ -19,6 +19,7 @@ from typing import Annotated, Self
 import yaml
 from pydantic import (
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     Discriminator,
     Field,
@@ -42,7 +43,14 @@ from scenet.errors import (
 )
 from scenet.frontends.common import summarise
 from scenet.ir import Text
-from scenet.limits import PUPPET_PARTS, SHAPE_POINTS, SHAPE_POINTS_PER_PUPPET
+from scenet.limits import (
+    PUPPET_ANGLE,
+    PUPPET_LARGEST,
+    PUPPET_PARTS,
+    PUPPET_SMALLEST,
+    SHAPE_POINTS,
+    SHAPE_POINTS_PER_PUPPET,
+)
 from scenet.namespace import ASSET_KEYS, AssetHead, language_fault, split_head, stripped
 from scenet.paths import Folder, NamedFileError, read_model, record_dependency
 from scenet.safe_yaml import echo, echo_names, is_json_file, load
@@ -179,6 +187,69 @@ def _at_most(values: object, limit: int, said: str) -> object:
     return values
 
 
+def allowed_range(smallest: float, largest: float) -> str:
+    """What a finding says of a number out of its range: the range, and never the number.
+
+    Example:
+        >>> from scenet.assets.contract import allowed_range
+        >>> allowed_range(0.001, 100_000)
+        'must be from 0.001 to 100000'
+    """
+    return f"must be from {smallest} to {largest}"
+
+
+def in_range(smallest: float, largest: float) -> BeforeValidator:
+    """Refuse a number outside `smallest` to `largest`, both allowed, by saying the range.
+
+    pydantic holds the same bounds, which is what puts them in the schema, but it says only the
+    one that was passed. What is not a number is left for the field's own type to refuse, `.nan`
+    among it, which is outside no range.
+
+    Args:
+        smallest: The least the number may be.
+        largest: The most it may be.
+
+    Returns:
+        A validator to annotate the number's type with, beside its `Field(ge=..., le=...)`.
+    """
+
+    def check(value: object) -> object:
+        if (
+            isinstance(value, (int, float))
+            and not isinstance(value, bool)
+            and (value < smallest or value > largest)
+        ):
+            raise _refused(allowed_range(smallest, largest))
+        return value
+
+    return BeforeValidator(check)
+
+
+#: A coordinate in a puppet's own units, either way from where it is measured.
+_Along = Annotated[
+    StrictFloat,
+    Field(ge=-PUPPET_LARGEST, le=PUPPET_LARGEST),
+    in_range(-PUPPET_LARGEST, PUPPET_LARGEST),
+]
+
+#: A distance in a puppet's own units, which may be nothing.
+_Distance = Annotated[StrictFloat, Field(ge=0, le=PUPPET_LARGEST), in_range(0, PUPPET_LARGEST)]
+
+#: A length in a puppet's own units, which must be more than nothing.
+_Length = Annotated[
+    StrictFloat,
+    Field(ge=PUPPET_SMALLEST, le=PUPPET_LARGEST),
+    in_range(PUPPET_SMALLEST, PUPPET_LARGEST),
+]
+
+#: How far a pose turns a joint, in degrees, either way.
+_Angle = Annotated[
+    StrictFloat,
+    Field(ge=-PUPPET_ANGLE, le=PUPPET_ANGLE),
+    in_range(-PUPPET_ANGLE, PUPPET_ANGLE),
+]
+
+
 class Landmark(StrEnum):
     """Vertical body landmarks, measured downward from the top of the head.
 
@@ -244,7 +315,7 @@ class JointSpec(Strict):
 
     parent: Text | None = None
     """The joint it hangs from. Left out for the root."""
-    offset: tuple[StrictFloat, StrictFloat] = (0.0, 0.0)
+    offset: tuple[_Along, _Along] = (0.0, 0.0)
     """Where it is from its parent in the rest pose, in the puppet's own units."""
 
 
@@ -349,7 +420,7 @@ class BonePart(Painted):
     """The joint the bone starts at."""
     to_joint: Text = Field(alias="to")
     """The joint the bone ends at."""
-    width: StrictFloat = Field(gt=0)
+    width: _Length
     """How thick it is drawn, in the puppet's own units."""
 
     model_config = ConfigDict(
@@ -362,9 +433,9 @@ class BlobPart(Painted):
 
     at: Text
     """The joint it is centred on."""
-    radius: StrictFloat = Field(gt=0)
+    radius: _Length
     """Its radius, in the puppet's own units."""
-    offset: tuple[StrictFloat, StrictFloat] = (0.0, 0.0)
+    offset: tuple[_Along, _Along] = (0.0, 0.0)
     """Where its centre is from that joint, in the puppet's own units."""
 
 
@@ -373,15 +444,13 @@ class ShapePart(Painted):
 
     at: Text
     """The joint it is attached to."""
-    points: tuple[tuple[StrictFloat, StrictFloat], ...] = Field(
-        min_length=3, max_length=SHAPE_POINTS
-    )
+    points: tuple[tuple[_Along, _Along], ...] = Field(min_length=3, max_length=SHAPE_POINTS)
     """Its corners, in order, each from that joint in the puppet's own units. The last joins
     the first.
     """
     smooth: StrictBool = False
     """Whether its corners are rounded into one closed curve."""
-    offset: tuple[StrictFloat, StrictFloat] = (0.0, 0.0)
+    offset: tuple[_Along, _Along] = (0.0, 0.0)
     """How far the whole outline is moved from that joint, in the puppet's own units."""
 
     @field_validator("points", mode="before")
@@ -449,7 +518,7 @@ class AnchorSpec(Strict):
 
     joint: Text
     """The joint it rides along with."""
-    offset: tuple[StrictFloat, StrictFloat] = (0.0, 0.0)
+    offset: tuple[_Along, _Along] = (0.0, 0.0)
     """Where it is from that joint, in the puppet's own units, before posing."""
 
 
@@ -505,9 +574,9 @@ class FeatureSpec(Strict):
 
     joint: Text = "head"
     """The joint the feature rides, practically always `head`."""
-    offset: tuple[StrictFloat, StrictFloat] = (0.0, 0.0)
+    offset: tuple[_Along, _Along] = (0.0, 0.0)
     """Where the feature is from that joint, in the puppet's own units, before posing."""
-    size: StrictFloat = Field(default=0.0, ge=0.0)
+    size: _Distance = 0.0
     """How big the feature is drawn, in the puppet's own units: an eye's radius, a brow's or a
     mouth's half-width, a nose's length.
     """
@@ -606,9 +675,9 @@ class FaceSpec(Strict):
 
     joint: Text = "head"
     """The joint the face is centred on: the head, unless the puppet says otherwise."""
-    radius: StrictFloat = Field(gt=0)
+    radius: _Length
     """The face's radius, in the puppet's own units: the circle no balloon covers."""
-    offset: tuple[StrictFloat, StrictFloat] = (0.0, 0.0)
+    offset: tuple[_Along, _Along] = (0.0, 0.0)
     """Where the face's centre is from that joint, in the puppet's own units."""
     features: dict[Feature, FeatureSpec] = Field(default_factory=dict)
     """What is drawn inside the face, by feature. Empty for a plain round head."""
@@ -648,13 +717,13 @@ class PuppetSpec(Strict):
 
     name: Text
     """The name a cast member's `reference` uses."""
-    units_per_head: StrictFloat = Field(gt=0)
+    units_per_head: _Length
     """How many of the puppet's own units one head height is."""
     body_plan: BodyPlan = BodyPlan.HUMAN
     """What kind of body it has, which decides the landmarks and core poses it declares."""
-    landmarks: dict[Landmark, StrictFloat]
-    """Each vertical body landmark, as a distance down from the top of the head, in head
-    units: the crop lines a shot type names.
+    landmarks: dict[Landmark, _Distance]
+    """Each vertical body landmark, as a distance down from the top of the head, in the
+    puppet's own units: the crop lines a shot type names.
     """
     joints: dict[str, JointSpec]
     """The skeleton, by joint name."""
@@ -674,8 +743,8 @@ class PuppetSpec(Strict):
     """Where the face is, and what is drawn in it."""
     gaze: GazeSpec = GazeSpec()
     """Where the puppet's line of sight starts."""
-    poses: dict[str, dict[str, StrictFloat]] = Field(default_factory=dict)
-    """Named poses, each a set of joint angles."""
+    poses: dict[str, dict[str, _Angle]] = Field(default_factory=dict)
+    """Named poses, each a set of joint angles, in degrees."""
     expressions: dict[str, ExpressionSpec] = Field(default_factory=dict)
     """Named expressions, each a state of brow, eyes and mouth."""
 
@@ -720,8 +789,8 @@ class PuppetSpec(Strict):
 
         Raises:
             ValueError: A landmark its plan requires is missing, `head_top` is not zero, the
-                values do not increase downward, or the root sits at a landmark it does not
-                declare.
+                values do not increase downward, the first of them is too near the top, or
+                the root sits at a landmark it does not declare.
 
         A human's nine are required rather than optional-with-defaults because any shot
         type may crop at any of them, so a person missing one is a puppet that cannot be
@@ -757,6 +826,13 @@ class PuppetSpec(Strict):
                     f"to feet, but {self.landmarks[later]} follows {self.landmarks[earlier]}",
                     "landmarks",
                     later.value,
+                )
+        # A shot divides by the crop line's distance, so the first one below the top is a
+        # length. In order, the ones below it are longer.
+        for landmark in declared[1:2]:
+            if self.landmarks[landmark] < PUPPET_SMALLEST:
+                raise _fault(
+                    allowed_range(PUPPET_SMALLEST, PUPPET_LARGEST), "landmarks", landmark.value
                 )
         if self.root_landmark not in self.landmarks:
             raise _fault(
@@ -977,13 +1053,14 @@ class PuppetSpec(Strict):
         return next((each for each in below if each in self.landmarks), Landmark.FEET)
 
     def crop_line(self, landmark: Landmark) -> float:
-        """How far below the top of the head a shot that crops at `landmark` cuts, in head units.
+        """How far below the top of the head a shot that crops at `landmark` cuts.
 
         Args:
             landmark: The landmark a shot type names.
 
         Returns:
-            How far below `head_top` the landmark `crop_landmark` gives for it lies.
+            How far below `head_top` the landmark `crop_landmark` gives for it lies, in the
+            puppet's own units.
 
         Example:
             >>> from scenet import Landmark, default_library
