@@ -4405,6 +4405,10 @@ So a puppet may be measured in the pixels of a large drawing, in heads, or in me
 by the distance to its crop line, so a length has a least value as well as a greatest: the two
 together keep every figure one that can be drawn on the largest panel.
 
+A puppet has at most 200 joints, 200 anchors, 200 poses and 200 expressions, and a pose turns at most
+200 joints. The limits on what it is drawn from are at [`parts`](#parts) and
+[`points`](#partspoints).
+
 ### The core vocabulary
 
 **Normative.** Every puppet, shipped or supplied, declares every pose of the core vocabulary of its
@@ -5470,7 +5474,9 @@ them at most 200 points, and all its shapes together at most 2 000: more is a fi
 `puppet-file`, and a host cannot change any of the three. Every number in a puppet file has a
 [range](#the-numbers): at most 100 000 of its units either way, at least 0.001 for a length
 that must be more than nothing, and at most 360 degrees for an angle. So has every number in an
-[artwork contract](https://creatoan.github.io/scenet/reference/asset_contract.html#artwork-contracts). A document's
+[artwork contract](https://creatoan.github.io/scenet/reference/asset_contract.html#artwork-contracts). Every other list and mapping in either
+file -- joints, anchors, poses, expressions, figures, regions, the corners of an outline -- holds at
+most 200 entries. A document's
 [`meta.creators`](#metacreators) lists at most 100 creators, a `limit` finding past it.
 
 A file is refused by its size before a byte of it is read: a picture, a font, a puppet file or an

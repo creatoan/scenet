@@ -576,10 +576,12 @@ class TestUnquoted:
             ("missing", (), "a key is missing here"),
             ("extra_forbidden", ("x",), "UNKNOWN"),
             ("int_type", ("x",), "a value it does not allow here"),
+            ("puppet_value", ("x",), "a value it does not allow here"),
+            ("out_of_range", ("x",), "SAID"),
         ],
     )
     def test_what_each_kind_says(self, kind: str, inner: tuple[str | int, ...], said: str):
-        assert _unquoted(kind, "UNKNOWN", inner) == said
+        assert _unquoted(kind, "UNKNOWN", inner, "SAID") == said
 
     def test_a_rule_the_validators_broke(self, tmp_path: Path):
         """A validator's rule is pydantic's `value_error`: a value it does not allow."""

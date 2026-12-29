@@ -49,6 +49,10 @@ So a puppet may be measured in the pixels of a large drawing, in heads, or in me
 by the distance to its crop line, so a length has a least value as well as a greatest: the two
 together keep every figure one that can be drawn on the largest panel.
 
+A puppet has at most 200 joints, 200 anchors, 200 poses and 200 expressions, and a pose turns at most
+200 joints. The limits on what it is drawn from are at [`parts`](#parts) and
+[`points`](#partspoints).
+
 ## The core vocabulary
 
 **Normative.** Every puppet, shipped or supplied, declares every pose of the core vocabulary of its

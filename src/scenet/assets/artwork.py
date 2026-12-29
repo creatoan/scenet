@@ -42,12 +42,12 @@ from typing import Annotated, Self
 from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, model_validator
 from shapely.geometry import Polygon
 
-from scenet.assets.contract import in_range
+from scenet.assets.contract import at_most, in_range
 from scenet.errors import PanelSyntaxError, RuleViolationError
 from scenet.frontends.positions import locate
 from scenet.images import SuppliedImage
 from scenet.ir import HOLDABLE_PATTERN, PanelIR, SayEvent, SfxEvent, SvgKey, Text
-from scenet.limits import LIMITS, PUPPET_SMALLEST
+from scenet.limits import ASSET_ENTRIES, LIMITS, PUPPET_SMALLEST
 from scenet.paths import Folder, NamedFileError, NotBesideError, read_model
 from scenet.safe_yaml import echo_few, echo_quoted
 
@@ -93,7 +93,11 @@ Pixel = tuple[_Coordinate, _Coordinate]
 _Side = Annotated[StrictInt, Field(ge=1, le=LIMITS.image_pixels), in_range(1, LIMITS.image_pixels)]
 
 #: A region of the picture: a simple polygon, three corners or more.
-Outline = Annotated[tuple[Pixel, ...], Field(min_length=3)]
+Outline = Annotated[
+    tuple[Pixel, ...],
+    Field(min_length=3, max_length=ASSET_ENTRIES),
+    at_most(ASSET_ENTRIES, "an outline has at most {limit} corners in Scenet"),
+]
 
 #: A figure's name, as the cast's `figure:` gives it.
 FigureName = Annotated[SvgKey, Field(min_length=1)]
@@ -148,14 +152,22 @@ class ArtworkContract(_Strict):
     """The picture's size in pixels, `[width, height]`, as it was measured. It must be the
     picture's own.
     """
-    figures: dict[FigureName, ArtworkFigure] = Field(
+    figures: Annotated[
+        dict[FigureName, ArtworkFigure],
+        Field(max_length=ASSET_ENTRIES),
+        at_most(ASSET_ENTRIES, "an artwork contract has at most {limit} figures in Scenet"),
+    ] = Field(
         default_factory=dict,
         json_schema_extra={"propertyNames": {"minLength": 1, "pattern": HOLDABLE_PATTERN}},
     )
     """Each figure the picture draws, by the name a cast member's `figure` gives it. Every face
     here is kept clear of lettering, cast or not.
     """
-    keep_out: tuple[Outline, ...] = ()
+    keep_out: Annotated[
+        tuple[Outline, ...],
+        Field(max_length=ASSET_ENTRIES),
+        at_most(ASSET_ENTRIES, "an artwork contract has at most {limit} regions in Scenet"),
+    ] = ()
     """Regions lettering should stay off, each a polygon in pixels: a sign, a hand, what the
     panel is about. A cost, not a rule.
     """

@@ -934,7 +934,7 @@ def read_model[M: BaseModel](
             message = unknown_key if first["type"] == "extra_forbidden" else said
         where = ".".join(echo(str(part)) for part in inner)
         if not quoted:
-            where, message = "", _unquoted(first["type"], unknown_key, inner)
+            where, message = "", _unquoted(first["type"], unknown_key, inner, first["msg"])
         raise error(
             f"{where}: {message}" if where else message,
             file=declared,
@@ -953,12 +953,16 @@ _PROFILE_FAULTS = {
 }
 
 
-def _unquoted(kind: str, unknown_key: str, inner: tuple[str | int, ...]) -> str:
+def _unquoted(kind: str, unknown_key: str, inner: tuple[str | int, ...], said: str) -> str:
     """What is wrong at a place in a file, in words that quote nothing it holds.
 
     A key that is missing is named: the format names it, not the file. A rule a validator
-    broke is pydantic's `value_error`, and a value it does not allow.
+    broke is pydantic's `value_error`, and a value it does not allow. What a number or a count
+    is held to is said: the whole message of an `out_of_range` is a constant of Scenet's, made
+    by `scenet.assets.contract.out_of_range` alone, and never of anything in the file.
     """
+    if kind == "out_of_range":
+        return said
     if kind == "extra_forbidden":
         return unknown_key
     if kind == "missing":

@@ -425,7 +425,8 @@ corner, and `size` says what the contract was measured on. It must be the pictur
 header gives it, exactly: a contract measured on another export of the same picture would put every
 face somewhere else, so it is refused rather than scaled. Every point lies on the picture, and every
 region — a body, a keep-out — is a simple polygon of three or more corners. A side of
-the picture is from 1 to 200 000 000 pixels, and a face's radius from 0.001 to 200 000 000.
+the picture is from 1 to 200 000 000 pixels, and a face's radius from 0.001 to 200 000 000. A contract
+has at most 200 figures and 200 regions to keep out of, and an outline at most 200 corners.
 
 | Key | Meaning |
 |---|---|

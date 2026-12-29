@@ -44,6 +44,7 @@ from scenet.errors import (
 from scenet.frontends.common import summarise
 from scenet.ir import Text
 from scenet.limits import (
+    ASSET_ENTRIES,
     PUPPET_ANGLE,
     PUPPET_LARGEST,
     PUPPET_PARTS,
@@ -187,15 +188,38 @@ def _at_most(values: object, limit: int, said: str) -> object:
     return values
 
 
-def allowed_range(smallest: float, largest: float) -> str:
-    """What a finding says of a number out of its range: the range, and never the number.
+def out_of_range(bound: str) -> PydanticCustomError:
+    """A number, or a count, past a bound of the format: the bound, and nothing else.
 
-    Example:
-        >>> from scenet.assets.contract import allowed_range
-        >>> allowed_range(0.001, 100_000)
-        'must be from 0.001 to 100000'
+    The one place an `out_of_range` is made. A fault in a file read from disk quotes nothing the
+    file holds, since the document may have reached any file (`scenet.paths.read_model`); this
+    kind alone is said there in its own words. So `bound` is made when a module is imported,
+    from the constants of `scenet.limits`: never from a value, a count or a key of the file.
     """
-    return f"must be from {smallest} to {largest}"
+    return PydanticCustomError("out_of_range", "{said}", {"said": bound})
+
+
+def at_most(limit: int, bound: str) -> BeforeValidator:
+    """Refuse a list or a mapping of more than `limit` entries, before reading any of them.
+
+    pydantic holds the same bound, which is what puts it in the schema, but only once it has
+    read every entry.
+
+    Args:
+        limit: The most entries it may hold.
+        bound: What the finding says, with `{limit}` where the limit goes.
+
+    Returns:
+        A validator to annotate the collection's type with, beside its `Field(max_length=...)`.
+    """
+    said = bound.format(limit=limit)
+
+    def check(value: object) -> object:
+        if isinstance(value, (list, tuple, Mapping)) and len(value) > limit:
+            raise out_of_range(said)
+        return value
+
+    return BeforeValidator(check)
 
 
 def in_range(smallest: float, largest: float) -> BeforeValidator:
@@ -212,6 +236,7 @@ def in_range(smallest: float, largest: float) -> BeforeValidator:
     Returns:
         A validator to annotate the number's type with, beside its `Field(ge=..., le=...)`.
     """
+    said = f"must be from {smallest} to {largest}"
 
     def check(value: object) -> object:
         if (
@@ -219,7 +244,7 @@ def in_range(smallest: float, largest: float) -> BeforeValidator:
             and not isinstance(value, bool)
             and (value < smallest or value > largest)
         ):
-            raise _refused(allowed_range(smallest, largest))
+            raise out_of_range(said)
         return value
 
     return BeforeValidator(check)
@@ -248,6 +273,18 @@ _Angle = Annotated[
     Field(ge=-PUPPET_ANGLE, le=PUPPET_ANGLE),
     in_range(-PUPPET_ANGLE, PUPPET_ANGLE),
 ]
+
+#: The joints one pose turns, and how far.
+_Pose = Annotated[
+    dict[str, _Angle],
+    Field(max_length=ASSET_ENTRIES),
+    at_most(ASSET_ENTRIES, "a pose turns at most {limit} joints in Scenet"),
+]
+
+#: What is said of a landmark too near `head_top` for a shot to crop at.
+_TOO_NEAR_THE_TOP = (
+    f"every landmark below `head_top` must be from {PUPPET_SMALLEST} to {PUPPET_LARGEST}"
+)
 
 
 class Landmark(StrEnum):
@@ -725,7 +762,11 @@ class PuppetSpec(Strict):
     """Each vertical body landmark, as a distance down from the top of the head, in the
     puppet's own units: the crop lines a shot type names.
     """
-    joints: dict[str, JointSpec]
+    joints: Annotated[
+        dict[str, JointSpec],
+        Field(max_length=ASSET_ENTRIES),
+        at_most(ASSET_ENTRIES, "a puppet has at most {limit} joints in Scenet"),
+    ]
     """The skeleton, by joint name."""
     root: Text = "root"
     """The joint every other one hangs from."""
@@ -737,15 +778,27 @@ class PuppetSpec(Strict):
     """The landmark the root joint sits at."""
     parts: tuple[Part, ...] = Field(default=(), max_length=PUPPET_PARTS)
     """The shapes the body is drawn from, back to front."""
-    anchors: dict[str, AnchorSpec] = Field(default_factory=dict)
+    anchors: Annotated[
+        dict[str, AnchorSpec],
+        Field(max_length=ASSET_ENTRIES),
+        at_most(ASSET_ENTRIES, "a puppet has at most {limit} anchors in Scenet"),
+    ] = Field(default_factory=dict)
     """Named attachment points, such as `mouth` and `eyes`, each on a joint."""
     face: FaceSpec
     """Where the face is, and what is drawn in it."""
     gaze: GazeSpec = GazeSpec()
     """Where the puppet's line of sight starts."""
-    poses: dict[str, dict[str, _Angle]] = Field(default_factory=dict)
+    poses: Annotated[
+        dict[str, _Pose],
+        Field(max_length=ASSET_ENTRIES),
+        at_most(ASSET_ENTRIES, "a puppet has at most {limit} poses in Scenet"),
+    ] = Field(default_factory=dict)
     """Named poses, each a set of joint angles, in degrees."""
-    expressions: dict[str, ExpressionSpec] = Field(default_factory=dict)
+    expressions: Annotated[
+        dict[str, ExpressionSpec],
+        Field(max_length=ASSET_ENTRIES),
+        at_most(ASSET_ENTRIES, "a puppet has at most {limit} expressions in Scenet"),
+    ] = Field(default_factory=dict)
     """Named expressions, each a state of brow, eyes and mouth."""
 
     @field_validator("parts", mode="before")
@@ -780,6 +833,23 @@ class PuppetSpec(Strict):
             )
         return parts
 
+    @field_validator("landmarks")
+    @classmethod
+    def check_each_is_a_length_down(cls, landmarks: dict[Landmark, float]) -> dict[Landmark, float]:
+        """Refuse a landmark a hair below the top: a shot divides by how far down it crops.
+
+        One at the top, or above it, is out of order, which says more.
+
+        Returns:
+            The landmarks, untouched.
+
+        Raises:
+            PydanticCustomError: One is above 0 and less than `PUPPET_SMALLEST`.
+        """
+        if any(0 < down < PUPPET_SMALLEST for down in landmarks.values()):
+            raise out_of_range(_TOO_NEAR_THE_TOP)
+        return landmarks
+
     @model_validator(mode="after")
     def check_landmarks_complete_and_ordered(self) -> Self:
         """Require every landmark of the puppet's plan, and all it declares in head-to-foot order.
@@ -789,8 +859,7 @@ class PuppetSpec(Strict):
 
         Raises:
             ValueError: A landmark its plan requires is missing, `head_top` is not zero, the
-                values do not increase downward, the first of them is too near the top, or
-                the root sits at a landmark it does not declare.
+                values do not increase downward, or the root sits at a landmark it does not declare.
 
         A human's nine are required rather than optional-with-defaults because any shot
         type may crop at any of them, so a person missing one is a puppet that cannot be
@@ -826,13 +895,6 @@ class PuppetSpec(Strict):
                     f"to feet, but {self.landmarks[later]} follows {self.landmarks[earlier]}",
                     "landmarks",
                     later.value,
-                )
-        # A shot divides by the crop line's distance, so the first one below the top is a
-        # length. In order, the ones below it are longer.
-        for landmark in declared[1:2]:
-            if self.landmarks[landmark] < PUPPET_SMALLEST:
-                raise _fault(
-                    allowed_range(PUPPET_SMALLEST, PUPPET_LARGEST), "landmarks", landmark.value
                 )
         if self.root_landmark not in self.landmarks:
             raise _fault(
@@ -879,20 +941,23 @@ class PuppetSpec(Strict):
                     "parent",
                 )
 
-        # Every joint must reach the root, which rules out both cycles and orphans.
+        # Every joint must reach the root, which rules out both cycles and orphans. One already
+        # known to reach it ends the walk, so each joint is stepped through once in all.
+        reach: set[str] = {self.root}
         for name in self.joints:
-            seen: set[str] = set()
+            walked: set[str] = set()
             cursor: str | None = name
-            while cursor is not None:
-                if cursor in seen:
+            while cursor is not None and cursor not in reach:
+                if cursor in walked:
                     raise _fault(
                         f"puppet '{echo(self.name)}': joint '{echo(name)}' sits in a cycle",
                         "joints",
                         name,
                         "parent",
                     )
-                seen.add(cursor)
+                walked.add(cursor)
                 cursor = self.joints[cursor].parent
+            reach |= walked
         return self
 
     @model_validator(mode="after")

@@ -1080,7 +1080,9 @@ def _words_for(error: ErrorDetails, authored: bool) -> tuple[str, dict[str, Any]
 #: The kinds of error whose message Scenet wrote, so it is kept as it is: what a validator of
 #: the language raises, and the custom kinds the package makes. A new custom kind is named here,
 #: or its words are replaced by `_words_for`'s; `tests/test_own_words.py` reads the source for it.
-OUR_OWN_KINDS = frozenset({"value_error", "assertion_error", "part_kind", "puppet_value"})
+OUR_OWN_KINDS = frozenset(
+    {"value_error", "assertion_error", "part_kind", "puppet_value", "out_of_range"}
+)
 
 
 def _in_our_words(errors: list[ErrorDetails], *, authored: bool) -> list[ErrorDetails]:

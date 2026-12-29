@@ -11,7 +11,7 @@ import copy
 import io
 import json
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any, NamedTuple, get_args
 
@@ -20,16 +20,20 @@ from jsonschema import Draft202012Validator
 from pydantic import BaseModel, ValidationError
 
 from scenet.assets.artwork import ArtworkContract
-from scenet.assets.contract import PuppetSpec
+from scenet.assets.contract import JointSpec, PuppetSpec
 from scenet.cli import main
 from scenet.diagnostics import diagnose_file, diagnose_source
 from scenet.safe_yaml import load
 from scenet.schema import artwork_schema, puppet_schema
 from tests.images import png
 from tests.puppets import KID
+from tests.test_mcp_folders import call
 
 #: A model and one of its fields: `BonePart.width`.
 type Name = str
+
+#: A finding that says a range or a count: words of Scenet's alone.
+BOUND = re.compile(r"must be from \S+ to \S+$|at most 200 \w+ in Scenet$")
 type Keys = tuple[str | int, ...]
 
 
@@ -171,7 +175,7 @@ def _place(name: Name, *, high: bool) -> Keys:
     return (PUPPET_PLACES | ARTWORK_PLACES)[name]
 
 
-def _with(data: dict[str, Any], keys: Keys, value: float) -> dict[str, Any]:
+def _with(data: dict[str, Any], keys: Keys, value: object) -> dict[str, Any]:
     changed = copy.deepcopy(data)
     holder: Any = changed
     for key in keys[:-1]:
@@ -230,12 +234,20 @@ def _taken(document: Path) -> bool:
 
 
 def _finding(document: Path, rule: str) -> str:
-    """What the finding says when the files are sent with the document, which may be quoted."""
+    """What the finding says when the files are sent with the document, which may be quoted.
+
+    Read from disk, where nothing the file holds is quoted, it says a range or a count all the
+    same, after where it is.
+    """
     (on_disk,) = diagnose_file(document)
     assert on_disk.region is not None
     sent = {each.name: each.read_bytes() for each in document.parent.iterdir()}
     (found,) = diagnose_source(document.read_text(encoding="utf-8"), base=sent)
     assert found.rule == on_disk.rule == rule
+    if BOUND.search(found.message):
+        assert on_disk.message.endswith(found.message.rpartition(": ")[2])
+    else:
+        assert on_disk.message.endswith(": a value it does not allow here")
     return found.message
 
 
@@ -306,8 +318,8 @@ class TestAPuppetsNumbers:
             puppet["landmarks"][key] = 0.001 * (index + 1)
         assert _taken(_cast(tmp_path, puppet))
 
-    def test_landmarks_below_the_first_are_still_held_to_their_order(self, tmp_path: Path):
-        puppet = _with(_puppet(), FEET, 0.0005)
+    def test_a_landmark_level_with_the_top_is_out_of_order(self, tmp_path: Path):
+        puppet = _with(_puppet(), EYES, 0)
         said = _finding(_cast(tmp_path, puppet), "puppet-file")
         assert "must increase downward" in said
 
@@ -353,6 +365,208 @@ class TestAContractsNumbers:
                     ArtworkContract.model_validate(_with({"size": size}, ("size", index), wrong))
                 (error,) = caught.value.errors()
                 assert error["msg"] == "must be from 1 to 200000000"
+
+
+MANY = {f"n{index}": index for index in range(201)}
+CORNERS = [[index / 4, (index * index) / 400] for index in range(201)]
+
+
+def _more(data: dict[str, Any], keys: Keys, entries: object, count: int) -> dict[str, Any]:
+    """The file with `count` entries at `keys`: its own, then as many of these as it takes."""
+    held: Any = data
+    for key in keys:
+        held = held.setdefault(key, {}) if isinstance(held, dict) else held[key]
+    if isinstance(entries, dict):
+        assert isinstance(held, dict)
+        room = count - len(held)
+        value: Any = {**held, **dict(list(entries.items())[:room])}
+    else:
+        assert isinstance(entries, list)
+        value = entries[:count]
+    return _with(data, keys, value)
+
+
+def _each(value: object) -> dict[str, object]:
+    return dict.fromkeys(MANY, value)
+
+
+#: Every list and mapping with no bound but this one: where, what fills it, what is said.
+COUNTS: dict[str, tuple[bool, Keys, object, str]] = {
+    "joints": (True, ("joints",), _each({"parent": "root"}), "a puppet has at most 200 joints"),
+    "anchors": (True, ("anchors",), _each({"joint": "head"}), "a puppet has at most 200 anchors"),
+    "poses": (True, ("poses",), _each({"head": 5}), "a puppet has at most 200 poses"),
+    "expressions": (
+        True, ("expressions",), _each({}), "a puppet has at most 200 expressions",
+    ),
+    "one-pose": (
+        True, ("poses", "standing_neutral"), _each(5), "a pose turns at most 200 joints",
+    ),
+    "figures": (
+        False,
+        ("figures",),
+        _each({"face": {"center": [1, 1], "radius": 0.01}}),
+        "an artwork contract has at most 200 figures",
+    ),
+    "keep_out": (
+        False,
+        ("keep_out",),
+        [[[200, 100], [250, 100], [250, 150]]] * 201,
+        "an artwork contract has at most 200 regions",
+    ),
+    "body": (
+        False, ("figures", "ana", "body"), CORNERS, "an outline has at most 200 corners",
+    ),
+    "one-region": (False, ("keep_out", 0), CORNERS, "an outline has at most 200 corners"),
+}  # fmt: skip
+
+
+def _counted(what: str, count: int) -> tuple[bool, dict[str, Any]]:
+    puppet, keys, entries, _ = COUNTS[what]
+    data = _more(_puppet() if puppet else _contract(), keys, entries, count)
+    if what == "one-pose":
+        # The joints a pose turns are declared, however many there are.
+        data["joints"] |= {
+            name: {"parent": "root"} for name in list(MANY)[: 200 - len(data["joints"])]
+        }
+    return puppet, data
+
+
+def _open_ended(node: object, at: str = "") -> Iterator[str]:
+    """Each list or mapping of a schema that may hold any number of entries."""
+    if isinstance(node, list):
+        for index, inner in enumerate(node):
+            yield from _open_ended(inner, f"{at}/{index}")
+        return
+    if not isinstance(node, dict):
+        return
+    if node.get("type") == "array" and "maxItems" not in node:
+        yield at
+    named = "$ref" in str(node.get("propertyNames"))
+    if (
+        node.get("type") == "object"
+        and isinstance(node.get("additionalProperties"), dict)
+        and "maxProperties" not in node
+        and not named  # its keys are the names of an enum, so it holds no more than they are
+    ):
+        yield at
+    for key, inner in node.items():
+        yield from _open_ended(inner, f"{at}/{key}")
+
+
+class TestHowManyEntries:
+    """Every list and mapping is counted before an entry of it is read."""
+
+    @pytest.mark.parametrize("schema", [puppet_schema, artwork_schema])
+    def test_none_is_left_with_no_bound(self, schema: Callable[[], dict[str, Any]]):
+        assert list(_open_ended(schema())) == []
+
+    @pytest.mark.parametrize("what", COUNTS)
+    def test_as_many_as_the_limit(self, what: str):
+        puppet, data = _counted(what, 200)
+        if puppet and what != "one-pose":
+            PuppetSpec.model_validate(data)
+        elif not puppet:
+            ArtworkContract.model_validate(data)
+        assert not _faults(puppet_schema() if puppet else artwork_schema(), data)
+
+    def test_a_pose_may_turn_every_joint_there_can_be(self):
+        _, data = _counted("joints", 200)
+        data["poses"]["standing_neutral"] = dict.fromkeys(data["joints"], 1)
+        assert len(PuppetSpec.model_validate(data).poses["standing_neutral"]) == 200
+
+    @pytest.mark.parametrize("what", COUNTS)
+    def test_one_more_is_refused_with_the_limit(self, tmp_path: Path, what: str):
+        puppet, data = _counted(what, 201)
+        document = (_cast if puppet else _lettered)(tmp_path, data)
+        assert not _taken(document)
+        said = _finding(document, "puppet-file" if puppet else "artwork-contract")
+        assert said.endswith(f": {COUNTS[what][3]} in Scenet")
+        assert _faults(puppet_schema() if puppet else artwork_schema(), data)
+
+    @pytest.mark.parametrize("what", COUNTS)
+    def test_it_is_said_once_and_of_nothing_inside(self, what: str):
+        """So 500 entries of no kind at all are one error, not 500."""
+        puppet, keys, entries, said = COUNTS[what]
+        wrong: object = dict.fromkeys(map(str, range(500)), "x")
+        if isinstance(entries, list):
+            wrong = ["x"] * 500
+        data = _with(_puppet() if puppet else _contract(), keys, wrong)
+        with pytest.raises(ValidationError) as caught:
+            (PuppetSpec if puppet else ArtworkContract).model_validate(data)
+        (error,) = caught.value.errors()
+        assert error["msg"] == f"{said} in Scenet"
+
+
+class _Counted(dict[str, JointSpec]):
+    """Joints that count how often one is looked up."""
+
+    looked = 0
+
+    def __getitem__(self, name: str) -> JointSpec:
+        self.looked += 1
+        return super().__getitem__(name)
+
+
+def test_a_chain_of_joints_is_walked_once():
+    """Deepest first, which walked it all from every joint in turn."""
+    for length in (100, 1000):
+        chain = {f"j{index}": JointSpec(parent=f"j{index - 1}") for index in range(1, length)}
+        joints = _Counted({**dict(reversed(chain.items())), "j0": JointSpec()})
+        spec = PuppetSpec.model_construct(name="chain", root="j0", joints=joints)
+        PuppetSpec.__dict__["check_skeleton_is_a_tree"](spec)
+        assert joints.looked <= 2 * length
+
+
+MARKED_NAME, MARKED_NUMBER = "MARKERQZ", 918273645
+
+
+class TestAFileOnDiskIsNeverQuoted:
+    """The bound is said from disk, where the document may have reached any file."""
+
+    def _outputs(self, document: Path, capsys: pytest.CaptureFixture[str]) -> str:
+        for arguments in (
+            ["check"],
+            ["check", "--format", "sarif"],
+            ["build"],
+        ):
+            assert main([*arguments, str(document)]) == 1
+        said = capsys.readouterr()
+        source = document.read_text(encoding="utf-8")
+        by_mcp = [
+            call(tool, {"source": source, "folder": "."}, root=document.parent)
+            for tool in ("validate", "compile")
+        ]
+        return said.out + said.err + "".join(each.model_dump_json() for each in by_mcp)
+
+    @pytest.mark.parametrize("name", [*PUPPET, *ARTWORK])
+    def test_a_number(self, tmp_path: Path, capsys: pytest.CaptureFixture[str], name: Name):
+        puppet = name in PUPPET
+        data = _with(_puppet() if puppet else _contract(), _place(name, high=True), MARKED_NUMBER)
+        if puppet:
+            data["name"] = MARKED_NAME
+            data["poses"][MARKED_NAME] = {"head": MARKED_NUMBER}
+        else:
+            data["figures"][MARKED_NAME] = data["figures"]["ana"]
+        out = self._outputs((_cast if puppet else _lettered)(tmp_path, data), capsys)
+        assert MARKED_NAME not in out
+        assert str(MARKED_NUMBER) not in out
+        if puppet:
+            assert "must be from " in out
+
+    @pytest.mark.parametrize("what", COUNTS)
+    def test_a_count(self, tmp_path: Path, capsys: pytest.CaptureFixture[str], what: str):
+        puppet, keys, entries, said = COUNTS[what]
+        data = _with(
+            _puppet() if puppet else _contract(),
+            keys,
+            {f"{MARKED_NAME}{index}": MARKED_NUMBER for index in range(500)}
+            if isinstance(entries, dict)
+            else [MARKED_NAME] * 500,
+        )
+        out = self._outputs((_cast if puppet else _lettered)(tmp_path, data), capsys)
+        assert said in out
+        assert MARKED_NAME not in out
+        assert str(MARKED_NUMBER) not in out
 
 
 def _faults(schema: dict[str, Any], data: dict[str, Any]) -> bool:

@@ -1235,6 +1235,7 @@
         "$ref": "#/$defs/AnchorSpec"
       },
       "description": "Named attachment points, such as `mouth` and `eyes`, each on a joint.",
+      "maxProperties": 200,
       "patternProperties": {
         "^x-": {
           "description": "An extension: a key a tool writes, which Scenet ignores."
@@ -1253,6 +1254,7 @@
         "$ref": "#/$defs/ExpressionSpec"
       },
       "description": "Named expressions, each a state of brow, eyes and mouth. Every puppet declares the core expressions: `neutral`, `happy`, `sad`, `angry`, `surprise`, `scared`, `bored`, `coy`, `laughing`, `shouting`; it may declare more of its own.",
+      "maxProperties": 200,
       "patternProperties": {
         "^x-": {
           "description": "An extension: a key a tool writes, which Scenet ignores."
@@ -1289,6 +1291,7 @@
         "$ref": "#/$defs/JointSpec"
       },
       "description": "The skeleton, by joint name.",
+      "maxProperties": 200,
       "patternProperties": {
         "^x-": {
           "description": "An extension: a key a tool writes, which Scenet ignores."
@@ -1382,6 +1385,7 @@
           "minimum": -360,
           "type": "number"
         },
+        "maxProperties": 200,
         "patternProperties": {
           "^x-": {
             "description": "An extension: a key a tool writes, which Scenet ignores."
@@ -1390,6 +1394,7 @@
         "type": "object"
       },
       "description": "Named poses, each a set of joint angles, in degrees. Every puppet declares the core poses of its body plan: a human, `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`; a quadruped, `standing_neutral`, `sitting`, `lying`, `running`; it may declare more of its own.",
+      "maxProperties": 200,
       "patternProperties": {
         "^x-": {
           "description": "An extension: a key a tool writes, which Scenet ignores."

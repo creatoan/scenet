@@ -25,6 +25,7 @@ from dataclasses import dataclass, fields
 from scenet.errors import LimitsError
 
 __all__ = [
+    "ASSET_ENTRIES",
     "DOCUMENT_BYTES",
     "FONT_BYTES",
     "IMAGE_BYTES",
@@ -269,6 +270,11 @@ def exceeded(
 PUPPET_PARTS = 200
 SHAPE_POINTS = 200
 SHAPE_POINTS_PER_PUPPET = 2_000
+
+#: The most entries any other list or mapping of a puppet file or an artwork contract holds: a
+#: puppet's joints, anchors, poses and expressions, the joints one pose turns, a contract's
+#: figures and regions, and the corners of one outline in it.
+ASSET_ENTRIES = 200
 
 #: The range of every number a puppet file holds, in its own units: a length or a coordinate is
 #: at most the largest, either way, and one that must be more than nothing is at least the
