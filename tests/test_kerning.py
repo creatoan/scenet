@@ -31,8 +31,11 @@ from fontTools.ttLib.tables._k_e_r_n import KernTable_format_0
 import scenet
 from scenet.emit.svg import render
 from scenet.ir import Face
+from scenet.solve import text as solve_text
 from scenet.solve.text import (
+    DEFAULT_FONT_PATH,
     ITALIC_FONT_PATH,
+    MAX_KERNED_PAIRS,
     SHIPPED_FACES,
     FontMetrics,
     Styled,
@@ -411,6 +414,55 @@ class TestAPairWithACharacterTheFontLacks:
     def test_step(self, tmp_path: Path):
         metrics = self.metrics(tmp_path)
         assert metrics.step("A", "\u200b") == metrics.advance("A")
+
+
+class _Asked:
+    """A subtable that answers every pair, and keeps what it was asked."""
+
+    def __init__(self) -> None:
+        self.pairs: list[tuple[str, str]] = []
+
+    def adjust(self, left: str, right: str) -> int:
+        self.pairs.append((left, right))
+        return -10
+
+    def read(self) -> None:
+        """Nothing to read."""
+
+
+class TestWhatAFaceKeepsOfItsPairs:
+    """A face is kept across documents, and every pair of neighbouring letters is asked about.
+
+    The pairs a face can be asked about are the square of its glyphs, millions for the
+    regular face, so what it keeps of them is capped.
+    """
+
+    def test_a_document_of_very_many_pairs_keeps_no_more_than_the_cap(self):
+        metrics = FontMetrics(DEFAULT_FONT_PATH)
+        letters = [c for c in map(chr, range(0x21, 0x600)) if metrics.has(c)][:150]
+        # Each letter before each: 22,500 pairs.
+        metrics.measure("".join(left + right for left in letters for right in letters), 10)
+        assert len(letters) ** 2 > MAX_KERNED_PAIRS
+        assert len(metrics._kerned) == MAX_KERNED_PAIRS
+
+    def test_a_full_face_looks_up_again_only_what_it_does_not_hold(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        monkeypatch.setattr(solve_text, "MAX_KERNED_PAIRS", 1)
+        metrics, table = FontMetrics(DEFAULT_FONT_PATH), _Asked()
+        metrics._kerning = [(table,)]
+        for left, right in ["AV", "AV", "To", "To", "AV"]:
+            assert metrics.kerning(left, right) == pytest.approx(-10 / metrics.units_per_em)
+        # The pair held is not let go for the next, which is looked up each time.
+        assert table.pairs == [("A", "V"), ("T", "o"), ("T", "o")]
+
+    def test_a_full_face_measures_as_a_new_one_does(self, monkeypatch: pytest.MonkeyPatch):
+        line = "AVATAR, To Wavy."
+        expected = FontMetrics(DEFAULT_FONT_PATH).measure(line, 40)
+        monkeypatch.setattr(solve_text, "MAX_KERNED_PAIRS", 2)
+        metrics = FontMetrics(DEFAULT_FONT_PATH)
+        assert metrics.measure(line, 40) == expected
+        assert metrics.measure(line, 40) == expected
 
 
 class TestNames:

@@ -830,6 +830,13 @@ MAX_KERNING_WORK = 2_000_000
 #: What each lookup and each subtable counts of that: a pair is looked up in every one.
 _SUBTABLE_WORK = 256
 
+#: The most pairs of glyphs a face keeps the kerning of. A face is kept across documents, and
+#: the pairs it can be asked about are the square of its glyphs. The pairs met first are
+#: kept and any other is looked up each time it is met, which in the shipped faces takes
+#: under a microsecond. The whole gallery, built in one process, meets 481 pairs in its
+#: busiest face.
+MAX_KERNED_PAIRS = 16_384
+
 
 class TooLargeError(MalformedAssetError):
     """A face past a bound: a contour, a glyph, or its letters together.
@@ -1280,9 +1287,12 @@ class FontMetrics:
                         if value is not None:
                             total += value
                             break
+                # Under the lock, so that threads cannot pass the cap together. Nothing is
+                # let go to make room: what is kept only spares a look-up.
+                if len(self._kerned) < MAX_KERNED_PAIRS:
+                    self._kerned[(left, right)] = total
         except Exception as exc:
             raise self._unreadable("kerning") from exc
-        self._kerned[(left, right)] = total
         return total
 
     def advance(self, character: str) -> float:

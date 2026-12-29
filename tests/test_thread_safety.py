@@ -170,6 +170,22 @@ def test_two_threads_never_read_two_kerning_rows_at_once():
     assert results == [-80, -10]
 
 
+def test_two_threads_cannot_pass_the_cap_on_pairs_together(monkeypatch: pytest.MonkeyPatch):
+    """Both would find room for the last pair, unless the room is looked at under the lock."""
+    meeting = _Meeting()
+    monkeypatch.setattr(text, "MAX_KERNED_PAIRS", 1)
+
+    class Counted(dict[tuple[str, str], int]):
+        __len__ = meeting.around(dict.__len__)
+
+    face = FontMetrics(DEFAULT_FONT_PATH)
+    face._kerned = Counted()
+    _together(lambda: face.kerning("A", "V"), lambda: face.kerning("T", "o"))
+    assert not meeting.met
+    assert list(face._kerned.values()) != []
+    assert dict.__len__(face._kerned) == 1
+
+
 @pytest.mark.parametrize("kerning", ["lookups", "row"])
 def test_a_face_is_never_read_for_its_kerning_and_a_glyph_at_once(
     kerning: str, monkeypatch: pytest.MonkeyPatch
