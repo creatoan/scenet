@@ -33,6 +33,7 @@ from sphinx.ext.napoleon.docstring import GoogleDocstring
 from sphinx.pycode import ModuleAnalyzer
 
 import scenet
+from tests.under_mutmut import reads_the_source
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src" / "scenet"
@@ -223,6 +224,7 @@ def _docstrings() -> Iterator[tuple[str, str]]:
                         yield line, statement.value.value
 
 
+@reads_the_source
 def test_no_returns_section_reads_as_a_type():
     """Napoleon reads `Returns: A thing: more` as a type, "A thing", in italics."""
     # Napoleon's own `Config` is what it reads, though its signature names Sphinx's: a build
@@ -244,6 +246,7 @@ def test_no_returns_section_reads_as_a_type():
 ISSUE = re.compile(r"(?<![\w&])#\d{2,4}\b")
 
 
+@reads_the_source
 def test_no_docstring_cites_an_issue_number():
     """A reader cannot act on one: a docstring says what the thing does instead."""
     offenders = [where for where, docstring in _docstrings() if ISSUE.search(docstring)]
