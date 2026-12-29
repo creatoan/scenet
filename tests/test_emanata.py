@@ -363,18 +363,20 @@ class TestCropping:
 
     def test_a_cropped_mark_is_reported(self):
         result = scenet.compile_panel(_source("[grawlixes]", shot="medium_close_up"))
-        assert any("a's grawlixes" in note and "panel" in note for note in result.notes)
+        assert any(
+            "a's grawlixes" in note.message and "panel" in note.message for note in result.notes
+        )
 
     def test_a_mark_that_fits_is_not(self):
         result = scenet.compile_panel(_source("[grawlixes]", shot="medium_shot"))
-        assert not any("grawlixes" in note for note in result.notes)
+        assert not any("grawlixes" in note.message for note in result.notes)
 
     def test_each_cropped_mark_is_named(self):
         """Briffits at a medium shot are below the frame entirely, which is worth
         knowing when you asked for them -- and is a different fact from grawlixes."""
         result = scenet.compile_panel(_source("[briffits, grawlixes]", shot="medium_close_up"))
-        assert any("briffits" in note for note in result.notes)
-        assert any("grawlixes" in note for note in result.notes)
+        assert any("briffits" in note.message for note in result.notes)
+        assert any("grawlixes" in note.message for note in result.notes)
 
 
 class TestPanelCore:

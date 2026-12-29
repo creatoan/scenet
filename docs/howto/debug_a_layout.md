@@ -20,18 +20,16 @@ staging: [alice left_of bob]
 """)
 
 for note in result.notes:
-    assert isinstance(note, str)
+    print(note.rule, "--", note.message)
 
-assert any("camera retreated" in note for note in result.notes)
-
-# The same notes, each with the name of what kind it is.
-(note,) = result.compile_notes
+(note,) = result.notes
 assert note.rule == "camera-retreated"
-assert note.message == result.notes[0]
+assert note.level == "note"
+assert note.message.startswith("camera retreated")
 ```
 
 Each note is a sentence, and each has a name that says what kind it is:
-{attr}`result.compile_notes <scenet.pipeline.CompileResult.compile_notes>` gives both. The
+{attr}`result.notes <scenet.pipeline.CompileResult.notes>` gives both. The
 name stays when the sentence is reworded, so it is the thing to match on, and it is how a
 gallery example that shows a note declares it.
 

@@ -102,7 +102,7 @@ def _compile_notes(text: str, syntax: str) -> list[str]:
         return [
             f"1:1: note: {note.rule}: [panel {panel}] {note.message}"
             for panel, result in book.panels.items()
-            for note in result.compile_notes
+            for note in result.notes
         ]
     return []
 

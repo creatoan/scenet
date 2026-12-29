@@ -113,7 +113,7 @@ class TestTheFaceIsUsed:
         path = _write(folder, f"lettering: {{font: {fonts_key}}}\n{CAST}{SAY}{CAPTION}")
         result = scenet.compile_panel(path)
         assert result.core.fonts[Face.ITALIC].sha256 == _digest(OTHER_ITALIC)
-        assert not any("no italic face" in note for note in result.notes)
+        assert not any("no italic face" in note.message for note in result.notes)
 
     def test_an_undeclared_face_falls_back_to_the_regular_and_says_so(self, folder: Path):
         path = _write(
@@ -123,8 +123,8 @@ class TestTheFaceIsUsed:
         regular = _digest(OTHER_REGULAR)
         assert result.core.fonts[Face.ITALIC].sha256 == regular
         assert result.core.fonts[Face.BOLD_ITALIC].sha256 == regular
-        assert any("no italic face" in note for note in result.notes)
-        assert any("no bold italic face" in note for note in result.notes)
+        assert any("no italic face" in note.message for note in result.notes)
+        assert any("no bold italic face" in note.message for note in result.notes)
 
     def test_every_face_can_be_named(self, folder: Path):
         faces = (

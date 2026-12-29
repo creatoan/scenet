@@ -22,7 +22,7 @@ from scenet.emit.page import render_page, render_pages
 from scenet.errors import PanelSyntaxError
 from scenet.frontends.yaml_front import parse_scene, parse_scene_document
 from scenet.ir import PanelSpec
-from scenet.pipeline import compile_ir
+from scenet.pipeline import _compile_ir, compile_ir
 from scenet.schema import scene_schema
 from scenet.solve.balloons import FONT_SIZE_FRACTION
 from tests.cores import book_of
@@ -98,7 +98,7 @@ class TestPanelsOnAPage:
         book = scenet.compile(SCENE)
         (page,) = book.pages
         panel = parse_scene(SCENE)["tall"]
-        alone = compile_ir(
+        alone = _compile_ir(
             panel.model_copy(update={"panel": PanelSpec(size=(700.0, 410.0))}),
             lettering_height=page.lettering_height,
         )

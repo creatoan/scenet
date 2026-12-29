@@ -605,7 +605,8 @@ def _build_one(
         # decided in each panel, then what print leaves out.
         notes = [*(note.message for note in book.notes), *copies.notes]
         for name, result in book.panels.items():
-            notes += [note if single else f"{name}: {note}" for note in result.notes]
+            said = [note.message for note in result.notes]
+            notes += said if single else [f"{name}: {message}" for message in said]
         if args.pdf:
             from scenet.emit.pdf import print_notes  # noqa: PLC0415 -- loaded only by the command that needs it
 

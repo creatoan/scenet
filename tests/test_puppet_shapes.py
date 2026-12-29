@@ -520,7 +520,7 @@ class TestWhatIsWritten:
 
         def notes(text: str) -> list[str]:
             book = scenet.compile(document, base={KID_PATH: text.encode()})
-            return [str(note) for panel in book.panels.values() for note in panel.notes]
+            return [note.message for panel in book.panels.values() for note in panel.notes]
 
         assert notes(KID)
         assert notes(KID) == notes(_kid(HEAD.replace("}", ", line: thin}")))

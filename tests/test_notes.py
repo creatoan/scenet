@@ -200,9 +200,7 @@ def test_each_example_gives_exactly_the_notes_it_declares(entry: dict[str, Any])
     found = diagnose_file(path)
     assert [item for item in found if item.level == "error"] == []
     compiled = {
-        note.rule
-        for result in scenet.compile(path).panels.values()
-        for note in result.compile_notes
+        note.rule for result in scenet.compile(path).panels.values() for note in result.notes
     }
     assert {item.rule for item in found} | compiled == set(entry.get("notes", []))
 

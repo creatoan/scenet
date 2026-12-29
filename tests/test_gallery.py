@@ -517,7 +517,7 @@ class TestTheGalleryCoversTheLanguage:
         a comment that may have outlived the behaviour it describes."""
         results = scenet.compile(GALLERY / "10-crowd-pullback.panel.yaml").panels
         notes = [note for result in results.values() for note in result.notes]
-        assert any("camera retreated" in note for note in notes)
+        assert any("camera retreated" in note.message for note in notes)
 
 
 #: Every comic script of the gallery.

@@ -20,7 +20,7 @@ from scenet.errors import PanelSyntaxError, RuleViolationError
 from scenet.frontends.yaml_front import parse_scene, parse_scene_document
 from scenet.geom import BBox
 from scenet.ir import Direction, PageFormat, PageSpec, PanelPlacement, PanelSpec, Side, StackedPanel
-from scenet.pipeline import Book, compile_ir
+from scenet.pipeline import Book, _compile_ir
 from scenet.schema import scene_schema
 from scenet.solve.page import Frame, resolve_frames
 from tests.invariants import (
@@ -227,7 +227,7 @@ class TestTheCompiledPanel:
         on all three, 1200 by 1290, and starts 30 in from its bled frame's left edge.
         """
         (page,) = book.pages
-        alone = compile_ir(
+        alone = _compile_ir(
             parse_scene(SCENE)["last"].model_copy(
                 update={"panel": PanelSpec(size=(1200.0, 1290.0))}
             ),

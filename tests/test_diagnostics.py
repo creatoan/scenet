@@ -1345,14 +1345,14 @@ class TestTheReferenceListsEveryRule:
 
 def _named_in_the_source(*, notes: bool) -> set[str]:
     """Every `rule="..."` written in the package, wherever it is raised or built: those a
-    `CompileNote` is built with when `notes`, and every other otherwise."""
+    `_compile_note` is called with when `notes`, and every other otherwise."""
     package = Path(__file__).parent.parent / "src" / "scenet"
     return {
         keyword.value.value
         for path in sorted(package.rglob("*.py"))
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
         if isinstance(node, ast.Call)
-        and (isinstance(node.func, ast.Name) and node.func.id == "CompileNote") == notes
+        and (isinstance(node.func, ast.Name) and node.func.id == "_compile_note") == notes
         for keyword in node.keywords
         if keyword.arg == "rule"
         and isinstance(keyword.value, ast.Constant)

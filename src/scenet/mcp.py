@@ -124,7 +124,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from multiprocessing.connection import Connection
 from pathlib import Path
-from typing import Annotated, Any, Literal, NoReturn, cast
+from typing import Annotated, Any, Literal, NoReturn
 
 import anyio
 from anyio import to_thread
@@ -150,12 +150,11 @@ from scenet.build_files import build_outputs
 from scenet.cli import describe_failure
 from scenet.core import PageCore, PanelCore
 from scenet.diagnostics import (
-    COMPILE_NOTES,
     RULE_NAMESPACE,
-    RULES,
     Diagnostic,
     diagnose,
     help_uri,
+    rule_named,
 )
 from scenet.emit.export import EXPORTS
 from scenet.emit.page import render_page
@@ -168,7 +167,7 @@ from scenet.frontends.registry import SYNTAXES, frontend_named
 from scenet.ir import IDENTIFIERS
 from scenet.limits import LIMIT_RULE, LIMITS, Limits, exceeded
 from scenet.paths import OUTSIDE_HINT, Folder, check_relative, contained, within
-from scenet.pipeline import Book, CompileNoteRule, compile_text
+from scenet.pipeline import Book, compile_text
 from scenet.safe_yaml import echo, echo_few, echo_quoted
 from scenet.spec_pack import SPEC_PARTS, part
 
@@ -1866,7 +1865,7 @@ def _note(message: str, panel: str, rule: str | None) -> Finding:
         rule=f"{RULE_NAMESPACE}/{rule or BUILD_NOTE}",
         level="note",
         message=message,
-        fix=COMPILE_NOTES[cast("CompileNoteRule", rule)].help if rule else "",
+        fix=rule_named(rule).help if rule else "",
         help_uri=help_uri(rule) if rule else f"{WEBSITE}reference/mcp.html#notes",
         where=panel,
         panel=panel or None,
@@ -2681,9 +2680,7 @@ def fix_for(rule: str, mode: Mode = "text") -> str:
         return f"{_WHERE_FILES[mode]} {_FILE_FIXES[rule]}"
     if rule in _MCP_FIXES:
         return _MCP_FIXES[rule]
-    if rule in RULES:
-        return RULES[rule].help
-    return COMPILE_NOTES[cast("CompileNoteRule", rule)].help
+    return rule_named(rule).help
 
 
 def _finding(item: Diagnostic, mode: Mode = "text") -> Finding:
@@ -2779,7 +2776,7 @@ def _compiled_notes(book: Book) -> list[Finding]:
     return [
         _note(note.message, panel, note.rule)
         for panel, result in book.panels.items()
-        for note in result.compile_notes
+        for note in result.notes
     ]
 
 

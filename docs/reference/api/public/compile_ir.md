@@ -11,26 +11,8 @@
 ```{eval-rst}
 .. autofunction:: scenet.pipeline.compile_ir
 
-   .. versionadded:: 0.10
-      The ``exclusions`` parameter.
-
-   .. versionadded:: 0.10
-      The ``lettering_height`` parameter.
-
-   .. versionadded:: 0.10
-      The ``outline`` parameter.
-
    .. versionadded:: 0.11
       The ``base`` parameter.
-
-   .. versionadded:: 0.13
-      The ``lettering_box`` parameter.
-
-   .. versionadded:: 0.13
-      The ``open_sides`` parameter.
-
-   .. versionadded:: 0.13
-      The ``staged_in`` parameter.
 
    .. versionadded:: 0.14
       The ``root`` parameter.

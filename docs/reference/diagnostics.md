@@ -2150,7 +2150,7 @@ script:
 
 ## Notes from the compiler
 
-The document is valid, and compiling it decided something it did not literally ask for. `scenet build` prints each as a `note:` line, and {attr}`CompileResult.compile_notes <scenet.pipeline.CompileResult.compile_notes>` gives each with its name.
+The document is valid, and compiling it decided something it did not literally ask for. `scenet build` prints each as a `note:` line, and {attr}`CompileResult.notes <scenet.pipeline.CompileResult.notes>` gives each with its name.
 
 ### `bold-italic-stand-in`
 

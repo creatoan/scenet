@@ -159,7 +159,6 @@ from scenet.lettering import Font
 from scenet.limits import Limits
 from scenet.pipeline import (
     Book,
-    CompileNote,
     CompileResult,
     compile,  # noqa: A004 -- `scenet.compile`, read qualified, as `re.compile` is
     compile_ir,
@@ -216,7 +215,6 @@ except PackageNotFoundError:  # pragma: no cover -- only when running from a sou
 __all__ = [
     # -- compiling -----------------------------------------------------------
     "Book",
-    "CompileNote",
     "CompileResult",
     "Diagnostic",
     "Limits",

@@ -21,7 +21,7 @@ from scenet.emit.svg import render
 from scenet.errors import PanelSyntaxError
 from scenet.frontends.yaml_front import parse_panel
 from scenet.geom import BBox
-from scenet.pipeline import compile_ir
+from scenet.pipeline import _compile_ir
 from tests.images import contract, png
 from tests.invariants import assert_effects_are_placed, assert_lettering_is_placed
 
@@ -398,11 +398,11 @@ class TestACoverCropAndAnInset:
         result = scenet.compile_panel(source, base=_files(figures=figures, keep_out=[]))
         tail = result.core.balloons[0].tail
         assert tail.end[1] == pytest.approx(0.0, abs=0.01)
-        assert any("mouth is outside the panel" in note for note in result.notes)
+        assert any("mouth is outside the panel" in note.message for note in result.notes)
 
     def test_an_inset_over_a_figures_face_is_noted(self):
         panel = parse_panel(PANEL)
         face = _core().figures[2].face_exclusion  # carl, whom nobody cast
         inset = BBox(face.cx - 10, face.cy - 10, 20, 20)
-        result = compile_ir(panel, base=_files(), exclusions=[inset])
-        assert any("an inset covers carl's face" in note for note in result.notes)
+        result = _compile_ir(panel, base=_files(), exclusions=[inset])
+        assert any("an inset covers carl's face" in note.message for note in result.notes)

@@ -207,10 +207,10 @@ says why it happens and how to fix it: link to it from your program's own report
 
 A note is not an error. The compile succeeded, and did something the document did not
 literally ask for: a camera that retreated so the cast would fit, a tail bent around a
-face. [`compile_notes`](../../reference/api/public/CompileResult.md) holds a
-[`CompileNote`](../../reference/api/public/CompileNote.md) for each, with its `rule`, a code
-that does not change between releases, and its `message`, a sentence that may. Save this as
-`behind.panel.yaml`:
+face. A result's [`notes`](../../reference/api/public/CompileResult.md) hold a
+[`Diagnostic`](../../reference/api/public/Diagnostic.md) for each, the type of a fault's
+finding too: its `level` is `note`, its `rule` is a code that does not change between
+releases, and its `message` a sentence that may. Save this as `behind.panel.yaml`:
 
 ```{code-block} yaml
 :caption: behind.panel.yaml
@@ -229,10 +229,10 @@ from pathlib import Path
 import scenet
 
 result = scenet.compile_panel(Path("behind.panel.yaml"))
-for note in result.compile_notes:
+for note in result.notes:
     print(note.rule, "--", note.message)
 
-if any(note.rule == "curved-tail" for note in result.compile_notes):
+if any(note.rule == "curved-tail" for note in result.notes):
     print("a tail bends: worth a second look")
 ```
 
@@ -255,7 +255,7 @@ REFUSED = {"cropped-mouth", "cropped-marks", "inset-covers-face"}
 assert REFUSED <= set(COMPILE_NOTES)
 
 result = scenet.compile_panel(Path("behind.panel.yaml"))
-refused = [note.rule for note in result.compile_notes if note.rule in REFUSED]
+refused = [note.rule for note in result.notes if note.rule in REFUSED]
 print("refused" if refused else "accepted", sorted(COMPILE_NOTES))
 ```
 
@@ -264,7 +264,9 @@ accepted ['bold-italic-stand-in', 'camera-retreated', 'cropped-feet', 'cropped-m
 ```
 
 A [`Book`](../../reference/api/public/Book.md) has the notes of each of its panels, on each
-panel's result, and `book.notes` for the notes about its pages.
+panel's result, and `book.notes` for what reading the document noticed. All are the same type,
+so one function prints them all; the key in `book.panels` says which panel a panel's own notes
+are about.
 
 ## What you learned
 
@@ -273,7 +275,7 @@ panel's result, and `book.notes` for the notes about its pages.
   fault it is. The built-in bases still work.
 - **A fault carries its place as data**: `rule`, `loc` and `detail`, and a script's `line`.
   `diagnose_source` and `diagnose_file` find every fault at once, with lines and columns.
-- **A note is a success with something to say.** Read `compile_notes` and match each by its
+- **A note is a success with something to say.** Read `notes` and match each by its
   `rule`, never by its message.
 
 ## Where to go next

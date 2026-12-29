@@ -26,8 +26,9 @@ the listing order only decides ties within one plane -- but reading the list in 
 order it will be painted is what makes a preset reviewable.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from enum import StrEnum
+from types import MappingProxyType
 
 from scenet.ir import Mass, MassKind, Plane, Spans
 
@@ -73,7 +74,7 @@ def _mass(kind: MassKind, plane: Plane, spans: Spans = Spans.FULL) -> Mass:
 #:
 #: Every entry here is a plain mass list, and a test proves it: whatever a preset produces,
 #: an author could have typed. The expansion happens in the frontend, so nothing downstream
-#: ever sees a place.
+#: ever sees a place. Read only: every compile in the process expands places from it.
 #:
 #: Example:
 #:     >>> from scenet import PLACES, Place
@@ -83,85 +84,87 @@ def _mass(kind: MassKind, plane: Plane, spans: Spans = Spans.FULL) -> Mass:
 #: See Also:
 #:     :class:`Place <scenet.places.Place>`, the names it is keyed by.
 #:     :class:`Mass <scenet.ir.Mass>`, what each entry lists.
-PLACES: dict[Place, tuple[Mass, ...]] = {
-    Place.ALLEY: (
-        # The walls make the slot of sky, rather than the sky being authored as a strip:
-        # that is how an alley actually works, and a partial sky leaves bare paper in the
-        # corners where nothing was asked to be. They stand at `near` so they tower.
-        # The foreground wall is what makes this a place you are standing *in*.
-        _mass(MassKind.SKY, Plane.FAR),
-        _mass(MassKind.BUILDING, Plane.NEAR, Spans.LEFT),
-        _mass(MassKind.BUILDING, Plane.NEAR, Spans.RIGHT),
-        _mass(MassKind.GROUND, Plane.NEAR),
-        _mass(MassKind.BUILDING, Plane.FOREGROUND, Spans.LEFT),
-    ),
-    Place.DESERT: (
-        _mass(MassKind.SKY, Plane.FAR),
-        _mass(MassKind.SOLID, Plane.FAR, Spans.RIGHT),
-        _mass(MassKind.GROUND, Plane.MID),
-        _mass(MassKind.GROUND, Plane.NEAR),
-    ),
-    Place.DOCKS: (
-        _mass(MassKind.SKY, Plane.FAR),
-        _mass(MassKind.BUILDING, Plane.FAR, Spans.LEFT),
-        _mass(MassKind.WATER, Plane.MID),
-        _mass(MassKind.STRUCTURAL, Plane.MID, Spans.RIGHT),
-        _mass(MassKind.GROUND, Plane.NEAR),
-    ),
-    Place.FIELD: (
-        # Open country: a treeline far off, and the ground doing the rest in bands. Put
-        # the planting nearer and this becomes `forest`, which is the distinction the
-        # two presets exist to make.
-        _mass(MassKind.SKY, Plane.FAR),
-        _mass(MassKind.PLANT, Plane.FAR),
-        _mass(MassKind.GROUND, Plane.MID),
-        _mass(MassKind.GROUND, Plane.NEAR),
-    ),
-    Place.FOREST: (
-        # Canopy behind, and two stands of it close enough to crowd the frame.
-        _mass(MassKind.SKY, Plane.FAR),
-        _mass(MassKind.PLANT, Plane.FAR),
-        _mass(MassKind.PLANT, Plane.NEAR, Spans.LEFT),
-        _mass(MassKind.PLANT, Plane.NEAR, Spans.RIGHT),
-        _mass(MassKind.GROUND, Plane.NEAR),
-    ),
-    Place.MOUNTAIN: (
-        _mass(MassKind.SKY, Plane.FAR),
-        _mass(MassKind.SOLID, Plane.FAR),
-        _mass(MassKind.SOLID, Plane.MID, Spans.LEFT),
-        _mass(MassKind.PLANT, Plane.MID, Spans.RIGHT),
-        _mass(MassKind.GROUND, Plane.NEAR),
-    ),
-    Place.OFFICE: (
-        _mass(MassKind.WALL, Plane.FAR),
-        _mass(MassKind.WINDOW, Plane.FAR, Spans.CENTRE),
-        # The ceiling sits at a nearer plane than the back wall because it *is* nearer,
-        # and a shadowed band across the top is what tells an interior from an exterior
-        # at a glance.
-        _mass(MassKind.CEILING, Plane.MID),
-        _mass(MassKind.FLOOR, Plane.NEAR),
-        _mass(MassKind.FURNITURE, Plane.NEAR),
-    ),
-    Place.ROOM: (
-        _mass(MassKind.WALL, Plane.FAR),
-        _mass(MassKind.WINDOW, Plane.FAR, Spans.RIGHT),
-        _mass(MassKind.CEILING, Plane.MID),
-        _mass(MassKind.FLOOR, Plane.NEAR),
-        _mass(MassKind.FURNITURE, Plane.NEAR, Spans.LEFT),
-    ),
-    Place.SHORE: (
-        _mass(MassKind.SKY, Plane.FAR),
-        _mass(MassKind.WATER, Plane.MID),
-        _mass(MassKind.GROUND, Plane.NEAR),
-    ),
-    Place.STREET: (
-        _mass(MassKind.SKY, Plane.FAR),
-        _mass(MassKind.BUILDING, Plane.FAR),
-        _mass(MassKind.BUILDING, Plane.MID, Spans.LEFT),
-        _mass(MassKind.BUILDING, Plane.MID, Spans.RIGHT),
-        _mass(MassKind.GROUND, Plane.NEAR),
-    ),
-}
+PLACES: Mapping[Place, tuple[Mass, ...]] = MappingProxyType(
+    {
+        Place.ALLEY: (
+            # The walls make the slot of sky, rather than the sky being authored as a strip:
+            # that is how an alley actually works, and a partial sky leaves bare paper in the
+            # corners where nothing was asked to be. They stand at `near` so they tower.
+            # The foreground wall is what makes this a place you are standing *in*.
+            _mass(MassKind.SKY, Plane.FAR),
+            _mass(MassKind.BUILDING, Plane.NEAR, Spans.LEFT),
+            _mass(MassKind.BUILDING, Plane.NEAR, Spans.RIGHT),
+            _mass(MassKind.GROUND, Plane.NEAR),
+            _mass(MassKind.BUILDING, Plane.FOREGROUND, Spans.LEFT),
+        ),
+        Place.DESERT: (
+            _mass(MassKind.SKY, Plane.FAR),
+            _mass(MassKind.SOLID, Plane.FAR, Spans.RIGHT),
+            _mass(MassKind.GROUND, Plane.MID),
+            _mass(MassKind.GROUND, Plane.NEAR),
+        ),
+        Place.DOCKS: (
+            _mass(MassKind.SKY, Plane.FAR),
+            _mass(MassKind.BUILDING, Plane.FAR, Spans.LEFT),
+            _mass(MassKind.WATER, Plane.MID),
+            _mass(MassKind.STRUCTURAL, Plane.MID, Spans.RIGHT),
+            _mass(MassKind.GROUND, Plane.NEAR),
+        ),
+        Place.FIELD: (
+            # Open country: a treeline far off, and the ground doing the rest in bands. Put
+            # the planting nearer and this becomes `forest`, which is the distinction the
+            # two presets exist to make.
+            _mass(MassKind.SKY, Plane.FAR),
+            _mass(MassKind.PLANT, Plane.FAR),
+            _mass(MassKind.GROUND, Plane.MID),
+            _mass(MassKind.GROUND, Plane.NEAR),
+        ),
+        Place.FOREST: (
+            # Canopy behind, and two stands of it close enough to crowd the frame.
+            _mass(MassKind.SKY, Plane.FAR),
+            _mass(MassKind.PLANT, Plane.FAR),
+            _mass(MassKind.PLANT, Plane.NEAR, Spans.LEFT),
+            _mass(MassKind.PLANT, Plane.NEAR, Spans.RIGHT),
+            _mass(MassKind.GROUND, Plane.NEAR),
+        ),
+        Place.MOUNTAIN: (
+            _mass(MassKind.SKY, Plane.FAR),
+            _mass(MassKind.SOLID, Plane.FAR),
+            _mass(MassKind.SOLID, Plane.MID, Spans.LEFT),
+            _mass(MassKind.PLANT, Plane.MID, Spans.RIGHT),
+            _mass(MassKind.GROUND, Plane.NEAR),
+        ),
+        Place.OFFICE: (
+            _mass(MassKind.WALL, Plane.FAR),
+            _mass(MassKind.WINDOW, Plane.FAR, Spans.CENTRE),
+            # The ceiling sits at a nearer plane than the back wall because it *is* nearer,
+            # and a shadowed band across the top is what tells an interior from an exterior
+            # at a glance.
+            _mass(MassKind.CEILING, Plane.MID),
+            _mass(MassKind.FLOOR, Plane.NEAR),
+            _mass(MassKind.FURNITURE, Plane.NEAR),
+        ),
+        Place.ROOM: (
+            _mass(MassKind.WALL, Plane.FAR),
+            _mass(MassKind.WINDOW, Plane.FAR, Spans.RIGHT),
+            _mass(MassKind.CEILING, Plane.MID),
+            _mass(MassKind.FLOOR, Plane.NEAR),
+            _mass(MassKind.FURNITURE, Plane.NEAR, Spans.LEFT),
+        ),
+        Place.SHORE: (
+            _mass(MassKind.SKY, Plane.FAR),
+            _mass(MassKind.WATER, Plane.MID),
+            _mass(MassKind.GROUND, Plane.NEAR),
+        ),
+        Place.STREET: (
+            _mass(MassKind.SKY, Plane.FAR),
+            _mass(MassKind.BUILDING, Plane.FAR),
+            _mass(MassKind.BUILDING, Plane.MID, Spans.LEFT),
+            _mass(MassKind.BUILDING, Plane.MID, Spans.RIGHT),
+            _mass(MassKind.GROUND, Plane.NEAR),
+        ),
+    }
+)
 
 
 def place_of(masses: Sequence[Mass]) -> Place | None:

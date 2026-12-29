@@ -6,6 +6,8 @@ contract into `Drawn.files`. A separate strategy, rather than a branch of `panel
 panel those properties drew before figures existed is still drawn as it was.
 """
 
+from collections.abc import Mapping
+
 from hypothesis import event, given
 
 import scenet
@@ -25,7 +27,7 @@ from tests.properties.test_panel_properties import EXPECTED_FAILURES, ONE_FAILUR
 from tests.strategies import LIBRARY, Drawn, figure_panels
 
 
-def _core(drawn: Drawn) -> tuple[PanelCore, dict[str, bytes]] | None:
+def _core(drawn: Drawn) -> tuple[PanelCore, Mapping[str, bytes]] | None:
     try:
         result = scenet.compile_panel(drawn.text, library=LIBRARY, base=drawn.base)
     except EXPECTED_FAILURES as exc:

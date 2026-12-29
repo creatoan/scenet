@@ -338,12 +338,12 @@ staging: [alice left_of bob]
 
     def test_the_note_names_the_shot_type(self):
         notes = scenet.compile_panel(self.SOURCE).notes
-        retreat = next(note for note in notes if "camera retreated" in note)
+        retreat = next(note.message for note in notes if note.rule == "camera-retreated")
         assert "'close_up'" in retreat
 
     def test_the_note_does_not_name_a_puppet(self):
         notes = scenet.compile_panel(self.SOURCE).notes
-        retreat = next(note for note in notes if "camera retreated" in note)
+        retreat = next(note.message for note in notes if note.rule == "camera-retreated")
         assert "alice" not in retreat
         assert "bob" not in retreat
 

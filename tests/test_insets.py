@@ -25,7 +25,7 @@ from scenet.errors import PanelSyntaxError
 from scenet.frontends.yaml_front import parse_scene, parse_scene_document
 from scenet.geom import BBox
 from scenet.ir import Corner, InsetOrder, PanelSpec
-from scenet.pipeline import compile_ir
+from scenet.pipeline import _compile_ir
 from scenet.schema import scene_schema
 from tests.cores import book_of
 
@@ -142,7 +142,7 @@ class TestTheParent:
 
     def test_the_inset_is_what_moved_the_caption(self):
         """Without its insets, the street puts its caption in the corner the clock takes."""
-        alone = compile_ir(
+        alone = _compile_ir(
             parse_scene(SCENE)["street"].model_copy(
                 update={"panel": PanelSpec(size=(1080.0, 1680.0))}
             ),
@@ -152,7 +152,7 @@ class TestTheParent:
 
     def test_its_art_does_not_move(self, street: PanelCore):
         """An inset is drawn over the art, so the cast stays exactly where it was."""
-        alone = compile_ir(
+        alone = _compile_ir(
             parse_scene(SCENE)["street"].model_copy(
                 update={"panel": PanelSpec(size=(1080.0, 1680.0))}
             ),
@@ -172,7 +172,7 @@ class TestTheParent:
     def test_an_inset_over_a_face_is_noted(self):
         source = SCENE.replace("at: top_left, scale: 0.2", "at: top_left, scale: 0.5")
         notes = scenet.compile(source).panels["street"].notes
-        assert any("inset" in note and "alice" in note for note in notes)
+        assert any("inset" in note.message and "alice" in note.message for note in notes)
 
 
 class TestPageCore:

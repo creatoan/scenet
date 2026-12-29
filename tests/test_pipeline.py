@@ -351,7 +351,7 @@ class TestExample:
         """Diagnostics are part of the result, not log noise, so tooling can surface
         that the requested framing was loosened."""
         result = scenet.compile_panel(EXAMPLES / "gallery" / "10-crowd-pullback.panel.yaml")
-        assert any("retreated" in note for note in result.notes)
+        assert any("retreated" in note.message for note in result.notes)
 
 
 class TestGeometryHelpers:

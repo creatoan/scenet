@@ -32,7 +32,8 @@ class Diagnostic:
     r"""One finding: what is wrong, which rule it breaks, and where.
 
     Attributes:
-        rule: Key into :data:`RULES <scenet.diagnostics.RULES>`.
+        rule: Key into :data:`RULES <scenet.diagnostics.RULES>`, or, for a note on what the
+            compiler decided, :data:`COMPILE_NOTES <scenet.diagnostics.COMPILE_NOTES>`.
         message: The same text the prose diagnostic shows, so the two renderings of a
             finding cannot drift apart.
         path: Location within the document, in pydantic's `loc` form. Structural rather
@@ -72,6 +73,8 @@ class Diagnostic:
 
     See Also:
         :attr:`Book.notes <scenet.pipeline.Book.notes>`, what reading a document noticed.
+        :attr:`CompileResult.notes <scenet.pipeline.CompileResult.notes>`, what the compiler
+        decided in a panel.
         :attr:`ScenetError.findings <scenet.errors.ScenetError.findings>`, every fault an
         error stands for.
         :class:`Region <scenet.frontends.positions.Region>`, where in the text it is.
@@ -110,9 +113,9 @@ class Diagnostic:
         """Its rule's level: a property, so a finding cannot disagree with its rule."""
         # The catalogue is read when asked for, not when this module is imported: every
         # error is built with its findings, and the catalogue's module runs the compiler.
-        from scenet.diagnostics import RULES  # noqa: PLC0415 -- see above
+        from scenet.diagnostics import rule_named  # noqa: PLC0415 -- see above
 
-        return RULES[self.rule].level
+        return rule_named(self.rule).level
 
     def fingerprint(self, *, root: Path | None = None) -> str:
         """A stable identity for this finding, for `partialFingerprints`.

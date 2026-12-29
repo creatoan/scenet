@@ -11,9 +11,11 @@ import re
 from pathlib import Path
 from typing import get_args
 
+import pytest
+
 import scenet
-from scenet import CompileNote
-from scenet.diagnostics import RULES
+from scenet import Diagnostic
+from scenet.diagnostics import COMPILE_NOTES, RULES, to_sarif
 from scenet.pipeline import CompileNoteRule
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,15 +53,33 @@ class TestTheNames:
 
 
 class TestTheNotes:
-    def test_the_sentences_are_the_notes_in_order(self):
-        result = scenet.compile_panel(CROWDED)
-        assert result.notes
-        assert result.notes == tuple(note.message for note in result.compile_notes)
-
-    def test_a_note_carries_its_name(self):
-        (note,) = scenet.compile_panel(CROWDED).compile_notes
-        assert note == CompileNote(rule="camera-retreated", message=note.message)
+    def test_a_note_is_a_diagnostic_with_its_name(self):
+        """#348: one type for every note, a panel's as a book's."""
+        (note,) = scenet.compile_panel(CROWDED).notes
+        assert note == Diagnostic(rule="camera-retreated", message=note.message)
         assert note.message.startswith("camera retreated to ")
 
+    def test_it_has_no_place_in_the_document(self):
+        (note,) = scenet.compile_panel(CROWDED).notes
+        assert (note.path, note.source, note.region, note.panel) == ((), None, None, None)
+
+    def test_every_one_is_of_level_note(self):
+        assert {Diagnostic(rule=rule, message="").level for rule in COMPILE_NOTES} == {"note"}
+
+    def test_a_rule_no_catalogue_holds_still_has_no_level(self):
+        with pytest.raises(KeyError, match="no-such-rule"):
+            _ = Diagnostic(rule="no-such-rule", message="").level
+
+    def test_sarif_takes_one_beside_a_finding(self):
+        notes = scenet.compile_panel(CROWDED).notes
+        (run,) = to_sarif([Diagnostic(rule="unknown-key", message="m"), *notes])["runs"]
+        described = run["tool"]["driver"]["rules"]
+        assert [(rule["name"], rule["defaultConfiguration"]["level"]) for rule in described] == [
+            ("camera-retreated", "note"),
+            ("unknown-key", "error"),
+        ]
+        assert described[0]["shortDescription"]["text"] == COMPILE_NOTES["camera-retreated"].summary
+        assert [found["level"] for found in run["results"]] == ["error", "note"]
+
     def test_a_panel_with_nothing_to_say_has_no_note(self):
-        assert scenet.compile_panel("cast: {a: {reference: alice}}").compile_notes == ()
+        assert scenet.compile_panel("cast: {a: {reference: alice}}").notes == ()

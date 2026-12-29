@@ -8,16 +8,17 @@ that stops being catchable, or the PEP 561 marker going missing from the wheel.
 import dataclasses
 import importlib
 import inspect
+import pickle
 import pkgutil
 import sys
 import typing
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 
 import pytest
 
 import scenet
-from scenet import errors
+from scenet import diagnostics, errors
 
 
 class TestPublicNames:
@@ -153,7 +154,6 @@ PUBLIC = frozenset(
     {
         # compiling
         "Book",
-        "CompileNote",
         "CompileResult",
         "Diagnostic",
         "Limits",
@@ -283,7 +283,8 @@ REMOVED = (
 
 #: Exported names that were removed, each with what replaced it: none may come back.
 #: `FontMetrics`, the solver's measuring class, became the opaque `Font` (#437).
-REMOVED_CLASSES = ("FontMetrics",)
+#: `CompileNote`, a second type for a note, became `Diagnostic` (#348).
+REMOVED_CLASSES = ("CompileNote", "FontMetrics")
 
 #: Public dataclasses that stay positional, on purpose: a place in a document is written
 #: `Position(3, 7)` as a line and a column are said, and a region from two of them.
@@ -293,7 +294,10 @@ POSITIONAL = frozenset({"Position", "Region"})
 UNSTABLE = frozenset({("CompileResult", "trace")})
 
 #: The modules whose classes are internal unless `scenet.__all__` names them.
-INTERNAL = ("scenet.solve", "scenet.pipeline")
+INTERNAL = ("scenet.solve", "scenet.pipeline", "scenet.geom")
+
+#: The one property that returns an internal class, by where and what.
+RETURNS_INTERNAL = frozenset({"PanelCore.bounds(return): scenet.geom.BBox"})
 
 
 def _classes_in(annotation: object) -> Iterator[type]:
@@ -349,8 +353,8 @@ class TestTheSurfaceIsFrozen:
         assert not hasattr(scenet, name)
 
     def test_no_public_annotation_names_an_internal_class(self):
-        """No signature or field a caller sees names a class of the solver or the pipeline
-        that `scenet.__all__` does not export. There is no exception."""
+        """No signature or field a caller sees names a class of the solver, the pipeline or the
+        geometry that `scenet.__all__` does not export, but the one listed."""
         public = {id(getattr(scenet, name)) for name in scenet.__all__}
         named: list[str] = []
         for name in scenet.__all__:
@@ -359,7 +363,7 @@ class TestTheSurfaceIsFrozen:
                     qualified = f"{cls.__module__}.{cls.__qualname__}"
                     if cls.__module__.startswith(INTERNAL) and id(cls) not in public:
                         named.append(f"{where}: {qualified}")
-        assert named == []
+        assert set(named) == RETURNS_INTERNAL
 
     def test_the_test_sees_an_internal_class(self):
         """The test above inspects what it should: the trace it leaves out names some."""
@@ -378,7 +382,7 @@ class TestTheSurfaceIsFrozen:
             and dataclasses.is_dataclass(getattr(scenet, name))
         }
         assert dataclass_names >= POSITIONAL
-        assert dataclass_names >= {"Book", "CompileNote", "CompileResult", "Font", "Limits"}
+        assert dataclass_names >= {"Book", "CompileResult", "Font", "Limits"}
         positional = sorted(
             name
             for name in dataclass_names - POSITIONAL
@@ -389,5 +393,71 @@ class TestTheSurfaceIsFrozen:
     def test_a_note_is_built_by_keyword(self):
         with pytest.raises(TypeError):
             # The point of the test: a positional note is refused.
-            scenet.CompileNote("a", "b")  # ty: ignore[missing-argument, too-many-positional-arguments]  # pyright: ignore[reportCallIssue]
-        assert scenet.CompileNote(rule="a", message="b").rule == "a"
+            scenet.Diagnostic("a", "b")  # ty: ignore[missing-argument, too-many-positional-arguments]  # pyright: ignore[reportCallIssue]
+        assert scenet.Diagnostic(rule="a", message="b").rule == "a"
+
+    def test_compile_ir_takes_no_argument_of_the_page_layout(self):
+        """#348: what laying out a page passes a panel is private, and can change shape."""
+        assert list(inspect.signature(scenet.compile_ir).parameters) == [
+            "panel",
+            "library",
+            "font",
+            "base",
+            "root",
+        ]
+
+    @pytest.mark.parametrize("name", ["compile_notes", "lettering_notes"])
+    def test_a_result_has_its_notes_in_one_place(self, name: str):
+        """#348: `CompileResult.notes`, and no second or partial list beside it."""
+        assert not hasattr(scenet.compile_panel("cast: {a: {reference: alice}}"), name)
+
+
+class TestSharedTablesAreReadOnly:
+    """#348: a table every compile of the process reads is a constant. A write to `PLACES`
+    used to change what every later `place: alley` drew."""
+
+    TABLES: typing.ClassVar[dict[str, Mapping[typing.Any, object]]] = {
+        "PLACES": scenet.PLACES,
+        "RULES": diagnostics.RULES,
+        "COMPILE_NOTES": diagnostics.COMPILE_NOTES,
+    }
+
+    @pytest.mark.parametrize("name", sorted(TABLES))
+    def test_a_write_is_refused(self, name: str):
+        table = typing.cast("dict[object, object]", self.TABLES[name])
+        key, value = next(iter(table.items()))
+        with pytest.raises(TypeError):
+            table[key] = value
+        with pytest.raises(TypeError):
+            del table[key]
+
+    def test_no_public_name_is_a_table_that_can_be_written(self):
+        written = [
+            name
+            for name in scenet.__all__
+            if isinstance(getattr(scenet, name), (dict, list, set, bytearray))
+        ]
+        assert written == []
+
+    @pytest.mark.parametrize(
+        ("holder", "name"),
+        [
+            (scenet.Book, "panels"),
+            (scenet.Book, "resources"),
+            (scenet.CompileResult, "resources"),
+        ],
+    )
+    def test_a_result_s_mapping_is_typed_read_only(self, holder: type, name: str):
+        hints = dict(_annotations(holder.__name__, holder))
+        where = f"{holder.__name__}.{name}"
+        hint = hints.get(where, hints.get(f"{where}(return)"))
+        assert typing.get_origin(hint) is Mapping
+
+    def test_a_result_s_mapping_stays_a_dict_and_pickles(self):
+        """The type is what is promised; at run time it is what it was."""
+        book = scenet.compile("cast: {a: {reference: alice}}\npanels: {one: {}, two: {}}")
+        assert list(book.panels) == ["one", "two"]
+        one = book.panels["one"]
+        assert [type(held) for held in (book.panels, book.resources, one.resources)] == [dict] * 3
+        copy = pickle.loads(pickle.dumps(book))  # noqa: S301 -- what this test just wrote
+        assert copy.core.to_json() == book.core.to_json()

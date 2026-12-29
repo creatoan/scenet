@@ -41,12 +41,12 @@ def _source(
 
 def _rules(source: str, library: PuppetLibrary | None = None) -> list[str]:
     result = scenet.compile_panel(source, path=BESIDE_PIP, library=library)
-    return [note.rule for note in result.compile_notes]
+    return [note.rule for note in result.notes]
 
 
 def _notes(source: str, library: PuppetLibrary | None = None) -> list[str]:
     result = scenet.compile_panel(source, path=BESIDE_PIP, library=library)
-    return [note.message for note in result.compile_notes if note.rule == "cropped-feet"]
+    return [note.message for note in result.notes if note.rule == "cropped-feet"]
 
 
 CHILD_FIRST = (("p", PIP), ("b", "alice"))
@@ -142,7 +142,7 @@ def test_a_panel_that_bleeds_is_cut_at_the_trim():
     ((_, result),) = book.panels.items()
     feet = result.trace.posed["b"].landmarks[Landmark.FEET]
     assert 900 < feet < result.core.height
-    assert [note.rule for note in result.compile_notes] == ["cropped-feet"]
+    assert [note.rule for note in result.notes] == ["cropped-feet"]
 
 
 def _library(**puppets: PuppetSpec) -> PuppetLibrary:

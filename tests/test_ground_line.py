@@ -184,7 +184,7 @@ class TestTheNoteNamesTheTighterLimit:
         cast: tuple[tuple[str, str], ...], shot: ShotType, size: tuple[int, int] = (900, 900)
     ) -> list[str]:
         result = scenet.compile_panel(_source(cast, shot, size=size), path=BESIDE_PIP)
-        return [n.message for n in result.compile_notes if n.rule == "camera-retreated"]
+        return [n.message for n in result.notes if n.rule == "camera-retreated"]
 
     def test_a_face_that_would_be_below(self):
         assert self._notes(ALICE_FIRST, ShotType.MEDIUM_CLOSE_UP) == [

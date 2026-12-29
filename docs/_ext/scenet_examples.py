@@ -116,7 +116,7 @@ def compile_notes(text: str, kind: str, beside: Path | None) -> list[tuple[str |
     if kind == "panel":
         return [
             (None, note.rule, note.message)
-            for note in scenet.compile_panel(text, base=beside).compile_notes
+            for note in scenet.compile_panel(text, base=beside).notes
         ]
     book = (
         scenet.compile(text, base=beside, syntax="script")
@@ -127,7 +127,7 @@ def compile_notes(text: str, kind: str, beside: Path | None) -> list[tuple[str |
     return [
         (None if single else panel, note.rule, note.message)
         for panel, result in book.panels.items()
-        for note in result.compile_notes
+        for note in result.notes
     ]
 
 

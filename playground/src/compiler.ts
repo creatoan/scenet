@@ -46,7 +46,7 @@ export interface Finding {
 
 /**
  * Something the compiler decided that the source did not literally ask for, as
- * `CompileResult.compile_notes` gives it: a camera that retreated, a tail that bent.
+ * `CompileResult.notes` gives it: a camera that retreated, a tail that bent.
  */
 export interface CompileNote {
   /** The panel it is about, in a document of several; `null` for a single panel. */
@@ -227,7 +227,7 @@ def _scenet_compile(source, kind):
         notes = [
             {"panel": None if single else name, "rule": note.rule, "message": note.message}
             for name, result in results.items()
-            for note in result.compile_notes
+            for note in result.notes
         ]
 
         _scenet_last = book

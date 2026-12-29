@@ -331,7 +331,7 @@ class TestALoneFigureAShotFramesWhole:
         camera = result.core.camera
         assert camera is not None
         assert (camera.pullback < 1) is fitted
-        assert any("camera retreated" in note for note in result.notes) is fitted
+        assert any("camera retreated" in note.message for note in result.notes) is fitted
 
 
 class TestProfileFaces:

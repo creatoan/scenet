@@ -42,7 +42,8 @@ import re
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Literal
+from types import MappingProxyType
+from typing import Any, Literal, cast
 
 import yaml
 from pydantic import BaseModel, ValidationError
@@ -209,12 +210,7 @@ class Rule:
     level: Literal["error", "note"] = "error"
 
 
-#: Every rule Scenet can report, keyed by its bare identifier.
-#:
-#: These identifiers are **stable across releases**. A `ruleId` that changes silently
-#: closes every alert that referenced the old one and opens a duplicate under the new
-#: one, so renaming one is a breaking change even though nothing stops compiling.
-RULES: dict[str, Rule] = {
+_RULES: dict[str, Rule] = {
     "syntax": Rule(
         summary="The document is not valid YAML",
         description=(
@@ -896,14 +892,14 @@ RULES: dict[str, Rule] = {
     ),
 }
 
-#: Every note the compiler gives, keyed by its stable name: what it means and what to do.
+#: Every rule Scenet can report, keyed by its bare identifier.
 #:
-#: A compile note is not a finding of `scenet check`: the document is valid, and the
-#: compiler decided something it did not literally ask for -- a camera that stepped back, a
-#: tail that bends. `scenet build` prints it as a `note:` line, and
-#: :attr:`CompileResult.compile_notes <scenet.pipeline.CompileResult.compile_notes>` gives it
-#: with its name. The names are as stable as the rules' ids.
-COMPILE_NOTES: dict[CompileNoteRule, Rule] = {
+#: These identifiers are **stable across releases**. A `ruleId` that changes silently
+#: closes every alert that referenced the old one and opens a duplicate under the new
+#: one, so renaming one is a breaking change even though nothing stops compiling.
+RULES: Mapping[str, Rule] = MappingProxyType(_RULES)
+
+_COMPILE_NOTES: dict[CompileNoteRule, Rule] = {
     "camera-retreated": Rule(
         summary="The camera stepped back so the cast would fit in the frame",
         description=(
@@ -1030,9 +1026,34 @@ COMPILE_NOTES: dict[CompileNoteRule, Rule] = {
     ),
 }
 
+#: Every note the compiler gives, keyed by its stable name: what it means and what to do.
+#:
+#: A compile note is not a finding of `scenet check`: the document is valid, and the
+#: compiler decided something it did not literally ask for -- a camera that stepped back, a
+#: tail that bends. `scenet build` prints it as a `note:` line, and
+#: :attr:`CompileResult.notes <scenet.pipeline.CompileResult.notes>` gives it with its name.
+#: The names are as stable as the rules' ids.
+COMPILE_NOTES: Mapping[CompileNoteRule, Rule] = MappingProxyType(_COMPILE_NOTES)
+
 #: pydantic error types that deserve their own rule, kept beside the frontends' shared
 #: reading of an error (`frontends.common.rule_for_pydantic`).
 _PYDANTIC_RULES = PYDANTIC_RULES
+
+
+def rule_named(rule: str) -> Rule:
+    """What a rule means, whether a check reports it or the compiler notes it.
+
+    Args:
+        rule: A rule's bare id: a key of :data:`RULES <scenet.diagnostics.RULES>` or of
+            :data:`COMPILE_NOTES <scenet.diagnostics.COMPILE_NOTES>`.
+
+    Returns:
+        Its entry.
+
+    Raises:
+        KeyError: Neither holds it.
+    """
+    return RULES[rule] if rule in RULES else COMPILE_NOTES[cast("CompileNoteRule", rule)]
 
 
 def help_uri(rule: str) -> str:
@@ -3543,20 +3564,21 @@ def to_sarif(found: list[Diagnostic], *, root: Path | None = None) -> dict[str, 
     used = sorted({item.rule for item in found})
     index_of = {rule: index for index, rule in enumerate(used)}
 
+    described = {name: rule_named(name) for name in used}
     rules = [
         {
             "id": f"{RULE_NAMESPACE}/{name}",
             "name": name,
-            "shortDescription": {"text": RULES[name].summary},
-            "fullDescription": {"text": RULES[name].description},
+            "shortDescription": {"text": described[name].summary},
+            "fullDescription": {"text": described[name].description},
             "helpUri": help_uri(name),
             "help": {
-                "text": f"{RULES[name].help} Explained, with an example and its fix: "
+                "text": f"{described[name].help} Explained, with an example and its fix: "
                 f"{help_uri(name)}",
-                "markdown": f"{RULES[name].help} [Explained, with an example and its fix]"
+                "markdown": f"{described[name].help} [Explained, with an example and its fix]"
                 f"({help_uri(name)}).",
             },
-            "defaultConfiguration": {"level": RULES[name].level},
+            "defaultConfiguration": {"level": described[name].level},
         }
         for name in used
     ]

@@ -167,36 +167,9 @@ _RETREATED_SO: dict[Retreat, str] = {
 }
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class CompileNote:
-    """Something the compiler decided that the source did not literally ask for.
-
-    Attributes:
-        rule: What kind of decision it was, by its stable name: one of `camera-retreated`,
-            `curved-tail`, `cropped-mouth`, `cropped-marks`, `cropped-feet`,
-            `inset-covers-face`, `slant-cuts-face`, `italic-stand-in` and
-            `bold-italic-stand-in`, each explained
-            in the diagnostics reference. A plain string: a later release may add a name, and
-            a caller that matches on them keeps a case for one it does not know.
-        message: The sentence that says so, as
-            :attr:`CompileResult.notes <scenet.pipeline.CompileResult.notes>` gives it.
-
-    Example:
-        >>> from scenet import CompileNote, compile_panel
-        >>> result = compile_panel(
-        ...     "{panel: {size: [600.0, 400.0]}, camera: {shot: close_up},"
-        ...     " cast: {a: {reference: alice, at: left_edge},"
-        ...     " b: {reference: bob, at: right_edge}}}"
-        ... )
-        >>> [note.rule for note in result.compile_notes][:1]
-        ['camera-retreated']
-
-    See Also:
-        :attr:`CompileResult.notes <scenet.pipeline.CompileResult.notes>`, the messages alone.
-    """
-
-    rule: str
-    message: str
+def _compile_note(rule: CompileNoteRule, message: str) -> Diagnostic:
+    """A note on something the compiler decided: a finding with a name, and no place."""
+    return Diagnostic(rule=rule, message=message)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -238,7 +211,7 @@ class CompileResult:
 
     See Also:
         :class:`PanelCore <scenet.core.PanelCore>`, what `core` holds.
-        :class:`CompileNote <scenet.pipeline.CompileNote>`, each note with its rule.
+        :class:`Diagnostic <scenet.diagnostics.Diagnostic>`, what each of `notes` is.
     """
 
     #: The panel, resolved: the Panel Core every renderer draws.
@@ -251,21 +224,28 @@ class CompileResult:
     #: measured in other than the faces Scenet ships -- a document's own, and the one given
     #: as `font=` -- and the supplied picture it was drawn over. Hand them to the renderer;
     #: it finds the shipped faces itself.
-    resources: dict[str, bytes] = field(default_factory=dict)
+    resources: Mapping[str, bytes] = field(default_factory=dict)
     #: Faces the document named no file for, and what was used instead -- reported in
     #: `notes` only when something was actually set in one.
-    lettering_notes: tuple[CompileNote, ...] = ()
+    _lettering_notes: tuple[Diagnostic, ...] = ()
 
     @property
-    def notes(self) -> tuple[str, ...]:
-        """Human-readable diagnostics about how this panel was compiled.
+    def notes(self) -> tuple[Diagnostic, ...]:
+        """What the compiler decided in this panel that its source did not literally ask for.
 
         Returns:
-            Zero or more sentences describing decisions the compiler had to make that
-            were not literally what the source asked for -- a camera that retreated to
-            fit the cast, a balloon tail that had to bend around a face, a mark drawn
-            partly outside the panel. Each is a :class:`CompileNote`'s message, in the
-            order of :attr:`compile_notes`, which also names what kind it is.
+            Zero or more findings of level `note`: a camera that retreated to fit the cast,
+            a balloon tail that had to bend around a face, a mark drawn partly outside the
+            panel. Each has a `rule`, one of `camera-retreated`, `curved-tail`,
+            `cropped-mouth`, `cropped-marks`, `cropped-feet`, `inset-covers-face`,
+            `slant-cuts-face`, `italic-stand-in` and `bold-italic-stand-in`, each explained
+            in the diagnostics reference, and a `message`, the sentence that says so. Match
+            on the rule, which stays when the sentence is reworded, and keep a case for one
+            you do not know: a later release may add a name.
+
+            A decision is about the drawn panel and not about a place in the text, so
+            `path` is empty, and `source`, `region` and `panel` are `None`. In a
+            :class:`Book <scenet.pipeline.Book>`, the key of `panels` says which panel.
 
         These are returned rather than logged so that tooling can put them in front of
         the person who wrote the panel. A camera that silently retreats leaves you with
@@ -279,35 +259,14 @@ class CompileResult:
             ...     " cast: {a: {reference: alice}, b: {reference: bob}},"
             ...     " staging: [a left_of b]}"
             ... )
-            >>> any("camera retreated" in note for note in crowded.notes)
-            True
+            >>> [(note.rule, note.level) for note in crowded.notes]
+            [('camera-retreated', 'note')]
         """
-        return tuple(note.message for note in self.compile_notes)
-
-    @property
-    def compile_notes(self) -> tuple[CompileNote, ...]:
-        """The notes, each with the name of what kind it is.
-
-        Returns:
-            The same notes as :attr:`notes`, in the same order, each a sentence and a
-            :data:`CompileNoteRule <scenet.pipeline.CompileNoteRule>` -- the name a
-            gallery entry declares it by, which stays when the sentence is reworded.
-
-        Example:
-            >>> import scenet
-            >>> crowded = scenet.compile_panel(
-            ...     "{panel: {size: [600.0, 400.0]}, camera: {shot: close_up},"
-            ...     " cast: {a: {reference: alice}, b: {reference: bob}},"
-            ...     " staging: [a left_of b]}"
-            ... )
-            >>> [note.rule for note in crowded.compile_notes]
-            ['camera-retreated']
-        """
-        notes: list[CompileNote] = []
+        notes: list[Diagnostic] = []
         camera = self.trace.camera
         if camera is not None and camera.was_pulled_back:
             notes.append(
-                CompileNote(
+                _compile_note(
                     rule="camera-retreated",
                     message=f"camera retreated to {camera.pullback:.0%} of the requested "
                     f"'{camera.shot.value}' framing {_RETREATED_SO[camera.retreated_for]}",
@@ -318,7 +277,7 @@ class CompileResult:
         for balloon in self.core.balloons:
             if balloon.tail.is_curved:
                 notes.append(
-                    CompileNote(
+                    _compile_note(
                         rule="curved-tail",
                         message=f"balloon {balloon.id} needed a curved tail to clear a face",
                     )
@@ -333,7 +292,7 @@ class CompileResult:
                 mark = Mark(named)
                 if _cropped(self.core, actor, mark):
                     notes.append(
-                        CompileNote(
+                        _compile_note(
                             rule="cropped-marks",
                             message=f"{actor.id}'s {mark.value} run off the panel at this framing; "
                             "the camera makes no room for marks, so a looser shot shows more",
@@ -345,7 +304,7 @@ class CompileResult:
             face = disc.as_circle()
             if any(area.as_bbox().intersects_circle(face) for area in self.core.exclusions):
                 notes.append(
-                    CompileNote(
+                    _compile_note(
                         rule="inset-covers-face",
                         message=f"an inset covers {who}'s face; it is drawn over the art, "
                         "which does not move for it, so put the inset in another corner or "
@@ -359,29 +318,29 @@ class CompileResult:
             for who, face in _named_faces(self.core):
                 if not edge.contains(Point(face.cx, face.cy).buffer(face.r)):
                     notes.append(
-                        CompileNote(
+                        _compile_note(
                             rule="slant-cuts-face",
                             message=f"the slanted edge of this panel cuts across {who}'s face; "
                             "lean the tier less, or frame the shot so the face is clear of it",
                         )
                     )
-        notes.extend(self.lettering_notes)
+        notes.extend(self._lettering_notes)
         return tuple(notes)
 
 
-def _cropped_mouths(core: PanelCore) -> list[CompileNote]:
+def _cropped_mouths(core: PanelCore) -> list[Diagnostic]:
     """A note for each balloon whose speaker's mouth a picture's fit cropped out of the panel.
 
     A `cover` fit overhangs, and can crop a figure's mouth away. The tail then stops on the
     frame, aimed at it: correct, and worth knowing about.
     """
-    notes: list[CompileNote] = []
+    notes: list[Diagnostic] = []
     mouths = {figure.actor: figure.mouth for figure in core.figures if figure.actor}
     for balloon in core.balloons:
         mouth = mouths.get(balloon.speaker)
         if mouth is not None and not (0 <= mouth[0] <= core.width and 0 <= mouth[1] <= core.height):
             notes.append(
-                CompileNote(
+                _compile_note(
                     rule="cropped-mouth",
                     message=f"{balloon.speaker}'s mouth is outside the panel, cropped by the "
                     f"picture's fit, so balloon {balloon.id}'s tail stops on the frame; "
@@ -391,11 +350,11 @@ def _cropped_mouths(core: PanelCore) -> list[CompileNote]:
     return notes
 
 
-def _cut_at_the_feet_note(camera: CameraSolution, trace: Trace) -> CompileNote:
+def _cut_at_the_feet_note(camera: CameraSolution, trace: Trace) -> Diagnostic:
     """The one note that names every figure a long or full shot cuts at the feet."""
     first = echo(trace.placements[0].actor_id)
     names = ", ".join(echo_few(trace.cut_at_the_feet))
-    return CompileNote(
+    return _compile_note(
         rule="cropped-feet",
         message=f"the feet of {names} are below the frame: the {camera.shot.value} is composed "
         f"on {first}, and a taller figure that shares no ground with {first} runs off the "
@@ -723,13 +682,13 @@ def _declared_faces(family: Typeface) -> dict[Face, FontMetrics]:
 
 def _stand_in_notes(
     core: PanelCore, lettering: Lettering, family: Typeface
-) -> tuple[CompileNote, ...]:
+) -> tuple[Diagnostic, ...]:
     """Say so when lettering was set in a face standing in for one the document did not name."""
-    notes: list[CompileNote] = []
+    notes: list[Diagnostic] = []
     if lettering.stands_in(Face.ITALIC) and any(caption.italic for caption in core.captions):
         regular = family.face(Face.REGULAR)
         notes.append(
-            CompileNote(
+            _compile_note(
                 rule="italic-stand-in",
                 message="no italic face is named in lettering.font, so italic captions are set in "
                 f"{echo(regular.family)} {echo(regular.style)}; name one as `italic:`",
@@ -744,7 +703,7 @@ def _stand_in_notes(
     if lettering.stands_in(Face.BOLD_ITALIC) and stressed:
         used = family.face(Face.BOLD_ITALIC)
         notes.append(
-            CompileNote(
+            _compile_note(
                 rule="bold-italic-stand-in",
                 message="no bold italic face is named in lettering.font, so emphasis is set in "
                 f"{echo(used.family)} {echo(used.style)}; name one as `bold_italic:`",
@@ -850,12 +809,6 @@ def compile_ir(
     library: PuppetLibrary | None = None,
     font: Font | None = None,
     base: Folder | None = None,
-    lettering_height: float | None = None,
-    exclusions: Sequence[BBox] = (),
-    outline: Sequence[tuple[float, float]] | None = None,
-    staged_in: BBox | None = None,
-    lettering_box: BBox | None = None,
-    open_sides: tuple[Side, ...] = (),
     root: Path | None = None,
 ) -> CompileResult:
     """Compile validated IR into Panel Core.
@@ -868,22 +821,6 @@ def compile_ir(
         base: The folder the panel's document is in, which the font files and the
             picture it declares are read from -- or those files themselves, by the
             path it writes. Without one, a panel that names a file is refused.
-        lettering_height: The height type sizes are a fraction of, instead of the panel's
-            own. A page passes the same value to every panel on it; a panel compiled on
-            its own leaves it out. A panel that sets `lettering.size` letters at that size
-            instead, and this is not consulted.
-        exclusions: Areas no balloon or caption may touch, in panel units, because
-            something is drawn over them -- on a page, the insets set into this panel.
-            Nothing else moves for them: the art under an inset is drawn as usual.
-        outline: The panel's border when it is not a rectangle -- on a page, a panel in a
-            slanted tier -- in panel units. The panel is staged and framed in its bounding
-            box as usual, and cropped to this; lettering stays inside it, a margin in.
-        staged_in: For a panel that bleeds past the trim, the part of it the reader
-            sees, in panel units: its cast is staged and framed there, as in a panel that
-            size, so the trim never cuts a shot. Its art covers the whole panel.
-        lettering_box: For a panel that bleeds, the box its lettering keeps inside, a
-            margin in, in panel units: its frame as it was before bleeding.
-        open_sides: For a panel that bleeds, the sides with no border.
         root: The folder every file the panel names must be inside. Defaults to the root
             of the compile it is part of; alone, to `base`.
 
@@ -901,8 +838,7 @@ def compile_ir(
 
     Note:
         The IR is taken as validated: build it with the frontends, or with the models'
-        own constructors, which validate as pydantic does. The keyword arguments after `base`
-        are what laying out a page passes in; a single panel leaves them out.
+        own constructors, which validate as pydantic does.
 
         Deterministic: the same text, puppets and fonts give the same Core, byte for byte. A
         compile reads no file but those the document names, and those only from `base` or the
@@ -923,18 +859,7 @@ def compile_ir(
         :func:`parse_panel <scenet.frontends.yaml_front.parse_panel>`, to make one from text.
     """
     with reading_within(root=root, base=base, source=None):
-        return _compile_ir(
-            panel,
-            library=library,
-            font=font,
-            base=base,
-            lettering_height=lettering_height,
-            exclusions=exclusions,
-            outline=outline,
-            staged_in=staged_in,
-            lettering_box=lettering_box,
-            open_sides=open_sides,
-        )
+        return _compile_ir(panel, library=library, font=font, base=base)
 
 
 def _cast_resolves(panel: PanelIR, library: PuppetLibrary) -> None:
@@ -983,7 +908,35 @@ def _compile_ir(
     lettering_box: BBox | None = None,
     open_sides: tuple[Side, ...] = (),
 ) -> CompileResult:
-    """The body of :func:`compile_ir`, inside its root."""
+    """The body of :func:`compile_ir`, inside its root, with what laying out a page passes in.
+
+    A single panel leaves out every argument after `base`.
+
+    Args:
+        panel: The validated panel.
+        library: Characters to draw from. Defaults to the two shipped puppets.
+        font: A font to letter in, in place of the regular face.
+        base: The folder the files the panel names are read from, or those files.
+        lettering_height: The height type sizes are a fraction of, instead of the panel's
+            own. A page passes the same value to every panel on it; a panel compiled on
+            its own leaves it out. A panel that sets `lettering.size` letters at that size
+            instead, and this is not consulted.
+        exclusions: Areas no balloon or caption may touch, in panel units, because
+            something is drawn over them -- on a page, the insets set into this panel.
+            Nothing else moves for them: the art under an inset is drawn as usual.
+        outline: The panel's border when it is not a rectangle -- on a page, a panel in a
+            slanted tier -- in panel units. The panel is staged and framed in its bounding
+            box as usual, and cropped to this; lettering stays inside it, a margin in.
+        staged_in: For a panel that bleeds past the trim, the part of it the reader
+            sees, in panel units: its cast is staged and framed there, as in a panel that
+            size, so the trim never cuts a shot. Its art covers the whole panel.
+        lettering_box: For a panel that bleeds, the box its lettering keeps inside, a
+            margin in, in panel units: its frame as it was before bleeding.
+        open_sides: For a panel that bleeds, the sides with no border.
+
+    Returns:
+        The compiled panel, as :func:`compile_ir` returns it.
+    """
     # Read first: a font that cannot be read is the author's to fix, and is better said
     # before the solver spends anything on a panel it could not letter.
     lettering = typeface_for(panel.lettering, base)
@@ -1297,7 +1250,7 @@ def _compile_ir(
             **{font.sha256: font.data for face, font in declared.items() if face in core.fonts},
             **({image.sha256: image.data} if image is not None else {}),
         },
-        lettering_notes=_stand_in_notes(core, lettering, family),
+        _lettering_notes=_stand_in_notes(core, lettering, family),
     )
 
 
@@ -1356,7 +1309,7 @@ class Book:
         :func:`render_pages <scenet.emit.page.render_pages>`, to draw its pages.
     """
 
-    panels: dict[str, CompileResult]
+    panels: Mapping[str, CompileResult]
     pages: tuple[PageCore, ...]
     notes: tuple[Diagnostic, ...] = ()
 
@@ -1376,7 +1329,7 @@ class Book:
         )
 
     @property
-    def resources(self) -> dict[str, bytes]:
+    def resources(self) -> Mapping[str, bytes]:
         """Every file any panel names by digest, once: what to hand every renderer.
 
         The fonts the panels were lettered in, other than those Scenet ships, and the
@@ -1791,9 +1744,9 @@ def _compile_document(
         # knows its own panel and nothing of the document around it.
         with compiling(panel=None if alone else name, prefix=document.path_to(name)):
             if frame is None:
-                panels[name] = compile_ir(panel, library=library, font=font, base=base)
+                panels[name] = _compile_ir(panel, library=library, font=font, base=base)
                 continue
-            panels[name] = compile_ir(
+            panels[name] = _compile_ir(
                 _framed(name, panel, frame),
                 library=library,
                 font=font,
