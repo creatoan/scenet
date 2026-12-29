@@ -11,12 +11,12 @@ Write what is in a comic panel. Scenet works out where everything goes, and draw
 - **Comics from text**, for developers and models: describe a panel, a sequence or a page in
   YAML or JSON, and Scenet lays it out and letters it, the same way every time.
 - **Lettering for art you already have**: say where the faces and mouths are, and Scenet adds
-  balloons in reading order, never over a face, left to right or right to left, with a PDF for
-  print and output a screen reader can read.
+  balloons in reading order, left to right or right to left, with a PDF for print and output a
+  screen reader can read.
 - **Storyboards from scripts**: give it a comic script and say who is who, and it draws the
   panels and pages with the dialogue lettered.
 
-No image model is involved: Scenet can export each panel for one, and runs none.
+No image model is involved; Scenet can export each panel for one, and runs none.
 
 :::{div} scenet-hero-buttons
 ```{button-link} https://creatoan.github.io/scenet/playground/
