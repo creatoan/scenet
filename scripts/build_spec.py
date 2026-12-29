@@ -727,7 +727,8 @@ are reference to look things up in, one part, one heading or one search at a tim
    app), write a comic script: it is what you would write anyway, and the person you are
    helping compiles it with `scenet build name.script`.
 2. **Check**: `scenet check FILE`, or the MCP tool `validate`. Add `--deep`, or `deep: true`,
-   to compile it too: clean with deep is clean when built.
+   to compile it too: clean with deep is clean when built. `--format json` gives the findings
+   as data, and `scenet check -` reads standard input (`--stdin-kind script` for a script).
 3. **Read every finding, fix it, and check again** until it prints `FILE: ok`. A later stage
    runs only once the earlier ones pass, so one run can show only the faults of the first
    stage that fails. A *note* never fails a document; weigh it.

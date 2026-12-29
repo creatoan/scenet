@@ -268,7 +268,8 @@ A note is printed with the word `note:` where an error would have none, and the 
 still `ok`. `scenet check --deep` also runs the whole compiler on each document that passes,
 to find the two errors only placement can find,
 [`layout`](../reference/diagnostics.md#layout) and
-[`balloon-placement`](../reference/diagnostics.md#balloon-placement).
+[`balloon-placement`](../reference/diagnostics.md#balloon-placement), and to report what the
+compiler decided, as notes.
 
 ## What you learned
 

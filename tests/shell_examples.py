@@ -95,7 +95,10 @@ def commands(source: str) -> list[Command]:
 
 
 def _expand(words: list[str], cwd: Path) -> tuple[list[str], Path | None]:
-    """Expand globs as a shell would, and take a trailing `> file` as a redirect."""
+    """Expand globs as a shell would, and take a trailing `> file` as a redirect.
+
+    A `< file` before it is standard input, which `_run` has taken out.
+    """
     redirect: Path | None = None
     if len(words) >= 2 and words[-2] == ">":
         redirect = cwd / words[-1]
@@ -119,13 +122,20 @@ def _run(argv: list[str], cwd: Path, expected: int = 0) -> None:
     if argv[:1] == ["mcp"]:
         build_parser().parse_args(argv)
         return
+    piped = b""
+    if "<" in argv:
+        at = argv.index("<")
+        piped = (cwd / argv[at + 1]).read_bytes()
+        argv = [*argv[:at], *argv[at + 2 :]]
     argv, redirect = _expand(argv, cwd)
     stdout = io.StringIO()
+    stdin = mock.patch("sys.stdin", io.TextIOWrapper(io.BytesIO(piped), encoding="utf-8"))
     # Watching runs until Ctrl-C; the first build is what the example shows working.
     watching = mock.patch("scenet.cli.watch_loop", _stop_watching) if "--watch" in argv else None
     with (
         contextlib.chdir(cwd),
         contextlib.redirect_stdout(stdout),
+        stdin,
         watching or contextlib.nullcontext(),
     ):
         try:

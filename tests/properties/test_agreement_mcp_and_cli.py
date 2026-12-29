@@ -9,12 +9,10 @@ Both are called as a user calls them: `scenet check` through :func:`scenet.cli.m
 file, its report written with `-o`, and the tool through its Python function on the
 file's text. With `deep` and `--deep` too, the compile included.
 
-**Two differences, named and bounded.** `validate` with `deep` also reports the
-compiler's notes -- a camera that stepped back, a tail that bent -- because over MCP there
-is no `build` run to print them (`docs/reference/mcp.md`, `deep`), while `check --deep`
-leaves them to `scenet build` (`docs/reference/cli.md`, `--deep`). So past everything
-`check --deep` reports, `validate` may add those notes and nothing else: exactly the
-notes compiling the document gives, panel by panel, in order.
+**Two differences, named and bounded.** With `deep`, both end with the compiler's notes --
+a camera that stepped back, a tail that bent -- panel by panel, in order. `check` puts each
+at the line that names its panel, or at none for a panel written alone, which it does not
+name; `validate` puts each at the start, and calls a lone panel `panel`.
 
 And a document sent as text has no folder. So where it names a file -- a picture, a font,
 a puppet -- `validate` says that there is no folder to read it from, and `check`, which has
@@ -23,6 +21,7 @@ root. Only the message differs, and only for a path the document holds: each sid
 exactly what reading that path says, without a folder and in the file's.
 """
 
+import re
 import tempfile
 from collections.abc import Iterator
 from contextlib import suppress
@@ -56,6 +55,9 @@ SEAM_369 = (
 
 #: The rules' namespace in a finding over MCP, which `check`'s text report leaves off.
 NAMESPACE = "scenet/"
+
+#: What comes before `note:` in a line of `check`: a line and a column, or nothing.
+NOTE_PLACE = re.compile(r"^(\d+:\d+:)? ")
 
 #: Each kind of file a document names, by the rule its faults are reported under.
 FILE_RULES = {"image-file": "image", "font-file": "font", "puppet-file": "puppet"}
@@ -152,6 +154,11 @@ def _for_want_of_a_folder(text: str, name: str, syntax: str) -> dict[str, list[t
     return refused
 
 
+def _is_a_scene(text: str) -> bool:
+    written = load(text)
+    return isinstance(written, dict) and "panels" in written
+
+
 def _assert_agree(text: str, name: str, syntax: str, *, deep: bool) -> None:
     status, checked, prefix = _checked(text, name, deep=deep)
     report = validate(text, syntax=syntax, deep=deep)  # pyright: ignore[reportArgumentType] -- a syntax's name
@@ -166,13 +173,22 @@ def _assert_agree(text: str, name: str, syntax: str, *, deep: bool) -> None:
                 written = written.replace(as_text, as_file)
         told.append(written)
     _event(f"deep={deep}: {'valid' if report.valid else 'invalid'}")
-    # The second: past what `check --deep` says, the compiler's notes.
+    # The second: where each puts the compiler's notes.
     notes = _compile_notes(text, syntax) if deep and report.valid else []
     said = told[: len(told) - len(notes)]
     assert told[len(said) :] == notes
     if notes:
-        _event("validate adds the compiler's notes")
-    assert "".join(f"{prefix}{item}\n" for item in said) == checked
+        _event("both end with the compiler's notes")
+    before = "".join(f"{prefix}{item}\n" for item in said)
+    assert checked.startswith(before)
+    after = checked.removeprefix(before).splitlines()
+    assert all(line.startswith(prefix) for line in after)
+    lone = bool(notes) and syntax == "yaml" and not _is_a_scene(text)
+    assert [NOTE_PLACE.sub("", line.removeprefix(prefix)) for line in after] == [
+        note.removeprefix("1:1: ").replace("[panel panel] ", "" if lone else "[panel panel] ")
+        for note in notes
+    ]
+    assert [line.removeprefix(prefix)[0].isdigit() for line in after] == [not lone] * len(notes)
     assert status == (0 if report.valid else 1)
 
 

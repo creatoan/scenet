@@ -169,14 +169,14 @@ line 2 invalid-field
 ```
 
 An exception stops at the first fault. To find every fault at once, with the line and
-column of each, ask [`scenet.diagnostics`](../../reference/api/errors.md#scenetdiagnostics)
-rather than the compiler: [`diagnose_source`](../../reference/api/errors.md#scenetdiagnostics)
-checks a document the way `scenet check` does, and returns a
-[`Diagnostic`](../../reference/api/errors.md#scenetdiagnostics) for each finding, without raising.
-[`diagnose_file`](../../reference/api/errors.md#scenetdiagnostics) does the same for a file:
+column of each, call [`scenet.check`](../../reference/api/public/check.md) rather than the
+compiler: it checks a document the way `scenet check` does, and returns a
+[`Diagnostic`](../../reference/api/public/Diagnostic.md) for each finding, without raising. It
+takes a text, or a `Path` to a file, as `scenet.compile` does:
 
 ```python
-from scenet.diagnostics import diagnose_source, help_uri
+import scenet
+from scenet.diagnostics import help_uri
 
 text = """panel: {size: [900, 600]}
 camera: {shot: very_wide}
@@ -184,7 +184,7 @@ cast:
   alice: {reference: alice, at: middle}
 """
 
-for finding in diagnose_source(text):
+for finding in scenet.check(text):
     assert finding.region is not None
     start = finding.region.start
     where = ".".join(str(step) for step in finding.path)
@@ -275,7 +275,7 @@ for a text you gave no `path=`.
   wrong with; catch `SourceError`, `SolverError` or `AssetError` to tell your user whose
   fault it is. The built-in bases still work.
 - **A fault carries its place as data**: `rule`, `loc` and `detail`, and a script's `line`.
-  `diagnose_source` and `diagnose_file` find every fault at once, with lines and columns.
+  `scenet.check` finds every fault at once, with lines and columns.
 - **A note is a success with something to say.** Read `notes` and match each by its
   `rule`, never by its message.
 

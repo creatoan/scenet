@@ -43,7 +43,7 @@ scenet: run it again with --traceback, or with SCENET_DEBUG=1, to see where it h
 *Since 0.1.*
 
 ```
-scenet build SOURCE... [-o OUTPUT] [--core] [--debug] [--conditioning] [--live-text] [--mono] [--no-aria] [--embed-images] [--strip] [--pdf] [--quiet] [--watch] [--root DIR]
+scenet build SOURCE... [--stdin-kind {panel,scene,script}] [-o OUTPUT] [--core] [--debug] [--conditioning] [--live-text] [--mono] [--no-aria] [--embed-images] [--strip] [--pdf] [--quiet] [--watch] [--root DIR]
 ```
 
 Compiles each `SOURCE` to SVG, in the order given. The frontend is chosen by extension:
@@ -54,7 +54,21 @@ Compiles each `SOURCE` to SVG, in the order given. The frontend is chosen by ext
 | `.panel.json`, `.scene.json`, `.json` | JSON — the same documents, [Scenet JSON](language/json.md) |
 | `.script` | Comic script |
 
+A `SOURCE` of `-` is standard input, once at most. It is read as a file called `<stdin>` in the
+current directory would be: that is the name findings give it, the files it names are read from
+there, and its root is chosen from there. It holds UTF-8, and no more than any document may. A
+file that is really called `-` is `./-`.
+Built from standard input, a document writes `stdin.svg` in the current directory, unless `-o`
+says otherwise, and `--watch` is refused.
+
 ### Options
+
+`--stdin-kind {panel,scene,script}`
+: What standard input holds, when a `SOURCE` is `-`: a panel or a scene, in YAML or JSON, which
+  what they say tells apart, as in a file; or a comic script. Without it, standard input is read
+  as a panel or a scene. It is a usage error, exit 2, when no `SOURCE` is `-`. A puppet file or an
+  artwork contract is not a document, and is checked through one that names it.
+  *Since 0.18.*
 
 `-o`, `--output PATH`
 : Where to write. Defaults to the source's name with an `.svg` extension, alongside it.
@@ -301,7 +315,7 @@ only several sources raise:
 Every error the compiler raises inherits `ScenetError`, and all of them mean "your panel
 cannot be compiled" rather than "scenet broke". A failure the document gives a line for, such
 as a syntax error, prints as `scenet: file:line:column: rule: message`, the line
-[`check`](#check) prints for it, with the file as it was typed; one that has no line prints
+[`check`](#scenet-check) prints for it, with the file as it was typed; one that has no line prints
 `scenet: message`. A YAML error's message is itself several lines, and stays so. A fault in a
 file the document names, a puppet file say, is reported the first way, at the line in that file
 that is wrong: `scenet: bad.puppet.yaml:2:1: puppet-file: message` from `build`, the same
@@ -324,6 +338,12 @@ scenet build examples/gallery/12-sequence.scene.yaml --strip
 
 ```bash
 scenet build examples/gallery/13-comic-script.script --strip -o out/umbrella.svg
+```
+
+From standard input:
+
+```bash
+scenet build - --stdin-kind script -o out/umbrella.svg < examples/gallery/13-comic-script.script
 ```
 
 Also export each panel's staging for image models, beside its SVG:
@@ -391,7 +411,7 @@ scenet build examples/gallery/42-your-own-font.scene.yaml --root examples/galler
 *Since 0.3.*
 
 ```
-scenet check SOURCE... [--format {text,sarif}] [-o OUTPUT] [--quiet] [--deep] [--root DIR]
+scenet check SOURCE... [--stdin-kind {panel,scene,script}] [--format {text,json,sarif}] [-o OUTPUT] [--quiet] [--deep] [--root DIR]
 ```
 
 Reports everything wrong with one or more documents and exits non-zero if anything is an
@@ -399,6 +419,11 @@ error. A **note** reports a house limit rather than a contradiction — a balloo
 words a publisher asks for, say — so the document still builds, and a note alone never
 fails the check.
 Nothing is written unless you ask for it — no SVG, no Panel Core.
+
+A `SOURCE` of `-` is standard input, once at most. It is read as a file called `<stdin>` in the
+current directory would be: that is the name findings give it, the files it names are read from
+there, and its root is chosen from there. It holds UTF-8, and no more than any document may. A
+file that is really called `-` is `./-`.
 
 Unlike `build`, this does not stop at the first fault. pydantic reports every field error
 at once and several files are reported together, because whoever is fixing them — a person
@@ -421,13 +446,26 @@ published schema — are what make a generate/validate/repair loop work.
 
 ### Options
 
+`--stdin-kind {panel,scene,script}`
+: What standard input holds, when a `SOURCE` is `-`: a panel or a scene, in YAML or JSON, which
+  what they say tells apart, as in a file; or a comic script. Without it, standard input is read
+  as a panel or a scene. It is a usage error, exit 2, when no `SOURCE` is `-`. A puppet file or an
+  artwork contract is not a document, and is checked through one that names it.
+  *Since 0.18.*
+
 `--format text` (default)
 : One line per finding on stderr, `file:line:column: rule: message`, or
   `file:line:column: note: rule: message` for a note, where GCC and Clang put a
-  severity. What a person reads. `file: ok` follows on stdout for each document when
-  none has an error, notes or not. A finding in a panel of a scene or a comic script says
+  severity. The position is left out, `file: note: rule: message`, for a note that has no place
+  in the text, as what the compiler decided in a panel written alone. What a person reads.
+  `file: ok` follows on stdout for each document when none has an error, notes or not. A finding in a panel of a scene or a comic script says
   so after its rule, `rule: [panel three] message`, and SARIF carries the same panel as a
   logical location; the message itself is unchanged.
+  *Since 0.3.*
+
+`--format json`
+: The findings as [data](#findings-as-json), one flat object each, for a program or a model.
+  Nothing else reaches stdout. This value needs 0.18 or later; the option itself is older.
   *Since 0.3.*
 
 `--format sarif`
@@ -439,7 +477,7 @@ published schema — are what make a generate/validate/repair loop work.
   *Since 0.3.*
 
 `-o`, `--output PATH`
-: Write the report to this file instead of the terminal, in either format. In text format
+: Write the report to this file instead of the terminal, in any format. In text format
   the file holds the findings, one per line, and is empty when every document is valid.
   It names a file, so a directory is refused.
   *Since 0.3.*
@@ -453,7 +491,10 @@ published schema — are what make a generate/validate/repair loop work.
 : Also run the full compiler on any document that passes every cheap check, to
   additionally catch `layout` and `balloon-placement` — two rules in the catalogue that
   the cheap pass cannot produce, because they only surface once the solver actually
-  runs. Off by default: it costs a real compile, including font metrics. Skipped for a
+  runs. Off by default: it costs a real compile, including font metrics. It also reports what
+  the compiler decided, as notes: a [camera that retreated](diagnostics.md#camera-retreated), a
+  [tail that bent](diagnostics.md#curved-tail). They come after a document's other findings, each
+  at the line that names its panel. Skipped for a
   panel the cheap pass already found something wrong with, so a panel with a bad pose
   reports that once rather than a second, worse-located finding for the same fault.
   *Since 0.6.*
@@ -479,8 +520,49 @@ published schema — are what make a generate/validate/repair loop work.
 | 70 | An internal error |
 | 130 | Stopped by Ctrl-C |
 
-The status means the same thing in both formats, so CI can key off it without parsing
+The status means the same thing in every format, so CI can key off it without parsing
 anything.
+
+### Findings as JSON
+
+`--format json` writes a list, empty when there is nothing to say, with one object a finding:
+
+```json
+[
+  {
+    "rule": "unknown-actor",
+    "level": "error",
+    "message": "script entry 0 is spoken by unknown actor 'bpb'; cast is ['alice']. If they speak from outside the panel, say so with off_panel",
+    "panel": null,
+    "path": ["script", 0, "say", "by"],
+    "file": "duel.panel.yaml",
+    "line": 5,
+    "column": 15,
+    "end_line": 5,
+    "end_column": 18,
+    "allowed": null,
+    "suggestion": null
+  }
+]
+```
+
+| Key | Holds |
+|---|---|
+| `rule` | The rule's id, as [below](#rules) but bare, without `scenet/`: what to match on |
+| `level` | `error` or `note` |
+| `message` | What is wrong, for a person. Its wording may change in any release |
+| `panel` | The panel of a scene or a comic script it is in, or `null` |
+| `path` | Where it is in the document's data: each key, and each index from 0 |
+| `file` | The file it is in, as you named it, with forward slashes; `<stdin>` for standard input |
+| `line`, `column`, `end_line`, `end_column` | Where it is in the text, from 1, in Unicode code points, the end just past the last. All four `null` when it has no place there |
+| `allowed` | Every value that would have been taken, or `null` when there is no closed set |
+| `suggestion` | The one of `allowed` nearest to what was written, or `null` |
+
+Every key is in every object. Its [JSON Schema](https://creatoan.github.io/scenet/schemas/findings.schema.json)
+is what `scenet schema --findings` writes. **A later release may add a key, or a rule: ignore a
+key you do not know, and go by `level` for a rule you do not know.** No key is removed or changes
+its meaning without a breaking change. The text is ASCII, any other character as a JSON escape,
+so that no console's encoding changes it.
 
 ### Rules
 
@@ -648,6 +730,16 @@ scenet check --format sarif examples/gallery/01-two-characters.panel.yaml > resu
 ```
 
 ```bash
+scenet check --format json examples/gallery/01-two-characters.panel.yaml > findings.json
+```
+
+A document a program holds and has written to no file:
+
+```bash
+scenet check - --stdin-kind panel --format json < examples/gallery/01-two-characters.panel.yaml
+```
+
+```bash
 scenet check --deep examples/gallery/*.panel.yaml examples/gallery/*.scene.yaml
 ```
 
@@ -679,12 +771,15 @@ request:
 
 ### As a library
 
-The same findings are available without the process boundary:
+[`scenet.check`](api/public/check.md) is the same check, without the process boundary. It takes
+a document's text, or a `Path` to its file, and returns a
+[`Diagnostic`](api/public/Diagnostic.md) for each finding:
 
 ```python
 from pathlib import Path
 
-from scenet.diagnostics import diagnose_source, to_sarif
+import scenet
+from scenet.diagnostics import to_sarif
 
 source = """
 cast:
@@ -693,10 +788,11 @@ script:
   - say: {by: bpb, text: Hello}
 """
 
-found = diagnose_source(source, source=Path("duel.panel.yaml"))
+found = scenet.check(source, path="duel.panel.yaml")
 finding = found[0]
 
 assert finding.rule == "unknown-actor"
+assert finding.level == "error"
 assert finding.path == ("script", 0, "say", "by")
 assert finding.region.start.line == 5
 
@@ -707,19 +803,15 @@ assert document["runs"][0]["results"][0]["ruleId"] == "scenet/unknown-actor"
 The assertions are the point: this block is executed by the test suite, so an example
 that stopped being true would fail the build rather than quietly misinform.
 
-`diagnose_file` is the same thing for a path on disk, and picks the frontend by
-extension.
-
-`scenet.diagnostics` is a public module. It is not re-exported from the `scenet` package
-namespace, because it reads the package version and importing it from `__init__` would
-close an import cycle.
+`deep=True` is `--deep`. `scenet.diagnostics` is a public module, and holds `to_sarif` and the
+catalogue of rules.
 
 ## `scenet schema`
 
 *Since 0.1.*
 
 ```
-scenet schema [-o OUTPUT] [--scene | --artwork | --puppet | --core | --page-core | --book-core] [--strict]
+scenet schema [-o OUTPUT] [--scene | --artwork | --puppet | --core | --page-core | --book-core | --findings] [--strict]
 ```
 
 Emits the JSON Schema for a panel document, derived from the same pydantic models the
@@ -768,11 +860,17 @@ the editor suggests cannot drift from what compiles — see
   a comic script writes with `--core`: every panel's and page's Core in one document.
   *Since 0.16.*
 
+`--findings`
+: Emit the schema for [findings as JSON](#findings-as-json), what `scenet check --format json`
+  writes.
+  *Since 0.18.*
+
 `--strict`
 : Emit the strict schema, for a structured-output mode to decode against: `cast` and `panels` as
   lists, every key present and `null` where nothing is meant, mapping forms only, a scene's panels
   each written whole, and only the JSON Schema keywords OpenAI, Anthropic and Gemini all take. For
-  a panel or, with `--scene`, a scene; not with `--artwork`, `--puppet`, `--core`, `--page-core` or `--book-core`. See
+  a panel or, with `--scene`, a scene; not with `--artwork`, `--puppet`, `--core`, `--page-core`,
+  `--book-core` or `--findings`. See
   [drive Scenet from a model](../howto/drive_from_a_model.md#an-api-with-structured-output).
   *Since 0.14.*
 
@@ -784,6 +882,7 @@ scenet schema --puppet -o puppet.schema.json
 scenet schema --core -o core.schema.json
 scenet schema --page-core -o page-core.schema.json
 scenet schema --book-core -o book-core.schema.json
+scenet schema --findings -o findings.schema.json
 scenet schema --strict --scene -o scene.strict.json
 ```
 

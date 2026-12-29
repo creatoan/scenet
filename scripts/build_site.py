@@ -68,6 +68,7 @@ PUBLISHED_SCHEMAS = (
     "core.schema.json",
     "page-core.schema.json",
     "book-core.schema.json",
+    "findings.schema.json",
 )
 #: The Core schemas of the format's earlier minor versions, each where the site serves it:
 #: `core/2.0/panel.schema.json`. A Core names its schema by its version's address for good, so

@@ -283,6 +283,84 @@ def _closed_keys(node: object) -> None:
             _closed_keys(value)
 
 
+def findings_schema() -> dict[str, Any]:
+    """The schema for what `scenet check --format json` writes: a list of findings.
+
+    It leaves an unknown key and an unknown rule valid, since a later release may add either:
+    a reader ignores a key it does not know, and goes by a finding's `level`.
+
+    Returns:
+        A JSON Schema (draft 2020-12) for a list of findings.
+
+    Example:
+        >>> from scenet.schema import findings_schema
+        >>> findings_schema()["items"]["properties"]["level"]["enum"]
+        ['error', 'note']
+    """
+    properties: dict[str, dict[str, Any]] = {
+        "rule": {
+            "type": "string",
+            "description": "The rule it breaks, as the diagnostics reference names it. Never "
+            "renamed; a later release may add one.",
+        },
+        "level": {
+            "enum": ["error", "note"],
+            "description": "`error`: the document does not compile. `note`: it does, and this "
+            "is worth knowing.",
+        },
+        "message": {
+            "type": "string",
+            "description": "What is wrong, for a person. A later release may reword it.",
+        },
+        "panel": {
+            "type": ["string", "null"],
+            "description": "The panel of a scene or a comic script it is in.",
+        },
+        "path": {
+            "type": "array",
+            "items": {"type": ["string", "integer"]},
+            "description": "Where it is in the document's data: each key, and each index from 0. "
+            "Empty for the document as a whole.",
+        },
+        "file": {
+            "type": ["string", "null"],
+            "description": "The file it is in, as it was named, with forward slashes; `<stdin>` "
+            "for standard input. A fault in a puppet or a contract is in that file.",
+        },
+        "line": _position("The line it starts on"),
+        "column": _position("The column it starts at, in Unicode code points"),
+        "end_line": _position("The line it ends on"),
+        "end_column": _position("The column just past its end"),
+        "allowed": {
+            "type": ["array", "null"],
+            "items": {"type": "string"},
+            "description": "Every value that would have been taken there, when there is a closed "
+            "set of them.",
+        },
+        "suggestion": {
+            "type": ["string", "null"],
+            "description": "The one of `allowed` nearest to what was written, if one is near.",
+        },
+    }
+    return {
+        "$schema": DIALECT,
+        "title": "Scenet findings",
+        "description": "What `scenet check --format json` writes: every finding, in order, and "
+        "an empty list when there is none. A later release may add a key: ignore one you do "
+        "not know.",
+        "type": "array",
+        "items": {"type": "object", "properties": properties, "required": list(properties)},
+    }
+
+
+def _position(what: str) -> dict[str, Any]:
+    return {
+        "type": ["integer", "null"],
+        "minimum": 1,
+        "description": f"{what}, from 1; `null` when it has no place in the text.",
+    }
+
+
 def artwork_schema() -> dict[str, Any]:
     """The schema for an artwork contract, a `*.art.yaml` file beside its picture.
 

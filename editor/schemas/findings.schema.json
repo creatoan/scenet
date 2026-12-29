@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "What `scenet check --format json` writes: every finding, in order, and an empty list when there is none. A later release may add a key: ignore one you do not know.",
+  "items": {
+    "properties": {
+      "allowed": {
+        "description": "Every value that would have been taken there, when there is a closed set of them.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "column": {
+        "description": "The column it starts at, in Unicode code points, from 1; `null` when it has no place in the text.",
+        "minimum": 1,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "end_column": {
+        "description": "The column just past its end, from 1; `null` when it has no place in the text.",
+        "minimum": 1,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "end_line": {
+        "description": "The line it ends on, from 1; `null` when it has no place in the text.",
+        "minimum": 1,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "file": {
+        "description": "The file it is in, as it was named, with forward slashes; `<stdin>` for standard input. A fault in a puppet or a contract is in that file.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "level": {
+        "description": "`error`: the document does not compile. `note`: it does, and this is worth knowing.",
+        "enum": [
+          "error",
+          "note"
+        ]
+      },
+      "line": {
+        "description": "The line it starts on, from 1; `null` when it has no place in the text.",
+        "minimum": 1,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "message": {
+        "description": "What is wrong, for a person. A later release may reword it.",
+        "type": "string"
+      },
+      "panel": {
+        "description": "The panel of a scene or a comic script it is in.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "path": {
+        "description": "Where it is in the document's data: each key, and each index from 0. Empty for the document as a whole.",
+        "items": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        },
+        "type": "array"
+      },
+      "rule": {
+        "description": "The rule it breaks, as the diagnostics reference names it. Never renamed; a later release may add one.",
+        "type": "string"
+      },
+      "suggestion": {
+        "description": "The one of `allowed` nearest to what was written, if one is near.",
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "rule",
+      "level",
+      "message",
+      "panel",
+      "path",
+      "file",
+      "line",
+      "column",
+      "end_line",
+      "end_column",
+      "allowed",
+      "suggestion"
+    ],
+    "type": "object"
+  },
+  "title": "Scenet findings",
+  "type": "array"
+}

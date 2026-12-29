@@ -169,14 +169,16 @@ from scenet.places import PLACES, Place
 if _typing.TYPE_CHECKING:
     # What `__getattr__` below loads on first use, spelled out for type checkers and for
     # autodoc, which read this file and not its run time.
+    from scenet.checks import check
     from scenet.emit.export import Conditioning, render_conditioning
     from scenet.emit.pdf import render_pdf
 
-#: The public names whose module is only loaded when one is asked for, by module: printing
-#: and the exports for image models are heavy, and most commands never touch them. A name
+#: The public names whose module is only loaded when one is asked for, by module: printing,
+#: the exports for image models and the checks are heavy, and most commands never touch them. A name
 #: not in this map is not this module's to answer for (see `__getattr__`).
 _LAZY: dict[str, str] = {
     "Conditioning": "scenet.emit.export",
+    "check": "scenet.checks",
     "render_conditioning": "scenet.emit.export",
     "render_pdf": "scenet.emit.pdf",
 }
@@ -220,6 +222,7 @@ __all__ = [
     "Limits",
     "Position",
     "Region",
+    "check",
     "compile",
     "compile_ir",
     "compile_panel",

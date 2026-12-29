@@ -23,12 +23,13 @@ from scenet.assets.contract import JSON_PUPPET_SUFFIX, PUPPET_SUFFIX
 from scenet.build_files import Output, build_outputs
 from scenet.compose import as_lists
 from scenet.core import PanelCore
-from scenet.errors import ScenetError
+from scenet.errors import FileReadError, PanelSyntaxError, ScenetError
 from scenet.findings import Diagnostic
 from scenet.frontends.common import pointed_at
 from scenet.frontends.positions import DOCUMENT_START
-from scenet.frontends.registry import extensions, frontend_for
-from scenet.paths import read_document, within
+from scenet.frontends.registry import extensions, frontend_for, frontend_named
+from scenet.limits import LIMITS
+from scenet.paths import FileTooLargeError, document_text, read_document, within
 from scenet.pipeline import Book
 from scenet.safe_json import dump as dump_json
 from scenet.safe_yaml import carrier, describe, echo, is_json_file, load
@@ -58,6 +59,18 @@ EXIT_INTERRUPTED = 130
 DEBUG_VARIABLE = "SCENET_DEBUG"
 
 
+#: Standard input, as a source of `build` and `check` and as a message names it. Known by
+#: being this object, never by its text, which a file could have too.
+STDIN = Path("<stdin>")
+
+#: What `--stdin-kind` says standard input holds, and the syntax each is read in. YAML and
+#: JSON hold a panel or a scene, which the document itself tells apart, as in a file.
+STDIN_KINDS = {"panel": "yaml", "scene": "yaml", "script": "script"}
+STDIN_KIND_HELP = (
+    "what - holds: a panel or a scene, in YAML or JSON, which are told apart by what they say "
+    "(default), or a comic script"
+)
+
 #: Each schema `scenet schema` writes in place of a panel's, by its flag, and what it is.
 SCHEMA_KINDS = (
     ("--scene", "emit the multi-panel scene schema instead of the single-panel one"),
@@ -69,6 +82,7 @@ SCHEMA_KINDS = (
         "--book-core",
         "emit the schema for a Book Core, the *.book.core.json a build writes with --core",
     ),
+    ("--findings", "emit the schema for what `scenet check --format json` writes"),
 )
 
 
@@ -101,14 +115,15 @@ def build_parser() -> argparse.ArgumentParser:
     build = subcommands.add_parser("build", help="compile a panel source to SVG")
     build.add_argument(
         "source",
-        type=Path,
+        type=_source,
         nargs="+",
         help=(
             "a *.panel.yaml or *.scene.yaml document, or *.panel.json or *.scene.json, or a "
-            "*.script comic script; several may be given, each built as it is alone, in the "
-            "order given"
+            "*.script comic script; or - for standard input; several may be given, each built "
+            "as it is alone, in the order given"
         ),
     )
+    build.add_argument("--stdin-kind", choices=tuple(STDIN_KINDS), help=STDIN_KIND_HELP)
     build.add_argument(
         "-o",
         "--output",
@@ -208,27 +223,31 @@ def build_parser() -> argparse.ArgumentParser:
             "anything is an error. A note -- a balloon over a publisher's word limit, say "
             "-- is reported but does not fail the check. Nothing is written unless you ask "
             "for it.\n\n"
-            "The default output is the same prose the compiler prints. `--format sarif` "
-            "emits SARIF 2.1.0, which GitHub code scanning ingests directly and which "
-            "editors and agents can consume -- the checks that matter most here, such as "
-            "an actor id that does not resolve to a cast member, cannot be expressed in "
-            "the published JSON Schema, so this is the only machine-readable form of "
-            "them."
+            "The default output is the same prose the compiler prints. `--format json` "
+            "writes the findings as a list of flat objects, for a program or a model. "
+            "`--format sarif` emits SARIF 2.1.0, which GitHub code scanning ingests "
+            "directly. The checks that matter most here, such as an actor id that does not "
+            "resolve to a cast member, cannot be expressed in the published JSON Schema, "
+            "so these are the only machine-readable forms of them."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     check.add_argument(
         "sources",
-        type=Path,
+        type=_source,
         nargs="+",
-        help="documents to check; several may be given, and all are reported together",
+        help=(
+            "documents to check, or - for standard input; several may be given, and all are "
+            "reported together"
+        ),
     )
+    check.add_argument("--stdin-kind", choices=tuple(STDIN_KINDS), help=STDIN_KIND_HELP)
     check.add_argument(
         "--format",
-        choices=("text", "sarif"),
+        choices=("text", "json", "sarif"),
         default="text",
         dest="format",
-        help="text for people (default), sarif for everything else",
+        help="text for people (default), json for programs, sarif for code scanning",
     )
     check.add_argument(
         "-o",
@@ -246,8 +265,9 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help=(
             "also run the full compiler on documents that pass every cheap check, to "
-            "additionally catch layout and balloon-placement failures; costs a real "
-            "compile, including font metrics, so off by default"
+            "additionally catch layout and balloon-placement failures and to report the "
+            "compiler's notes; costs a real compile, including font metrics, so off by "
+            "default"
         ),
     )
     check.add_argument(
@@ -376,6 +396,51 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _source(written: str) -> Path:
+    """A document to read: a file, or standard input for `-`, which `./-` is not."""
+    return STDIN if written == "-" else Path(written)
+
+
+def _refuse_stdin(sources: Sequence[Path], args: argparse.Namespace) -> bool:
+    """Report a use of standard input that means nothing, and say whether there was one."""
+    dashes = sum(source is STDIN for source in sources)
+    if dashes > 1:
+        said = "standard input can be read only once; give - once"
+    elif dashes and getattr(args, "watch", False):
+        said = "--watch rebuilds when a file changes, and standard input is not one"
+    elif not dashes and args.stdin_kind is not None:
+        said = "--stdin-kind says what - holds, and no source is -"
+    else:
+        return False
+    print(f"scenet: {said}", file=sys.stderr)
+    return True
+
+
+@dataclass(frozen=True)
+class _Piped:
+    """A document read from standard input."""
+
+    #: Its text.
+    text: str
+    #: The syntax it is read in.
+    syntax: str
+
+
+def _read_stdin(kind: str | None) -> _Piped:
+    """The document on standard input, read as a file is: UTF-8, and no larger than one may be.
+
+    Raises:
+        FileReadError: It is larger than the most Scenet reads of a document.
+        PanelSyntaxError: Rule `syntax`: it is not UTF-8.
+    """
+    syntax = STDIN_KINDS[kind or "panel"]
+    limit = LIMITS.document_bytes
+    data = sys.stdin.buffer.read(limit + 1)
+    if len(data) > limit:
+        raise FileReadError.of(FileTooLargeError(STDIN, limit, "a document"))
+    return _Piped(document_text(data, STDIN, error=frontend_named(syntax).error), syntax)
+
+
 def _seconds(written: str) -> float:
     """A number of seconds greater than nought, for `--timeout`."""
     try:
@@ -396,6 +461,7 @@ def _refuse_unsupported(paths: Sequence[Path]) -> bool:
     """
     known = extensions()
     expected = ", ".join(known)
+    paths = [path for path in paths if path is not STDIN]
     refused = [path for path in paths if path.suffix.lower() not in known]
     for path in refused:
         print(
@@ -430,6 +496,8 @@ def _refuse_unsupported(paths: Sequence[Path]) -> bool:
 
 def run_build(args: argparse.Namespace) -> int:
     """Run a one-shot build or keep rebuilding while compilation inputs change."""
+    if _refuse_stdin(args.source, args):
+        return 2
     if not args.watch:
         return _run_build_once(args)
 
@@ -479,7 +547,7 @@ def _run_build_once(args: argparse.Namespace, dependencies: set[Path] | None = N
     as a plain one-line message rather than a traceback.
     """
     sources: list[Path] = args.source
-    missing = [source for source in sources if not source.exists()]
+    missing = [source for source in sources if source is not STDIN and not source.exists()]
     for source in missing:
         print(f"scenet: no such file: {source}", file=sys.stderr)
     if missing:
@@ -570,10 +638,21 @@ def _build_one(
     it first, and so does each note.
     """
     named = f"{source}: " if several else ""
+    piped: _Piped | None = None
     try:
-        book = pipeline.compile(source, dependencies=dependencies, root=args.root)
+        if source is STDIN:
+            piped = _read_stdin(args.stdin_kind)
+            book = pipeline.compile(
+                piped.text,
+                syntax=piped.syntax,
+                path=source,
+                dependencies=dependencies,
+                root=args.root,
+            )
+        else:
+            book = pipeline.compile(source, dependencies=dependencies, root=args.root)
     except ScenetError as exc:
-        said = _compile_failure(exc, source, args.root)
+        said = _compile_failure(exc, source, args.root, piped)
         print(f"scenet: {'' if said.startswith(f'{source}:') else named}{said}", file=sys.stderr)
         return 1
 
@@ -582,7 +661,7 @@ def _build_one(
         (source.name.removesuffix(known) for known in extensions() if source.name.endswith(known)),
         source.name,
     )
-    stem = written.removesuffix(".panel").removesuffix(".scene")
+    stem = "stdin" if source is STDIN else written.removesuffix(".panel").removesuffix(".scene")
     base = _output_base(args.output, source, f"{stem}.svg")
 
     single = len(book.panels) == 1 and "panel" in book.panels
@@ -717,14 +796,19 @@ def _finish(built: _Built, outputs: list["_Output"], *, quiet: bool) -> None:
 _PLACED_BY_CHECK = frozenset({"conflicting-setting", "missing-glyph"})
 
 
-def _compile_failure(exc: ScenetError, source: Path | None = None, root: Path | None = None) -> str:
+def _compile_failure(
+    exc: ScenetError,
+    source: Path | None = None,
+    root: Path | None = None,
+    piped: _Piped | None = None,
+) -> str:
     """What `build` says of a document it could not compile, in one line.
 
     Every ScenetError is "your panel cannot be compiled" rather than "scenet broke", so
     they all get a plain message instead of a traceback.
     """
     # Read only on a failure, which is rare, and not at every start.
-    from scenet.diagnostics import diagnose_file, named_file_finding  # noqa: PLC0415 -- loaded only by the command that needs it
+    from scenet.diagnostics import diagnose, diagnose_file, named_file_finding  # noqa: PLC0415 -- loaded only by the command that needs it
 
     # A file that cannot be read is an `OSError` too, and says which and why as any other
     # file the system refuses does.
@@ -747,7 +831,11 @@ def _compile_failure(exc: ScenetError, source: Path | None = None, root: Path | 
     # document has two faults of the rule, the first is the one said.
     if source is not None and exc.rule in _PLACED_BY_CHECK:
         try:
-            checked = diagnose_file(source, deep=True, root=root)
+            checked = (
+                diagnose_file(source, deep=True, root=root)
+                if piped is None
+                else diagnose(piped.text, syntax=piped.syntax, source=source, deep=True, root=root)
+            )
         except OSError:
             checked = []
         for item in checked:
@@ -755,13 +843,15 @@ def _compile_failure(exc: ScenetError, source: Path | None = None, root: Path | 
                 return _located(item)
     # A fault validation found in the document has its path but no line: it is placed
     # where its frontend says the path is written, as `check` places the same fault.
-    placed = _placed(first, source) if first is not None else None
+    placed = _placed(first, source, piped) if first is not None else None
     if placed is not None:
         return _located(placed)
     return str(exc)
 
 
-def _placed(finding: Diagnostic, source: Path | None) -> Diagnostic | None:
+def _placed(
+    finding: Diagnostic, source: Path | None, piped: _Piped | None = None
+) -> Diagnostic | None:
     """A finding in `source` with a path and no line, at the line its path is written on.
 
     `None` for one in another file, one with no path, or a document whose frontend cannot
@@ -770,10 +860,11 @@ def _placed(finding: Diagnostic, source: Path | None) -> Diagnostic | None:
     if source is None or finding.source != source or not finding.path:
         return None
     try:
-        frontend = frontend_for(source)
+        frontend = frontend_for(source) if piped is None else frontend_named(piped.syntax)
         if frontend.locate is None:
             return None
-        region = frontend.locate(read_document(source), pointed_at(finding.rule, finding.path))
+        text = read_document(source) if piped is None else piped.text
+        region = frontend.locate(text, pointed_at(finding.rule, finding.path))
     except (OSError, ScenetError):
         return None
     return replace(finding, region=region or DOCUMENT_START)
@@ -1028,6 +1119,19 @@ def _refuse_directory(output: Path | None) -> bool:
     return False
 
 
+def _checked(source: Path, args: argparse.Namespace) -> Sequence[Diagnostic]:
+    """Everything `check` finds in one source, standard input included."""
+    from scenet.checks import check  # noqa: PLC0415 -- loaded only by the command that needs it
+
+    if source is not STDIN:
+        return check(source, deep=args.deep, root=args.root)
+    try:
+        piped = _read_stdin(args.stdin_kind)
+    except PanelSyntaxError as exc:
+        return exc.findings
+    return check(piped.text, syntax=piped.syntax, path=source, deep=args.deep, root=args.root)
+
+
 def run_check(args: argparse.Namespace) -> int:
     """Run the `check` subcommand: validate documents and report what is wrong.
 
@@ -1045,7 +1149,9 @@ def run_check(args: argparse.Namespace) -> int:
     mistake.
     """
     sources: list[Path] = args.sources
-    missing = [path for path in sources if not path.exists()]
+    if _refuse_stdin(sources, args):
+        return 2
+    missing = [path for path in sources if path is not STDIN and not path.exists()]
     for path in missing:
         print(f"scenet: no such file: {path}", file=sys.stderr)
     if missing:
@@ -1059,22 +1165,24 @@ def run_check(args: argparse.Namespace) -> int:
     ):
         return 2
 
-    # Only `check` reads a document as a diagnostic, so only it pays for the module.
-    from scenet.diagnostics import diagnose_file, to_sarif  # noqa: PLC0415 -- loaded only by the command that needs it
+    # Only `check` reads a document as a diagnostic, so only it pays for the modules.
+    from scenet.checks import findings_json  # noqa: PLC0415 -- loaded only by the command that needs it
+    from scenet.diagnostics import to_sarif  # noqa: PLC0415 -- as above
 
-    found: list[Diagnostic] = []
-    for path in sources:
-        found.extend(diagnose_file(path, deep=args.deep, root=args.root))
+    found = [item for source in sources for item in _checked(source, args)]
     # A note reports a house limit, and the document still compiles: only an error fails.
     status = 1 if any(item.level == "error" for item in found) else 0
 
-    if args.format == "sarif":
-        # Relative to the working directory, which is the repository root under CI and
-        # is what code scanning matches results against.
-        document = to_sarif(found, root=Path.cwd())
-        # A trailing newline because this is a text file people will `cat`, and JSON
-        # without one is a nuisance in a terminal and in a diff.
-        report = f"{json.dumps(document, indent=2, ensure_ascii=False)}\n"
+    if args.format != "text":
+        # SARIF's paths are relative to the working directory, which is the repository root
+        # under CI and is what code scanning matches results against. Each ends in a newline
+        # because this is a text file people will `cat`, and JSON without one is a nuisance
+        # in a terminal and in a diff.
+        report = (
+            findings_json(found)
+            if args.format == "json"
+            else f"{json.dumps(to_sarif(found, root=Path.cwd()), indent=2, ensure_ascii=False)}\n"
+        )
         if args.output:
             _write_report(args.output, report, quiet=args.quiet)
         else:
@@ -1099,16 +1207,17 @@ def run_check(args: argparse.Namespace) -> int:
 def _located(item: Diagnostic) -> str:
     """A finding as a compiler prints one: `file:line:column: rule: message`.
 
-    What `check` reports, and what `build` reports of a failure that has a place. A note
-    says so after the position, and a finding in a panel of a scene names the panel after the
-    rule, as `[panel three] `, before its message.
+    What `check` reports, and what `build` reports of a failure that has a place. A note says
+    so after the position, and a finding in a panel of a scene names the panel after the
+    rule, as `[panel three] `, before its message. A note with no place in the text has no
+    line and no column.
     """
     where = item.source if item.source else "<string>"
-    line = item.region.start.line if item.region else 1
-    column = item.region.start.column if item.region else 1
+    start = item.region.start if item.region else DOCUMENT_START.start
+    place = "" if item.region is None and item.level == "note" else f"{start.line}:{start.column}:"
     level = "note: " if item.level == "note" else ""
     panel = f"[panel {echo(item.panel)}] " if item.panel is not None else ""
-    return f"{where}:{line}:{column}: {level}{item.rule}: {panel}{item.message}"
+    return f"{where}:{place} {level}{item.rule}: {panel}{item.message}"
 
 
 def _write_report(output: Path, report: str, *, quiet: bool) -> None:
@@ -1132,7 +1241,15 @@ def run_schema(args: argparse.Namespace) -> int:
     which = next(
         (
             kind
-            for kind in ("scene", "artwork", "puppet", "core", "page_core", "book_core")
+            for kind in (
+                "scene",
+                "artwork",
+                "puppet",
+                "core",
+                "page_core",
+                "book_core",
+                "findings",
+            )
             if getattr(args, kind)
         ),
         "panel",
@@ -1150,6 +1267,7 @@ def run_schema(args: argparse.Namespace) -> int:
         artwork_schema,
         book_core_schema,
         core_schema,
+        findings_schema,
         page_core_schema,
         panel_schema,
         puppet_schema,
@@ -1168,6 +1286,7 @@ def run_schema(args: argparse.Namespace) -> int:
             "core": core_schema,
             "page_core": page_core_schema,
             "book_core": book_core_schema,
+            "findings": findings_schema,
         }[which]()
     )
     document = json.dumps(schema, indent=2, sort_keys=True) + "\n"

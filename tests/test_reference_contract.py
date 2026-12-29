@@ -189,7 +189,15 @@ class TestOptions:
             assert block, f"{option} has no definition above the commands"
             assert f"*Since {SINCE['top-level'][option]}.*" in block.group(1)
 
-    @pytest.mark.parametrize(("command", "option"), [("check", "--format"), ("mcp", "--transport")])
+    @pytest.mark.parametrize(
+        ("command", "option"),
+        [
+            ("build", "--stdin-kind"),
+            ("check", "--stdin-kind"),
+            ("check", "--format"),
+            ("mcp", "--transport"),
+        ],
+    )
     def test_the_choices_are_the_documented_ones(self, command: str, option: str):
         documented = re.search(rf"\[{option} \{{([^}}]+)\}}\]", _synopsis(command))
         assert documented, f"{option} has no choices in the synopsis"
@@ -270,7 +278,7 @@ def _check_scenarios(
         2: lambda: main(["check", str(_source(tmp_path, PANEL, "duel.txt"))]),
         **_faults(
             monkeypatch,
-            "scenet.diagnostics.diagnose_file",
+            "scenet.checks.check",
             lambda: ["check", str(_source(tmp_path, PANEL))],
         ),
     }

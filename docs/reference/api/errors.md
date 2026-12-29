@@ -15,3 +15,11 @@ What `scenet check` reports: every rule by its id, and a document's findings as 
 ```{eval-rst}
 .. automodule:: scenet.diagnostics
 ```
+
+## `scenet.checks`
+
+[`scenet.check`](public/check.md), and its findings as JSON.
+
+```{eval-rst}
+.. automodule:: scenet.checks
+```

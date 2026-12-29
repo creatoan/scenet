@@ -57,7 +57,9 @@ those grouped under "What Scenet tells you" give theirs on purpose, so start fro
 1. Write the document: YAML (`name.panel.yaml`, or `name.scene.yaml` for several panels) for
    the whole language, or a comic script (`name.script`) when the story comes first.
 2. Run `scenet check FILE`. Each finding is `FILE:LINE:COLUMN: RULE: MESSAGE`, or
-   `FILE:LINE:COLUMN: note: RULE: MESSAGE` for a note; add `--format sarif` for JSON.
+   `FILE:LINE:COLUMN: note: RULE: MESSAGE` for a note. `--format json` gives them as a list of
+   flat objects, with `allowed` and `suggestion`. `-` reads the document from standard input;
+   add `--stdin-kind script` for a comic script.
 3. Fix the findings and check again, until it prints `FILE: ok`. A later stage runs only
    when the earlier ones pass, so one run may not show every fault.
 4. Run `scenet build FILE` to write the SVG. `--core` also writes the resolved layout as
@@ -65,7 +67,7 @@ those grouped under "What Scenet tells you" give theirs on purpose, so start fro
    print PDF, lettering on the black plate.
 
 `scenet check --deep` also runs the solver, which catches layout and balloon-placement
-failures the cheap check cannot see.
+failures the cheap check cannot see, and reports what the compiler decided, as notes.
 
 When the Scenet MCP tools are connected — `get_spec`, `list_puppets`, `validate`,
 `compile`, `render` — use them instead of the shell. They run the same checks, on text

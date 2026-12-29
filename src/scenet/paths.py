@@ -592,6 +592,25 @@ def read_document(path: Path, *, error: type[PanelSyntaxError] = PanelSyntaxErro
     """
     try:
         data = read_bounded(path, limits.DOCUMENT_BYTES, what="a document")
+    except OSError as exc:
+        raise FileReadError.of(exc) from exc
+    return document_text(data, path, error=error)
+
+
+def document_text(
+    data: bytes, path: Path, *, error: type[PanelSyntaxError] = PanelSyntaxError
+) -> str:
+    """The text a document's bytes hold, as :func:`read_document` reads a file's.
+
+    Args:
+        data: The bytes, all of them.
+        path: Where they came from, for the message.
+        error: What bytes that are not UTF-8 are raised as.
+
+    Raises:
+        PanelSyntaxError: Rule `syntax`: they are not UTF-8. Raised as `error`.
+    """
+    try:
         # As `Path.read_text` reads it: a line may end in CR LF or CR.
         return data.decode().replace("\r\n", "\n").replace("\r", "\n")
     except UnicodeDecodeError as exc:
@@ -601,8 +620,6 @@ def read_document(path: Path, *, error: type[PanelSyntaxError] = PanelSyntaxErro
             source=path,
             rule="syntax",
         ) from exc
-    except OSError as exc:
-        raise FileReadError.of(exc) from exc
 
 
 def read_relative(

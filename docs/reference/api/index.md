@@ -21,7 +21,7 @@ does, what it raises, its limits, an example and where to look next.
 
 | | Names |
 |---|---|
-| **Compiling** | [`Book`](public/Book.md) · [`CompileResult`](public/CompileResult.md) · [`Diagnostic`](public/Diagnostic.md) · [`Limits`](public/Limits.md) · [`Position`](public/Position.md) · [`Region`](public/Region.md) · [`compile`](public/compile.md) · [`compile_ir`](public/compile_ir.md) · [`compile_panel`](public/compile_panel.md) |
+| **Compiling** | [`Book`](public/Book.md) · [`CompileResult`](public/CompileResult.md) · [`Diagnostic`](public/Diagnostic.md) · [`Limits`](public/Limits.md) · [`Position`](public/Position.md) · [`Region`](public/Region.md) · [`check`](public/check.md) · [`compile`](public/compile.md) · [`compile_ir`](public/compile_ir.md) · [`compile_panel`](public/compile_panel.md) |
 | **Parsing, without compiling** | [`load_panel`](public/load_panel.md) · [`load_scene`](public/load_scene.md) · [`load_scene_document`](public/load_scene_document.md) · [`load_script`](public/load_script.md) · [`parse_panel`](public/parse_panel.md) · [`parse_scene`](public/parse_scene.md) · [`parse_scene_document`](public/parse_scene_document.md) · [`parse_script`](public/parse_script.md) |
 | **Rendering** | [`render`](public/render.md) · [`render_conditioning`](public/render_conditioning.md) · [`Conditioning`](public/Conditioning.md) · [`render_debug`](public/render_debug.md) · [`render_page`](public/render_page.md) · [`render_pages`](public/render_pages.md) · [`render_pdf`](public/render_pdf.md) · [`render_strip`](public/render_strip.md) |
 | **Lettering in a font of your own** | [`Font`](public/Font.md) |
@@ -43,6 +43,7 @@ public/Diagnostic
 public/Limits
 public/Position
 public/Region
+public/check
 public/compile
 public/compile_ir
 public/compile_panel

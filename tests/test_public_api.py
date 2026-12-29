@@ -174,6 +174,7 @@ PUBLIC = frozenset(
         "Limits",
         "Position",
         "Region",
+        "check",
         "compile",
         "compile_ir",
         "compile_panel",

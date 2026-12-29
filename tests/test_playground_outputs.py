@@ -31,6 +31,7 @@ BUILD_OPTIONS: dict[str, str] = {
     "--strip": "#layout-strip",
     "--pdf": "#tab-print",
     "--quiet": "The notes are always shown, under the tabs.",
+    "--stdin-kind": "The language menu says what the editor holds.",
     "--watch": "In the browser, changes recompile on every edit.",
     "--root": "The playground reads no folder: its files are sent with the document.",
 }

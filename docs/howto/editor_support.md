@@ -127,6 +127,7 @@ scenet schema --puppet -o puppet.schema.json
 scenet schema --core -o core.schema.json
 scenet schema --page-core -o page-core.schema.json
 scenet schema --book-core -o book-core.schema.json
+scenet schema --findings -o findings.schema.json
 ```
 
 Each goes to stdout without `-o`. This is the same command CI runs, and the same one that
