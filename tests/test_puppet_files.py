@@ -298,7 +298,7 @@ class TestEachFaultIsOneFinding:
         assert found.path == ("cast", "twin", "reference")
 
     def test_a_pose_or_an_expression_is_held_to_the_files_puppet(self):
-        source = PANEL.replace("facing: left}", "facing: left, pose: shrugging}")
+        source = PANEL.replace("facing: left}", "facing: left, pose: levitating}")
         found = _one(diagnose_source(source, base=_files()), "unknown-pose")
         assert "'cartwheel'" in found.message
         assert found.path == ("cast", "kid", "pose")

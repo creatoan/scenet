@@ -878,8 +878,7 @@ def _default_pose(schema: dict[str, Any]) -> None:
         for plan, core in CORE_POSES.items()
     )
     poses["description"] = (
-        f"{poses['description']} Every puppet declares the core poses of its body plan: "
-        f"{each}; it may declare more of its own."
+        f"{poses['description']} Every puppet declares its plan's core: {each}. It may add its own."
     )
     expressions: dict[str, Any] = schema["properties"]["expressions"]
     expressions["required"] = list(CORE_EXPRESSIONS)

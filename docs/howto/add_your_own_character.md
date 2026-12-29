@@ -93,8 +93,11 @@ has, in pairs where they come in pairs. See [faces](../reference/asset_contract.
 
 **`poses`** are named sets of joint angles. Joints you leave out keep their rest angle. Every
 puppet declares the [core vocabulary](../reference/language/puppet.md#the-core-vocabulary):
-`standing_neutral`, `arms_crossed`, `hands_on_hips` and `pointing`, so a document that keeps to
-those works with your puppet as with any other. Declare more of your own as you like.
+for a person, `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`, `walking`,
+`running`, `sitting`, `waving`, `shrugging` and `thinking`, so a document that keeps to those works
+with your puppet as with any other. A skeleton with the joints of the shipped puppets can start
+from their angles, then move a hand that has to meet the lap or the chin. Each pose should be told
+from the others with the figure filled black. Declare more of your own as you like.
 
 **`expressions`** are named states of the face's features — a brow raised, eyes wide, a mouth
 open. Every puppet declares the core ones too: `neutral`, `happy`, `sad`, `angry`, `surprise`,
@@ -126,8 +129,8 @@ cast:
   them all marks it as their root, or `--root` names that folder.
 - **Only what the cast names is read.** A file beside the document that nobody casts changes
   nothing, and a file several members name is read once.
-- **The pose and expression are the puppet's own**: `pip` waves and throws its arms up, and
-  cannot point, because its file declares no `pointing`. `scenet check` lists the ones it does.
+- **The pose and expression are the puppet's own**: `pip` throws its arms up, and alice
+  cannot, because that file declares no `arms_up`. `scenet check` lists the ones it does.
 - **Panel Core records the reference as written**, `puppets/pip.puppet.yaml`, and the `name:`
   inside the file is what a message calls the puppet.
 

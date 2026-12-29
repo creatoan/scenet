@@ -73,6 +73,12 @@ poses:
   arms_crossed: {elbow_l: -25, elbow_r: 25}
   hands_on_hips: {elbow_l: 20, elbow_r: -20}
   pointing: {elbow_l: -8, elbow_r: -85}
+  walking: {elbow_l: 26, elbow_r: -32, knee_l: -24, knee_r: 20}
+  running: {elbow_l: 44, elbow_r: -58, knee_l: -66, knee_r: 30}
+  sitting: {elbow_l: -20, elbow_r: -20, knee_l: -82, knee_r: -90}
+  waving: {elbow_l: 6, elbow_r: -150}
+  shrugging: {elbow_l: 60, elbow_r: -60}
+  thinking: {elbow_l: -60, elbow_r: -130}
   cartwheel: {elbow_l: 160, elbow_r: -160}
 
 expressions:

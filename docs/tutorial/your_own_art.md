@@ -363,8 +363,9 @@ poses:
     elbow_r: -155
     wrist_r: 20
 
-  # The core poses every person declares, so a document that keeps to them works with pip:
-  # the same joints as the shipped puppets, so the same angles.
+  # The rest of the ten core poses every person declares, `standing_neutral` and `waving` being
+  # above, so a document that keeps to them works with pip. The same joints as the shipped
+  # puppets, so the same angles, but where a hand has to meet the lap or a chin this low.
   arms_crossed:
     elbow_l: -25
     wrist_l: -75
@@ -381,6 +382,57 @@ poses:
     wrist_l: -110
     elbow_r: -20
     wrist_r: 110
+
+  walking:
+    spine: 3
+    elbow_l: 26
+    wrist_l: -16
+    elbow_r: -32
+    wrist_r: -24
+    knee_l: -24
+    ankle_l: 8
+    knee_r: 20
+    ankle_r: 16
+
+  running:
+    spine: 12
+    head: -6
+    elbow_l: 44
+    wrist_l: -84
+    elbow_r: -58
+    wrist_r: -84
+    knee_l: -66
+    ankle_l: 74
+    knee_r: 30
+    ankle_r: 60
+
+  # The hands rest on the lap.
+  sitting:
+    elbow_l: -13
+    wrist_l: -28
+    elbow_r: 11
+    wrist_r: -43
+    knee_l: -82
+    ankle_l: 94
+    knee_r: -90
+    ankle_r: 90
+
+  # Turning a shoulder lifts it: the arm hangs from a joint beside the neck.
+  shrugging:
+    head: 10
+    shoulder_l: 32
+    wrist_l: 80
+    shoulder_r: -32
+    wrist_r: -80
+
+  # A hand at the chin, its elbow resting on the other forearm.
+  thinking:
+    head: 10
+    shoulder_r: -40
+    elbow_r: 8
+    wrist_r: -164
+    elbow_l: -34
+    wrist_l: -61
 
 expressions:
   neutral:  {}
@@ -412,7 +464,7 @@ A puppet file is the character's geometric contract, nothing more:
 - the [`poses`](../reference/language/puppet.md#poses) and
   [`expressions`](../reference/language/puppet.md#expressions) it can take, by name.
 
-Pip's are its own: it waves and throws its arms up, where Alice points.
+Pip has the ten poses every person has, and one of its own: it throws its arms up.
 
 A character that is not a person says so with its
 [`body_plan`](../reference/language/puppet.md#body_plan). A dog declares four landmarks where a

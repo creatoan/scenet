@@ -131,7 +131,18 @@ class BodyPlan(StrEnum):
 #: unasked, is first in every plan. Normative: `docs/reference/language/puppet.md`.
 CORE_POSES: Mapping[BodyPlan, tuple[str, ...]] = MappingProxyType(
     {
-        BodyPlan.HUMAN: (DEFAULT_POSE, "arms_crossed", "hands_on_hips", "pointing"),
+        BodyPlan.HUMAN: (
+            DEFAULT_POSE,
+            "arms_crossed",
+            "hands_on_hips",
+            "pointing",
+            "walking",
+            "running",
+            "sitting",
+            "waving",
+            "shrugging",
+            "thinking",
+        ),
         BodyPlan.QUADRUPED: (DEFAULT_POSE, "sitting", "lying", "running"),
     }
 )

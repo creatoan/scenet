@@ -194,9 +194,9 @@ A pose the puppet declares, by name.
 | In the gallery | [Poses and facing](../../gallery.md#poses-and-facing) |
 <!-- /facts -->
 
-A pose is a named set of joint angles the puppet declares. `alice` and `bob` declare
-`standing_neutral`, `arms_crossed`, `pointing` and `hands_on_hips`; a puppet file declares its
-own, and `standing_neutral` is required of every puppet, since it is what a member gets unasked.
+A pose is a named set of joint angles the puppet declares. `alice` and `bob` declare the ten
+[core poses](puppet.md#the-core-vocabulary) of a person, as every puppet of a person does; a puppet
+file may declare more of its own. `standing_neutral` is what a member gets unasked.
 A name the puppet does not declare is `unknown-pose`, listing the ones it does: a misspelt pose
 is a perfectly good string to the grammar, so only the library can tell `pointing` from
 `smirking`.

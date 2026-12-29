@@ -446,11 +446,11 @@ class TestPuppetSchema:
         ]
         assert rules[0] == [landmark.value for landmark in Landmark]
 
-    def test_the_default_pose_is_required(self):
-        """Mirrors `check_default_pose`: a member that names no pose gets this one."""
+    def test_the_poses_every_plan_shares_are_required(self):
+        """Mirrors `check_default_pose`: whatever the plan, the default pose is among them."""
         schema = puppet_schema()
         assert "poses" in schema["required"]
-        assert schema["properties"]["poses"]["required"] == [DEFAULT_POSE]
+        assert schema["properties"]["poses"]["required"] == [DEFAULT_POSE, "running", "sitting"]
         assert all(DEFAULT_POSE in CORE_POSES[plan] for plan in BodyPlan)
 
     PIP = (REPO / "examples" / "gallery" / "puppets" / "pip.puppet.yaml").read_text(

@@ -76,11 +76,17 @@ face:
 gaze:
   origin: eyes              # a declared anchor; the direction comes from staging
 
-poses:                      # joint angles, in degrees; the core four, and any of its own
+poses:                      # joint angles, in degrees; the core ten, and any of its own
   standing_neutral: {elbow_l: -5}
   arms_crossed: {elbow_l: -25, wrist_l: -75}
   hands_on_hips: {elbow_l: 20, wrist_l: -110}
   pointing: {elbow_l: -80, wrist_l: -10}
+  walking: {spine: 3, elbow_l: -30, wrist_l: -20}
+  running: {spine: 12, head: -6, elbow_l: -58, wrist_l: -84}
+  sitting: {elbow_l: -14, wrist_l: -24}
+  waving: {elbow_l: 118, wrist_l: 54}
+  shrugging: {head: 10, shoulder_l: 32, wrist_l: 80}
+  thinking: {head: -10, shoulder_l: 50, elbow_l: -1, wrist_l: 172}
 
 expressions:                # the core ten, as every puppet with a face declares
   neutral: {}
@@ -295,6 +301,12 @@ poses:
   arms_crossed: {elbow: -40}
   hands_on_hips: {elbow: 25}
   pointing: {elbow: -85}
+  walking: {elbow: -30, knee: -24, ankle: 8}
+  running: {elbow: -58, knee: -66, ankle: 74}
+  sitting: {elbow: -40, knee: -90, ankle: 90}
+  waving: {elbow: -150}
+  shrugging: {elbow: 60}
+  thinking: {elbow: -130}
 
 expressions:
   neutral: {}

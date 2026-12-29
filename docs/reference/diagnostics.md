@@ -1742,7 +1742,7 @@ cast: {alice: {reference: alice, pose: levitating}}
 `scenet check unknown-pose.panel.yaml` says:
 
 ```text
-unknown-pose.panel.yaml:2:40: unknown-pose: puppet 'alice' has no pose 'levitating'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']
+unknown-pose.panel.yaml:2:40: unknown-pose: puppet 'alice' has no pose 'levitating'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'running', 'shrugging', 'sitting', 'standing_neutral', 'thinking', 'walking', 'waving']
 ```
 
 Fixed:

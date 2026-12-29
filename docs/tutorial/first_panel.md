@@ -233,7 +233,7 @@ scenet check typo.panel.yaml  # exits 1
 ```
 
 ```text
-typo.panel.yaml:2:35: unknown-pose: puppet 'alice' has no pose 'pointng'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']
+typo.panel.yaml:2:35: unknown-pose: puppet 'alice' has no pose 'pointng'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'running', 'shrugging', 'sitting', 'standing_neutral', 'thinking', 'walking', 'waving']
 ```
 
 Each finding gives the file, the line and column, a rule, and what is wrong. The rule is the

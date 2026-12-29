@@ -133,7 +133,7 @@ def test_a_document_of_core_names_is_valid_with_any_conforming_puppet(
 
 class TestTheSchema:
     def test_it_refuses_an_invented_pose_for_a_shipped_puppet(self):
-        document = {"cast": {"a": {"reference": "alice", "pose": "shrugging"}}}
+        document = {"cast": {"a": {"reference": "alice", "pose": "levitating"}}}
         assert _errors(panel_schema(), document)
         assert _errors(scene_schema(), {**document, "panels": {"one": {}}})
 
@@ -197,8 +197,20 @@ class TestEachPlanHasItsOwnCore:
         for plan in BodyPlan:
             assert CORE_POSES[plan][0] == DEFAULT_POSE
 
-    def test_the_human_core_is_what_it_was(self):
-        assert HUMAN == ("standing_neutral", "arms_crossed", "hands_on_hips", "pointing")
+    def test_the_human_core_is_the_ten_of_388(self):
+        # Final: a puppet somebody wrote declares these, and one more would refuse it.
+        assert HUMAN == (
+            "standing_neutral",
+            "arms_crossed",
+            "hands_on_hips",
+            "pointing",
+            "walking",
+            "running",
+            "sitting",
+            "waving",
+            "shrugging",
+            "thinking",
+        )
 
     def test_a_quadrupeds_is_its_own(self):
         assert CORE_POSES[BodyPlan.QUADRUPED] == ("standing_neutral", "sitting", "lying", "running")

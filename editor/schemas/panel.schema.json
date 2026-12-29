@@ -221,7 +221,13 @@
                                   "arms_crossed",
                                   "hands_on_hips",
                                   "pointing",
-                                  "standing_neutral"
+                                  "running",
+                                  "shrugging",
+                                  "sitting",
+                                  "standing_neutral",
+                                  "thinking",
+                                  "walking",
+                                  "waving"
                                 ]
                               },
                               {
@@ -293,7 +299,13 @@
                                   "arms_crossed",
                                   "hands_on_hips",
                                   "pointing",
-                                  "standing_neutral"
+                                  "running",
+                                  "shrugging",
+                                  "sitting",
+                                  "standing_neutral",
+                                  "thinking",
+                                  "walking",
+                                  "waving"
                                 ]
                               },
                               {
@@ -514,7 +526,13 @@
                     "standing_neutral",
                     "arms_crossed",
                     "hands_on_hips",
-                    "pointing"
+                    "pointing",
+                    "walking",
+                    "running",
+                    "sitting",
+                    "waving",
+                    "shrugging",
+                    "thinking"
                   ]
                 },
                 {
@@ -637,7 +655,13 @@
                               "arms_crossed",
                               "hands_on_hips",
                               "pointing",
-                              "standing_neutral"
+                              "running",
+                              "shrugging",
+                              "sitting",
+                              "standing_neutral",
+                              "thinking",
+                              "walking",
+                              "waving"
                             ]
                           },
                           {
@@ -709,7 +733,13 @@
                               "arms_crossed",
                               "hands_on_hips",
                               "pointing",
-                              "standing_neutral"
+                              "running",
+                              "shrugging",
+                              "sitting",
+                              "standing_neutral",
+                              "thinking",
+                              "walking",
+                              "waving"
                             ]
                           },
                           {
@@ -926,7 +956,13 @@
                 "standing_neutral",
                 "arms_crossed",
                 "hands_on_hips",
-                "pointing"
+                "pointing",
+                "walking",
+                "running",
+                "sitting",
+                "waving",
+                "shrugging",
+                "thinking"
               ]
             },
             {

@@ -57,16 +57,31 @@ A puppet has at most 200 joints, 200 anchors, 200 poses and 200 expressions, and
 puppet with no face features has nothing for an expression to move, and takes every one, drawn
 alike. So a document that keeps to the core is valid with any puppet of that plan: a model that
 writes only these cannot name a pose the puppet lacks. A puppet may declare more poses and
-expressions, which are its own, Pip's `waving` and `arms_up` say; a document that names one works
+expressions, which are its own, Pip's `arms_up` say; a document that names one works
 with that puppet.
 
 | | The core vocabulary |
 |---|---|
-| Poses of a `human` | `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing` |
+| Poses of a `human` | `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`, `walking`, `running`, `sitting`, `waving`, `shrugging`, `thinking` |
 | Poses of a `quadruped` | `standing_neutral`, `sitting`, `lying`, `running` |
 | Expressions | `neutral`, `happy`, `sad`, `angry`, `surprise`, `scared`, `bored`, `coy`, `laughing`, `shouting` |
 
-A later plan adds a row of its own and changes none above it.
+What a person does in each core pose, which is what a puppet of your own should draw:
+
+| Pose | The figure |
+|---|---|
+| `standing_neutral` | stands, arms at its sides |
+| `arms_crossed` | stands, forearms crossed over the chest |
+| `hands_on_hips` | stands, elbows out, a hand at each hip |
+| `pointing` | stands, one arm held out toward the side it faces |
+| `walking` | takes a step, one arm forward and the other back |
+| `running` | leans into a long stride, elbows bent, one foot kicked back |
+| `sitting` | sits upright, thighs level, hands on the lap; the seat is not drawn |
+| `waving` | stands, one hand raised |
+| `shrugging` | stands, shoulders lifted, both hands out to the sides |
+| `thinking` | stands, a hand at the chin, the other arm under its elbow |
+
+A later plan adds a row of its own to the vocabulary and changes none above it.
 
 `standing_neutral` and `neutral` are what a cast member gets when it names no pose or expression. A
 puppet file that leaves out one of them is a `puppet-file` finding, in the puppet file, at its
