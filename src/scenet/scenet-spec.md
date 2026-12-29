@@ -4848,10 +4848,9 @@ puppet's units:
 increase downward. A shot that names a landmark the puppet leaves out crops at the next one it
 declares below, so it shows more, never less: the
 [landmark requirements](https://creatoan.github.io/scenet/reference/asset_contract.html#landmark-requirements) give the table. What each shot
-does with them is in [Shot types](https://creatoan.github.io/scenet/reference/shot_types.html). They are measured in `standing_neutral`: in
-another pose the camera follows the head and the floor, as
-[A figure in a pose](https://creatoan.github.io/scenet/reference/shot_types.html#a-figure-in-a-pose) says, and a puppet file declares nothing
-for it. See [the example](#a-puppet-file).
+does with them is in [Shot types](https://creatoan.github.io/scenet/reference/shot_types.html). They are those of
+`standing_neutral`: [a pose moves them](https://creatoan.github.io/scenet/reference/shot_types.html#a-figure-in-a-pose). See
+[the example](#a-puppet-file).
 
 ### `landmarks.head_top`
 
@@ -5496,8 +5495,7 @@ Named poses, each a set of joint angles, in degrees. Every puppet declares the c
 Named poses, each a mapping of joint to angle, in degrees, that a cast member selects with
 [`pose`](#castidpose). A joint a pose leaves out keeps its rest angle. `standing_neutral` is
 required of every puppet, since it is what a member gets when it names no pose, and every joint a
-pose names must be declared. A pose is angles only: whatever ends lowest in it rests on the floor,
-and a shot [frames the figure as posed](https://creatoan.github.io/scenet/reference/shot_types.html#a-figure-in-a-pose). See
+pose names must be declared. What ends lowest in a pose rests on the floor. See
 [the example](#a-puppet-file).
 
 ### `expressions`
