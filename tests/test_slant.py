@@ -210,7 +210,11 @@ class TestTheSlantedPanel:
             "camera: {shot: medium_shot}", "camera: {shot: close_up}"
         )
         notes = scenet.compile(source).panels["impact"].notes
-        assert any("slanted edge" in note.message for note in notes)
+        cut = [note for note in notes if note.rule == "slant-cuts-face"]
+        assert cut
+        for note in cut:
+            assert note.path[:3] == ("panels", "impact", "cast")
+            assert f"{note.path[3]}'s face" in note.message
 
 
 class TestThePageSvg:

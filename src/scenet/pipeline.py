@@ -167,9 +167,15 @@ _RETREATED_SO: dict[Retreat, str] = {
 }
 
 
-def _compile_note(rule: CompileNoteRule, message: str) -> Diagnostic:
-    """A note on something the compiler decided; `CompileResult.notes` says in which panel."""
-    return Diagnostic(rule=rule, message=message)
+def _compile_note(
+    rule: CompileNoteRule, message: str, path: tuple[str | int, ...] = ()
+) -> Diagnostic:
+    """A note on something the compiler decided, at a path within its panel.
+
+    `CompileResult.notes` says in which panel. Two notes of one rule in a panel need two
+    paths, or their fingerprints are one.
+    """
+    return Diagnostic(rule=rule, message=message, path=path)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -228,13 +234,12 @@ class CompileResult:
     #: Faces the document named no file for, and what was used instead -- reported in
     #: `notes` only when something was actually set in one.
     _lettering_notes: tuple[Diagnostic, ...] = ()
-    #: The panel's name, as an error in it gives it, for every one of `notes`; `None` for
-    #: a panel written alone.
-    _panel: str | None = None
-    #: The path to the panel in its document, for every one of `notes`.
-    _path: tuple[str | int, ...] = ()
-    #: The document's file, for every one of `notes`; `None` for a text with no path.
-    _source: Path | None = None
+    #: The path to the panel in its document, which every path of `notes` starts with. Not
+    #: compared: where a panel was written is not what it compiled to.
+    _path: tuple[str | int, ...] = field(default=(), compare=False)
+    #: The document's file, for every one of `notes`; `None` for a text with no path. Not
+    #: compared, as `_path` is not.
+    _source: Path | None = field(default=None, compare=False)
 
     @property
     def notes(self) -> tuple[Diagnostic, ...]:
@@ -251,10 +256,14 @@ class CompileResult:
             you do not know: a later release may add a name.
 
             Each says which panel it is about, as an error in that panel does: `panel` is
-            its name and `path` is `("panels", name)`, or `None` and `()` for a document
-            of one panel written alone. `source` is the document's file, or `None` for a
-            text compiled with no `path=`. A decision is about the drawn panel and not
-            about a place in the text, so `region` is `None`.
+            its name and `path` starts with `("panels", name)`, or `None` and nothing for a
+            document of one panel written alone. The path goes on to what the note is about:
+            `("script", 0)` for the tail or the mouth of a balloon, `("cast", who)` for a
+            face, `("cast", who, "marks", mark)` for a mark, by its name, and
+            `("setting", "image", figure)` for the face of a figure nobody cast. A note
+            about the whole panel ends at the panel. `source` is the document's file, or
+            `None` for a text compiled with no `path=`. A decision is about the drawn panel
+            and not about a place in the text, so `region` is `None`.
 
         These are returned rather than logged so that tooling can put them in front of
         the person who wrote the panel. A camera that silently retreats leaves you with
@@ -289,6 +298,7 @@ class CompileResult:
                     _compile_note(
                         rule="curved-tail",
                         message=f"balloon {balloon.id} needed a curved tail to clear a face",
+                        path=("script", balloon.order),
                     )
                 )
         notes.extend(_cropped_mouths(self.core))
@@ -305,11 +315,14 @@ class CompileResult:
                             rule="cropped-marks",
                             message=f"{actor.id}'s {mark.value} run off the panel at this framing; "
                             "the camera makes no room for marks, so a looser shot shows more",
+                            # By name: the marks were sorted when they were read, so a
+                            # number would be another mark's in the document.
+                            path=("cast", actor.id, "marks", mark.value),
                         )
                     )
         # An inset is drawn over the art, which does not move for it, so it can cover a
         # face as easily as a sky. The lettering keeps clear; the face cannot.
-        for who, disc in _named_faces(self.core):
+        for who, disc, path in _named_faces(self.core):
             face = disc.as_circle()
             if any(area.as_bbox().intersects_circle(face) for area in self.core.exclusions):
                 notes.append(
@@ -318,24 +331,28 @@ class CompileResult:
                         message=f"an inset covers {who}'s face; it is drawn over the art, "
                         "which does not move for it, so put the inset in another corner or "
                         "reframe the panel",
+                        path=path,
                     )
                 )
         # A slanted edge crops the art like a margin, and the camera does not know it is
         # there. Say so when it runs through a face.
         if self.core.outline is not None:
             edge = Polygon(self.core.outline)
-            for who, face in _named_faces(self.core):
+            for who, face, path in _named_faces(self.core):
                 if not edge.contains(Point(face.cx, face.cy).buffer(face.r)):
                     notes.append(
                         _compile_note(
                             rule="slant-cuts-face",
                             message=f"the slanted edge of this panel cuts across {who}'s face; "
                             "lean the tier less, or frame the shot so the face is clear of it",
+                            path=path,
                         )
                     )
         notes.extend(self._lettering_notes)
         return tuple(
-            replace(note, panel=self._panel, path=self._path, source=self._source) for note in notes
+            # The panel is read from the path: `panel=None` asks for it to be read again.
+            replace(note, panel=None, path=self._path + note.path, source=self._source)
+            for note in notes
         )
 
 
@@ -356,6 +373,7 @@ def _cropped_mouths(core: PanelCore) -> list[Diagnostic]:
                     message=f"{balloon.speaker}'s mouth is outside the panel, cropped by the "
                     f"picture's fit, so balloon {balloon.id}'s tail stops on the frame; "
                     "`fit: contain` shows the whole picture",
+                    path=("script", balloon.order),
                 )
             )
     return notes
@@ -419,11 +437,19 @@ def _drawn_with_feet(puppet: PuppetSpec) -> bool:
     return standing.bounds.bottom >= standing.landmarks[Landmark.FEET] - _SNAPPED
 
 
-def _named_faces(core: PanelCore) -> list[tuple[str, Disc]]:
-    """Every face in a panel, with whose it is: actors by id, figures by part or name."""
+def _named_faces(core: PanelCore) -> list[tuple[str, Disc, tuple[str, ...]]]:
+    """Every face in a panel, with whose it is and the path to them within the panel.
+
+    Actors by id, figures by part or name. A figure nobody cast is in the picture alone.
+    """
     return [
-        *((actor.id, actor.face_exclusion) for actor in core.actors),
-        *((figure.actor or figure.figure, figure.face_exclusion) for figure in core.figures),
+        *((actor.id, actor.face_exclusion, ("cast", actor.id)) for actor in core.actors),
+        *(
+            (figure.actor, figure.face_exclusion, ("cast", figure.actor))
+            if figure.actor
+            else (figure.figure, figure.face_exclusion, ("setting", "image", figure.figure))
+            for figure in core.figures
+        ),
     ]
 
 
@@ -1776,7 +1802,6 @@ def _compile_document(
     placed = {
         name: replace(
             result,
-            _panel=None if alone else name,
             _path=document.path_to(name),
             _source=source,
         )

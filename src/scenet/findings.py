@@ -40,7 +40,8 @@ class Diagnostic:
             than positional, which is what lets a fingerprint survive an edit above it. In a
             panel of a scene or a comic script it starts `("panels", name, ...)`; in a list of
             panels, a fault `scenet check` finds has the panel's index for its name, and a
-            note on what the compiler decided has the name.
+            note on what the compiler decided has the name. Such a note names a mark, and a
+            figure in a picture, by its name too.
         source: File the finding is in, or `None` for a string compiled in memory.
         region: Where in the text it is, if that could be determined.
         allowed: Every value that would have been taken where the fault is, when the

@@ -398,11 +398,16 @@ class TestACoverCropAndAnInset:
         result = scenet.compile_panel(source, base=_files(figures=figures, keep_out=[]))
         tail = result.core.balloons[0].tail
         assert tail.end[1] == pytest.approx(0.0, abs=0.01)
-        assert any("mouth is outside the panel" in note.message for note in result.notes)
+        (note,) = [note for note in result.notes if note.rule == "cropped-mouth"]
+        assert "mouth is outside the panel" in note.message
+        assert note.path == ("script", 0)
 
     def test_an_inset_over_a_figures_face_is_noted(self):
         panel = parse_panel(PANEL)
         face = _core().figures[2].face_exclusion  # carl, whom nobody cast
         inset = BBox(face.cx - 10, face.cy - 10, 20, 20)
         result = _compile_ir(panel, base=_files(), exclusions=[inset])
-        assert any("an inset covers carl's face" in note.message for note in result.notes)
+        (note,) = [note for note in result.notes if note.rule == "inset-covers-face"]
+        assert "an inset covers carl's face" in note.message
+        # The cast does not hold him: he is in the picture, and nowhere else in the document.
+        assert note.path == ("setting", "image", "carl")

@@ -8,6 +8,7 @@ each rule has, and the sentences themselves are free to be reworded.
 """
 
 import re
+from dataclasses import replace
 from pathlib import Path
 from typing import get_args
 
@@ -17,7 +18,7 @@ import scenet
 from scenet import Diagnostic
 from scenet.diagnostics import COMPILE_NOTES, RULES, to_sarif
 from scenet.ir import Face
-from scenet.pipeline import CompileNoteRule
+from scenet.pipeline import CompileNoteRule, CompileResult, compile_text
 from scenet.solve.text import SHIPPED_FACES
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -147,3 +148,87 @@ class TestTheNotes:
 
     def test_a_panel_with_nothing_to_say_has_no_note(self):
         assert scenet.compile_panel("cast: {a: {reference: alice}}").notes == ()
+
+
+#: One character with every mark there is, at a framing that leaves no room for them. The
+#: caption and the effect come first, so that a balloon's place among the balloons is not its
+#: place in the script.
+MARKED = """
+panel: {size: [600.0, 400.0]}
+camera: {shot: extreme_close_up}
+cast:
+  a: {reference: alice, marks: [squeans, plewds, grawlixes]}
+script:
+  - caption: {text: Later.}
+  - say: {by: a, text: Oh.}
+"""
+
+
+def _with_curved_tails(result: CompileResult) -> CompileResult:
+    """A compiled panel whose every tail had to bend, as no small document makes one do."""
+    balloons = tuple(
+        balloon.model_copy(
+            update={"tail": balloon.tail.model_copy(update={"control": balloon.tail.start})}
+        )
+        for balloon in result.core.balloons
+    )
+    return replace(result, core=result.core.model_copy(update={"balloons": balloons}))
+
+
+class TestWhereInThePanel:
+    """A note says which balloon or whose mark it is about, so that no two are one."""
+
+    def test_each_mark_run_off_the_panel_is_a_note_of_its_own(self):
+        notes = [n for n in scenet.compile_panel(MARKED).notes if n.rule == "cropped-marks"]
+        assert len(notes) > 1
+        assert {note.path[:-1] for note in notes} == {("cast", "a", "marks")}
+        assert len({note.fingerprint() for note in notes}) == len(notes)
+
+    def test_a_mark_is_named_and_not_counted(self):
+        """The marks are sorted when they are read, so a count would name another one."""
+        for note in scenet.compile_panel(MARKED).notes:
+            if note.rule == "cropped-marks":
+                assert str(note.path[-1]) in note.message
+        turned = MARKED.replace("squeans, plewds, grawlixes", "grawlixes, plewds, squeans")
+        assert scenet.compile_panel(turned).notes == scenet.compile_panel(MARKED).notes
+
+    def test_a_curved_tail_is_at_its_line_of_the_script(self):
+        (note,) = [
+            note
+            for note in _with_curved_tails(scenet.compile_panel(MARKED)).notes
+            if note.rule == "curved-tail"
+        ]
+        assert note.path == ("script", 1)
+
+    def test_and_so_in_a_scene_and_a_comic_script(self):
+        scene = SCENE.replace("staging:", "script: [{say: {by: b, text: No.}}], staging:")
+        for book in (scenet.compile(scene), scenet.compile(SCRIPT, syntax="script")):
+            for name, result in book.panels.items():
+                found = [
+                    (note.panel, note.path)
+                    for note in _with_curved_tails(result).notes
+                    if note.rule == "curved-tail"
+                ]
+                assert found == [
+                    (name, ("panels", name, "script", index))
+                    for index in range(len(result.core.balloons))
+                ]
+                assert found
+
+
+class TestTheFile:
+    def test_a_text_compiled_by_its_syntax_names_it_too(self):
+        """What the MCP server, the command line and the playground call."""
+        book = compile_text(CROWDED, syntax="yaml", source=Path("crowded.panel.yaml"))
+        ((note,),) = [result.notes for result in book.panels.values()]
+        assert note.source == Path("crowded.panel.yaml")
+
+
+class TestEquality:
+    def test_where_a_panel_was_written_is_not_what_it_compiled_to(self):
+        """One panel from two files, and alone or in a scene, is one result."""
+        text = "cast: {a: {reference: alice}}"
+        alone = scenet.compile_panel(text)
+        assert alone == scenet.compile_panel(text, path="a.panel.yaml")
+        assert alone == scenet.compile(f"{text}\npanels: {{one: {{}}}}").panels["one"]
+        assert alone != scenet.compile_panel("cast: {a: {reference: bob}}")
