@@ -1,8 +1,10 @@
 """Type size: the one lettering measurement an author sets.
 
-Balloon type has always been a fixed fraction of the height the panel letters against:
-3.5% for dialogue and 3% for captions, of the panel's own height alone and of one tier of
-a three-tier page on a page. That is a good default and a bad only choice. A page set in
+Balloon type is a fixed fraction of the height the panel letters against: 3.5% for dialogue
+and 3% for captions, of the panel's own height alone and of one tier of a three-tier page on
+a page. That height counts as at least 600 units and at most 1000, so dialogue nobody sized
+prints at 6 to 10 points whatever the panel's height (#458). A good default is still a bad
+only choice. A page set in
 tight panels wants smaller type, a children's comic larger, and neither is a layout
 decision the compiler should be guessing.
 
@@ -27,7 +29,9 @@ from scenet.emit.svg import render
 from scenet.errors import BalloonPlacementError, PanelSyntaxError
 from scenet.frontends.script_front import parse_script
 from scenet.frontends.yaml_front import parse_panel
+from scenet.ir import PageFormat
 from scenet.solve.balloons import CAPTION_FONT_SIZE_FRACTION, FONT_SIZE_FRACTION
+from scenet.solve.page import lettering_height
 from tests.invariants import assert_svg_is_sound
 
 CAST = "cast: {alice: {reference: alice}}\n"
@@ -46,6 +50,34 @@ class TestTheDefault:
         dialogue, caption = _sizes(f"panel: {{size: [1000, 800]}}\n{CAST}{SCRIPT}")
         assert dialogue == pytest.approx(800 * FONT_SIZE_FRACTION)
         assert caption == pytest.approx(800 * CAPTION_FONT_SIZE_FRACTION)
+
+    @pytest.mark.parametrize(
+        ("height", "dialogue", "caption"),
+        [
+            (300, 21.0, 18.0),
+            (600, 21.0, 18.0),
+            (601, 21.04, 18.03),
+            (999, 34.97, 29.97),
+            (1000, 35.0, 30.0),
+            (2970, 35.0, 30.0),
+        ],
+    )
+    def test_it_stays_printable_whatever_the_panels_height(
+        self, height: int, dialogue: float, caption: float
+    ):
+        """An A4 panel lettered at 104 units, about 30 points, and a strip at 10 (#458)."""
+        assert _sizes(f"panel: {{size: [1000, {height}]}}\n{CAST}{SCRIPT}") == (dialogue, caption)
+
+    @pytest.mark.parametrize("height", [300, 600, 1000, 2970])
+    def test_it_prints_at_six_to_ten_points(self, height: int):
+        dialogue, _ = _sizes(f"panel: {{size: [1000, {height}]}}\n{CAST}{SCRIPT}")
+        points = dialogue * 0.1 / 25.4 * 72
+        assert 5.9 < points < 10.0
+
+    def test_the_limits_are_on_the_default_alone(self):
+        """A size the author writes is theirs, however small or large."""
+        for size in (8, 60):
+            assert _sizes(f"lettering: {{size: {size}}}\n{CAST}{SCRIPT}")[0] == size
 
     def test_the_language_has_the_key(self):
         assert parse_panel("{}").lettering.size is None
@@ -96,6 +128,27 @@ class TestOnAPage:
         book = scenet.compile(f"lettering: {{size: 40}}\n{self.PAGE}")
         sizes = {name: result.core.balloons[0].font_size for name, result in book.panels.items()}
         assert sizes == {"wide": 40.0, "tall": 40.0}
+
+    @pytest.mark.parametrize(
+        ("height", "expected"),
+        [
+            (900, 600.0),
+            (2000, 600.0),
+            (2540, 780.0),
+            (3000, 933.33),
+            (3200, 1000.0),
+            (9000, 1000.0),
+        ],
+    )
+    def test_the_pages_type_height_has_the_same_limits(self, height: float, expected: float):
+        """What a page's Core records is the height its panels do letter against."""
+        assert lettering_height(PageFormat(size=(1700.0, height), margin=100.0)) == expected
+
+    def test_a_small_page_letters_as_a_small_panel_does(self):
+        book = scenet.compile(f"page: {{size: [1000, 1200], margin: 50}}\n{self.PAGE}")
+        (page,) = book.pages
+        assert page.lettering_height == 600.0
+        assert {result.core.balloons[0].font_size for result in book.panels.values()} == {21.0}
 
     def test_it_takes_the_place_of_the_pages_own_type_size(self):
         default = scenet.compile(self.PAGE)

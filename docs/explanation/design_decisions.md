@@ -303,6 +303,21 @@ run is this one: declare the face beside a document and compile the gallery in b
 default would also move every example's output a second time and needs the face packaged, since no
 PyPI package carries it. Until a comparison says otherwise, an author who wants it names it.
 
+### The default size is a size a page is printed at
+
+Dialogue nobody sized is 3.5% of the height a panel letters against. As a fraction alone, that set a
+panel filling an A4 page at about 30 points and the panels of a strip at 3, and nothing said so
+before the PDF was opened. A unit is a tenth of a millimetre, so a default can be held to what
+prints: the height counts as 600 units at least and 1000 at most, which is dialogue of 21 to 35
+units, 6 to 10 points.
+
+A fixed size was tried and refused. At 28 units for every panel, two pages of the gallery no longer
+had room for their words; between two limits, all of them do, and most do not change at all. So a
+page-sized panel and a small one are not lettered at the same size, but both are at a size that
+reads. The limits hold the default alone: a `lettering.size` is the author's, whatever it prints at.
+A page's Core records the height within the limits, since it is the one its panels did letter
+against, and the format is unchanged.
+
 ### Kerning is applied, because the outlines are positioned here
 
 Pair kerning was ignored at first, on a sound argument: SVG renderers do not agree on whether to

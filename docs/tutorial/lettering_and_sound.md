@@ -96,7 +96,8 @@ script:
 measurement you set: the dialogue type size, in the units of the panel. Captions keep their
 proportion to it. Left out, dialogue is lettered at 3.5% of the panel's height, or, on a page,
 of one tier of a three-tier page, so that a short panel and a tall one on the same page are
-lettered alike.
+lettered alike. That default stays between 21 and 35 units, which print at 6 to 10 points, however
+short or tall the panel is.
 
 ```{code-block} yaml
 :caption: type-size.scene.yaml

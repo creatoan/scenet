@@ -35,7 +35,7 @@ script:
 ## `lettering.size`
 
 <!-- facts: lettering.size -->
-The dialogue type size, in panel units; captions keep 30 parts in 35 of it. Left out, 3.5% of the height the panel letters against: its own, or one tier of a three-tier page.
+The dialogue type size, in panel units; captions keep 30 parts in 35 of it. Left out, 3.5% of the height the panel letters against -- its own, or one tier of a three-tier page -- counted as 600 at least and 1000 at most: 21 to 35 units, which print at 6 to 10 points.
 
 | | |
 |---|---|
@@ -50,9 +50,12 @@ The dialogue type size, in panel units; captions keep 30 parts in 35 of it. Left
 
 Left out, dialogue is lettered at 3.5% of the height the panel letters against and captions at
 3% -- the panel's own height when it stands alone, and one tier of a three-tier page when it is
-on a page, so that no letterer's short panel and tall panel are set at two sizes. That is a good
-default and a bad only choice: a page of tight panels wants smaller type, a children's comic
-larger, and neither is something the compiler should guess.
+on a page, so that no letterer's short panel and tall panel are set at two sizes. That height counts
+as 600 units at least and 1000 at most. A unit is a tenth of a millimetre, so dialogue nobody sized
+is 21 to 35 units, which print at 6 to 10 points, whether the panel is a strip or fills a page. That
+is a good default and a bad only choice: a children's comic wants larger type, a picture meant for a
+thumbnail much larger, and neither is something the compiler should guess. A size you write is taken
+as it is, whatever it prints at.
 
 `size` is in the units of `panel.size`, which on a page are the page's, since a panel there is
 compiled at its frame's size. Captions keep their proportion to it, 30 parts in 35; a line

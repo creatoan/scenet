@@ -1421,7 +1421,8 @@ class LetteringSpec(Strict):
 
     size: StrictFloat | None = Field(default=None, gt=0.0)
     """The dialogue type size, in panel units; captions keep 30 parts in 35 of it. Left out,
-    3.5% of the height the panel letters against: its own, or one tier of a three-tier page.
+    3.5% of the height the panel letters against -- its own, or one tier of a three-tier page --
+    counted as 600 at least and 1000 at most: 21 to 35 units, which print at 6 to 10 points.
     """
     font: FontSpec | None = None
     """The font files to letter in, relative to the document: one file for every face, or one

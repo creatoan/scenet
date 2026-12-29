@@ -76,7 +76,7 @@ in. A name in angle brackets is the author's: `cast.<id>.pose` is `pose` under a
 | [`lettering.font.display`](lettering.md#letteringfontdisplay) | panel, scene | The font file sound effects are lettered in. Left out, the shipped display face, Bangers, whatever the other faces are. | 0.11 |
 | [`lettering.font.italic`](lettering.md#letteringfontitalic) | panel, scene | The font file every caption but a `spoken` one is lettered in. Left out, they are set in `regular`. | 0.11 |
 | [`lettering.font.regular`](lettering.md#letteringfontregular) | panel, scene | The font file dialogue and `spoken` captions are lettered in, relative to the document. Written alone, as `font: fonts/Comic.ttf`, it letters every face. | 0.11 |
-| [`lettering.size`](lettering.md#letteringsize) | panel, scene | The dialogue type size, in panel units; captions keep 30 parts in 35 of it. Left out, 3.5% of the height the panel letters against: its own, or one tier of a three-tier page. | 0.11 |
+| [`lettering.size`](lettering.md#letteringsize) | panel, scene | The dialogue type size, in panel units; captions keep 30 parts in 35 of it. Left out, 3.5% of the height the panel letters against -- its own, or one tier of a three-tier page -- counted as 600 at least and 1000 at most: 21 to 35 units, which print at 6 to 10 points. | 0.11 |
 | [`meta`](document.md#meta) | any document | What the document says of itself: its title, rights, identifier, creators and date. No other key is taken, `x-` ones excepted. None of it reaches an output yet. | 0.14 |
 | [`meta.creators`](document.md#metacreators) | any document | Who made it, each by name, with the role of each: at most 100. | 0.18 |
 | [`meta.creators[].name`](document.md#metacreatorsname) | any document | Their name. | 0.18 |

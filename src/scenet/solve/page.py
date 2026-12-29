@@ -46,7 +46,15 @@ from scenet.ir import (
     StackedPanel,
 )
 
-__all__ = ["LETTERING_TIERS", "Frame", "lettering_height", "resolve_frames"]
+__all__ = [
+    "LETTERING_TIERS",
+    "SHORTEST_LETTERED",
+    "TALLEST_LETTERED",
+    "Frame",
+    "lettering_height",
+    "resolve_frames",
+    "type_height",
+]
 
 #: Type on a page is set as if every panel were one tier of a page this many tiers tall.
 #: Three tiers of the default page letter at about 1.2% of the page's height, which on a
@@ -54,6 +62,13 @@ __all__ = ["LETTERING_TIERS", "Frame", "lettering_height", "resolve_frames"]
 #: also exactly what a single panel letters at today when it is a third of a page tall, so
 #: nothing changes for a panel that was already the size it ends up on the page.
 LETTERING_TIERS = 3
+
+#: The least and the most height type takes its size from when nobody set one, in units of a
+#: tenth of a millimetre. Dialogue is 3.5% of it, so 21 to 35 units: 6 to 10 points printed,
+#: the sizes dialogue is lettered at. A fraction alone set a panel filling an A4 page at 30
+#: points and a strip's at 3.
+SHORTEST_LETTERED = 600.0
+TALLEST_LETTERED = 1000.0
 
 #: How close, in page units, a frame's edge must be to the margin to reach it.
 REACH = 0.01
@@ -450,6 +465,20 @@ def _bled(
     )
 
 
+def type_height(height: float) -> float:
+    """The height type takes its size from by default, for a panel or a page's tier this tall.
+
+    Its own, held between `SHORTEST_LETTERED` and `TALLEST_LETTERED` so that what it letters
+    is a size a page is printed at.
+
+    Example:
+        >>> from scenet.solve.page import type_height
+        >>> type_height(300.0), type_height(800.0), type_height(2970.0)
+        (600.0, 800.0, 1000.0)
+    """
+    return min(max(height, SHORTEST_LETTERED), TALLEST_LETTERED)
+
+
 def lettering_height(page_format: PageFormat) -> float:
     """The height every panel on a page takes its type size from.
 
@@ -461,6 +490,8 @@ def lettering_height(page_format: PageFormat) -> float:
         page_format: The page.
 
     Returns:
-        A third of the height inside the margins (see `LETTERING_TIERS`).
+        A third of the height inside the margins (see `LETTERING_TIERS`), within the
+        limits of `type_height`.
     """
-    return rounded((page_format.height - 2 * page_format.margin) / LETTERING_TIERS)
+    third = (page_format.height - 2 * page_format.margin) / LETTERING_TIERS
+    return rounded(type_height(third))

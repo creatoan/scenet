@@ -59,6 +59,7 @@ from scenet.ir import (
 )
 from scenet.solve.backdrop import ATMOSPHERE, LADDER, ResolvedBackdrop, contrast_ratio
 from scenet.solve.choice import cheapest
+from scenet.solve.page import type_height
 from scenet.solve.sfx import PlacedEffect, place_effects
 from scenet.solve.speakers import NOBODY, Bystanders, Speaker
 from scenet.solve.text import (
@@ -109,7 +110,7 @@ W_EMANATA_OCCLUSION = 1.5
 # Tolerance when comparing balloon positions for reading order, in panel units.
 READING_EPSILON = 2.0
 
-# Balloon text size as a fraction of panel height.
+# Balloon text size as a fraction of the height type is set against: see `type_height`.
 FONT_SIZE_FRACTION = 0.035
 
 # How far along a gaze direction the character is considered to be looking.
@@ -899,8 +900,9 @@ def place_script(
             units. Captions keep their proportion to it. Takes the place of
             `lettering_height`, which only matters when no size was set.
         lettering_height: The height type sizes are a fraction of, in place of the
-            frame's own. A page passes one value to every panel on it, so a short panel
-            and a tall one letter alike.
+            frame's own, taken as it is. A page passes one value to every panel on it, so a
+            short panel and a tall one letter alike. Left out, the frame's own height
+            within the limits of `type_height`, so the default is always a printable size.
         backdrop: The resolved setting, if the panel has one. Its masses are a soft
             cost, never an exclusion: a balloon over a sky is the ordinary case.
         emanata: Actor id to the zones of the marks drawn around them. Also a soft
@@ -929,7 +931,7 @@ def place_script(
     if not events:
         return ScriptLayout()
 
-    reference = lettering_height if lettering_height is not None else panel.height
+    reference = lettering_height if lettering_height is not None else type_height(panel.height)
     if font_size is not None:
         size = caption_size = font_size
     elif type_size is not None:

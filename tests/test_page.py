@@ -114,8 +114,14 @@ class TestPanelsOnAPage:
         assert wide == last == pytest.approx(page.lettering_height * FONT_SIZE_FRACTION, abs=0.01)
 
     def test_the_type_size_is_a_third_of_the_usable_height(self):
+        source = SCENE.replace("size: [1200, 1800]", "size: [1200, 2400]")
+        (page,) = scenet.compile(source).pages
+        assert (page.height, page.lettering_height) == (2400.0, 760.0)
+
+    def test_a_third_too_short_to_letter_against_counts_as_600(self):
+        """560 would print this page's dialogue under 6 points (#458)."""
         (page,) = scenet.compile(SCENE).pages
-        assert page.lettering_height == 560.0
+        assert page.lettering_height == 600.0
 
     def test_a_panel_on_no_page_compiles_as_it_always_did(self):
         """A panel may exist only to be inherited from, through `over:`."""
