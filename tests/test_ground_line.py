@@ -209,7 +209,12 @@ def _standing(puppets: dict[str, PuppetSpec]) -> dict[str, Stature]:
 
 def _with_height(puppet: PuppetSpec, *, feet: float) -> PuppetSpec:
     """The puppet `feet` units tall, head top to feet, with its chin 100 below its head top."""
-    landmarks = {**puppet.landmarks, Landmark.FEET: feet, Landmark.CHIN: 100.0}
+    chin, was = puppet.landmarks[Landmark.CHIN], puppet.landmarks[Landmark.FEET]
+    # The lines between are squeezed with it: a puppet has them all above its feet.
+    landmarks = {
+        landmark: down if down < chin else 100.0 + (down - chin) * (feet - 100.0) / (was - chin)
+        for landmark, down in puppet.landmarks.items()
+    }
     return puppet.model_copy(update={"landmarks": landmarks})
 
 
