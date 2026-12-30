@@ -266,6 +266,9 @@ class TestARangeThatIsNoSpread:
         assert (note.rule, note.line) == ("looks-like-heading", 5)
         assert "is read as part of the title page. Two pages in a row are a spread" in note.message
 
+    def test_in_lower_case_it_is_only_prose(self):
+        assert read("The Lamp\npages 1-22\n\nPANEL 1\n").notes == ()
+
     @pytest.mark.parametrize("line", ["PAGES 4-9", "PLANCHES 4 à 9", "PAGES 3-2", "PAGES 2-2"])
     def test_it_is_prose_with_a_note(self, line: str):
         document = read(f"PAGE 1\nPANEL 1\n\n{line}\n\nPANEL 2\n")
@@ -288,6 +291,8 @@ class TestASentenceThatWraps:
             "It is the same as\npanel twenty one.",
             "It mirrors\npanel 7 (the wide one).",
             "The same as\npanel twenty-one: a lamp.",
+            "It has\nPage three Panel layout",
+            "It has\nPage borders, Panel 2.",
         ],
     )
     def test_it_stays_the_panels_description(self, text: str):
@@ -400,6 +405,11 @@ ADVICE = [
     ("PLANCHES 4 à 9", "PLANCHE 4", "4"),
     ("PAGES 4-9 The coast.", "PAGE 4", "4"),
     ("PLANCHE VINGT-DEUX", None, None),
+    ("PAGES 2-2", None, None),
+    ("PLANCHE 2-2", None, None),
+    ("PAGES 1-999999999999", None, None),
+    ("PLANCHE 1-999999999999", None, None),
+    ("PLANCHE 2-", None, None),
 ]
 
 
@@ -411,7 +421,9 @@ def test_what_a_note_says_to_write_is_read_as_the_line_meant(
     (note,) = read(f"PANEL 9\n{before}{line}\n").notes
     assert note.rule == "looks-like-heading"
     if written is None:
-        assert "Write its number in digits" in note.message
+        paged = not line.startswith(("PANEL", "CASE"))
+        how = "alone on its line" if paged else "with a full stop after it"
+        assert note.message.endswith(f". Write its number in digits, {how}")
         return
     assert note.message.partition("read as")[2].count(f"'{written}'") == 1
     gap = "\n" if "with a blank line above it" in note.message else ""
@@ -604,11 +616,15 @@ class TestAScriptWithNoPanel:
         ],
     )
     def test_a_line_that_opens_like_a_heading_is_named(self, line: str, advice: str):
-        raised = refusal(f"Pages 1-22\n\n{line}\n\n1. Wide.\n\nPANEL 2 Theo waits.\n")
-        assert raised.line == 6
+        body = f"Pages 1-22\n\n{line}\n\n1. Wide.\n\nPANEL 2 Theo waits.\n"
+        source = Path("pier.script")
+        with pytest.raises(ScriptSyntaxError) as caught:
+            parse_script_document(FRONT + body, source=source)
+        raised = caught.value
+        assert (raised.line, raised.source) == (6, source)
         assert str(raised) == (
-            f"line 6: no PANEL headings found; '{line}' opens like one, but is not read as one. "
-            f"{advice}"
+            f"pier.script: line 6: no PANEL headings found; '{line}' opens like one, but is "
+            f"not read as one. {advice}"
         )
 
     @pytest.mark.parametrize("body", ["The pier.\n", "12.5 metres of pier.\n", "12\n"])

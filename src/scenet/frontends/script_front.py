@@ -876,8 +876,7 @@ class _Headings:
 
     def read(self, line: str, number: int) -> tuple[_PageHeading | None, _PanelDraft | None]:
         """The page and the panel a line opens; neither, if it is no heading."""
-        longer = not self.speech and _has_capitals(line)
-        page, draft = _read_headings(line, number, self.page, longer=longer)
+        page, draft = _read_headings(line, number, self.page, longer=self.takes_longer(line))
         if page is None and draft is None:
             self.started = True
             if SFX_LINE.match(line):
@@ -891,18 +890,22 @@ class _Headings:
             self.page = page.label
         return page, draft
 
+    def takes_longer(self, line: str) -> bool:
+        """Whether one of the longer headings is one here."""
+        return not self.speech and _has_capitals(line)
+
     def unread(self, line: str) -> str | None:
         """How to write a line that is no heading but looks like one, or None if it does not.
 
         Asked before `read`, which moves on to the next line.
         """
-        if _read_headings(line, 0, self.page, longer=False) != (None, None):
+        if any(_read_headings(line, 0, self.page, longer=self.takes_longer(line))):
             return None
         if any(_read_headings(line, 0, self.page, longer=True)):
             if not _has_capitals(line):
                 # Under another line it is how a sentence goes on.
                 return None if self.started else "If it is a heading, write its words in capitals"
-            return "If it is a heading, a blank line above it makes it one" if self.speech else None
+            return "If it is a heading, a blank line above it makes it one"
         return _heading_advice(line)
 
 
@@ -1022,7 +1025,7 @@ def _heading_advice(line: str) -> str | None:
             return "Write its number in digits, with a full stop after it"
         written = f"{heading.group('keyword')} {_number_label(label)}"
         return f"Put a full stop after the number, as '{written}. Maya climbs the stairs.'"
-    numbers = numbers or _leading_numbers(rest, len(label or ""))
+    numbers = numbers or _leading_numbers(rest)
     if numbers is not None:
         return _pages_advice(line, numbers)
     if label is None:
@@ -1052,8 +1055,8 @@ def _leading_label(text: str) -> str | None:
     `VINGT-DEUX` is, since French numbers are read up to twenty: `VINGT` is not what it says.
     """
     words = [word.strip("#,;:.!?\u2026") for word in text[:_LONGEST_SPREAD].split(None, 2)[:2]]
-    if _number_value(" ".join(words)) is not None:
-        return " ".join(words)
+    if not words or _number_value(" ".join(words)) is not None:
+        return " ".join(words) or None
     first = words[0]
     if first[:1].isdigit():
         return first if NUMBER_LIKE.fullmatch(first) else None
@@ -1061,12 +1064,12 @@ def _leading_label(text: str) -> str | None:
     return first if _number_value(first) is not None and not joined else None
 
 
-def _leading_numbers(text: str, start: int) -> tuple[int, int] | None:
-    """The two numbers a line's text opens with, `2-3 The coast.`, joined after `start`."""
+def _leading_numbers(text: str) -> tuple[int, int] | None:
+    """The two numbers a line's text opens with, `2-3 The coast.`, the second the greater."""
     text = text[:_LONGEST_SPREAD]
-    for separator in SPREAD_SEPARATOR.finditer(text, start):
+    for separator in SPREAD_SEPARATOR.finditer(text):
         first = _number_value(text[: separator.start()].strip())
-        last = _number_value(_leading_label(text[separator.end() :].strip() or " .") or "")
+        last = _number_value(_leading_label(text[separator.end() :]) or "")
         if first is not None and last is not None and first < last < _TOO_MANY:
             return first, last
     return None
