@@ -25,7 +25,9 @@
     end the panel, and is now text, with a `looks-like-heading` note: if it is a heading, put a
     blank line above it, or a capital;
   - `Page turn.` or `Panel borders.` is prose. A name that is a word needs capitals: write
-    `PAGE ALPHA`, `PANEL ALPHA`, and `PAGE IV` for `Page IV`. `Panel A` is still a panel;
+    `PAGE ALPHA`, `PANEL ALPHA`, and `PAGE VINGT-DEUX` for `Page vingt-deux`, since French numbers
+    are read up to twenty. `Panel A` and `Page IV` are still headings, and `CASE IV` or
+    `Panel II. The sea.` is one now, since a Roman numeral is a number;
   - `PAGE TWO-THREE` is the page `2-3`, so where panels are named by their page its first is `2-3-1`,
     no longer `TWO-THREE-1`: use the new name where a file or a command names that panel.
     `PAGE 2 AND 3` and `PLANCHE 2-3` open that page too, and each has a `pages-as-one-page` note;

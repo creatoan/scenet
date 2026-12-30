@@ -101,6 +101,7 @@ is set and what is above it count:
 | `PANEL 2 (wide)`, `PANEL TWENTY ONE`, `PAGES 2-3`, `PAGE 2 AND 3`, `PAGE 1, PANEL 2` | A heading, but not in a speech: `Case six (the empty one).` under a cue is spoken. |
 | `panel 2`, `pages 4 and 5.` | In lower case, a heading only with nothing right above it but a blank line, a rule or another heading. |
 | `## panel 2`, `**panel 2**` | A heading: the Markdown says so. |
+| `Page IV`, `Panel II. The sea.` | A heading: a Roman numeral is a number, and names it as written. |
 | `PAGE ALPHA`, `PANEL A` | A heading. A name that is a word needs `PAGE` or `PANEL` in capitals: `Page turn.` is prose. |
 
 The words stay where they were written, and a `looks-like-heading` note says what would make them a

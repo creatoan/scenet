@@ -12,10 +12,10 @@ import pytest
 from scenet.errors import ScriptSyntaxError
 from scenet.frontends.script_front import (
     _cue_name,  # pyright: ignore[reportPrivateUsage]
-    _is_a_panel_label,  # pyright: ignore[reportPrivateUsage]
     _looks_like_a_cue,  # pyright: ignore[reportPrivateUsage]
     _number_value,  # pyright: ignore[reportPrivateUsage]
     _read_page_heading,  # pyright: ignore[reportPrivateUsage]
+    _read_panel_heading,  # pyright: ignore[reportPrivateUsage]
     _unquoted,  # pyright: ignore[reportPrivateUsage]
     _unquoted_spoken,  # pyright: ignore[reportPrivateUsage]
     load_script,
@@ -67,12 +67,12 @@ class TestAPageHeading:
 
 class TestAPanelLabel:
     def test_any_label_follows_panel(self):
-        assert _is_a_panel_label("PANEL", "DEPART")
-        assert _is_a_panel_label("panel", "DEPART")
+        assert _read_panel_heading("PANEL DEPART", 1, None) is not None
+        assert _read_panel_heading("panel DEPART", 1, None) is not None
 
     def test_only_a_number_follows_case(self):
-        assert not _is_a_panel_label("CASE", "DEPART")
-        assert _is_a_panel_label("CASE", "trois")
+        assert _read_panel_heading("CASE DEPART", 1, None) is None
+        assert _read_panel_heading("CASE trois", 1, None) is not None
 
 
 class TestACue:

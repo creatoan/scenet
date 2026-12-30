@@ -379,6 +379,14 @@ def opened(document: ScriptDocument) -> int:
     return len(document.panels) + len(document.layout.pages)
 
 
+def test_a_panel_with_two_numbers_is_told_to_be_two():
+    (note,) = read("PANEL 1\nPANEL 2-3 The sea.\n").notes
+    assert note.message.endswith(
+        "it is read as prose. Give each panel a heading of its own, its number followed by a full "
+        "stop, as 'PANEL 2. Maya climbs the stairs.'"
+    )
+
+
 class TestLowerCase:
     """In lower case a heading's words are also how a sentence goes on, so where they are counts."""
 
@@ -429,6 +437,83 @@ class TestLowerCase:
         assert (opened(document), document.notes) == (3, ())
 
 
+class TestARomanNumeral:
+    """It is a number, and names its page or its panel as it is written."""
+
+    @pytest.mark.parametrize(
+        ("line", "label"),
+        [
+            ("Page IV", "IV"),
+            ("PAGE XII", "XII"),
+            ("Page IV (two panels)", "IV"),
+            ("Page I", "I"),
+            ("Page I.", "I"),
+            ("PLANCHE IV", "IV"),
+        ],
+    )
+    @pytest.mark.parametrize("above", ["The lamp.", "MAYA: Hi.", ""])
+    def test_it_opens_a_page(self, above: str, line: str, label: str):
+        document = read(f"PAGE V\nPANEL 1\n{above}\n{line}\nPANEL 1\nPANEL 2\n")
+        assert pages(document) == [["V-1"], [f"{label}-1", f"{label}-2"]]
+        assert document.notes == ()
+
+    @pytest.mark.parametrize(
+        ("line", "label", "description"),
+        [
+            ("Panel II", "II", ()),
+            ("CASE IV", "IV", ()),
+            ("Panel II. The sea.", "II", ("The sea.",)),
+            ("Panel I: The sea.", "I", ("The sea.",)),
+            ("PANEL XIV - The sea.", "XIV", ("The sea.",)),
+        ],
+    )
+    @pytest.mark.parametrize("above", ["The lamp.", "MAYA: Hi.", ""])
+    def test_it_opens_a_panel(
+        self, above: str, line: str, label: str, description: tuple[str, ...]
+    ):
+        document = read(f"PANEL 1\n{above}\n{line}\n")
+        assert list(document.panels) == ["1", label]
+        assert document.descriptions.get(label, ()) == description
+        assert document.notes == ()
+
+    def test_in_the_longer_forms_too(self):
+        document = read("Page I, Panel I\nPAGE I, PANEL II (wide)\nPAGE II, PANEL I. The sea.\n")
+        assert pages(document) == [["I-I", "I-II"], ["II-I"]]
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "Page I tore out",
+            "Page I tore out.",
+            "Panel I love.",
+            "PANEL I love.",
+            "Page mix.",
+            "Panel IIX",
+            "Page IVB",
+            "Case mix.",
+        ],
+    )
+    def test_a_sentence_or_no_numeral_stays_prose(self, line: str):
+        document = read(f"PANEL 1\nThe lamp.\n{line}\n")
+        assert document.descriptions == {"1": ("The lamp.", line)}
+        assert document.notes == ()
+
+    @pytest.mark.parametrize("line", ["page iv", "page i.", "panel ii", "panel ii. The sea."])
+    def test_in_lower_case_it_needs_a_blank_line_above(self, line: str):
+        close = read(f"PANEL 1\nThe lamp.\n{line}\n\nPANEL 9\n")
+        assert opened(close) == 2
+        (note,) = close.notes
+        assert note.message.endswith(BLANK_OR_CAPITAL)
+        apart = read(f"PANEL 1\nThe lamp.\n\n{line}\n\nPANEL 9\n")
+        assert (opened(apart), apart.notes) == (3, ())
+
+    @pytest.mark.parametrize("line", ["PANEL II Maya climbs.", "PAGES II-III"])
+    def test_a_line_that_only_opens_so_is_told_to_use_digits(self, line: str):
+        (note,) = read(f"PANEL 1\n{line}\n").notes
+        assert (note.rule, note.line) == ("looks-like-heading", 5)
+        assert "Write its number in digits, " in note.message
+
+
 class TestALabelThatIsAWord:
     """`PAGE ALPHA` names a page, and `Page turn.` is a sentence."""
 
@@ -437,7 +522,9 @@ class TestALabelThatIsAWord:
         document = read(f"PANEL 1\nThe lamp.\n{line}\nPANEL 3\n")
         assert (opened(document), document.notes) == (3, ())
 
-    @pytest.mark.parametrize("line", ["Page turn.", "Panel borders.", "Page Alpha"])
+    @pytest.mark.parametrize(
+        "line", ["Page turn.", "Panel borders.", "Page Alpha", "Page vingt-deux"]
+    )
     def test_otherwise_it_is_prose_noted_where_a_heading_stands(self, line: str):
         close = read(f"PANEL 1\nThe lamp.\n{line}\n")
         assert (close.descriptions, close.notes) == ({"1": ("The lamp.", line)}, ())
@@ -640,6 +727,11 @@ class TestADirectiveThatIsNotRead:
     def test_nor_is_a_cast_members_whatever_its_case(self):
         script = "PANEL 1\n@cast: {Angle: {reference: bob}}\n@angle look at this\n"
         assert read(script).notes == ()
+
+    def test_a_name_is_one_in_the_panel_that_casts_it(self):
+        cast = "@cast: {Shot: {reference: bob}}\n"
+        document = read(f"PANEL 1\n@shot x\n\nPANEL 2\n{cast}@shot x\n\nPANEL 3\n@shot x\n")
+        assert [note.line for note in document.notes] == [5, 12]
 
     def test_the_cast_is_lowered_once_a_panel_however_many_lines_ask(self):
         lowered: list[str] = []

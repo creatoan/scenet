@@ -169,6 +169,7 @@ NOT_READ = {
     "UNREAD_HEADING": "a line that is no heading, which a note names",
     "LEADING_DIGITS": "it finds the number a note says to write, and is no form of its own",
     "UNREAD_DIRECTIVE": "a line that is no directive, which a note names",
+    "ROMAN_NUMERAL": "a number is a number however it is written",
     "PAGE_WORD": "it finds a line that opens no page, for an error to name",
     "PANEL_WORD": "it finds the line a script with no panel is refused at",
     "NUMBERED_ITEM": "a line of a script with no panel, which is refused",

@@ -151,6 +151,8 @@ PANEL_WITH_NOTE = re.compile(
 )
 # A label a panel with a description on its line may have: `1`, `4B`, `C`.
 NUMBER_LIKE = re.compile(r"\d+[^\W\d_]?|[^\W\d_]")
+# A Roman numeral, well formed: `IV`, `XII`, and not `IIX`. It names what it is on as written.
+ROMAN_NUMERAL = re.compile(r"(?=.)M{0,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})")
 # Dark Horse's `PAGE ONE (five panels)`. The label may be several words when they make a
 # number, `PAGE TWENTY ONE`; the parenthetical may state the count, or be a note.
 #
@@ -793,6 +795,7 @@ def _read_page_heading(line: str) -> _PageHeading | None:
         and numbers is None
         and _number_value(written) is None
         and not NUMBER_LIKE.fullmatch(written)
+        and not _is_roman(written, keyword)
     ):
         return None
     count, count_text, note = _parenthetical(match.group("note"))
@@ -806,6 +809,14 @@ def _read_page_heading(line: str) -> _PageHeading | None:
         numbers=numbers,
         longer=several and numbers is not None,
     )
+
+
+def _is_roman(label: str, keyword: str) -> bool:
+    """Whether a label is a Roman numeral, in capitals as `Page IV`, or all lower, `page iv`.
+
+    `Page mix` is prose, though `MIX` is 1009.
+    """
+    return ROMAN_NUMERAL.fullmatch(label.upper() if keyword.islower() else label) is not None
 
 
 def _parenthetical(written: str | None) -> tuple[int | None, str, str]:
@@ -888,6 +899,8 @@ class _Heading:
     draft: _PanelDraft | None = None
     #: Whether a sentence may go on so: `PANEL 2 (wide)`, `PANEL TWENTY ONE`, `PAGES 2-3`.
     longer: bool = False
+    #: The word the line opens with, as written.
+    keyword: str = ""
 
     @property
     def labels(self) -> list[str]:
@@ -896,8 +909,11 @@ class _Heading:
 
     @property
     def numbered(self) -> bool:
-        """Whether each has a number: `2`, `4B` or `2-3`, but not `A`."""
-        return all(any(character.isdigit() for character in label) for label in self.labels)
+        """Whether each has a number: `2`, `4B`, `2-3` or `IV`, but not `A`."""
+        return all(
+            any(character.isdigit() for character in label) or _is_roman(label, self.keyword)
+            for label in self.labels
+        )
 
     @property
     def is_word(self) -> bool:
@@ -917,6 +933,7 @@ class _Headings:
     - The longer forms -- `PANEL 2 (wide)`, `PANEL TWENTY ONE`, `PAGES 2-3`, `PAGE 1, PANEL 2`
       -- are never one in a speech: `Case six (the empty one).` under a cue is what somebody
       says. A blank line ends a speech.
+    - A number may be Roman, `Page IV`, in capitals unless the whole heading is not.
     - In lower case, `pages 4 and 5.`, a line is one only with a number, and with nothing but a
       blank line or a heading above it.
     - A label that is a word, `PAGE ALPHA`, asks for `PAGE` in capitals: `Page turn.` is prose.
@@ -1011,19 +1028,22 @@ def _find_heading(line: str, number: int, page: str | None) -> _Heading | None:
     `page` is the page already open, which a panel heading alone is on. Whether the line is a
     heading where it stands is for `_Headings` to say.
     """
+    keyword = line.partition(" ")[0]
     both = PAGE_AND_PANEL.match(line)
     if both is not None:
         heading = _read_page_heading(both.group("page").strip())
         # Both labels are numbers here, whatever the keyword: `Page three panel layout` is prose.
-        if heading is not None and not _Heading(page=heading).is_word:
+        if heading is not None and not _Heading(page=heading, keyword=keyword).is_word:
             draft = _read_panel_heading(both.group("panel"), number, heading.label, strict=True)
             if draft is not None:
-                return _Heading(page=heading, draft=draft, longer=True)
+                return _Heading(page=heading, draft=draft, longer=True, keyword=keyword)
     heading = _read_page_heading(line)
     if heading is not None:
-        return _Heading(page=heading, longer=heading.longer)
+        return _Heading(page=heading, longer=heading.longer, keyword=heading.keyword)
     draft = _read_panel_heading(line, number, page)
-    return _Heading(draft=draft, longer=_is_longer(line)) if draft is not None else None
+    if draft is None:
+        return None
+    return _Heading(draft=draft, longer=_is_longer(line), keyword=keyword)
 
 
 def _is_longer(line: str) -> bool:
@@ -1050,38 +1070,43 @@ def _read_panel_heading(
     """
     # A note first: a label alone takes any mark but a space, so `1(wide)` would be one.
     described = PANEL_WITH_NOTE.match(line)
-    if described is None or not _is_a_panel_label("CASE", described.group("label")):
+    if described is None or not _is_a_number(described):
         bare = PANEL_HEADING.match(line)
         # `CASE` and `VIGNETTE` are words too: `CASE CLOSED` is a cue, not a panel.
-        if bare is not None and _is_a_panel_label(
-            "CASE" if strict else bare.group("keyword"), bare.group("label")
-        ):
+        if bare is not None and (_is_a_number(bare) or (not strict and _is_one_word(bare))):
             return _PanelDraft(line=number, label=_number_label(bare.group("label")), page=page)
         described = PANEL_WITH_DESCRIPTION.match(line)
-    if described is None or not _is_a_panel_label("CASE", described.group("label")):
+    if described is None or not _is_a_number(described):
         return None
     draft = _PanelDraft(line=number, label=_number_label(described.group("label")), page=page)
     draft.description.append(described.group("description").strip())
     return draft
 
 
-def _is_a_panel_label(keyword: str, label: str) -> bool:
-    """Whether a heading's label names a panel.
+def _is_a_number(heading: re.Match[str]) -> bool:
+    """Whether a panel heading's label is a number: `2`, `4B`, `C`, `TWENTY ONE` or `IV`."""
+    keyword, label = heading.group("keyword", "label")
+    return (
+        NUMBER_LIKE.fullmatch(label) is not None
+        or _number_value(label) is not None
+        or _is_roman(label, keyword)
+    )
 
-    Any one word after `PANEL` alone on its line; only a number after `CASE` or `VIGNETTE`, or
-    before a description, since those are words too, or in two words, `TWENTY ONE`.
-    """
-    if keyword.upper() == "PANEL" and len(label.split()) == 1:
-        return True
-    return NUMBER_LIKE.fullmatch(label) is not None or _number_value(label) is not None
+
+def _is_one_word(heading: re.Match[str]) -> bool:
+    """Whether a heading is `PANEL` and any one word, which names a panel alone on its line."""
+    return heading.group("keyword").upper() == "PANEL" and len(heading.group("label").split()) == 1
 
 
 def _unread_heading(line: str) -> re.Match[str] | None:
     """How a line that is no heading opens like one: its word in capitals, and a number."""
     heading = UNREAD_HEADING.match(line)
-    if heading is None or _number_value(heading.group("label")) is None:
+    if heading is None:
         return None
-    return heading
+    label = heading.group("label")
+    # `PANEL I love.` is a sentence, and `PANEL II Maya climbs.` lacks its full stop.
+    roman = len(label) > 1 and _is_roman(label, heading.group("keyword"))
+    return heading if roman or _number_value(label) is not None else None
 
 
 def _heading_advice(line: str) -> str | None:
@@ -1137,9 +1162,9 @@ def _pages_advice(line: str, numbers: tuple[int, int]) -> str:
     return _one_heading_each(line, str(first))
 
 
-def _as_one_page(page: _PageHeading) -> str:
+def _as_one_page(page: _PageHeading, numbers: tuple[int, int]) -> str:
     """What the note on a heading that joins two numbers says: a spread, or one page's name."""
-    first, last = page.numbers or (0, 0)
+    first, last = numbers
     named = f"{page.keyword} {echo(page.written)}"
     if last == first + 1:
         return (
@@ -1388,7 +1413,9 @@ class _Reader:
         self.panels_on_page = 0
         if page.numbers is not None:
             self.notes.append(
-                _Note("pages-as-one-page", _as_one_page(page), number, tail=self.stretch)
+                _Note(
+                    "pages-as-one-page", _as_one_page(page, page.numbers), number, tail=self.stretch
+                )
             )
 
     def unread(self, line: str, number: int, advice: str | None) -> None:
