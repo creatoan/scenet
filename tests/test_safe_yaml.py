@@ -6,9 +6,7 @@ been asked not to (yaml/pyyaml#41, still open). For a language that rejects ever
 silently losing a known one -- a whole panel, a cast member -- is the worst failure.
 """
 
-import gc
 import re
-import time
 from collections.abc import Callable
 from pathlib import Path
 
@@ -26,6 +24,7 @@ from scenet.safe_yaml import (
     echo,
     load,
 )
+from tests.linear_time import assert_equal_work
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -420,36 +419,23 @@ class TestSyntaxErrorsInScenetsWords:
 class TestTimeOnUntrustedText:
     """A message is made in time linear in the document, which may be 8 MiB of anything.
 
-    The garbage collector makes a run that allocates much superlinear in the heap it finds,
-    and a busy machine adds noise: so each run is timed with the collector off, in the CPU
-    time of this process rather than on the clock, which also counts the wait for a
-    processor; the two sizes are far apart (a linear scan takes 32 times as long on 32 times
-    the text, a quadratic one 1,024 times), and the bound sits well clear of both.
+    The two sizes are far apart: a linear scan takes 32 times as long on 32 times the text, a
+    quadratic one 1,024 times. `tests/linear_time.py` says how they are timed.
     """
 
     @staticmethod
-    def _seconds(kind: str, size: int) -> float:
+    def _refused(kind: str, size: int) -> yaml.YAMLError:
         line = '  k{}: {{by: alice, text: "Hello there", prefer: top_left}}\n'
         count = size // len(line.format(0))
         text = "cast:\n" + "".join(line.format(index) for index in range(count)) + kind
         with pytest.raises(yaml.YAMLError) as caught:
             load(text)
-        best = float("inf")
-        gc.collect()
-        gc.disable()
-        try:
-            for _ in range(3):
-                start = time.process_time()
-                describe(caught.value)
-                best = min(best, time.process_time() - start)
-        finally:
-            gc.enable()
-        return best
+        return caught.value
 
     @pytest.mark.parametrize("tail", ["z: [b, }\n", "z: [1]]\n", "text: Wait: what?\n"])
     def test_describing_scales_linearly(self, tail: str) -> None:
-        small, large = self._seconds(tail, 32_000), self._seconds(tail, 1_000_000)
-        assert large < 300 * max(small, 0.005), (small, large)
+        small, large = self._refused(tail, 32_000), self._refused(tail, 1_024_000)
+        assert_equal_work(describe, small, large, 32)
 
 
 # What a quote followed by `word:` is, said three ways: a stray quote inside the text (double

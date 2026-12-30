@@ -1,14 +1,22 @@
-"""Whether reading a line takes time linear in its length, which untrusted text must (py/redos).
+"""Whether reading a text takes time linear in its length, which untrusted text must (py/redos).
 
-Each run is timed with the garbage collector off, in the CPU time of this process rather than
-on the clock, as `TestTimeOnUntrustedText` in `tests/test_safe_yaml.py` explains. The longer
-line is 32 times the shorter: a linear reader takes 32 times as long, a quadratic one 1,024.
+Equal work is compared: one read of a long text against as many reads of a short one as make up
+its length. A linear reader takes as long for both, and a quadratic one 32 times as long for the
+long text, or 16 times for `assert_linear_in_lines`; no bound is in seconds, so a slow machine
+changes nothing.
+
+Each span is timed with the garbage collector off, since it makes a run that allocates much
+superlinear in the heap it finds, and in the CPU time of this process rather than on the clock,
+which also counts the wait for a processor. Windows counts that time in ticks of 15.6 ms and may
+leave one out, so a span is repeated until it is several ticks long.
 """
 
 import gc
 import time
 from collections.abc import Callable
 from typing import NamedTuple
+
+import pytest
 
 SHORT, LONG = 2_000, 64_000
 
@@ -24,24 +32,48 @@ class Hostile(NamedTuple):
         return self.start + self.unit * (size // len(self.unit)) + self.end
 
 
-def _seconds(read: Callable[[str], object], line: str) -> float:
-    best = float("inf")
+#: How long, in seconds, the short reads together are made to last: four ticks on Windows.
+SPAN = 0.06
+#: How many times as long the long read may take: 1 for a linear reader, 16 for a quadratic one.
+BOUND = 4
+
+
+def _seconds[T](read: Callable[[T], object], text: T, times: int) -> float:
+    start = time.process_time()
+    for _ in range(times):
+        read(text)
+    return time.process_time() - start
+
+
+def assert_equal_work[T](read: Callable[[T], object], short: T, long: T, times: int) -> None:
+    """Whether reading `long` takes as long as reading `short`, a `times`-th of it, `times` times.
+
+    The best of three counts: noise can make one comparison wrong, and a reader that is not
+    linear is wrong in each. The first good one is the answer, so a linear reader is timed once.
+    """
     gc.collect()
     gc.disable()
     try:
-        for _ in range(3):
-            start = time.process_time()
-            read(line)
-            best = min(best, time.process_time() - start)
+        read(short)  # What a first read alone pays for, such as compiling a pattern.
+        rounds = 1
+        while (small := _seconds(read, short, rounds * times)) < SPAN:
+            rounds *= 2
+        measured: list[tuple[float, float]] = []
+        for attempt in range(3):
+            if attempt:
+                small = _seconds(read, short, rounds * times)
+            large = _seconds(read, long, rounds)
+            if large < BOUND * small:
+                return
+            measured.append((small, large))
     finally:
         gc.enable()
-    return best
+    pytest.fail(f"the long text takes over {BOUND} times as long as equal work: {measured}")
 
 
 def assert_linear(read: Callable[[str], object], line: Hostile) -> None:
-    """The bound is well clear of both, as is its floor, under which a clock says nothing."""
-    small, large = _seconds(read, line.of(SHORT)), _seconds(read, line.of(LONG))
-    assert large < 300 * max(small, 0.005), (small, large)
+    """Whether a line takes time linear in its length: the longer is 32 times the shorter."""
+    assert_equal_work(read, line.of(SHORT), line.of(LONG), LONG // SHORT)
 
 
 #: How many times over a script repeats its lines, for `assert_linear_in_lines`.
@@ -49,10 +81,8 @@ FEW, MANY = 250, 4_000
 
 
 def assert_linear_in_lines(read: Callable[[str], object], repeated: Callable[[int], str]) -> None:
-    """Whether a script of many lines takes time linear in how many there are.
+    """Whether a script of many lines takes time linear in how many there are: 16 times as many.
 
-    The longer is 16 times the shorter: a linear reader takes 16 times as long, a quadratic one
-    256. `repeated` writes the script that says a thing so many times.
+    `repeated` writes the script that says a thing so many times.
     """
-    small, large = _seconds(read, repeated(FEW)), _seconds(read, repeated(MANY))
-    assert large < 64 * max(small, 0.005), (small, large)
+    assert_equal_work(read, repeated(FEW), repeated(MANY), MANY // FEW)
