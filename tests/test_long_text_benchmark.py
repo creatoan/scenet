@@ -182,8 +182,8 @@ class TestA400WordBalloon:
         """The panel refused above, which the ninth way of setting it has room for."""
         panel = _panel(tmp_path, self.TEXT)
         assert main(["build", str(panel), "-o", str(tmp_path / "long.svg")]) == 0
-        assert 0 < work.stepped <= 18_000
-        assert 0 < work.added <= 1_670_000
+        assert 0 < work.stepped <= 7_650
+        assert 0 < work.added <= 393_000
         assert 0 < work.scored <= 6_100
 
     def test_as_shipped_where_no_way_of_setting_it_fits(
@@ -195,8 +195,8 @@ class TestA400WordBalloon:
         out = capsys.readouterr()
         assert f"{panel}:20:" in out.out + out.err
         assert "balloon-placement" in out.out + out.err
-        assert 0 < work.stepped <= 20_500
-        assert 0 < work.added <= 2_820_000
+        assert 0 < work.stepped <= 6_850
+        assert 0 < work.added <= 550_000
         assert 0 < work.scored <= 8_200
 
 

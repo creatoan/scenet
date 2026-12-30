@@ -20,7 +20,7 @@ import math
 import re
 import threading
 import unicodedata
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from importlib.resources import files
 from pathlib import Path
@@ -2365,7 +2365,10 @@ def line_breaks(
             tuple(line.runs for line in lines) if faces else (),
         )
 
-    def wrappings() -> Iterator[_Wrapping]:
+    # What was tried, by its number of lines: the measure, and what the block costs.
+    tried: dict[int, list[tuple[float, float]]] = {}
+
+    def wrapping_costs() -> Iterator[tuple[_Wrapping, float]]:
         # Every run's width is a measure at which the wrapping may change, and between two
         # of them it cannot: those are the measures worth trying (`candidate_measures`).
         # Tried in order from the widest word up, as the search always did, but only where
@@ -2376,18 +2379,14 @@ def line_breaks(
         measure = widest_word
         while True:
             spans, widths, overflow = runs.breaks(measure)
-            yield spans, widths
+            cost = _shape_score(block(spans, widths, faces=False), target_aspect)
+            tried.setdefault(len(spans), []).append((measure, cost))
+            yield (spans, widths), cost
             if overflow == math.inf:
                 return
             measure = overflow
 
-    def best_shaped(found: Iterable[_Wrapping]) -> _Wrapping | None:
-        return cheapest(
-            (wrapping, _shape_score(block(*wrapping, faces=False), target_aspect))
-            for wrapping in found
-        )
-
-    best = best_shaped(wrappings())
+    best = cheapest(wrapping_costs())
     if best is None:
         # Only reachable when every wrapping scores as no shape at all: a text whose letters
         # have no width. It is set on one line.
@@ -2404,17 +2403,56 @@ def line_breaks(
         return
     yield block(*best, faces=True)
 
-    by_lines: dict[int, list[_Wrapping]] = {}
-    for wrapping in wrappings():
-        by_lines.setdefault(len(wrapping[0]), []).append(wrapping)
-    del by_lines[len(best[0])]
-    others = [other for found in by_lines.values() if (other := best_shaped(found))]
+    # The others come from what the search noted, and are wrapped again alone: a crowded panel
+    # asks for them all, and searching a long text twice is most of what refusing it costs.
+    del tried[len(best[0])]
+    others = [
+        other for found in tried.values() if (other := cheapest((each, each[1]) for each in found))
+    ]
     for _ in range(OTHER_BREAKS):
-        following = best_shaped(others)
+        following = cheapest((each, each[1]) for each in others)
         if following is None:
             return
         others.remove(following)
-        yield block(*following, faces=True)
+        spans, widths, _overflow = runs.breaks(following[0])
+        yield block(spans, widths, faces=True)
+
+
+class Shapes:
+    """The shapes of a panel's texts, each worked out once however often it is asked for.
+
+    A panel is laid out again when it is full, and part of it when a balloon covers somebody,
+    and what a text's lines are depends on neither: only on its words, faces and type size.
+
+    Example:
+        >>> from scenet.solve.text import Shapes, Styled, Typeface
+        >>> shapes = Shapes(Typeface())
+        >>> text = Styled.of("We have to go.")
+        >>> next(shapes.of(text, 24.0)) is next(shapes.of(text, 24.0))
+        True
+    """
+
+    def __init__(self, typeface: Typeface) -> None:
+        """None yet, of texts set in this family."""
+        self._typeface = typeface
+        self._known: dict[tuple[Styled, float], tuple[list[TextBlock], Iterator[TextBlock]]] = {}
+
+    def of(self, text: Styled, font_size: float) -> Iterator[TextBlock]:
+        """What `line_breaks` gives for a text at a type size, worked out as it is asked for."""
+        known = self._known.get((text, font_size))
+        if known is None:
+            known = [], line_breaks(text, font_size=font_size, typeface=self._typeface)
+            self._known[text, font_size] = known
+        found, more = known
+        index = 0
+        while True:
+            if index == len(found):
+                block = next(more, None)
+                if block is None:
+                    return
+                found.append(block)
+            yield found[index]
+            index += 1
 
 
 def _shape_score(block: TextBlock, target: float) -> float:

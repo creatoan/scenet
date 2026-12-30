@@ -69,12 +69,12 @@ from scenet.solve.speakers import NOBODY, Bystanders, Speaker
 from scenet.solve.text import (
     PADDING_FACTOR,
     FontMetrics,
+    Shapes,
     Styled,
     TextBlock,
     Typeface,
     balloon_size,
     lettered,
-    line_breaks,
 )
 
 # Candidate ring around the speaker's head.
@@ -1432,6 +1432,7 @@ def place_script(
         panel=panel,
         frame=_Frame(bounds or panel, outline),
         typeface=family,
+        shapes=Shapes(family),
         masses=masses,
         marks=marks,
         limits=_Limits(
@@ -1502,6 +1503,7 @@ class _Scene:
     panel: BBox
     frame: "_Frame"
     typeface: Typeface
+    shapes: Shapes
     masses: Sequence[tuple[Polygon, float]]
     marks: Sequence[BaseGeometry]
     limits: _Limits
@@ -1845,7 +1847,7 @@ def _unstruck(place: _Place) -> _Reads:
 def _set_where_it_fits(
     text: Styled,
     font_size: float,
-    typeface: Typeface,
+    shapes: Shapes,
     fit: _Fit,
     find: Callable[[TextBlock], _Place | None],
     *,
@@ -1856,7 +1858,7 @@ def _set_where_it_fits(
     Args:
         text: The words.
         font_size: Their type size.
-        typeface: The family they are measured in.
+        shapes: What the panel's texts can be broken into.
         fit: Whether any but the best shape may be tried.
         find: The best place for a block, or `None` when it has none.
         judge: How well it reads in a place.
@@ -1866,7 +1868,7 @@ def _set_where_it_fits(
         none has one.
     """
     fitted: _Set | None = None
-    for index, block in enumerate(line_breaks(text, font_size=font_size, typeface=typeface)):
+    for index, block in enumerate(shapes.of(text, font_size)):
         place = find(block)
         if place is not None:
             reads = judge(place)
@@ -2004,7 +2006,7 @@ def _place_balloon(
         found = replace(at, reads=judge(at.place))
     else:
         found = _set_where_it_fits(
-            lettered((event,), 0), lettering.font_size, scene.typeface, fit, find, judge=judge
+            lettered((event,), 0), lettering.font_size, scene.shapes, fit, find, judge=judge
         )
     if found is None:
         raise BalloonPlacementError(
@@ -2046,6 +2048,9 @@ class _Look:
         gap: What it keeps clear between it and other lettering.
         usual: The best of the usual places.
         covers: The shares of that place over the speaker and over others.
+        room: Where a box may be, for what is drawn of it to stay inside the panel.
+        reach: How far from the speaker's head a place may be: as far as the ring goes, or as
+            the usual place is.
         known: What each place looked at costs, worked out once.
     """
 
@@ -2063,6 +2068,8 @@ class _Look:
     gap: float
     usual: _Place
     covers: tuple[float, float]
+    room: BBox
+    reach: float
     known: dict[BBox, float] = field(default_factory=dict)
 
     def cost(self, candidate: BBox) -> float:
@@ -2091,6 +2098,22 @@ class _Look:
 
     def is_free(self, candidate: BBox) -> bool:
         """Whether the balloon may go there, near enough, and strike out no words."""
+        return self._is_near(candidate) and self._is_clear(candidate)
+
+    def _is_near(self, candidate: BBox) -> bool:
+        """The cheap half: inside the panel, in reach of the speaker, and read in order.
+
+        Hundreds of places are looked at for a balloon and most are turned down, half of them
+        here; so what no place changes is worked out once.
+        """
+        return (
+            self.room.contains(candidate)
+            and candidate.centre.distance_to(self.speaker.face.centre) <= self.reach
+            and _reading_order_allows(self.down.boxes, candidate, self.limits.direction)
+        )
+
+    def _is_clear(self, candidate: BBox) -> bool:
+        """The dear half: off every box, face and inset, with no words struck out."""
         gap, down, limits = self.gap, self.down, self.limits
         clearance = BBox(
             candidate.x - gap,
@@ -2098,14 +2121,8 @@ class _Look:
             candidate.width + 2 * gap,
             candidate.height + 2 * gap,
         )
-        head, place = self.speaker.face, self.usual.box
-        ring = RING_RADII[-1] * (head.r + math.hypot(place.width, place.height) / 2)
-        reach = max(ring, place.centre.distance_to(head.centre))
         return (
-            limits.room(self.scene.panel).contains(candidate)
-            and candidate.centre.distance_to(head.centre) <= reach
-            and not any(clearance.overlap_area(other) > 0 for other in down.boxes)
-            and _reading_order_allows(down.boxes, candidate, limits.direction)
+            not any(clearance.overlap_area(other) > 0 for other in down.boxes)
             and _is_legal(
                 candidate,
                 self.scene.speakers,
@@ -2137,7 +2154,7 @@ class _Look:
 
     def nearby(self, best: _Place, *, more: float, off_everybody: bool) -> _Place:
         """The best place round one of the grid's, which is a step away from the best there is."""
-        room = self.limits.room(self.scene.panel)
+        room = self.room
         sides = (1, 0, -1) if self.limits.direction is Direction.RTL else (-1, 0, 1)
         for halving in range(1, LOOK_FINER + 1):
             step = 1.0 / (LOOK_STEPS * 2**halving)
@@ -2199,6 +2216,8 @@ def _better_place(
     others += scene.bystanders.bodies
     voices = zip(down.drawn, down.voices, strict=True)
     place = usual.box
+    head = scene.speakers[speaker_id].face
+    ring = RING_RADII[-1] * (head.r + math.hypot(place.width, place.height) / 2)
     look = _Look(
         scene=scene,
         own=own,
@@ -2214,6 +2233,8 @@ def _better_place(
         gap=LOOK_GAP * min(scene.panel.width, scene.panel.height),
         usual=usual,
         covers=(_shares_over([place], own)[0], _shares_over([place], others)[0]),
+        room=limits.room(scene.panel),
+        reach=max(ring, place.centre.distance_to(head.centre)),
     )
     covers = sum(look.covers) >= CLEAR_SHARE
     struck = 0.0 if usual.clear else W_STRUCK
@@ -2228,8 +2249,9 @@ def _better_place(
     size = (place.width, place.height)
     beside = 2 * look.gap
     gaps = (em, beside) if look.foreign else (beside,)
-    room = limits.room(scene.panel)
-    off, no_worse = look.sorted_out(_look_positions(size, room, down.boxes, gaps, limits.direction))
+    off, no_worse = look.sorted_out(
+        _look_positions(size, look.room, down.boxes, gaps, limits.direction)
+    )
     # With nowhere clear of everybody, the usual place may still be the best there is.
     candidates = off or ([place, *no_worse] if usual.clear else no_worse)
     more = 0.0 if off else W_COVERING
@@ -2475,7 +2497,7 @@ def _place_off_panel(
         )
 
     found = _set_where_it_fits(
-        lettered((event,), 0), lettering.font_size, scene.typeface, fit, find, judge=_unstruck
+        lettered((event,), 0), lettering.font_size, scene.shapes, fit, find, judge=_unstruck
     )
     if found is None:
         raise BalloonPlacementError(
@@ -2687,7 +2709,7 @@ def _place_caption(
         )
 
     found = _set_where_it_fits(
-        lettered(scene.events, order), font_size, scene.typeface, fit, find, judge=_unstruck
+        lettered(scene.events, order), font_size, scene.shapes, fit, find, judge=_unstruck
     )
     if found is None:
         raise BalloonPlacementError(
