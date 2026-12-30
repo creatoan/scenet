@@ -13,6 +13,7 @@ import pytest
 from scenet.assets.contract import (
     CORE_POSES,
     BodyPlan,
+    Landmark,
     PuppetSpec,
     default_library,
     load_puppet,
@@ -23,6 +24,7 @@ from scenet.assets.kinematics import (
     ResolvedPuppet,
     ResolvedShape,
     resolve,
+    stature,
 )
 from scenet.geom import Point
 
@@ -79,9 +81,7 @@ def test_every_pose_is_told_from_the_others_filled_black(name: str):
     shapes = {pose: _silhouette(name, pose) for pose in HUMAN}
     for one, other in combinations(HUMAN, 2):
         different = len(shapes[one] ^ shapes[other])
-        # The nearest pair is Pip standing and Pip's crossed arms, whose two ends show at the
-        # sides of the body. Every other pair is twenty cells apart or more.
-        assert different >= 12, (one, other, different)
+        assert different >= 20, (one, other, different)
 
 
 def test_walking_strides_with_an_arm_forward_and_one_back(name: str):
@@ -118,6 +118,28 @@ def test_sitting_has_level_thighs_and_an_upright_back(name: str):
         assert hip.x < wrist.x < knee.x
         assert hip.y - 0.5 * head < wrist.y < hip.y
     assert joints["head"].x == joints["root"].x
+
+
+def test_sitting_has_both_soles_on_the_floor(name: str):
+    """One lower than the other would leave a foot in the air: a figure stands on the lowest."""
+    _, figure = _drawn(name, "sitting")
+    assert figure.joints["ankle_l"].y == pytest.approx(figure.joints["ankle_r"].y)
+
+
+def test_sitting_is_well_clear_of_every_line_a_shot_would_lose(name: str):
+    """A shot becomes the full shot where its line leaves less than half a head of the body out.
+
+    So a change of a few degrees to a pose near such a line would change the size at that shot.
+    Seated, the body ends between the lines of a medium full and a cowboy shot, a quarter of a
+    head or more from both on every puppet.
+    """
+    puppet = PUPPETS[name]
+    seated = stature(puppet, "sitting")
+    head, feet = puppet.units_per_head, puppet.landmarks[Landmark.FEET]
+    for line, down in puppet.landmarks.items():
+        if line is not Landmark.FEET:
+            least = min(0.5 * head, (feet - down) / 2)
+            assert abs(seated.length - down - least) > 0.25 * head, line
 
 
 def test_waving_has_one_hand_up_clear_of_the_face(name: str):

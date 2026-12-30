@@ -7,3 +7,7 @@
   A puppet with the joints of `alice` can start from her angles. A puppet with
   `body_plan: quadruped` changes nothing: its core is still `standing_neutral`, `sitting`, `lying`
   and `running`.
+  - `alice` and `bob` draw `arms_crossed` and `hands_on_hips` anew, so that each reads at a glance:
+    the forearms cross on the chest with both hands tucked in, and the elbows stand out with the
+    hands at the waist. A panel that uses either moves. The camera may stand a little closer or
+    further back, since the arms reach less far or further, and a balloon beside them may move.
