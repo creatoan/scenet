@@ -1406,36 +1406,50 @@ others.
 
 `diagnostics.py` measured 94.3%, under its 96% ([#579](https://github.com/creatoan/scenet/issues/579), run `50801750862`: 174 survivors of 3,039). Most were what only shows with two faults at once, or a fault above the one looked at: what a reduction remembers, which line a finding of a comic script is put at once a cue above it is cut, a picture inherited through `@over:`, the file, folder and library a `deep` check hands the compiler, and a syntax with no check of its own. `tests/test_diagnostics_mutants.py` states each. One survivor was a bug: `check` put a script's `missing-glyph` finding on an earlier cue when another fault had cut one, fixed with its own test in `tests/test_script_salvage.py`.
 
-The survivors left are accepted below, numbered from run [`51451012354`](https://github.com/creatoan/scenet/actions/runs/51451012354), which left 57 of 3,041 (98.1%).
+Findings as data ([#372](https://github.com/creatoan/scenet/issues/372)) and the checks that came with it brought the leg to 95.9%, under its 96% again (run [`52745522086`](https://github.com/creatoan/scenet/actions/runs/52745522086): 134 survivors of 3,260). `tests/test_diagnostics_survivors.py` kills 48 of them: the font, the root and the library a check is given, reaching every stage that reads them, and what is said of a panel once something was cut from it.
+
+The survivors left are accepted below, numbered from run [`52745522086`](https://github.com/creatoan/scenet/actions/runs/52745522086).
 
 | Mutants | Change | Why it cannot change an output |
 |---|---|---|
+| `rule_named` 4, 8, 9, 10 | the type `cast` is told | `typing.cast` returns its value and reads no type. |
 | `_nearest` 8, 10 | the walk up a path ends one step later, or takes two at a time | `locate` gives the deepest node it reaches, so the first try answers for every text that composes, and no try answers for one that does not. |
+| `_diagnose_setting` 4, 8 to 11; `_diagnose_figures` 15, 19 to 22 | the place `load_image` puts in its error | The first writes the finding's path itself, and the second drops the error: `image-file` has said it. |
+| `_diagnose_script_letters` 41 | the rule of the finding handed to `read_back` as `None` | It asks a rule only whether it is `unknown-actor` or `limit`, and the finding reported has its own. |
+| `_Reduced.__init__` 8 | the panel as written starts as `None` | `normalised` sets it before anything reads it. |
 | `_Reduced._finding` 12, 18 | what a finding allows left out; its rule not given to `pointed_at` | Only the script's override is handed what a finding allows. Only an unknown key is pointed at elsewhere, and neither normalising nor validation raises one here: the parsers do. |
-| `_at_the_panels_masses` 47; `_scene_entries` 97; `_diagnose_script_setting` 44; `_diagnose_script_figures` 80; `_diagnose_script_lettering` 45; `_diagnose_script_cast` 58 | `source=source` left out of `dataclasses.replace` | The finding replaced is of that file already. |
-| `_diagnose_scene` 176, 177 | the path of a composition error with none | Every composition error is at the `over:` it is about. |
-| `_diagnose_scene` 259, 264; `_diagnose_script` 174, 179 | `compile_text` without the file | It is given the folder, and the finding names the file itself. |
-| `_diagnose_scene` 271, 272 | the path of a paged compile's error with none | An error raised compiling a panel is placed under it, and a page's own faults are found before. |
+| `_Reduced.normalised` 6 | the findings so far replaced | It is asked only when there are none. |
+| `_Reduced.normalised` 17; `_diagnose_panel` 52 | a fault with no place cut all the same; a panel normalising gave up on validated anyway | Cutting the whole panel gives up on it too. What validating adds is about the panel as a whole, which is above what was deleted, so not said. |
+| `_Reduced.validated` 56 | `later=False` to `None` | It is read as a truth value alone. |
+| `_Reduced._reduced` 29 | a limit of another place kept beside the script's | The first validation says every other limit, or the place is above one deleted, so not said. |
+| `_Reduced._as_written` 15, 18, 19 | `zip` not strict | `staged_at` gives one index for each relation kept. |
+| `_Reduced.read_back` 17 | a finding that did not move located again | It is located where it was. |
+| `_at_the_panels_masses` 49; `_scene_entries` 98; `_diagnose_script_setting` 44; `_diagnose_script_figures` 80; `_diagnose_script_lettering` 45; `_diagnose_script_cast` 58 | `source=source` left out of `dataclasses.replace` | The finding replaced is of that file already. |
+| `_scene_entries` 97; `_diagnose_source` 70 | the panel left out of `dataclasses.replace` | `_diagnose_source` names every finding's panel last, and a finding whose path holds a panel's name has read it already. |
+| `_diagnose_scene` 178, 179 | the path of a composition error with none | Every composition error is at the `over:` it is about. |
+| `_diagnose_scene` 247 | a finding said not remembered | `_once_at_the_default` gives each once. |
+| `_diagnose_scene` 264, 270; `_diagnose_script` 178, 184 | `compile_text` without the file | It is given the folder, and the finding names the file itself. A document that is JSON opens with `{`, and is read as JSON whatever its file is called. |
+| `_diagnose_scene` 278, 279 | the path of a paged compile's error with none | An error raised compiling a panel is placed under it, and a page's own faults are found before. |
 | `_scene_entries` 4, 11 | `if defaults` always true | Merging no defaults into a panel gives the panel. |
-| `_scene_entries` 9, 10, 26, 35 | where a left-out voice stood, lost or read without the defaults | That only puts the voice's balloon on its side, which only `--deep`'s compile reads; no document of 960 tried had a finding that changed. |
-| `_scene_entries` 64 | a path inside another file read as the document's | No path inside a puppet file or a contract is a path the document's defaults hold. |
-| `_scene_entries` 110, 111, 112; `_salvaged` 44 | a finding about no default given its panel's name, or one in another file not given it | The name only merges findings of one rule, path and file: a panel holds one of a rule at a place, and a contract's or a puppet file's fault says the same for every panel that reads it. |
-| `_diagnose_script` 1 | `deep` defaults to true | Its one caller passes it. |
+| `_scene_entries` 64; `_diagnose_source` 64 | a path inside another file read as the document's | No path inside a puppet file or a contract is a path the document's defaults hold, or one of its lists. |
+| `_scene_entries` 111, 112, 113; `_salvaged` 46 | a finding about no default given its panel's name, or one in another file not given it | The name only merges findings of one rule, path and file: a panel holds one of a rule at a place, and a contract's or a puppet file's fault says the same for every panel that reads it. |
+| `_diagnose_panel` 1; `_diagnose_source` 1; `_diagnose_script` 1 | `deep` defaults to true | Every caller passes it. |
+| `_in_source_order` 9, 12, 13 | where a finding with no region is sorted | Lines and columns count from 1, so it still comes before every place, and two of them still tie. |
 | `_diagnose_script` 9, 12 | the parser not told the file | The file only prefixes the text of its errors, which a finding leaves out. |
-| `_diagnose_script` 97; `_diagnose_script_letters` 39 | the script's text not passed; the rule of the finding handed to `read_back` as `None` | The text is not read, and `read_back` asks a rule only whether it is `unknown-actor`. |
-| `_diagnose_script` 151 | `len(path) > 1` to `> 2` | A word count's path is `("script",)` or four steps long. |
-| `_diagnose_script` 196, 197, 198, 200 | the path and line of a compile error with no panel, or none in it | A script's compile errors are its panels', each placed under its panel; a page's faults are refused as the script is read. |
-| `_ScriptReduced._finding` 6, 7 | `<root>` misspelt | Only a finding about the panel as a whole says it, and validation raises none: the checks across fields wait. |
-| `_ScriptReduced._finding` 16 | a fault of the front matter not remembered | Each panel then finds it again, and `_once_at_the_default` makes one of them. |
-| `_ScriptReduced._first_validation` 8 | `_deleted` not told the rule | It asks only whether the rule is `unknown-actor`, which validating the fields never raises. |
-| `_salvaged` 38 | a panel normalising gave up on validated anyway | What that adds is about the panel as a whole, which is above what was deleted, so not said. |
+| `_diagnose_script` 99 | the script's text not passed | It is not read. |
+| `_diagnose_script` 153 | `len(path) > 1` to `> 2` | A word count's path is `("script",)` or four steps long. |
+| `_diagnose_script` 194, 200, 204 | the panel and line of a compile error with no panel, or none in it | A script's compile errors are its panels', each placed under its panel; a page's faults are refused as the script is read. |
+| `_ScriptReduced.__init__` 2; `_salvaged` 6 | a script's front matter not passed | Only a finding that moves is located in it, and only a list's items move: a script's later findings are at none. |
+| `_ScriptReduced._finding` 9 | a fault of the front matter not remembered | Each panel then finds it again, and `_once_at_the_default` makes one of them. |
+| `_salvaged` 40 | a panel normalising gave up on validated anyway | What that adds is about the panel as a whole, which is above what was deleted, so not said. |
 | `_script_front_matter` 6, 13 | an empty front matter written, or counted from `None` | Without front matter no finding is located in it; counting from `None` is counting from the start. |
 | `_written_through` 5 | one more step up the `@over:` chain | A loop of `@over:` is refused before this is asked. |
-| `_diagnose_script_setting` 10; `_diagnose_script_lettering` 10 | the panel's findings not read back | A picture's or a font's path has no list's item to move, and a panel that lost either has none to report. |
+| `_once_at_the_default` 21 | the value kept beside a key | Only the keys are read. |
+| `_diagnose_script_setting` 10; `_diagnose_script_figures` 16; `_diagnose_script_lettering` 10 | the panel's findings not read back | The path of a picture, a font, a figure or a line's speaker has no list's item to move, for a line cut has another in its place; and a panel that lost one of them has none to report. |
 | `_diagnose_script_setting` 36; `_diagnose_script_figures` 33, 45 | `continue` to `break` | A panel has one picture finding, and one contract or picture-less fault. |
 | `_diagnose_script_figures` 48, 50 | a path's head read otherwise | A figure finding's path is under `cast`, `setting` or `script`, and only a script's second step is a number. |
 | `_diagnose_by_parsing` 2 | the findings so far replaced | There are none yet. |
-| `_diagnose_by_parsing` 22; `_findings_of` 5 | the file not given to an error's findings | An error raised during the check names its file already (`reading_within`). |
+| `_diagnose_by_parsing` 24; `_findings_of` 5 | the file not given to an error's findings | An error raised during the check names its file already (`reading_within`). |
 
 #### `frontends/`
 
