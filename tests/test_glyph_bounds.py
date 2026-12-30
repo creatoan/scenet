@@ -46,6 +46,7 @@ from scenet.solve.text import (
     MAX_CONTOUR_POINTS,
     MAX_GLYPH_NESTING,
     MAX_GLYPH_WORK,
+    ExtendedOutlinesError,
     FontMetrics,
     TooLargeError,
     Typeface,
@@ -455,6 +456,43 @@ def test_the_finding_for_variable_composites_is_at_the_key_that_names_them():
     assert finding.message == f"font file 'fonts/b.ttf' {VARC_WORDS}"
 
 
+NEEDS_NEWER = (
+    "has its letters only in the extended `GLYF` table, which needs fontTools 4.68 or later: "
+    "update fontTools, or use a version of the font with a `glyf` table"
+)
+
+
+def _no_class(_tag: str) -> type[DefaultTable]:
+    return DefaultTable
+
+
+@pytest.fixture
+def before_extended_tables(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A fontTools below 4.68, which has no class for `GLYF`: CI runs no suite on one."""
+    monkeypatch.setattr(text, "getTableClass", _no_class)
+
+
+@pytest.mark.usefixtures("before_extended_tables")
+def test_a_face_with_only_the_extended_table_says_which_fonttools_it_needs():
+    with pytest.raises(MalformedAssetError) as raised:
+        Font.from_bytes(EXTENDED_ALONE)
+    assert (raised.value.rule, raised.value.detail) == ("font-file", f"this font {NEEDS_NEWER}")
+
+    (finding,) = diagnose_source(
+        "lettering: {font: {regular: fonts/a.ttf}}\n"
+        "cast: {alice: {reference: alice}}\n"
+        "script: [{say: {by: alice, text: Hello.}}]\n",
+        base={"fonts/a.ttf": EXTENDED_ALONE},
+    )
+    assert (finding.rule, finding.path) == ("font-file", ("lettering", "font", "regular"))
+    assert finding.message == f"font file 'fonts/a.ttf' {NEEDS_NEWER}"
+
+
+@pytest.mark.usefixtures("before_extended_tables")
+def test_a_face_that_also_has_the_classic_table_is_not_refused():
+    assert Font.from_bytes(EXTENDED_BESIDE_CLASSIC)
+
+
 def test_the_same_face_without_the_table_draws_its_own_outline():
     data = _referring(own=True, table=False)
     assert Font.from_bytes(data)
@@ -768,8 +806,8 @@ class TestASoundFace:
     def test_the_extended_glyph_table(self):
         """`GLYF`, with `LOCA`, `MAXP` and `HMTX`, is drawn where fontTools reads it."""
         if not READS_EXTENDED:
-            with pytest.raises(MalformedAssetError, match="its outlines cannot be read"):
-                FontMetrics(data=EXTENDED_ALONE).probe()
+            with pytest.raises(ExtendedOutlinesError):
+                FontMetrics(data=EXTENDED_ALONE)
             return
         assert FontMetrics(data=EXTENDED_ALONE).outline(PROBED).count("Z") == 2
 
@@ -1258,12 +1296,18 @@ def test_print_says_a_damaged_letter_cannot_be_read(work: _Counter):
 
 @pytest.mark.parametrize(
     ("face", "said"),
-    [(_referring, VARC_WORDS), (_composites, "is too large to letter with: a glyph of it ")],
-    ids=["varc", "too-large"],
+    [
+        (_referring, VARC_WORDS),
+        (_composites, "is too large to letter with: a glyph of it "),
+        (lambda: EXTENDED_ALONE, NEEDS_NEWER),
+    ],
+    ids=["varc", "too-large", "extended-alone"],
 )
 def test_a_core_whose_resources_hold_a_refused_face_is_told_why(
-    face: Callable[[], bytes], said: str, work: _Counter
+    face: Callable[[], bytes], said: str, work: _Counter, monkeypatch: pytest.MonkeyPatch
 ):
+    if said == NEEDS_NEWER:
+        monkeypatch.setattr(text, "getTableClass", _no_class)
     font = Font.from_bytes(OTHER_REGULAR.read_bytes())
     built = compile_panel(
         f"cast: {{alice: {{reference: alice}}}}\nscript: [{_say('Hi.')}]", font=font
@@ -1287,8 +1331,9 @@ def _pickled(error: object) -> Any:
     [
         TooLargeError("its letters add up to too much", source=Path("fonts/a.ttf")),
         VariableCompositesError(source=Path("fonts/a.ttf")),
+        ExtendedOutlinesError(source=Path("fonts/a.ttf")),
     ],
-    ids=["too-large", "variable-composites"],
+    ids=["too-large", "variable-composites", "extended-outlines"],
 )
 @pytest.mark.parametrize(
     "again",
@@ -1296,7 +1341,8 @@ def _pickled(error: object) -> Any:
     ids=["copy", "pickle"],
 )
 def test_a_refusal_survives_being_copied(
-    error: TooLargeError | VariableCompositesError, again: Callable[[Any], Any]
+    error: TooLargeError | VariableCompositesError | ExtendedOutlinesError,
+    again: Callable[[Any], Any],
 ):
     other = again(error)
     assert type(other) is type(error)

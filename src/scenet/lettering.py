@@ -38,6 +38,7 @@ from scenet.solve.text import (
     CLOSING_QUOTE,
     OPENING_QUOTE,
     SHIPPED_FACES,
+    ExtendedOutlinesError,
     FontMetrics,
     TooLargeError,
     Typeface,
@@ -123,7 +124,7 @@ def load_font(declared: str, base: Folder | None, *, loc: tuple[str | int, ...])
     except Exception as exc:
         why = (
             exc.why
-            if isinstance(exc, TooLargeError | VariableCompositesError)
+            if isinstance(exc, TooLargeError | VariableCompositesError | ExtendedOutlinesError)
             else "is not a font that can be measured: a TrueType or OpenType file with a "
             "Unicode character map is needed"
         )
@@ -319,8 +320,9 @@ class Font:
         Raises:
             MalformedAssetError: Rule `font-file`: the bytes are not a TrueType or OpenType
                 font with a Unicode character map, a table or a glyph of it cannot be read,
-                a glyph or its letters are too large to letter with, or it draws letters
-                from variable composites. Also a `ValueError`.
+                a glyph or its letters are too large to letter with, it draws letters
+                from variable composites, or its only outlines are in `GLYF` and the
+                installed fontTools is older than 4.68. Also a `ValueError`.
 
         Example:
             >>> from scenet import Font, MalformedAssetError
@@ -339,7 +341,9 @@ class Font:
             except Exception as exc:
                 why = (
                     f"this font {exc.why}"
-                    if isinstance(exc, TooLargeError | VariableCompositesError)
+                    if isinstance(
+                        exc, TooLargeError | VariableCompositesError | ExtendedOutlinesError
+                    )
                     else "these bytes are not a font that can be measured: a TrueType or "
                     "OpenType file with a Unicode character map is needed"
                 )
@@ -470,7 +474,7 @@ def typeface_of(core: PanelCore, resources: Mapping[str, bytes] | None = None) -
             if found is None:
                 try:
                     found = _parsed(bytes(data))
-                except (TooLargeError, VariableCompositesError) as exc:
+                except (TooLargeError, VariableCompositesError, ExtendedOutlinesError) as exc:
                     raise RenderError(
                         f"this panel's {named} face names sha256 {font.sha256[:12]}, and the "
                         f"font given under that digest in `resources=` {exc.why}"

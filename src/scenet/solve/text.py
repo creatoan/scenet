@@ -28,7 +28,7 @@ from typing import Any, NamedTuple, Protocol
 from fontTools.misc.psCharStrings import T2OutlineExtractor
 from fontTools.pens.basePen import BasePen, NullPen
 from fontTools.pens.svgPathPen import SVGPathPen
-from fontTools.ttLib import TTFont
+from fontTools.ttLib import TTFont, getTableClass
 from fontTools.ttLib.tables.DefaultTable import DefaultTable
 
 from scenet import limits
@@ -1016,6 +1016,28 @@ class VariableCompositesError(MalformedAssetError):
         return (type(self), (), self.__dict__)
 
 
+class ExtendedOutlinesError(MalformedAssetError):
+    """A face whose only outlines are in `GLYF`, under a fontTools that cannot read it.
+
+    fontTools reads the extended tables from 4.68, and the range Scenet declares admits an
+    older one, which Pyodide ships.
+    """
+
+    #: What a message about the font says of it.
+    why = (
+        "has its letters only in the extended `GLYF` table, which needs fontTools 4.68 or "
+        "later: update fontTools, or use a version of the font with a `glyf` table"
+    )
+
+    def __init__(self, *, source: Path | None = None) -> None:
+        """Refuse the face read from `source`."""
+        super().__init__(f"this font {self.why}", source=source, rule="font-file")
+
+    def __reduce__(self) -> tuple[Any, ...]:
+        """Copied and pickled with no argument: it takes none but where the face was read."""
+        return (type(self), (), self.__dict__)
+
+
 class _Size(NamedTuple):
     """What one glyph expands to."""
 
@@ -1274,6 +1296,12 @@ class FontMetrics:
         self._font = TTFont(io.BytesIO(data), lazy=True)
         if "VARC" in self._font:
             raise VariableCompositesError(source=Path(self.path))
+        if (
+            "GLYF" in self._font
+            and getTableClass("GLYF") is DefaultTable
+            and not any(tag in self._font for tag in ("glyf", "CFF ", "CFF2"))
+        ):
+            raise ExtendedOutlinesError(source=Path(self.path))
         # Before anything asks for a glyph's name, which can have fontTools read the maps.
         work = _CmapWork()
         for tag in ("cmap", "DMAP"):
