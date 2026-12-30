@@ -7,13 +7,16 @@ libraries underneath. Rows that fail today are strict xfails: the PR that fixes 
 removes its mark, and a row that starts passing early is reported rather than missed.
 """
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
 
+from scenet import parse_panel, parse_scene
 from scenet.diagnostics import Diagnostic, diagnose_file, diagnose_source
+from scenet.errors import ScenetError
 
 CORPUS = Path(__file__).resolve().parent / "rule_corpus"
 
@@ -33,6 +36,11 @@ DENY = (
     "while parsing",
     "while scanning",
     "[type=",
+)
+
+#: Python's names for what a document holds, which no message may say either.
+PYTHON_TYPE = re.compile(
+    r"\b(NoneType|Written\w+|dict|tuple|str)\b|\b(found|not) (int|float|bool|list)\b"
 )
 
 _HEAD = "panel: {size: [420, 560]}\n"
@@ -278,6 +286,32 @@ ROWS: dict[str, tuple[Mistake, bool]] = {
 }
 
 
+def _listed(item: str) -> str:
+    """A cast in the list form with `item` beside its one member."""
+    return _doc(cast=f"cast: [{item}, {{id: alice, reference: alice}}]\n")
+
+
+#: A value of the wrong kind, and what each finding calls it.
+WRONG_KINDS = {
+    "over-a-list": ("panels:\n  a: {}\n  b: {over: [a]}\n", "found a list"),
+    "over-a-mapping": ("panels:\n  a: {}\n  b: {over: {a: b}}\n", "found a mapping"),
+    "over-a-number": ("panels:\n  a: {}\n  b: {over: 1984}\n", "found a number"),
+    "over-a-fraction": ("panels:\n  a: {}\n  b: {over: 1.5}\n", "found a number"),
+    "over-a-yes-or-no": ("panels:\n  a: {}\n  b: {over: true}\n", "found a yes-or-no"),
+    "item-that-is-text": ("panels: [hello]\n", "not text"),
+    "item-that-is-a-number": (_listed("1"), "not a number"),
+    "item-that-is-a-list": (_listed("[alice]"), "not a list"),
+    "item-left-empty": (_listed("null"), "not an empty value"),
+    "a-document-that-is-a-list": ("- a\n- b\n", "found a list"),
+    "a-document-that-is-a-number": ("1984\n", "found a number"),
+    "a-document-that-is-text": ("hello\n", "found text"),
+    "a-document-that-is-a-yes-or-no": ("true\n", "found a yes-or-no"),
+}
+ROWS.update(
+    {name: (Mistake(text, None, says=(said,)), True) for name, (text, said) in WRONG_KINDS.items()}
+)
+
+
 def _check(text: str) -> list[Diagnostic]:
     return diagnose_source(text)
 
@@ -316,7 +350,9 @@ def _messages(findings: Sequence[Diagnostic]) -> list[str]:
 
 
 def _denied(messages: Sequence[str]) -> list[tuple[str, str]]:
-    return [(phrase, message) for message in messages for phrase in DENY if phrase in message]
+    phrases = [(phrase, message) for message in messages for phrase in DENY if phrase in message]
+    types = [(found[0], message) for message in messages if (found := PYTHON_TYPE.search(message))]
+    return phrases + types
 
 
 def test_no_message_in_the_mistake_table_carries_a_library_phrase() -> None:
@@ -335,3 +371,14 @@ def test_no_message_for_the_rule_corpus_carries_a_library_phrase() -> None:
     messages = [m for path in documents for m in _messages(diagnose_file(path))]
     assert messages, "the corpus must produce messages to scan"
     assert _denied(messages) == []
+
+
+@pytest.mark.parametrize("name", WRONG_KINDS)
+def test_a_wrong_kind_of_value_reads_the_same_from_every_way_in(name: str) -> None:
+    text = WRONG_KINDS[name][0]
+    found = _check(text)
+    parse = parse_scene if text.startswith("panels:") else parse_panel
+    with pytest.raises(ScenetError) as caught:
+        parse(text)
+    assert found[0].message in str(caught.value)
+    assert not PYTHON_TYPE.search(str(caught.value))

@@ -7500,7 +7500,7 @@
     {
       "fingerprint": "e39cd794c271a291c434f9995c26ca44",
       "level": "error",
-      "message": "each panel in the list form is a mapping that says its `id`, not str",
+      "message": "each panel in the list form is a mapping that says its `id`, not text",
       "path": [
         "panels",
         0
@@ -7517,7 +7517,7 @@
     {
       "fingerprint": "cd63bb8cbf4b47bb55b74ad7d9096af0",
       "level": "error",
-      "message": "each panel in the list form is a mapping that says its `id`, not str",
+      "message": "each panel in the list form is a mapping that says its `id`, not text",
       "path": [
         "panels",
         1
@@ -7536,7 +7536,7 @@
     {
       "fingerprint": "e39cd794c271a291c434f9995c26ca44",
       "level": "error",
-      "message": "each panel in the list form is a mapping that says its `id`, not str",
+      "message": "each panel in the list form is a mapping that says its `id`, not text",
       "path": [
         "panels",
         0
@@ -7553,7 +7553,7 @@
     {
       "fingerprint": "cd63bb8cbf4b47bb55b74ad7d9096af0",
       "level": "error",
-      "message": "each panel in the list form is a mapping that says its `id`, not str",
+      "message": "each panel in the list form is a mapping that says its `id`, not text",
       "path": [
         "panels",
         1
@@ -10626,7 +10626,7 @@
     {
       "fingerprint": "1235deb59659611463dff569dd14bd45",
       "level": "error",
-      "message": "expected a mapping at the top level, found list",
+      "message": "expected a mapping at the top level, found a list",
       "path": [],
       "region": [
         2,
@@ -10642,7 +10642,7 @@
     {
       "fingerprint": "1235deb59659611463dff569dd14bd45",
       "level": "error",
-      "message": "expected a mapping at the top level, found list",
+      "message": "expected a mapping at the top level, found a list",
       "path": [],
       "region": [
         2,

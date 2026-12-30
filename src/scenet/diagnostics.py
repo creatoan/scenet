@@ -63,6 +63,7 @@ from scenet.compose import (
     DIRECTION_KEY,
     NOT_DEFAULTS,
     PANELS_SHAPE,
+    kind_of,
     lowered,
     merge,
     own_direction,
@@ -1223,7 +1224,7 @@ def _read_mapping(text: str, source: Path | None) -> tuple[dict[str, Any] | None
         return None, [
             Diagnostic(
                 rule="not-a-mapping",
-                message=f"expected a mapping at the top level, found {type(data).__name__}",
+                message=f"expected a mapping at the top level, found {kind_of(data)}",
                 source=source,
                 region=locate(text, ()) or DOCUMENT_START,
             )

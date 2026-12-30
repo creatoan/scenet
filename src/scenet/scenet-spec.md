@@ -7630,7 +7630,7 @@ Checked as `not-a-mapping.panel.yaml`:
 `scenet check not-a-mapping.panel.yaml` says:
 
 ```text
-not-a-mapping.panel.yaml:2:1: not-a-mapping: expected a mapping at the top level, found list
+not-a-mapping.panel.yaml:2:1: not-a-mapping: expected a mapping at the top level, found a list
 ```
 
 Fixed:

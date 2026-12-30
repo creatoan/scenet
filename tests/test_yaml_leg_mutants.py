@@ -230,7 +230,7 @@ class TestWhatAFaultOfTheWholeTextSays:
 
     def test_a_source_that_is_no_mapping_is_found_where_it_is_written(self) -> None:
         (found,) = _refused("# a list\n\n- a\n- b\n").findings
-        assert found.message == "expected a mapping at the top level, found list"
+        assert found.message == "expected a mapping at the top level, found a list"
         assert found.region is not None
         assert found.region.start == Position(line=3, column=1)
 

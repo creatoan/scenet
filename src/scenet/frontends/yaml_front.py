@@ -20,6 +20,7 @@ from scenet.compose import (
     FormFault,
     Loc,
     Lowered,
+    kind_of,
     lowered,
     merge,
     own_direction,
@@ -120,7 +121,7 @@ def _load_document(text: str, source: Path | None) -> dict[str, Any]:
             findings=[Diagnostic(rule="syntax", message=message, region=DOCUMENT_START)],
         )
     if not isinstance(data, dict):
-        message = f"expected a mapping at the top level, found {type(data).__name__}"
+        message = f"expected a mapping at the top level, found {kind_of(data)}"
         raise PanelSyntaxError(
             message,
             source=source,

@@ -101,7 +101,7 @@ class TestTheHelpers:
     def test_an_over_that_is_no_name_says_what_it_is(self):
         with pytest.raises(CompositionError) as caught:
             resolve_overrides({"a": {}, "b": {"over": ["a"]}})
-        assert str(caught.value) == "panel 'b': 'over' must name a single panel, found list"
+        assert str(caught.value) == "panel 'b': 'over' must name a single panel, found a list"
         assert caught.value.loc == ("panels", "b", "over")
 
     def test_a_cycle_is_named_panel_by_panel(self):

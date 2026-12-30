@@ -57,6 +57,7 @@ __all__ = [
     "as_lists",
     "keys_at",
     "keys_in",
+    "kind_of",
     "looks_toward",
     "lowered",
     "merge",
@@ -124,6 +125,25 @@ def own_direction(where: str) -> str:
     )
 
 
+def kind_of(value: object) -> str:
+    """What a value of a document is, in the words a message uses, never a Python type's name.
+
+    Example:
+        >>> from scenet.compose import kind_of
+        >>> kind_of([]), kind_of(1.5), kind_of(None)
+        ('a list', 'a number', 'an empty value')
+    """
+    if isinstance(value, dict):
+        return "a mapping"
+    if isinstance(value, list):
+        return "a list"
+    if isinstance(value, str):
+        return "text"
+    if isinstance(value, bool):
+        return "a yes-or-no"
+    return "an empty value" if value is None else "a number"
+
+
 def merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
     """Deep-merge `override` onto `base`, with `override` winning.
 
@@ -171,7 +191,7 @@ def resolve_overrides(panels: dict[str, dict[str, Any]]) -> dict[str, dict[str, 
         if not isinstance(parent_name, str):
             raise CompositionError(
                 f"panel '{echo(name)}': 'over' must name a single panel, "
-                f"found {type(parent_name).__name__}",
+                f"found {kind_of(parent_name)}",
                 loc=at,
             )
         if parent_name not in panels:
@@ -784,7 +804,7 @@ def _named(
             faults.append(
                 FormFault(
                     f"each {what} in the list form is a mapping that says its `{ID_KEY}`, "
-                    f"not {type(item).__name__}",
+                    f"not {kind_of(item)}",
                     "invalid-field",
                     (*at, index),
                 )
