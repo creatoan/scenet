@@ -6,6 +6,11 @@ words as a measure. These tests go through the command line, as a writer or a mo
 repair loop does, and count the work instead of timing it: how many characters are
 stepped through the font, how many of those steps are added to a line's width, and how
 many places are scored for a balloon. A count is the same on every machine.
+
+A balloon that covers somebody is now looked another place for, and a panel too full is laid
+out again, set closer each time (#458, #387). So the cases are here twice: as they were written,
+with their bounds, on a panel laid out once from the usual places (`once`); and as shipped, each
+under the old bound where it holds, and else one a tenth above what it was measured to do.
 """
 
 from collections import Counter
@@ -18,7 +23,7 @@ import pytest
 from scenet.cli import main
 from scenet.limits import LIMITS
 from scenet.solve import balloons
-from scenet.solve.text import OTHER_BREAKS, FontMetrics, _Runs
+from scenet.solve.text import FontMetrics, _Runs
 
 GALLERY = Path(__file__).resolve().parents[1] / "examples" / "gallery"
 
@@ -47,14 +52,6 @@ def _additions(*texts: str) -> int:
 
 #: The places a balloon is tried in: a ring round its speaker's head, and the four corners.
 _PLACES_PER_BALLOON = balloons.RING_DIRECTIONS * len(balloons.RING_RADII) + 4
-
-#: And those looked at when the best of them covers somebody: a grid, the places against the
-#: last boxes, and nine round the best each time the step is halved.
-_PLACES_BETWEEN = (
-    (balloons.LOOK_STEPS + 1) ** 2
-    + balloons.LOOK_BESIDE * 4 * (balloons.LOOK_STEPS + 1)
-    + 9 * balloons.LOOK_FINER
-)
 
 
 def _text(count: int, offset: int = 0) -> str:
@@ -119,6 +116,19 @@ def work(monkeypatch: pytest.MonkeyPatch) -> _Work:
     return _Work(monkeypatch)
 
 
+@pytest.fixture
+def once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A panel is laid out once, as it is normally set, and only the usual places are tried."""
+
+    def usual_place(
+        _scene: object, _speaker: str, usual: balloons._Place, *_: object, **__: object
+    ) -> balloons._Place:
+        return usual
+
+    monkeypatch.setattr(balloons, "_FITS", balloons._FITS[:1])
+    monkeypatch.setattr(balloons, "_better_place", usual_place)
+
+
 def _panel(tmp_path: Path, text: str, size: tuple[int, int] = (1000, 800)) -> Path:
     source = (GALLERY / "01-two-characters.panel.yaml").read_text(encoding="utf-8")
     source = source.replace('"You forgot your umbrella!"', f'"{text}"')
@@ -135,6 +145,7 @@ class TestA400WordBalloon:
         assert len(self.TEXT.split()) == 400
         assert len(self.TEXT) <= LIMITS.characters_per_text
 
+    @pytest.mark.usefixtures("once")
     def test_where_it_fits_it_is_built_in_work_proportional_to_its_length(
         self, tmp_path: Path, work: _Work
     ):
@@ -143,32 +154,50 @@ class TestA400WordBalloon:
         lettered = len(self.TEXT) + len("I know.")
         assert 0 < work.stepped <= _STEPS_PER_CHARACTER * lettered
         assert 0 < work.added <= _additions(self.TEXT, "I know.")
-        assert 0 < work.scored <= (_PLACES_PER_BALLOON + _PLACES_BETWEEN) * 2
+        assert 0 < work.scored <= _PLACES_PER_BALLOON * 2
 
+    @pytest.mark.usefixtures("once")
     def test_where_it_does_not_fit_the_deep_check_locates_it(
         self, tmp_path: Path, work: _Work, capsys: pytest.CaptureFixture[str]
     ):
+        panel = _panel(tmp_path, self.TEXT)
+        assert main(["check", "--deep", str(panel)]) == 1
+        out = capsys.readouterr()
+        assert f"{panel}:20:" in out.out + out.err
+        assert "balloon-placement" in out.out + out.err
+        assert work.stepped <= _STEPS_PER_CHARACTER * (len(self.TEXT) + len("I know."))
+        assert work.added <= _additions(self.TEXT, "I know.")
+        assert work.scored <= _PLACES_PER_BALLOON * 2
+
+    def test_as_shipped_where_it_fits(self, tmp_path: Path, work: _Work):
+        """It covers somebody, so the places between are looked at; its text is set once."""
+        panel = _panel(tmp_path, self.TEXT, size=(4000, 2000))
+        assert main(["build", str(panel), "-o", str(tmp_path / "long.svg")]) == 0
+        lettered = len(self.TEXT) + len("I know.")
+        assert 0 < work.stepped <= _STEPS_PER_CHARACTER * lettered
+        assert 0 < work.added <= _additions(self.TEXT, "I know.")
+        assert 0 < work.scored <= 165
+
+    def test_as_shipped_where_it_fits_set_closer(self, tmp_path: Path, work: _Work):
+        """The panel refused above, which the ninth way of setting it has room for."""
+        panel = _panel(tmp_path, self.TEXT)
+        assert main(["build", str(panel), "-o", str(tmp_path / "long.svg")]) == 0
+        assert 0 < work.stepped <= 18_000
+        assert 0 < work.added <= 1_670_000
+        assert 0 < work.scored <= 6_100
+
+    def test_as_shipped_where_no_way_of_setting_it_fits(
+        self, tmp_path: Path, work: _Work, capsys: pytest.CaptureFixture[str]
+    ):
+        """The most work there is: every way is tried before the panel is refused."""
         panel = _panel(tmp_path, self.TEXT, size=(500, 400))
         assert main(["check", "--deep", str(panel)]) == 1
         out = capsys.readouterr()
         assert f"{panel}:20:" in out.out + out.err
         assert "balloon-placement" in out.out + out.err
-        self._every_way_costs_no_more_than_one(work)
-
-    def test_where_it_fits_set_closer_it_is_built_in_as_much(self, tmp_path: Path, work: _Work):
-        """A panel too full is laid out again, giving up a little more each time (#458)."""
-        panel = _panel(tmp_path, self.TEXT)
-        assert main(["build", str(panel), "-o", str(tmp_path / "long.svg")]) == 0
-        self._every_way_costs_no_more_than_one(work)
-
-    def _every_way_costs_no_more_than_one(self, work: _Work) -> None:
-        """Laying a panel out again multiplies the work by the ways there are, and no more."""
-        ways = len(balloons._FITS)
-        lettered = len(self.TEXT) + len("I know.")
-        assert 0 < work.stepped <= _STEPS_PER_CHARACTER * lettered * ways
-        assert 0 < work.added <= _additions(self.TEXT, "I know.") * ways
-        places = _PLACES_PER_BALLOON + _PLACES_BETWEEN + (balloons.SPREAD_STEPS + 1) ** 2
-        assert 0 < work.scored <= places * (OTHER_BREAKS + 1) * 2 * ways
+        assert 0 < work.stepped <= 20_500
+        assert 0 < work.added <= 2_820_000
+        assert 0 < work.scored <= 8_200
 
 
 def test_a_4000_word_balloon_is_refused_before_it_is_lettered(
@@ -186,10 +215,8 @@ def test_a_4000_word_balloon_is_refused_before_it_is_lettered(
     assert work.scored == 0
 
 
-def test_a_nine_panel_script_is_built_in_work_proportional_to_its_lettering(
-    tmp_path: Path, work: _Work
-):
-    """The scriptwriters' trial (#350): nine small panels took half a minute to check."""
+def _nine_panels(tmp_path: Path) -> tuple[Path, list[tuple[str, str]]]:
+    """A script of nine small panels, and the two lines of each."""
     front = (GALLERY / "13-comic-script.script").read_text(encoding="utf-8")
     front = front.split("PAGE ONE")[0]
     panels = [(_text(10, number), _text(4, number + 3)) for number in range(1, 10)]
@@ -199,8 +226,27 @@ def test_a_nine_panel_script_is_built_in_work_proportional_to_its_lettering(
     )
     script = tmp_path / "nine.script"
     script.write_text(f"{front}PAGE ONE\n\n{body}", encoding="utf-8")
+    return script, panels
+
+
+@pytest.mark.usefixtures("once")
+def test_a_nine_panel_script_is_built_in_work_proportional_to_its_lettering(
+    tmp_path: Path, work: _Work
+):
+    """The scriptwriters' trial (#350): nine small panels took half a minute to check."""
+    script, panels = _nine_panels(tmp_path)
     assert main(["build", str(script), "-o", str(tmp_path / "nine")]) == 0
     lettered = sum(len(alice) + len(bob) for alice, bob in panels)
     assert 0 < work.stepped <= _STEPS_PER_CHARACTER * lettered
     assert 0 < work.added <= _additions(*(text for pair in panels for text in pair))
-    assert 0 < work.scored <= (_PLACES_PER_BALLOON + _PLACES_BETWEEN) * 2 * len(panels)
+    assert 0 < work.scored <= _PLACES_PER_BALLOON * 2 * len(panels)
+
+
+def test_as_shipped_a_nine_panel_script(tmp_path: Path, work: _Work):
+    """Balloons that cover somebody are looked another place for; their text is set once."""
+    script, panels = _nine_panels(tmp_path)
+    assert main(["build", str(script), "-o", str(tmp_path / "nine")]) == 0
+    lettered = sum(len(alice) + len(bob) for alice, bob in panels)
+    assert 0 < work.stepped <= _STEPS_PER_CHARACTER * lettered
+    assert 0 < work.added <= _additions(*(text for pair in panels for text in pair))
+    assert 0 < work.scored <= 3_050
