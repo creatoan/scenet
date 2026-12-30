@@ -9,6 +9,7 @@ a set of joint angles and not a drawing. That avoids the combinatorial explosion
 one image per pose per expression per facing direction.
 """
 
+import os
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -1235,12 +1236,20 @@ class PuppetLibrary:
         Raises:
             MalformedAssetError: Two files declare the same puppet name, or one is not a
                 well-formed puppet. Also a `ValueError`.
-            FileReadError: A file cannot be read.
+            FileReadError: The directory or a file cannot be read: a
+                :exc:`MissingFileError <scenet.errors.MissingFileError>`, also a
+                `FileNotFoundError`, for a directory that is not there.
 
         Files are visited in sorted order so that a duplicate-name collision reports the
         same offender on every platform, whatever order the filesystem hands them back.
         """
         record_dependency(directory)
+        # Opened first: `glob` gives nothing, in silence, for a directory that is not there.
+        try:
+            with os.scandir(directory):
+                pass
+        except OSError as exc:
+            raise FileReadError.of(exc) from exc
         puppets: dict[str, PuppetSpec] = {}
         # Sorted so that a duplicate-name collision reports the same offender on
         # every platform, whatever order the filesystem hands files back in.

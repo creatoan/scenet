@@ -31,7 +31,7 @@ from scenet.assets.contract import (
 )
 from scenet.cli import main
 from scenet.diagnostics import RULES, Diagnostic, diagnose_file, diagnose_script, diagnose_source
-from scenet.errors import PanelSyntaxError
+from scenet.errors import FileReadError, MissingFileError, PanelSyntaxError
 from scenet.ir import CastMember
 from scenet.paths import MARKER, NamedFileError, track_dependencies
 from scenet.safe_yaml import load
@@ -571,3 +571,24 @@ class TestTheCommandLine:
         assert main(["check", str(puppet)]) == 2
         assert "a puppet is not a document" in capsys.readouterr().err
         assert main(["build", str(puppet)]) == 2
+
+
+class TestAFolderOrFileThatCannotBeRead:
+    """A missing folder gave an empty library, in silence (#348)."""
+
+    def test_a_folder_that_is_not_there_is_refused(self, tmp_path: Path):
+        missing = tmp_path / "no-such-folder"
+        with pytest.raises(MissingFileError) as caught:
+            PuppetLibrary.from_directory(missing)
+        assert caught.value.filename == str(missing)
+
+    def test_a_file_is_not_a_folder(self, tmp_path: Path):
+        file = tmp_path / "a.puppet.yaml"
+        file.write_text("name: a\n")
+        with pytest.raises(FileReadError) as caught:
+            PuppetLibrary.from_directory(file)
+        assert caught.value.filename == str(file)
+        assert not isinstance(caught.value, MissingFileError)
+
+    def test_an_empty_folder_is_an_empty_library(self, tmp_path: Path):
+        assert PuppetLibrary.from_directory(tmp_path).names() == ()
