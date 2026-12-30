@@ -11,6 +11,7 @@ from dataclasses import fields
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 import yaml
 
@@ -18,7 +19,7 @@ import scenet
 import scenet.limits
 from scenet import diagnostics, images, ir
 from scenet.diagnostics import RULES, diagnose_source
-from scenet.errors import PanelSyntaxError, ScriptSyntaxError
+from scenet.errors import LimitsError, PanelSyntaxError, ScriptSyntaxError
 from scenet.frontends import script_front, yaml_front
 from scenet.frontends.positions import DOCUMENT_START
 from scenet.frontends.script_front import parse_script
@@ -411,6 +412,67 @@ class TestALimitsValue:
         assert found.loc == ("cast",)
         assert found.message == past("actors_per_panel", 3, 2)
         assert list(exceeded(panels, LIMITS, scene=False)) == []
+
+
+def _limits(**values: Any) -> Limits:
+    """A `Limits` of values its types do not allow, which is what a host's own code can pass."""
+    return Limits(**values)
+
+
+class TestALimitIsANumber:
+    """`not a number` compared false with every bound, so it lifted the bound it was (#348)."""
+
+    @pytest.mark.parametrize("name", [item.name for item in fields(Limits)])
+    @pytest.mark.parametrize("value", [float("nan"), "3", None, True, [1]])
+    def test_what_is_no_number_is_refused(self, name: str, value: Any):
+        with pytest.raises(LimitsError, match=f"^{name} must be"):
+            _limits(**{name: value})
+
+    @pytest.mark.parametrize(
+        "name", [item.name for item in fields(Limits) if isinstance(item.default, int)]
+    )
+    @pytest.mark.parametrize("value", [1.5, 2.0, float("inf"), 0, -1])
+    def test_a_count_is_a_whole_number(self, name: str, value: float):
+        said = "a whole number, not" if isinstance(value, float) else "above 0"
+        with pytest.raises(LimitsError, match=f"^{name} must be {said}"):
+            _limits(**{name: value})
+
+    @pytest.mark.parametrize(
+        "name", [item.name for item in fields(Limits) if isinstance(item.default, float)]
+    )
+    def test_a_length_need_not_be_whole(self, name: str):
+        assert getattr(_limits(**{name: 2.5}), name) == 2.5
+        assert getattr(_limits(**{name: 3}), name) == 3
+        with pytest.raises(LimitsError, match=f"^{name} must be above 0"):
+            _limits(**{name: float("-inf")})
+
+    def test_numpy_s_numbers_are_numbers(self):
+        limits = _limits(actors_per_panel=np.int64(3), panel_side=np.float32(2.5))
+        assert (limits.actors_per_panel, limits.panel_side) == (3, 2.5)
+
+    @pytest.mark.parametrize(
+        ("name", "value", "said"),
+        [
+            ("actors_per_panel", "3", "must be a whole number, not '3'"),
+            ("panel_side", "3", "must be a number, not '3'"),
+            ("panel_side", True, "must be a number, not True"),
+            ("actors_per_panel", 51, "must be above 0 and at most the language's 50, not 51"),
+            ("actors_per_panel", 0, "must be above 0 and at most the language's 50, not 0"),
+            (
+                "panel_side",
+                float("nan"),
+                "must be above 0 and at most the language's 10000.0, not nan",
+            ),
+        ],
+    )
+    def test_the_message_says_what_was_given(self, name: str, value: Any, said: str):
+        with pytest.raises(LimitsError) as caught:
+            _limits(**{name: value})
+        assert str(caught.value) == f"{name} {said}"
+
+    def test_the_bounds_themselves(self):
+        assert _limits(actors_per_panel=1, panel_side=0.5).actors_per_panel == 1
+        assert _limits(actors_per_panel=LIMITS.actors_per_panel, panel_side=LIMITS.panel_side)
 
 
 class TestThePage:

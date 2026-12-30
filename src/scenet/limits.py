@@ -19,8 +19,10 @@ A :class:`Limits` other than :data:`LIMITS` may only tighten them: what a host t
 documents it does not trust can ask of :func:`exceeded`, for one request.
 """
 
+import numbers
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, fields
+from typing import Any
 
 from scenet.errors import LimitsError
 
@@ -113,18 +115,29 @@ class Limits:
     document_bytes: int = 8 * _MIB
 
     def __post_init__(self) -> None:
-        """Refuse a limit past the language's own, or one that leaves nothing.
+        """Refuse a limit past the language's own, or one that is no limit.
 
         Raises:
-            LimitsError: A limit is not positive, or is past :data:`LIMITS`'s.
+            LimitsError: A limit is not a number, a whole one for a count; is not positive;
+                or is past :data:`LIMITS`'s.
         """
         for item in fields(self):
             value = getattr(self, item.name)
-            bound = item.default
-            if value <= 0 or (isinstance(bound, (int, float)) and value > bound):
+            bound: Any = item.default
+            whole = isinstance(bound, int)
+            if not _is_a(value, numbers.Integral if whole else numbers.Real):
+                kind = "a whole number" if whole else "a number"
+                raise LimitsError(f"{item.name} must be {kind}, not {value!r}")
+            # Asked as what is in bounds, not what is out: `nan` compares false either way.
+            if not 0 < value <= bound:
                 raise LimitsError(
                     f"{item.name} must be above 0 and at most the language's {bound}, not {value}"
                 )
+
+
+def _is_a(value: object, kind: type) -> bool:
+    """Whether a value is a number of that kind: a flag is none, though Python counts it one."""
+    return isinstance(value, kind) and not isinstance(value, bool)
 
 
 #: The language's limits. A document past one of them is refused wherever it is read.
