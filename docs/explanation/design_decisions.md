@@ -130,7 +130,12 @@ balloon takes is bounded, and a panel whose balloons are clear does none of it.
 A tail is tried as it is drawn: its triangle, the pieces of its curve or its bubbles. It used to be
 thirteen points along its middle, so a long tail stepped over a short caption, and the base of
 another lay on the first letters of the balloon beside it. The bend round a face keeps its own,
-coarser test, which is a preference and moves nothing.
+coarser test, which is a preference.
+
+A bend stays in the panel. The gentlest one that clears a face used to be taken wherever it went,
+and a long tail looped out over the top edge, so that only its two ends were drawn. With no bend
+that does both, the tail runs straight across the face, and that costs the place it runs from: more
+than covering a body, less than a tail nobody sees.
 
 ### Emanata are a soft cost, not part of the hull
 
@@ -404,7 +409,7 @@ The order is by what the reader loses, and three things follow from it.
 - **A layout with a tail through somebody's words is passed over for a later one without**, and so
   is one with a tail too short to be seen. That holds for the first layout too, the one an ordinary
   panel gets, whose free place is often just none of the usual ones. Smaller type is not tried for
-  it: that is for words with no room. When no way is clean, the first in which everything fits is
+  it: that is for words with no room, and a panel whose words fit at its own size keeps it. When no way is clean, the first in which everything fits is
   taken, and the note says that words are drawn over.
 - **A size the author wrote does not change.** They chose it, and a refusal that says so is worth
   more to them than a size they did not ask for.

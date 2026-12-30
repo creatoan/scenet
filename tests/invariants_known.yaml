@@ -3,7 +3,6 @@
 # tests/test_invariants_generated.py read it: a line goes, or changes, when a fix lands.
 
 # Faults to fix before 1.0: each is a strict expected failure.
-- {rule: nothing leaves the panel, picture: 57-a-tail-that-bends, issue: "#387", grade: fault to fix before 1.0}
 
 # Tails across another balloon: strict expected failures.
 

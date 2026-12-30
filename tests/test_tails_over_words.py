@@ -6,13 +6,16 @@ tries the tail that is drawn, and a panel in which one is over words is set agai
 smaller, before it is taken so. The inputs are the ones an independent review broke it with.
 """
 
+import json
 import math
 from itertools import pairwise
+from typing import Any
 
 import pytest
-from hypothesis import given
+from hypothesis import HealthCheck, example, given, settings
 from hypothesis import strategies as st
 from shapely import box as rectangle
+from shapely.geometry import Point as ShapelyPoint
 from shapely.geometry import Polygon
 from shapely.ops import unary_union
 
@@ -27,12 +30,13 @@ from scenet.solve.balloons import (
     SMALLEST_TYPE,
     TAIL_SEEN,
     TailRoute,
+    _Frame,
     _hits_box,
     _tail_shapes,
     route_tail,
 )
 from tests.invariants import TOLERANCE, assert_drawn_shapes_are_clear, drawn_tail
-from tests.strategies import LIBRARY, Drawn, panels
+from tests.strategies import LIBRARY
 
 CROWDED = "crowded-lettering"
 
@@ -90,6 +94,50 @@ script:
 """
 
 
+#: Two whispers and a voice from above, whose tail bends round a face: only its last piece, the
+#: tip, is over a word.
+A_TIP = """\
+panel: {size: [541, 489], margin: 10}
+camera: {shot: medium_close_up}
+cast: {ann: {reference: bob, expression: laughing, at: left_edge}}
+script:
+  - caption: {text: "qCwk0 8dQbjOA ;pf C0Of", kind: locale, tone: ink}
+  - caption: {text: "Yes", kind: editorial}
+  - say: {by: ann, kind: whisper, text: "no"}
+  - say: {by: zoe, off_panel: top, text: "300 Qrz"}
+"""
+
+#: Lines that fit at the panel's own size only with a tail over words, and in smaller type
+#: without.
+CLEAN_ONLY_IF_SMALLER = """\
+panel: {size: [400, 900]}
+camera: {shot: medium_close_up}
+cast:
+  ann: {reference: bob, at: left_edge}
+  bob: {reference: bob, at: center, facing: left}
+  cat: {reference: bob, at: right_edge, facing: left}
+script:
+  - sfx: {text: KRAK, size: large}
+  - say: {by: bob, kind: shout, text: "Nothing a is ten window key!", size: small}
+  - caption: {text: "Anymore!", prefer: bottom_left}
+  - say: {by: bob, kind: thought, text: "Everything?"}
+"""
+
+
+#: A second line whose nearest places are across somebody else's face from its speaker.
+PAST_A_FACE = """\
+panel: {size: [1000, 800]}
+camera: {shot: medium_close_up}
+lettering: {size: 40}
+cast:
+  ann: {reference: bob, at: left_edge}
+  bob: {reference: alice, at: left_third}
+script:
+  - say: {by: ann, kind: whisper, text: "Of key anymore door."}
+  - say: {by: ann, text: "Of?"}
+"""
+
+
 def _over_words(core: PanelCore) -> list[str]:
     """Each tail that is drawn over the box of another balloon's or a caption's words."""
     boxes = [(item.id, item.box) for item in (*core.balloons, *core.captions)]
@@ -115,17 +163,87 @@ def _tails(core: PanelCore) -> list[float]:
     ]
 
 
-@given(panels())
-def test_no_tail_is_over_words_unless_a_note_says_the_panel_is_crowded(drawn: Drawn):
+def _loops_out(core: PanelCore) -> list[str]:
+    """Each tail that is drawn past the edge of the panel."""
+    panel = rectangle(0.0, 0.0, core.width, core.height).buffer(TOLERANCE)
+    return [
+        f"the tail of {balloon.id} leaves the panel"
+        for balloon in core.balloons
+        if drawn_tail(balloon).difference(panel).area > TOLERANCE
+    ]
+
+
+_WORDS = ["I", "we", "you", "no", "left", "rain", "train", "never", "come home", "umbrella"]
+_SIZES = [[1200, 500], [900, 600], [1500, 1100], [1000, 800], [700, 700]]
+_ZONES = ["top_left", "top_right", "middle_left", "middle_right", "bottom_left", "bottom_right"]
+
+
+@st.composite
+def _conversations(draw: st.DrawFn) -> str:
+    """Two or three people side by side, and four to seven lines asked for all over the panel.
+
+    What `strategies.panels` draws seldom has a tail near another line. Here voices off panel
+    speak past faces from the other side, so tails are long, and many bend.
+    """
+    text = st.lists(st.sampled_from(_WORDS), min_size=1, max_size=4).map(" ".join)
+    zone = st.sampled_from(_ZONES)
+    cast = ["ann", "bob", "cat"][: draw(st.integers(2, 3))]
+    places = draw(st.permutations(["left_third", "center", "right_third"]))
+    script: list[dict[str, Any]] = []
+    for _ in range(draw(st.integers(4, 7))):
+        line: dict[str, Any] = {"text": draw(text)}
+        who = draw(st.sampled_from(["caption", "off panel", "off panel", "cast"]))
+        if who != "cast" or draw(st.booleans()):
+            line["prefer"] = draw(zone)
+        if who == "caption":
+            script.append({"caption": line})
+            continue
+        if who == "off panel":
+            line |= {"by": "zoe", "off_panel": draw(st.sampled_from(["left", "right", "top"]))}
+        else:
+            line["by"] = draw(st.sampled_from(cast))
+            line["kind"] = draw(st.sampled_from(list(BalloonKind))).value
+        script.append({"say": line})
+    return json.dumps(
+        {
+            "panel": {"size": draw(st.sampled_from(_SIZES))},
+            "camera": {"shot": draw(st.sampled_from(["medium_close_up", "medium_shot"]))},
+            "cast": {
+                name: {"reference": draw(st.sampled_from(["alice", "bob"])), "at": place}
+                for name, place in zip(cast, places, strict=False)
+            },
+            "script": script,
+        }
+    )
+
+
+def _compiled(source: str) -> CompileResult | None:
     try:
-        result = scenet.compile_panel(drawn.text, library=LIBRARY, base=drawn.base)
+        return scenet.compile_panel(source, library=LIBRARY)
     except (BalloonPlacementError, LayoutError, SfxPlacementError):
-        return
-    assert _is_said(result) or _over_words(result.core) == []
+        return None
+
+
+@settings(max_examples=300, suppress_health_check=[HealthCheck.too_slow])
+@given(_conversations())
+@example(A_LONG_TAIL)
+@example(A_TIP)
+def test_no_tail_is_over_words_unless_a_note_says_the_panel_is_crowded(source: str):
+    result = _compiled(source)
+    assert result is None or _is_said(result) or _over_words(result.core) == []
+
+
+@settings(max_examples=50, suppress_health_check=[HealthCheck.too_slow])
+@given(_conversations())
+def test_no_tail_leaves_the_panel(source: str):
+    result = _compiled(source)
+    assert result is None or _loops_out(result.core) == []
 
 
 class TestATailOverWords:
-    @pytest.mark.parametrize("source", [TWO_SHOUTS, A_LONG_TAIL], ids=["shouts", "long tail"])
+    @pytest.mark.parametrize(
+        "source", [TWO_SHOUTS, A_LONG_TAIL, A_TIP], ids=["shouts", "long tail", "tip"]
+    )
     def test_has_the_panel_set_with_another_place(self, source: str):
         result = scenet.compile_panel(source)
         assert _over_words(result.core) == []
@@ -146,6 +264,76 @@ class TestATailOverWords:
         core = scenet.compile_panel(NO_WAY_ROUND).core
         assert core.balloons[0].font_size > 1.5 * SMALLEST_TYPE
         assert core.balloons[0].font_size == pytest.approx(0.035 * core.height)
+
+    def test_does_not_make_it_smaller_even_when_that_would_do(self):
+        """The first ways of setting it have no room; a later one has, at the panel's own size."""
+        result = scenet.compile_panel(CLEAN_ONLY_IF_SMALLER)
+        assert _over_words(result.core)
+        assert _is_said(result)
+        # The thought: the shout before it is `size: small`.
+        assert result.core.balloons[1].font_size == pytest.approx(0.035 * result.core.height)
+
+
+class TestATailThatBends:
+    """Round a face, and inside the panel: one that loops out is drawn as its two ends."""
+
+    PANEL = _Frame(BBox(0.0, 0.0, 600.0, 400.0))
+    START, MOUTH = BBox(20.0, 40.0, 100.0, 60.0), Point(560.0, 70.0)
+    FACE = Circle(330.0, 70.0, 40.0)
+
+    def test_goes_to_the_side_with_room(self):
+        # Without a frame the first bend tried goes down; from low in the panel, only up fits.
+        low = BBox(20.0, 300.0, 100.0, 60.0)
+        mouth, face = Point(560.0, 330.0), Circle(330.0, 330.0, 40.0)
+        free = route_tail(low, mouth, [face]).control
+        held = route_tail(low, mouth, [face], frame=self.PANEL, em=20.0).control
+        assert free is not None
+        assert held is not None
+        assert free.y > 330.0 > held.y
+
+    def test_goes_straight_when_no_bend_stays_inside(self):
+        thin = _Frame(BBox(0.0, 30.0, 600.0, 80.0))
+        assert route_tail(self.START, self.MOUTH, [self.FACE]).is_curved
+        assert not route_tail(self.START, self.MOUTH, [self.FACE], frame=thin).is_curved
+
+    @pytest.mark.parametrize(
+        ("bend", "half", "inside"),
+        [(-60.0, 0.0, True), (-62.0, 0.0, False), (-60.0, 5.0, False), (460.0, 0.0, True)],
+    )
+    def test_is_held_to_the_edge_exactly(self, bend: float, half: float, inside: bool):
+        """From 60 down, back to 60 down: the curve comes halfway to where it bends."""
+        start, end = Point(100.0, 60.0), Point(500.0, 60.0)
+        assert self.PANEL.holds(start, Point(300.0, bend), end, half) is inside
+
+    def test_is_held_to_a_slanted_edge(self):
+        slanted = _Frame(
+            BBox(0.0, 0.0, 600.0, 400.0),
+            ((0.0, 0.0), (600.0, 200.0), (600.0, 400.0), (0.0, 400.0)),
+        )
+        start, end = Point(50.0, 100.0), Point(550.0, 300.0)
+        assert self.PANEL.holds(start, Point(500.0, 20.0), end, 0.0)
+        assert not slanted.holds(start, Point(500.0, 20.0), end, 0.0)
+        assert slanted.holds(start, Point(300.0, 150.0), end, 0.0)
+
+    def test_and_may_start_on_the_edge(self):
+        """The base of its tail is hidden by the balloon it leaves, so its corners may be out."""
+        assert self.PANEL.holds(Point(300.0, 0.0), Point(400.0, 80.0), Point(500.0, 60.0), 9.0)
+
+
+class TestATailAcrossAFace:
+    def test_costs_the_place_it_runs_from(self, monkeypatch: pytest.MonkeyPatch):
+        def across(core: PanelCore) -> bool:
+            faces = {actor.id: actor.face_exclusion for actor in core.actors}
+            return any(
+                drawn_tail(balloon).intersects(ShapelyPoint(face.cx, face.cy).buffer(face.r / 2))
+                for balloon in core.balloons
+                for actor, face in faces.items()
+                if actor != balloon.speaker
+            )
+
+        assert not across(scenet.compile_panel(PAST_A_FACE).core)
+        monkeypatch.setattr(balloons, "W_TAIL_FACE", 0.0)
+        assert across(scenet.compile_panel(PAST_A_FACE).core)
 
 
 class TestTheBurstsOfTwoShouts:
@@ -211,8 +399,7 @@ class TestTheTailIsTheOneDrawn:
             ),
         )
         drawn = drawn_tail(balloon)
-        # A bent tail is tried in straight pieces, which cut its curve by a unit or less.
-        assert drawn.difference(tried.buffer(1.0 if faces else 1e-6)).area < 1e-6
+        assert drawn.difference(tried.buffer(1e-6)).area < 1e-6
         assert tried.area < 1.35 * drawn.area
 
 
@@ -230,10 +417,12 @@ def test_a_shape_is_over_a_box_when_they_share_an_area(
     shared = shape.intersection(rectangle(target.x, target.y, target.right, target.bottom)).area
     if shape.area > 0:
         assert _hits_box(corners, target) == (shared > 1e-9)
+        # The tip of a tail is two corners in one.
+        assert _hits_box((*corners, corners[2]), target) == (shared > 1e-9)
 
 
 def test_a_bent_tail_is_tried_piece_by_piece():
     route = route_tail(BOX, MOUTH, [IN_THE_WAY])
     pieces = _tail_shapes(BOX, route, kind=BalloonKind.SPEECH, em=30.0)
     assert len(pieces) == balloons.TAIL_PIECES
-    assert all(one[1:3] == (other[0], other[3]) for one, other in pairwise(pieces))
+    assert all(one[2:4] == (other[0], other[4]) for one, other in pairwise(pieces))

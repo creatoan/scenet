@@ -158,6 +158,10 @@ W_TAIL_ROOM = 1.0
 TAIL_SEEN = 0.5
 W_TAIL_HIDDEN = 30.0
 
+#: What a tail across somebody else's face costs, when no bend round it stays in the panel: more
+#: than covering a body, and less than a tail nobody sees.
+W_TAIL_FACE = 10.0
+
 # Two more things such a place is charged for, which the ring's own distances mostly see to:
 # standing less than an em from another speaker's balloon, where the two read as one, and
 # touching the frame, for each side touched.
@@ -231,7 +235,10 @@ TAIL_BASE = 0.18
 TAIL_BASE_LEAST = 0.35
 TAIL_BUBBLES = ((0.35, 0.34), (0.62, 0.25), (0.85, 0.16))
 
-#: How many straight pieces a bent tail is taken as, for the same purpose.
+#: How far past the frame a bent tail may be worked out to reach: rounding, and no more.
+FRAME_SLACK = 1e-6
+
+#: How many straight-sided pieces a bent tail is taken as, for the same purpose.
 TAIL_PIECES = 8
 
 #: Small lettering against the panel's dialogue size: a step down a letterer would make
@@ -716,6 +723,8 @@ def _hits_box(shape: _Shape, target: BBox) -> bool:
     )
     for one, other in pairwise((*shape, shape[0])):
         along, down = other.x - one.x, other.y - one.y
+        if along == down == 0:
+            continue  # Two corners in one, as at a tail's tip: no side to be apart by.
         sides = [along * (y - one.y) - down * (x - one.x) for x, y in corners]
         own = [along * (point.y - one.y) - down * (point.x - one.x) for point in shape]
         if max(sides) <= min(own) or min(sides) >= max(own):
@@ -728,7 +737,7 @@ def _tail_shapes(
 ) -> list[_Shape]:
     """What a balloon's tail is drawn over, as convex shapes.
 
-    A straight tail is the triangle it is drawn as, a bent one a few straight pieces of it, and
+    A straight tail is the triangle it is drawn as, a bent one a few straight pieces round it, and
     a thought's a square round each of its bubbles.
     """
     start, end = route.start, route.end
@@ -742,24 +751,41 @@ def _tail_shapes(
             for x, y, r in centres
         ]
     length = start.distance_to(end) or 1.0
-    half = max(balloon.height * TAIL_BASE, em * TAIL_BASE_LEAST) / 2
+    half = _half_base(balloon, em)
     across, down = -(end.y - start.y) / length * half, (end.x - start.x) / length * half
     left, right = start.translated(across, down), start.translated(-across, -down)
     if route.control is None:
         return [(left, end, right)]
-    rims = [
-        (_on_curve(left, route.control, end, t), _on_curve(right, route.control, end, t))
-        for t in (step / TAIL_PIECES for step in range(TAIL_PIECES + 1))
+    # Each piece goes round the curve: by the tangents on the side it bulges to, by the chord on
+    # the other. Chords on both would cut the corner by a unit or two on a long tail.
+    control = route.control
+    bulges_left = (control.x - start.x) * across + (control.y - start.y) * down > 0
+    outer, inner = (left, right) if bulges_left else (right, left)
+    steps = [step / TAIL_PIECES for step in range(TAIL_PIECES + 1)]
+    return [
+        (
+            _on_curve(outer, control, end, t, t),
+            _on_curve(outer, control, end, t, u),
+            _on_curve(outer, control, end, u, u),
+            _on_curve(inner, control, end, u, u),
+            _on_curve(inner, control, end, t, t),
+        )
+        for t, u in pairwise(steps)
     ]
-    return [(a, c, d, b) for (a, b), (c, d) in pairwise(rims)]
 
 
-def _on_curve(start: Point, control: Point, end: Point, t: float) -> Point:
-    """A point of a quadratic curve."""
-    inverse = 1 - t
+def _half_base(balloon: BBox, em: float) -> float:
+    """Half of how wide a balloon's tail is drawn where it leaves it."""
+    return max(balloon.height * TAIL_BASE, em * TAIL_BASE_LEAST) / 2
+
+
+def _on_curve(start: Point, control: Point, end: Point, t: float, u: float) -> Point:
+    """Where the tangents of a quadratic curve at `t` and at `u` meet: its point there, for one."""
+    first, last = (1 - t) * (1 - u), t * u
+    between = 1 - first - last
     return Point(
-        inverse * inverse * start.x + 2 * inverse * t * control.x + t * t * end.x,
-        inverse * inverse * start.y + 2 * inverse * t * control.y + t * t * end.y,
+        first * start.x + between * control.x + last * end.x,
+        first * start.y + between * control.y + last * end.y,
     )
 
 
@@ -1161,13 +1187,21 @@ def _stop_at_face(start: Point, mouth: Point, face: Circle | None) -> Point:
 
 
 def route_tail(
-    balloon: BBox, mouth: Point, obstacles: list[Circle], speaker_face: Circle | None = None
+    balloon: BBox,
+    mouth: Point,
+    obstacles: list[Circle],
+    speaker_face: Circle | None = None,
+    *,
+    frame: "_Frame | None" = None,
+    em: float = 0.0,
 ) -> TailRoute:
     """Route a tail from the balloon toward the speaker's mouth.
 
     Straight is right almost always, so it is tried first. Only when the direct line
     crosses another character's face does the tail bend, and then via a single control
-    point chosen from a handful of lateral offsets.
+    point chosen from a handful of lateral offsets: the first that clears the faces and
+    stays in `frame`, since a tail that loops out of the panel is drawn as two ends.
+    `em` is the type size, which a small balloon's tail takes its width from.
 
     Grid pathfinding is deliberately not used here. A tail is a short tapered stroke,
     and A-star produces a jointed path that looks nothing like one drawn by hand.
@@ -1182,11 +1216,14 @@ def route_tail(
     dx, dy = mouth.x - start.x, mouth.y - start.y
     length = math.hypot(dx, dy) or 1.0
     normal_x, normal_y = -dy / length, dx / length
+    half = _half_base(balloon, em)
 
     for magnitude in (0.35, 0.7, 1.1, 1.6):
         for sign in (1.0, -1.0):
             offset = length * magnitude * sign
             control = midpoint.translated(normal_x * offset, normal_y * offset)
+            if frame is not None and not frame.holds(start, control, mouth, half):
+                continue
             if not _curve_hits(start, control, mouth, obstacles):
                 return TailRoute(start=start, end=mouth, control=control)
 
@@ -1432,8 +1469,9 @@ def _fit_in(scene: "_Scene", *, size: float, caption_size: float, may_shrink: bo
     fitted: ScriptLayout | None = None
     reads: _Reads | None = None
     for fit in _FITS:
-        # Smaller type is for lettering with no room, not for a tail in the wrong place.
-        if fit.scale != 1.0 and (not may_shrink or not refused):
+        # Smaller type is for lettering with no room, not for a tail in the wrong place: when it
+        # all fits in the panel's own size, it keeps it.
+        if fit.scale != 1.0 and not may_shrink:
             break
         try:
             laid_out = _lay_out(scene, fit, size=size, caption_size=caption_size, better_than=reads)
@@ -1443,6 +1481,7 @@ def _fit_in(scene: "_Scene", *, size: float, caption_size: float, may_shrink: bo
         if laid_out is None:
             continue
         fitted, reads = laid_out
+        may_shrink = may_shrink and fit.scale != 1.0
         if reads is _Reads.WELL:
             return fitted
     if fitted is None:
@@ -1889,7 +1928,14 @@ def _place_balloon(
             aim = speaker.mouth
             if not mouth_inside:
                 aim = _within_frame(place.centre, aim, scene.frame)
-            route = routes[place] = route_tail(place, aim, obstacles, speaker_face=speaker.face)
+            route = routes[place] = route_tail(
+                place,
+                aim,
+                obstacles,
+                speaker_face=speaker.face,
+                frame=scene.frame,
+                em=lettering.font_size,
+            )
         return route
 
     def find(block: TextBlock) -> _Place | None:
@@ -1913,7 +1959,13 @@ def _place_balloon(
             )
             if not math.isfinite(cost):
                 return cost
-            cost += _tail_cost(tail_from(candidate), lettering.font_size)
+            route = tail_from(candidate)
+            cost += _tail_cost(route, lettering.font_size)
+            # A bend was only taken because it clears them.
+            if not route.is_curved and any(
+                segment_intersects_circle(route.start, route.end, face) for face in obstacles
+            ):
+                cost += W_TAIL_FACE
             return cost + (W_CUT if down.meets(limits.drawn(candidate)) else 0.0)
 
         usual = _candidate_positions(
@@ -2307,6 +2359,41 @@ class _Frame:
             return Polygon(self.outline)
         return box(bounds.x, bounds.y, bounds.right, bounds.bottom)
 
+    def holds(self, start: Point, control: Point, end: Point, half: float) -> bool:
+        """Whether a bent tail stays inside, its ends being inside already.
+
+        Exact: a frame is convex, so a tail is inside when it is on the inner side of each
+        edge, and how far a quadratic curve is from a line is a quadratic of its own. `half`
+        is what the tail is wide on either side where it starts, tapering to its end.
+
+        Example:
+            >>> from scenet.geom import BBox, Point
+            >>> from scenet.solve.balloons import _Frame
+            >>> frame = _Frame(BBox(0, 0, 100, 100))
+            >>> [frame.holds(Point(10, 50), Point(50, y), Point(90, 50), 5.0) for y in (-40, -60)]
+            [True, False]
+        """
+        shape = self.shape
+        within = shape.centroid
+        corners = [Point(float(x), float(y)) for x, y in get_coordinates(shape.exterior)]
+        for one, other in pairwise(corners):
+            length = one.distance_to(other)
+            if not length:
+                continue
+            across, down = -(other.y - one.y) / length, (other.x - one.x) / length
+            if (within.x - one.x) * across + (within.y - one.y) * down < 0:
+                across, down = -across, -down
+            first, bend, last = (
+                (point.x - one.x) * across + (point.y - one.y) * down
+                for point in (start, control, end)
+            )
+            # A tail may start on the frame, where the balloon it leaves hides its corners.
+            first = max(first - half, 0.0)
+            turn = first - 2 * bend + last
+            if bend < 0 and turn > 0 and first - (first - bend) ** 2 / turn < -FRAME_SLACK:
+                return False
+        return True
+
     def sides_touched(self, box: BBox, room: float) -> float:
         """How many sides of the frame a box is against, one nearer than `room` counting in part.
 
@@ -2371,7 +2458,7 @@ def _place_off_panel(
 
     def tail_from(place: BBox) -> TailRoute:
         edge = _edge_point(place, side_of(place), scene.frame)
-        return route_tail(place, edge, faces, speaker_face=None)
+        return route_tail(place, edge, faces, frame=scene.frame, em=lettering.font_size)
 
     def find(block: TextBlock) -> _Place | None:
         balloon_box = lettering.box_around(block)
