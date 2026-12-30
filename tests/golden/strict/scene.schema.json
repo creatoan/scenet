@@ -846,10 +846,6 @@
     "PanelPlacement": {
       "anyOf": [
         {
-          "description": "A panel's name, which stands for `{use: name}`.",
-          "type": "string"
-        },
-        {
           "additionalProperties": false,
           "properties": {
             "bleed": {
@@ -1333,10 +1329,6 @@
     },
     "StackedPanel": {
       "anyOf": [
-        {
-          "description": "A panel's name, which stands for `{use: name}`.",
-          "type": "string"
-        },
         {
           "additionalProperties": false,
           "properties": {

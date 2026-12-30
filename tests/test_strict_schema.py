@@ -61,6 +61,15 @@ def _keywords(schema: dict[str, Any]) -> set[str]:
     return {key for _, node in _nodes(schema) for key in node}
 
 
+def _shapes(schema: dict[str, Any], node: dict[str, Any]) -> list[dict[str, Any]]:
+    """The shapes a value of this node may take, each reference and union followed."""
+    if "$ref" in node:
+        return _shapes(schema, schema["$defs"][node["$ref"].rsplit("/", 1)[1]])
+    if "anyOf" in node:
+        return [shape for branch in node["anyOf"] for shape in _shapes(schema, branch)]
+    return [node]
+
+
 def _depth(schema: dict[str, Any], node: dict[str, Any], seen: frozenset[str] = frozenset()) -> int:
     """How many objects deep a document of this node can go, as OpenAI counts nesting."""
     if "$ref" in node:
@@ -167,6 +176,27 @@ class TestTheShape:
         assert document["cast"][0]["pose"] is None
         assert document["camera"] is None
         assert scenet.compile(dump(document)).panels["panel"].core.actors
+
+    @pytest.mark.parametrize("kind", KINDS)
+    def test_no_shorthand_stands_beside_the_mapping_it_is_short_for(self, kind: str):
+        """A sentence, a font's one file, a panel's name on a page: the mapping says the same.
+
+        Any single value counts, not a string alone, since a name may be written as a number.
+        """
+        schema = _schema(kind)
+        beside: list[str] = []
+        for path, node in _nodes(schema):
+            types = [shape.get("type") for shape in _shapes(schema, node)]
+            if "object" in types and set(types) & {"string", "number", "integer", "boolean"}:
+                beside.append(path)
+        assert beside == []
+
+    def test_a_panel_on_a_page_is_its_mapping(self):
+        schema = _schema("scene")
+        for name in ("PanelPlacement", "StackedPanel"):
+            shapes = _shapes(schema, schema["$defs"][name])
+            assert shapes
+            assert all("use" in shape["properties"] for shape in shapes), name
 
     def test_a_strict_scene_writes_each_panel_whole(self):
         schema = _schema("scene")

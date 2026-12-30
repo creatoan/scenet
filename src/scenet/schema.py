@@ -1354,6 +1354,13 @@ class _Strict:
             return {"enum"}
         return {"object"} if "properties" in node else set()
 
+    def shorthand(self, node: dict[str, Any]) -> bool:
+        """Whether a branch beside a mapping is one value that stands for it, and not a shape."""
+        kinds = self.kinds(node)
+        if kinds & {"object", "null", "array", "enum"}:
+            return False
+        return bool(kinds & {"string", "number", "integer"})
+
     def node(self, node: dict[str, Any]) -> dict[str, Any]:
         """One node, strict."""
         if "$ref" in node:
@@ -1385,10 +1392,10 @@ class _Strict:
     def union(self, node: dict[str, Any], described: dict[str, Any]) -> dict[str, Any]:
         branches = [*node.get("anyOf", ()), *node.get("oneOf", ())]
         # A shorthand that stands for a mapping -- a sentence, a font's one file, a panel's
-        # name -- is left out: the mapping says the same.
+        # name -- is left out: the mapping says the same. A name may be written as a number or
+        # a flag too, so a branch that takes text is a shorthand whatever else it takes.
         if any("object" in self.kinds(branch) for branch in branches):
-            keep = {"object", "null", "array", "boolean", "enum"}
-            branches = [b for b in branches if self.kinds(b) & keep or not self.kinds(b)]
+            branches = [branch for branch in branches if not self.shorthand(branch)]
         flat: list[dict[str, Any]] = []
         for branch in branches:
             made = self.node(branch)
@@ -1468,8 +1475,7 @@ def _whole_panels(*, scene: bool) -> dict[str, Any]:
     document writes every key, so it could not inherit and say nothing too. So a strict
     scene writes each panel whole -- no defaults beside `panels:`, no `over` -- and its
     `direction` once, at its top; a `null` is then always a key not written. Nor is a cast
-    member removed from anything: `remove` is not written. A font is its mapping, never the
-    one file that stands for it.
+    member removed from anything: `remove` is not written.
     """
     panel = panel_schema()
     definitions: dict[str, Any] = panel.pop("$defs")
@@ -1479,11 +1485,6 @@ def _whole_panels(*, scene: bool) -> dict[str, Any]:
         "properties": {
             key: value for key, value in member["properties"].items() if key != REMOVE_KEY
         },
-    }
-    font = definitions["FontSpec"]
-    definitions["FontSpec"] = {
-        **font,
-        "anyOf": [branch for branch in font["anyOf"] if "properties" in branch],
     }
     if not scene:
         return {**panel, "$defs": definitions}
