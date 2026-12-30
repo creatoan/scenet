@@ -192,7 +192,7 @@ def test_a_fault_normalising_finds_does_not_hide_the_next_panel_s() -> None:
 
 def test_letters_are_not_judged_against_a_face_a_fault_took_away() -> None:
     # The font cut, the default face cannot draw these: the cut's doing, not the author's.
-    text = HEAD + "PANEL 1\n@lettering: {font: 5}\n\nALICE\n\u65e5\u672c\n"
+    text = HEAD + "PANEL 1\n@lettering: {font: [5]}\n\nALICE\n\u65e5\u672c\n"
     assert _found(text) == [("invalid-field", 5)]
 
 
