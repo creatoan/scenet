@@ -714,7 +714,7 @@ The language the document's words are written in, as a BCP 47 tag: `fr`, `pt-BR`
 | Type | text |
 | Default | none |
 | Since | 0.18 |
-| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field) |
+| Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`limit`](https://creatoan.github.io/scenet/reference/diagnostics.html#limit) |
 | In the gallery | [In its own language](https://creatoan.github.io/scenet/gallery.html#in-its-own-language) |
 <!-- /facts -->
 
@@ -725,11 +725,11 @@ version of the Scenet language a document is written in.
 It is a [BCP 47](https://www.rfc-editor.org/info/bcp47) tag: a code of two or three letters, `fr`,
 then, when it matters, a script, `zh-Hant`, or a region, `pt-BR`. A private one starts with `x-`. It
 is kept as you write it, and no list of languages is looked up, so a code nobody uses is accepted.
-What cannot be a tag is `invalid-field`: `french`, `fr_FR`, a flag, a list. Norwegian needs no
-quotes: `language: no` is text.
+What cannot be a tag is `invalid-field`: `french`, `fr_FR`, a number, a flag, a list. A tag is at most
+100 characters, and a longer one is `limit`. Norwegian needs no quotes: `language: no` is text.
 
-Every SVG says it on its root, as `lang` and `xml:lang`, a panel's and a strip's included; the PDF
-says it in its catalogue, as `/Lang`. Left out, no output says a language: Scenet does not guess.
+The SVG of a panel, of a page and of a strip says it on its root, as `lang` and `xml:lang`, and the
+PDF in its catalogue, as `/Lang`. The debug overlay and the depth and mask pictures do not. Left out, no output says a language: Scenet does not guess.
 
 The words Scenet writes itself are in English. A name that is all Scenet's, *A page of 3 panels.*,
 says so with `lang="en"`. A description Scenet generated is part of the panel's name, beside your
@@ -5536,7 +5536,8 @@ them at most 200 points, and all its shapes together at most 2 000: more is a fi
 `puppet-file`, and a host cannot change any of the three. The numbers and lists of
 a puppet file have [their own limits](#the-numbers), as do those of an
 [artwork contract](https://creatoan.github.io/scenet/reference/asset_contract.html#artwork-contracts). A document's
-[`meta.creators`](#metacreators) lists at most 100 creators, a `limit` finding past it.
+[`meta.creators`](#metacreators) lists at most 100 creators, and its
+[`language`](#language) is at most 100 characters, each a `limit` finding past it.
 
 A file is refused by its size before a byte of it is read: a picture, a font, a puppet file or an
 artwork contract larger than its bound is a finding of the file's own rule (`image-file`,

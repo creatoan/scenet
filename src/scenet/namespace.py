@@ -45,7 +45,7 @@ from scenet.errors import RuleViolationError
 from scenet.identifiers import EXTENSION_PREFIX
 from scenet.ir import LETTERED_PATTERN, Pattern, Strict, SvgText, Text
 from scenet.limits import LIMIT_RULE, LIMITS
-from scenet.safe_yaml import echo
+from scenet.safe_yaml import as_written, echo
 
 __all__ = [
     "ASSET_KEYS",
@@ -53,6 +53,7 @@ __all__ = [
     "EXTENSION_PREFIX",
     "KIND_KEY",
     "LANGUAGE",
+    "LANGUAGE_CHARACTERS",
     "LANGUAGE_KEY",
     "LANGUAGE_PATTERN",
     "META_KEY",
@@ -87,6 +88,10 @@ META_KEY = "meta"
 
 #: The key saying which language a document's words are written in.
 LANGUAGE_KEY = "language"
+
+#: The most characters a language tag has: far more than any language needs, and a bound,
+#: since a book's Core repeats it on every panel.
+LANGUAGE_CHARACTERS = 100
 
 #: The key saying which kind of document it is.
 KIND_KEY = "kind"
@@ -272,7 +277,9 @@ _DATE = re.compile(DATE_PATTERN)
 #: then a script, a region, variants and extensions, each if need be; or a private one,
 #: `x-...`. No registry is looked up. Two things the RFC's grammar has are left out: a
 #: language of four to eight letters, since none is registered and `french` is a mistake for
-#: `fr`, and the old irregular tags, `i-klingon`, which its registry replaces.
+#: `fr`, and the old irregular tags, `i-klingon`: the registry gives nearly all of them a
+#: replacement, `tlh`, and `i-default`, `i-enochian` and `i-mingo` name no language a screen
+#: reader speaks.
 LANGUAGE_PATTERN = (
     r"^(?:[A-Za-z]{2,3}(?:-[A-Za-z]{3}){0,3}"
     r"(?:-[A-Za-z]{4})?"
@@ -312,6 +319,12 @@ def _a_date(value: str) -> str:
 
 def _a_language(value: str) -> str:
     """Refuse a `language` that is not a language tag."""
+    if len(value) > LANGUAGE_CHARACTERS:
+        raise RuleViolationError(
+            f"a language tag has at most {LANGUAGE_CHARACTERS} characters, and this one "
+            f"{len(value)}: write the shortest that says it, `fr`, `pt-BR`",
+            rule=LIMIT_RULE,
+        )
     if _LANGUAGE_TAG.fullmatch(value) is None:
         raise ValueError(
             f"'{echo(value)}' is not a language tag: write the language's code of two or three "
@@ -356,8 +369,14 @@ Date = Annotated[
 
 
 #: The language a document's words are in: a BCP 47 language tag, kept as it was written.
+#: No number and no flag is a tag, so the schema takes text alone: `Text` without what widens it.
 LanguageTag = Annotated[
-    Text, AfterValidator(_a_language), Pattern(LANGUAGE_PATTERN), BeforeValidator(_no_flag)
+    str,
+    BeforeValidator(as_written),
+    AfterValidator(_a_language),
+    Pattern(LANGUAGE_PATTERN),
+    Field(json_schema_extra={"maxLength": LANGUAGE_CHARACTERS}),
+    BeforeValidator(_no_flag),
 ]
 
 

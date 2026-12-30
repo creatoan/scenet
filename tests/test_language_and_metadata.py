@@ -34,6 +34,7 @@ from scenet.diagnostics import diagnose_script, diagnose_source
 from scenet.emit.metadata import Said, said_of
 from scenet.emit.strip import placed_panel
 from scenet.errors import CoreSyntaxError, PanelSyntaxError, ScriptSyntaxError
+from scenet.namespace import LANGUAGE_CHARACTERS
 from scenet.schema import book_core_schema, core_schema, panel_schema, scene_schema
 
 CAST = "cast: {a: {reference: alice}}\n"
@@ -164,9 +165,35 @@ class TestTheKey:
             scenet.compile(script, syntax="script")
         assert (refused.value.rule, refused.value.line) == ("invalid-field", 2)
 
-    def test_the_schema_refuses_a_name(self):
-        for schema in (panel_schema(), scene_schema()):
-            assert not Draft202012Validator(schema["properties"]["language"]).is_valid("french")
+    @pytest.mark.parametrize("value", ["french", True, 12, "x-" + "a-" * 50 + "a"])
+    def test_every_schema_refuses_what_the_compiler_does(self, value: str | bool | int):
+        for schema in (panel_schema(), scene_schema(), core_schema(), book_core_schema()):
+            language = Draft202012Validator(schema["properties"]["language"])
+            assert language.is_valid("fr")
+            assert not language.is_valid(value)
+
+    def test_a_tag_has_at_most_a_hundred_characters(self):
+        longest = "x" + "-abcdefgh" * 11
+        assert len(longest) == LANGUAGE_CHARACTERS == 100
+        core = scenet.compile(f"language: {longest}\n" + CAST).core
+        assert BookCore.from_json(core.to_json()).language == longest
+        text = f"language: {longest}a\n{CAST}"
+        assert diagnose_source(text)[0].rule == "limit"
+        (found,) = diagnose_source(text)
+        assert found.path == ("language",)
+        assert (
+            "a language tag has at most 100 characters, and this one 101: write the shortest that "
+            "says it, `fr`, `pt-BR`"
+        ) in found.message
+        script = f"---\nlanguage: {longest}a\n{CAST}---\nPANEL 1\nA room.\n"
+        with pytest.raises(ScriptSyntaxError) as refused:
+            scenet.compile(script, syntax="script")
+        assert (refused.value.rule, refused.value.line) == ("limit", 2)
+        for model, kept in ((BookCore, core), (PanelCore, core.panels[0].core)):
+            written = json.loads(kept.to_json())
+            written["language"] = longest + "-a"
+            with pytest.raises(CoreSyntaxError, match="language"):
+                model.from_json(json.dumps(written))
 
     def test_it_says_what_to_write(self):
         (found,) = diagnose_source("language: french\n" + CAST)
@@ -269,7 +296,7 @@ class TestTheCore:
             "title": ["not", "a", "title"],
             "rights": True,
             "identifier": "a\u0007",
-            "creators": [{"name": "Ana", "email": "ana@example.org"}],
+            "creators": [{"name": ""}, {"role": "writer"}, "Ana", {"name": ["Ana"]}],
             "date": "yesterday",
             "series": {"n": 3},
         }
@@ -288,6 +315,20 @@ class TestTheCore:
             update={"meta": {"title": 3.5, "rights": "Ana", "creators": "Ana", "date": "2024"}}
         )
         assert said_of(book) == Said(title="3.5", rights="Ana", date="2024")
+
+    def test_each_creator_is_read_by_their_name_alone(self):
+        """Whatever else one holds: no one's name goes because of another's, or of a key."""
+        creators = [
+            {"name": "Ana", "email": "ana@example.org"},
+            {"name": "\u0007"},
+            {"name": "Bo", "role": 3.5},
+            {"role": "artist"},
+            {"name": "Cy", "role": ["odd"]},
+            None,
+        ]
+        book = scenet.compile(PAGES).core.model_copy(update={"meta": {"creators": creators}})
+        assert said_of(book) == Said(creators=("Ana", "Bo", "Cy"))
+        assert _dublin(_root(render_page(book, 0))) == {"creator": ["Ana", "Bo", "Cy"]}
 
     def test_a_text_of_several_lines_is_one_line(self):
         meta = 'meta: {title: "The\\r\\n\\twait\\n", rights: "a\u00a0\u00a0b  c"}\n'

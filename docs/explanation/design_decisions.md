@@ -83,7 +83,9 @@ language inside a balloon is not something the key can say, and a second place t
 let the two disagree. It is checked against the shape of a tag, not a registry, which changes
 between releases while a document must not. The shape is a little narrower than RFC 5646's: a first
 part of four to eight letters is refused, because no such language is registered and `french` would
-pass for one. Nothing is inferred from the lettering, since a wrong language is worse than none.
+pass for one; and so are the old irregular tags, such as `i-klingon`, nearly all of which the registry
+replaces with a tag of the usual shape, `tlh`. Either can be allowed later; what is allowed cannot be
+refused again. Nothing is inferred from the lettering, since a wrong language is worse than none.
 
 What Scenet writes itself is English and says so where it stands alone, as a page's name does. A
 generated description shares its `<title>` with the author's words, and a `<title>` holds one

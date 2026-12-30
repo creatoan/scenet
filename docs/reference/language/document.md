@@ -240,7 +240,7 @@ The language the document's words are written in, as a BCP 47 tag: `fr`, `pt-BR`
 | Type | text |
 | Default | none |
 | Since | 0.18 |
-| Diagnostics | [`invalid-field`](../diagnostics.md#invalid-field) |
+| Diagnostics | [`invalid-field`](../diagnostics.md#invalid-field), [`limit`](../diagnostics.md#limit) |
 | In the gallery | [In its own language](../../gallery.md#in-its-own-language) |
 <!-- /facts -->
 
@@ -251,11 +251,11 @@ version of the Scenet language a document is written in.
 It is a [BCP 47](https://www.rfc-editor.org/info/bcp47) tag: a code of two or three letters, `fr`,
 then, when it matters, a script, `zh-Hant`, or a region, `pt-BR`. A private one starts with `x-`. It
 is kept as you write it, and no list of languages is looked up, so a code nobody uses is accepted.
-What cannot be a tag is `invalid-field`: `french`, `fr_FR`, a flag, a list. Norwegian needs no
-quotes: `language: no` is text.
+What cannot be a tag is `invalid-field`: `french`, `fr_FR`, a number, a flag, a list. A tag is at most
+100 characters, and a longer one is `limit`. Norwegian needs no quotes: `language: no` is text.
 
-Every SVG says it on its root, as `lang` and `xml:lang`, a panel's and a strip's included; the PDF
-says it in its catalogue, as `/Lang`. Left out, no output says a language: Scenet does not guess.
+The SVG of a panel, of a page and of a strip says it on its root, as `lang` and `xml:lang`, and the
+PDF in its catalogue, as `/Lang`. The debug overlay and the depth and mask pictures do not. Left out, no output says a language: Scenet does not guess.
 
 The words Scenet writes itself are in English. A name that is all Scenet's, *A page of 3 panels.*,
 says so with `lang="en"`. A description Scenet generated is part of the panel's name, beside your

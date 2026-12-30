@@ -69,7 +69,7 @@ from scenet.ir import (
     Weather,
     tag_by,
 )
-from scenet.namespace import LANGUAGE_PATTERN
+from scenet.namespace import LANGUAGE_CHARACTERS, LANGUAGE_PATTERN
 from scenet.paths import check_relative
 from scenet.places import Place
 from scenet.safe_yaml import echo, echo_few, echo_quoted
@@ -158,7 +158,9 @@ OptionalTone = Annotated[str, StringConstraints(pattern=r"^(?:#[0-9a-fA-F]{6})?$
 Paint = Annotated[str, StringConstraints(pattern=r"^(?:#[0-9a-fA-F]{6}|none)$")]
 
 #: The language a document's words are in, a BCP 47 tag, as the document wrote it.
-CoreLanguage = Annotated[str, StringConstraints(pattern=LANGUAGE_PATTERN)]
+CoreLanguage = Annotated[
+    str, StringConstraints(pattern=LANGUAGE_PATTERN, max_length=LANGUAGE_CHARACTERS)
+]
 
 #: What a Core calls a thing it draws: an identifier, as the document it was compiled from
 #: wrote it, because the SVG it is drawn as writes it into an `id`.

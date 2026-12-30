@@ -602,6 +602,7 @@ DIAGNOSTICS: dict[str, tuple[str, ...]] = {
     "meta.creators": ("limit",),
     "meta.creators[].name": ("limit",),
     "meta.creators[].role": ("limit",),
+    "language": ("limit",),
     "kind": ("document-kind", "not-yet"),
     "include": ("not-yet",),
     "defaults": ("not-yet",),

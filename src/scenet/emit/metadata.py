@@ -18,7 +18,7 @@ from xml.sax.saxutils import escape, quoteattr
 from pydantic import ValidationError
 
 from scenet.core import BookCore
-from scenet.namespace import Meta
+from scenet.namespace import Creator, Meta
 
 __all__ = ["Said", "in_language", "packet", "rdf", "said_of"]
 
@@ -66,24 +66,38 @@ def said_of(book: BookCore) -> Said:
         >>> said.title, said.rights
         ('The wait', '')
     """
-    meta = Meta()
-    for key in Meta.model_fields:
-        if key not in book.meta:
-            continue
-        try:
-            read = Meta.model_validate({key: book.meta[key]})
-        except ValidationError:
-            continue
-        meta = meta.model_copy(update={key: getattr(read, key)})
-    names = [_line(creator.name) for creator in meta.creators or ()]
+    said = {key: _read(key, book.meta.get(key)) for key in ("title", "rights", "identifier")}
     return Said(
-        title=_line(meta.title),
-        creators=tuple(dict.fromkeys(names)),
-        rights=_line(meta.rights),
-        identifier=_line(meta.identifier),
-        date=meta.date or "",
+        **said,
+        creators=_names(book.meta.get("creators")),
+        date=_read("date", book.meta.get("date")),
         language=book.language or "",
     )
+
+
+def _read(key: str, value: object) -> str:
+    """One text of `meta`, or nothing when it is not what a document may write there."""
+    try:
+        return _line(getattr(Meta.model_validate({key: value}), key))
+    except ValidationError:
+        return ""
+
+
+def _names(creators: object) -> tuple[str, ...]:
+    """Each creator's name, once, in order.
+
+    Read by the name alone, whatever else a hand-made Core says of one, so that nobody's
+    name is dropped for a key beside it, or for a fault in another's.
+    """
+    names: dict[str, None] = {}
+    for creator in creators if isinstance(creators, list | tuple) else ():
+        if not isinstance(creator, dict):
+            continue
+        try:
+            names[_line(Creator.model_validate({"name": creator.get("name")}).name)] = None
+        except ValidationError:
+            continue
+    return tuple(names)
 
 
 def _line(text: str | None) -> str:

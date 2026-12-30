@@ -98,7 +98,7 @@ What each minor added:
 
 | Version | Adds |
 |---|---|
-| 2.1 | The `drawing` of kind [`parts`](#the-drawing-of-an-actor), an actor's [`body_plan`](#the-drawing-of-an-actor), and the `language` of a panel and of a book. A reader of 2.0 leaves them out and names them; nothing else differs. |
+| 2.1 | The `drawing` of kind [`parts`](#the-drawing-of-an-actor), an actor's [`body_plan`](#the-drawing-of-an-actor), and the `language` of a panel and of a book. A reader of 2.0 leaves them out and names them. A renderer now reads a book's [`meta`](#book-core), which 2.0 said was never interpreted: a book of 2.0 whose `meta` has a `title`, `rights`, `identifier`, `creators` or `date` a document may write is drawn with a `<metadata>` on its pages and an XMP packet in its PDF, and a `title` names both. Nothing else differs. |
 
 A minor release of Scenet reads every Core of its format's major, and a release that changes the
 major ships the upgrade from the one before it or refuses with a message that says so.

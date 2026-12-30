@@ -29,7 +29,8 @@ them at most 200 points, and all its shapes together at most 2 000: more is a fi
 `puppet-file`, and a host cannot change any of the three. The numbers and lists of
 a puppet file have [their own limits](puppet.md#the-numbers), as do those of an
 [artwork contract](../asset_contract.md#artwork-contracts). A document's
-[`meta.creators`](document.md#metacreators) lists at most 100 creators, a `limit` finding past it.
+[`meta.creators`](document.md#metacreators) lists at most 100 creators, and its
+[`language`](document.md#language) is at most 100 characters, each a `limit` finding past it.
 
 A file is refused by its size before a byte of it is read: a picture, a font, a puppet file or an
 artwork contract larger than its bound is a finding of the file's own rule (`image-file`,
