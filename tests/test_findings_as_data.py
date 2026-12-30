@@ -18,11 +18,12 @@ from fontTools.ttLib import TTFont
 from jsonschema import Draft202012Validator
 
 import scenet
-from scenet import Diagnostic, Font, Limits, pipeline
+from scenet import Diagnostic, Font, Limits, check, checks, diagnostics, pipeline
 from scenet.assets.contract import PuppetLibrary
 from scenet.checks import checked, findings_json
 from scenet.cli import main
 from scenet.diagnostics import COMPILE_NOTES, RULES, diagnose, diagnose_file
+from scenet.frontends import script_front
 from scenet.frontends.positions import Position, Region, has_path
 from scenet.limits import LIMITS
 from scenet.paths import document_text
@@ -415,6 +416,32 @@ class TestWherePathsLead:
         assert found
         assert {item["panel"] for item in found} == {"one", "two"}
         assert all(has_path(load(SHARED_MARKS), tuple(item["path"])) for item in found)
+
+
+@pytest.mark.parametrize("panels", [2, 12])
+def test_a_script_is_read_as_often_whatever_the_number_of_its_notes(
+    panels: int, monkeypatch: pytest.MonkeyPatch
+):
+    """By the check, by the compile, and once for where the notes are: 1,200 took 49 s."""
+    marks = "@cast: {ann: {reference: alice, marks: [squeans, plewds, grawlixes]}}"
+    text = "---\ncast: {ann: {reference: alice}}\n---\n" + "".join(
+        f"PANEL {number}\n@panel: {{size: [600, 400]}}\n"
+        f"@camera: {{shot: extreme_close_up}}\n{marks}\n"
+        for number in range(1, panels + 1)
+    )
+    parse = script_front.parse_script_document
+    reads: list[str] = []
+
+    def counted(text: str, **options: Any) -> Any:
+        reads.append(text)
+        return parse(text, **options)
+
+    for module in (script_front, diagnostics, checks):
+        monkeypatch.setattr(module, "parse_script_document", counted)
+    found = check(text, syntax="script", deep=True)
+    assert len(found) >= 3 * panels
+    assert all(item.region is not None for item in found)
+    assert len(reads) == 3
 
 
 class TestTheArgumentsOfCompile:

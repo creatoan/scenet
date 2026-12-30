@@ -20,7 +20,7 @@ from scenet.errors import PanelSyntaxError, ScenetError, SourceError
 from scenet.findings import Diagnostic, allowed_shown, reported_path, suggestion_shown
 from scenet.frontends.positions import DOCUMENT_START, KEY, Region, as_written, whole_line
 from scenet.frontends.registry import Frontend, frontend_for, frontend_named
-from scenet.frontends.script_front import normalise_text, parse_script_document
+from scenet.frontends.script_front import PanelLines, normalise_text, parse_script_document
 from scenet.lettering import Font
 from scenet.limits import LIMIT_RULE, Limits, exceeded
 from scenet.paths import Folder, read_document
@@ -223,7 +223,7 @@ def _failure(exc: ScenetError, text: str, source: Path | None, frontend: Fronten
         steps = (exc.loc[:end] for end in range(len(exc.loc), -1, -1))
         region = next((at for step in steps if (at := frontend.locate(text, step))), None)
     elif exc.panel is not None:
-        region = _named_at(exc.panel, 0, text, frontend)
+        region = _named_at(exc.panel, 0, text, frontend, _script(text, frontend))
     return Diagnostic(
         rule=exc.rule,
         message=exc.detail,
@@ -269,6 +269,8 @@ def _compile_notes(book: Book, text: str, frontend: Frontend) -> Checked:
     """
     found: list[Diagnostic] = []
     paths: list[tuple[str | int, ...]] = []
+    # Once for the document: read for each note, a long script took minutes.
+    script = _script(text, frontend) if any(each.notes for each in book.panels.values()) else None
     for index, result in enumerate(book.panels.values()):
         for note in result.notes:
             whole = () if note.panel is None else ("panels", note.panel)
@@ -277,11 +279,11 @@ def _compile_notes(book: Book, text: str, frontend: Frontend) -> Checked:
                 path = _where_written(text, note.path, whole)
                 if path not in ((), whole, ("panels", index)):
                     region = frontend.locate(text, path)
-            elif frontend.name == "script" and note.panel is not None:
+            elif script is not None and note.panel is not None:
                 path = _without_names(note.path)
-                region = _event_at(note.panel, note.path[len(whole) :], text)
+                region = _event_at(note.panel, note.path[len(whole) :], script)
             if region is None and note.panel is not None:
-                region = _named_at(note.panel, index, text, frontend)
+                region = _named_at(note.panel, index, text, frontend, script)
             found.append(replace(note, region=region))
             paths.append(path)
     return Checked(found, paths)
@@ -314,25 +316,38 @@ def _without_names(path: tuple[str | int, ...]) -> tuple[str | int, ...]:
             return path
 
 
-def _event_at(panel: str, path: tuple[str | int, ...], text: str) -> Region | None:
+@dataclass(frozen=True)
+class _Script:
+    """A comic script's lines, and which of them each panel is on."""
+
+    lines: list[str]
+    panels: dict[str, PanelLines]
+
+
+def _script(text: str, frontend: Frontend) -> _Script | None:
+    """Where a comic script's panels are written; `None` for a document that is not one."""
+    if frontend.name != "script":
+        return None
+    return _Script(normalise_text(text).split("\n"), parse_script_document(text).lines)
+
+
+def _event_at(panel: str, path: tuple[str | int, ...], script: _Script) -> Region | None:
     """The line of a comic script a path within a panel names: a cue, and nothing else."""
     match path:
         case ("script", int(index)):
-            lines = normalise_text(text).split("\n")
-            return whole_line(lines, parse_script_document(text).lines[panel].events[index])
+            return whole_line(script.lines, script.panels[panel].events[index])
         case _:
             return None
 
 
-def _named_at(panel: str, index: int, text: str, frontend: Frontend) -> Region | None:
+def _named_at(
+    panel: str, index: int, text: str, frontend: Frontend, script: _Script | None
+) -> Region | None:
     """Where a document names one of its panels: its key, its `id` in a list, its heading."""
     if frontend.locate is not None:
         named = frontend.locate(text, ("panels", panel, KEY))
         return named or frontend.locate(text, ("panels", index, ID_KEY))
-    if frontend.name == "script":
-        lines = normalise_text(text).split("\n")
-        return whole_line(lines, parse_script_document(text).lines[panel].heading)
-    return None
+    return None if script is None else whole_line(script.lines, script.panels[panel].heading)
 
 
 def _has_error(found: Sequence[Diagnostic]) -> bool:
