@@ -229,13 +229,12 @@ def _tops(members: list[Stature], *, whole: bool) -> tuple[float, float]:
     A first member who is seated counts as tall as beside each of the others when both stand, up
     to their own standing height, so that who is written first changes little.
     """
-    above = [puppet.above_floor(whole=whole) for puppet in members]
-    standing = members[0].standing
+    first = members[0]
     beside = max(
-        top - max(0.0, puppet.standing - standing)
-        for puppet, top in zip(members, above, strict=True)
+        each.above_floor(whole=whole) - max(0.0, each.standing - first.standing) for each in members
     )
-    return max(above[0], min(standing, beside)), max(above)
+    counts = max(first.above_floor(whole=whole), min(first.standing, beside))
+    return counts, max(each.above_floor(whole=whole) for each in members)
 
 
 def _ground_line_limit(

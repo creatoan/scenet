@@ -799,6 +799,10 @@ class TestTheFirstMemberCounts:
         )
         sits = seated.above_floor(whole=True)
         assert _tops([seated, standing], whole=True) == (750, 750)
+        # A back higher than the head counts where the whole figure is shown.
+        humped = replace(seated, rise=seated.rise + 60)
+        assert _tops([seated, humped], whole=True) == pytest.approx((sits + 60, sits + 60))
+        assert _tops([seated, humped], whole=False)[0] == seated.above_floor(whole=False)
         assert _tops([seated, tall], whole=True) == (sits, pytest.approx(1.8 * sits))
         assert _tops([seated, standing, tall], whole=True) == (750, pytest.approx(1.8 * sits))
 
