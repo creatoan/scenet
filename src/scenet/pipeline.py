@@ -158,8 +158,9 @@ CompileNoteRule = Literal[
 #: How a `camera-retreated` note ends, by what the camera stepped back for.
 _RETREATED_SO: dict[Retreat, str] = {
     Retreat.WIDTH: "so the cast would fit across the panel",
-    Retreat.FACES: (
-        "so that everyone on the shared ground line would have their face in the panel"
+    Retreat.SHORTER: (
+        "so that every shorter figure on the shared ground line would be shown at least down to "
+        "the line of the next closer shot"
     ),
     Retreat.FEET: (
         "so that everyone on the shared ground line would have their feet clear of the bottom edge"

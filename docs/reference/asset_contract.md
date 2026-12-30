@@ -524,8 +524,8 @@ Rex, [above](#body-plans), declares `shoulders` as well, so its `close_up` stops
 The landmarks are those of `standing_neutral`, and `feet` is the ground line there. In another pose
 the camera measures from the head as posed, down to a floor under the lowest part of the drawing;
 [A figure in a pose](shot_types.md#a-figure-in-a-pose) gives the rules. So a pose need not keep the
-feet on the `feet` line: somebody seated, kneeling or lying down is framed by the height they have
-there. Two things follow for whoever draws a puppet:
+feet on the `feet` line: somebody seated or kneeling is framed by the height they have there, and
+somebody lying down by their length. Two things follow for whoever draws a puppet:
 
 - Whatever is lowest rests on the floor. Two soles meant to be on the ground must be level in the
   pose, or the figure stands on the lower one.

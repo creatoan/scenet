@@ -2,14 +2,15 @@
 
 The camera used to read the puppet's standing landmarks whatever the figure did, so somebody
 seated hung two heads above the floor at a full shot, and somebody bowing was framed where a
-standing head would be. The solver now takes two numbers from the pose: how far the head moved,
-and where the floor is. Everything else about a shot is as it was, and a pose that moves neither
-is framed exactly as before.
+standing head would be. A long or full shot now measures the body as the pose draws it, a closer
+one is composed on the head at the size it has standing, and nobody floats. A pose that moves only
+the arms is framed exactly as before.
 
 The poses here are this file's own, so that no change to a shipped one moves a test.
 """
 
 from collections import Counter
+from collections.abc import Callable
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
@@ -30,10 +31,12 @@ from scenet.assets.contract import (
 )
 from scenet.assets.kinematics import ResolvedPuppet, Stature, resolve, solve_pose, stature
 from scenet.core import CoreActor, PanelCore
-from scenet.geom import Point
+from scenet.frontends.yaml_front import parse_panel
+from scenet.geom import BBox, Point
 from scenet.ir import CameraAngle, ShotType
 from scenet.safe_yaml import load
-from scenet.solve.camera import SHOT_TABLE, headroom_for, solve_camera
+from scenet.solve.camera import SHOT_TABLE, CameraSolution, Retreat, headroom_for, solve_camera
+from scenet.solve.staging import _fit_cast_across_frame
 from tests.strategies import dump
 from tests.test_body_plans import _example
 
@@ -391,9 +394,297 @@ class TestALineTooNearTheFloor:
         for turn, (one, two) in enumerate(pairwise(scales)):
             assert turn in steps or one <= two
 
-    def test_lying_down_leaves_only_the_lines_on_the_head(self):
-        lines = stature(ALICE, "flat_out").landmarks
-        assert set(lines) == {Landmark.HEAD_TOP, Landmark.EYES, Landmark.CHIN, Landmark.FEET}
+    @pytest.mark.parametrize("pose", ["flat_out", "upside_down"])
+    def test_somebody_as_long_as_they_are_tall_keeps_every_line(self, pose: str):
+        """A closer shot of them leaves out as much as it does when they stand."""
+        assert set(stature(ALICE, pose).landmarks) == set(Landmark)
+
+
+#: Alice with her arms taken off: what of her a shot of the whole figure frames.
+ARMLESS = ALICE.model_copy(
+    update={
+        "parts": tuple(
+            part
+            for part in ALICE.parts
+            if not str(getattr(part, "to_joint", "")).startswith(("elbow", "wrist"))
+        )
+    }
+)
+_TURN = st.integers(min_value=-180, max_value=180)
+_ANY_POSE = st.fixed_dictionaries({}, optional=dict.fromkeys(sorted(ALICE.joints), _TURN))
+WHOLE = (ShotType.LONG_SHOT, ShotType.FULL_SHOT)
+CLOSER = [shot for shot in SHOTS if shot not in WHOLE]
+
+
+def _camera(
+    posed: Stature, shot: ShotType, angle: CameraAngle = CameraAngle.EYE_LEVEL
+) -> CameraSolution:
+    return solve_camera(posed, shot=shot, angle=angle, panel_height=HEIGHT)
+
+
+def _span(puppet: PuppetSpec, pose: str, camera: CameraSolution, root_y: float) -> BBox:
+    return resolve(
+        puppet, pose=pose, facing_right=True, scale=camera.scale, origin=Point(0.0, root_y)
+    ).bounds
+
+
+class TestAShotOfTheWholeFigure:
+    """Rule 3: it measures the body, not from the head to the floor."""
+
+    @settings(max_examples=150, deadline=None)
+    @given(pose=_ANY_POSE, angle=st.sampled_from(ANGLES), shot=st.sampled_from(WHOLE))
+    def test_the_body_is_in_the_panel_in_any_pose(
+        self, pose: dict[str, int], angle: CameraAngle, shot: ShotType
+    ):
+        poses = {**ALICE.poses, "any": pose}
+        alice, armless = (puppet.model_copy(update={"poses": poses}) for puppet in (ALICE, ARMLESS))
+        posed = stature(alice, "any")
+        camera = _camera(posed, shot, angle)
+        root = camera.root_y_framed(posed)
+        body = _span(armless, "any", camera, root)
+        assert body.y >= camera.head_top_y - 1e-3
+        assert body.bottom <= HEIGHT + 1e-3
+        drawn = _span(alice, "any", camera, root)
+        # The arms are in too, unless the figure is as small as it is standing at a full shot.
+        standing = _camera(stature(alice, "standing_neutral"), ShotType.FULL_SHOT, angle)
+        assert (drawn.y >= -1e-3 and drawn.bottom <= HEIGHT + 1e-3) or (
+            camera.scale <= standing.scale
+        )
+
+    @pytest.mark.parametrize("angle", ANGLES)
+    @pytest.mark.parametrize("shot", WHOLE)
+    def test_somebody_lying_down_is_the_size_they_are_standing(
+        self, shot: ShotType, angle: CameraAngle
+    ):
+        lying, standing = (stature(ALICE, pose) for pose in ("flat_out", "standing_neutral"))
+        assert lying.length == standing.length == 750
+        assert _camera(lying, shot, angle).scale == _camera(standing, shot, angle).scale
+
+    def test_a_handstand_is_measured_to_the_feet(self):
+        """Her soles are up, 750 above the top of her head, and their round caps 14 more."""
+        posed = stature(ALICE, "upside_down")
+        assert posed.landmarks[Landmark.FEET] == 100
+        assert posed.rise == pytest.approx(750 - 100 + 14)
+        assert posed.length == pytest.approx(750 + 14)
+
+    def test_raised_arms_are_no_part_of_the_body(self):
+        data = _shipped("alice")
+        data["poses"]["hands_up"] = {"elbow_l": 180, "elbow_r": 180}
+        posed, standing = (stature(_spec(data), pose) for pose in ("hands_up", "standing_neutral"))
+        assert posed.rise == standing.rise == standing.reach == 0
+        assert posed.reach > 50
+        assert _camera(posed, ShotType.FULL_SHOT).scale == (
+            _camera(standing, ShotType.FULL_SHOT).scale
+        )
+
+    def test_arms_raised_from_a_crouch_make_it_smaller(self):
+        """There is room to spare: the hands are kept in, and she is still larger than standing."""
+        data = _shipped("alice")
+        crouch = {"knee_l": -130, "ankle_l": 150, "knee_r": -130, "ankle_r": 150}
+        data["poses"] |= {"low": crouch, "reaching": {**crouch, "elbow_l": 180, "elbow_r": 180}}
+        spec = _spec(data)
+        low, reaching, standing = (
+            _camera(stature(spec, pose), ShotType.FULL_SHOT).scale
+            for pose in ("low", "reaching", "standing_neutral")
+        )
+        assert standing < reaching < low
+
+    def test_ears_above_the_head_top_count_for_nothing(self):
+        data = _shipped("alice")
+        data["parts"].append({"at": "neck", "points": [[-10, -80], [10, -80], [0, -180]]})
+        assert stature(_spec(data), "standing_neutral").rise == 0
+        assert stature(_spec(data), "nodding").reach < 5
+
+
+class TestACloserShot:
+    """Rule 4: it is composed on the head, at the size it has standing."""
+
+    @pytest.mark.parametrize("angle", ANGLES)
+    @pytest.mark.parametrize("shot", CLOSER)
+    @pytest.mark.parametrize("pose", ["flat_out", "upside_down", "bowing"])
+    def test_it_is_the_size_it_is_standing(self, pose: str, shot: ShotType, angle: CameraAngle):
+        posed, standing = (stature(ALICE, each) for each in (pose, "standing_neutral"))
+        if SHOT_TABLE[shot].crop in posed.landmarks:
+            assert _camera(posed, shot, angle).scale == _camera(standing, shot, angle).scale
+
+    @pytest.mark.parametrize("shot", [ShotType.LONG_SHOT, *CLOSER])
+    def test_a_lone_figure_lying_down_rests_on_the_floor(self, shot: ShotType):
+        """At the two closest shots the head alone reaches lower."""
+        posed = stature(ALICE, "flat_out")
+        camera = _camera(posed, shot)
+        floor = camera.ground_y_of(posed, camera.root_y_framed(posed))
+        full = SHOT_TABLE[ShotType.FULL_SHOT].footroom
+        footroom = SHOT_TABLE[shot].footroom if shot in WHOLE else full
+        assert floor >= HEIGHT * (1 - footroom) - 1e-6
+        if shot not in (ShotType.BIG_CLOSE_UP, ShotType.EXTREME_CLOSE_UP):
+            assert floor == pytest.approx(HEIGHT * (1 - footroom))
+            head = _compiled((_shipped("alice"), "flat_out"), shot=shot).actor("a")
+            middle, radius = head.face_exclusion.cy, 50 * head.transform.scale
+            assert 0 <= middle - radius <= middle + radius <= HEIGHT
+
+
+class TestNobodyFloats:
+    """Rule 5."""
+
+    def test_a_figure_that_retreats_for_the_width_stands_at_the_foot_of_the_panel(self):
+        core = _compiled((_shipped("alice"), "arms_out"), shot=ShotType.FULL_SHOT, width=300)
+        actor = core.actor("a")
+        assert actor.transform.scale < 0.7
+        assert _lowest(actor) == pytest.approx(HEIGHT * 0.96 + 14 * actor.transform.scale, abs=0.1)
+
+    def test_what_is_below_the_floor_is_in_the_panel(self):
+        """Round caps of 45, larger than the footroom at a close-up, hold the floor up."""
+        data = _shipped("alice")
+        for part in data["parts"]:
+            if str(part.get("to", "")).startswith("ankle"):
+                part["width"] = 90
+        posed = stature(_spec(data), "flat_out")
+        camera = _camera(posed, ShotType.MEDIUM_SHOT)
+        floor = camera.ground_y_of(posed, camera.root_y_framed(posed))
+        assert posed.overhang * camera.scale > HEIGHT * 0.04
+        assert floor + posed.overhang * camera.scale == pytest.approx(HEIGHT)
+
+    def test_beside_others_it_is_no_lower_than_its_own_feet_would_be(self):
+        """A long thin panel: the second is lying down, on no ground they share."""
+        core = _compiled(
+            (_shipped("bob"), "standing_neutral"),
+            (_shipped("alice"), "flat_out"),
+            shot=ShotType.FULL_SHOT,
+            width=3000,
+            grounded=False,
+        )
+        lying = core.actor("b")
+        head_top = HEIGHT * SHOT_TABLE[ShotType.FULL_SHOT].headroom
+        feet = head_top + 750 * lying.transform.scale
+        assert feet < HEIGHT * 0.96 - 10
+        # The widest of what is on the floor is her head, which rests on it with no overhang.
+        assert _lowest(lying) == pytest.approx(feet, abs=0.02 * HEIGHT)
+
+
+def _turning(joints: Callable[[int], dict[str, float]], end: int) -> list[Stature]:
+    """Alice at every degree of a movement from standing."""
+    poses = {f"at_{turn}": joints(turn) for turn in range(end + 1)}
+    alice = ALICE.model_copy(update={"poses": {**ALICE.poses, **poses}})
+    return [stature(alice, pose) for pose in poses]
+
+
+def _rolling(turn: int) -> dict[str, float]:
+    return {"root": turn}
+
+
+def _bending(turn: int) -> dict[str, float]:
+    return {"spine": turn}
+
+
+def _sitting(turn: int) -> dict[str, float]:
+    return {"knee_l": -turn, "ankle_l": turn, "knee_r": -turn, "ankle_r": turn}
+
+
+class TestNoPoseMakesThePictureJump:
+    """Degree by degree, but for one step where a closer shot becomes the full shot."""
+
+    @pytest.mark.parametrize("angle", ANGLES)
+    @pytest.mark.parametrize("shot", SHOTS)
+    @pytest.mark.parametrize(
+        ("joints", "end"),
+        [(_rolling, 180), (_bending, 180), (_sitting, 90)],
+        ids=["rolling", "bending", "sitting-down"],
+    )
+    def test_alone(
+        self,
+        joints: Callable[[int], dict[str, float]],
+        end: int,
+        shot: ShotType,
+        angle: CameraAngle,
+    ):
+        figures = _turning(joints, end)
+        crops = [posed.crop_landmark(SHOT_TABLE[shot].crop) for posed in figures]
+        scales = [_camera(posed, shot, angle).scale for posed in figures]
+        for (one, two), (was, now) in zip(pairwise(scales), pairwise(crops), strict=True):
+            assert max(one, two) / min(one, two) < (1.03 if was is now else 1.14)
+
+    @pytest.mark.parametrize("shot", SHOTS)
+    @pytest.mark.parametrize("seated_first", [True, False], ids=["seated-first", "seated-second"])
+    def test_sitting_down_beside_somebody_standing(self, shot: ShotType, seated_first: bool):
+        standing = stature(BOB, "standing_neutral")
+        scales = []
+        for posed in _turning(_sitting, 90):
+            pair = [posed, standing] if seated_first else [standing, posed]
+            scales.append(_beside(*pair, shot=shot).scale)
+        for one, two in pairwise(scales):
+            assert max(one, two) / min(one, two) < 1.06
+
+
+def _beside(
+    *figures: Stature, shot: ShotType, angle: CameraAngle = CameraAngle.EYE_LEVEL
+) -> CameraSolution:
+    """The camera for two figures on one ground line, in a panel wide enough for them."""
+    panel = parse_panel(
+        f"panel: {{size: [9000, {HEIGHT:.0f}]}}\n"
+        f"camera: {{shot: {shot.value}, angle: {angle.value}}}\n"
+        "cast: {a: {reference: alice, at: left_third}, b: {reference: bob, at: right_third}}\n"
+        "staging: [a left_of b, a ground_shared_with b]\n"
+    )
+    statures = dict(zip("ab", figures, strict=True))
+    return _fit_cast_across_frame(
+        panel, {"a": ALICE, "b": BOB}, statures, _camera(figures[0], shot, angle)
+    )
+
+
+class TestTwoOnOneGround:
+    """Rule 6."""
+
+    @pytest.mark.parametrize("shot", CLOSER)
+    @pytest.mark.parametrize("seated_first", [True, False], ids=["seated-first", "seated-second"])
+    def test_somebody_seated_is_shown_to_the_line_of_the_next_closer_shot(
+        self, shot: ShotType, seated_first: bool
+    ):
+        cast = [(_shipped("alice"), "on_a_seat"), (_shipped("bob"), "standing_neutral")]
+        core = _compiled(*(cast if seated_first else cast[::-1]), shot=shot)
+        seated = core.actor("a" if seated_first else "b")
+        lines = list(Landmark)
+        promised = lines[max(lines.index(SHOT_TABLE[shot].crop) - 1, lines.index(Landmark.CHIN))]
+        posed = stature(ALICE, "on_a_seat")
+        down = posed.landmarks[posed.crop_landmark(promised)]
+        # Her head's centre is 50 below its top.
+        shown = seated.face_exclusion.cy + (down - 50) * seated.transform.scale
+        assert shown <= HEIGHT + 0.5
+
+    @pytest.mark.parametrize("shot", CLOSER)
+    def test_who_is_written_first_changes_little(self, shot: ShotType):
+        seated, standing = stature(ALICE, "on_a_seat"), stature(BOB, "standing_neutral")
+        one, two = (
+            _beside(*pair, shot=shot).scale for pair in ((seated, standing), (standing, seated))
+        )
+        assert max(one, two) / min(one, two) < 1.12
+
+    @pytest.mark.parametrize("shot", CLOSER)
+    def test_a_line_further_back_than_a_full_shot_is_the_full_shot(self, shot: ShotType):
+        """Somebody lying down has their whole body near the floor, far below a standing head."""
+        lying, tall = stature(ALICE, "flat_out"), stature(BOB, "standing_neutral")
+        full = _beside(tall, lying, shot=ShotType.FULL_SHOT)
+        camera = _beside(tall, lying, shot=shot)
+        assert camera.scale >= full.scale
+        if camera.scale == full.scale:
+            assert camera.whole
+            assert (camera.headroom, camera.footroom) == (full.headroom, full.footroom)
+            assert camera.shot is shot
+            assert camera.retreated_for is Retreat.SHORTER
+
+    def test_the_medium_full_shot_of_somebody_lying_beside_somebody_standing_is_full(self):
+        lying, tall = stature(ALICE, "flat_out"), stature(BOB, "standing_neutral")
+        assert _beside(tall, lying, shot=ShotType.MEDIUM_FULL_SHOT).whole
+
+    @pytest.mark.parametrize("angle", ANGLES)
+    @pytest.mark.parametrize("pose", ["standing_neutral", *POSES])
+    @pytest.mark.parametrize("posed_first", [True, False], ids=["posed-first", "posed-second"])
+    def test_a_tighter_shot_never_draws_a_pair_smaller(
+        self, pose: str, angle: CameraAngle, posed_first: bool
+    ):
+        pair = [stature(ALICE, pose), stature(BOB, "standing_neutral")]
+        cast = pair if posed_first else pair[::-1]
+        scales = [_beside(*cast, shot=shot, angle=angle).scale for shot in SHOTS]
+        assert scales == sorted(scales)
 
 
 class TestTheLadder:
@@ -428,12 +719,9 @@ class TestTheLadder:
         assert scales == sorted(scales)
 
 
-_TURN = st.integers(min_value=-180, max_value=180)
-
-
 @settings(max_examples=150, deadline=None)
 @given(
-    pose=st.fixed_dictionaries({}, optional=dict.fromkeys(sorted(ALICE.joints), _TURN)),
+    pose=_ANY_POSE,
     angle=st.sampled_from(ANGLES),
 )
 def test_any_pose_is_framed_with_its_face_in_and_the_ladder_whole(

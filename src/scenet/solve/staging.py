@@ -20,7 +20,7 @@ lets its body, a pointing arm or a dog's tail run off an edge, never its head.
 """
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import pairwise
 
 from kiwisolver import Solver, UnsatisfiableConstraint, Variable, strength
@@ -29,7 +29,7 @@ from scenet.assets.contract import Landmark, PuppetLibrary, PuppetSpec
 from scenet.assets.kinematics import ResolvedPuppet, Stature, resolve, stature
 from scenet.errors import LayoutError
 from scenet.geom import Point
-from scenet.ir import AnchorX, Facing, PanelIR, Predicate, Side
+from scenet.ir import AnchorX, Facing, PanelIR, Predicate, ShotType, Side
 from scenet.solve.camera import (
     SHOT_TABLE,
     CameraSolution,
@@ -209,9 +209,29 @@ def depth_order(panel: PanelIR) -> dict[str, int]:
     return depths
 
 
-def _above_feet(puppet: Stature, landmark: Landmark) -> float:
-    """How far above the floor a landmark is in the pose, in the puppet's own units."""
-    return puppet.landmarks[Landmark.FEET] - puppet.landmarks[landmark]
+def _shown_down_to(puppet: Stature, shot: ShotType) -> float:
+    """How far above a shared floor the line is that a figure is shown at least down to.
+
+    The line of the next closer shot, or the nearest the puppet declares above it, and never
+    above the chin. In a pose that leaves the line out it is the next below, and the floor for
+    somebody whose body goes up from their head.
+    """
+    lines = list(Landmark)
+    closer = lines[max(lines.index(SHOT_TABLE[shot].crop) - 1, lines.index(Landmark.CHIN))]
+    declared = [line for line in lines[: lines.index(closer) + 1] if line in puppet.declared]
+    line = puppet.landmarks[puppet.crop_landmark(declared[-1])]
+    return max(0.0, puppet.landmarks[Landmark.FEET] - line)
+
+
+def _tops(members: list[Stature], *, whole: bool) -> tuple[float, float]:
+    """How far above a shared floor the first member's top counts as being, and the tallest's.
+
+    A first member who is seated counts as standing, up to the tallest, so that who is written
+    first changes little.
+    """
+    above = [puppet.above_floor(whole=whole) for puppet in members]
+    tallest = max(above)
+    return max(above[0], min(members[0].standing, tallest)), tallest
 
 
 def _ground_line_limit(
@@ -225,17 +245,15 @@ def _ground_line_limit(
 
     - At a shot cropped at the feet, the line stays within the footroom, so everyone's feet
       are in.
-    - At a tighter shot, the chin of every member shorter than the tallest stays at or above
-      the bottom edge. A shot of the feet keeps those chins in already, a chin being above
-      its feet. The limit takes one headroom at every such shot, the largest of theirs at
-      this angle: with each shot's own, the limit would tighten from a rung to a closer one,
-      and the closer shot would draw the cast smaller.
+    - At a tighter shot, every member shorter than the tallest is shown at least down to the
+      line of the next closer shot. A shot of the feet shows more already. The limit takes one
+      headroom at every such shot, the largest of theirs at this angle: with each shot's own,
+      the limit would tighten from a rung to a closer one, and the closer shot would draw the
+      cast smaller.
 
     Returns:
         The scale, infinite where no ground line limits it, and what it keeps in the frame.
     """
-    reference = puppets[next(iter(panel.cast))]
-    at_feet = reference.crop_landmark(SHOT_TABLE[camera.shot].crop) is Landmark.FEET
     height = camera.panel_height
     roomiest = max(
         camera.headroom,
@@ -248,9 +266,8 @@ def _ground_line_limit(
     limit = math.inf
     for group in panel.ground_groups():
         members = [puppets[actor] for actor in panel.cast if actor in group]
-        first = _above_feet(members[0], Landmark.HEAD_TOP)
-        tallest = max(_above_feet(puppet, Landmark.HEAD_TOP) for puppet in members)
-        if at_feet:
+        first, tallest = _tops(members, whole=camera.whole)
+        if camera.whole:
             limit = min(
                 limit,
                 # As `solve_camera` computes the scale, so that the first member, when it
@@ -260,14 +277,14 @@ def _ground_line_limit(
             )
             continue
         for puppet in members:
-            if _above_feet(puppet, Landmark.HEAD_TOP) >= tallest:
+            if puppet.above_floor(whole=False) >= tallest:
                 continue
-            chin = _above_feet(puppet, Landmark.CHIN)
-            limit = min(limit, height / (tallest - chin))
-            # A head no higher than the chin cannot hang that chin below the panel.
-            if first > chin:
-                limit = min(limit, height * (1.0 - roomiest) / (first - chin))
-    return limit, Retreat.FEET if at_feet else Retreat.FACES
+            line = _shown_down_to(puppet, camera.shot)
+            limit = min(limit, height / (tallest - line))
+            # A head no higher than the line cannot hang that line below the panel.
+            if first > line:
+                limit = min(limit, height * (1.0 - roomiest) / (first - line))
+    return limit, Retreat.FEET if camera.whole else Retreat.SHORTER
 
 
 def _vertical_placement(
@@ -278,8 +295,8 @@ def _vertical_placement(
     Actors sharing a ground line get their *feet* aligned, not their heads -- which is
     what lets two characters of different heights stand together convincingly. Each
     group's line hangs from the head of its first member in cast order, and is lowered
-    where that would put the tallest member's head above the panel; actors in no group
-    are framed alone.
+    where that would put the tallest member's head above the panel, or leave everyone in the
+    air; actors in no group are framed alone.
     """
     ys: dict[str, float] = {}
     grouped: set[str] = set()
@@ -287,17 +304,21 @@ def _vertical_placement(
     for group in panel.ground_groups():
         # In the order the cast is written, which is part of the language.
         members = [actor for actor in panel.cast if actor in group]
-        first = puppets[members[0]]
-        ground = camera.ground_y_of(first, camera.root_y_framed(first))
-        tallest = max(_above_feet(puppets[member], Landmark.HEAD_TOP) for member in members)
-        ground = max(ground, tallest * camera.scale)
+        figures = [puppets[member] for member in members]
+        first, tallest = _tops(figures, whole=camera.whole)
+        hung = camera.ground_y_of(figures[0], camera.root_y_hung(figures[0], first))
+        ground = max(hung, tallest * camera.scale)
+        ground += camera.drop_to_rest(ground, max(puppet.overhang for puppet in figures))
         for member in members:
             ys[member] = camera.root_y_on_ground(puppets[member], ground)
             grouped.add(member)
 
     for actor in panel.cast:
         if actor not in grouped:
-            ys[actor] = camera.root_y_framed(puppets[actor])
+            # Beside others, no lower than its feet would be standing.
+            feet = camera.head_top_y + puppets[actor].standing * camera.scale
+            alone = len(panel.cast) == 1
+            ys[actor] = camera.root_y_framed(puppets[actor], lowest=math.inf if alone else feet)
     return ys
 
 
@@ -368,10 +389,22 @@ def _fit_cast_across_frame(
     """Retreat the camera until the cast fits the frame, across it and on its ground lines.
 
     The tighter of the two limits is taken, in one retreat from the shot as asked, so that
-    the share the note gives is of that shot. The width wins a tie.
+    the share the note gives is of that shot. The width wins a tie. A shared ground that needs
+    the camera further back than a full shot of the same cast has the full shot.
     """
     across = _width_limit(panel, puppets, statures, camera)
     on_the_ground, kept = _ground_line_limit(panel, statures, camera)
+    if on_the_ground < camera.scale and not camera.whole:
+        full = solve_camera(
+            statures[next(iter(panel.cast))],
+            shot=ShotType.FULL_SHOT,
+            angle=panel.camera.angle,
+            panel_height=camera.panel_height,
+        )
+        full = full.pulled_back_to(_ground_line_limit(panel, statures, full)[0])
+        if on_the_ground < full.scale:
+            on_the_ground = full.scale
+            camera = replace(camera, headroom=full.headroom, footroom=full.footroom, whole=True)
     if on_the_ground < across:
         return camera.pulled_back_to(on_the_ground, kept)
     return camera.pulled_back_to(across)

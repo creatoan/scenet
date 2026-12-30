@@ -116,7 +116,7 @@ class TestEveryPuppetWrittenBeforeLoadsUnchanged:
         standing = stature(puppet, DEFAULT_POSE)
         crop = SHOT_TABLE[shot].crop
         assert standing.crop_landmark(crop) is crop
-        assert standing.crop_line(crop) == puppet.landmarks[crop]
+        assert standing.landmarks[standing.crop_landmark(crop)] == puppet.landmarks[crop]
 
     def test_neither_key_is_written_back(self):
         """A model dump of a puppet that left both out does not grow them unasked."""
@@ -224,7 +224,7 @@ class TestAShotCropsAtTheNextLandmarkBelow:
         rex = stature(PuppetSpec.model_validate(_rex()), DEFAULT_POSE)
         assert rex.crop_landmark(Landmark.SHOULDERS) is Landmark.SHOULDERS
         assert rex.crop_landmark(Landmark.CHEST) is Landmark.FEET
-        assert rex.crop_line(Landmark.CHEST) == 320
+        assert rex.landmarks[rex.crop_landmark(Landmark.CHEST)] == 320
 
     def test_it_never_shows_less(self):
         rex = stature(PuppetSpec.model_validate(_rex()), DEFAULT_POSE)

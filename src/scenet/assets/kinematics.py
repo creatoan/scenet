@@ -7,7 +7,7 @@ artwork exposing the same anchors and hulls, and layout is unchanged.
 """
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Container, Mapping
 from dataclasses import dataclass, field
 
 from scenet.assets.contract import (
@@ -15,6 +15,7 @@ from scenet.assets.contract import (
     BonePart,
     Feature,
     Landmark,
+    Part,
     PuppetSpec,
     ShapePart,
 )
@@ -143,21 +144,34 @@ class ResolvedPuppet:
         return self.anchors[name]
 
 
+#: The crop lines from the top of the head down.
+_DOWN = tuple(Landmark)
+
+
+def crop_below(lines: Container[Landmark], landmark: Landmark) -> Landmark:
+    """`landmark` if it is one of `lines`, or else the next of them below it, or `feet`."""
+    below = _DOWN[_DOWN.index(landmark) :]
+    return next((each for each in below if each in lines), Landmark.FEET)
+
+
 @dataclass(frozen=True, slots=True)
 class Stature:
     """How tall a puppet is in one pose: all a camera or a ground line knows of the figure.
 
-    Two numbers come from the pose, how far the head moved and where the floor is, and they
-    are already in these lengths. All are in the puppet's own units. Normative:
-    `docs/reference/shot_types.md`, "A figure in a pose".
+    All its lengths are in the puppet's own units. Normative: `docs/reference/shot_types.md`,
+    "A figure in a pose".
 
     Attributes:
         name: The puppet's name.
         landmarks: The crop lines, down from the top of the head as posed. `feet` is the floor
-            the pose rests on, and a line too near that floor is left out.
+            the pose rests on, and a line that would leave out next to nothing is not there.
+        declared: The crop lines of the puppet standing, as its file declares them.
         root: How far below the top of the head as posed the root joint is.
-        standing: How far below the top of the head the feet are when the puppet stands.
         overhang: How far below the floor the drawing goes: the round caps of its legs.
+        rise: How far above the top of the head the body goes: a back, hips or legs.
+        reach: How far above the top of the head the drawing goes, raised arms and all.
+        length: What a shot of the whole figure measures: its height from the floor, or its
+            length where it is longer than high, up to its height standing.
 
     Example:
         >>> from scenet import Landmark, default_library
@@ -169,9 +183,25 @@ class Stature:
 
     name: str
     landmarks: dict[Landmark, float]
+    declared: Mapping[Landmark, float]
     root: float
-    standing: float
     overhang: float
+    rise: float
+    reach: float
+    length: float
+
+    @property
+    def standing(self) -> float:
+        """How far below the top of the head the feet are when the puppet stands."""
+        return self.declared[Landmark.FEET] - self.declared[Landmark.HEAD_TOP]
+
+    def above_floor(self, *, whole: bool) -> float:
+        """How far above the floor the top a shot leaves its headroom over is.
+
+        That of the body in a shot of the whole figure, and of the head in a closer one.
+        """
+        head = self.landmarks[Landmark.FEET] - self.landmarks[Landmark.HEAD_TOP]
+        return head + self.rise if whole else head
 
     def crop_landmark(self, landmark: Landmark) -> Landmark:
         """The landmark a shot that crops at `landmark` crops this figure at.
@@ -180,13 +210,7 @@ class Stature:
         shows more of the body, never less. A person standing has every one, so a shot crops
         them where it says. `feet` is the lowest, which every figure has.
         """
-        order = list(Landmark)
-        below = order[order.index(landmark) :]
-        return next((each for each in below if each in self.landmarks), Landmark.FEET)
-
-    def crop_line(self, landmark: Landmark) -> float:
-        """How far below the top of the head a shot that crops at `landmark` cuts."""
-        return self.landmarks[self.crop_landmark(landmark)]
+        return crop_below(self.landmarks, landmark)
 
 
 def _rotate(dx: float, dy: float, degrees: float) -> tuple[float, float]:
@@ -276,10 +300,10 @@ def solve_pose(spec: PuppetSpec, pose: str) -> tuple[dict[str, Point], dict[str,
 #: sum of sines and cosines differs by from one platform to another, and far below a pixel.
 _POSED_PLACES = 9
 
-#: How much of the body, in head heights, a crop line keeps below it, or half of what it has when
-#: the puppet stands if that is less. With less the shot would cut through a lap, and the line is
-#: left out. A floor no pose moved leaves none out.
-_LEFT_BELOW = 0.5
+#: How much of the body, in head heights, a crop line leaves out of the shot, or half of what it
+#: does when the puppet stands if that is less. With less to leave out, the shot is the full shot,
+#: and the line is not there. A pose that moves nothing keeps them all.
+_LEFT_OUT = 0.5
 
 #: The crop lines on the head itself, which no pose brings down to the floor.
 _ON_THE_HEAD = frozenset({Landmark.HEAD_TOP, Landmark.EYES, Landmark.CHIN})
@@ -337,6 +361,30 @@ def _in_own_units(spec: PuppetSpec, pose: str) -> tuple[list[ResolvedPart], floa
     return _drawn(spec, joints, offset_from, 1.0), offset_from(spec.face.joint, spec.face.offset).y
 
 
+def _head_and_body(spec: PuppetSpec, legs: list[Part]) -> tuple[set[str], set[str]]:
+    """The joints of the head, which turn with the face, and those of the body.
+
+    The body is every joint from the root to the face, and from the root to a part of `legs`,
+    those that reach the `feet` line. What is in neither set is an arm, a tail, or a thing held.
+    """
+
+    def up_from(joint: str | None) -> list[str]:
+        chain: list[str] = []
+        while joint is not None:
+            chain.append(joint)
+            joint = spec.joints[joint].parent
+        return chain
+
+    head = {joint for joint in spec.joints if spec.face.joint in up_from(joint)}
+    ends = [spec.face.joint, *(joint for part in legs for joint in _joints_of(part))]
+    return head, {joint for end in ends for joint in up_from(end)} - head
+
+
+def _joints_of(part: Part) -> tuple[str, ...]:
+    """The joints a part is drawn on: both ends of a bone, or the one a shape turns with."""
+    return (part.from_joint, part.to_joint) if isinstance(part, BonePart) else (part.at,)
+
+
 def stature(spec: PuppetSpec, pose: str) -> Stature:
     """Measure how tall a puppet is in a pose.
 
@@ -346,6 +394,9 @@ def stature(spec: PuppetSpec, pose: str) -> Stature:
     when standing; any other part, a knee or a hand, rests on the line. The floor is found as a
     difference for each part, so one the pose does not move gives exactly nothing. A puppet not
     drawn down to its feet, a bust, has no part to say where the floor is and keeps its line.
+
+    What goes above the head is measured part by part too, less what it does standing, so that
+    ears or a crest above the `head_top` line count for nothing.
 
     Args:
         spec: The puppet.
@@ -380,32 +431,61 @@ def stature(spec: PuppetSpec, pose: str) -> Stature:
 
     # How far each part is above where it would be standing on the floor. The least is how far
     # the floor comes up to meet the figure, or goes down, for a part below the line.
-    rises: list[float] = []
-    reaches = False
-    for before, after in zip(map(_lowest, standing), map(_lowest, posed), strict=True):
+    lifts: list[float] = []
+    legs: list[Part] = []
+    for part, before, after in zip(
+        spec.parts, map(_lowest, standing), map(_lowest, posed), strict=True
+    ):
         on_the_line = rounded(before - line) >= 0
-        reaches = reaches or on_the_line
-        rises.append((before if on_the_line else line) - after)
-    lifted = min(rises) if reaches else 0.0
+        if on_the_line:
+            legs.append(part)
+        lifts.append((before if on_the_line else line) - after)
+    lifted = min(lifts) if legs else 0.0
     lift = rounded(lifted)
 
     chin = spec.landmarks[Landmark.CHIN]
     floor = max(feet - drop - lift, chin)
+
+    # The outline, not the ink, since the outline is what must be in the panel.
+    on_the_head, on_the_body = _head_and_body(spec, legs)
+    crown = top - root
+    rise = reach = 0.0
+    across: list[float] = []
+    outline = -math.inf
+    for part, before, after in zip(spec.parts, standing, posed, strict=True):
+        was, now = _outline_points([before], []), _outline_points([after], [])
+        joints = set(_joints_of(part))
+        outline = max(outline, *(point.y for point in now))
+        above = crown + dropped - min(point.y for point in now)
+        above -= max(0.0, crown - min(point.y for point in was))
+        if joints <= on_the_body:
+            rise = max(rise, above)
+        if not joints <= on_the_head:
+            reach = max(reach, above)
+        if joints <= on_the_body | on_the_head:
+            across += [point.x for point in now]
+    rise = rounded(rise) if legs else 0.0
+    length = floor + rise
+    if legs:
+        length = max(length, min(rounded(max(across) - min(across)), feet - top))
+
     landmarks = {
         landmark: down
         for landmark, down in spec.landmarks.items()
-        if landmark in _ON_THE_HEAD or floor - down >= min(_LEFT_BELOW * head, (feet - down) / 2)
+        if landmark in _ON_THE_HEAD or length - down >= min(_LEFT_OUT * head, (feet - down) / 2)
     }
     landmarks[Landmark.FEET] = floor
-    # The outline's lowest point, not the ink's, since the outline is what must be in the panel.
     # Below the floor before that was rounded, so that the same overhang is the same number.
-    outline = max((point.y for point in _outline_points(posed, [])), default=line)
+    overhang = outline - max(line - lifted, chin - root + dropped) if posed else 0.0
     return Stature(
         name=spec.name,
         landmarks=landmarks,
+        declared=spec.landmarks,
         root=root - drop,
-        standing=feet - top,
-        overhang=rounded(outline - max(line - lifted, chin - root + dropped)),
+        overhang=rounded(overhang),
+        rise=rise,
+        reach=rounded(reach),
+        length=length,
     )
 
 

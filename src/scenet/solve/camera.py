@@ -12,11 +12,11 @@ differences, which is precisely what a comic uses to characterise people.
 """
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 
 from scenet.assets.contract import Landmark
-from scenet.assets.kinematics import Stature
+from scenet.assets.kinematics import Stature, crop_below
 from scenet.ir import CameraAngle, ShotType
 
 
@@ -93,14 +93,17 @@ ANGLE_HEADROOM_FACTOR: dict[CameraAngle, float] = {
 # rather than being stuck flush against the top edge.
 MINIMUM_ANGLE_HEADROOM = 0.02
 
+# What two ways of computing one height may differ by, as a fraction of panel height.
+ROUNDING = 1e-9
+
 
 class Retreat(StrEnum):
     """What made the camera step back from the framing asked for: the tightest limit."""
 
     #: The cast would not fit side by side across the panel.
     WIDTH = "width"
-    #: A shorter figure on a shared ground line would have had its chin below the panel.
-    FACES = "faces"
+    #: A shorter figure on a shared ground line would have been cut above the next closer line.
+    SHORTER = "shorter"
     #: At a shot cropped at the feet, the ground line would have been lower than the footroom.
     FEET = "feet"
 
@@ -119,6 +122,10 @@ class CameraSolution:
     # The puppet the shot was composed on, not the shot itself, as the cast's `reference`
     # names it: a shipped puppet's name, or a puppet file's path (#242).
     reference: str
+    # Whether the shot shows figures whole, down to the floor: a long or full shot, any shot of a
+    # puppet that declares no line it could crop at above its feet, or one that became a full shot
+    # for a shared ground line.
+    whole: bool
     # How far the camera had to retreat to fit the whole cast in the frame.
     # 1.0 means the requested shot was used as-is; smaller means it was loosened.
     pullback: float = 1.0
@@ -150,30 +157,54 @@ class CameraSolution:
         """
         if scale >= self.scale:
             return self
-        return CameraSolution(
-            scale=scale,
-            headroom=self.headroom,
-            footroom=self.footroom,
-            panel_height=self.panel_height,
-            shot=self.shot,
-            reference=self.reference,
-            pullback=scale / self.scale,
-            retreated_for=retreated_for,
-        )
+        return replace(self, scale=scale, pullback=scale / self.scale, retreated_for=retreated_for)
 
     @property
     def head_top_y(self) -> float:
         """Where the reference actor's head-top lands."""
         return self.panel_height * self.headroom
 
-    def root_y_framed(self, puppet: Stature) -> float:
-        """Place this puppet by its own head, as if framed alone.
+    def root_y_hung(self, puppet: Stature, above: float) -> float:
+        """Place this puppet with a point `above` its floor, in its own units, at the headroom."""
+        higher = above - puppet.above_floor(whole=False)
+        head_to_root = puppet.root - puppet.landmarks[Landmark.HEAD_TOP]
+        return self.head_top_y + (head_to_root + higher) * self.scale
+
+    def drop_to_rest(self, floor: float, overhang: float, *, lowest: float = math.inf) -> float:
+        """How much lower a floor must be for the figures on it not to float.
+
+        A floor rests at the footroom of the shot, or of a full shot where the shot has none for
+        a floor, and as much higher as `overhang`, what is drawn below it, needs to be in the
+        panel.
+
+        Args:
+            floor: Where the headroom puts it.
+            overhang: How far below the floor the drawing goes, in the puppet's own units.
+            lowest: As far down as the floor may be brought.
+
+        Returns:
+            Distance in panel units, exactly zero for a floor that is there or lower already.
+        """
+        footroom = self.footroom if self.whole else SHOT_TABLE[ShotType.FULL_SHOT].footroom
+        resting = self.panel_height - max(self.panel_height * footroom, overhang * self.scale)
+        drop = min(lowest, resting) - floor
+        # A figure standing at a full shot is there to within a rounding error, and is not moved.
+        return drop if drop > ROUNDING * self.panel_height else 0.0
+
+    def root_y_framed(self, puppet: Stature, *, lowest: float = math.inf) -> float:
+        """Place this puppet under the headroom, or on its own floor if that is lower.
 
         Used for actors that share no ground line with anyone: each is composed
         independently within the frame.
+
+        Args:
+            puppet: The character being placed.
+            lowest: As far down as its floor may be brought for it not to float.
         """
-        head_to_root = puppet.root - puppet.landmarks[Landmark.HEAD_TOP]
-        return self.head_top_y + head_to_root * self.scale
+        whole = self.whole or puppet.crop_landmark(SHOT_TABLE[self.shot].crop) is Landmark.FEET
+        root = self.root_y_hung(puppet, puppet.above_floor(whole=whole))
+        floor = self.ground_y_of(puppet, root)
+        return root + self.drop_to_rest(floor, puppet.overhang, lowest=lowest)
 
     def root_y_on_ground(self, puppet: Stature, ground_y: float) -> float:
         """Place this puppet so its feet meet a given ground line.
@@ -294,32 +325,39 @@ def visible_height(puppet: Stature, shot: ShotType) -> float:
     Down to the shot's crop landmark, or to the next one below it that the puppet declares:
     a quadruped has no waist, and a medium shot of one shows more of it, never less.
     """
-    spec = SHOT_TABLE[shot]
-    return puppet.crop_line(spec.crop) - puppet.landmarks[Landmark.HEAD_TOP]
+    crop = puppet.crop_landmark(SHOT_TABLE[shot].crop)
+    if crop is Landmark.FEET:
+        return puppet.length
+    return puppet.landmarks[crop] - puppet.landmarks[Landmark.HEAD_TOP]
 
 
 def _whole_limit(
-    reference: Stature, shot: ShotType, angle: CameraAngle, panel_height: float
+    reference: Stature,
+    shot: ShotType,
+    angle: CameraAngle,
+    panel_height: float,
+    footroom: float,
 ) -> float:
     """The largest scale at which a shot that shows a whole figure shows all of its drawing.
 
-    A leg's round cap goes below the floor, by a share of the figure that grows as a pose makes
-    it shorter, so somebody lying down, framed to fill the panel, would lose their underside
-    off the bottom edge. It has the footroom of a full shot, at a long shot too, or a long shot
-    could draw the figure larger than a full one. It never makes a figure smaller than it is
-    standing at a full shot, so it limits nobody who stands.
+    The figure is framed by its body, and more of it is drawn: raised arms above, and the round
+    caps of its legs below the floor. The arms go into the headroom, up to the top edge, and the
+    caps into the footroom of a full shot, at a long shot too, or a long shot could draw the
+    figure larger than a full one. It never makes a figure smaller than it is standing at a
+    full shot, so it limits nobody who stands.
 
     Returns:
         The scale, infinite at a shot that crops the figure higher, or with nothing below.
     """
     if reference.crop_landmark(SHOT_TABLE[shot].crop) is not Landmark.FEET:
         return math.inf
-    if reference.overhang <= 0:
-        return math.inf
-    footroom = SHOT_TABLE[ShotType.FULL_SHOT].footroom
+    limit = panel_height * (1.0 - footroom) / (reference.landmarks[Landmark.FEET] + reference.reach)
+    below = SHOT_TABLE[ShotType.FULL_SHOT].footroom
+    if reference.overhang > 0:
+        limit = min(limit, panel_height * below / reference.overhang)
     # Computed as `solve_camera` computes a scale, so that one who stands is exactly at it.
-    available = panel_height * (1.0 - headroom_for(ShotType.FULL_SHOT, angle) - footroom)
-    return max(available / reference.standing, panel_height * footroom / reference.overhang)
+    available = panel_height * (1.0 - headroom_for(ShotType.FULL_SHOT, angle) - below)
+    return max(available / reference.standing, limit)
 
 
 def solve_camera(
@@ -357,10 +395,11 @@ def solve_camera(
             "its landmarks may be misordered"
         )
     return CameraSolution(
-        scale=min(available / native, _whole_limit(reference, shot, angle, panel_height)),
+        scale=min(available / native, _whole_limit(reference, shot, angle, panel_height, footroom)),
         headroom=headroom,
         footroom=footroom,
         panel_height=panel_height,
         shot=shot,
         reference=reference.name if named is None else named,
+        whole=crop_below(reference.declared, SHOT_TABLE[shot].crop) is Landmark.FEET,
     )

@@ -4,8 +4,8 @@ ground line".
 The camera is composed on one head, so a shorter figure standing on the same floor as a tall
 one used to drop below the panel, face and all, and a taller one could be cut off at the top.
 The line now hangs from the group's first member in cast order, is lowered to keep the
-tallest head in, and the camera retreats until every shorter chin -- and, at a shot cropped
-at the feet, every foot -- is in the frame too.
+tallest head in, and the camera retreats until everyone shorter is shown down to the line of the
+next closer shot -- and, at a shot cropped at the feet, every foot is in the frame too.
 
 Alice is 750 units tall, head top to feet, with her chin at 100; pip, the gallery's child,
 is 500 with the same chin.
@@ -25,7 +25,12 @@ from scenet.frontends.yaml_front import parse_panel
 from scenet.ir import ShotType
 from scenet.solve import staging
 from scenet.solve.camera import SHOT_TABLE, CameraSolution, Retreat
-from scenet.solve.staging import _fit_cast_across_frame, _ground_line_limit, solve_staging
+from scenet.solve.staging import (
+    _fit_cast_across_frame,
+    _ground_line_limit,
+    _shown_down_to,
+    solve_staging,
+)
 from tests.invariants import assert_faces_are_framed
 from tests.test_body_plans import _example
 
@@ -178,6 +183,41 @@ class TestNobodyShorterNothingMoves:
             )
 
 
+#: What a figure shorter than the tallest is shown at least down to: the next closer shot's line.
+SHOWN_TO = {
+    ShotType.MEDIUM_FULL_SHOT: Landmark.MID_THIGH,
+    ShotType.COWBOY_SHOT: Landmark.WAIST,
+    ShotType.MEDIUM_SHOT: Landmark.CHEST,
+    ShotType.MEDIUM_CLOSE_UP: Landmark.SHOULDERS,
+    ShotType.CLOSE_UP: Landmark.CHIN,
+    ShotType.BIG_CLOSE_UP: Landmark.CHIN,
+    ShotType.EXTREME_CLOSE_UP: Landmark.CHIN,
+}
+
+
+class TestTheLineAShorterFigureIsShownTo:
+    @pytest.mark.parametrize("shot", list(SHOWN_TO))
+    def test_it_is_that_of_the_next_closer_shot(self, shot: ShotType):
+        pip = stature(library_for({"pip": PIP}, FILES, default_library()).get(PIP), DEFAULT_POSE)
+        line = pip.landmarks[Landmark.FEET] - pip.landmarks[SHOWN_TO[shot]]
+        assert _shown_down_to(pip, shot) == line
+
+    @pytest.mark.parametrize("cast", [ALICE_FIRST, PIP_FIRST], ids=["alice-first", "pip-first"])
+    @pytest.mark.parametrize("angle", ["low", "eye_level", "high"])
+    @pytest.mark.parametrize("shot", list(SHOWN_TO))
+    def test_a_child_is_shown_to_it(
+        self, cast: tuple[tuple[str, str], ...], shot: ShotType, angle: str
+    ):
+        posed, _ = _staged(_source(cast, shot, angle=angle))
+        assert posed["pip"].landmarks[SHOWN_TO[shot]] <= 900 + EPS
+
+    @pytest.mark.parametrize("shot", list(SHOWN_TO))
+    def test_a_dog_with_no_such_line_is_shown_to_the_nearest_above(self, shot: ShotType):
+        """Rex declares the line of his back, 180 above his feet, and none between it and them."""
+        rex = stature(library_for({"rex": REX}, FILES, default_library()).get(REX), DEFAULT_POSE)
+        assert _shown_down_to(rex, shot) == (220 if SHOWN_TO[shot] is Landmark.CHIN else 180)
+
+
 class TestTheNoteNamesTheTighterLimit:
     @staticmethod
     def _notes(
@@ -186,10 +226,11 @@ class TestTheNoteNamesTheTighterLimit:
         result = scenet.compile_panel(_source(cast, shot, size=size), path=BESIDE_PIP)
         return [n.message for n in result.notes if n.rule == "camera-retreated"]
 
-    def test_a_face_that_would_be_below(self):
+    def test_a_shorter_figure_that_would_be_cut_too_high(self):
         assert self._notes(ALICE_FIRST, ShotType.MEDIUM_CLOSE_UP) == [
-            "camera retreated to 57% of the requested 'medium_close_up' framing so that "
-            "everyone on the shared ground line would have their face in the panel"
+            "camera retreated to 54% of the requested 'medium_close_up' framing so that "
+            "every shorter figure on the shared ground line would be shown at least down to the "
+            "line of the next closer shot"
         ]
 
     def test_feet_that_would_be_below(self):
@@ -237,6 +278,7 @@ def _retreated(
         panel_height=height,
         shot=shot,
         reference="alice",
+        whole=SHOT_TABLE[shot].crop is Landmark.FEET,
     )
     return _fit_cast_across_frame(panel, puppets, _standing(puppets), camera)
 
@@ -249,7 +291,7 @@ class _Boundary:
     height: float
     headroom: float = 0.0
     footroom: float = 0.0
-    shot: ShotType = ShotType.MEDIUM_SHOT
+    shot: ShotType
     limit: float
     why: Retreat
 
@@ -267,11 +309,20 @@ class _Boundary:
 BOUNDARIES = {
     # The short chin under a line hung from the tall head: 350 / (750 - 400).
     "chin-from-the-first-head": _Boundary(
-        cast=("tall", "short"), height=700.0, headroom=0.5, limit=1.0, why=Retreat.FACES
+        cast=("tall", "short"),
+        height=700.0,
+        headroom=0.5,
+        shot=ShotType.BIG_CLOSE_UP,
+        limit=1.0,
+        why=Retreat.SHORTER,
     ),
     # The short chin under a line that stands the tall head at the top: 700 / 350.
     "chin-from-the-top": _Boundary(
-        cast=("short", "tall"), height=700.0, limit=2.0, why=Retreat.FACES
+        cast=("short", "tall"),
+        height=700.0,
+        shot=ShotType.BIG_CLOSE_UP,
+        limit=2.0,
+        why=Retreat.SHORTER,
     ),
     # The first member's feet in the footroom: 375 / 750.
     "feet-from-the-first-head": _Boundary(
@@ -318,7 +369,7 @@ class TestEachLimitAtItsBoundary:
             height=700.0,
             headroom=0.0,
             footroom=0.0,
-            shot=ShotType.MEDIUM_SHOT,
+            shot=ShotType.BIG_CLOSE_UP,
         )
         # The lowest chin is the tiny one's, under the tall head at the top: 700 / (750 - 200).
         assert camera.scale == 700.0 / 550.0
@@ -330,7 +381,7 @@ class TestEachLimitAtItsBoundary:
             return 1.0
 
         def on_the_ground(*_: object) -> tuple[float, Retreat]:
-            return 1.0, Retreat.FACES
+            return 1.0, Retreat.SHORTER
 
         monkeypatch.setattr(staging, "_width_limit", across)
         monkeypatch.setattr(staging, "_ground_line_limit", on_the_ground)
@@ -368,6 +419,7 @@ class TestEachLimitAtItsBoundary:
             panel_height=1500.0,
             shot=ShotType.FULL_SHOT,
             reference="alice",
+            whole=True,
         )
         # The tall pair's line: 750 / 750. The short pair's alone would allow 750 / 500.
         assert _ground_line_limit(panel, _standing(puppets), camera) == (1.0, Retreat.FEET)
