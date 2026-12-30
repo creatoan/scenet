@@ -816,7 +816,16 @@ as in that run; fourteen of them are rows above, three under other numbers.
 | `_Frame.holds` 57 | past the slack, or at it | Differs only for a curve exactly a millionth of a unit outside. |
 
 Run [`52782500019`](https://github.com/creatoan/scenet/actions/runs/52782500019) tried the whole file, in six legs, before those tests were there. What
-it found after the functions above, leg by leg, numbered as in that run:
+it found, leg by leg, numbered as in that run:
+
+- `_Fit` to `_tail_shapes`: 35 of 481 survived, and the same tests kill 27. These 8 are accepted.
+
+| Mutant | Change | Why it cannot change an output |
+|---|---|---|
+| `_segment_hits_box` 1, 2, 3, 29 | as above | As above. |
+| `_Fit.type` 1, 4 | the size worked out even at a scale of 1 | It is the size: once itself, and no less than itself or the smallest type. |
+| `_tail_shapes` 38 | `or 1.0` to `or 2.0` | Used only for a tail of no length, whose direction is `(0, 0)` whatever it is divided by. |
+| `_tail_shapes` 71 | `> 0` to `>= 0` | A bend's control point is off the line, on one side or the other. |
 
 - `_score_caption` to `_stop_at_face`: 12 of 539 survived, and the same tests kill 6. The 6 others,
   `_score_caption` 73 and `_stop_at_face` 35, 46, 47, 52 and 53, are accepted above.
@@ -903,7 +912,7 @@ numbered as in that run:
 when a damaged font's index stops short of its glyph, which is nothing at all today.
 
 Run [`52782500019`](https://github.com/creatoan/scenet/actions/runs/52782500019) tried the whole file, in four legs, before those tests were there. What
-it found outside `FontMetrics`, leg by leg, numbered as in that run:
+it found, leg by leg, numbered as in that run:
 
 - `Styled` to `_Measured`: 60 of 1,325 survived, and `tests/test_font_counts_exactly.py` kills 31,
   with a legacy `kern` table written as only one tool writes it, parts nested to the bound and
@@ -923,6 +932,18 @@ it found outside `FontMetrics`, leg by leg, numbered as in that run:
 | `_Expansion._outline` 32 | the height starts at 1 | A composite has a part, which makes it 1 at least. |
 | `_Measured.__init__` 27 | `running` starts at 1 | Each charstring counts one for itself, so what is refused for this is refused at its end. |
 | `_Measured.execute` 4 | the length divided by 8 and not rounded down | It differs by less than one token, for a charstring of the bound's length: one whose every token takes eight bytes, and none does. |
+
+- `FontMetrics` to `_added`: 76 of 639 survived, and the tests of `tests/test_font_exactly.py` and
+  `tests/test_font_counts_exactly.py` kill 47. These 27 are accepted, and `FontMetrics._drawing` 12
+  and 13 are the two left above.
+
+| Mutant | Change | Why it cannot change an output |
+|---|---|---|
+| `FontMetrics._open` 51; `FontMetrics._composed` 10; `FontMetrics.glyph_outlines` 4, 7, 10; `FontMetrics.unbounded` 4, 5; `_number` 6, 7, 12; `Typeface.face` 4; `_words` 4, 20; `_keep_marks_with_their_words` 8, 11, 13; `candidate_measures` 16, 18 | as above | As above. |
+| `FontMetrics._raw_advance` 3, 5, 17, 19 | the default for a glyph with no advance | Every glyph the character map names has one, as above. |
+| `FontMetrics._raw_advance` 13 | the plain space looked up as the other spaces are | They are given its advance, so it is given its own. |
+| `FontMetrics.letters` 10, 20, 21 | a letter alone, or none, tried for marks | With no mark after it, it is itself. |
+| `_added` 4 | `>=` to `>` | Of two numbers of one size, either may be taken for the larger: what rounding lost is the same. |
 
 - `layout_text` to `balloon_size`: 8 of 209 survived, and `tests/test_text.py` kills 3, of which two
   lost the italics of a line broken otherwise than in its best shape. These 5 are accepted.

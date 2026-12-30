@@ -30,6 +30,7 @@ from scenet.solve.text import (
     _KerningWork,
     _made_of,
     _Measured,
+    load_metrics,
 )
 from tests.test_glyph_bounds import EXTENDED_BESIDE_CLASSIC
 from tests.test_kerning_bounds import (
@@ -65,6 +66,12 @@ def test_a_letter_unicode_made_later_is_not_composed():
     """Balinese came with Unicode 5.0: lettered as it is written, whatever Python runs."""
     assert _made_of("\N{BALINESE LETTER AKARA}", "\N{BALINESE VOWEL SIGN TEDUNG}") is None
     assert _made_of("e", "\N{COMBINING ACUTE ACCENT}") == "\N{LATIN SMALL LETTER E WITH ACUTE}"
+
+
+def test_the_first_of_the_marks_is_taken_as_any_other():
+    """The grave accent, with nothing after it in Unicode anywhere in the text."""
+    letters = load_metrics().letters("a\N{COMBINING GRAVE ACCENT}")
+    assert letters == ("\N{LATIN SMALL LETTER A WITH GRAVE}", "")
 
 
 class TestKerning:

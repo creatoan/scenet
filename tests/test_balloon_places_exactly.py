@@ -54,6 +54,7 @@ from scenet.solve.balloons import (
     _set_where_it_fits,
     _shares_over,
     _spread_positions,
+    _tail_shapes,
     _unstruck,
     _within_frame,
 )
@@ -601,6 +602,22 @@ def test_boxes_that_overlap_at_all_are_not_both_placed():
     there = BBox(100.0, 100.0, 50.0, 50.0)
     assert not _is_legal(BBox(50.0, 100.0, 50.01, 50.0), {}, PANEL, [there])
     assert _is_legal(BBox(50.0, 100.0, 50.0, 50.0), {}, PANEL, [there])
+
+
+@pytest.mark.parametrize("bend", [0.1, 40.0], ids=["barely", "well"])
+def test_a_tail_bent_the_other_way_is_the_mirror_image(bend: float):
+    """What it is drawn over goes round the outside of the bend, whichever side that is."""
+
+    def drawn(side: float) -> list[set[tuple[float, float]]]:
+        route = TailRoute(
+            Point(100.0, 300.0), Point(300.0, 300.0), control=Point(200.0, 300.0 + side * bend)
+        )
+        shapes = _tail_shapes(PLACED, route, kind=BalloonKind.SPEECH, em=20.0)
+        return [
+            {(round(at.x, 6), round(side * (at.y - 300.0), 6)) for at in shape} for shape in shapes
+        ]
+
+    assert drawn(1.0) == drawn(-1.0)
 
 
 class TestTheSpikesOfAShout:
