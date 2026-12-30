@@ -118,7 +118,7 @@ in. A name in angle brackets is the author's: `cast.<id>.pose` is `pose` under a
 | [`parts[].smooth`](puppet.md#partssmooth) | puppet | Whether its corners are rounded into one closed curve. | 0.18 |
 | [`parts[].to`](puppet.md#partsto) | puppet | The joint the bone ends at. | 0.13 |
 | [`parts[].width`](puppet.md#partswidth) | puppet | How thick it is drawn, in the puppet's own units. | 0.13 |
-| [`poses`](puppet.md#poses) | puppet | Named poses, each a set of joint angles, in degrees. Every puppet declares the core poses of its body plan: a human, `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`; a quadruped, `standing_neutral`, `sitting`, `lying`, `running`; it may declare more of its own. | 0.13 |
+| [`poses`](puppet.md#poses) | puppet | Named poses, each a set of joint angles, in degrees. Every puppet declares its plan's core: a human, `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`, `walking`, `running`, `sitting`, `waving`, `shrugging`, `thinking`; a quadruped, `standing_neutral`, `sitting`, `lying`, `running`. It may add its own. | 0.13 |
 | [`root`](puppet.md#root) | puppet | The joint every other one hangs from. | 0.13 |
 | [`root_landmark`](puppet.md#root_landmark) | puppet | The landmark the root joint sits at. | 0.13 |
 | [`say`](script.md#say) | panel, scene | A line of dialogue, in a balloon whose tail points at the speaker. | 0.1 |

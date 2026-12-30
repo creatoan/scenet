@@ -187,7 +187,7 @@ A pose the puppet declares, by name.
 |---|---|
 | Where | A `.panel.yaml`; a panel under `panels:`; beside `panels:`, for every panel. In a comic script: `@cast:` in a panel, or `cast:` in the front matter |
 | Type | a name, or text |
-| Values | `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing` |
+| Values | `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`, `walking`, `running`, `sitting`, `waving`, `shrugging`, `thinking` |
 | Default | `standing_neutral` |
 | Since | 0.1 |
 | Diagnostics | [`invalid-field`](../diagnostics.md#invalid-field), [`unknown-pose`](../diagnostics.md#unknown-pose), [`conflicting-cast`](../diagnostics.md#conflicting-cast) |

@@ -47,14 +47,14 @@
     <g id="p1-actor-bob" fill="#e8e6e1" stroke-width="3">
       <path d="M900 404.91 L900 882.45" fill="none" stroke="#111111" stroke-width="194.73"/>
       <path d="M900 404.91 L900 882.45" fill="none" stroke="#e8e6e1" stroke-width="188.73"/>
-      <path d="M997.36 418.82 L900.37 626.82" fill="none" stroke="#111111" stroke-width="69.55"/>
-      <path d="M997.36 418.82 L900.37 626.82" fill="none" stroke="#e8e6e1" stroke-width="63.55"/>
-      <path d="M900.37 626.82 L690.34 589.78" fill="none" stroke="#111111" stroke-width="57.95"/>
-      <path d="M900.37 626.82 L690.34 589.78" fill="none" stroke="#e8e6e1" stroke-width="51.95"/>
-      <path d="M802.64 418.82 L899.63 626.82" fill="none" stroke="#111111" stroke-width="69.55"/>
-      <path d="M802.64 418.82 L899.63 626.82" fill="none" stroke="#e8e6e1" stroke-width="63.55"/>
-      <path d="M899.63 626.82 L1109.66 589.78" fill="none" stroke="#111111" stroke-width="57.95"/>
-      <path d="M899.63 626.82 L1109.66 589.78" fill="none" stroke="#e8e6e1" stroke-width="51.95"/>
+      <path d="M997.36 418.82 L1075.86 634.48" fill="none" stroke="#111111" stroke-width="69.55"/>
+      <path d="M997.36 418.82 L1075.86 634.48" fill="none" stroke="#e8e6e1" stroke-width="63.55"/>
+      <path d="M1075.86 634.48 L867.25 590.14" fill="none" stroke="#111111" stroke-width="57.95"/>
+      <path d="M1075.86 634.48 L867.25 590.14" fill="none" stroke="#e8e6e1" stroke-width="51.95"/>
+      <path d="M802.64 418.82 L724.14 634.48" fill="none" stroke="#111111" stroke-width="69.55"/>
+      <path d="M802.64 418.82 L724.14 634.48" fill="none" stroke="#e8e6e1" stroke-width="63.55"/>
+      <path d="M724.14 634.48 L918.98 547.73" fill="none" stroke="#111111" stroke-width="57.95"/>
+      <path d="M724.14 634.48 L918.98 547.73" fill="none" stroke="#e8e6e1" stroke-width="51.95"/>
       <path d="M974.18 905.64 L974.18 1438.82" fill="none" stroke="#111111" stroke-width="88.09"/>
       <path d="M974.18 905.64 L974.18 1438.82" fill="none" stroke="#e8e6e1" stroke-width="82.09"/>
       <path d="M974.18 1438.82 L974.18 1897.82" fill="none" stroke="#111111" stroke-width="71.86"/>

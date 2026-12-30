@@ -6,8 +6,8 @@ The puppets shipped with Scenet. A cast member's `reference` names one of these,
 
 | Puppet | Heads tall | Poses | Expressions |
 |---|---|---|---|
-| `alice` | 7.5 | `arms_crossed`, `hands_on_hips`, `pointing`, `standing_neutral` | `angry`, `bored`, `coy`, `happy`, `laughing`, `neutral`, `sad`, `scared`, `shouting`, `surprise` |
-| `bob` | 7.5 | `arms_crossed`, `hands_on_hips`, `pointing`, `standing_neutral` | `angry`, `bored`, `coy`, `happy`, `laughing`, `neutral`, `sad`, `scared`, `shouting`, `surprise` |
+| `alice` | 7.5 | `arms_crossed`, `hands_on_hips`, `pointing`, `running`, `shrugging`, `sitting`, `standing_neutral`, `thinking`, `walking`, `waving` | `angry`, `bored`, `coy`, `happy`, `laughing`, `neutral`, `sad`, `scared`, `shouting`, `surprise` |
+| `bob` | 7.5 | `arms_crossed`, `hands_on_hips`, `pointing`, `running`, `shrugging`, `sitting`, `standing_neutral`, `thinking`, `walking`, `waving` | `angry`, `bored`, `coy`, `happy`, `laughing`, `neutral`, `sad`, `scared`, `shouting`, `surprise` |
 
 One puppet may appear several times in a panel under different actor ids.
 

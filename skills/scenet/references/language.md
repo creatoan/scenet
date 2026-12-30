@@ -1539,7 +1539,7 @@ cast:
   - {id: bob, reference: bob, at: right_third, facing: left}
 ```
 
-![Four characters side by side in the four shipped poses: standing, arms crossed, pointing and hands on hips](https://creatoan.github.io/scenet/images/gallery/11-poses.svg)
+![Alice and Bob in the ten core poses, one panel each: standing, arms crossed, hands on hips, pointing, waving, thinking, shrugging, walking, running and sitting](https://creatoan.github.io/scenet/images/gallery/11-poses.page-1.svg)
 
 A panel may have **no cast at all**, `cast` left out or empty: an establishing shot of a place, an
 insert on an object. Its setting is drawn, its captions and sounds placed, and its description
@@ -1690,16 +1690,16 @@ A pose the puppet declares, by name.
 |---|---|
 | Where | A `.panel.yaml`; a panel under `panels:`; beside `panels:`, for every panel. In a comic script: `@cast:` in a panel, or `cast:` in the front matter |
 | Type | a name, or text |
-| Values | `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing` |
+| Values | `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`, `walking`, `running`, `sitting`, `waving`, `shrugging`, `thinking` |
 | Default | `standing_neutral` |
 | Since | 0.1 |
 | Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`unknown-pose`](https://creatoan.github.io/scenet/reference/diagnostics.html#unknown-pose), [`conflicting-cast`](https://creatoan.github.io/scenet/reference/diagnostics.html#conflicting-cast) |
 | In the gallery | [Poses and facing](https://creatoan.github.io/scenet/gallery.html#poses-and-facing) |
 <!-- /facts -->
 
-A pose is a named set of joint angles the puppet declares. `alice` and `bob` declare
-`standing_neutral`, `arms_crossed`, `pointing` and `hands_on_hips`; a puppet file declares its
-own, and `standing_neutral` is required of every puppet, since it is what a member gets unasked.
+A pose is a named set of joint angles the puppet declares. `alice` and `bob` declare the ten
+[core poses](#the-core-vocabulary) of a person, as every puppet of a person does; a puppet
+file may declare more of its own. `standing_neutral` is what a member gets unasked.
 A name the puppet does not declare is `unknown-pose`, listing the ones it does: a misspelt pose
 is a perfectly good string to the grammar, so only the library can tell `pointing` from
 `smirking`.
@@ -4411,13 +4411,14 @@ poses:
     elbow_r: -155
     wrist_r: 20
 
-  # The core poses every person declares, so a document that keeps to them works with pip:
-  # the same joints as the shipped puppets, so the same angles.
+  # The rest of the ten core poses every person declares, `standing_neutral` and `waving` being
+  # above, so a document that keeps to them works with pip. The same joints as the shipped
+  # puppets, so the same angles, but where a hand has to meet the lap or a chin this low.
   arms_crossed:
-    elbow_l: -25
-    wrist_l: -75
-    elbow_r: 25
-    wrist_r: 75
+    elbow_l: 20
+    wrist_l: -122
+    elbow_r: -20
+    wrist_r: 134
 
   pointing:
     elbow_r: -85
@@ -4425,10 +4426,61 @@ poses:
     elbow_l: -8
 
   hands_on_hips:
-    elbow_l: 20
-    wrist_l: -110
-    elbow_r: -20
-    wrist_r: 110
+    elbow_l: 38
+    wrist_l: -72
+    elbow_r: -38
+    wrist_r: 72
+
+  walking:
+    spine: 3
+    elbow_l: 26
+    wrist_l: -16
+    elbow_r: -32
+    wrist_r: -24
+    knee_l: -24
+    ankle_l: 8
+    knee_r: 20
+    ankle_r: 16
+
+  running:
+    spine: 12
+    head: -6
+    elbow_l: 44
+    wrist_l: -84
+    elbow_r: -58
+    wrist_r: -84
+    knee_l: -66
+    ankle_l: 74
+    knee_r: 30
+    ankle_r: 60
+
+  # The hands rest on the lap.
+  sitting:
+    elbow_l: -13
+    wrist_l: -28
+    elbow_r: 11
+    wrist_r: -43
+    knee_l: -80
+    ankle_l: 88
+    knee_r: -80
+    ankle_r: 72
+
+  # Turning a shoulder lifts it: the arm hangs from a joint beside the neck.
+  shrugging:
+    head: 10
+    shoulder_l: 32
+    wrist_l: 80
+    shoulder_r: -32
+    wrist_r: -80
+
+  # A hand at the chin, its elbow resting on the other forearm.
+  thinking:
+    head: 10
+    shoulder_r: -40
+    elbow_r: 8
+    wrist_r: -164
+    elbow_l: -34
+    wrist_l: -61
 
 expressions:
   neutral:  {}
@@ -4475,16 +4527,31 @@ A puppet has at most 200 joints, 200 anchors, 200 poses and 200 expressions, and
 puppet with no face features has nothing for an expression to move, and takes every one, drawn
 alike. So a document that keeps to the core is valid with any puppet of that plan: a model that
 writes only these cannot name a pose the puppet lacks. A puppet may declare more poses and
-expressions, which are its own, Pip's `waving` and `arms_up` say; a document that names one works
+expressions, which are its own, Pip's `arms_up` say; a document that names one works
 with that puppet.
 
 | | The core vocabulary |
 |---|---|
-| Poses of a `human` | `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing` |
+| Poses of a `human` | `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`, `walking`, `running`, `sitting`, `waving`, `shrugging`, `thinking` |
 | Poses of a `quadruped` | `standing_neutral`, `sitting`, `lying`, `running` |
 | Expressions | `neutral`, `happy`, `sad`, `angry`, `surprise`, `scared`, `bored`, `coy`, `laughing`, `shouting` |
 
-A later plan adds a row of its own and changes none above it.
+What a person does in each core pose, which is what a puppet of your own should draw:
+
+| Pose | The figure |
+|---|---|
+| `standing_neutral` | stands, arms at its sides |
+| `arms_crossed` | stands, forearms crossed over the chest |
+| `hands_on_hips` | stands, elbows out, a hand at each hip |
+| `pointing` | stands, one arm held out toward the side it faces |
+| `walking` | takes a step, one arm forward and the other back |
+| `running` | leans into a long stride, elbows bent, one foot kicked back |
+| `sitting` | sits upright, thighs level, hands on the lap; the seat is not drawn |
+| `waving` | stands, one hand raised |
+| `shrugging` | stands, shoulders lifted, both hands out to the sides |
+| `thinking` | stands, a hand at the chin, the other arm under its elbow |
+
+A later plan adds a row of its own to the vocabulary and changes none above it.
 
 `standing_neutral` and `neutral` are what a cast member gets when it names no pose or expression. A
 puppet file that leaves out one of them is a `puppet-file` finding, in the puppet file, at its
@@ -5212,7 +5279,7 @@ The anchor the line of sight starts at, which must be one of the puppet's [ancho
 ### `poses`
 
 <!-- facts: poses -->
-Named poses, each a set of joint angles, in degrees. Every puppet declares the core poses of its body plan: a human, `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`; a quadruped, `standing_neutral`, `sitting`, `lying`, `running`; it may declare more of its own.
+Named poses, each a set of joint angles, in degrees. Every puppet declares its plan's core: a human, `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`, `walking`, `running`, `sitting`, `waving`, `shrugging`, `thinking`; a quadruped, `standing_neutral`, `sitting`, `lying`, `running`. It may add its own.
 
 | | |
 |---|---|

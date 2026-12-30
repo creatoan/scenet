@@ -4,100 +4,100 @@
   <rect x="0" y="0" width="1200" height="800" fill="#ffffff"/>
   <g stroke="#111111" stroke-linecap="round" stroke-linejoin="round">
     <g id="actor-back" fill="#e8e6e1" stroke-width="3">
-      <path d="M188.56 305.41 L188.56 643.52" fill="none" stroke="#111111" stroke-width="122.95"/>
-      <path d="M188.56 305.41 L188.56 643.52" fill="none" stroke="#e8e6e1" stroke-width="116.95"/>
-      <path d="M130.5 315.66 L75.01 468.1" fill="none" stroke="#111111" stroke-width="44.4"/>
-      <path d="M130.5 315.66 L75.01 468.1" fill="none" stroke="#e8e6e1" stroke-width="38.4"/>
-      <path d="M75.01 468.1 L225.29 468.1" fill="none" stroke="#111111" stroke-width="37.57"/>
-      <path d="M75.01 468.1 L225.29 468.1" fill="none" stroke="#e8e6e1" stroke-width="31.57"/>
-      <path d="M246.62 315.66 L302.1 468.1" fill="none" stroke="#111111" stroke-width="44.4"/>
-      <path d="M246.62 315.66 L302.1 468.1" fill="none" stroke="#e8e6e1" stroke-width="38.4"/>
-      <path d="M302.1 468.1 L151.83 468.1" fill="none" stroke="#111111" stroke-width="37.57"/>
-      <path d="M302.1 468.1 L151.83 468.1" fill="none" stroke="#e8e6e1" stroke-width="31.57"/>
-      <path d="M137.33 660.6 L137.33 1036.28" fill="none" stroke="#111111" stroke-width="58.06"/>
-      <path d="M137.33 660.6 L137.33 1036.28" fill="none" stroke="#e8e6e1" stroke-width="52.06"/>
-      <path d="M137.33 1036.28 L137.33 1360.74" fill="none" stroke="#111111" stroke-width="47.81"/>
-      <path d="M137.33 1036.28 L137.33 1360.74" fill="none" stroke="#e8e6e1" stroke-width="41.81"/>
-      <path d="M239.79 660.6 L239.79 1036.28" fill="none" stroke="#111111" stroke-width="58.06"/>
-      <path d="M239.79 660.6 L239.79 1036.28" fill="none" stroke="#e8e6e1" stroke-width="52.06"/>
-      <path d="M239.79 1036.28 L239.79 1360.74" fill="none" stroke="#111111" stroke-width="47.81"/>
-      <path d="M239.79 1036.28 L239.79 1360.74" fill="none" stroke="#e8e6e1" stroke-width="41.81"/>
-      <circle cx="188.56" cy="165.38" r="85.38" fill="#e8e6e1" stroke="#111111" stroke-width="3"/>
-      <polyline id="face-back-brow_l" points="174.9,119.28 154.41,115.59 133.91,119.28" fill="none" stroke="#111111" stroke-width="5.82"/>
-      <polyline id="face-back-brow_r" points="202.22,119.28 222.71,115.59 243.2,119.28" fill="none" stroke="#111111" stroke-width="5.82"/>
-      <circle id="face-back-eye_l" cx="154.41" cy="144.89" r="15.37" fill="#ffffff" stroke="#111111" stroke-width="5.82"/>
-      <circle id="face-back-pupil_l" cx="154.41" cy="144.89" r="5.23" fill="#111111" stroke="none" stroke-width="0"/>
-      <circle id="face-back-eye_r" cx="222.71" cy="144.89" r="15.37" fill="#ffffff" stroke="#111111" stroke-width="5.82"/>
-      <circle id="face-back-pupil_r" cx="222.71" cy="144.89" r="5.23" fill="#111111" stroke="none" stroke-width="0"/>
-      <polyline id="face-back-nose" points="188.56,164.53 188.56,177.34 193.68,179.9" fill="none" stroke="#111111" stroke-width="5.82"/>
-      <polyline id="face-back-mouth" points="174.9,208.07 177.63,208.66 180.36,209.12 183.09,209.45 185.83,209.65 188.56,209.71 191.29,209.65 194.02,209.45 196.75,209.12 199.49,208.66 202.22,208.07" fill="none" stroke="#111111" stroke-width="5.82"/>
+      <path d="M221.32 296.41 L221.32 621.03" fill="none" stroke="#111111" stroke-width="118.04"/>
+      <path d="M221.32 296.41 L221.32 621.03" fill="none" stroke="#e8e6e1" stroke-width="112.04"/>
+      <path d="M165.58 306.25 L76.24 433.83" fill="none" stroke="#111111" stroke-width="42.63"/>
+      <path d="M165.58 306.25 L76.24 433.83" fill="none" stroke="#e8e6e1" stroke-width="36.63"/>
+      <path d="M76.24 433.83 L159 552.01" fill="none" stroke="#111111" stroke-width="36.07"/>
+      <path d="M76.24 433.83 L159 552.01" fill="none" stroke="#e8e6e1" stroke-width="30.07"/>
+      <path d="M277.06 306.25 L366.4 433.83" fill="none" stroke="#111111" stroke-width="42.63"/>
+      <path d="M277.06 306.25 L366.4 433.83" fill="none" stroke="#e8e6e1" stroke-width="36.63"/>
+      <path d="M366.4 433.83 L283.65 552.01" fill="none" stroke="#111111" stroke-width="36.07"/>
+      <path d="M366.4 433.83 L283.65 552.01" fill="none" stroke="#e8e6e1" stroke-width="30.07"/>
+      <path d="M172.14 637.42 L172.14 998.11" fill="none" stroke="#111111" stroke-width="55.74"/>
+      <path d="M172.14 637.42 L172.14 998.11" fill="none" stroke="#e8e6e1" stroke-width="49.74"/>
+      <path d="M172.14 998.11 L172.14 1309.61" fill="none" stroke="#111111" stroke-width="45.91"/>
+      <path d="M172.14 998.11 L172.14 1309.61" fill="none" stroke="#e8e6e1" stroke-width="39.91"/>
+      <path d="M270.51 637.42 L270.51 998.11" fill="none" stroke="#111111" stroke-width="55.74"/>
+      <path d="M270.51 637.42 L270.51 998.11" fill="none" stroke="#e8e6e1" stroke-width="49.74"/>
+      <path d="M270.51 998.11 L270.51 1309.61" fill="none" stroke="#111111" stroke-width="45.91"/>
+      <path d="M270.51 998.11 L270.51 1309.61" fill="none" stroke="#e8e6e1" stroke-width="39.91"/>
+      <circle cx="221.32" cy="161.97" r="81.97" fill="#e8e6e1" stroke="#111111" stroke-width="3"/>
+      <polyline id="face-back-brow_l" points="208.2,117.71 188.53,114.17 168.86,117.71" fill="none" stroke="#111111" stroke-width="5.59"/>
+      <polyline id="face-back-brow_r" points="234.44,117.71 254.11,114.17 273.78,117.71" fill="none" stroke="#111111" stroke-width="5.59"/>
+      <circle id="face-back-eye_l" cx="188.53" cy="142.3" r="14.76" fill="#ffffff" stroke="#111111" stroke-width="5.59"/>
+      <circle id="face-back-pupil_l" cx="188.53" cy="142.3" r="5.02" fill="#111111" stroke="none" stroke-width="0"/>
+      <circle id="face-back-eye_r" cx="254.11" cy="142.3" r="14.76" fill="#ffffff" stroke="#111111" stroke-width="5.59"/>
+      <circle id="face-back-pupil_r" cx="254.11" cy="142.3" r="5.02" fill="#111111" stroke="none" stroke-width="0"/>
+      <polyline id="face-back-nose" points="221.32,161.15 221.32,173.45 226.24,175.91" fill="none" stroke="#111111" stroke-width="5.59"/>
+      <polyline id="face-back-mouth" points="208.2,202.96 210.83,203.53 213.45,203.97 216.07,204.28 218.7,204.47 221.32,204.53 223.94,204.47 226.57,204.28 229.19,203.97 231.81,203.53 234.44,202.96" fill="none" stroke="#111111" stroke-width="5.59"/>
     </g>
     <g id="actor-far" fill="#e8e6e1" stroke-width="3">
-      <path d="M810.28 305.41 L810.28 643.52" fill="none" stroke="#111111" stroke-width="122.95"/>
-      <path d="M810.28 305.41 L810.28 643.52" fill="none" stroke="#e8e6e1" stroke-width="116.95"/>
-      <path d="M752.22 315.66 L774.8 476.3" fill="none" stroke="#111111" stroke-width="44.4"/>
-      <path d="M752.22 315.66 L774.8 476.3" fill="none" stroke="#e8e6e1" stroke-width="38.4"/>
-      <path d="M774.8 476.3 L795.71 625.11" fill="none" stroke="#111111" stroke-width="37.57"/>
-      <path d="M774.8 476.3 L795.71 625.11" fill="none" stroke="#e8e6e1" stroke-width="31.57"/>
-      <path d="M868.34 315.66 L1029.95 329.79" fill="none" stroke="#111111" stroke-width="44.4"/>
-      <path d="M868.34 315.66 L1029.95 329.79" fill="none" stroke="#e8e6e1" stroke-width="38.4"/>
-      <path d="M1029.95 329.79 L1179.65 342.89" fill="none" stroke="#111111" stroke-width="37.57"/>
-      <path d="M1029.95 329.79 L1179.65 342.89" fill="none" stroke="#e8e6e1" stroke-width="31.57"/>
-      <path d="M759.05 660.6 L759.05 1036.28" fill="none" stroke="#111111" stroke-width="58.06"/>
-      <path d="M759.05 660.6 L759.05 1036.28" fill="none" stroke="#e8e6e1" stroke-width="52.06"/>
-      <path d="M759.05 1036.28 L759.05 1360.74" fill="none" stroke="#111111" stroke-width="47.81"/>
-      <path d="M759.05 1036.28 L759.05 1360.74" fill="none" stroke="#e8e6e1" stroke-width="41.81"/>
-      <path d="M861.51 660.6 L861.51 1036.28" fill="none" stroke="#111111" stroke-width="58.06"/>
-      <path d="M861.51 660.6 L861.51 1036.28" fill="none" stroke="#e8e6e1" stroke-width="52.06"/>
-      <path d="M861.51 1036.28 L861.51 1360.74" fill="none" stroke="#111111" stroke-width="47.81"/>
-      <path d="M861.51 1036.28 L861.51 1360.74" fill="none" stroke="#e8e6e1" stroke-width="41.81"/>
-      <circle cx="810.28" cy="165.38" r="85.38" fill="#e8e6e1" stroke="#111111" stroke-width="3"/>
-      <polyline id="face-far-brow_l" points="796.62,119.28 776.13,115.59 755.63,119.28" fill="none" stroke="#111111" stroke-width="5.82"/>
-      <polyline id="face-far-brow_r" points="823.94,119.28 844.43,115.59 864.92,119.28" fill="none" stroke="#111111" stroke-width="5.82"/>
-      <circle id="face-far-eye_l" cx="776.13" cy="144.89" r="15.37" fill="#ffffff" stroke="#111111" stroke-width="5.82"/>
-      <circle id="face-far-pupil_l" cx="776.13" cy="144.89" r="5.23" fill="#111111" stroke="none" stroke-width="0"/>
-      <circle id="face-far-eye_r" cx="844.43" cy="144.89" r="15.37" fill="#ffffff" stroke="#111111" stroke-width="5.82"/>
-      <circle id="face-far-pupil_r" cx="844.43" cy="144.89" r="5.23" fill="#111111" stroke="none" stroke-width="0"/>
-      <polyline id="face-far-nose" points="810.28,164.53 810.28,177.34 815.4,179.9" fill="none" stroke="#111111" stroke-width="5.82"/>
-      <polyline id="face-far-mouth" points="796.62,208.07 799.35,208.66 802.08,209.12 804.81,209.45 807.55,209.65 810.28,209.71 813.01,209.65 815.74,209.45 818.48,209.12 821.21,208.66 823.94,208.07" fill="none" stroke="#111111" stroke-width="5.82"/>
+      <path d="M825.84 296.41 L825.84 621.03" fill="none" stroke="#111111" stroke-width="118.04"/>
+      <path d="M825.84 296.41 L825.84 621.03" fill="none" stroke="#e8e6e1" stroke-width="112.04"/>
+      <path d="M770.09 306.25 L791.77 460.48" fill="none" stroke="#111111" stroke-width="42.63"/>
+      <path d="M770.09 306.25 L791.77 460.48" fill="none" stroke="#e8e6e1" stroke-width="36.63"/>
+      <path d="M791.77 460.48 L811.85 603.35" fill="none" stroke="#111111" stroke-width="36.07"/>
+      <path d="M791.77 460.48 L811.85 603.35" fill="none" stroke="#e8e6e1" stroke-width="30.07"/>
+      <path d="M881.58 306.25 L1036.74 319.82" fill="none" stroke="#111111" stroke-width="42.63"/>
+      <path d="M881.58 306.25 L1036.74 319.82" fill="none" stroke="#e8e6e1" stroke-width="36.63"/>
+      <path d="M1036.74 319.82 L1180.46 332.4" fill="none" stroke="#111111" stroke-width="36.07"/>
+      <path d="M1036.74 319.82 L1180.46 332.4" fill="none" stroke="#e8e6e1" stroke-width="30.07"/>
+      <path d="M776.65 637.42 L776.65 998.11" fill="none" stroke="#111111" stroke-width="55.74"/>
+      <path d="M776.65 637.42 L776.65 998.11" fill="none" stroke="#e8e6e1" stroke-width="49.74"/>
+      <path d="M776.65 998.11 L776.65 1309.61" fill="none" stroke="#111111" stroke-width="45.91"/>
+      <path d="M776.65 998.11 L776.65 1309.61" fill="none" stroke="#e8e6e1" stroke-width="39.91"/>
+      <path d="M875.02 637.42 L875.02 998.11" fill="none" stroke="#111111" stroke-width="55.74"/>
+      <path d="M875.02 637.42 L875.02 998.11" fill="none" stroke="#e8e6e1" stroke-width="49.74"/>
+      <path d="M875.02 998.11 L875.02 1309.61" fill="none" stroke="#111111" stroke-width="45.91"/>
+      <path d="M875.02 998.11 L875.02 1309.61" fill="none" stroke="#e8e6e1" stroke-width="39.91"/>
+      <circle cx="825.84" cy="161.97" r="81.97" fill="#e8e6e1" stroke="#111111" stroke-width="3"/>
+      <polyline id="face-far-brow_l" points="812.72,117.71 793.05,114.17 773.37,117.71" fill="none" stroke="#111111" stroke-width="5.59"/>
+      <polyline id="face-far-brow_r" points="838.95,117.71 858.63,114.17 878.3,117.71" fill="none" stroke="#111111" stroke-width="5.59"/>
+      <circle id="face-far-eye_l" cx="793.05" cy="142.3" r="14.76" fill="#ffffff" stroke="#111111" stroke-width="5.59"/>
+      <circle id="face-far-pupil_l" cx="793.05" cy="142.3" r="5.02" fill="#111111" stroke="none" stroke-width="0"/>
+      <circle id="face-far-eye_r" cx="858.63" cy="142.3" r="14.76" fill="#ffffff" stroke="#111111" stroke-width="5.59"/>
+      <circle id="face-far-pupil_r" cx="858.63" cy="142.3" r="5.02" fill="#111111" stroke="none" stroke-width="0"/>
+      <polyline id="face-far-nose" points="825.84,161.15 825.84,173.45 830.76,175.91" fill="none" stroke="#111111" stroke-width="5.59"/>
+      <polyline id="face-far-mouth" points="812.72,202.96 815.34,203.53 817.97,203.97 820.59,204.28 823.21,204.47 825.84,204.53 828.46,204.47 831.08,204.28 833.71,203.97 836.33,203.53 838.95,202.96" fill="none" stroke="#111111" stroke-width="5.59"/>
     </g>
     <g id="actor-near" fill="#e8e6e1" stroke-width="3">
-      <path d="M527.73 315.66 L527.73 667.43" fill="none" stroke="#111111" stroke-width="143.44"/>
-      <path d="M527.73 315.66 L527.73 667.43" fill="none" stroke="#e8e6e1" stroke-width="137.44"/>
-      <path d="M599.45 325.9 L528 479.12" fill="none" stroke="#111111" stroke-width="51.23"/>
-      <path d="M599.45 325.9 L528 479.12" fill="none" stroke="#e8e6e1" stroke-width="45.23"/>
-      <path d="M528 479.12 L373.28 451.84" fill="none" stroke="#111111" stroke-width="42.69"/>
-      <path d="M528 479.12 L373.28 451.84" fill="none" stroke="#e8e6e1" stroke-width="36.69"/>
-      <path d="M456.01 325.9 L527.45 479.12" fill="none" stroke="#111111" stroke-width="51.23"/>
-      <path d="M456.01 325.9 L527.45 479.12" fill="none" stroke="#e8e6e1" stroke-width="45.23"/>
-      <path d="M527.45 479.12 L682.17 451.84" fill="none" stroke="#111111" stroke-width="42.69"/>
-      <path d="M527.45 479.12 L682.17 451.84" fill="none" stroke="#e8e6e1" stroke-width="36.69"/>
-      <path d="M582.37 684.51 L582.37 1077.27" fill="none" stroke="#111111" stroke-width="64.89"/>
-      <path d="M582.37 684.51 L582.37 1077.27" fill="none" stroke="#e8e6e1" stroke-width="58.89"/>
-      <path d="M582.37 1077.27 L582.37 1415.38" fill="none" stroke="#111111" stroke-width="52.94"/>
-      <path d="M582.37 1077.27 L582.37 1415.38" fill="none" stroke="#e8e6e1" stroke-width="46.94"/>
-      <path d="M473.08 684.51 L473.08 1077.27" fill="none" stroke="#111111" stroke-width="64.89"/>
-      <path d="M473.08 684.51 L473.08 1077.27" fill="none" stroke="#e8e6e1" stroke-width="58.89"/>
-      <path d="M473.08 1077.27 L473.08 1415.38" fill="none" stroke="#111111" stroke-width="52.94"/>
-      <path d="M473.08 1077.27 L473.08 1415.38" fill="none" stroke="#e8e6e1" stroke-width="46.94"/>
-      <circle cx="527.73" cy="168.8" r="88.8" fill="#e8e6e1" stroke="#111111" stroke-width="3"/>
-      <polyline id="face-near-brow_l" points="541.39,120.98 563.59,116.99 585.79,120.98" fill="none" stroke="#111111" stroke-width="6.1"/>
-      <polyline id="face-near-brow_r" points="514.07,120.98 491.87,116.99 469.67,120.98" fill="none" stroke="#111111" stroke-width="6.1"/>
-      <circle id="face-near-eye_l" cx="563.59" cy="148.31" r="15.37" fill="#ffffff" stroke="#111111" stroke-width="6.1"/>
-      <circle id="face-near-pupil_l" cx="563.59" cy="148.31" r="5.23" fill="#111111" stroke="none" stroke-width="0"/>
-      <circle id="face-near-eye_r" cx="491.87" cy="148.31" r="15.37" fill="#ffffff" stroke="#111111" stroke-width="6.1"/>
-      <circle id="face-near-pupil_r" cx="491.87" cy="148.31" r="5.23" fill="#111111" stroke="none" stroke-width="0"/>
-      <polyline id="face-near-nose" points="527.73,167.18 527.73,181.26 522.09,184.08" fill="none" stroke="#111111" stroke-width="6.1"/>
-      <polyline id="face-near-mouth" points="513.21,213.2 516.11,213.82 519.02,214.31 521.92,214.66 524.82,214.87 527.73,214.94 530.63,214.87 533.53,214.66 536.44,214.31 539.34,213.82 542.24,213.2" fill="none" stroke="#111111" stroke-width="6.1"/>
+      <path d="M569.97 306.25 L569.97 643.98" fill="none" stroke="#111111" stroke-width="137.72"/>
+      <path d="M569.97 306.25 L569.97 643.98" fill="none" stroke="#e8e6e1" stroke-width="131.72"/>
+      <path d="M638.83 316.08 L694.34 468.61" fill="none" stroke="#111111" stroke-width="49.18"/>
+      <path d="M638.83 316.08 L694.34 468.61" fill="none" stroke="#e8e6e1" stroke-width="43.18"/>
+      <path d="M694.34 468.61 L546.81 437.25" fill="none" stroke="#111111" stroke-width="40.99"/>
+      <path d="M694.34 468.61 L546.81 437.25" fill="none" stroke="#e8e6e1" stroke-width="34.99"/>
+      <path d="M501.11 316.08 L445.6 468.61" fill="none" stroke="#111111" stroke-width="49.18"/>
+      <path d="M501.11 316.08 L445.6 468.61" fill="none" stroke="#e8e6e1" stroke-width="43.18"/>
+      <path d="M445.6 468.61 L583.39 407.26" fill="none" stroke="#111111" stroke-width="40.99"/>
+      <path d="M445.6 468.61 L583.39 407.26" fill="none" stroke="#e8e6e1" stroke-width="34.99"/>
+      <path d="M622.44 660.38 L622.44 1037.46" fill="none" stroke="#111111" stroke-width="62.3"/>
+      <path d="M622.44 660.38 L622.44 1037.46" fill="none" stroke="#e8e6e1" stroke-width="56.3"/>
+      <path d="M622.44 1037.46 L622.44 1362.07" fill="none" stroke="#111111" stroke-width="50.82"/>
+      <path d="M622.44 1037.46 L622.44 1362.07" fill="none" stroke="#e8e6e1" stroke-width="44.82"/>
+      <path d="M517.51 660.38 L517.51 1037.46" fill="none" stroke="#111111" stroke-width="62.3"/>
+      <path d="M517.51 660.38 L517.51 1037.46" fill="none" stroke="#e8e6e1" stroke-width="56.3"/>
+      <path d="M517.51 1037.46 L517.51 1362.07" fill="none" stroke="#111111" stroke-width="50.82"/>
+      <path d="M517.51 1037.46 L517.51 1362.07" fill="none" stroke="#e8e6e1" stroke-width="44.82"/>
+      <circle cx="569.97" cy="165.25" r="85.25" fill="#e8e6e1" stroke="#111111" stroke-width="3"/>
+      <polyline id="face-near-brow_l" points="583.09,119.35 604.4,115.51 625.71,119.35" fill="none" stroke="#111111" stroke-width="5.86"/>
+      <polyline id="face-near-brow_r" points="556.86,119.35 535.54,115.51 514.23,119.35" fill="none" stroke="#111111" stroke-width="5.86"/>
+      <circle id="face-near-eye_l" cx="604.4" cy="145.58" r="14.76" fill="#ffffff" stroke="#111111" stroke-width="5.86"/>
+      <circle id="face-near-pupil_l" cx="604.4" cy="145.58" r="5.02" fill="#111111" stroke="none" stroke-width="0"/>
+      <circle id="face-near-eye_r" cx="535.54" cy="145.58" r="14.76" fill="#ffffff" stroke="#111111" stroke-width="5.86"/>
+      <circle id="face-near-pupil_r" cx="535.54" cy="145.58" r="5.02" fill="#111111" stroke="none" stroke-width="0"/>
+      <polyline id="face-near-nose" points="569.97,163.7 569.97,177.22 564.56,179.93" fill="none" stroke="#111111" stroke-width="5.86"/>
+      <polyline id="face-near-mouth" points="556.04,207.88 558.82,208.48 561.61,208.95 564.4,209.28 567.19,209.48 569.97,209.55 572.76,209.48 575.55,209.28 578.33,208.95 581.12,208.48 583.91,207.88" fill="none" stroke="#111111" stroke-width="5.86"/>
     </g>
     <g id="balloon-b0">
-      <path d="M933.21 120.13 L913.16 140.4 L939.71 130.03 Z" fill="#ffffff" stroke="#111111" stroke-width="3"/>
-      <rect x="936.46" y="59.87" width="98.22" height="65.8" rx="19.6" ry="19.6" fill="#ffffff" stroke="#111111" stroke-width="3"/>
-      <path d="M41 22Q41 34 45 47L177 650Q179 662 187.5 668.5Q196 675 208 675Q219 675 227.0 669.0Q235 663 238 654L405 124L597 655Q601 664 609.5 669.5Q618 675 629 675Q639 675 647.0 668.0Q655 661 657 650L791 50Q796 33 796 22Q796 11 787.0 2.5Q778 -6 765 -6Q753 -6 744.5 0.5Q736 7 734 19L620 531L433 14Q430 5 421.5 -0.5Q413 -6 403 -6Q393 -6 385.0 0.0Q377 6 374 16L213 522L102 19Q100 7 91.5 0.5Q83 -6 71 -6Q57 -6 49.0 3.0Q41 12 41 22Z" fill="#111111" stroke="none" transform="translate(951.86 95.99) scale(0.028 -0.028)"/>
-      <path d="M46 224Q46 292 76.5 354.0Q107 416 161.0 454.5Q215 493 280 493Q336 493 382.5 462.5Q429 432 455.5 379.5Q482 327 482 264Q482 192 450.0 130.0Q418 68 364.5 31.0Q311 -6 249 -6Q192 -6 145.5 24.5Q99 55 72.5 107.5Q46 160 46 224ZM418 259Q418 306 399.0 346.5Q380 387 347.5 411.5Q315 436 275 436Q231 436 193.5 406.5Q156 377 133.5 328.5Q111 280 111 226Q111 174 130.5 134.5Q150 95 183.0 73.0Q216 51 253 51Q296 51 334.0 80.0Q372 109 395.0 157.0Q418 205 418 259Z" fill="#111111" stroke="none" transform="translate(975.32 95.99) scale(0.028 -0.028)"/>
-      <path d="M175 15 -3 451Q-5 459 -5 462Q-5 475 4.5 484.0Q14 493 28 493Q47 493 57 472L204 101L352 475Q356 483 363.5 488.5Q371 494 381 494Q394 494 403.5 484.5Q413 475 413 463Q413 457 409 449L233 13Q224 -7 204 -7Q184 -7 175 15Z" fill="#111111" stroke="none" transform="translate(989.83 95.99) scale(0.028 -0.028)"/>
-      <path d="M46 234Q46 302 74.5 361.5Q103 421 154.0 457.0Q205 493 271 493Q331 493 373.5 470.0Q416 447 437.5 415.0Q459 383 459 358Q459 340 435 326L125 149Q150 101 193.0 76.5Q236 52 294 52Q326 52 361.5 68.0Q397 84 418 106Q425 116 438 116Q451 116 459.5 107.5Q468 99 468 86Q468 76 460 66Q433 35 386.5 14.5Q340 -6 295 -6Q222 -6 165.0 26.5Q108 59 77.0 114.0Q46 169 46 234ZM272 434Q224 434 186.0 407.5Q148 381 126.5 336.0Q105 291 104 237Q104 217 106 205L397 366Q383 400 353.0 417.0Q323 434 272 434Z" fill="#111111" stroke="none" transform="translate(1000.97 95.99) scale(0.028 -0.028)"/>
-      <path d="M34 35Q34 54 47.0 68.5Q60 83 77 83Q92 83 102.5 71.5Q113 60 113 44Q113 23 100.0 8.5Q87 -6 70 -6Q54 -6 44.0 6.0Q34 18 34 35Z" fill="#111111" stroke="none" transform="translate(1015 95.99) scale(0.028 -0.028)"/>
+      <path d="M944.29 118.39 L924.69 138.29 L950.77 128.31 Z" fill="#ffffff" stroke="#111111" stroke-width="3"/>
+      <rect x="947.53" y="58.33" width="98.22" height="65.8" rx="19.6" ry="19.6" fill="#ffffff" stroke="#111111" stroke-width="3"/>
+      <path d="M41 22Q41 34 45 47L177 650Q179 662 187.5 668.5Q196 675 208 675Q219 675 227.0 669.0Q235 663 238 654L405 124L597 655Q601 664 609.5 669.5Q618 675 629 675Q639 675 647.0 668.0Q655 661 657 650L791 50Q796 33 796 22Q796 11 787.0 2.5Q778 -6 765 -6Q753 -6 744.5 0.5Q736 7 734 19L620 531L433 14Q430 5 421.5 -0.5Q413 -6 403 -6Q393 -6 385.0 0.0Q377 6 374 16L213 522L102 19Q100 7 91.5 0.5Q83 -6 71 -6Q57 -6 49.0 3.0Q41 12 41 22Z" fill="#111111" stroke="none" transform="translate(962.93 94.45) scale(0.028 -0.028)"/>
+      <path d="M46 224Q46 292 76.5 354.0Q107 416 161.0 454.5Q215 493 280 493Q336 493 382.5 462.5Q429 432 455.5 379.5Q482 327 482 264Q482 192 450.0 130.0Q418 68 364.5 31.0Q311 -6 249 -6Q192 -6 145.5 24.5Q99 55 72.5 107.5Q46 160 46 224ZM418 259Q418 306 399.0 346.5Q380 387 347.5 411.5Q315 436 275 436Q231 436 193.5 406.5Q156 377 133.5 328.5Q111 280 111 226Q111 174 130.5 134.5Q150 95 183.0 73.0Q216 51 253 51Q296 51 334.0 80.0Q372 109 395.0 157.0Q418 205 418 259Z" fill="#111111" stroke="none" transform="translate(986.39 94.45) scale(0.028 -0.028)"/>
+      <path d="M175 15 -3 451Q-5 459 -5 462Q-5 475 4.5 484.0Q14 493 28 493Q47 493 57 472L204 101L352 475Q356 483 363.5 488.5Q371 494 381 494Q394 494 403.5 484.5Q413 475 413 463Q413 457 409 449L233 13Q224 -7 204 -7Q184 -7 175 15Z" fill="#111111" stroke="none" transform="translate(1000.9 94.45) scale(0.028 -0.028)"/>
+      <path d="M46 234Q46 302 74.5 361.5Q103 421 154.0 457.0Q205 493 271 493Q331 493 373.5 470.0Q416 447 437.5 415.0Q459 383 459 358Q459 340 435 326L125 149Q150 101 193.0 76.5Q236 52 294 52Q326 52 361.5 68.0Q397 84 418 106Q425 116 438 116Q451 116 459.5 107.5Q468 99 468 86Q468 76 460 66Q433 35 386.5 14.5Q340 -6 295 -6Q222 -6 165.0 26.5Q108 59 77.0 114.0Q46 169 46 234ZM272 434Q224 434 186.0 407.5Q148 381 126.5 336.0Q105 291 104 237Q104 217 106 205L397 366Q383 400 353.0 417.0Q323 434 272 434Z" fill="#111111" stroke="none" transform="translate(1012.04 94.45) scale(0.028 -0.028)"/>
+      <path d="M34 35Q34 54 47.0 68.5Q60 83 77 83Q92 83 102.5 71.5Q113 60 113 44Q113 23 100.0 8.5Q87 -6 70 -6Q54 -6 44.0 6.0Q34 18 34 35Z" fill="#111111" stroke="none" transform="translate(1026.07 94.45) scale(0.028 -0.028)"/>
     </g>
   </g>
   <rect x="0" y="0" width="1200" height="800" fill="none" stroke="#111111" stroke-width="6"/>

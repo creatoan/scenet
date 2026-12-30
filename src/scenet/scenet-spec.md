@@ -302,8 +302,8 @@ A sentence, `subject predicate object`, or `{subject: alice, predicate: left_of,
 
 | Puppet | Poses | Expressions |
 |---|---|---|
-| `alice` | `arms_crossed`, `hands_on_hips`, `pointing`, `standing_neutral` | `angry`, `bored`, `coy`, `happy`, `laughing`, `neutral`, `sad`, `scared`, `shouting`, `surprise` |
-| `bob` | `arms_crossed`, `hands_on_hips`, `pointing`, `standing_neutral` | `angry`, `bored`, `coy`, `happy`, `laughing`, `neutral`, `sad`, `scared`, `shouting`, `surprise` |
+| `alice` | `arms_crossed`, `hands_on_hips`, `pointing`, `running`, `shrugging`, `sitting`, `standing_neutral`, `thinking`, `walking`, `waving` | `angry`, `bored`, `coy`, `happy`, `laughing`, `neutral`, `sad`, `scared`, `shouting`, `surprise` |
+| `bob` | `arms_crossed`, `hands_on_hips`, `pointing`, `running`, `shrugging`, `sitting`, `standing_neutral`, `thinking`, `walking`, `waving` | `angry`, `bored`, `coy`, `happy`, `laughing`, `neutral`, `sad`, `scared`, `shouting`, `surprise` |
 
 ## What cannot be drawn
 
@@ -1871,7 +1871,7 @@ cast:
   - {id: bob, reference: bob, at: right_third, facing: left}
 ```
 
-![Four characters side by side in the four shipped poses: standing, arms crossed, pointing and hands on hips](https://creatoan.github.io/scenet/images/gallery/11-poses.svg)
+![Alice and Bob in the ten core poses, one panel each: standing, arms crossed, hands on hips, pointing, waving, thinking, shrugging, walking, running and sitting](https://creatoan.github.io/scenet/images/gallery/11-poses.page-1.svg)
 
 A panel may have **no cast at all**, `cast` left out or empty: an establishing shot of a place, an
 insert on an object. Its setting is drawn, its captions and sounds placed, and its description
@@ -2022,16 +2022,16 @@ A pose the puppet declares, by name.
 |---|---|
 | Where | A `.panel.yaml`; a panel under `panels:`; beside `panels:`, for every panel. In a comic script: `@cast:` in a panel, or `cast:` in the front matter |
 | Type | a name, or text |
-| Values | `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing` |
+| Values | `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`, `walking`, `running`, `sitting`, `waving`, `shrugging`, `thinking` |
 | Default | `standing_neutral` |
 | Since | 0.1 |
 | Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`unknown-pose`](https://creatoan.github.io/scenet/reference/diagnostics.html#unknown-pose), [`conflicting-cast`](https://creatoan.github.io/scenet/reference/diagnostics.html#conflicting-cast) |
 | In the gallery | [Poses and facing](https://creatoan.github.io/scenet/gallery.html#poses-and-facing) |
 <!-- /facts -->
 
-A pose is a named set of joint angles the puppet declares. `alice` and `bob` declare
-`standing_neutral`, `arms_crossed`, `pointing` and `hands_on_hips`; a puppet file declares its
-own, and `standing_neutral` is required of every puppet, since it is what a member gets unasked.
+A pose is a named set of joint angles the puppet declares. `alice` and `bob` declare the ten
+[core poses](#the-core-vocabulary) of a person, as every puppet of a person does; a puppet
+file may declare more of its own. `standing_neutral` is what a member gets unasked.
 A name the puppet does not declare is `unknown-pose`, listing the ones it does: a misspelt pose
 is a perfectly good string to the grammar, so only the library can tell `pointing` from
 `smirking`.
@@ -4743,13 +4743,14 @@ poses:
     elbow_r: -155
     wrist_r: 20
 
-  # The core poses every person declares, so a document that keeps to them works with pip:
-  # the same joints as the shipped puppets, so the same angles.
+  # The rest of the ten core poses every person declares, `standing_neutral` and `waving` being
+  # above, so a document that keeps to them works with pip. The same joints as the shipped
+  # puppets, so the same angles, but where a hand has to meet the lap or a chin this low.
   arms_crossed:
-    elbow_l: -25
-    wrist_l: -75
-    elbow_r: 25
-    wrist_r: 75
+    elbow_l: 20
+    wrist_l: -122
+    elbow_r: -20
+    wrist_r: 134
 
   pointing:
     elbow_r: -85
@@ -4757,10 +4758,61 @@ poses:
     elbow_l: -8
 
   hands_on_hips:
-    elbow_l: 20
-    wrist_l: -110
-    elbow_r: -20
-    wrist_r: 110
+    elbow_l: 38
+    wrist_l: -72
+    elbow_r: -38
+    wrist_r: 72
+
+  walking:
+    spine: 3
+    elbow_l: 26
+    wrist_l: -16
+    elbow_r: -32
+    wrist_r: -24
+    knee_l: -24
+    ankle_l: 8
+    knee_r: 20
+    ankle_r: 16
+
+  running:
+    spine: 12
+    head: -6
+    elbow_l: 44
+    wrist_l: -84
+    elbow_r: -58
+    wrist_r: -84
+    knee_l: -66
+    ankle_l: 74
+    knee_r: 30
+    ankle_r: 60
+
+  # The hands rest on the lap.
+  sitting:
+    elbow_l: -13
+    wrist_l: -28
+    elbow_r: 11
+    wrist_r: -43
+    knee_l: -80
+    ankle_l: 88
+    knee_r: -80
+    ankle_r: 72
+
+  # Turning a shoulder lifts it: the arm hangs from a joint beside the neck.
+  shrugging:
+    head: 10
+    shoulder_l: 32
+    wrist_l: 80
+    shoulder_r: -32
+    wrist_r: -80
+
+  # A hand at the chin, its elbow resting on the other forearm.
+  thinking:
+    head: 10
+    shoulder_r: -40
+    elbow_r: 8
+    wrist_r: -164
+    elbow_l: -34
+    wrist_l: -61
 
 expressions:
   neutral:  {}
@@ -4807,16 +4859,31 @@ A puppet has at most 200 joints, 200 anchors, 200 poses and 200 expressions, and
 puppet with no face features has nothing for an expression to move, and takes every one, drawn
 alike. So a document that keeps to the core is valid with any puppet of that plan: a model that
 writes only these cannot name a pose the puppet lacks. A puppet may declare more poses and
-expressions, which are its own, Pip's `waving` and `arms_up` say; a document that names one works
+expressions, which are its own, Pip's `arms_up` say; a document that names one works
 with that puppet.
 
 | | The core vocabulary |
 |---|---|
-| Poses of a `human` | `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing` |
+| Poses of a `human` | `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`, `walking`, `running`, `sitting`, `waving`, `shrugging`, `thinking` |
 | Poses of a `quadruped` | `standing_neutral`, `sitting`, `lying`, `running` |
 | Expressions | `neutral`, `happy`, `sad`, `angry`, `surprise`, `scared`, `bored`, `coy`, `laughing`, `shouting` |
 
-A later plan adds a row of its own and changes none above it.
+What a person does in each core pose, which is what a puppet of your own should draw:
+
+| Pose | The figure |
+|---|---|
+| `standing_neutral` | stands, arms at its sides |
+| `arms_crossed` | stands, forearms crossed over the chest |
+| `hands_on_hips` | stands, elbows out, a hand at each hip |
+| `pointing` | stands, one arm held out toward the side it faces |
+| `walking` | takes a step, one arm forward and the other back |
+| `running` | leans into a long stride, elbows bent, one foot kicked back |
+| `sitting` | sits upright, thighs level, hands on the lap; the seat is not drawn |
+| `waving` | stands, one hand raised |
+| `shrugging` | stands, shoulders lifted, both hands out to the sides |
+| `thinking` | stands, a hand at the chin, the other arm under its elbow |
+
+A later plan adds a row of its own to the vocabulary and changes none above it.
 
 `standing_neutral` and `neutral` are what a cast member gets when it names no pose or expression. A
 puppet file that leaves out one of them is a `puppet-file` finding, in the puppet file, at its
@@ -5544,7 +5611,7 @@ The anchor the line of sight starts at, which must be one of the puppet's [ancho
 ### `poses`
 
 <!-- facts: poses -->
-Named poses, each a set of joint angles, in degrees. Every puppet declares the core poses of its body plan: a human, `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`; a quadruped, `standing_neutral`, `sitting`, `lying`, `running`; it may declare more of its own.
+Named poses, each a set of joint angles, in degrees. Every puppet declares its plan's core: a human, `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`, `walking`, `running`, `sitting`, `waving`, `shrugging`, `thinking`; a quadruped, `standing_neutral`, `sitting`, `lying`, `running`. It may add its own.
 
 | | |
 |---|---|
@@ -5995,15 +6062,16 @@ that moves only the arms, every length is the one the puppet declares.
    the back, hips or legs where a pose brings them higher. Headroom is above that point. A body
    longer than it is high is measured along its length, up to its standing height, so somebody lying
    down is the size they are standing. Raised arms and tails go into the headroom. They are kept in
-   the panel, but never by drawing the figure smaller than standing. The round caps below the
-   floor are kept in the same way, in the footroom of a `full_shot`.
+   the panel, 0.01 of its height clear of the top, but never by drawing the figure smaller than
+   standing. The round caps below the floor are kept in the same way, in the footroom of a
+   `full_shot`.
 4. **A closer shot is composed on the head, at its standing size.** It becomes the full shot only
    when its line leaves less than half a head of the body out, or less than half of what it leaves
    out standing, if that is smaller.
 5. **Nobody floats.** Where the floor would be above the footroom, the figure is lowered onto it.
    Headroom is then a minimum. The footroom is the shot's own at a `long_shot`, a `full_shot`'s at
-   every other, and more where the round caps need it. In a cast, a figure sharing no ground goes no
-   lower than its standing feet would be.
+   every other, and more where the round caps need it, to be 0.01 of the panel's height clear of the
+   bottom. In a cast, a figure sharing no ground goes no lower than its standing feet would be.
 
 The *body* is every part on the joints from the root to the face, and from the root to a part that
 reaches the `feet` line. Somebody on their hands is framed up to their soles, and somebody touching
@@ -6128,7 +6196,8 @@ line they stand on is placed to keep them all in the frame:
    [above](#resolution). The order the cast is written in decides, never the ids.
 2. Where that would put the head top of the tallest member above the panel, the line is lowered
    until that head top is at the top edge. A first member who is seated counts at their standing
-   height, up to the tallest head, so that who is written first changes little.
+   height, up to the tallest head less what they are shorter by when both stand, so that who is
+   written first changes little.
 3. The camera retreats until everyone shorter than the tallest is shown at least down to the line of
    the next closer shot: at a `medium_shot` to the chest, at a `cowboy_shot` to the waist, at a
    `medium_full_shot` to mid-thigh. From a `close_up` on, that is the chin, so even an
@@ -6842,8 +6911,8 @@ The puppets shipped with Scenet. A cast member's `reference` names one of these,
 
 | Puppet | Heads tall | Poses | Expressions |
 |---|---|---|---|
-| `alice` | 7.5 | `arms_crossed`, `hands_on_hips`, `pointing`, `standing_neutral` | `angry`, `bored`, `coy`, `happy`, `laughing`, `neutral`, `sad`, `scared`, `shouting`, `surprise` |
-| `bob` | 7.5 | `arms_crossed`, `hands_on_hips`, `pointing`, `standing_neutral` | `angry`, `bored`, `coy`, `happy`, `laughing`, `neutral`, `sad`, `scared`, `shouting`, `surprise` |
+| `alice` | 7.5 | `arms_crossed`, `hands_on_hips`, `pointing`, `running`, `shrugging`, `sitting`, `standing_neutral`, `thinking`, `walking`, `waving` | `angry`, `bored`, `coy`, `happy`, `laughing`, `neutral`, `sad`, `scared`, `shouting`, `surprise` |
+| `bob` | 7.5 | `arms_crossed`, `hands_on_hips`, `pointing`, `running`, `shrugging`, `sitting`, `standing_neutral`, `thinking`, `walking`, `waving` | `angry`, `bored`, `coy`, `happy`, `laughing`, `neutral`, `sad`, `scared`, `shouting`, `surprise` |
 
 One puppet may appear several times in a panel under different actor ids.
 
@@ -8411,7 +8480,7 @@ cast: {alice: {reference: alice, pose: levitating}}
 `scenet check unknown-pose.panel.yaml` says:
 
 ```text
-unknown-pose.panel.yaml:2:40: unknown-pose: puppet 'alice' has no pose 'levitating'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'standing_neutral']
+unknown-pose.panel.yaml:2:40: unknown-pose: puppet 'alice' has no pose 'levitating'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'running', 'shrugging', 'sitting', 'standing_neutral', 'thinking', 'walking', 'waving']
 ```
 
 Fixed:
@@ -9074,7 +9143,7 @@ script:
 | Says | The camera stepped back so the cast would fit in the frame |
 | Keys | [`camera.shot`](https://creatoan.github.io/scenet/reference/language/camera.html#camerashot), [`cast`](https://creatoan.github.io/scenet/reference/language/cast.html#cast), [`panel.size`](https://creatoan.github.io/scenet/reference/language/panel.html#panelsize) |
 | Since | 0.1 |
-| In the gallery | [Two characters](https://creatoan.github.io/scenet/gallery.html#two-characters), [Depth and overlap](https://creatoan.github.io/scenet/gallery.html#depth-and-overlap), [The camera retreats](https://creatoan.github.io/scenet/gallery.html#the-camera-retreats), [A sequence](https://creatoan.github.io/scenet/gallery.html#a-sequence), [A comic script](https://creatoan.github.io/scenet/gallery.html#a-comic-script), [Ten expressions](https://creatoan.github.io/scenet/gallery.html#ten-expressions), [Insets](https://creatoan.github.io/scenet/gallery.html#insets), [A Dark Horse script](https://creatoan.github.io/scenet/gallery.html#a-dark-horse-script), [A French script](https://creatoan.github.io/scenet/gallery.html#a-french-script), [A complete panel](https://creatoan.github.io/scenet/gallery.html#a-complete-panel) |
+| In the gallery | [Two characters](https://creatoan.github.io/scenet/gallery.html#two-characters), [Depth and overlap](https://creatoan.github.io/scenet/gallery.html#depth-and-overlap), [The camera retreats](https://creatoan.github.io/scenet/gallery.html#the-camera-retreats), [Poses and facing](https://creatoan.github.io/scenet/gallery.html#poses-and-facing), [A sequence](https://creatoan.github.io/scenet/gallery.html#a-sequence), [A comic script](https://creatoan.github.io/scenet/gallery.html#a-comic-script), [Ten expressions](https://creatoan.github.io/scenet/gallery.html#ten-expressions), [Insets](https://creatoan.github.io/scenet/gallery.html#insets), [A Dark Horse script](https://creatoan.github.io/scenet/gallery.html#a-dark-horse-script), [A French script](https://creatoan.github.io/scenet/gallery.html#a-french-script), [A complete panel](https://creatoan.github.io/scenet/gallery.html#a-complete-panel) |
 
 **Why it happens.** A shot type is a crop landmark and a headroom, in head-heights, so a close-up of one person is a fixed scale. Two people side by side at that scale can be wider than the panel. So can one figure at a shot that crops it at its feet -- a person pointing in a narrow panel, a dog -- which a close-up would let run off the edges. And figures on one ground line have their feet level, so a short one beside a tall one, or somebody seated beside somebody standing, can drop below the frame at a shot composed on the tall head, or lose its feet at a long or full shot. Everyone shorter than the tallest is shown at least down to the line of the next closer shot: at a medium shot, to the chest. Rather than crop somebody out, the camera retreats -- keeps the shot's headroom, at a smaller scale -- and the note says by how much, as a share of the framing that was asked for, and what it retreated for.
 
@@ -9727,7 +9796,13 @@ The panel schema follows, its `Identifier` pattern shortened. Conforming to a sc
                                   "arms_crossed",
                                   "hands_on_hips",
                                   "pointing",
-                                  "standing_neutral"
+                                  "running",
+                                  "shrugging",
+                                  "sitting",
+                                  "standing_neutral",
+                                  "thinking",
+                                  "walking",
+                                  "waving"
                                 ]
                               },
                               {
@@ -9799,7 +9874,13 @@ The panel schema follows, its `Identifier` pattern shortened. Conforming to a sc
                                   "arms_crossed",
                                   "hands_on_hips",
                                   "pointing",
-                                  "standing_neutral"
+                                  "running",
+                                  "shrugging",
+                                  "sitting",
+                                  "standing_neutral",
+                                  "thinking",
+                                  "walking",
+                                  "waving"
                                 ]
                               },
                               {
@@ -10020,7 +10101,13 @@ The panel schema follows, its `Identifier` pattern shortened. Conforming to a sc
                     "standing_neutral",
                     "arms_crossed",
                     "hands_on_hips",
-                    "pointing"
+                    "pointing",
+                    "walking",
+                    "running",
+                    "sitting",
+                    "waving",
+                    "shrugging",
+                    "thinking"
                   ]
                 },
                 {
@@ -10143,7 +10230,13 @@ The panel schema follows, its `Identifier` pattern shortened. Conforming to a sc
                               "arms_crossed",
                               "hands_on_hips",
                               "pointing",
-                              "standing_neutral"
+                              "running",
+                              "shrugging",
+                              "sitting",
+                              "standing_neutral",
+                              "thinking",
+                              "walking",
+                              "waving"
                             ]
                           },
                           {
@@ -10215,7 +10308,13 @@ The panel schema follows, its `Identifier` pattern shortened. Conforming to a sc
                               "arms_crossed",
                               "hands_on_hips",
                               "pointing",
-                              "standing_neutral"
+                              "running",
+                              "shrugging",
+                              "sitting",
+                              "standing_neutral",
+                              "thinking",
+                              "walking",
+                              "waving"
                             ]
                           },
                           {
@@ -10432,7 +10531,13 @@ The panel schema follows, its `Identifier` pattern shortened. Conforming to a sc
                 "standing_neutral",
                 "arms_crossed",
                 "hands_on_hips",
-                "pointing"
+                "pointing",
+                "walking",
+                "running",
+                "sitting",
+                "waving",
+                "shrugging",
+                "thinking"
               ]
             },
             {
@@ -12260,37 +12365,68 @@ staging:
 
 ## Poses and facing
 
-All four shipped poses, facing either way, and one puppet cast as two characters.
+The ten core poses, which every puppet of a person has, facing either way.
 
-`11-poses.panel.yaml`
+It gives the note `camera-retreated`: no fault, since a note never stops a document.
+
+`11-poses.scene.yaml`
 
 ```yaml
 # A pose is a set of joint angles, not a drawing -- which is what avoids one image
 # per pose per expression per facing direction.
 #
-# All four shipped poses. Note that `a` and `c` use the SAME puppet: the key in `cast`
-# is the actor id, `reference` is which character gets drawn, and the two are
-# independent. That is what lets one puppet play two parts.
+# The ten core poses: every puppet of a person has them all, so a panel that keeps to
+# these can cast any. Bob faces the other way in each, with the same angles.
+#
+# A shot frames a figure in its pose: somebody seated has their feet on the floor and their
+# head near the top of the panel, on a chair that is not drawn.
 
-panel:
-  size: [1500, 700]
+page: {size: [1500, 2100], margin: 50, gutter: 24}
 
-camera:
-  shot: full_shot
-
+camera: {shot: full_shot}
 cast:
-  a: {reference: alice, pose: standing_neutral, at: left_edge}
-  b: {reference: bob,   pose: arms_crossed,     at: left_third}
-  c: {reference: alice, pose: pointing,         at: right_third}
-  d: {reference: bob,   pose: hands_on_hips,    at: right_edge, facing: left}
+  alice: {reference: alice, at: center}
+  bob: {reference: bob, at: right_edge, facing: left}
+staging: [alice left_of bob, alice ground_shared_with bob]
 
-staging:
-  - a left_of b
-  - b left_of c
-  - c left_of d
-  - a ground_shared_with b
-  - b ground_shared_with c
-  - c ground_shared_with d
+pages:
+  - tiers:
+      - {height: 1.1, panels: [stand, cross, hips]}
+      - {height: 1.1, panels: [point, wave, think]}
+      - panels: [shrug, walk]
+      - panels: [run, sit]
+
+panels:
+  stand:
+    cast: {alice: {pose: standing_neutral}, bob: {pose: standing_neutral}}
+    script: [{caption: {text: standing_neutral}}]
+  cross:
+    cast: {alice: {pose: arms_crossed}, bob: {pose: arms_crossed}}
+    script: [{caption: {text: arms_crossed}}]
+  hips:
+    cast: {alice: {pose: hands_on_hips}, bob: {pose: hands_on_hips}}
+    script: [{caption: {text: hands_on_hips}}]
+  point:
+    cast: {alice: {pose: pointing}, bob: {pose: pointing}}
+    script: [{caption: {text: pointing}}]
+  wave:
+    cast: {alice: {pose: waving}, bob: {pose: waving}}
+    script: [{caption: {text: waving}}]
+  shrug:
+    cast: {alice: {pose: shrugging}, bob: {pose: shrugging}}
+    script: [{caption: {text: shrugging}}]
+  think:
+    cast: {alice: {pose: thinking}, bob: {pose: thinking}}
+    script: [{caption: {text: thinking}}]
+  walk:
+    cast: {alice: {pose: walking}, bob: {pose: walking}}
+    script: [{caption: {text: walking}}]
+  run:
+    cast: {alice: {pose: running}, bob: {pose: running}}
+    script: [{caption: {text: running}}]
+  sit:
+    cast: {alice: {pose: sitting}, bob: {pose: sitting}}
+    script: [{caption: {text: sitting}}]
 ```
 
 ## A sequence
@@ -15091,13 +15227,14 @@ poses:
     elbow_r: -155
     wrist_r: 20
 
-  # The core poses every person declares, so a document that keeps to them works with pip:
-  # the same joints as the shipped puppets, so the same angles.
+  # The rest of the ten core poses every person declares, `standing_neutral` and `waving` being
+  # above, so a document that keeps to them works with pip. The same joints as the shipped
+  # puppets, so the same angles, but where a hand has to meet the lap or a chin this low.
   arms_crossed:
-    elbow_l: -25
-    wrist_l: -75
-    elbow_r: 25
-    wrist_r: 75
+    elbow_l: 20
+    wrist_l: -122
+    elbow_r: -20
+    wrist_r: 134
 
   pointing:
     elbow_r: -85
@@ -15105,10 +15242,61 @@ poses:
     elbow_l: -8
 
   hands_on_hips:
-    elbow_l: 20
-    wrist_l: -110
-    elbow_r: -20
-    wrist_r: 110
+    elbow_l: 38
+    wrist_l: -72
+    elbow_r: -38
+    wrist_r: 72
+
+  walking:
+    spine: 3
+    elbow_l: 26
+    wrist_l: -16
+    elbow_r: -32
+    wrist_r: -24
+    knee_l: -24
+    ankle_l: 8
+    knee_r: 20
+    ankle_r: 16
+
+  running:
+    spine: 12
+    head: -6
+    elbow_l: 44
+    wrist_l: -84
+    elbow_r: -58
+    wrist_r: -84
+    knee_l: -66
+    ankle_l: 74
+    knee_r: 30
+    ankle_r: 60
+
+  # The hands rest on the lap.
+  sitting:
+    elbow_l: -13
+    wrist_l: -28
+    elbow_r: 11
+    wrist_r: -43
+    knee_l: -80
+    ankle_l: 88
+    knee_r: -80
+    ankle_r: 72
+
+  # Turning a shoulder lifts it: the arm hangs from a joint beside the neck.
+  shrugging:
+    head: 10
+    shoulder_l: 32
+    wrist_l: 80
+    shoulder_r: -32
+    wrist_r: -80
+
+  # A hand at the chin, its elbow resting on the other forearm.
+  thinking:
+    head: 10
+    shoulder_r: -40
+    elbow_r: 8
+    wrist_r: -164
+    elbow_l: -34
+    wrist_l: -61
 
 expressions:
   neutral:  {}
@@ -15733,9 +15921,9 @@ Pip, a child five heads tall, is drawn from a puppet file beside the gallery, wh
 # playground writes it there for you, and Puppet... adds one of your own the same way.
 #
 # A puppet file says what a character is made of -- landmarks, joints, the parts drawn, a
-# face -- and the poses and expressions it can take, by name. Pip's are its own: it waves
-# and throws its arms up, where alice points and crosses hers. This page draws every pose
-# and every expression pip has.
+# face -- and the poses and expressions it can take, by name. Pip has
+# the ten poses every puppet of a person has, and one of its own, its arms thrown up. The
+# panels below draw every pose and every expression pip has, and five of them are on the page.
 #
 # Pip is five heads tall to alice's seven and a half. The camera frames each shot by the
 # landmarks a puppet declares, counted in heads, so pip fills a panel of its own at the
@@ -15759,6 +15947,8 @@ pages:
 panels:
   quay:
     camera: {shot: full_shot}
+    cast:
+      pip: {pose: walking}
     staging: [alice left_of pip, pip looking_at alice, alice ground_shared_with pip]
     script:
       - say: {by: pip, text: "Is that our boat?"}
@@ -15817,7 +16007,7 @@ panels:
     camera: {shot: cowboy_shot}
     cast:
       alice: null
-      pip: {expression: coy, at: center}
+      pip: {pose: thinking, expression: coy, at: center}
     script:
       - say: {by: pip, text: "Can we go on the next one?"}
 
@@ -15825,9 +16015,25 @@ panels:
     camera: {shot: cowboy_shot}
     cast:
       alice: null
-      pip: {expression: laughing, at: center}
+      pip: {pose: shrugging, expression: laughing, at: center}
     script:
       - say: {by: pip, text: "It's honking at us!"}
+
+  chase:
+    camera: {shot: full_shot}
+    cast:
+      alice: null
+      pip: {pose: running, expression: shouting, at: center}
+    script:
+      - say: {by: pip, text: "Come back!", kind: shout}
+
+  rest:
+    camera: {shot: full_shot}
+    cast:
+      alice: null
+      pip: {pose: sitting, expression: bored, at: center}
+    script:
+      - say: {by: pip, text: "Boats are slow."}
 
   gone:
     camera: {shot: full_shot}
@@ -15948,13 +16154,14 @@ poses:
     elbow_r: -155
     wrist_r: 20
 
-  # The core poses every person declares, so a document that keeps to them works with pip:
-  # the same joints as the shipped puppets, so the same angles.
+  # The rest of the ten core poses every person declares, `standing_neutral` and `waving` being
+  # above, so a document that keeps to them works with pip. The same joints as the shipped
+  # puppets, so the same angles, but where a hand has to meet the lap or a chin this low.
   arms_crossed:
-    elbow_l: -25
-    wrist_l: -75
-    elbow_r: 25
-    wrist_r: 75
+    elbow_l: 20
+    wrist_l: -122
+    elbow_r: -20
+    wrist_r: 134
 
   pointing:
     elbow_r: -85
@@ -15962,10 +16169,61 @@ poses:
     elbow_l: -8
 
   hands_on_hips:
-    elbow_l: 20
-    wrist_l: -110
-    elbow_r: -20
-    wrist_r: 110
+    elbow_l: 38
+    wrist_l: -72
+    elbow_r: -38
+    wrist_r: 72
+
+  walking:
+    spine: 3
+    elbow_l: 26
+    wrist_l: -16
+    elbow_r: -32
+    wrist_r: -24
+    knee_l: -24
+    ankle_l: 8
+    knee_r: 20
+    ankle_r: 16
+
+  running:
+    spine: 12
+    head: -6
+    elbow_l: 44
+    wrist_l: -84
+    elbow_r: -58
+    wrist_r: -84
+    knee_l: -66
+    ankle_l: 74
+    knee_r: 30
+    ankle_r: 60
+
+  # The hands rest on the lap.
+  sitting:
+    elbow_l: -13
+    wrist_l: -28
+    elbow_r: 11
+    wrist_r: -43
+    knee_l: -80
+    ankle_l: 88
+    knee_r: -80
+    ankle_r: 72
+
+  # Turning a shoulder lifts it: the arm hangs from a joint beside the neck.
+  shrugging:
+    head: 10
+    shoulder_l: 32
+    wrist_l: 80
+    shoulder_r: -32
+    wrist_r: -80
+
+  # A hand at the chin, its elbow resting on the other forearm.
+  thinking:
+    head: 10
+    shoulder_r: -40
+    elbow_r: 8
+    wrist_r: -164
+    elbow_l: -34
+    wrist_l: -61
 
 expressions:
   neutral:  {}

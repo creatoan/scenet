@@ -35,14 +35,14 @@
     <g id="actor-bob" fill="#e8e6e1" stroke-width="3">
       <path d="M800 203.31 L800 474.06" fill="none" stroke="#111111" stroke-width="110.4"/>
       <path d="M800 203.31 L800 474.06" fill="none" stroke="#e8e6e1" stroke-width="104.4"/>
-      <path d="M855.2 211.2 L800.21 329.12" fill="none" stroke="#111111" stroke-width="39.43"/>
-      <path d="M855.2 211.2 L800.21 329.12" fill="none" stroke="#e8e6e1" stroke-width="33.43"/>
-      <path d="M800.21 329.12 L681.13 308.13" fill="none" stroke="#111111" stroke-width="32.86"/>
-      <path d="M800.21 329.12 L681.13 308.13" fill="none" stroke="#e8e6e1" stroke-width="26.86"/>
-      <path d="M744.8 211.2 L799.79 329.12" fill="none" stroke="#111111" stroke-width="39.43"/>
-      <path d="M744.8 211.2 L799.79 329.12" fill="none" stroke="#e8e6e1" stroke-width="33.43"/>
-      <path d="M799.79 329.12 L918.87 308.13" fill="none" stroke="#111111" stroke-width="32.86"/>
-      <path d="M799.79 329.12 L918.87 308.13" fill="none" stroke="#e8e6e1" stroke-width="26.86"/>
+      <path d="M855.2 211.2 L899.7 333.47" fill="none" stroke="#111111" stroke-width="39.43"/>
+      <path d="M855.2 211.2 L899.7 333.47" fill="none" stroke="#e8e6e1" stroke-width="33.43"/>
+      <path d="M899.7 333.47 L781.43 308.33" fill="none" stroke="#111111" stroke-width="32.86"/>
+      <path d="M899.7 333.47 L781.43 308.33" fill="none" stroke="#e8e6e1" stroke-width="26.86"/>
+      <path d="M744.8 211.2 L700.3 333.47" fill="none" stroke="#111111" stroke-width="39.43"/>
+      <path d="M744.8 211.2 L700.3 333.47" fill="none" stroke="#e8e6e1" stroke-width="33.43"/>
+      <path d="M700.3 333.47 L810.76 284.29" fill="none" stroke="#111111" stroke-width="32.86"/>
+      <path d="M700.3 333.47 L810.76 284.29" fill="none" stroke="#e8e6e1" stroke-width="26.86"/>
       <path d="M842.06 487.2 L842.06 789.49" fill="none" stroke="#111111" stroke-width="49.94"/>
       <path d="M842.06 487.2 L842.06 789.49" fill="none" stroke="#e8e6e1" stroke-width="43.94"/>
       <path d="M842.06 789.49 L842.06 1049.71" fill="none" stroke="#111111" stroke-width="40.74"/>

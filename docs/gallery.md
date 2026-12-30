@@ -68,9 +68,9 @@ One character drawn in front of another, the depth that lets two figures share s
 
 ### Poses and facing
 
-[![Full shot. A, left; B, centre left, arms crossed; C, centre right, pointing; D, right, hands on hips.](images/gallery/11-poses.svg)](gallery/poses.md)
+[![A page of 10 panels. Full shot. Alice, centre; Bob, right. Caption: standing\_neutral. Full shot. Alice, centre, arms crossed; Bob, right, arms crossed. Caption: arms\_crossed. Full shot. Alice, centre, hands on hips; Bob, right, hands on hips. Caption: hands\_on\_hips. Full shot. Alice, left, pointing; Bob, right, pointing. Caption: pointing. Full shot. Alice, centre, waving; Bob, right, waving. Caption: waving. Full shot. Alice, centre, thinking; Bob, right, thinking. Caption: thinking. Full shot. Alice, centre, shrugging; Bob, right, shrugging. Caption: shrugging. Full shot. Alice, centre, walking; Bob, right, walking. Caption: walking. Full shot. Alice, centre, running; Bob, right, running. Caption: running. Full shot. Alice, left, sitting; Bob, right, sitting. Caption: sitting.](images/gallery/11-poses.page-1.svg)](gallery/poses.md)
 
-All four shipped poses, facing either way, and one puppet cast as two characters.
+The ten core poses, which every puppet of a person has, facing either way.
 
 ### Staging, spelled out
 
@@ -418,7 +418,7 @@ A photograph supplied as a JPEG, told from a PNG by its first bytes; its size al
 
 ### A puppet of your own
 
-[![A page of 5 panels. Full shot. The docks at dusk. Alice, centre left; Pip, centre right, looking at Alice. Pip: Is that our boat? Alice: Not yet. Cowboy shot. The docks at dusk. Pip, centre, waving, happy. Pip: Hello, boat! Cowboy shot. The docks at dusk. Pip, centre, arms up, surprised. Pip: It's enormous! Cowboy shot. The docks at dusk. Pip, centre, scared. Pip, whispering: And so loud. Full shot. The docks at dusk. Alice, centre left, happy; Pip, centre right, sad, looking at Alice. Pip: It's going without us. Alice: That one wasn't ours.](images/gallery/69-a-puppet-of-your-own.page-1.svg)](gallery/a-puppet-of-your-own.md)
+[![A page of 5 panels. Full shot. The docks at dusk. Alice, centre left; Pip, centre right, walking, looking at Alice. Pip: Is that our boat? Alice: Not yet. Cowboy shot. The docks at dusk. Pip, centre, waving, happy. Pip: Hello, boat! Cowboy shot. The docks at dusk. Pip, centre, arms up, surprised. Pip: It's enormous! Cowboy shot. The docks at dusk. Pip, centre, scared. Pip, whispering: And so loud. Full shot. The docks at dusk. Alice, centre left, happy; Pip, centre right, sad, looking at Alice. Pip: It's going without us. Alice: That one wasn't ours.](images/gallery/69-a-puppet-of-your-own.page-1.svg)](gallery/a-puppet-of-your-own.md)
 
 Pip, a child five heads tall, is drawn from a puppet file beside the gallery, which the cast names by its path.
 

@@ -1,0 +1,55 @@
+# A pose is a set of joint angles, not a drawing -- which is what avoids one image
+# per pose per expression per facing direction.
+#
+# The ten core poses: every puppet of a person has them all, so a panel that keeps to
+# these can cast any. Bob faces the other way in each, with the same angles.
+#
+# A shot frames a figure in its pose: somebody seated has their feet on the floor and their
+# head near the top of the panel, on a chair that is not drawn.
+
+page: {size: [1500, 2100], margin: 50, gutter: 24}
+
+camera: {shot: full_shot}
+cast:
+  alice: {reference: alice, at: center}
+  bob: {reference: bob, at: right_edge, facing: left}
+staging: [alice left_of bob, alice ground_shared_with bob]
+
+pages:
+  - tiers:
+      - {height: 1.1, panels: [stand, cross, hips]}
+      - {height: 1.1, panels: [point, wave, think]}
+      - panels: [shrug, walk]
+      - panels: [run, sit]
+
+panels:
+  stand:
+    cast: {alice: {pose: standing_neutral}, bob: {pose: standing_neutral}}
+    script: [{caption: {text: standing_neutral}}]
+  cross:
+    cast: {alice: {pose: arms_crossed}, bob: {pose: arms_crossed}}
+    script: [{caption: {text: arms_crossed}}]
+  hips:
+    cast: {alice: {pose: hands_on_hips}, bob: {pose: hands_on_hips}}
+    script: [{caption: {text: hands_on_hips}}]
+  point:
+    cast: {alice: {pose: pointing}, bob: {pose: pointing}}
+    script: [{caption: {text: pointing}}]
+  wave:
+    cast: {alice: {pose: waving}, bob: {pose: waving}}
+    script: [{caption: {text: waving}}]
+  shrug:
+    cast: {alice: {pose: shrugging}, bob: {pose: shrugging}}
+    script: [{caption: {text: shrugging}}]
+  think:
+    cast: {alice: {pose: thinking}, bob: {pose: thinking}}
+    script: [{caption: {text: thinking}}]
+  walk:
+    cast: {alice: {pose: walking}, bob: {pose: walking}}
+    script: [{caption: {text: walking}}]
+  run:
+    cast: {alice: {pose: running}, bob: {pose: running}}
+    script: [{caption: {text: running}}]
+  sit:
+    cast: {alice: {pose: sitting}, bob: {pose: sitting}}
+    script: [{caption: {text: sitting}}]

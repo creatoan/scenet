@@ -301,8 +301,8 @@ A sentence, `subject predicate object`, or `{subject: alice, predicate: left_of,
 
 | Puppet | Poses | Expressions |
 |---|---|---|
-| `alice` | `arms_crossed`, `hands_on_hips`, `pointing`, `standing_neutral` | `angry`, `bored`, `coy`, `happy`, `laughing`, `neutral`, `sad`, `scared`, `shouting`, `surprise` |
-| `bob` | `arms_crossed`, `hands_on_hips`, `pointing`, `standing_neutral` | `angry`, `bored`, `coy`, `happy`, `laughing`, `neutral`, `sad`, `scared`, `shouting`, `surprise` |
+| `alice` | `arms_crossed`, `hands_on_hips`, `pointing`, `running`, `shrugging`, `sitting`, `standing_neutral`, `thinking`, `walking`, `waving` | `angry`, `bored`, `coy`, `happy`, `laughing`, `neutral`, `sad`, `scared`, `shouting`, `surprise` |
+| `bob` | `arms_crossed`, `hands_on_hips`, `pointing`, `running`, `shrugging`, `sitting`, `standing_neutral`, `thinking`, `walking`, `waving` | `angry`, `bored`, `coy`, `happy`, `laughing`, `neutral`, `sad`, `scared`, `shouting`, `surprise` |
 
 ## What cannot be drawn
 

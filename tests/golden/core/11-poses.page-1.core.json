@@ -1,0 +1,81 @@
+{
+  "$schema": "https://creatoan.github.io/scenet/schemas/core/2.1/page.schema.json",
+  "format": "scenet.page",
+  "format_version": "2.1",
+  "frames": [
+    {
+      "height": 476.67,
+      "panel": "stand",
+      "width": 450.67,
+      "x": 50.0,
+      "y": 50.0
+    },
+    {
+      "height": 476.67,
+      "panel": "cross",
+      "width": 450.67,
+      "x": 524.67,
+      "y": 50.0
+    },
+    {
+      "height": 476.67,
+      "panel": "hips",
+      "width": 450.67,
+      "x": 999.33,
+      "y": 50.0
+    },
+    {
+      "height": 476.67,
+      "panel": "point",
+      "width": 450.67,
+      "x": 50.0,
+      "y": 586.67
+    },
+    {
+      "height": 476.67,
+      "panel": "wave",
+      "width": 450.67,
+      "x": 524.67,
+      "y": 586.67
+    },
+    {
+      "height": 476.67,
+      "panel": "think",
+      "width": 450.67,
+      "x": 999.33,
+      "y": 586.67
+    },
+    {
+      "height": 433.33,
+      "panel": "shrug",
+      "width": 688.0,
+      "x": 50.0,
+      "y": 1123.33
+    },
+    {
+      "height": 433.33,
+      "panel": "walk",
+      "width": 688.0,
+      "x": 762.0,
+      "y": 1123.33
+    },
+    {
+      "height": 433.33,
+      "panel": "run",
+      "width": 688.0,
+      "x": 50.0,
+      "y": 1616.67
+    },
+    {
+      "height": 433.33,
+      "panel": "sit",
+      "width": 688.0,
+      "x": 762.0,
+      "y": 1616.67
+    }
+  ],
+  "height": 2100.0,
+  "lettering_height": 666.67,
+  "units": "0.1mm",
+  "width": 1500.0
+}

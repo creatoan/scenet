@@ -238,7 +238,13 @@
                 "standing_neutral",
                 "arms_crossed",
                 "hands_on_hips",
-                "pointing"
+                "pointing",
+                "walking",
+                "running",
+                "sitting",
+                "waving",
+                "shrugging",
+                "thinking"
               ]
             },
             {

@@ -809,7 +809,7 @@ The anchor the line of sight starts at, which must be one of the puppet's [ancho
 ## `poses`
 
 <!-- facts: poses -->
-Named poses, each a set of joint angles, in degrees. Every puppet declares the core poses of its body plan: a human, `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`; a quadruped, `standing_neutral`, `sitting`, `lying`, `running`; it may declare more of its own.
+Named poses, each a set of joint angles, in degrees. Every puppet declares its plan's core: a human, `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`, `walking`, `running`, `sitting`, `waving`, `shrugging`, `thinking`; a quadruped, `standing_neutral`, `sitting`, `lying`, `running`. It may add its own.
 
 | | |
 |---|---|

@@ -197,12 +197,13 @@ examples:
     doc: reference/language/camera.md#camerashot
     notes: [camera-retreated]
   - id: poses
-    file: 11-poses.panel.yaml
+    file: 11-poses.scene.yaml
     title: "Poses and facing"
-    kind: panel
+    kind: scene
     group: Camera and staging
-    summary: "All four shipped poses, facing either way, and one puppet cast as two characters."
+    summary: "The ten core poses, which every puppet of a person has, facing either way."
     doc: reference/language/cast.md#castidpose
+    notes: [camera-retreated]
   - id: sequence
     file: 12-sequence.scene.yaml
     title: "A sequence"

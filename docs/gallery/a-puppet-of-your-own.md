@@ -8,7 +8,7 @@ orphan: true
 
 Pip, a child five heads tall, is drawn from a puppet file beside the gallery, which the cast names by its path.
 
-![A page of 5 panels. Full shot. The docks at dusk. Alice, centre left; Pip, centre right, looking at Alice. Pip: Is that our boat? Alice: Not yet. Cowboy shot. The docks at dusk. Pip, centre, waving, happy. Pip: Hello, boat! Cowboy shot. The docks at dusk. Pip, centre, arms up, surprised. Pip: It's enormous! Cowboy shot. The docks at dusk. Pip, centre, scared. Pip, whispering: And so loud. Full shot. The docks at dusk. Alice, centre left, happy; Pip, centre right, sad, looking at Alice. Pip: It's going without us. Alice: That one wasn't ours.](../images/gallery/69-a-puppet-of-your-own.page-1.svg)
+![A page of 5 panels. Full shot. The docks at dusk. Alice, centre left; Pip, centre right, walking, looking at Alice. Pip: Is that our boat? Alice: Not yet. Cowboy shot. The docks at dusk. Pip, centre, waving, happy. Pip: Hello, boat! Cowboy shot. The docks at dusk. Pip, centre, arms up, surprised. Pip: It's enormous! Cowboy shot. The docks at dusk. Pip, centre, scared. Pip, whispering: And so loud. Full shot. The docks at dusk. Alice, centre left, happy; Pip, centre right, sad, looking at Alice. Pip: It's going without us. Alice: That one wasn't ours.](../images/gallery/69-a-puppet-of-your-own.page-1.svg)
 
 [Open in the playground](https://creatoan.github.io/scenet/playground/#example=a-puppet-of-your-own) · [Read about it](../reference/language/cast.md#castidreference) · [All examples](../gallery.md#a-puppet-of-your-own)
 
@@ -23,9 +23,9 @@ Pip, a child five heads tall, is drawn from a puppet file beside the gallery, wh
 # playground writes it there for you, and Puppet... adds one of your own the same way.
 #
 # A puppet file says what a character is made of -- landmarks, joints, the parts drawn, a
-# face -- and the poses and expressions it can take, by name. Pip's are its own: it waves
-# and throws its arms up, where alice points and crosses hers. This page draws every pose
-# and every expression pip has.
+# face -- and the poses and expressions it can take, by name. Pip has
+# the ten poses every puppet of a person has, and one of its own, its arms thrown up. The
+# panels below draw every pose and every expression pip has, and five of them are on the page.
 #
 # Pip is five heads tall to alice's seven and a half. The camera frames each shot by the
 # landmarks a puppet declares, counted in heads, so pip fills a panel of its own at the
@@ -49,6 +49,8 @@ pages:
 panels:
   quay:
     camera: {shot: full_shot}
+    cast:
+      pip: {pose: walking}
     staging: [alice left_of pip, pip looking_at alice, alice ground_shared_with pip]
     script:
       - say: {by: pip, text: "Is that our boat?"}
@@ -107,7 +109,7 @@ panels:
     camera: {shot: cowboy_shot}
     cast:
       alice: null
-      pip: {expression: coy, at: center}
+      pip: {pose: thinking, expression: coy, at: center}
     script:
       - say: {by: pip, text: "Can we go on the next one?"}
 
@@ -115,9 +117,25 @@ panels:
     camera: {shot: cowboy_shot}
     cast:
       alice: null
-      pip: {expression: laughing, at: center}
+      pip: {pose: shrugging, expression: laughing, at: center}
     script:
       - say: {by: pip, text: "It's honking at us!"}
+
+  chase:
+    camera: {shot: full_shot}
+    cast:
+      alice: null
+      pip: {pose: running, expression: shouting, at: center}
+    script:
+      - say: {by: pip, text: "Come back!", kind: shout}
+
+  rest:
+    camera: {shot: full_shot}
+    cast:
+      alice: null
+      pip: {pose: sitting, expression: bored, at: center}
+    script:
+      - say: {by: pip, text: "Boats are slow."}
 
   gone:
     camera: {shot: full_shot}

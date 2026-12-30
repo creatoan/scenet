@@ -6,9 +6,9 @@ orphan: true
 
 # Poses and facing
 
-All four shipped poses, facing either way, and one puppet cast as two characters.
+The ten core poses, which every puppet of a person has, facing either way.
 
-![Full shot. A, left; B, centre left, arms crossed; C, centre right, pointing; D, right, hands on hips.](../images/gallery/11-poses.svg)
+![A page of 10 panels. Full shot. Alice, centre; Bob, right. Caption: standing\_neutral. Full shot. Alice, centre, arms crossed; Bob, right, arms crossed. Caption: arms\_crossed. Full shot. Alice, centre, hands on hips; Bob, right, hands on hips. Caption: hands\_on\_hips. Full shot. Alice, left, pointing; Bob, right, pointing. Caption: pointing. Full shot. Alice, centre, waving; Bob, right, waving. Caption: waving. Full shot. Alice, centre, thinking; Bob, right, thinking. Caption: thinking. Full shot. Alice, centre, shrugging; Bob, right, shrugging. Caption: shrugging. Full shot. Alice, centre, walking; Bob, right, walking. Caption: walking. Full shot. Alice, centre, running; Bob, right, running. Caption: running. Full shot. Alice, left, sitting; Bob, right, sitting. Caption: sitting.](../images/gallery/11-poses.page-1.svg)
 
 [Open in the playground](https://creatoan.github.io/scenet/playground/#example=poses) · [Read about it](../reference/language/cast.md#castidpose) · [All examples](../gallery.md#poses-and-facing)
 
@@ -18,27 +18,56 @@ All four shipped poses, facing either way, and one puppet cast as two characters
 # A pose is a set of joint angles, not a drawing -- which is what avoids one image
 # per pose per expression per facing direction.
 #
-# All four shipped poses. Note that `a` and `c` use the SAME puppet: the key in `cast`
-# is the actor id, `reference` is which character gets drawn, and the two are
-# independent. That is what lets one puppet play two parts.
+# The ten core poses: every puppet of a person has them all, so a panel that keeps to
+# these can cast any. Bob faces the other way in each, with the same angles.
+#
+# A shot frames a figure in its pose: somebody seated has their feet on the floor and their
+# head near the top of the panel, on a chair that is not drawn.
 
-panel:
-  size: [1500, 700]
+page: {size: [1500, 2100], margin: 50, gutter: 24}
 
-camera:
-  shot: full_shot
-
+camera: {shot: full_shot}
 cast:
-  a: {reference: alice, pose: standing_neutral, at: left_edge}
-  b: {reference: bob,   pose: arms_crossed,     at: left_third}
-  c: {reference: alice, pose: pointing,         at: right_third}
-  d: {reference: bob,   pose: hands_on_hips,    at: right_edge, facing: left}
+  alice: {reference: alice, at: center}
+  bob: {reference: bob, at: right_edge, facing: left}
+staging: [alice left_of bob, alice ground_shared_with bob]
 
-staging:
-  - a left_of b
-  - b left_of c
-  - c left_of d
-  - a ground_shared_with b
-  - b ground_shared_with c
-  - c ground_shared_with d
+pages:
+  - tiers:
+      - {height: 1.1, panels: [stand, cross, hips]}
+      - {height: 1.1, panels: [point, wave, think]}
+      - panels: [shrug, walk]
+      - panels: [run, sit]
+
+panels:
+  stand:
+    cast: {alice: {pose: standing_neutral}, bob: {pose: standing_neutral}}
+    script: [{caption: {text: standing_neutral}}]
+  cross:
+    cast: {alice: {pose: arms_crossed}, bob: {pose: arms_crossed}}
+    script: [{caption: {text: arms_crossed}}]
+  hips:
+    cast: {alice: {pose: hands_on_hips}, bob: {pose: hands_on_hips}}
+    script: [{caption: {text: hands_on_hips}}]
+  point:
+    cast: {alice: {pose: pointing}, bob: {pose: pointing}}
+    script: [{caption: {text: pointing}}]
+  wave:
+    cast: {alice: {pose: waving}, bob: {pose: waving}}
+    script: [{caption: {text: waving}}]
+  shrug:
+    cast: {alice: {pose: shrugging}, bob: {pose: shrugging}}
+    script: [{caption: {text: shrugging}}]
+  think:
+    cast: {alice: {pose: thinking}, bob: {pose: thinking}}
+    script: [{caption: {text: thinking}}]
+  walk:
+    cast: {alice: {pose: walking}, bob: {pose: walking}}
+    script: [{caption: {text: walking}}]
+  run:
+    cast: {alice: {pose: running}, bob: {pose: running}}
+    script: [{caption: {text: running}}]
+  sit:
+    cast: {alice: {pose: sitting}, bob: {pose: sitting}}
+    script: [{caption: {text: sitting}}]
 ```

@@ -40,14 +40,14 @@
     <g id="p1-actor-THEO" fill="#e8e6e1" stroke-width="3">
       <path d="M1200 244.7 L1200 587.13" fill="none" stroke="#111111" stroke-width="139.63"/>
       <path d="M1200 244.7 L1200 587.13" fill="none" stroke="#e8e6e1" stroke-width="133.63"/>
-      <path d="M1269.82 254.67 L1200.27 403.82" fill="none" stroke="#111111" stroke-width="49.87"/>
-      <path d="M1269.82 254.67 L1200.27 403.82" fill="none" stroke="#e8e6e1" stroke-width="43.87"/>
-      <path d="M1200.27 403.82 L1049.66 377.26" fill="none" stroke="#111111" stroke-width="41.56"/>
-      <path d="M1200.27 403.82 L1049.66 377.26" fill="none" stroke="#e8e6e1" stroke-width="35.56"/>
-      <path d="M1130.18 254.67 L1199.73 403.82" fill="none" stroke="#111111" stroke-width="49.87"/>
-      <path d="M1130.18 254.67 L1199.73 403.82" fill="none" stroke="#e8e6e1" stroke-width="43.87"/>
-      <path d="M1199.73 403.82 L1350.34 377.26" fill="none" stroke="#111111" stroke-width="41.56"/>
-      <path d="M1199.73 403.82 L1350.34 377.26" fill="none" stroke="#e8e6e1" stroke-width="35.56"/>
+      <path d="M1269.82 254.67 L1326.1 409.31" fill="none" stroke="#111111" stroke-width="49.87"/>
+      <path d="M1269.82 254.67 L1326.1 409.31" fill="none" stroke="#e8e6e1" stroke-width="43.87"/>
+      <path d="M1326.1 409.31 L1176.51 377.52" fill="none" stroke="#111111" stroke-width="41.56"/>
+      <path d="M1326.1 409.31 L1176.51 377.52" fill="none" stroke="#e8e6e1" stroke-width="35.56"/>
+      <path d="M1130.18 254.67 L1073.9 409.31" fill="none" stroke="#111111" stroke-width="49.87"/>
+      <path d="M1130.18 254.67 L1073.9 409.31" fill="none" stroke="#e8e6e1" stroke-width="43.87"/>
+      <path d="M1073.9 409.31 L1213.61 347.11" fill="none" stroke="#111111" stroke-width="41.56"/>
+      <path d="M1073.9 409.31 L1213.61 347.11" fill="none" stroke="#e8e6e1" stroke-width="35.56"/>
       <path d="M1253.19 603.75 L1253.19 986.07" fill="none" stroke="#111111" stroke-width="63.17"/>
       <path d="M1253.19 603.75 L1253.19 986.07" fill="none" stroke="#e8e6e1" stroke-width="57.17"/>
       <path d="M1253.19 986.07 L1253.19 1315.2" fill="none" stroke="#111111" stroke-width="51.53"/>
@@ -122,45 +122,45 @@
   <rect x="0" y="0" width="1800" height="1370" fill="#ffffff"/>
   <g stroke="#111111" stroke-linecap="round" stroke-linejoin="round">
     <g id="p2-actor-MAYA" fill="#e8e6e1" stroke-width="3">
-      <path d="M594.15 630.2 L594.15 1370" fill="none" stroke="#111111" stroke-width="269.02"/>
-      <path d="M594.15 630.2 L594.15 1370" fill="none" stroke="#e8e6e1" stroke-width="263.02"/>
-      <path d="M467.12 652.62 L498.05 1006.22" fill="none" stroke="#111111" stroke-width="97.15"/>
-      <path d="M467.12 652.62 L498.05 1006.22" fill="none" stroke="#e8e6e1" stroke-width="91.15"/>
-      <path d="M498.05 1006.22 L526.71 1333.77" fill="none" stroke="#111111" stroke-width="82.2"/>
-      <path d="M498.05 1006.22 L526.71 1333.77" fill="none" stroke="#e8e6e1" stroke-width="76.2"/>
-      <path d="M721.19 652.62 L690.25 1006.22" fill="none" stroke="#111111" stroke-width="97.15"/>
-      <path d="M721.19 652.62 L690.25 1006.22" fill="none" stroke="#e8e6e1" stroke-width="91.15"/>
-      <path d="M690.25 1006.22 L661.6 1333.77" fill="none" stroke="#111111" stroke-width="82.2"/>
-      <path d="M690.25 1006.22 L661.6 1333.77" fill="none" stroke="#e8e6e1" stroke-width="76.2"/>
-      <path d="M482.06 1407.36 L482.06 2229.36" fill="none" stroke="#111111" stroke-width="127.04"/>
-      <path d="M482.06 1407.36 L482.06 2229.36" fill="none" stroke="#e8e6e1" stroke-width="121.04"/>
-      <path d="M482.06 2229.36 L482.06 2939.27" fill="none" stroke="#111111" stroke-width="104.62"/>
-      <path d="M482.06 2229.36 L482.06 2939.27" fill="none" stroke="#e8e6e1" stroke-width="98.62"/>
-      <path d="M706.25 1407.36 L706.25 2229.36" fill="none" stroke="#111111" stroke-width="127.04"/>
-      <path d="M706.25 1407.36 L706.25 2229.36" fill="none" stroke="#e8e6e1" stroke-width="121.04"/>
-      <path d="M706.25 2229.36 L706.25 2939.27" fill="none" stroke="#111111" stroke-width="104.62"/>
-      <path d="M706.25 2229.36 L706.25 2939.27" fill="none" stroke="#e8e6e1" stroke-width="98.62"/>
-      <circle cx="594.15" cy="323.82" r="186.82" fill="#e8e6e1" stroke="#111111" stroke-width="3"/>
-      <polyline id="p2-face-MAYA-brow_l" points="564.26,222.94 519.43,214.87 474.59,222.94" fill="none" stroke="#111111" stroke-width="12.74"/>
-      <polyline id="p2-face-MAYA-brow_r" points="624.05,222.94 668.88,214.87 713.72,222.94" fill="none" stroke="#111111" stroke-width="12.74"/>
-      <circle id="p2-face-MAYA-eye_l" cx="519.43" cy="278.98" r="33.63" fill="#ffffff" stroke="#111111" stroke-width="12.74"/>
-      <circle id="p2-face-MAYA-pupil_l" cx="535.95" cy="276.94" r="11.43" fill="#111111" stroke="none" stroke-width="0"/>
-      <circle id="p2-face-MAYA-eye_r" cx="668.88" cy="278.98" r="33.63" fill="#ffffff" stroke="#111111" stroke-width="12.74"/>
-      <circle id="p2-face-MAYA-pupil_r" cx="685.4" cy="276.94" r="11.43" fill="#111111" stroke="none" stroke-width="0"/>
-      <polyline id="p2-face-MAYA-nose" points="594.15,321.95 594.15,349.97 605.36,355.58" fill="none" stroke="#111111" stroke-width="12.74"/>
-      <polyline id="p2-face-MAYA-mouth" points="564.26,417.23 570.24,418.52 576.22,419.52 582.2,420.24 588.18,420.67 594.15,420.81 600.13,420.67 606.11,420.24 612.09,419.52 618.07,418.52 624.05,417.23" fill="none" stroke="#111111" stroke-width="12.74"/>
+      <path d="M600 630.2 L600 1370" fill="none" stroke="#111111" stroke-width="269.02"/>
+      <path d="M600 630.2 L600 1370" fill="none" stroke="#e8e6e1" stroke-width="263.02"/>
+      <path d="M472.96 652.62 L503.9 1006.22" fill="none" stroke="#111111" stroke-width="97.15"/>
+      <path d="M472.96 652.62 L503.9 1006.22" fill="none" stroke="#e8e6e1" stroke-width="91.15"/>
+      <path d="M503.9 1006.22 L532.56 1333.77" fill="none" stroke="#111111" stroke-width="82.2"/>
+      <path d="M503.9 1006.22 L532.56 1333.77" fill="none" stroke="#e8e6e1" stroke-width="76.2"/>
+      <path d="M727.04 652.62 L696.1 1006.22" fill="none" stroke="#111111" stroke-width="97.15"/>
+      <path d="M727.04 652.62 L696.1 1006.22" fill="none" stroke="#e8e6e1" stroke-width="91.15"/>
+      <path d="M696.1 1006.22 L667.44 1333.77" fill="none" stroke="#111111" stroke-width="82.2"/>
+      <path d="M696.1 1006.22 L667.44 1333.77" fill="none" stroke="#e8e6e1" stroke-width="76.2"/>
+      <path d="M487.91 1407.36 L487.91 2229.36" fill="none" stroke="#111111" stroke-width="127.04"/>
+      <path d="M487.91 1407.36 L487.91 2229.36" fill="none" stroke="#e8e6e1" stroke-width="121.04"/>
+      <path d="M487.91 2229.36 L487.91 2939.27" fill="none" stroke="#111111" stroke-width="104.62"/>
+      <path d="M487.91 2229.36 L487.91 2939.27" fill="none" stroke="#e8e6e1" stroke-width="98.62"/>
+      <path d="M712.09 1407.36 L712.09 2229.36" fill="none" stroke="#111111" stroke-width="127.04"/>
+      <path d="M712.09 1407.36 L712.09 2229.36" fill="none" stroke="#e8e6e1" stroke-width="121.04"/>
+      <path d="M712.09 2229.36 L712.09 2939.27" fill="none" stroke="#111111" stroke-width="104.62"/>
+      <path d="M712.09 2229.36 L712.09 2939.27" fill="none" stroke="#e8e6e1" stroke-width="98.62"/>
+      <circle cx="600" cy="323.82" r="186.82" fill="#e8e6e1" stroke="#111111" stroke-width="3"/>
+      <polyline id="p2-face-MAYA-brow_l" points="570.11,222.94 525.27,214.87 480.44,222.94" fill="none" stroke="#111111" stroke-width="12.74"/>
+      <polyline id="p2-face-MAYA-brow_r" points="629.89,222.94 674.73,214.87 719.56,222.94" fill="none" stroke="#111111" stroke-width="12.74"/>
+      <circle id="p2-face-MAYA-eye_l" cx="525.27" cy="278.98" r="33.63" fill="#ffffff" stroke="#111111" stroke-width="12.74"/>
+      <circle id="p2-face-MAYA-pupil_l" cx="541.79" cy="276.92" r="11.43" fill="#111111" stroke="none" stroke-width="0"/>
+      <circle id="p2-face-MAYA-eye_r" cx="674.73" cy="278.98" r="33.63" fill="#ffffff" stroke="#111111" stroke-width="12.74"/>
+      <circle id="p2-face-MAYA-pupil_r" cx="691.25" cy="276.92" r="11.43" fill="#111111" stroke="none" stroke-width="0"/>
+      <polyline id="p2-face-MAYA-nose" points="600,321.95 600,349.97 611.21,355.58" fill="none" stroke="#111111" stroke-width="12.74"/>
+      <polyline id="p2-face-MAYA-mouth" points="570.11,417.23 576.09,418.52 582.07,419.52 588.04,420.24 594.02,420.67 600,420.81 605.98,420.67 611.96,420.24 617.93,419.52 623.91,418.52 629.89,417.23" fill="none" stroke="#111111" stroke-width="12.74"/>
     </g>
     <g id="p2-actor-THEO" fill="#e8e6e1" stroke-width="3">
       <path d="M1200 533.05 L1200 1302.75" fill="none" stroke="#111111" stroke-width="313.85"/>
       <path d="M1200 533.05 L1200 1302.75" fill="none" stroke="#e8e6e1" stroke-width="307.85"/>
-      <path d="M1356.93 555.47 L1200.6 890.72" fill="none" stroke="#111111" stroke-width="112.09"/>
-      <path d="M1356.93 555.47 L1200.6 890.72" fill="none" stroke="#e8e6e1" stroke-width="106.09"/>
-      <path d="M1200.6 890.72 L862.08 831.03" fill="none" stroke="#111111" stroke-width="93.41"/>
-      <path d="M1200.6 890.72 L862.08 831.03" fill="none" stroke="#e8e6e1" stroke-width="87.41"/>
-      <path d="M1043.07 555.47 L1199.4 890.72" fill="none" stroke="#111111" stroke-width="112.09"/>
-      <path d="M1043.07 555.47 L1199.4 890.72" fill="none" stroke="#e8e6e1" stroke-width="106.09"/>
-      <path d="M1199.4 890.72 L1537.92 831.03" fill="none" stroke="#111111" stroke-width="93.41"/>
-      <path d="M1199.4 890.72 L1537.92 831.03" fill="none" stroke="#e8e6e1" stroke-width="87.41"/>
+      <path d="M1356.93 555.47 L1483.44 903.07" fill="none" stroke="#111111" stroke-width="112.09"/>
+      <path d="M1356.93 555.47 L1483.44 903.07" fill="none" stroke="#e8e6e1" stroke-width="106.09"/>
+      <path d="M1483.44 903.07 L1147.21 831.6" fill="none" stroke="#111111" stroke-width="93.41"/>
+      <path d="M1483.44 903.07 L1147.21 831.6" fill="none" stroke="#e8e6e1" stroke-width="87.41"/>
+      <path d="M1043.07 555.47 L916.56 903.07" fill="none" stroke="#111111" stroke-width="112.09"/>
+      <path d="M1043.07 555.47 L916.56 903.07" fill="none" stroke="#e8e6e1" stroke-width="106.09"/>
+      <path d="M916.56 903.07 L1230.59 763.25" fill="none" stroke="#111111" stroke-width="93.41"/>
+      <path d="M916.56 903.07 L1230.59 763.25" fill="none" stroke="#e8e6e1" stroke-width="87.41"/>
       <path d="M1319.56 1340.11 L1319.56 2199.47" fill="none" stroke="#111111" stroke-width="141.98"/>
       <path d="M1319.56 1340.11 L1319.56 2199.47" fill="none" stroke="#e8e6e1" stroke-width="135.98"/>
       <path d="M1319.56 2199.47 L1319.56 2939.27" fill="none" stroke="#111111" stroke-width="115.83"/>
