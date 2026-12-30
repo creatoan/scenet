@@ -75,7 +75,7 @@ Each convention below has an example of its own there, written the way writers w
 | `CAPTION (monologue): ...` | Same, with a caption kind: `(locale)`, `(monologue)`, `(spoken)` or `(editorial)`. `(voice over)` is the spoken kind. |
 | `NARRATION: Midnight.` | The same as `CAPTION:`, in all its forms, unless the cast has a `NARRATION`. |
 | `CAP/ALICE` | Dark Horse's caption carrying a character's speech: a spoken caption by `ALICE`. |
-| `1. ALICE:`, `2) CAP:` | Blambot's numbered lettering items: the number is set aside. |
+| `1. ALICE:`, `2) CAP:` | Blambot's numbered lettering items: the number is set aside. `1. ZED`, whom the cast has not, is prose, with a `looks-like-dialogue` note. |
 | `SFX: BLAM` | A sound effect. The sound is on the same line. |
 | `SFX (BOB, large): KRAK` | Same, coming from `BOB`, at a size. |
 | `SFX:` (alone) | Dark Horse's form: the sound is on the next line. |
@@ -127,9 +127,10 @@ description again; since a second paragraph of the speech looks the same, the fi
 panel gets a `looks-like-dialogue` note.
 
 **A line set nearly as a cue is prose, and a note says so.** `Maya` alone on its line, `@MAYA`,
-`MAYA ^`, `MAYA [whisper]` and `MAYA & THEO` letter nothing, or are lettered as part of the speech
-above. Each is a `looks-like-dialogue` note that says how to write the cue. A balloon has one
-speaker, so two people who speak together have a cue each.
+`MAYA ^`, `MAYA [whisper]` and `MAYA & THEO` letter nothing, or are lettered as part of the
+speech above. Each is a `looks-like-dialogue` note that says how to write the cue. A balloon has
+one speaker, so two people who speak together have a cue each. `MAYA`, where the cast has `maya`,
+is an error that names `maya`: write both the same.
 
 **Underline a word by writing it between underscores**: `I _told_ you.` Scripts underline the
 words to stress, and a letterer sets them in bold italic, which is what the compiler does — in

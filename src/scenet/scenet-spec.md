@@ -6194,6 +6194,8 @@ Each convention below has an example of its own there, written the way writers w
 | `ALICE` (all caps, alone) | The lines after it, up to a blank line, are one speech by `ALICE`. |
 | `BOB (small)` | Muttered: smaller type, in a balloon that keeps its room. `(weak)` is the same. |
 | `BOB (whisper)` | Same, with a balloon kind: `(whisper)` or `(whispering)`, `(shout)`, `(shouting)`, `(yell)` or `(yelling)`, `(thought)` or `(thinking)`. `(burst)` is a shout. Several parentheticals, or one with commas, are read together. |
+| `(whispering)` (alone, under a cue) | The same as on the cue's line. A word Scenet does not letter by, `(wearily)`, is left to the artist, with an `unread-parenthetical` note. |
+| `ALICE: (whispering) Hello.` | The same as `ALICE (whispering): Hello.` when Scenet letters by every word in the parentheses. Any other opening is said as written: `ALICE: (sigh) I know.` |
 | `ALICE: Hello.` | A cue with its line on the same line. Dialogue when `ALICE` is in the panel's cast; see below. |
 | `ALICE (V.O.)` | A voice over: the line is a spoken caption by `ALICE`, not a balloon. `(VO)` and `(VOICE OVER)` too. |
 | `ALICE (OP)` | Dark Horse's off-panel speech: Alice is left out of this panel, and her balloon's tail ends on the frame. `(OFF)`, `(off-panel)`, `(O.S.)` and `(O.C.)` too. |
@@ -6201,11 +6203,14 @@ Each convention below has an example of its own there, written the way writers w
 | `CAPTION: Midnight.`, `CAP: Midnight.` | A caption box, its text on the same line. |
 | `CAP:` or `CAPTION` (alone) | Dark Horse's form: the caption's text is on the lines under it, to a blank line. |
 | `CAPTION (monologue): ...` | Same, with a caption kind: `(locale)`, `(monologue)`, `(spoken)` or `(editorial)`. `(voice over)` is the spoken kind. |
+| `NARRATION: Midnight.` | The same as `CAPTION:`, in all its forms, unless the cast has a `NARRATION`. |
 | `CAP/ALICE` | Dark Horse's caption carrying a character's speech: a spoken caption by `ALICE`. |
-| `1. ALICE:`, `2) CAP:` | Blambot's numbered lettering items: the number is set aside. |
+| `1. ALICE:`, `2) CAP:` | Blambot's numbered lettering items: the number is set aside. `1. ZED`, whom the cast has not, is prose, with a `looks-like-dialogue` note. |
 | `SFX: BLAM` | A sound effect. The sound is on the same line. |
 | `SFX (BOB, large): KRAK` | Same, coming from `BOB`, at a size. |
 | `SFX:` (alone) | Dark Horse's form: the sound is on the next line. |
+| `FX: BLAM`, `SOUND: BLAM` | The same as `SFX:`, in all its forms, unless the cast has an `FX` or a `SOUND`. |
+| `NO COPY`, `SILENT`, `MUETTE` | The panel letters nothing, on purpose. Kept in its description. |
 | Anything else | Prose. Preserved, never interpreted. |
 | `PAGE ONE` | Starts a page: the panels under it are laid out on it. See [Pages](#pages). |
 | `PAGE ONE (five panels)` | Dark Horse's form: the page, and how many panels it has. A count its panels do not match is a `panel-count` note. |
@@ -6247,12 +6252,21 @@ front matter spells, and a byte-order mark at the start of the file is ignored.
 
 **A speech runs until a blank line.** Wrap a long line of dialogue wherever you like; the lines
 are joined with a space into one balloon. A line that looks like another cue ends the speech
-and starts the next, so two speeches need no blank line between them.
+and starts the next, so two speeches need no blank line between them. After a blank line, prose is
+description again; since a second paragraph of the speech looks the same, the first such line in a
+panel gets a `looks-like-dialogue` note.
+
+**A line set nearly as a cue is prose, and a note says so.** `Maya` alone on its line, `@MAYA`,
+`MAYA ^`, `MAYA [whisper]` and `MAYA & THEO` letter nothing, or are lettered as part of the
+speech above. Each is a `looks-like-dialogue` note that says how to write the cue. A balloon has
+one speaker, so two people who speak together have a cue each. `MAYA`, where the cast has `maya`,
+is an error that names `maya`: write both the same.
 
 **Underline a word by writing it between underscores**: `I _told_ you.` Scripts underline the
 words to stress, and a letterer sets them in bold italic, which is what the compiler does — in
 dialogue and in captions alike. The rules are in
-[the language reference](https://creatoan.github.io/scenet/reference/language/script.html#saytext).
+[the language reference](https://creatoan.github.io/scenet/reference/language/script.html#saytext). Stars stay in the balloon as you
+type them, since `*sigh*` is lettered so in comics: `I *told* you.` gets a `looks-like-emphasis` note.
 
 **Panel numbers may start again on each page**, as publishers' script formats ask. When they
 do, every panel is named by its page as well: `PANEL 1` under `PAGE TWO` is panel `2-1`, and
@@ -6284,7 +6298,9 @@ dialogue only when the name is in the panel's cast: the front matter's, and any 
 panel, wherever in it. A name in capitals that is not in the cast is read as it would otherwise
 be — prose, or a wrapped line of the speech above — and a `looks-like-dialogue` note says so, since
 a misspelled speaker looks the same. A name in lower case, `Junior: Die, you dirty rat!`, is
-dialogue only when it is exactly a cast member's id, and otherwise silent prose.
+dialogue only when it is exactly a cast member's id. Otherwise it is prose, with a
+`looks-like-dialogue` note when it is a cast member's name but for its case, `Alice: Hello.`, or when
+the panel letters nothing at all. To say that a panel is silent on purpose, write `NO COPY` in it.
 
 **A caption can carry speech.** Dark Horse's `CAP/ALICE`, with the words in quotation marks,
 is a `spoken` caption by `ALICE`. The compiler letters a spoken caption's quotation marks itself
@@ -6396,11 +6412,18 @@ with an extension after it, and Scenet reads the extensions it can letter:
   `CAPTION (V.O.)` is one nobody is named for.
 - **`(O.S.)`**, and the older `(O.C.)`, is somebody heard from off screen, here off panel, from
   the side the parenthetical names: `KEEPER (O.S., left)`.
-- **`(CONT'D)`**, `(beat)` and any word Scenet does not letter by is a note for the artist.
+- **A parenthetical that opens the line**, `ALICE: (whispering) Hello.`, is read as if it were on
+  the cue when Scenet letters by every word in it, and is lettered as written otherwise.
+- **A parenthetical on the line under the cue**, `(whispering)`, is read as if it were on the
+  cue's line. With nothing said under it, or as a whole sentence, `(He's lying.)`, it is what is
+  said, and is lettered.
+- **`(CONT'D)`** asks for nothing.
+- **`(beat)`**, `(pause)` or `(un temps)`, on a line of its own or inside a line, is never lettered,
+  and any other word Scenet does not letter by, `(angrily)`, is left to the artist. An
+  `unread-parenthetical` note says so. To show a beat, end the speech there and give what follows a
+  cue of its own.
 
-Two habits change. A screenplay puts a parenthetical such as `(whispering)` on the line under
-the cue; in a comic script that line is what is said, so the parenthetical goes on the cue's
-line. And a slugline in capitals alone on its line looks like a cue, so write the panel's
+One habit changes. A slugline in capitals alone on its line looks like a cue, so write the panel's
 description after it on the same line: `INT. LIGHTHOUSE - NIGHT. Maya by the dead lamp.`
 
 `examples/gallery/67-written-like-a-screenplay.script` is one, whose last panel recasts the
@@ -6851,9 +6874,11 @@ puppet the gallery has beside it, which the playground has beside every document
 | [`dropped-relation`](#dropped-relation) | note | A shared staging relation does not apply in a panel its actor is left out of |
 | [`looks-like-dialogue`](#looks-like-dialogue) | note | A line in a comic script is set like dialogue but is not read as dialogue |
 | [`looks-like-directive`](#looks-like-directive) | note | A line in a comic script is set like a directive but sets nothing |
+| [`looks-like-emphasis`](#looks-like-emphasis) | note | A word in a comic script's lettering is between stars, which are lettered |
 | [`looks-like-heading`](#looks-like-heading) | note | A line in a comic script opens like a heading but is not read as one |
 | [`pages-as-one-page`](#pages-as-one-page) | note | A heading that names several pages is laid out as one page |
 | [`panel-count`](#panel-count) | note | A comic script's PAGE heading states a count its panels do not match |
+| [`unread-parenthetical`](#unread-parenthetical) | note | A parenthetical in a comic script is not lettered or drawn |
 | [`word-limit`](#word-limit) | note | A balloon, caption or panel holds more words than a letterer fits well |
 | [`bold-italic-stand-in`](#bold-italic-stand-in) | note | No bold italic face is named, so another face stands in for it |
 | [`camera-retreated`](#camera-retreated) | note | The camera stepped back so the cast would fit in the frame |
@@ -8556,9 +8581,9 @@ Is anybody there?
 | Since | 0.11 |
 | In the gallery | [Not read as dialogue](https://creatoan.github.io/scenet/gallery.html#not-read-as-dialogue) |
 
-**Why it happens.** A cue with nothing said under it, or a name in capitals with a line under it where nothing is spoken -- before the first PANEL heading, which Dark Horse's format opens with the writer's name and address. Read as written, nothing is lost, but a line meant as dialogue would not be lettered, so it is pointed out.
+**Why it happens.** A line is set nearly as dialogue is, and is read as something else, which its message names: a cue with nothing said under it; a cast member's name in another case, `Maya`, or with a mark, `@MAYA`; a cue for two speakers; a name nobody in the cast has; prose after a blank line in a speech; a line in a panel that letters nothing; or a line of dialogue or a caption outside any panel. Read as written, nothing is lost, but a line meant as dialogue would not be lettered as one, so it is pointed out.
 
-**How to fix it.** If it is dialogue, put the line under its cue, inside a panel; if not, ignore it.
+**How to fix it.** If it is dialogue, write a cue in capitals, inside a panel, with the line under it and no blank line between; if not, ignore it.
 
 Checked as `looks-like-dialogue.script`:
 
@@ -8643,6 +8668,52 @@ PANEL 1. A corner, in the rain.
 
 ALICE:
 Where is everybody?
+```
+
+### `looks-like-emphasis`
+
+| | |
+|---|---|
+| Level | note |
+| Says | A word in a comic script's lettering is between stars, which are lettered |
+| Keys | None: it is about the whole document, not about one key |
+| Since | 0.18 |
+| In the gallery | [For the artist](https://creatoan.github.io/scenet/gallery.html#for-the-artist) |
+
+**Why it happens.** Stars stay in the balloon as they are written, since `*sigh*` is lettered so in comics. A writer who means a stressed word, `I *told* you.`, would see the stars and no stress.
+
+**How to fix it.** To stress the word, write it between underscores: `I _told_ you.`
+
+Checked as `looks-like-emphasis.script`:
+
+```text
+---
+# Stars are lettered as they stand, and stress nothing.
+cast: {ALICE: {reference: alice}}
+---
+PANEL 1. A corner, in the rain.
+
+ALICE:
+I *told* you.
+```
+
+`scenet check looks-like-emphasis.script` says:
+
+```text
+looks-like-emphasis.script:8:1: note: looks-like-emphasis: [panel 1] line 8: '*told*' is lettered with its stars. To stress it, write it between underscores, '_told_'
+```
+
+Fixed:
+
+```text
+---
+# A word between underscores is stressed.
+cast: {ALICE: {reference: alice}}
+---
+PANEL 1. A corner, in the rain.
+
+ALICE:
+I _told_ you.
 ```
 
 ### `looks-like-heading`
@@ -8797,6 +8868,52 @@ ALICE:
 Where is everybody?
 
 Panel 2. The same corner, empty.
+```
+
+### `unread-parenthetical`
+
+| | |
+|---|---|
+| Level | note |
+| Says | A parenthetical in a comic script is not lettered or drawn |
+| Keys | None: it is about the whole document, not about one key |
+| Since | 0.18 |
+| In the gallery | [For the artist](https://creatoan.github.io/scenet/gallery.html#for-the-artist) |
+
+**Why it happens.** A cue's parenthetical, or one on a line of its own under it, holds a word that Scenet does not letter by, `(angrily)`; a pause, `(beat)`; or one that does not apply where it is written. The speech is lettered without it.
+
+**How to fix it.** If it is for the artist, ignore this. If it is to be said, write it as a sentence, with a full stop; if it says how a balloon is lettered, use one of the words Scenet reads, on the cue's line.
+
+Checked as `unread-parenthetical.script`:
+
+```text
+---
+# Nothing is lettered in a way of its own for (wearily).
+cast: {ALICE: {reference: alice}}
+---
+PANEL 1. A corner, in the rain.
+
+ALICE (wearily):
+Nobody comes.
+```
+
+`scenet check unread-parenthetical.script` says:
+
+```text
+unread-parenthetical.script:7:1: note: unread-parenthetical: [panel 1] line 7: '(wearily)' is not a word Scenet letters by, so it is left to the artist, and nothing is lettered or drawn for it
+```
+
+Fixed:
+
+```text
+---
+# (small) is one of the words a balloon is lettered by.
+cast: {ALICE: {reference: alice}}
+---
+PANEL 1. A corner, in the rain.
+
+ALICE (small):
+Nobody comes.
 ```
 
 ### `word-limit`
@@ -16116,4 +16233,58 @@ MAYA: Every ship out there is blind.
 PANEL 3 Closer. Theo has the matches.
 
 THEO: Then we light it by hand.
+```
+
+## For the artist
+
+A script with a word for the artist, which is not lettered, a word between stars, which is lettered with them, and a panel silent on purpose.
+
+It gives the notes `unread-parenthetical` and `looks-like-emphasis`: no fault, since a note never stops a document.
+
+`78-for-the-artist.script`
+
+```text
+---
+# What a script says to the artist, and what it says to the letterer.
+#
+# (whispering), under Theo's name, says how his balloon is drawn. (wearily), beside Maya's,
+# is not a word Scenet letters by: it is for whoever draws her face, and a note says that
+# nothing is lettered for it, `unread-parenthetical`. Leave it, if that is who it is for.
+#
+# The stars round *told* are lettered, as they are in a balloon that holds *sigh*, and a note
+# says so, `looks-like-emphasis`. To stress the word, write it as Theo's _cat_ is written.
+#
+# NO COPY marks a panel that is silent on purpose. A comic script has no comments of its own,
+# so this one is in the front matter, which is YAML.
+panel:
+  size: [900, 640]
+setting: {place: room, time: night}
+staging:
+  - MAYA left_of THEO
+  - MAYA looking_at THEO
+  - MAYA ground_shared_with THEO
+cast:
+  MAYA: {reference: alice, at: left_third}
+  THEO: {reference: bob, at: right_third, facing: left}
+# Try this: delete the "# " that starts the next line. The alice puppet has no `sleepy`
+# face: the error `unknown-expression`, on that line.
+#   NELL: {reference: alice, at: center, expression: sleepy}
+---
+
+PANEL 1
+@shot: full_shot
+The lamp room. Maya holds up an empty oil can.
+
+MAYA (wearily)
+I *told* you to fill it.
+
+THEO
+(whispering)
+You told the _cat_.
+
+PANEL 2
+@shot: medium_shot
+@cast: {MAYA: {pose: hands_on_hips}, THEO: {}}
+They look at each other.
+NO COPY
 ```

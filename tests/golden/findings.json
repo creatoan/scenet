@@ -433,6 +433,90 @@
   ],
   "examples/gallery/77-a-panel-too-full.panel.yaml": [],
   "examples/gallery/77-a-panel-too-full.panel.yaml --deep": [],
+  "examples/gallery/78-for-the-artist.script": [
+    {
+      "fingerprint": "c6cd306a4deb2b34fcc00939b0972d3d",
+      "level": "note",
+      "message": "line 32: '(wearily)' is not a word Scenet letters by, so it is left to the artist, and nothing is lettered or drawn for it",
+      "panel": "1",
+      "path": [
+        "panels",
+        "1",
+        "line",
+        4
+      ],
+      "region": [
+        32,
+        1,
+        32,
+        15
+      ],
+      "rule": "unread-parenthetical",
+      "source": "examples/gallery/78-for-the-artist.script"
+    },
+    {
+      "fingerprint": "fdfb3dc6163d3ebc693c9b3c22da9271",
+      "level": "note",
+      "message": "line 33: '*told*' is lettered with its stars. To stress it, write it between underscores, '_told_'",
+      "panel": "1",
+      "path": [
+        "panels",
+        "1",
+        "line",
+        5
+      ],
+      "region": [
+        33,
+        1,
+        33,
+        25
+      ],
+      "rule": "looks-like-emphasis",
+      "source": "examples/gallery/78-for-the-artist.script"
+    }
+  ],
+  "examples/gallery/78-for-the-artist.script --deep": [
+    {
+      "fingerprint": "c6cd306a4deb2b34fcc00939b0972d3d",
+      "level": "note",
+      "message": "line 32: '(wearily)' is not a word Scenet letters by, so it is left to the artist, and nothing is lettered or drawn for it",
+      "panel": "1",
+      "path": [
+        "panels",
+        "1",
+        "line",
+        4
+      ],
+      "region": [
+        32,
+        1,
+        32,
+        15
+      ],
+      "rule": "unread-parenthetical",
+      "source": "examples/gallery/78-for-the-artist.script"
+    },
+    {
+      "fingerprint": "fdfb3dc6163d3ebc693c9b3c22da9271",
+      "level": "note",
+      "message": "line 33: '*told*' is lettered with its stars. To stress it, write it between underscores, '_told_'",
+      "panel": "1",
+      "path": [
+        "panels",
+        "1",
+        "line",
+        5
+      ],
+      "region": [
+        33,
+        1,
+        33,
+        25
+      ],
+      "rule": "looks-like-emphasis",
+      "source": "examples/gallery/78-for-the-artist.script"
+    }
+  ],
   "tests/finding_corpus/a-book.scene.yaml": [
     {
       "fingerprint": "fc1e7187840f928216ec7fd255af5054",
@@ -10202,6 +10286,8 @@
   "tests/rule_corpus/fixed/looks-like-dialogue.script --deep": [],
   "tests/rule_corpus/fixed/looks-like-directive.script": [],
   "tests/rule_corpus/fixed/looks-like-directive.script --deep": [],
+  "tests/rule_corpus/fixed/looks-like-emphasis.script": [],
+  "tests/rule_corpus/fixed/looks-like-emphasis.script --deep": [],
   "tests/rule_corpus/fixed/looks-like-heading.script": [],
   "tests/rule_corpus/fixed/looks-like-heading.script --deep": [],
   "tests/rule_corpus/fixed/missing-field.panel.yaml": [],
@@ -10326,6 +10412,8 @@
   "tests/rule_corpus/fixed/unknown-pose.panel.yaml --deep": [],
   "tests/rule_corpus/fixed/unknown-puppet.panel.yaml": [],
   "tests/rule_corpus/fixed/unknown-puppet.panel.yaml --deep": [],
+  "tests/rule_corpus/fixed/unread-parenthetical.script": [],
+  "tests/rule_corpus/fixed/unread-parenthetical.script --deep": [],
   "tests/rule_corpus/fixed/word-limit.panel.yaml": [],
   "tests/rule_corpus/fixed/word-limit.panel.yaml --deep": [],
   "tests/rule_corpus/fixed/yaml-anchor.panel.yaml": [],
@@ -10714,6 +10802,50 @@
       ],
       "rule": "looks-like-directive",
       "source": "tests/rule_corpus/looks-like-directive.script"
+    }
+  ],
+  "tests/rule_corpus/looks-like-emphasis.script": [
+    {
+      "fingerprint": "899352086103741ad04e8f7ac8b4cd72",
+      "level": "note",
+      "message": "line 8: '*told*' is lettered with its stars. To stress it, write it between underscores, '_told_'",
+      "panel": "1",
+      "path": [
+        "panels",
+        "1",
+        "line",
+        3
+      ],
+      "region": [
+        8,
+        1,
+        8,
+        14
+      ],
+      "rule": "looks-like-emphasis",
+      "source": "tests/rule_corpus/looks-like-emphasis.script"
+    }
+  ],
+  "tests/rule_corpus/looks-like-emphasis.script --deep": [
+    {
+      "fingerprint": "899352086103741ad04e8f7ac8b4cd72",
+      "level": "note",
+      "message": "line 8: '*told*' is lettered with its stars. To stress it, write it between underscores, '_told_'",
+      "panel": "1",
+      "path": [
+        "panels",
+        "1",
+        "line",
+        3
+      ],
+      "region": [
+        8,
+        1,
+        8,
+        14
+      ],
+      "rule": "looks-like-emphasis",
+      "source": "tests/rule_corpus/looks-like-emphasis.script"
     }
   ],
   "tests/rule_corpus/looks-like-heading.script": [
@@ -11680,6 +11812,50 @@
       ],
       "rule": "unknown-puppet",
       "source": "tests/rule_corpus/unknown-puppet.panel.yaml"
+    }
+  ],
+  "tests/rule_corpus/unread-parenthetical.script": [
+    {
+      "fingerprint": "3121d1c4847a0f44bf87d210614f3ec1",
+      "level": "note",
+      "message": "line 7: '(wearily)' is not a word Scenet letters by, so it is left to the artist, and nothing is lettered or drawn for it",
+      "panel": "1",
+      "path": [
+        "panels",
+        "1",
+        "line",
+        2
+      ],
+      "region": [
+        7,
+        1,
+        7,
+        17
+      ],
+      "rule": "unread-parenthetical",
+      "source": "tests/rule_corpus/unread-parenthetical.script"
+    }
+  ],
+  "tests/rule_corpus/unread-parenthetical.script --deep": [
+    {
+      "fingerprint": "3121d1c4847a0f44bf87d210614f3ec1",
+      "level": "note",
+      "message": "line 7: '(wearily)' is not a word Scenet letters by, so it is left to the artist, and nothing is lettered or drawn for it",
+      "panel": "1",
+      "path": [
+        "panels",
+        "1",
+        "line",
+        2
+      ],
+      "region": [
+        7,
+        1,
+        7,
+        17
+      ],
+      "rule": "unread-parenthetical",
+      "source": "tests/rule_corpus/unread-parenthetical.script"
     }
   ],
   "tests/rule_corpus/word-limit.panel.yaml": [

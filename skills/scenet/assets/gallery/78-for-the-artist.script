@@ -1,0 +1,43 @@
+---
+# What a script says to the artist, and what it says to the letterer.
+#
+# (whispering), under Theo's name, says how his balloon is drawn. (wearily), beside Maya's,
+# is not a word Scenet letters by: it is for whoever draws her face, and a note says that
+# nothing is lettered for it, `unread-parenthetical`. Leave it, if that is who it is for.
+#
+# The stars round *told* are lettered, as they are in a balloon that holds *sigh*, and a note
+# says so, `looks-like-emphasis`. To stress the word, write it as Theo's _cat_ is written.
+#
+# NO COPY marks a panel that is silent on purpose. A comic script has no comments of its own,
+# so this one is in the front matter, which is YAML.
+panel:
+  size: [900, 640]
+setting: {place: room, time: night}
+staging:
+  - MAYA left_of THEO
+  - MAYA looking_at THEO
+  - MAYA ground_shared_with THEO
+cast:
+  MAYA: {reference: alice, at: left_third}
+  THEO: {reference: bob, at: right_third, facing: left}
+# Try this: delete the "# " that starts the next line. The alice puppet has no `sleepy`
+# face: the error `unknown-expression`, on that line.
+#   NELL: {reference: alice, at: center, expression: sleepy}
+---
+
+PANEL 1
+@shot: full_shot
+The lamp room. Maya holds up an empty oil can.
+
+MAYA (wearily)
+I *told* you to fill it.
+
+THEO
+(whispering)
+You told the _cat_.
+
+PANEL 2
+@shot: medium_shot
+@cast: {MAYA: {pose: hands_on_hips}, THEO: {}}
+They look at each other.
+NO COPY

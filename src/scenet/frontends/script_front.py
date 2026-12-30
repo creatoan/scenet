@@ -824,7 +824,7 @@ def _recognisable(line: str) -> str:
         >>> [_recognisable(line) for line in ("## PANEL 2", "**ALICE:** Hi.", "__PANEL 3__")]
         ['PANEL 2', 'ALICE: Hi.', 'PANEL 3']
     """
-    line = MARKDOWN_HEADING.sub("", line, count=1)
+    line = MARKDOWN_HEADING.sub("", line)
     bold = BOLD_LABEL.match(line)
     if bold is not None:
         line = (bold.group(2) + bold.group(3)).strip()
@@ -952,7 +952,7 @@ def _two_numbers(label: str) -> tuple[int, int] | None:
 
     `VINGT-DEUX`, a number Scenet does not read, is not the pages 20 and 2.
     """
-    label = label.strip().rstrip(".").rstrip()
+    label = label.strip().rstrip(".")
     if len(label) > _LONGEST_SPREAD or _number_value(label) is not None:
         return None
     for separator in SPREAD_SEPARATOR.finditer(label):
@@ -1053,7 +1053,7 @@ class _Headings:
         if heading.longer and self.speech:
             return False
         if heading.is_word:
-            return line.split(None, 1)[0].isupper()
+            return _first_word(line).isupper()
         return marked or _has_capitals(line) or (heading.numbered and not self.started)
 
     def unread(self, written: str) -> str | None:
@@ -1071,13 +1071,18 @@ class _Headings:
         if heading.is_word:
             # `Page turn.` is a sentence, unless it stands as a heading does.
             alone = line[0].isupper() and (marked or not self.started)
-            word = line.split(None, 1)[0].upper()
+            word = _first_word(line).upper()
             return f"If it is a heading, write '{word}' in capitals" if alone else None
         if heading.longer and self.speech:
             return "If it is a heading, a blank line above it makes it one"
         if not heading.numbered:
             return None
         return "If it is a heading, a blank line above it or a capital makes it one"
+
+
+def _first_word(line: str) -> str:
+    """The word a heading opens with, as written."""
+    return line.split(maxsplit=1)[0]
 
 
 def _has_capitals(line: str) -> bool:
@@ -1092,7 +1097,7 @@ def _opens_speech(line: str) -> bool:
     Whoever is in the cast: a line set as a cue is taken for one, since a heading missed is
     noted, and words lost from a balloon are not.
     """
-    rest = BALLOON_NUMBER.sub("", line, count=1)
+    rest = BALLOON_NUMBER.sub("", line)
     return (
         _looks_like_a_cue(rest)
         or _long_cue(rest) is not None
@@ -1270,7 +1275,7 @@ def _leading_label(text: str) -> str | None:
 
     `VINGT-DEUX` is, since French numbers are read up to twenty: `VINGT` is not what it says.
     """
-    words = [word.strip("#,;:.!?\u2026") for word in text[:_LONGEST_SPREAD].split(None, 2)[:2]]
+    words = [word.strip("#,;:.!?\u2026") for word in text[:_LONGEST_SPREAD].split()[:2]]
     if not words or _number_value(" ".join(words)) is not None:
         return " ".join(words) or None
     first = words[0]
@@ -1538,7 +1543,7 @@ class _Reader:
         if advice is not None:
             if PAGE_WORD.match(line):
                 self.unread_pages.append((number, line))
-            word = line.split(None, 1)[0].upper()
+            word = _first_word(line).upper()
             self.note_line(
                 "looks-like-heading",
                 f"{echo_quoted(line)} opens like a {word} heading, but is not read as one: it "
@@ -1752,7 +1757,7 @@ class _Reader:
         alone may be a line of prose, so it is noted only once a line of text follows it.
         `where` is the stretch outside the panels the line is in, where nobody speaks.
         """
-        rest = BALLOON_NUMBER.sub("", line, count=1)
+        rest = BALLOON_NUMBER.sub("", line)
         near = _near_cue(rest, self.ids_here())
         if near is None and not where and NUMBERED_ITEM.match(line):
             near = _numbered_cue(rest)
@@ -1806,8 +1811,7 @@ class _Reader:
     def cast_here(self) -> frozenset[str]:
         """The open panel's cast: the front matter's, and what its own `@cast:` adds."""
         if self.panel_cast is None:
-            own = self.panel_casts[len(self.drafts) - 1]
-            self.panel_cast = self.cast | own if own else self.cast
+            self.panel_cast = self.cast | self.panel_casts[len(self.drafts) - 1]
         return self.panel_cast
 
     def may_speak(self, name: str, modifiers: list[str]) -> bool:
@@ -1975,16 +1979,24 @@ class _Reader:
         if speech and self.aside(written, number):
             pending.gives_way = True
             return
-        self.near_a_cue(line, number)
-        cue = _read_cue(line) if speech else None
-        if cue is not None and cue[0] in self.cast_here():
-            speaker = echo(pending.name)
-            self.maybe = (
-                f"{echo_quoted(line)} is under the cue for {speaker}, so it is what {speaker} "
-                f"says, with the lines under it. If {echo(cue[0])} speaks, put a blank line above "
-                "their cue",
-                number,
+        cue = _read_cue(line)
+        if cue is None or cue[0] not in self.cast_here():
+            self.near_a_cue(line, number)
+        else:
+            who = echo(cue[0])
+            message = (
+                f"{echo_quoted(line)} is under the cue for {echo(pending.name)}, so it is what "
+                f"{echo(pending.name)} says, with the lines under it. If {who} speaks, put a blank "
+                "line above their cue"
+                if speech
+                else f"{echo_quoted(line)} is under a label with no text of its own, so it is the "
+                f"label's text. If {who} speaks, write that text above their cue"
             )
+            # `MAYA:` is dialogue whatever follows it; `MAYA` may be all that is meant.
+            if line.endswith(":"):
+                self.note_line("looks-like-dialogue", message, number)
+            else:
+                self.maybe = (message, number)
         text = written
         if speech:
             text = self.spoken(self.opening(pending, written, number), number)
@@ -2155,14 +2167,12 @@ class _Reader:
 
     def cue(self, name: str, words: list[str], extra: list[str], number: int) -> _Pending:
         """A cue waiting for its line: what its parentheticals ask for, each read or noted."""
-        read = [word for word in words if _is_read(word)]
-        # As the cue always read them: a side counts beside an off-panel mark, whichever is first.
-        base = read if OFF_PANEL.intersection(read) else [w for w in read if w not in SIDES]
-        first = next((word for word in base if word in SIDES), None)
-        base = [word for word in base if word not in SIDES or word == first]
+        # A side is left to `deliver`, which reads one beside an off-panel mark, whichever is first.
+        base = [word for word in words if _is_read(word) and word not in SIDES]
         verb, payload = _line_for(name, base, number, self.source)
         pending = _Pending(verb, payload, number, name=name, words=base)
-        self.deliver(pending, [*(word for word in words if word not in base), *extra], number)
+        others = dict.fromkeys(word for word in words if word not in base)
+        self.deliver(pending, [*others, *extra], number)
         return pending
 
     def caption(self, label: re.Match[str], number: int) -> dict[str, Any]:
@@ -2386,7 +2396,7 @@ def _near_cue(line: str, ids: Mapping[str, str]) -> _NearCue | None:
         line = line[:_LONGEST_NEAR_CUE]
     plain = _as_a_cue(line)
     inline = INLINE_CUE.match(plain)
-    alone = CUE.match(plain) if len(plain) <= LONGEST_CUE else None
+    alone = CUE.match(plain)
     found = inline.group("name") if inline is not None else alone.group(1) if alone else None
     who = ids.get(_folded(found)) if found is not None else None
     if who is not None:
@@ -2788,7 +2798,7 @@ def _take_off_quotes(event: dict[str, Any]) -> None:
 def _unquoted(text: str) -> str:
     """Speech without one enclosing pair of quotation marks, if nothing inside is quoted."""
     for opening, closing in _QUOTE_PAIRS:
-        if len(text) > 1 and text.startswith(opening) and text.endswith(closing):
+        if text.startswith(opening) and text.endswith(closing):
             inner = text[1:-1].strip(_QUOTE_SPACE)
             if inner and not any(mark in inner for mark in (*_OPENING_QUOTES, *_CLOSING_QUOTES)):
                 return inner
@@ -2835,11 +2845,9 @@ def _panel_casts(body: str) -> list[frozenset[str]]:
             headings.blank()
             continue
         line = _recognisable(written)
-        heading, draft = headings.read(written, 0)
+        draft = headings.read(written, 0)[1]
         if draft is not None:
             scanned.append(_ScannedPanel(page=draft.page, label=draft.label))
-        if heading is not None or draft is not None:
-            continue
         directive = DIRECTIVE.match(line)
         if directive is None or not scanned:
             continue
@@ -3675,7 +3683,7 @@ def _without_loose_sources(
     """
     cast = document.get("cast")
     drawn = {who for who, member in cast.items() if member is not None} if cast else set()
-    script = list(document.get("script", []))
+    script = list(document["script"])
     for index in sorted(draft.loose_sources):
         sound = script[index]["sfx"]
         source = sound["from"]
@@ -3771,7 +3779,7 @@ def _off_panel(
         **document,
         "cast": {key: value for key, value in cast.items() if key not in leaving},
     }
-    for index, event in enumerate(document.get("script", [])):
+    for index, event in enumerate(document["script"]):
         source_of = event["sfx"].get("from") if "sfx" in event else None
         if source_of in leaving:
             cue = draft.event_lines[speakers[source_of]]
@@ -3786,7 +3794,7 @@ def _off_panel(
                 loc=("panels", name, "script", index, "sfx", "from"),
                 panel=name,
             )
-    document["script"] = [on_their_side(event, cast) for event in document.get("script", [])]
+    document["script"] = [on_their_side(event, cast) for event in document["script"]]
     staging = document.get("staging")
     if isinstance(staging, list):
         kept = []
