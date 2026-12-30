@@ -280,8 +280,9 @@ ASSET_ENTRIES = 200
 
 #: The most corners one outline in an artwork contract has, a body or a region, and the most all
 #: of them have between them. A silhouette traced from a mask has many hundreds. Each corner of
-#: them all is read and scored whatever is lettered, some 30 microseconds of it, so the second
-#: keeps the heaviest contract under two seconds or so.
+#: them all is read once and scored in each panel, whatever is lettered. Measured on a laptop with
+#: 100,000 corners, in combs whose teeth cross the whole picture: `scenet check` takes 1.2 s,
+#: compiling one panel 3.3 s, and either some 230 MiB, or 320 MiB with Python and Scenet in it.
 OUTLINE_CORNERS = 2_000
 OUTLINE_CORNERS_PER_CONTRACT = 100_000
 

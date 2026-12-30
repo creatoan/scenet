@@ -209,8 +209,8 @@ wrong produces a figure that is subtly wrong with nothing to point at:
 | Landmarks out of order | "must increase downward from head_top to feet" |
 | `head_top` not zero | "head_top must be 0, it is the origin" |
 | The root joint not declared | "is not defined" |
-| The root joint with a parent | "must have no parent" |
-| Another joint with none | "has no parent, and only the root joint" |
+| The root joint with a parent | "the root joint must have no parent" |
+| Another joint with none | "every joint but the root must name its `parent`" |
 | A joint naming a parent that does not exist | "names unknown parent" |
 | A joint cycle | "sits in a cycle" |
 | A part, anchor, feature or pose naming a joint that does not exist | "references unknown joint" |

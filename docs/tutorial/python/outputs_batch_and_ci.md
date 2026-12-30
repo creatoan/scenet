@@ -106,9 +106,9 @@ A build for CI ends with `sys.exit(1)` when anything failed. The rule an error n
 `unknown-actor` here, is the one `scenet check` reports, and has
 an entry in [the diagnostics catalogue](../../reference/diagnostics.md#unknown-actor).
 
-Compiles may run in parallel threads, sharing only caches of parsed fonts: hand the same
-library to each. The results are the same whatever order the threads finish in, so sort
-what you report:
+Compiles may run in parallel threads, sharing only caches of parsed fonts and checked
+contracts: hand the same library to each. The results are the same whatever order the threads
+finish in, so sort what you report:
 
 ```python
 from concurrent.futures import ThreadPoolExecutor

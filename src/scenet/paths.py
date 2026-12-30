@@ -831,6 +831,26 @@ class NamedFileError(PanelSyntaxError):
         super().__init__(
             f"{self.KIND} {echo_quoted(file)}{line}: {message}", rule=self.RULE, loc=loc
         )
+        self._said = message
+
+
+def named_at[E: NamedFileError](error: E, loc: tuple[str | int, ...]) -> E:
+    """The same fault, for a document that names the file at another place.
+
+    Args:
+        error: The fault.
+        loc: Where in the document the file is named.
+
+    Returns:
+        A new error, alike but for its `loc`, raised from nothing yet.
+    """
+    return type(error)(
+        error._said,  # pyright: ignore[reportPrivateUsage]  # its own module's
+        file=error.file,
+        inner=error.inner,
+        region=error.region,
+        loc=loc,
+    )
 
 
 def read_model[M: BaseModel](
@@ -877,9 +897,53 @@ def read_model[M: BaseModel](
             in a mapping, it names the key and the value.
     """
     data = read_relative(declared, base, what=what, rule=error.RULE, loc=loc, root=root)
-    # Sent with the document, the file is its sender's, and quoting it tells them nothing
-    # they did not have. Read from disk, it may be any file the document reached.
-    quoted = isinstance(base, Mapping)
+    read, text = model_of(
+        data,
+        declared,
+        model,
+        # Sent with the document, the file is its sender's, and quoting it tells them nothing
+        # they did not have. Read from disk, it may be any file the document reached.
+        quoted=isinstance(base, Mapping),
+        error=error,
+        holds=holds,
+        unknown_key=unknown_key,
+        loc=loc,
+        tags=tags,
+    )
+    return read, text, data
+
+
+def model_of[M: BaseModel](
+    data: bytes,
+    declared: str,
+    model: type[M],
+    *,
+    quoted: bool,
+    error: type[NamedFileError],
+    holds: str,
+    unknown_key: str,
+    loc: tuple[str | int, ...] = (),
+    tags: frozenset[str] = frozenset(),
+) -> tuple[M, str]:
+    """Validate the bytes of a YAML file a document names, as :func:`read_model` reads one.
+
+    Args:
+        data: The file.
+        declared: The path as the document writes it.
+        model: What the file holds.
+        quoted: Whether a message may quote the file: it was sent with the document.
+        error: The kind of file, which says how a fault inside it is reported.
+        holds: What its top-level mapping holds, for the message when it is not one.
+        unknown_key: The message for a key the model does not have.
+        loc: Where in the document the file is named.
+        tags: The tags of a tagged union, as :func:`read_model` takes them.
+
+    Returns:
+        What the file declares, and its text.
+
+    Raises:
+        NamedFileError: The error given, for a file that is wrong, located in it.
+    """
     try:
         text = data.decode()
     except UnicodeDecodeError as exc:
@@ -921,7 +985,7 @@ def read_model[M: BaseModel](
         )
     try:
         AssetHead.model_validate(head)
-        return model.model_validate(raw), text, data
+        return model.model_validate(raw), text
     except ValidationError as exc:
         first = errors_of(exc)[0]
         original = (first.get("ctx") or {}).get("error")
@@ -958,8 +1022,9 @@ def _unquoted(kind: str, unknown_key: str, inner: tuple[str | int, ...], said: s
 
     A key that is missing is named: the format names it, not the file. A rule a validator
     broke is pydantic's `value_error`, and a value it does not allow. What a number or a count
-    is held to is said: the whole message of an `out_of_range` is a constant of Scenet's, made
-    by `scenet.assets.contract.out_of_range` alone, and never of anything in the file.
+    is held to is said, and what the root joint and `head_top` are: the whole message of an
+    `out_of_range` is a constant of Scenet's, made by `scenet.assets.contract.out_of_range`
+    alone, and never of anything in the file.
     """
     if kind == "out_of_range":
         return said

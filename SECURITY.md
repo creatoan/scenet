@@ -48,7 +48,10 @@ reaches the network. What it reads and what it serves:
   `scenet.toml` above their folder widens the default root. A picture's bytes reach the
   output: an SVG built with `--embed-images` carries them, and so does a PDF. Each file is read
   up to a bound (`scenet.limits`), a PNG is inflated no further than its header says, and no
-  message quotes what a file the document names holds.
+  message quotes what a file the document names holds. That is promised of messages, not of a
+  Python traceback: a program that compiles for other people relays an error's message and never
+  its traceback, which can show the file's values (`__cause__`). And `load_puppet(path)`, which a
+  program calls on a file it chose itself, gives the full reason, values included.
 - **`scenet build --watch`** reads the same files again whenever they change, and nothing else.
 - **`scenet mcp`**, the MCP server, an optional extra. On stdio it talks only to the client
   that launched it. Its tools take a document as text, and the files it names as base64 in

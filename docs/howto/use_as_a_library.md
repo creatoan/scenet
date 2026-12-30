@@ -348,7 +348,8 @@ wrote.
 
 ## Threads, caches, and the files a compile reads
 
-- **Threads.** Compiles may run in parallel threads; they share only caches of parsed fonts.
+- **Threads.** Compiles may run in parallel threads; they share only bounded caches, of
+  parsed fonts and of checked artwork contracts.
   Call {func}`default_library <scenet.assets.contract.default_library>` once and pass the
   library on: it reads the shipped puppets on every call.
 - **Files.** A compile reads only the files the document names, from `base` or the folder

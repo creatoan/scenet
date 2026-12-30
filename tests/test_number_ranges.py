@@ -32,8 +32,16 @@ from tests.test_mcp_folders import call
 #: A model and one of its fields: `BonePart.width`.
 type Name = str
 
-#: A finding that says a range or a count: words of Scenet's alone.
-BOUND = re.compile(r"must be from \S+ to \S+$|at most \d+ \w+ (in all )?in Scenet$")
+#: What is said of a joint, or of `head_top`, that is not where a puppet's own has to be.
+NO_PARENT = "every joint but the root must name its `parent`"
+ROOT_WITH_A_PARENT = "the root joint must have no parent"
+NOT_THE_TOP = "head_top must be 0, it is the origin"
+
+#: A finding that says a range, a count or one of those: words of Scenet's alone.
+BOUND = re.compile(
+    r"must be from \S+ to \S+$|at most \d+ \w+ (in all )?in Scenet$"
+    f"|{NO_PARENT}$|{ROOT_WITH_A_PARENT}$|{NOT_THE_TOP}$"
+)
 type Keys = tuple[str | int, ...]
 
 
@@ -563,26 +571,26 @@ class TestEveryJointHangsFromTheRoot:
         puppet["joints"]["root2"] = {"offset": [5, 5]}
         if drawn:
             puppet["parts"].append({"at": "root2", "radius": 5})
-        self._refused(tmp_path, puppet, "root2")
+        self._refused(tmp_path, puppet, f"joints.root2: {NO_PARENT}")
 
     def test_a_joint_that_lost_its_parent(self, tmp_path: Path):
         puppet = _puppet()
         del puppet["joints"]["head"]["parent"]
-        self._refused(tmp_path, puppet, "head")
+        self._refused(tmp_path, puppet, f"joints.head: {NO_PARENT}")
 
-    def _refused(self, folder: Path, puppet: dict[str, Any], joint: str) -> None:
+    def test_a_root_with_a_parent(self, tmp_path: Path):
+        puppet = _with(_puppet(), ("joints", "root", "parent"), "head")
+        self._refused(tmp_path, puppet, f"joints.root.parent: {ROOT_WITH_A_PARENT}")
+
+    def test_a_head_top_that_is_not_the_origin(self, tmp_path: Path):
+        puppet = _with(_puppet(), ("landmarks", "head_top"), 0.0005)
+        self._refused(tmp_path, puppet, f"landmarks.head_top: {NOT_THE_TOP}")
+
+    def _refused(self, folder: Path, puppet: dict[str, Any], said: str) -> None:
         document = _cast(folder, puppet)
         assert not _taken(document)
         assert main(["check", "--deep", str(document)]) == 1
-        assert _finding(document, "puppet-file").endswith(
-            f"joints.{joint}: puppet 'kid': joint '{joint}' has no parent, and only the root "
-            "joint, 'root', has none"
-        )
-
-
-def test_a_head_top_that_is_not_zero_is_told_so():
-    with pytest.raises(ValidationError, match="head_top must be 0, it is the origin"):
-        PuppetSpec.model_validate(_with(_puppet(), ("landmarks", "head_top"), 0.0005))
+        assert _finding(document, "puppet-file").endswith(f": {said}")
 
 
 class _Counted(dict[str, JointSpec]):
@@ -661,6 +669,36 @@ class TestAFileOnDiskIsNeverQuoted:
         sent = {each.name: each.read_bytes() for each in tmp_path.iterdir()}
         (found,) = diagnose_source(document.read_text(encoding="utf-8"), base=sent)
         assert f"its contract declares {MARKED_NAME}." in found.message
+
+    def test_a_contract_with_no_figure_has_none_to_look_at(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ):
+        out = self._outputs(_lettered(tmp_path, {"size": list(PICTURE)}), capsys)
+        assert "does not draw: its contract declares nobody. " in out
+        assert "under `figures`" not in out
+
+    @pytest.mark.parametrize(
+        ("keys", "value", "said"),
+        [
+            (("joints", MARKED_NAME), {"offset": [1, MARKED_NUMBER / 1e6]}, NO_PARENT),
+            (("joints", "root", "parent"), MARKED_NAME, ROOT_WITH_A_PARENT),
+            (("landmarks", "head_top"), MARKED_NUMBER / 1e6, NOT_THE_TOP),
+        ],
+        ids=["second-root", "root-with-a-parent", "head-top"],
+    )
+    def test_what_is_not_where_it_has_to_be(
+        self,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+        keys: Keys,
+        value: object,
+        said: str,
+    ):
+        puppet = _with(_puppet() | {"name": MARKED_NAME}, keys, value)
+        out = self._outputs(_cast(tmp_path, puppet), capsys)
+        assert said in out
+        assert MARKED_NAME not in out
+        assert str(MARKED_NUMBER / 1e6) not in out
 
     @pytest.mark.parametrize(
         ("part", "said"),

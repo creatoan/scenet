@@ -33,7 +33,7 @@ from pydantic import (
     field_validator,
     model_validator,
 )
-from pydantic_core import PydanticCustomError
+from pydantic_core import InitErrorDetails, PydanticCustomError
 
 from scenet.errors import (
     FileReadError,
@@ -196,7 +196,7 @@ class ReadFrom:
 
 
 def out_of_range(bound: str) -> PydanticCustomError:
-    """A number, or a count, past a bound of the format: the bound, and nothing else.
+    """What the format holds a number, a count, a joint or `head_top` to, and nothing else.
 
     The one place an `out_of_range` is made. A fault in a file read from disk quotes nothing the
     file holds, since the document may have reached any file (`scenet.paths.read_model`); this
@@ -204,6 +204,17 @@ def out_of_range(bound: str) -> PydanticCustomError:
     from the constants of `scenet.limits`: never from a value, a count or a key of the file.
     """
     return PydanticCustomError("out_of_range", "{said}", {"said": bound})
+
+
+def _out_of_place(bound: str, *loc: str | int) -> ValidationError:
+    """An `out_of_range` of one key, found by a validator of the whole puppet.
+
+    pydantic would put a plain one at the top of the file. It keeps the place of one that a
+    validation error of its own carries.
+    """
+    return ValidationError.from_exception_data(
+        "PuppetSpec", [InitErrorDetails(type=out_of_range(bound), loc=loc, input=None)]
+    )
 
 
 def at_most(limit: int, bound: str) -> BeforeValidator:
@@ -297,6 +308,12 @@ _TOO_MANY_POINTS = (
 _TOO_NEAR_THE_TOP = (
     f"every landmark below `head_top` must be from {PUPPET_SMALLEST} to {PUPPET_LARGEST}"
 )
+
+#: What is said of a `head_top` that is not where every landmark is measured from, of a joint
+#: that hangs from nothing, and of a root that hangs from another.
+_NOT_THE_ORIGIN = "head_top must be 0, it is the origin"
+_NO_PARENT = "every joint but the root must name its `parent`"
+_ROOT_WITH_A_PARENT = "the root joint must have no parent"
 
 
 class Landmark(StrEnum):
@@ -878,11 +895,7 @@ class PuppetSpec(Strict):
                 "landmarks",
             )
         if self.landmarks[Landmark.HEAD_TOP] != 0:
-            raise _fault(
-                f"puppet '{echo(self.name)}': head_top must be 0, it is the origin",
-                "landmarks",
-                Landmark.HEAD_TOP.value,
-            )
+            raise _out_of_place(_NOT_THE_ORIGIN, "landmarks", Landmark.HEAD_TOP.value)
 
         declared = [landmark for landmark in Landmark if landmark in self.landmarks]
         for earlier, later in pairwise(declared):
@@ -921,21 +934,11 @@ class PuppetSpec(Strict):
                 f"puppet '{echo(self.name)}': root joint '{echo(self.root)}' is not defined", "root"
             )
         if self.joints[self.root].parent is not None:
-            raise _fault(
-                f"puppet '{echo(self.name)}': root joint '{echo(self.root)}' must have no parent",
-                "joints",
-                self.root,
-                "parent",
-            )
+            raise _out_of_place(_ROOT_WITH_A_PARENT, "joints", self.root, "parent")
 
         for name, joint in self.joints.items():
             if joint.parent is None and name != self.root:
-                raise _fault(
-                    f"puppet '{echo(self.name)}': joint '{echo(name)}' has no parent, and only "
-                    f"the root joint, '{echo(self.root)}', has none",
-                    "joints",
-                    name,
-                )
+                raise _out_of_place(_NO_PARENT, "joints", name)
             if joint.parent is not None and joint.parent not in self.joints:
                 raise _fault(
                     f"puppet '{echo(self.name)}': joint '{echo(name)}' names unknown "
