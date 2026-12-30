@@ -1468,7 +1468,8 @@ def _whole_panels(*, scene: bool) -> dict[str, Any]:
     document writes every key, so it could not inherit and say nothing too. So a strict
     scene writes each panel whole -- no defaults beside `panels:`, no `over` -- and its
     `direction` once, at its top; a `null` is then always a key not written. Nor is a cast
-    member removed from anything: `remove` is not written.
+    member removed from anything: `remove` is not written. A font is its mapping, never the
+    one file that stands for it.
     """
     panel = panel_schema()
     definitions: dict[str, Any] = panel.pop("$defs")
@@ -1478,6 +1479,11 @@ def _whole_panels(*, scene: bool) -> dict[str, Any]:
         "properties": {
             key: value for key, value in member["properties"].items() if key != REMOVE_KEY
         },
+    }
+    font = definitions["FontSpec"]
+    definitions["FontSpec"] = {
+        **font,
+        "anyOf": [branch for branch in font["anyOf"] if "properties" in branch],
     }
     if not scene:
         return {**panel, "$defs": definitions}

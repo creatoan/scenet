@@ -11,7 +11,7 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from scenet import check, parse_panel
-from scenet.schema import panel_schema
+from scenet.schema import panel_schema, strict_schema
 
 #: Values that load as a number or a flag, then values that are text in Scenet YAML.
 NUMBERS_AND_FLAGS = ["1000", "-0", "1.50", "1e3", "true", "false"]
@@ -85,3 +85,9 @@ def test_the_schema_takes_what_the_language_takes(written: str):
     schema = Draft202012Validator(panel_schema())
     assert not list(schema.iter_errors(json.loads(_json(written))))
     assert list(schema.iter_errors(json.loads(_json(f"[{written}]"))))
+
+
+def test_the_strict_schema_still_has_the_mapping_only():
+    """One form of each thing is what a decoder is given: `strict_schema`."""
+    font = strict_schema()["$defs"]["FontSpec"]
+    assert [branch["type"] for branch in font["anyOf"]] == ["object"]
