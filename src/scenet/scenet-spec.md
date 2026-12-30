@@ -8614,7 +8614,7 @@ Where is everybody?
 `scenet check looks-like-directive.script` says:
 
 ```text
-looks-like-directive.script:6:1: note: looks-like-directive: line 6: '@shot' is set like a directive, but has no colon or no value, so the line is read as prose. Write '@shot: ' and its value on one line
+looks-like-directive.script:6:1: note: looks-like-directive: [panel 1] line 6: '@shot' is set like a directive, but has no colon or no value, so the line is read as prose. Write '@shot: ' and its value on one line
 ```
 
 Fixed:
@@ -8663,7 +8663,7 @@ PANEL 2 The same corner, empty.
 `scenet check looks-like-heading.script` says:
 
 ```text
-looks-like-heading.script:10:1: note: looks-like-heading: line 10: 'PANEL 2 The same corner, empty.' opens like a PANEL heading, but is not read as one: it is read as prose. Put a full stop after the number, as 'PANEL 2. Maya climbs the stairs.'
+looks-like-heading.script:10:1: note: looks-like-heading: [panel 1] line 10: 'PANEL 2 The same corner, empty.' opens like a PANEL heading, but is not read as one: it is read as prose. Put a full stop after the number, as 'PANEL 2. Maya climbs the stairs.'
 ```
 
 Fixed:
