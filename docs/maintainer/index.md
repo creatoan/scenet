@@ -107,7 +107,8 @@ What it adds to CI:
 
 What it cannot replay: *Dependency review* and CodeQL, which need GitHub, and *Tests on
 Windows*, which `--windows` asks GitHub for through `windows.yml`, a workflow run by hand.
-Its job is *Windows on demand*, never the required check's name. GitHub dispatches a
+Its job is *Windows on demand*, never the required check's name; with no test named it is two
+jobs, a half of the suite each. GitHub dispatches a
 workflow only once its file is on `main`, and then on any branch that also holds it: a
 branch cut before it reached `main` is rebased first.
 
@@ -184,7 +185,7 @@ What has passed every other check and failed only on Windows:
 | `Lint, types and tests (Python 3.12)` | Yes | The suite on the floor, without coverage |
 | `Lint, types and tests (Python 3.13)` | No | The suite, without coverage |
 | `Lint, types and tests (Python 3.14)` | Yes | Format, lint, `zizmor` over the workflows, `ty`, and the suite with its coverage gate |
-| `Tests on Windows (half 1 of 2)` | No | One half of the suite on Windows, where writing text can change line endings: whole files, chosen by `tests/halves.py` |
+| `Tests on Windows (half 1 of 2)` | No | One half of the suite on Windows, where writing text can change line endings: whole files, each placed by its path (`tests/halves.py`) |
 | `Tests on Windows (half 2 of 2)` | No | The other half |
 | `Tests on Windows` | Yes | Passes only when both halves did, a half cut at its time limit failing it |
 | `Mutation clean run (1 of 4)` | Yes | mutmut up to its forced-fail test, then the tests that look at the whole process in a second worker: a quarter of the test files in the mutants tree, every leg's files mutated |

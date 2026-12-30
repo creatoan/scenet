@@ -52,9 +52,15 @@ env:
 
 jobs:
   windows:
-    name: Windows on demand (${{ inputs.runner }})
+    name: Windows on demand (${{ inputs.runner }}${{ matrix.half && format(', half {0} of 2', matrix.half) || '' }})
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 30
+    # The whole suite in two halves, as `Tests on Windows` in ci.yml runs it, since one job
+    # would meet the time limit; named tests in one job, as half 0.
+    strategy:
+      fail-fast: false
+      matrix:
+        half: ${{ fromJSON(inputs.tests == '' && '[1, 2]' || '[0]') }}
     # As `Tests on Windows` in ci.yml, step for step; tests/test_workflows.py holds them
     # together.
     steps:
@@ -81,7 +87,7 @@ jobs:
         shell: bash
         env:
           TESTS: ${{ inputs.tests }}
-          EXTRA_ARGS: ${{ inputs.extra_args }}
+          EXTRA_ARGS: ${{ matrix.half && format('--half {0}/2', matrix.half) || '' }} ${{ inputs.extra_args }}
         run: |
           set -f
           # shellcheck disable=SC2086 -- the words are meant to be split

@@ -829,7 +829,7 @@ class TestEachCommitIsTestedOnce:
             for job_id, job in _load(workflow)["jobs"].items():
                 if required_checks & set(_names(job_id, job, "pull_request")):
                     if "needs" in job:
-                        assert job["if"] == ALWAYS_BUT_ON_PUSH, job_id
+                        assert (job_id, job["if"]) == ("windows-result", ALWAYS_BUT_ON_PUSH)
                     else:
                         assert job.get("if", NOT_ON_PUSH) == NOT_ON_PUSH, job_id
 
@@ -1398,6 +1398,22 @@ class TestWindowsOnDemand:
         command = required["steps"][-1]["run"].removesuffix(" --half ${{ matrix.half }}/2")
         assert command == "uv run pytest --no-cov"
         assert command in job["steps"][-1]["run"]
+
+    def test_the_whole_suite_runs_in_the_two_halves(self, on_demand: dict[Any, Any]):
+        """In one job it meets the limit that cut the required one; named tests run once."""
+        (job,) = on_demand["jobs"].values()
+        assert job["strategy"] == {
+            "fail-fast": False,
+            "matrix": {"half": "${{ fromJSON(inputs.tests == '' && '[1, 2]' || '[0]') }}"},
+        }
+        assert job["name"] == (
+            "Windows on demand (${{ inputs.runner }}"
+            "${{ matrix.half && format(', half {0} of 2', matrix.half) || '' }})"
+        )
+        assert job["steps"][-1]["env"]["EXTRA_ARGS"] == (
+            "${{ matrix.half && format('--half {0}/2', matrix.half) || '' }} "
+            "${{ inputs.extra_args }}"
+        )
 
     def test_the_inputs_never_reach_a_shell_as_code(self, on_demand: dict[Any, Any]):
         (job,) = on_demand["jobs"].values()

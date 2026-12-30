@@ -1,13 +1,12 @@
 """`--half N/2`: one of two halves of the suite, for the two jobs behind `Tests on Windows`.
 
 The suite ran near that job's limit of 30 minutes on a slow runner, and was cut there with
-every test passing. A half holds whole files, so a module's fixtures are built once, and is
-chosen from the tests pytest has collected: every test file, doctest and documentation example
-is in exactly one half, new ones too.
+every test passing. A half holds whole files, so a module's fixtures are built once, and a
+file's half follows from its path alone: every test file, doctest and documentation example
+is in exactly one half, new ones too, whatever each job collected.
 """
 
-from collections import Counter
-from collections.abc import Mapping
+import hashlib
 
 import pytest
 
@@ -44,38 +43,40 @@ SECONDS_OF_SLOW_FILES: dict[str, int] = {
     "tests/test_pdf_live_text.py": 11,
 }
 
-#: Seconds one test of any other file takes: what the same run left them, over their number.
-SECONDS_PER_TEST = 0.026
 
-
-def seconds_of(path: str, tests: int) -> float:
-    """What a file is expected to take: as timed, or else by how many tests it holds."""
-    return SECONDS_OF_SLOW_FILES.get(path, tests * SECONDS_PER_TEST)
-
-
-def files_of(tests: Mapping[str, int], number: int, of: int) -> set[str]:
-    """The files of one of `of` shares, numbered from 1, near one cost in time.
-
-    `tests` holds each file's number of tests. The costliest file goes to the share that costs
-    least so far, then the next costliest, and so on, as `scripts/mutation.py` shards.
-    """
-    shares: list[set[str]] = [set() for _ in range(of)]
-    seconds = [0.0] * of
-    costs = {path: seconds_of(path, count) for path, count in tests.items()}
-    for path in sorted(costs, key=lambda path: (-costs[path], path)):
+def _split_by_time() -> dict[str, int]:
+    """The timed files' halves: the costliest to the half that costs less so far, and so on."""
+    seconds = [0, 0]
+    halves: dict[str, int] = {}
+    for path, cost in sorted(SECONDS_OF_SLOW_FILES.items(), key=lambda kv: (-kv[1], kv[0])):
         cheapest = seconds.index(min(seconds))
-        shares[cheapest].add(path)
-        seconds[cheapest] += costs[path]
-    return shares[number - 1]
+        halves[path] = cheapest + 1
+        seconds[cheapest] += cost
+    return halves
 
 
-def parse(given: str) -> tuple[int, int]:
-    """`1/2` as `(1, 2)`; anything that is not a half of two is a usage error."""
+_TIMED_HALVES = _split_by_time()
+
+#: Set when a half is left with no test while the other holds some.
+_ALL_IN_THE_OTHER = pytest.StashKey[bool]()
+
+
+def half_of(path: str) -> int:
+    """1 or 2, by the path alone: a timed file from the table, any other by its digest.
+
+    Each job collects for itself, so nothing else it finds may decide: computed from what was
+    collected, one test more on one runner moved files, some into neither half.
+    """
+    digest = hashlib.sha256(path.encode("utf-8")).digest()
+    return _TIMED_HALVES.get(path, 1 + digest[0] % 2)
+
+
+def parse(given: str) -> int:
+    """`1/2` as 1; anything that is not a half of two is a usage error."""
     if given not in ("1/2", "2/2"):
         msg = f"--half takes 1/2 or 2/2, not {given!r}"
         raise pytest.UsageError(msg)
-    number, _, of = given.partition("/")
-    return int(number), int(of)
+    return int(given.partition("/")[0])
 
 
 def _file_of(item: pytest.Item) -> str:
@@ -92,12 +93,23 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     )
 
 
+# Last, after `-k` and `-m` have deselected, so a half left empty by them can be told apart
+# from a selection that matched nothing.
+@pytest.hookimpl(trylast=True)
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     given = str(config.getoption("half"))
     if not given:
         return
-    number, of = parse(given)
-    mine = files_of(Counter(map(_file_of, items)), number, of)
-    others = [item for item in items if _file_of(item) not in mine]
-    items[:] = [item for item in items if _file_of(item) in mine]
+    number = parse(given)
+    mine = [item for item in items if half_of(_file_of(item)) == number]
+    others = [item for item in items if half_of(_file_of(item)) != number]
+    config.stash[_ALL_IN_THE_OTHER] = bool(others) and not mine
+    items[:] = mine
     config.hook.pytest_deselected(items=others)
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    if exitstatus == pytest.ExitCode.NO_TESTS_COLLECTED and session.config.stash.get(
+        _ALL_IN_THE_OTHER, False
+    ):
+        session.exitstatus = pytest.ExitCode.OK
