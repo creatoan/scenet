@@ -182,11 +182,8 @@ def layout_effect(event: SfxEvent, *, dialogue_size: float, typeface: Typeface) 
     metrics = typeface.face(Face.DISPLAY)
     size = dialogue_size * SIZE_FACTORS[event.size]
     text = lettered((event,), 0).text
-    last = len(text) - 1
-    steps = [
-        metrics.step(character, text[index + 1] if index < last else None) * size
-        for index, character in enumerate(text)
-    ]
+    letters = metrics.letters(text)
+    steps = [step * size for step in metrics.steps(text)]
     width = sum(steps)
     above, below = metrics.extent
     top, bottom = -above * size, below * size
@@ -197,7 +194,9 @@ def layout_effect(event: SfxEvent, *, dialogue_size: float, typeface: Typeface) 
     glyphs: list[tuple[str, float, float, float, float]] = []
     corners: list[tuple[float, float]] = []
     cursor = -width / 2
-    for character, step in zip(text, steps, strict=True):
+    for character, step in zip(letters, steps, strict=True):
+        if not character:  # a mark, drawn with the letter before it
+            continue
         along = cursor + step / 2
         if math.isinf(radius):
             centre_x, centre_y, angle = along, 0.0, 0.0

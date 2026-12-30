@@ -661,12 +661,12 @@ def _shown(placed: PlacedRun, lettered: set[str], font_size: float) -> str:
     A step is the distance Panel Core puts between one character's origin and the next's,
     in thousandths of an em.
     """
-    metrics, text = placed.metrics, placed.run.text
+    metrics = placed.metrics
     parts: list[str] = []
     codes: list[str] = []
     adjustment = 0.0
-    for index, character in enumerate(text):
-        step = placed.steps[index] / font_size * 1000
+    for character, distance in zip(placed.letters, placed.steps, strict=True):
+        step = distance / font_size * 1000
         code = metrics.glyph_id(character)
         if code is None:
             adjustment -= step
@@ -688,7 +688,7 @@ def _shown(placed: PlacedRun, lettered: set[str], font_size: float) -> str:
 def _outlined_run(placed: PlacedRun, baseline: float) -> list[str]:
     """A run in its glyphs' outlines, as print letters without live text."""
     lines: list[str] = []
-    for character, origin in zip(placed.run.text, placed.origins, strict=True):
+    for character, origin in zip(placed.letters, placed.origins, strict=True):
         path = placed.metrics.glyph_pdf_path(character)
         if path:
             glyph = Glyph(placed.metrics, character, origin, baseline, placed.scale)

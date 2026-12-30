@@ -165,13 +165,14 @@ def draw_lettering(
     met: dict[tuple[Face, str], None] = {}
     for index in range(len(script)):
         text = lettered(script, index)
-        met.update(dict.fromkeys(zip(text.faces, text.text, strict=True)))
+        met.update(dict.fromkeys(zip(text.faces, family.letters(text), strict=True)))
     # By the bytes of its file, as print embeds it: each letter with the face first setting it.
     shipped = set(SHIPPED_FACES.values())
     files: dict[str, tuple[FontMetrics, dict[str, Face]]] = {}
     for face, character in met:
         # No renderer draws any other white space: a line breaks there, or a space is drawn.
-        if character.isspace() and character != " ":
+        # Nor a mark its letter has taken.
+        if not character or (character.isspace() and character != " "):
             continue
         metrics = family.face(face)
         if metrics.path not in shipped:
@@ -517,8 +518,10 @@ def missing_glyphs(
     a spoken caption included. A character is there when the face has a glyph for it, not
     `.notdef`. A space may be missing, for the face sets it as wide as its word space; so
     may a default-ignorable character such as a joiner or a variation selector, which takes
-    no room. Neither is drawn. A combining mark is a
-    character of its own: the text is lettered as written, never normalised.
+    no room. Neither is drawn. A letter
+    and the marks after it are read as the one letter they make, when the face has it, as
+    :meth:`FontMetrics.letters <scenet.solve.text.FontMetrics.letters>` says; any other mark
+    is a character of its own.
 
     Args:
         script: A panel's script.
@@ -543,8 +546,8 @@ def missing_glyphs(
     for index, event in enumerate(script):
         text = lettered(script, index)
         lacking: dict[Face, list[str]] = {}
-        for character, face in zip(text.text, text.faces, strict=True):
-            if is_space(character) or ignorable(character):
+        for character, face in zip(family.letters(text), text.faces, strict=True):
+            if not character or is_space(character) or ignorable(character):
                 continue
             if family.face(face).has(character):
                 continue

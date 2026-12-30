@@ -422,6 +422,14 @@ Only pair adjustments are applied: no ligatures, no contextual alternates, no ma
 is all a Latin line of lettering needs, and all that measurement can promise to reproduce. Two faces
 are two fonts, so a stressed word in bold italic is not kerned against its roman neighbours.
 
+Marks need no positioning when the face has the letter they make. `e` and U+0301 are the same text
+as `é`, so they are measured, drawn and checked as that one letter: `FontMetrics.letters` answers
+for all three, which is how they stay in agreement. The text is not normalised where it is read,
+because it is the author's: Panel Core and what a screen reader is given keep it as written. What a
+letter and its marks make is read from Unicode 3.2, which every Python carries, so the picture does
+not follow the Python that drew it. Positioning a mark over a letter the face does not have is left
+out: it needs the mark anchors, and a font with those has the letters too, in most cases.
+
 Adopting it moved every example once: box widths changed by between −1.4% and +0.4%, since a pair can
 loosen as well as tighten, one two-line balloon
 fit on one line, and a few balloons whose candidate positions had scored nearly equal chose

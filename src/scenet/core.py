@@ -1062,7 +1062,9 @@ class CoreLine(CoreModel):
         offsets: For each run of the line -- or the whole line as one, when it has no
             emphasis -- the distance from `origin` along the baseline to the origin of each
             of its characters, in panel units, whether or not the character has an outline.
-            Kerning is in these numbers.
+            Kerning is in these numbers. A letter and the combining marks after it are drawn
+            as the one letter they make when the face has it, at the letter's origin; each
+            mark's offset is then the letter's end, and nothing is drawn there.
         glyph_ids: Reserved for text that has been shaped, where what is drawn is not one
             glyph per character. Scenet does not shape text yet, so it is always empty, left
             out of the JSON, and refused when a document gives it.

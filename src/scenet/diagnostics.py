@@ -722,16 +722,18 @@ _RULES: dict[str, Rule] = {
             "for one the document did not name -- and a character that face has no glyph "
             "for, other than `.notdef`, is one finding at the text naming each, with its "
             "code point. The quotation marks Scenet adds to a `spoken` caption are read "
-            "too, and said to be Scenet's. A combining mark is a character of its own: text "
-            "is lettered as written, never normalised. A space may be missing: a face that "
+            "too, and said to be Scenet's. A letter and the combining marks after it are "
+            "lettered as the one letter they make when the face has it; a mark of any other is "
+            "a character of its own. A space may be missing: a face that "
             "lacks one sets it as wide as its own word space. So may a default-ignorable "
             "character such as a zero-width joiner or a variation selector, which a face "
             "that lacks it letters at no width. Neither is drawn."
         ),
         help=(
             "Letter the text in a face that has the character, named in `lettering.font`, "
-            "or write it another way: an accented letter as the one precomposed character "
-            "(`\u00e9`, U+00E9) rather than a letter and a combining mark."
+            "or write the text without it. An accented letter reads the same written as one "
+            "precomposed character (`\u00e9`, U+00E9) or as a letter and a combining mark, so "
+            "writing it the other way does not help."
         ),
     ),
     "layout": Rule(

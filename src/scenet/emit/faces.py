@@ -2,7 +2,8 @@
 
 An emitter makes no layout decision. Panel Core gives every line of a balloon or a caption its
 baseline origin and the offset of each character along it, so what an emitter does with a line
-is: for each character, take the outline of that character in that face, and put it there. It
+is: for each character, take the outline of that character in that face, and put it there -- a
+mark written after its letter being drawn with it, as the letter the two make. It
 reads no advance and no kerning, and it needs no more of a face than its outlines, its glyph
 numbers and the widths a PDF font dictionary lists.
 """
@@ -44,6 +45,11 @@ class PlacedRun:
     scale: float
     origins: tuple[float, ...]
     steps: tuple[float, ...]
+
+    @property
+    def letters(self) -> tuple[str, ...]:
+        """What each character of the run is drawn as, `""` for a mark its letter has taken."""
+        return self.metrics.letters(self.run.text)
 
 
 def place_line(

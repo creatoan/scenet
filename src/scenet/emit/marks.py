@@ -463,7 +463,7 @@ def _lettering(
         return [Mark(owner, Text(tuple(placed), baseline, font_size), fill=ink)]
     drawn: list[Mark] = []
     for run in placed:
-        for character, origin in zip(run.run.text, run.origins, strict=True):
+        for character, origin in zip(run.letters, run.origins, strict=True):
             if run.metrics.outline(character):
                 glyph = Glyph(run.metrics, character, origin, baseline, run.scale)
                 drawn.append(Mark(owner, glyph, fill=ink))

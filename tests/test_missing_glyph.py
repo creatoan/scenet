@@ -173,8 +173,9 @@ class TestWhatCountsAsPresent:
         assert "U+0301" in message
         assert "U+0065" not in message
 
-    def test_the_help_says_to_write_the_precomposed_letter(self):
-        assert "precomposed" in RULES["missing-glyph"].help
+    def test_the_help_does_not_send_the_author_to_the_precomposed_letter(self):
+        """A letter and its mark are lettered as that letter already."""
+        assert "does not help" in RULES["missing-glyph"].help
 
     def test_a_default_ignorable_the_face_lacks_is_no_finding_and_no_width(self, ascii_font: Path):
         metrics = FontMetrics(ascii_font)

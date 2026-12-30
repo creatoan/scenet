@@ -124,9 +124,12 @@ every face, `font: fonts/Comic-Regular.ttf`, or a mapping with a file for each.
   measured as a blank and drawn as nothing. A space may be missing, and is set as wide as the
   face's own word space; a zero-width joiner, a variation selector or another default-ignorable
   character may be missing too, and takes no room. U+1680 OGHAM SPACE MARK is drawn, so it is not
-  one of the spaces. A combining mark is a
-  character of its own, for text is lettered as written: write an accented letter as the one
-  precomposed character when the face has no combining marks.
+  one of the spaces.
+- **An accented letter may be written as one character or as two.** `é` typed as `e` and a
+  combining U+0301, as macOS writes file names, is lettered as the one letter `é` when the face
+  has it, and so are two marks on a letter, in either order. When the face has not, the letter and
+  the mark are set one after the other, and a mark the face lacks is a `missing-glyph`. The text
+  Panel Core records, and the one a screen reader reads, stay as you wrote them.
 - **A face you do not name stands in from one you do**, and the compiler says so when a stand-in
   is used; see each face's card below. A family from one file stays one family, rather than
   mixing your face with the shipped one.

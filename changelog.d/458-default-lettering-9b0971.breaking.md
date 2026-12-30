@@ -12,6 +12,9 @@
     letters of Turkish, Romanian, Latvian, Lithuanian, Welsh, Maltese or romanised Japanese that
     Comic Neue lacks: it is now refused as `missing-glyph`. A Panel Core compiled by an earlier
     release still renders, in Source Sans Pro.
+  - *Accents.* A letter and an accent written as two characters, as macOS writes file names, are
+    lettered as the one letter they make when the face has it. The accent used to be set beside
+    its letter, or refused as `missing-glyph` in a face that has the letter and not the accent.
   - *The size.* Dialogue is 3.5% of the panel's height, or of the page's tier, held between 21 and 35
     units: 6 to 10 points in print. A `lettering.size` is taken as written, as before.
   - *The outline.* The balloon of a thought or a shout is large enough for the ellipse or the burst

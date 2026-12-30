@@ -78,12 +78,10 @@ def set_lines(
         for run in cut:
             metrics = family.face(run.face)
             along: list[float] = []
-            last = len(run.text) - 1
-            for position, character in enumerate(run.text):
+            for step in metrics.steps(run.text):
                 # Where the letter lands is rounded as a position and then taken from the
                 # line's origin, so origin plus offset is that position to the hundredth.
                 along.append(rounded(rounded(cursor) - origin))
-                step = metrics.step(character, run.text[position + 1] if position < last else None)
                 cursor += step * font_size
             offsets.append(tuple(along))
         placed.append(

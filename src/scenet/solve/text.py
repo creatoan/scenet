@@ -19,6 +19,7 @@ import itertools
 import math
 import re
 import threading
+import unicodedata
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from importlib.resources import files
@@ -190,6 +191,23 @@ def ignorable(character: str) -> bool:
     """
     point = ord(character)
     return any(first <= point <= last for first, last in DEFAULT_IGNORABLE)
+
+
+#: The Unicode character database as it was in version 3.2, which every Python carries for
+#: internet names. What a letter and a mark make has not changed since, by Unicode's own
+#: stability policy, but for scripts added later; and what is drawn must not follow the
+#: tables of the Python that runs it.
+_UNICODE = unicodedata.ucd_3_2_0
+
+#: The first combining mark. A text with nothing from here on is lettered as it stands.
+_FIRST_MARK = "\u0300"
+
+
+def _made_of(letter: str, mark: str) -> str | None:
+    """The one letter a letter and a mark make, or `None` when they make none."""
+    made = _UNICODE.normalize("NFC", letter + mark)
+    # A newer Python composes letters 3.2 did not have, and says they had no category.
+    return made if len(made) == 1 and _UNICODE.category(made) != "Cn" else None
 
 
 #: GPOS lookup types, from the OpenType specification: pair adjustment, and the
@@ -1439,7 +1457,8 @@ class FontMetrics:
             >>> load_metrics().has("A"), load_metrics().has("\u6f22")
             (True, False)
         """
-        name = self._cmap.get(ord(character))
+        # `""` is what a mark drawn with its letter is drawn as: nothing.
+        name = self._cmap.get(ord(character)) if character else None
         if name is None:
             return False
         known = self._present.get(name)
@@ -1451,6 +1470,73 @@ class FontMetrics:
             raise self._unreadable("glyph order") from exc
         self._present[name] = found
         return found
+
+    def letters(self, text: str) -> tuple[str, ...]:
+        r"""What each character of a text is drawn as: itself, but for a mark its letter takes.
+
+        `é` may be written as one character or as `e` and U+0301. The two are the same text,
+        and the face draws the first as one glyph, its accent where the designer put it. So a
+        letter and the marks after it are drawn as the one letter they make, when the face
+        has it: that letter in the letter's place, and `""`, nothing, in each mark's. As many
+        marks are taken as the face has a letter for; any other stays a character of its own.
+
+        The one answer to what is drawn, which measuring, drawing, print and the
+        `missing-glyph` check all ask. The text itself is left as it was written.
+
+        Args:
+            text: The characters, all in this face.
+
+        Returns:
+            One entry for each character of `text`.
+
+        Example:
+            >>> from scenet.solve.text import load_metrics
+            >>> load_metrics().letters("Cafe\u0301!")
+            ('C', 'a', 'f', '\xe9', '', '!')
+        """
+        letters = list(text)
+        if not text or max(text) < _FIRST_MARK:
+            return tuple(letters)
+        start = 0
+        while start < len(text):
+            end = start + 1
+            while end < len(text) and _UNICODE.combining(text[end]):
+                end += 1
+            if end - start > 1:
+                letters[start], taken = self._composed(text[start:end])
+                for index in taken:
+                    letters[start + index] = ""
+            start = end
+        return tuple(letters)
+
+    def _composed(self, cluster: str) -> tuple[str, tuple[int, ...]]:
+        """The letter of this face that takes the most of the marks written after a letter.
+
+        Marks on different sides of a letter may be written in either order, so they are
+        tried in Unicode's canonical one; a mark never passes another on its own side.
+
+        Returns:
+            The letter, and where the marks it takes are in `cluster`.
+        """
+        # Every letter reached: the marks it took, and the side of the last one it left.
+        reached: dict[str, tuple[tuple[int, ...], int]] = {cluster[0]: ((), 0)}
+        for index in sorted(
+            range(1, len(cluster)), key=lambda index: _UNICODE.combining(cluster[index])
+        ):
+            side = _UNICODE.combining(cluster[index])
+            for letter, (taken, left) in list(reached.items()):
+                made = None if left == side else _made_of(letter, cluster[index])
+                reached[letter] = (taken, side)
+                if made is not None:
+                    reached.setdefault(made, ((*taken, index), left))
+        return max(
+            (
+                (letter, taken)
+                for letter, (taken, _) in reached.items()
+                if not taken or self.has(letter)
+            ),
+            key=lambda found: len(found[1]),
+        )
 
     def _raw_advance(self, character: str) -> int:
         if self.has(character):
@@ -1527,6 +1613,29 @@ class FontMetrics:
                 raw += self._pair(first, second)
         return raw / self._units_per_em
 
+    def steps(self, text: str) -> list[float]:
+        """How far each character of a text moves the pen, in em units.
+
+        The :meth:`step` of what it is drawn as, kerned to the next one drawn. A mark drawn
+        with its letter moves it by nothing: the letter has moved it already.
+
+        Args:
+            text: The characters, all in this face.
+
+        Returns:
+            One distance for each character of `text`.
+        """
+        steps: list[float] = []
+        following: str | None = None
+        for letter in reversed(self.letters(text)):
+            if letter:
+                steps.append(self.step(letter, following))
+                following = letter
+            else:
+                steps.append(0.0)
+        steps.reverse()
+        return steps
+
     def measure(self, text: str, font_size: float) -> float:
         """Width of a string set at a given size, kerned.
 
@@ -1544,14 +1653,7 @@ class FontMetrics:
             >>> metrics.measure("mm", 100) > metrics.measure("ii", 100)
             True
         """
-        last = len(text) - 1
-        return (
-            sum(
-                self.step(character, text[index + 1] if index < last else None)
-                for index, character in enumerate(text)
-            )
-            * font_size
-        )
+        return sum(self.steps(text)) * font_size
 
     def line_height(self, font_size: float) -> float:
         """Baseline-to-baseline distance for a given type size.
@@ -1570,7 +1672,8 @@ class FontMetrics:
         """Each character's outline as SVG path data, with its `step` in em units.
 
         The step is the advance plus the kerning to the next character, so the outlines
-        advance by exactly what `measure` summed.
+        advance by exactly what `measure` summed. A mark drawn with its letter has no
+        outline of its own, and a step of nothing.
 
         Converting lettering to outlines rather than emitting `<text>` is what makes
         the output genuinely self-contained: no font to embed, no font to be missing,
@@ -1578,13 +1681,9 @@ class FontMetrics:
         cost is that the text is no longer selectable, which is why `--live-text`
         exists -- in the print PDF with the face embedded, so exactly.
         """
-        last = len(text) - 1
         return [
-            (
-                self.outline(character),
-                self.step(character, text[index + 1] if index < last else None),
-            )
-            for index, character in enumerate(text)
+            (self.outline(letter), step)
+            for letter, step in zip(self.letters(text), self.steps(text), strict=True)
         ]
 
     def outline(self, character: str) -> str:
@@ -1827,27 +1926,29 @@ class Typeface:
         # The regular face goes through the cache key every caller has always used.
         return load_metrics(None if face is Face.REGULAR else str(SHIPPED_FACES[face]))
 
+    def letters(self, text: Styled) -> tuple[str, ...]:
+        """What each character is drawn as, in its own face: see :meth:`FontMetrics.letters`.
+
+        A mark is taken by a letter of its own face only: two faces are two fonts.
+        """
+        return tuple(letter for run, face in text.runs for letter in self.face(face).letters(run))
+
+    def steps(self, text: Styled) -> list[float]:
+        """How far each character moves the pen, in em units, each in its own face.
+
+        Kerned within a face and never across a change of face: two faces are two fonts,
+        and a pair adjustment belongs to one font's pairs.
+        """
+        return [step for run, face in text.runs for step in self.face(face).steps(run)]
+
     def measure(self, text: Styled, font_size: float) -> float:
         """Width of styled text, each character measured in its own face.
 
-        Kerned within a face and never across a change of face: two faces are two fonts,
-        and a pair adjustment belongs to one font's pairs. Otherwise the same sum, in the
-        same order, as :meth:`FontMetrics.measure <scenet.solve.text.FontMetrics.measure>`,
-        so text in one face measures to the last bit exactly as the plain string does.
+        The same sum, in the same order, as
+        :meth:`FontMetrics.measure <scenet.solve.text.FontMetrics.measure>`, so text in one
+        face measures to the last bit exactly as the plain string does.
         """
-        characters, faces = text.text, text.faces
-        metrics = {face: self.face(face) for face in set(faces)}
-        last = len(characters) - 1
-        return (
-            sum(
-                metrics[face].step(
-                    character,
-                    characters[index + 1] if index < last and faces[index + 1] is face else None,
-                )
-                for index, (character, face) in enumerate(zip(characters, faces, strict=True))
-            )
-            * font_size
-        )
+        return sum(self.steps(text)) * font_size
 
 
 def former_typeface() -> Typeface:
@@ -2009,7 +2110,7 @@ class _Runs:
         self, words: Sequence[Styled], gaps: Sequence[Face], typeface: Typeface, font_size: float
     ) -> None:
         self._begins: list[int] = []
-        self._ends: list[int] = []
+        ends: list[int] = []
         text: list[str] = []
         faces: list[Face] = []
         for index, word in enumerate(words):
@@ -2019,25 +2120,24 @@ class _Runs:
             self._begins.append(len(faces))
             text.append(word.text)
             faces.extend(word.faces)
-            self._ends.append(len(faces))
+            ends.append(len(faces))
         #: Every word on one line, of which each run is a slice.
         self.whole = Styled("".join(text), tuple(faces))
-        characters = self.whole.text
-        metrics = {face: typeface.face(face) for face in dict.fromkeys(faces)}
-        last = len(characters) - 1
-        # As `Typeface.measure` steps each: kerned to the next only in the same face.
-        self._ahead = [
-            metrics[face].step(
-                character,
-                characters[index + 1] if index < last and faces[index + 1] is face else None,
-            )
-            for index, (character, face) in enumerate(zip(characters, faces, strict=True))
-        ]
-        # A line's last character, which nothing follows on the line.
+        #: Where each word ends in it.
+        self._stops = tuple(ends)
+        letters = typeface.letters(self.whole)
+        # Where each word's last letter ends: the marks drawn with it move nothing.
+        for index, begin in enumerate(self._begins):
+            while ends[index] > begin and not letters[ends[index] - 1]:
+                ends[index] -= 1
+        self._ends = ends
+        # As `Typeface.measure` steps each.
+        self._ahead = typeface.steps(self.whole)
+        # A line's last letter, which nothing follows on the line.
         # An empty word ends a run on the space before it, and a run of it alone is empty.
         self._alone = {
-            end - 1: metrics[faces[end - 1]].step(characters[end - 1], None)
-            for end in self._ends
+            end - 1: typeface.face(faces[end - 1]).step(letters[end - 1], None)
+            for end in ends
             if end
         }
         self._font_size = font_size
@@ -2051,7 +2151,7 @@ class _Runs:
 
     def line(self, start: int, end: int) -> Styled:
         """Words `start` up to `end` set on one line, a single space between each."""
-        return self.whole.slice(self._begins[start], self._ends[end - 1])
+        return self.whole.slice(self._begins[start], self._stops[end - 1])
 
     def every_width(self) -> Iterator[float]:
         """The width of every run, by first word and then by last, as `width` gives each.

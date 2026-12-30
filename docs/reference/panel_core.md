@@ -372,11 +372,18 @@ Each entry of `setting` is a line:
 |---|---|
 | `origin` | `[x, y]`: the left edge of the line's first character, and its baseline, in panel units. Centring (a balloon's lines) and flush-left setting inside the box's padding (a caption's) are already in `x`; the distance from the top of the box to the first baseline is already in `y`. |
 | `width` | How far the line runs from `origin.x`, to the end of its last character's advance. A line's room inside its box is `origin.x - box.x` on the left and `box.x + box.width - (origin.x + width)` on the right: a check on the margin needs the Core and nothing else. |
-| `offsets` | One list for each run of the line -- one in all, when the line has no `runs` -- holding one number for each character of the run: the distance from `origin.x` along the baseline to that character's own origin. Every character has one, whether or not it has an outline to draw. Kerning is in these numbers. A run starts where the one before it ends, and kerns with nothing across the join. |
+| `offsets` | One list for each run of the line -- one in all, when the line has no `runs` -- holding one number for each character of the run: the distance from `origin.x` along the baseline to that character's own origin. Every character has one, whether or not it has an outline to draw. Kerning is in these numbers. A mark drawn with its letter has the offset of the letter's end. A run starts where the one before it ends, and kerns with nothing across the join. |
 | `glyph_ids` | Reserved for shaped text, where what is drawn is not one glyph for each character. Scenet does not shape text yet: it is never written, and a Core that gives it is refused, since no renderer of Scenet's would draw it. |
 
 The origin of a character is `origin.x + offset`, and its glyph is drawn there with its baseline at
 `origin.y`, scaled by `font_size` over the face's units per em and flipped, since fonts are y-up.
+**A letter and its combining marks are drawn as one letter.** `lines` and `runs` keep the text as
+its author wrote it, where `é` may be `e` and U+0301. A renderer draws the two as `é` when the face
+has a glyph for it, at the origin of the `e`, and draws nothing for the mark: that is what was
+measured. What a letter and its marks make is what Unicode composes them into, within one run. With
+no such glyph in the face, each is drawn at its own origin. A sound effect's `glyphs` name the
+letters drawn, and need none of this.
+
 The distance a text renderer steps from one character to the next is the difference of their
 offsets, and from the last character of the line, `width` less its offset.
 

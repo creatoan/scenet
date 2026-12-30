@@ -810,7 +810,7 @@ def _outlined_text(placed: Sequence[PlacedRun], baseline: float, *, ink: str = S
     glyphs: list[str] = []
     for run in placed:
         scale = run.scale
-        for character, origin in zip(run.run.text, run.origins, strict=True):
+        for character, origin in zip(run.letters, run.origins, strict=True):
             path = run.metrics.outline(character)
             if path:
                 glyphs.append(
@@ -842,7 +842,7 @@ def _live_text(
     it has, and moves none of them by that font's advances or kerning.
 
     The family named is the one measured, from the font's own `name` table: the shipped
-    Source Sans Pro, or the author's. Quoted as any attribute is, since a font is as
+    Comic Neue, or the author's. Quoted as any attribute is, since a font is as
     untrusted as the document that named it.
     """
     style = ' font-style="italic"' if base is Face.ITALIC else ""
