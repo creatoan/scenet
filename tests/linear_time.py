@@ -42,3 +42,17 @@ def assert_linear(read: Callable[[str], object], line: Hostile) -> None:
     """The bound is well clear of both, as is its floor, under which a clock says nothing."""
     small, large = _seconds(read, line.of(SHORT)), _seconds(read, line.of(LONG))
     assert large < 300 * max(small, 0.005), (small, large)
+
+
+#: How many times over a script repeats its lines, for `assert_linear_in_lines`.
+FEW, MANY = 250, 4_000
+
+
+def assert_linear_in_lines(read: Callable[[str], object], repeated: Callable[[int], str]) -> None:
+    """Whether a script of many lines takes time linear in how many there are.
+
+    The longer is 16 times the shorter: a linear reader takes 16 times as long, a quadratic one
+    256. `repeated` writes the script that says a thing so many times.
+    """
+    small, large = _seconds(read, repeated(FEW)), _seconds(read, repeated(MANY))
+    assert large < 64 * max(small, 0.005), (small, large)

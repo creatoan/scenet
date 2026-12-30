@@ -16,7 +16,7 @@ from scenet.frontends.script_front import (
     parse_script_document,
 )
 from scenet.ir import CaptionEvent, SayEvent, SfxEvent
-from tests.linear_time import Hostile, assert_linear
+from tests.linear_time import Hostile, assert_linear, assert_linear_in_lines
 
 FRONT = "---\ncast: {MAYA: {reference: alice}, THEO: {reference: bob}}\n---\n"
 DIALOGUE, ASIDE, STARS = "looks-like-dialogue", "unread-parenthetical", "looks-like-emphasis"
@@ -782,3 +782,32 @@ def test_a_hostile_line_is_read_in_linear_time(line: Hostile):
             read(f"PANEL 1\n{text}\n\nMAYA\n{text}\n{text}\n")
 
     assert_linear(as_prose_and_as_speech, line)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        pytest.param("NOTE: redraw this\n", id="a-note-on-each-line-of-a-panel"),
+        pytest.param("MAYA (sigh)\nHi.\n\n", id="a-note-on-each-cue"),
+        pytest.param("(wearily)\nword *a* (beat) x\n", id="three-notes-on-each-line-of-a-speech"),
+        pytest.param("*a*\n", id="nothing-but-stars"),
+        pytest.param("NO COPY\n\n", id="a-silent-mark-beside-a-speech"),
+        pytest.param("Maya\n", id="a-name-in-another-case"),
+    ],
+)
+def test_a_script_of_many_notes_is_read_in_linear_time(line: str):
+    """Nothing goes through every note, or the whole of a speech, for each line."""
+
+    def to_the_end(text: str) -> None:
+        # Its panel holds too much, which is asked once every line of it has been read.
+        with contextlib.suppress(ScriptSyntaxError):
+            read(text)
+
+    assert_linear_in_lines(to_the_end, lambda times: f"PANEL 1\nMAYA\nHi.\n{line * times}")
+
+
+@pytest.mark.parametrize("body", ["Maya: Hi.\n", "Old Zed\nCome.\n", "NO COPY\n"])
+def test_a_script_of_many_panels_is_read_in_linear_time(body: str):
+    assert_linear_in_lines(
+        read, lambda times: "".join(f"PANEL {number}\n{body}" for number in range(times))
+    )

@@ -1325,15 +1325,36 @@ class _Note:
     tail: tuple[str | int, ...] = ()
 
 
-def _note_in(
-    draft: _PanelDraft, rule: str, message: str, number: int, notes: Sequence[_Note]
-) -> _Note:
-    """A note on a line of a panel, at a path no other of its rule there has."""
-    tail: tuple[str | int, ...] = ("line", number - draft.line)
-    seen = sum(
-        note.draft is draft and note.rule == rule and note.tail[:2] == tail for note in notes
-    )
-    return _Note(rule, message, number, draft=draft, tail=(*tail, seen) if seen else tail)
+class _Notes:
+    """The notes of a script being read, in the order they were made.
+
+    A script may have one on every line, so nothing here goes through them all for each.
+    """
+
+    def __init__(self) -> None:
+        self.made: list[_Note] = []
+        # How many notes of each rule each line of each panel has, so that each has a path of
+        # its own.
+        self.on_lines: dict[tuple[int, str, int], int] = {}
+        # The panels that have any note, by `id`: every draft outlives the reading.
+        self.panels: set[int] = set()
+
+    def add(self, note: _Note) -> None:
+        """Keep a note."""
+        self.made.append(note)
+        if note.draft is not None:
+            self.panels.add(id(note.draft))
+
+    def add_in(self, draft: _PanelDraft, rule: str, message: str, number: int) -> None:
+        """Note a line of a panel, at a path no other of its rule there has."""
+        seen = self.on_lines.get((id(draft), rule, number), 0)
+        self.on_lines[id(draft), rule, number] = seen + 1
+        tail: tuple[str | int, ...] = ("line", number - draft.line)
+        self.add(_Note(rule, message, number, draft=draft, tail=(*tail, seen) if seen else tail))
+
+    def about(self, draft: _PanelDraft) -> bool:
+        """Whether a panel has a note."""
+        return id(draft) in self.panels
 
 
 @dataclass
@@ -1415,7 +1436,7 @@ class _Reader:
         self.drafts: list[_PanelDraft] = []
         self.current: _PanelDraft | None = None
         self.page: str | None = None
-        self.notes: list[_Note] = []
+        self.notes = _Notes()
         self.title_page: list[str] = []
         self.page_notes: dict[str, list[str]] = {}
         # A label waiting for its text on the next line.
@@ -1532,7 +1553,7 @@ class _Reader:
         self.page_heading = (number, page) if page.count is not None else None
         self.panels_on_page = 0
         if page.numbers is not None:
-            self.notes.append(
+            self.notes.add(
                 _Note(
                     "pages-as-one-page", _as_one_page(page, page.numbers), number, tail=self.stretch
                 )
@@ -1594,16 +1615,16 @@ class _Reader:
 
     def noted(self, number: int) -> bool:
         """Whether a line has a note already."""
-        return any(note.line == number for note in self.notes[-2:])
+        return any(note.line == number for note in self.notes.made[-2:])
 
     def note_line(self, rule: str, message: str, number: int) -> None:
         """Note a line, at a path that names its panel, or the stretch outside any."""
         if self.current is not None:
-            self.notes.append(_note_in(self.current, rule, message, number, self.notes))
+            self.notes.add_in(self.current, rule, message, number)
             return
         seen = self.noted_outside.get((self.stretch, rule), 0)
         self.noted_outside[self.stretch, rule] = seen + 1
-        self.notes.append(_Note(rule, message, number, tail=(*self.stretch, "outside", rule, seen)))
+        self.notes.add(_Note(rule, message, number, tail=(*self.stretch, "outside", rule, seen)))
 
     def outside(self, line: str, written: str, number: int) -> None:
         """A line before the first heading, or between a PAGE heading and its first PANEL.
@@ -1628,7 +1649,7 @@ class _Reader:
             # after it, which no path that names no line can avoid.
             seen = self.loose_cues.get((self.stretch, name), 0)
             self.loose_cues[self.stretch, name] = seen + 1
-            self.notes.append(
+            self.notes.add(
                 _Note(
                     "looks-like-dialogue",
                     f"'{echo(name)}' is set as a speaker's cue, with a line under it, but {where} "
@@ -1811,7 +1832,9 @@ class _Reader:
     def cast_here(self) -> frozenset[str]:
         """The open panel's cast: the front matter's, and what its own `@cast:` adds."""
         if self.panel_cast is None:
-            self.panel_cast = self.cast | self.panel_casts[len(self.drafts) - 1]
+            # Most panels add nobody, and joining two sets copies them.
+            own = self.panel_casts[len(self.drafts) - 1]
+            self.panel_cast = self.cast | own if own else self.cast
         return self.panel_cast
 
     def may_speak(self, name: str, modifiers: list[str]) -> bool:
@@ -1954,16 +1977,13 @@ class _Reader:
             return
         if _folded(name) in self.ids_here():
             return
-        self.notes.append(
-            _note_in(
-                current,
-                "looks-like-dialogue",
-                f"'{echo(name)}:' is set like a line of dialogue, but {echo(name)} is not in this "
-                f"panel's cast, so the line is read as {self.read_as()}. If {echo(name)} speaks, "
-                "add them to the cast",
-                number,
-                self.notes,
-            )
+        self.notes.add_in(
+            current,
+            "looks-like-dialogue",
+            f"'{echo(name)}:' is set like a line of dialogue, but {echo(name)} is not in this "
+            f"panel's cast, so the line is read as {self.read_as()}. If {echo(name)} speaks, "
+            "add them to the cast",
+            number,
         )
 
     def fulfil(self, written: str, line: str, number: int, current: _PanelDraft) -> None:
@@ -2209,7 +2229,7 @@ class _Reader:
                 source=self.source,
                 line=pending.line,
             )
-        self.notes.append(_nothing_said(pending.name, pending.line, self.current))
+        self.notes.add(_nothing_said(pending.name, pending.line, self.current))
 
     def end_of_item(self) -> None:
         """A blank line, a heading or the end: whatever was being written is finished."""
@@ -2237,7 +2257,7 @@ class _Reader:
         if page.count == found:
             return
         follow = "panel follows" if found == 1 else "panels follow"
-        self.notes.append(
+        self.notes.add(
             _Note(
                 "panel-count",
                 f"PAGE {echo(page.written)} says {echo(page.count_text)}, but {found} {follow} it. "
@@ -2265,7 +2285,7 @@ class _Reader:
                 line=note.line,
                 path=("panels", names[id(note.draft)], *note.tail) if note.draft else note.tail,
             )
-            for note in self.notes
+            for note in self.notes.made
         ]
         return _Reading(drafts, notes, self.title_page, self.page_notes, self.pages)
 
@@ -2478,28 +2498,34 @@ _SLUGLINES = {"INT", "EXT", "I", "E"}
 _STARRED = re.compile(r"(?<![\w*])(\*{1,2})(?=[^\s*])[^*]+(?<=[^\s*])\1(?![\w*])")
 
 
-def _note_stars(draft: _PanelDraft, notes: list[_Note]) -> None:
+def _note_stars(draft: _PanelDraft, notes: _Notes) -> None:
     """Note the words written between stars, which are lettered with their stars.
 
     Not where they are the whole of it: `*sigh*` is a sound in a balloon, as comics set it.
     """
+    # Asked once of each text, which may have such words on every line.
+    beside = {
+        event: any(map(str.isalnum, _STARRED.sub("", _text_of(draft.events[event]))))
+        for event in dict.fromkeys(event for event, _, _ in draft.starred)
+    }
     for event, number, words in draft.starred:
-        text = next(iter(draft.events[event].values()))["text"]
-        if not any(character.isalnum() for character in _STARRED.sub("", text)):
-            continue
-        notes.append(
-            _note_in(
+        if beside[event]:
+            notes.add_in(
                 draft,
                 "looks-like-emphasis",
                 f"{echo_quoted(words)} is lettered with its stars. To stress it, write it between "
                 f"underscores, {echo_quoted(f'_{words.strip(chr(42))}_')}",
                 number,
-                notes,
             )
-        )
 
 
-def _settle_off_panel(draft: _PanelDraft, notes: list[_Note]) -> None:
+def _text_of(event: dict[str, Any]) -> str:
+    """What an event letters, whichever its verb is."""
+    (payload,) = event.values()
+    return str(payload["text"])
+
+
+def _settle_off_panel(draft: _PanelDraft, notes: _Notes) -> None:
     """Take back an off-panel mark from beside a cue, where the panel draws its speaker.
 
     On the cue's own line, `MAYA (OP)` in a panel that draws Maya is an error. Under it, or
@@ -2522,10 +2548,10 @@ def _settle_off_panel(draft: _PanelDraft, notes: list[_Note]) -> None:
             del say["off_panel"]
             why = f"does not apply, since this panel draws {echo(say['by'])}"
             message = f"'({echo(word)})' {why}"
-            notes.append(_note_in(draft, "unread-parenthetical", message, number, notes))
+            notes.add_in(draft, "unread-parenthetical", message, number)
 
 
-def _settle_silence(draft: _PanelDraft, notes: list[_Note]) -> None:
+def _settle_silence(draft: _PanelDraft, notes: _Notes) -> None:
     """Hold a panel that letters nothing to what it says, and a silent one to its silence.
 
     A panel marked silent that letters something has a cue with nothing under it, as it always
@@ -2533,29 +2559,27 @@ def _settle_silence(draft: _PanelDraft, notes: list[_Note]) -> None:
     its first line that looks like any is noted, unless a line of it already is.
     """
     if draft.events:
-        for written, number, cue in draft.silent:
-            if cue:
-                at = draft.description_lines.index(number)
-                del draft.description[at], draft.description_lines[at]
-                notes.append(_nothing_said(written, number, draft))
+        cues = {number: written for written, number, cue in draft.silent if cue}
+        for number, written in cues.items():
+            notes.add(_nothing_said(written, number, draft))
+        prose = list(zip(draft.description, draft.description_lines, strict=True))
+        draft.description = [text for text, number in prose if number not in cues]
+        draft.description_lines = [number for _, number in prose if number not in cues]
         return
-    if draft.silent or any(note.draft is draft for note in notes):
+    if draft.silent or notes.about(draft):
         return
     for index, (prose, number) in enumerate(
         zip(draft.description, draft.description_lines, strict=True)
     ):
         followed = number + 1 in draft.description_lines[index + 1 : index + 2]
         if number != draft.line and _may_be_said(prose, followed=followed):
-            notes.append(
-                _note_in(
-                    draft,
-                    "looks-like-dialogue",
-                    f"nothing is lettered in this panel, and {echo_quoted(prose)} is set like "
-                    "somebody's line. If it is, cast them in the front matter and write their name "
-                    "in capitals above the line; if the panel is silent, write 'NO COPY' in it",
-                    number,
-                    notes,
-                )
+            notes.add_in(
+                draft,
+                "looks-like-dialogue",
+                f"nothing is lettered in this panel, and {echo_quoted(prose)} is set like "
+                "somebody's line. If it is, cast them in the front matter and write their name "
+                "in capitals above the line; if the panel is silent, write 'NO COPY' in it",
+                number,
             )
             return
 

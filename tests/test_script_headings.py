@@ -759,7 +759,7 @@ class TestADirectiveThatIsNotRead:
         ask = "@shot close_up\n" * 50
         reader.read(f"{ask}PANEL 1\n{ask}PANEL 2\n{ask}", 0)
         assert sorted(lowered) == ["MAYA", "Shot", "THEO", "ZED"]
-        assert len(reader.notes) == 100
+        assert len(reader.notes.made) == 100
 
     @pytest.mark.parametrize(
         ("script", "where"),

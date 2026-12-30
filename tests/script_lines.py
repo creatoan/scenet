@@ -78,7 +78,7 @@ def classes(script: str) -> list[tuple[str, str]]:
 def _class_of(reader: _Reader, line: str, number: int) -> str:
     """The class of the next line, from what reading it changes."""
     panels, pages, waiting = len(reader.drafts), len(reader.pages), reader.pending
-    before, noted = _state(reader), len(reader.notes)
+    before, noted = _state(reader), len(reader.notes.made)
     reader.line(line, number)
     after = _state(reader)
     if not line or HORIZONTAL_RULE.match(line):
@@ -92,7 +92,7 @@ def _class_of(reader: _Reader, line: str, number: int) -> str:
     name = _inside(reader, waiting, [name for name in after if after[name] != before[name]], number)
     if name == "lost" and ASIDE.match(line):
         words = [word for group in _cue_words(line) for word in group]
-        on_the_line = [note.rule for note in reader.notes[noted:] if note.line == number]
+        on_the_line = [note.rule for note in reader.notes.made[noted:] if note.line == number]
         if "unread-parenthetical" in on_the_line or {_folded(word) for word in words} <= CONTINUES:
             return "aside"
     return name

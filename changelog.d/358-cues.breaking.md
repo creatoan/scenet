@@ -9,5 +9,8 @@
   (angrily)`, `looks-like-emphasis` for `I *told* you.`, and `looks-like-dialogue` for `Maya` alone
   on its line, `@MAYA`, `MAYA & THEO`, `1. ZED` when no `ZED` is cast, a second paragraph of a
   speech, or a panel that letters nothing but holds `Junior: Die!`. The error for a cue `MAYA` where
-  the cast has `maya` names `maya`, in a scene file too. `NO COPY`, `SILENT` or `MUETTE` marks a
-  panel that is silent on purpose ([#358](https://github.com/creatoan/scenet/issues/358)).
+  the cast has `maya` names `maya`, in a scene file too. A few scripts that were accepted are
+  refused, because a line that was prose is now read: most often a long cue, `MAYA (whispering, to
+  herself, on the stairs by the door):`, in a panel where `MAYA` also speaks `(OP)`, which is the
+  error it always was for a short one. `NO COPY`, `SILENT` or `MUETTE` marks a panel that is silent
+  on purpose ([#358](https://github.com/creatoan/scenet/issues/358)).
