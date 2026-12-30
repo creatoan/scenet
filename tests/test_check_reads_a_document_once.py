@@ -2,7 +2,8 @@
 
 Two things were done once a fault over the whole document: going through every panel to find
 where one is written, and comparing a finding with every one before it. Both are held here
-by counts, which a busy machine does not change, as a clock's reading does.
+by counts, which a busy machine does not change, as a clock's reading does. And what is kept
+to do each once is little: a text's node tree takes up to 250 times the memory of the text.
 """
 
 from collections.abc import Callable, Iterator
@@ -11,9 +12,11 @@ from typing import Any
 import pytest
 import yaml
 
+from scenet.assets import artwork
 from scenet.diagnostics import Diagnostic, diagnose_script, diagnose_source
 from scenet.frontends import positions
 from scenet.frontends.positions import locate
+from tests.images import png
 
 POSE = "reference: alice, pose: nope"
 #: Refused by validation, where a pose is refused by the puppet.
@@ -124,6 +127,48 @@ class TestAFaultInEveryPanel:
         found = check(written(self.COUNT, fault))
         assert len(found) == self.COUNT
         assert len(compared) <= self.COUNT
+
+
+def _files(count: int, name: str) -> dict[str, bytes]:
+    """As many files, each wrong at a key of its own."""
+    return {name.format(n): f"name: x{n}\nzz: {n}\n".encode() for n in range(count)}
+
+
+class TestHowManyTextsAreKept:
+    """The document, and the file it names whose fault is being placed: two, and no more."""
+
+    @pytest.fixture(autouse=True)
+    def _nothing_kept(self) -> None:
+        positions._composed.cache_clear()
+        positions._document_end.cache_clear()
+        # A contract's fault is placed when it is checked, and then remembered.
+        artwork._remembered.clear()
+
+    def test_no_more_than_two_are_kept(self):
+        for n in range(5):
+            assert locate(f"a: {n}\n", ("a",)) is not None
+        assert positions._composed.cache_info().currsize == 2
+        assert positions._document_end.cache_info().currsize == 2
+
+    def test_a_document_with_a_wrong_puppet_in_every_panel_is_composed_once(self):
+        document = "panels:\n" + "".join(
+            f"  p{n}: {{cast: {{a: {{reference: k{n}.puppet.yaml}}}}}}\n" for n in range(9)
+        )
+        found = diagnose_source(document, base=_files(9, "k{}.puppet.yaml"))
+        assert [finding.rule for finding in found] == ["puppet-file"] * 9
+        assert positions._composed.cache_info().misses == 1 + 9
+        assert positions._document_end.cache_info().misses <= 1 + 9
+
+    def test_a_document_with_a_wrong_contract_in_every_panel_is_composed_once(self):
+        document = "cast: {a: {figure: a}}\npanels:\n" + "".join(
+            f"  p{n}: {{setting: {{image: a{n}.png}}, script: [{{say: {{by: a, text: Hi}}}}]}}\n"
+            for n in range(9)
+        )
+        pictures = {f"a{n}.png": png(9, 9) for n in range(9)}
+        found = diagnose_source(document, base=pictures | _files(9, "a{}.art.yaml"))
+        assert [finding.rule for finding in found] == ["artwork-contract"] * 9
+        assert positions._composed.cache_info().misses == 1 + 9
+        assert positions._document_end.cache_info().misses <= 1 + 9
 
 
 class TestWhatAPathNames:

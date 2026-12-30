@@ -95,11 +95,17 @@ class Region:
 DOCUMENT_START = Region(start=Position(line=1, column=1), end=Position(line=1, column=2))
 
 
+#: How many texts are kept once composed, the longest unused let go first. Two, so that a document
+#: is composed once however many of its panels name a wrong file: it, and the file whose fault is
+#: being placed. And no more, since a text's node tree takes up to 250 times its memory: some
+#: 2 GiB for the worst text of 8 MiB, the most a document may be.
+TEXTS_KEPT = 2
+
 #: What YAML ends a line at, as both of PyYAML's readers count one.
 _YAML_LINE_END = re.compile("\r\n|[\n\r\x85\u2028\u2029]")
 
 
-@functools.lru_cache(maxsize=8)
+@functools.lru_cache(maxsize=TEXTS_KEPT)
 def _document_end(text: str) -> Position:
     """The position just past a document's last character, on the empty line after a line end."""
     line, start = 1, 0
@@ -347,7 +353,7 @@ def locate(text: str, path: tuple[str | int, ...]) -> Region | None:
 _FAST_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 
-@functools.lru_cache(maxsize=8)
+@functools.lru_cache(maxsize=TEXTS_KEPT)
 def _composed(text: str) -> _Tree | None:
     """The document's node tree, composed once however many findings locate in it.
 
