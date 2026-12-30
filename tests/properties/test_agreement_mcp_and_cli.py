@@ -188,7 +188,11 @@ def _assert_agree(text: str, name: str, syntax: str, *, deep: bool) -> None:
         note.removeprefix("1:1: ").replace("[panel panel] ", "" if lone else "[panel panel] ")
         for note in notes
     ]
-    assert [line.removeprefix(prefix)[0].isdigit() for line in after] == [not lone] * len(notes)
+    # Only a note on the whole of a panel written alone has no place in the text.
+    about = [note.path for note in scenet.compile_panel(text).notes] if lone else []
+    assert [line.removeprefix(prefix)[0].isdigit() for line in after] == (
+        [bool(path) for path in about] if lone else [True] * len(notes)
+    )
     assert status == (0 if report.valid else 1)
 
 

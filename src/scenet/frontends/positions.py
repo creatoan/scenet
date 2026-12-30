@@ -231,6 +231,46 @@ def whole_line(lines: list[str], line: int) -> Region:
     return Region(start=Position(line=line, column=1), end=Position(line=line, column=length + 1))
 
 
+def as_written(text: str, path: tuple[str | int, ...]) -> tuple[tuple[str | int, ...], bool]:
+    """A path that names an item of a list, by the index the document has it at.
+
+    What the compiler decides it says of a panel, an actor or a mark by name. Written in a
+    list, each is at an index there, as every fault validation finds in one says.
+
+    Args:
+        text: The YAML or JSON source.
+        path: The path, in which a step into a list may be the name of an item: the `id` it
+            gives itself, or the item, for a list of words.
+
+    Returns:
+        The path with an index for each such name, and whether the text writes all of it. What
+        follows a step the text does not hold, such as a value a panel inherits, is as given.
+    """
+    tree = _composed(text)
+    if tree is None:
+        return path, False
+    node = tree.root
+    written: list[str | int] = []
+    for at, given in enumerate(path):
+        step = given
+        if isinstance(node, yaml.SequenceNode) and isinstance(given, str):
+            step = next(
+                (
+                    index
+                    for index, item in enumerate(node.value)
+                    if (tree.named(node).get(given, (None,))[0] is item)
+                    or (isinstance(item, yaml.ScalarNode) and item.value == given)
+                ),
+                given,
+            )
+        stepped = _step(tree, node, step)
+        if stepped is None:
+            return (*written, *path[at:]), False
+        written.append(step)
+        node = stepped[0]
+    return tuple(written), True
+
+
 def has_path(document: object, path: tuple[str | int, ...]) -> bool:
     """Whether `path` names a value actually written in `document`."""
     node = document

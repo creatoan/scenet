@@ -40,6 +40,7 @@ every unrelated edit.
 import dataclasses
 import re
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
@@ -138,7 +139,9 @@ from scenet.ir import (
 from scenet.lettering import (
     FONT_RULE,
     MISSING_GLYPH_RULE,
+    Font,
     draw_lettering,
+    measured,
     missing_glyphs,
     typeface_for,
 )
@@ -157,6 +160,7 @@ from scenet.paths import Folder, MarkerError, NamedFileError, read_bounded, read
 from scenet.pipeline import CompileNoteRule, compile_ir, compile_text
 from scenet.safe_yaml import ProfileError, carrier, describe, echo, is_json_file, load
 from scenet.solve.page import resolve_frames
+from scenet.solve.text import Typeface
 
 __all__ = [
     "COMPILE_NOTES",
@@ -1520,13 +1524,25 @@ def _diagnose_script_letters(
     return found
 
 
+#: The font a check was given in place of the regular face, as `compile(font=)` takes it. Set
+#: around one check, and read by the few places that read a face or compile.
+_FONT: ContextVar[Font | None] = ContextVar("scenet_checked_font", default=None)
+
+
+def _lettered(panel: PanelIR, base: Folder | None) -> Typeface:
+    """The family a panel is lettered in, the font the check was given its regular face."""
+    family = typeface_for(panel.lettering, base).typeface
+    font = _FONT.get()
+    return family if font is None else dataclasses.replace(family, regular=measured(font))
+
+
 def _missing_glyphs(panel: PanelIR, base: Folder | None) -> list[tuple[tuple[str | int, ...], str]]:
     """Each text of a panel with a letter its face cannot draw: what `build` refuses.
 
     Called once every font the panel names has been read, so reading them again is the
     cache's answer, and cannot fail.
     """
-    return missing_glyphs(panel.script, typeface_for(panel.lettering, base).typeface)
+    return missing_glyphs(panel.script, _lettered(panel, base))
 
 
 def _diagnose_lettering(
@@ -1551,10 +1567,12 @@ def _diagnose_lettering(
     if panel.lettering.font is None:
         return []
     try:
-        family = typeface_for(panel.lettering, base).typeface
+        family = _lettered(panel, base)
         # A letter a face lacks is said first, as `build` says it: that pass comes after.
         if not missing_glyphs(panel.script, family):
-            draw_lettering(panel.script, family, panel.lettering.font)
+            draw_lettering(
+                panel.script, family, panel.lettering.font, given=_FONT.get() is not None
+            )
     except ScenetError as exc:
         loc = exc.loc or ("lettering", "font")
         written = loc if has_path(data, loc) else loc[:2]
@@ -2141,7 +2159,7 @@ def _diagnose_panel(
 
     if deep:
         try:
-            compile_ir(panel, library=library, base=base)
+            compile_ir(panel, library=library, font=_FONT.get(), base=base)
         except ScenetError as exc:
             path = (*prefix, *exc.loc)
             found.append(
@@ -2455,7 +2473,9 @@ def _diagnose_scene(
 
     if deep and paged and not _errors(found):
         try:
-            compile_text(text, syntax="yaml", source=source, base=base, library=library)
+            compile_text(
+                text, syntax="yaml", source=source, base=base, library=library, font=_FONT.get()
+            )
         except ScenetError as exc:
             # The panel the error names, and the place in it: compiled as a whole document,
             # every error raised compiling one of its panels says which.
@@ -2916,7 +2936,9 @@ def _diagnose_script(
     if deep:
         # Compiled exactly as `scenet build` compiles it, so the two cannot disagree.
         try:
-            compile_text(text, syntax="script", source=source, base=base, library=library)
+            compile_text(
+                text, syntax="script", source=source, base=base, library=library, font=_FONT.get()
+            )
         except ScenetError as exc:
             found.append(
                 Diagnostic(
@@ -3453,6 +3475,7 @@ def diagnose(
     library: PuppetLibrary | None = None,
     deep: bool = False,
     root: Path | None = None,
+    font: Font | None = None,
 ) -> list[Diagnostic]:
     """Check a document written in the syntax named, as `scenet check` checks it.
 
@@ -3470,6 +3493,7 @@ def diagnose(
         library: Puppet library to resolve cast references, poses and expressions against.
         deep: Also compile it, as :func:`diagnose_source` says.
         root: The folder every file the document names must be inside.
+        font: A font to letter in, in place of the regular face.
 
     Returns:
         Findings in source order, empty if the document is valid.
@@ -3483,15 +3507,20 @@ def diagnose(
         ['panel-geometry']
     """
     frontend = frontend_named(syntax)
-    if frontend.check is not None:
-        return frontend.check(text, source=source, base=base, library=library, deep=deep, root=root)
+    given = _FONT.set(font)
     try:
+        if frontend.check is not None:
+            return frontend.check(
+                text, source=source, base=base, library=library, deep=deep, root=root
+            )
         with reading_within(root=root, base=base, source=source):
             return _diagnose_by_parsing(
                 frontend, text, source=source, base=base, library=library, deep=deep
             )
     except MarkerError as exc:
         return [_marker_finding(exc)]
+    finally:
+        _FONT.reset(given)
 
 
 def _diagnose_by_parsing(
@@ -3508,7 +3537,14 @@ def _diagnose_by_parsing(
     try:
         found += frontend.parse(text, source=source).findings
         if deep:
-            compile_text(text, syntax=frontend.name, source=source, base=base, library=library)
+            compile_text(
+                text,
+                syntax=frontend.name,
+                source=source,
+                base=base,
+                library=library,
+                font=_FONT.get(),
+            )
     except ScenetError as exc:
         return _in_source_order([*found, *_findings_of(exc, frontend, text, source)])
     return _in_source_order(found)

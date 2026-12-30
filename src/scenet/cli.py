@@ -408,6 +408,12 @@ def _refuse_stdin(sources: Sequence[Path], args: argparse.Namespace) -> bool:
         said = "standard input can be read only once; give - once"
     elif dashes and getattr(args, "watch", False):
         said = "--watch rebuilds when a file changes, and standard input is not one"
+    elif dashes and args.command == "build" and args.output is None:
+        said = (
+            "standard input has no name to call the SVG after; say where to write it, as -o out.svg"
+        )
+    elif dashes and sys.stdin is None:
+        said = "standard input is closed, and a source is -"
     elif not dashes and args.stdin_kind is not None:
         said = "--stdin-kind says what - holds, and no source is -"
     else:
@@ -430,12 +436,16 @@ def _read_stdin(kind: str | None) -> _Piped:
     """The document on standard input, read as a file is: UTF-8, and no larger than one may be.
 
     Raises:
-        FileReadError: It is larger than the most Scenet reads of a document.
+        FileReadError: It is larger than the most Scenet reads of a document, or the system
+            will not read it.
         PanelSyntaxError: Rule `syntax`: it is not UTF-8.
     """
     syntax = STDIN_KINDS[kind or "panel"]
     limit = LIMITS.document_bytes
-    data = sys.stdin.buffer.read(limit + 1)
+    try:
+        data = sys.stdin.buffer.read(limit + 1)
+    except OSError as exc:
+        raise FileReadError(exc.errno, exc.strerror, str(STDIN)) from exc
     if len(data) > limit:
         raise FileReadError.of(FileTooLargeError(STDIN, limit, "a document"))
     return _Piped(document_text(data, STDIN, error=frontend_named(syntax).error), syntax)
@@ -1120,14 +1130,17 @@ def _refuse_directory(output: Path | None) -> bool:
 
 
 def _checked(source: Path, args: argparse.Namespace) -> Sequence[Diagnostic]:
-    """Everything `check` finds in one source, standard input included."""
+    """Everything `check` finds in one source, standard input included.
+
+    One that cannot be read is a finding too, so that it hides nothing of the others.
+    """
     from scenet.checks import check  # noqa: PLC0415 -- loaded only by the command that needs it
 
-    if source is not STDIN:
-        return check(source, deep=args.deep, root=args.root)
     try:
+        if source is not STDIN:
+            return check(source, deep=args.deep, root=args.root)
         piped = _read_stdin(args.stdin_kind)
-    except PanelSyntaxError as exc:
+    except (PanelSyntaxError, FileReadError) as exc:
         return exc.findings
     return check(piped.text, syntax=piped.syntax, path=source, deep=args.deep, root=args.root)
 
@@ -1179,7 +1192,7 @@ def run_check(args: argparse.Namespace) -> int:
         # because this is a text file people will `cat`, and JSON without one is a nuisance
         # in a terminal and in a diff.
         report = (
-            findings_json(found)
+            findings_json(found, documents=sources)
             if args.format == "json"
             else f"{json.dumps(to_sarif(found, root=Path.cwd()), indent=2, ensure_ascii=False)}\n"
         )

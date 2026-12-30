@@ -320,12 +320,16 @@ def findings_schema() -> dict[str, Any]:
             "type": "array",
             "items": {"type": ["string", "integer"]},
             "description": "Where it is in the document's data: each key, and each index from 0. "
-            "Empty for the document as a whole.",
+            "A last `[key]` says that the fault is in the key before it, and not in its value. "
+            "A note of the compiler's goes by name into what a panel inherits or a picture "
+            "draws, which is not written under the panel. Empty for the document as a whole, "
+            "and for a fault in another file, which its line places.",
         },
         "file": {
             "type": ["string", "null"],
             "description": "The file it is in, as it was named, with forward slashes; `<stdin>` "
-            "for standard input. A fault in a puppet or a contract is in that file.",
+            "for standard input. A fault in a puppet or a contract is in that file. A "
+            "`scenet.toml` found above a document is named from the working directory.",
         },
         "line": _position("The line it starts on"),
         "column": _position("The column it starts at, in Unicode code points"),

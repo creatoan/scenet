@@ -58,8 +58,9 @@ A `SOURCE` of `-` is standard input, once at most. It is read as a file called `
 current directory would be: that is the name findings give it, the files it names are read from
 there, and its root is chosen from there. It holds UTF-8, and no more than any document may. A
 file that is really called `-` is `./-`.
-Built from standard input, a document writes `stdin.svg` in the current directory, unless `-o`
-says otherwise, and `--watch` is refused.
+Built from standard input, a document has no name to call its files after, so `-o` is required:
+without it `build` writes nothing and exits 2. In a folder, as `-o out/`, its files are called
+`stdin`. `--watch` is refused.
 
 ### Options
 
@@ -552,11 +553,19 @@ anything.
 | `level` | `error` or `note` |
 | `message` | What is wrong, for a person. Its wording may change in any release |
 | `panel` | The panel of a scene or a comic script it is in, or `null` |
-| `path` | Where it is in the document's data: each key, and each index from 0 |
-| `file` | The file it is in, as you named it, with forward slashes; `<stdin>` for standard input |
+| `path` | Where it is in the document's data: each key, and each index from 0. A last `"[key]"` says that the fault is in the key before it, and not in its value |
+| `file` | The file it is in, as you named it, with forward slashes; `<stdin>` for standard input. A `scenet.toml` found above a document is named from the working directory |
 | `line`, `column`, `end_line`, `end_column` | Where it is in the text, from 1, in Unicode code points, the end just past the last. All four `null` when it has no place there |
 | `allowed` | Every value that would have been taken, or `null` when there is no closed set |
 | `suggestion` | The one of `allowed` nearest to what was written, or `null` |
+
+A fault inside a puppet file or an artwork contract is in that file: `file` and `line` say where,
+and `path` is empty, so that no key of that file is repeated. A note of the compiler's, which
+`--deep` adds, goes on by name into what a panel takes from the top of the document or from its
+picture: `["panels", 0, "cast", "ann", "marks", "plewds"]`.
+
+A document that cannot be read, or is larger than one may be, is a finding too, `file-read`, in
+every format, and the other documents' findings are still reported.
 
 Every key is in every object. Its [JSON Schema](https://creatoan.github.io/scenet/schemas/findings.schema.json)
 is what `scenet schema --findings` writes. **A later release may add a key, or a rule: ignore a

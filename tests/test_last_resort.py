@@ -318,7 +318,7 @@ class TestAFileTheSystemWillNotTouch:
         assert main(["check", str(panel)]) == 1
         err = capsys.readouterr().err
         assert "Traceback" not in err
-        assert err.startswith(f"scenet: {panel}: ")
+        assert err.startswith(f"{panel}:1:1: file-read: ")
 
     def test_check_on_a_folder(self, tmp_path: Path, capsys: pytest.CaptureFixture[str]):
         folder = tmp_path / "folder.panel.yaml"
@@ -326,7 +326,7 @@ class TestAFileTheSystemWillNotTouch:
         assert main(["check", str(folder)]) == 1
         err = capsys.readouterr().err
         assert "Traceback" not in err
-        assert err.startswith(f"scenet: {folder}: ")
+        assert err.startswith(f"{folder}:1:1: file-read: ")
 
     def test_a_closed_pipe_ends_quietly(
         self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]

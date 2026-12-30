@@ -4,21 +4,29 @@ A program or a model that wants what is wrong with a document gets it as data, w
 reading prose or SARIF, and without writing the document to a file first.
 """
 
+import inspect
 import io
 import json
+import string
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from fontTools import subset
+from fontTools.ttLib import TTFont
 from jsonschema import Draft202012Validator
 
 import scenet
-from scenet import Diagnostic, pipeline
+from scenet import Diagnostic, Font, Limits, pipeline
+from scenet.assets.contract import PuppetLibrary
 from scenet.checks import findings_json
 from scenet.cli import main
 from scenet.diagnostics import COMPILE_NOTES, RULES, diagnose, diagnose_file
-from scenet.frontends.positions import Position, Region
+from scenet.frontends.positions import Position, Region, has_path
 from scenet.limits import LIMITS
+from scenet.paths import document_text
+from scenet.pipeline import CompileResult
 from scenet.safe_yaml import load
 from scenet.schema import findings_schema
 
@@ -47,6 +55,19 @@ LONE = (
 TWICE = (
     "---\npanel: {size: [600, 400]}\ncast: {ANN: {reference: alice}, BEN: {reference: bob}}\n---\n"
 ) + "".join(f"PANEL {n}\n@shot: close_up\n\nANN\nHi.\n\nBEN\nHello.\n\n" for n in (1, 2))
+
+
+def _ascii_font() -> Font:
+    """Comic Neue cut down to printable ASCII: no accents."""
+    face = TTFont(ROOT / "examples" / "gallery" / "fonts" / "ComicNeue-Regular.ttf")
+    options = subset.Options()
+    options.notdef_outline = True
+    cutter = subset.Subsetter(options)
+    cutter.populate(text=string.printable)
+    cutter.subset(face)
+    written = io.BytesIO()
+    face.save(written)
+    return Font.from_bytes(written.getvalue())
 
 
 def _decided(item: Diagnostic) -> bool:
@@ -168,7 +189,7 @@ class TestCheck:
         found = scenet.check(NOTED, deep=True)
         book = scenet.compile(NOTED)
         decided = [note for result in book.panels.values() for note in result.notes]
-        assert decided
+        assert {item.rule for item in decided} == {"camera-retreated"}
         assert found == [*scenet.check(NOTED), *decided]
         assert {item.level for item in found} == {"note"}
 
@@ -192,6 +213,72 @@ class TestCheck:
             written = text.splitlines()
             lines = [written.index(f'  "{name}": {{') + 1 for name in ("one", "two")]
         assert list(places.values()) == lines
+
+    def test_a_note_in_a_list_is_at_an_index_as_every_finding_is(self):
+        """#372: `path` leads to the value, whichever of the two found it."""
+        found = scenet.check(LISTED, deep=True)
+        assert {item.rule for item in found} == {"word-limit", "camera-retreated"}
+        assert {item.path[:2] for item in found} == {("panels", 0), ("panels", 1)}
+        assert {(item.panel, item.path[1]) for item in found} == {("one", 0), ("two", 1)}
+        assert all(has_path(load(LISTED), item.path) for item in found)
+
+    @pytest.mark.parametrize("listed", [False, True], ids=["mapping", "list"])
+    def test_a_mark_is_at_its_line_and_at_its_index(self, listed: bool):
+        cast = "- {id: a, reference: alice," if listed else "a: {reference: alice,"
+        text = (
+            "panel: {size: [600, 400]}\ncamera: {shot: extreme_close_up}\n"
+            f"cast:\n  {cast} marks: [squeans, plewds]}}\n"
+        )
+        marks = [i for i in scenet.check(text, deep=True) if i.rule == "cropped-marks"]
+        assert marks
+        for item in marks:
+            assert item.path[:3] == ("cast", 0 if listed else "a", "marks")
+            assert item.message.split()[1] == ["squeans", "plewds"][int(item.path[3])]
+            assert item.region is not None
+            assert item.region.start.line == 4
+
+    def test_a_note_on_what_a_panel_inherits_is_at_the_panel(self):
+        text = (
+            "panel: {size: [600, 400]}\ncamera: {shot: extreme_close_up}\n"
+            "cast: {a: {reference: alice, marks: [plewds]}}\npanels:\n  - {id: one}\n"
+        )
+        (item,) = [i for i in scenet.check(text, deep=True) if i.rule == "cropped-marks"]
+        assert item.path == ("panels", 0, "cast", "a", "marks", "plewds")
+        assert item.region is not None
+        assert item.region.start.line == 5
+
+    @pytest.mark.parametrize(
+        ("syntax", "text", "line"),
+        [
+            ("yaml", VALID, 2),
+            ("script", "---\ncast: {A: {reference: alice}}\n---\nPANEL 1\n\nA\nHi.\n", 6),
+        ],
+    )
+    def test_a_note_on_a_balloon_is_at_its_line(
+        self, syntax: str, text: str, line: int, monkeypatch: pytest.MonkeyPatch
+    ):
+        """As no small document bends a tail, the note is made here."""
+        whole = CompileResult.notes.fget
+        assert whole is not None
+
+        def bent(result: CompileResult) -> tuple[Diagnostic, ...]:
+            path = (*result._path, "script", 0)  # pyright: ignore[reportPrivateUsage]
+            return (Diagnostic(rule="curved-tail", message="m", path=path),)
+
+        monkeypatch.setattr(CompileResult, "notes", property(bent))
+        (item,) = [i for i in scenet.check(text, syntax=syntax, deep=True) if _decided(i)]
+        assert item.region is not None
+        assert item.region.start.line == line
+
+    def test_deep_compiles_with_the_library_and_the_folder_it_was_given(self, tmp_path: Path):
+        """The compile a clean document gets is a call of its own."""
+        puppet = next((ROOT / "examples" / "gallery").glob("puppets/*.puppet.yaml"))
+        text = "cast: {pip: {reference: pip.puppet.yaml}}\n"
+        assert scenet.check(text, base={"pip.puppet.yaml": puppet.read_bytes()}, deep=True) == []
+        library = scenet.default_library()
+        spec = library.get("alice")
+        named = PuppetLibrary({"zoe": spec.model_copy(update={"name": "zoe"})})
+        assert scenet.check("cast: {a: {reference: zoe}}", library=named, deep=True) == []
 
     def test_a_lone_panels_note_has_no_line(self, tmp_path: Path, capsys):
         path = tmp_path / "lone.panel.yaml"
@@ -233,6 +320,114 @@ class TestCheck:
         assert [item.rule for item in scenet.check(VALID, deep=True)] == ["layout"]
 
 
+class TestTheArgumentsOfCompile:
+    """What passes the check compiles with the same arguments, and what does not, does not."""
+
+    def test_they_are_compiles(self):
+        """All but `dependencies`, which is for a host that rebuilds."""
+        compiled = dict(inspect.signature(scenet.compile).parameters)
+        del compiled["dependencies"]
+        checked = dict(inspect.signature(scenet.check).parameters)
+        del checked["deep"]
+        assert {name: (it.default, it.kind) for name, it in checked.items()} == {
+            name: (it.default, it.kind) for name, it in compiled.items()
+        }
+
+    @pytest.mark.parametrize("deep", [False, True])
+    @pytest.mark.parametrize("syntax", ["yaml", "script"])
+    def test_a_letter_the_font_lacks_is_a_finding(self, syntax: str, deep: bool):
+        """The font is given, so the document's own face, which has it, is not asked."""
+        text = {
+            "yaml": 'cast: {a: {reference: alice}}\nscript: [{say: {by: a, text: "\u00e9"}}]\n',
+            "script": "---\ncast: {A: {reference: alice}}\n---\nPANEL 1\nA\n\u00e9\n",
+        }[syntax]
+        font = _ascii_font()
+        plain = scenet.check(text, syntax=syntax, deep=deep)
+        given = scenet.check(text, syntax=syntax, font=font, deep=deep)
+        assert plain == []
+        assert [item.rule for item in given if item.level == "error"] == ["missing-glyph"]
+        with pytest.raises(scenet.ScenetError) as caught:
+            scenet.compile(text, syntax=syntax, font=font)
+        assert caught.value.rule == "missing-glyph"
+        assert scenet.check(text, syntax=syntax, deep=deep) == plain, "and no longer than the call"
+
+    @pytest.mark.parametrize("deep", [False, True])
+    def test_a_value_past_the_limits_is_a_finding(self, deep: bool):
+        limits = Limits(actors_per_panel=1)
+        found = scenet.check(NOTED, limits=limits, path="a.scene.yaml", deep=deep)
+        over = [item for item in found if item.level == "error"]
+        assert {item.rule for item in over} == {"limit"}
+        with pytest.raises(scenet.ScenetError) as caught:
+            scenet.compile(NOTED, limits=limits, path="a.scene.yaml")
+        assert over == list(caught.value.findings)
+        assert [item.region for item in over] == [item.region for item in caught.value.findings]
+        assert scenet.check(NOTED, limits=Limits()) == scenet.check(NOTED)
+
+    def test_a_limit_in_a_list_is_at_an_index(self):
+        text = "panels:\n  - {id: one, cast: {a: {reference: alice}, b: {reference: bob}}}\n"
+        (item,) = scenet.check(text, limits=Limits(actors_per_panel=1))
+        assert (item.panel, item.path) == ("one", ("panels", 0, "cast"))
+
+    def test_a_limit_is_said_beside_another_fault(self):
+        text = "cast: {a: {reference: alise}, b: {reference: bob}}\n"
+        for deep in (False, True):
+            found = scenet.check(text, limits=Limits(actors_per_panel=1), deep=deep)
+            assert sorted(item.rule for item in found) == ["limit", "unknown-puppet"]
+
+
+class TestAFileTheDocumentNames:
+    @pytest.fixture
+    def folder(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+        """A document in a folder of the working directory, casting a puppet that is none."""
+        below = tmp_path / "s1"
+        below.mkdir()
+        (below / "a.panel.yaml").write_text("cast: {a: {reference: b.puppet.yaml}}\n", "utf-8")
+        (below / "b.puppet.yaml").write_text("name: b\nSECRETX: 1\n", "utf-8")
+        monkeypatch.chdir(tmp_path)
+        return below
+
+    def test_its_own_keys_are_not_written(self, folder: Path, capsys):
+        assert main(["check", "--format", "json", "s1/a.panel.yaml"]) == 1
+        printed = capsys.readouterr().out
+        assert "SECRETX" not in printed
+        found = json.loads(printed)
+        assert {item["file"] for item in found} == {"s1/b.puppet.yaml"}
+        assert [item["path"] for item in found] == [[]] * len(found)
+
+    def test_a_document_typed_absolute_has_it_so_too(self, folder: Path, capsys):
+        main(["check", "--format", "json", str(folder / "a.panel.yaml")])
+        found = _reported(capsys)
+        assert {item["file"] for item in found} == {(folder / "b.puppet.yaml").as_posix()}
+
+    def test_a_folder_nobody_typed_is_not_written(self, folder: Path, tmp_path: Path, capsys):
+        """The root's marker is found by looking above the document, from its whole path."""
+        (tmp_path / "scenet.toml").write_text("x = 1\n", "utf-8")
+        assert main(["check", "--format", "json", "s1/a.panel.yaml"]) == 1
+        (found,) = _reported(capsys)
+        assert (found["file"], found["line"]) == ("scenet.toml", 1)
+
+
+class TestAFileThatCannotBeRead:
+    @pytest.mark.parametrize("form", ["text", "json", "sarif"])
+    def test_it_is_a_finding_beside_the_others(self, tmp_path: Path, capsys, form: str):
+        faulty, folder = tmp_path / "faulty.panel.yaml", tmp_path / "folder.panel.yaml"
+        big = tmp_path / "big.panel.yaml"
+        faulty.write_text(FAULTY, encoding="utf-8")
+        folder.mkdir()
+        big.write_bytes(b"#" * (LIMITS.document_bytes + 1))
+        assert main(["check", "--format", form, str(big), str(faulty), str(folder)]) == 1
+        captured = capsys.readouterr()
+        said = captured.err if form == "text" else captured.out
+        assert said.count("file-read") >= 2
+        assert "unknown-actor" in said
+        if form == "json":
+            found = json.loads(said)
+            assert [item["file"] for item in found if item["rule"] == "file-read"] == [
+                big.as_posix(),
+                folder.as_posix(),
+            ]
+
+
 class TestJson:
     def test_a_finding_is_one_flat_object(self, tmp_path: Path, capsys):
         path = tmp_path / "faulty.panel.yaml"
@@ -251,6 +446,19 @@ class TestJson:
         (item,) = json.loads(findings_json(scenet.check("panle: {size: [10, 10]}\n")))
         assert "panel" in item["allowed"]
         assert item["suggestion"] == "panel"
+
+    def test_a_value_an_author_wrote_is_cut_as_a_message_cuts_it(self):
+        long = "x" * 500
+        item = Diagnostic(rule="unknown-actor", message="m", allowed=(long,), suggestion=long)
+        (written,) = json.loads(findings_json([item]))
+        assert written["allowed"] == [written["suggestion"]]
+        assert len(written["suggestion"]) < 200
+
+    def test_a_fault_in_a_key_ends_in_the_marker(self):
+        (item, *_) = json.loads(findings_json(scenet.check("cast: {old man: {reference: alice}}")))
+        assert item["path"] == ["cast", "old man", "[key]"]
+        described = findings_schema()["items"]["properties"]["path"]["description"]
+        assert "[key]" in described
 
     def test_a_valid_document_is_an_empty_list(self, tmp_path: Path, capsys):
         path = tmp_path / "good.panel.yaml"
@@ -341,11 +549,10 @@ class TestStandardInput:
     def test_no_more_than_a_document_may_hold_is_read(self, pipe, capsys):
         pipe(b"#" * (LIMITS.document_bytes + 1))
         assert main(["check", "-"]) == 1
-        said = capsys.readouterr().err
-        assert "<stdin>: larger than" in said
+        assert "<stdin>:1:1: file-read: larger than" in capsys.readouterr().err
         pipe(b"#" * (LIMITS.document_bytes + 1))
-        assert main(["build", "-"]) == 1
-        assert capsys.readouterr().err == said
+        assert main(["build", "-", "-o", "out.svg"]) == 1
+        assert "<stdin>: larger than" in capsys.readouterr().err
 
     def test_bytes_that_are_not_utf8_are_the_documents_fault(self, pipe, tmp_path, capsys):
         pipe(b"cast: {\xe9: {}}\n")
@@ -368,25 +575,91 @@ class TestStandardInput:
         below.mkdir()
         beside = "cast: {pip: {reference: pip.puppet.yaml}}\n"
         above = "cast: {pip: {reference: ../pip.puppet.yaml}}\n"
+        to = ["-o", "out.svg"] if command == "build" else []
         monkeypatch.chdir(tmp_path)
         pipe(beside)
-        assert main([command, "-"]) == 0
+        assert main([command, "-", *to]) == 0
         monkeypatch.chdir(below)
         pipe(above)
-        assert main([command, "-"]) == 1
+        assert main([command, "-", *to]) == 1
         assert "outside" in capsys.readouterr().err
+        pipe(above)
+        assert main([command, "-", *to, "--root", str(tmp_path)]) == 0, "`--root` holds for it"
         (tmp_path / "scenet.toml").touch()
         pipe(above)
-        assert main([command, "-"]) == 0
+        assert main([command, "-", *to]) == 0
 
-    def test_build_writes_stdin_svg_in_the_working_directory(
+    def test_build_asks_where_to_write_it(
         self, pipe, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
     ):
+        """A name nobody chose could be a file that is there, or a link to one."""
+        monkeypatch.chdir(tmp_path)
+        (tmp_path / "stdin.svg").write_text("mine", encoding="utf-8")
+        pipe(VALID)
+        assert main(["build", "-"]) == 2
+        assert "-o" in capsys.readouterr().err
+        assert (tmp_path / "stdin.svg").read_text(encoding="utf-8") == "mine"
+        pipe(VALID)
+        assert main(["build", "-", "-o", "out/"]) == 0
+        assert [path.name for path in (tmp_path / "out").iterdir()] == ["stdin.svg"]
+
+    def test_build_reads_the_kind_it_is_told(self, pipe, tmp_path: Path):
+        pipe(SCRIPT)
+        to = str(tmp_path / "one.svg")
+        assert main(["build", "-", "--stdin-kind", "script", "-o", to]) == 0
+
+    @pytest.mark.parametrize("end", [b"\r\n", b"\r"], ids=["crlf", "cr"])
+    def test_a_line_may_end_as_in_a_file(self, pipe, capsys, end: bytes):
+        """A block scalar would keep the CR in the text, and a script would not be split."""
+        for document, kind in ((FAULTY, "panel"), (SCRIPT, "script")):
+            reports: list[str] = []
+            for data in (document.encode(), document.encode().replace(b"\n", end)):
+                pipe(data)
+                main(["check", "-", "--stdin-kind", kind, "--format", "json"])
+                reports.append(capsys.readouterr().out)
+            assert reports[0] == reports[1]
+        assert document_text(b"a\r\nb\rc\n", Path("a.script")) == "a\nb\nc\n"
+
+    def test_no_more_than_the_limit_is_asked_of_it(self, pipe, monkeypatch, capsys):
+        """A pipe that never ends is refused, not read until memory does."""
+        pipe(b"")
+        asked: list[int] = []
+
+        def endless(size: int = -1) -> bytes:
+            asked.append(size)
+            return b"#" * max(size, 0)
+
+        monkeypatch.setattr("sys.stdin", SimpleNamespace(buffer=SimpleNamespace(read=endless)))
+        assert main(["check", "-"]) == 1
+        assert asked == [LIMITS.document_bytes + 1]
+
+    @pytest.mark.parametrize("command", [["check", "-"], ["build", "-", "-o", "out.svg"]])
+    def test_a_closed_one_is_a_usage_error(self, monkeypatch, capsys, command: list[str]):
+        """As `<&-` leaves it."""
+        monkeypatch.setattr("sys.stdin", None)
+        assert main(command) == 2
+        assert "standard input is closed" in capsys.readouterr().err
+
+    def test_one_the_system_will_not_read_is_a_finding(self, monkeypatch, capsys):
+        """A folder, say: `scenet check - < .`."""
+
+        def refuses(_size: int) -> bytes:
+            raise IsADirectoryError(21, "Is a directory")
+
+        monkeypatch.setattr("sys.stdin", SimpleNamespace(buffer=SimpleNamespace(read=refuses)))
+        assert main(["check", "-", "--format", "json"]) == 1
+        (found,) = _reported(capsys)
+        assert (found["rule"], found["file"]) == ("file-read", "<stdin>")
+
+    def test_a_file_called_as_standard_input_is_reported_is_a_file(
+        self, pipe, tmp_path: Path, monkeypatch, capsys
+    ):
+        """Only `-` is standard input, whatever a file is called."""
         monkeypatch.chdir(tmp_path)
         pipe(VALID)
-        assert main(["build", "-"]) == 0
-        assert [path.name for path in tmp_path.iterdir()] == ["stdin.svg"]
-        assert "wrote stdin.svg" in capsys.readouterr().out
+        for command in ("check", "build"):
+            assert main([command, "<stdin>"]) == 2
+            assert "no such file" in capsys.readouterr().err
 
     def test_build_writes_what_the_file_builds(self, pipe, tmp_path: Path, capsys):
         path = tmp_path / "a.panel.yaml"
@@ -404,7 +677,7 @@ class TestStandardInput:
             ('cast: {a: {reference: alice}}\nscript: [{say: {by: a, text: "\\u4e00"}}]\n', ":2:"),
         ):
             pipe(document)
-            assert main(["build", "-"]) == 1
+            assert main(["build", "-", "-o", "out.svg"]) == 1
             assert place in capsys.readouterr().err
 
     @pytest.mark.parametrize(
@@ -413,6 +686,7 @@ class TestStandardInput:
             (["check", "-", "-"], "standard input can be read only once"),
             (["build", "-", "-"], "standard input can be read only once"),
             (["build", "-", "--watch"], "--watch"),
+            (["build", "-"], "-o"),
             (["check", "a.panel.yaml", "--stdin-kind", "panel"], "--stdin-kind"),
             (["build", "a.panel.yaml", "--stdin-kind", "panel"], "--stdin-kind"),
         ],

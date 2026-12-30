@@ -7,7 +7,7 @@ or a file, joined by what the compiler decided, and written as JSON.
 
 import json
 import os
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import replace
 from os import PathLike
 from pathlib import Path
@@ -17,10 +17,12 @@ from scenet.assets.contract import PuppetLibrary
 from scenet.compose import ID_KEY
 from scenet.diagnostics import diagnose
 from scenet.errors import PanelSyntaxError, ScenetError, SourceError
-from scenet.findings import Diagnostic, allowed_shown, suggestion_shown
-from scenet.frontends.positions import DOCUMENT_START, KEY, Region, whole_line
+from scenet.findings import Diagnostic, allowed_shown, reported_path, suggestion_shown
+from scenet.frontends.positions import DOCUMENT_START, KEY, Region, as_written, whole_line
 from scenet.frontends.registry import Frontend, frontend_for, frontend_named
 from scenet.frontends.script_front import normalise_text, parse_script_document
+from scenet.lettering import Font
+from scenet.limits import LIMIT_RULE, Limits, exceeded
 from scenet.paths import Folder, read_document
 from scenet.pipeline import Book, compile_text
 
@@ -36,6 +38,8 @@ def check(
     base: Folder | None = None,
     root: Path | None = None,
     library: PuppetLibrary | None = None,
+    font: Font | None = None,
+    limits: Limits | None = None,
     deep: bool = False,
 ) -> list[Diagnostic]:
     r"""Check a document and return everything wrong with it, as `scenet check` reports it.
@@ -57,6 +61,10 @@ def check(
         root: The folder every file the document names must be inside, and the document
             too. Defaults as it does for :func:`compile <scenet.pipeline.compile>`.
         library: Characters to draw from. Defaults to the two shipped puppets.
+        font: A font to letter in, as :func:`compile <scenet.pipeline.compile>` takes it. A
+            letter it lacks is a finding.
+        limits: Limits tighter than the language's, as :func:`compile
+            <scenet.pipeline.compile>` takes them. A value past one is a finding.
         deep: Also compile the document once the rest finds no error. This finds what only
             the solver can, such as a balloon with nowhere to go, and adds what the compiler
             decided: the notes of each panel's :attr:`CompileResult.notes
@@ -64,8 +72,10 @@ def check(
 
     Returns:
         Zero or more findings, those of the document in the order it is written, then the
-        compiler's notes, panel by panel, each at the line that names its panel. A panel
-        written alone is named nowhere, so the `region` of its compiler's notes is `None`.
+        compiler's notes, panel by panel, each where what it is about is written: the line of
+        a balloon, a cast member, a mark. One about a whole panel, or about something the panel
+        does not write itself, is at the line that names the panel; a panel written alone is
+        named nowhere, and there its `region` is `None`.
 
     Raises:
         SourceError: The syntax is not one Scenet reads, or is guessed from a suffix none
@@ -119,19 +129,30 @@ def check(
             source=where,
             base=base,
             library=library,
+            font=font,
             deep=deep,
             root=root,
         )
 
     found = diagnosed(deep=False)
+    if limits is not None:
+        found += _past(limits, text, where, frontend)
     if not deep:
         return found
     if _has_error(found):
         # Not compiled whole: each panel with no fault of its own still is, by itself.
-        return diagnosed(deep=True)
+        over = [item for item in found if limits is not None and item.rule == LIMIT_RULE]
+        placed = diagnosed(deep=True)
+        return [*placed, *(item for item in over if item not in placed)]
     try:
         book = compile_text(
-            text, syntax=frontend.name, source=where, base=base, library=library, root=root
+            text,
+            syntax=frontend.name,
+            source=where,
+            base=base,
+            library=library,
+            font=font,
+            root=root,
         )
     except ScenetError as exc:
         if frontend.name == "script" or (exc.panel is None and exc.loc):
@@ -140,7 +161,7 @@ def check(
         # In a scene, each other panel has a fault of its own to look for. Were none found,
         # the compile's own word stands.
         placed = diagnosed(deep=True)
-        return placed if _has_error(placed) else [*found, *exc.findings]
+        return placed if _has_error(placed) else [*found, *_indexed(exc.findings, text, frontend)]
     # `book.notes`, what reading the document noticed, the check has already said.
     return [*found, *_compile_notes(book, text, frontend)]
 
@@ -163,19 +184,65 @@ def _failure(exc: ScenetError, text: str, source: Path | None, frontend: Fronten
     )
 
 
-def _compile_notes(book: Book, text: str, frontend: Frontend) -> list[Diagnostic]:
-    """What the compiler decided in each panel, at the line that names the panel.
+def _past(limits: Limits, text: str, source: Path | None, frontend: Frontend) -> list[Diagnostic]:
+    """What a document asks for past tighter limits than the language's, as a compile says it."""
+    try:
+        document = frontend.parse(text, source=source)
+    except ScenetError:
+        # What stops it from being read is a finding already.
+        return []
+    found = [
+        Diagnostic(
+            rule=LIMIT_RULE,
+            message=item.message,
+            path=item.loc,
+            source=source,
+            region=(frontend.locate(text, item.loc) if frontend.locate else None) or DOCUMENT_START,
+        )
+        for item in exceeded(document.panels, limits, scene=document.form != "panel")
+    ]
+    return _indexed(found, text, frontend)
 
-    A panel written alone is named nowhere, and its notes have no place in the text.
+
+def _indexed(found: Sequence[Diagnostic], text: str, frontend: Frontend) -> list[Diagnostic]:
+    """Findings of a compile, a list's items at their index, as the check's own have them."""
+    if frontend.locate is None:
+        return list(found)
+    return [replace(item, path=as_written(text, item.path)[0]) for item in found]
+
+
+def _compile_notes(book: Book, text: str, frontend: Frontend) -> list[Diagnostic]:
+    """What the compiler decided in each panel, where the document writes what it is about.
+
+    At the line that names the panel when it is about the whole of it, or about something
+    the panel does not write itself. A panel written alone is named nowhere, so such a note
+    has no place in the text.
     """
     found: list[Diagnostic] = []
     for index, result in enumerate(book.panels.values()):
-        notes = result.notes
-        if notes and notes[0].panel is not None:
-            region = _named_at(notes[0].panel, index, text, frontend)
-            notes = tuple(replace(note, region=region) for note in notes)
-        found += notes
+        for note in result.notes:
+            path, region = note.path, None
+            whole = () if note.panel is None else ("panels", note.panel)
+            if frontend.locate is not None:
+                path, written = as_written(text, note.path)
+                if written and note.path != whole:
+                    region = frontend.locate(text, path)
+            elif frontend.name == "script" and note.panel is not None:
+                region = _event_at(note.panel, note.path[len(whole) :], text)
+            if region is None and note.panel is not None:
+                region = _named_at(note.panel, index, text, frontend)
+            found.append(replace(note, path=path, region=region))
     return found
+
+
+def _event_at(panel: str, path: tuple[str | int, ...], text: str) -> Region | None:
+    """The line of a comic script a path within a panel names: a cue, and nothing else."""
+    match path:
+        case ("script", int(index)):
+            lines = normalise_text(text).split("\n")
+            return whole_line(lines, parse_script_document(text).lines[panel].events[index])
+        case _:
+            return None
 
 
 def _named_at(panel: str, index: int, text: str, frontend: Frontend) -> Region | None:
@@ -193,7 +260,7 @@ def _has_error(found: Sequence[Diagnostic]) -> bool:
     return any(item.level == "error" for item in found)
 
 
-def findings_json(found: Sequence[Diagnostic]) -> str:
+def findings_json(found: Sequence[Diagnostic], *, documents: Collection[Path] | None = None) -> str:
     r"""Findings as `scenet check --format json` writes them: a list, one flat object each.
 
     `scenet schema --findings` describes it. ASCII, whatever the
@@ -201,6 +268,10 @@ def findings_json(found: Sequence[Diagnostic]) -> str:
 
     Args:
         found: The findings, in the order to write them.
+        documents: The files that were checked, as they were named. A finding in any other
+            file -- a puppet, a contract, a `scenet.toml` -- is written with no `path`, whose
+            keys would be that file's own words, and with no absolute path that was not
+            typed. `None` when every finding is in a document.
 
     Returns:
         JSON, indented, ending in a line break.
@@ -211,19 +282,31 @@ def findings_json(found: Sequence[Diagnostic]) -> str:
         >>> findings_json(check("cast: {a: {reference: alice}}"))
         '[]\n'
     """
-    return f"{json.dumps([_as_data(item) for item in found], indent=2)}\n"
+    return f"{json.dumps([_as_data(item, documents) for item in found], indent=2)}\n"
 
 
-def _as_data(item: Diagnostic) -> dict[str, Any]:
+def _file(source: Path, documents: Collection[Path] | None) -> str:
+    """The file a finding is in, as it was named: never absolute when nobody typed it so."""
+    typed = documents is None or any(
+        source == document or (document.is_absolute() and source.is_relative_to(document.parent))
+        for document in documents
+    )
+    return (
+        source.as_posix() if typed or not source.is_absolute() else reported_path(source, root=None)
+    )
+
+
+def _as_data(item: Diagnostic, documents: Collection[Path] | None) -> dict[str, Any]:
     """A finding as one flat object, every key always there."""
     region = item.region
+    elsewhere = documents is not None and item.source is not None and item.source not in documents
     return {
         "rule": item.rule,
         "level": item.level,
         "message": item.message,
         "panel": item.panel,
-        "path": list(item.path),
-        "file": None if item.source is None else item.source.as_posix(),
+        "path": [] if elsewhere else list(item.path),
+        "file": None if item.source is None else _file(item.source, documents),
         "line": None if region is None else region.start.line,
         "column": None if region is None else region.start.column,
         "end_line": None if region is None else region.end.line,
