@@ -645,9 +645,9 @@
     {
       "box": {
         "height": 49.35,
-        "width": 85.72,
-        "x": 134.42,
-        "y": 239.86
+        "width": 84.23,
+        "x": 101.97,
+        "y": 159.17
       },
       "font_size": 21.0,
       "id": "b0",
@@ -663,31 +663,31 @@
           "offsets": [
             [
               0.0,
-              10.37,
-              15.54,
-              27.03,
-              37.61,
-              42.96,
-              48.32,
-              57.39
+              12.12,
+              16.88,
+              28.5,
+              39.33,
+              43.93,
+              48.53,
+              57.92
             ]
           ],
           "origin": [
-            145.97,
-            266.95
+            113.52,
+            186.26
           ],
-          "width": 62.62
+          "width": 61.13
         }
       ],
       "speaker": "alice",
       "tail": {
         "end": [
-          239.36,
-          223.15
+          207.45,
+          183.39
         ],
         "start": [
-          214.3,
-          239.86
+          186.2,
+          183.54
         ]
       }
     }
@@ -703,8 +703,8 @@
   "description": "Medium shot. An office by day. Alice, centre.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },

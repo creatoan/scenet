@@ -854,9 +854,9 @@
     {
       "box": {
         "height": 61.41,
-        "width": 99.25,
-        "x": 182.84,
-        "y": 128.94
+        "width": 98.86,
+        "x": 181.99,
+        "y": 129.38
       },
       "font_size": 26.13,
       "id": "b0",
@@ -872,29 +872,29 @@
           "offsets": [
             [
               0.0,
-              14.0,
-              28.22,
-              41.18,
-              49.98,
-              62.94
+              13.64,
+              27.64,
+              40.73,
+              50.61,
+              63.7
             ]
           ],
           "origin": [
-            197.22,
-            162.65
+            196.37,
+            163.09
           ],
-          "width": 70.5
+          "width": 70.11
         }
       ],
       "speaker": "alice",
       "tail": {
         "end": [
-          292.63,
-          113.12
+          292.55,
+          113.07
         ],
         "start": [
-          272.18,
-          128.94
+          271.34,
+          129.38
         ]
       }
     }
@@ -910,8 +910,8 @@
   "description": "Full shot. The docks at dawn. Alice, centre, pointing.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },

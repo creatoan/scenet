@@ -8,7 +8,7 @@ orphan: true
 
 Two lines a close-up has no room for as lettering is normally set: they take other breaks, less margin and smaller type, and a note says so.
 
-![Close-up. Alice, centre, angry. Alice: You told me the last train left at midnight. Alice, shouting: It left at ten. We are walking home, all the way, in the rain!](../images/gallery/76-a-panel-too-full.svg)
+![Close-up. Alice, centre, angry. Alice: You told me the last train left at midnight. Alice, shouting: It left at ten. We are walking home, in the rain!](../images/gallery/77-a-panel-too-full.svg)
 
 [Open in the playground](https://creatoan.github.io/scenet/playground/#example=a-panel-too-full) · [Read about it](../reference/diagnostics.md#crowded-lettering) · [All examples](../gallery.md#a-panel-too-full)
 
@@ -27,7 +27,7 @@ Two lines a close-up has no room for as lettering is normally set: they take oth
 # `lettering: {size: 28}` of your own is never made smaller: write one, and a panel with no
 # room for it is refused as `balloon-placement`.
 
-panel: {size: [700, 800]}
+panel: {size: [720, 800]}
 camera: {shot: close_up}
 
 cast:
@@ -35,7 +35,7 @@ cast:
 
 script:
   - say: {by: alice, text: "You told me the last train left at midnight."}
-  - say: {by: alice, text: "It left at ten. We are walking home, all the way, in the rain!", kind: shout}
+  - say: {by: alice, text: "It left at ten. We are walking home, in the rain!", kind: shout}
 
 # Try this: delete the "# " that starts the last line. Nobody called Carol is in the cast,
 # so a line she speaks is the error `unknown-actor`, on that line.

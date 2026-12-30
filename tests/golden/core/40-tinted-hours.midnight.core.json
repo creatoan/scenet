@@ -2668,7 +2668,7 @@
     {
       "box": {
         "height": 58.52,
-        "width": 131.85,
+        "width": 132.47,
         "x": 17.6,
         "y": 17.6
       },
@@ -2687,21 +2687,21 @@
           "offsets": [
             [
               0.0,
-              19.74,
-              26.38,
-              41.36,
-              56.06,
-              62.69,
-              77.56,
-              92.09,
-              101.56
+              23.58,
+              29.9,
+              44.77,
+              60.31,
+              66.64,
+              81.28,
+              96.07,
+              104.92
             ]
           ],
           "origin": [
             29.36,
             50.08
           ],
-          "width": 108.33
+          "width": 108.95
         }
       ]
     }
@@ -2709,8 +2709,8 @@
   "description": "Long shot. The docks at night, in the rain. Alice, left, arms crossed, looking at Bob; Bob, right.",
   "fonts": {
     "italic": {
-      "family": "Source Sans Pro",
-      "sha256": "36133e9f508b0b4c639e84b2a09855350be0b13700ad729ab519aa78e5c48d20",
+      "family": "Comic Neue",
+      "sha256": "0d367cd952a47c60a3a7276c59a0fb43edbe7e04afec2a3b307b9b790cd5635e",
       "style": "Italic"
     }
   },

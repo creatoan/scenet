@@ -861,10 +861,10 @@
   "balloons": [
     {
       "box": {
-        "height": 54.29,
-        "width": 144.42,
-        "x": 235.83,
-        "y": 344.82
+        "height": 83.16,
+        "width": 93.32,
+        "x": 22.57,
+        "y": 268.61
       },
       "font_size": 23.1,
       "id": "b0",
@@ -872,7 +872,8 @@
       "label": "Pip, whispering: And so loud.",
       "line_height": 28.88,
       "lines": [
-        "And so loud."
+        "And so",
+        "loud."
       ],
       "order": 0,
       "setting": [
@@ -880,35 +881,45 @@
           "offsets": [
             [
               0.0,
-              12.57,
-              25.21,
-              38.03,
-              42.65,
-              52.33,
-              64.85,
-              69.47,
-              75.36,
-              87.88,
-              100.44,
-              113.26
+              13.42,
+              26.2,
+              38.44,
+              46.16,
+              55.7
             ]
           ],
           "origin": [
-            248.53,
-            374.62
+            35.27,
+            298.4
           ],
-          "width": 119.01
+          "width": 67.91
+        },
+        {
+          "offsets": [
+            [
+              0.0,
+              5.06,
+              17.28,
+              29.08,
+              41.33
+            ]
+          ],
+          "origin": [
+            46.8,
+            327.28
+          ],
+          "width": 44.86
         }
       ],
       "speaker": "pip",
       "tail": {
         "end": [
-          255.59,
-          277.06
+          148.16,
+          259.14
         ],
         "start": [
-          293.04,
-          344.82
+          115.89,
+          280.01
         ]
       }
     }
@@ -924,8 +935,8 @@
   "description": "Cowboy shot. The docks at dusk. Pip, centre, scared.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },

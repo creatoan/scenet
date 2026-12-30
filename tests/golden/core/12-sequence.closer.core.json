@@ -867,16 +867,16 @@
   "balloons": [
     {
       "box": {
-        "height": 46.06,
-        "width": 104.1,
-        "x": 327.94,
-        "y": 115.93
+        "height": 67.43,
+        "width": 150.54,
+        "x": 276.74,
+        "y": 75.68
       },
-      "font_size": 19.6,
+      "font_size": 21.0,
       "id": "b0",
       "kind": "shout",
       "label": "Bob, shouting: Fine. Talk.",
-      "line_height": 24.5,
+      "line_height": 26.25,
       "lines": [
         "Fine. Talk."
       ],
@@ -886,34 +886,34 @@
           "offsets": [
             [
               0.0,
-              9.68,
-              14.51,
-              25.23,
-              34.95,
-              39.83,
-              43.75,
-              52.82,
-              62.7,
-              67.7,
-              77.66
+              12.11,
+              16.88,
+              28.49,
+              39.02,
+              42.23,
+              49.24,
+              58.25,
+              69.09,
+              73.69,
+              83.85
             ]
           ],
           "origin": [
-            338.72,
-            141.21
+            308.48,
+            111.81
           ],
-          "width": 82.54
+          "width": 87.07
         }
       ],
       "speaker": "bob",
       "tail": {
         "end": [
-          461.43,
-          124.15
+          453.7,
+          109.85
         ],
         "start": [
-          432.03,
-          129.5
+          427.27,
+          109.73
         ]
       }
     }
@@ -930,8 +930,8 @@
   "description": "Close-up, from a low angle. Alice, left, pointing; Bob, right, hands on hips.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },

@@ -802,17 +802,17 @@
   "captions": [
     {
       "box": {
-        "height": 17.76,
-        "width": 23.49,
+        "height": 37.62,
+        "width": 46.3,
         "x": 5.95,
         "y": 5.95
       },
-      "font_size": 8.5,
+      "font_size": 18.0,
       "id": "c0",
       "italic": true,
       "kind": "locale",
       "label": "Caption: 9:14.",
-      "line_height": 10.62,
+      "line_height": 22.5,
       "lines": [
         "9:14."
       ],
@@ -822,17 +822,17 @@
           "offsets": [
             [
               0.0,
-              4.08,
-              6.14,
-              10.22,
-              14.3
+              9.59,
+              12.73,
+              19.85,
+              28.58
             ]
           ],
           "origin": [
-            9.52,
-            15.81
+            13.51,
+            26.83
           ],
-          "width": 16.35
+          "width": 31.18
         }
       ]
     }
@@ -840,8 +840,8 @@
   "description": "Close-up. A street by day. Bob, centre, bored.",
   "fonts": {
     "italic": {
-      "family": "Source Sans Pro",
-      "sha256": "36133e9f508b0b4c639e84b2a09855350be0b13700ad729ab519aa78e5c48d20",
+      "family": "Comic Neue",
+      "sha256": "0d367cd952a47c60a3a7276c59a0fb43edbe7e04afec2a3b307b9b790cd5635e",
       "style": "Italic"
     }
   },

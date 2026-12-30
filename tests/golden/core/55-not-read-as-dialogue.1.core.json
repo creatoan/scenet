@@ -881,9 +881,9 @@
     {
       "box": {
         "height": 80.64,
-        "width": 134.44,
-        "x": 98.34,
-        "y": 86.19
+        "width": 138.36,
+        "x": 94.59,
+        "y": 86.93
       },
       "font_size": 22.4,
       "id": "b0",
@@ -900,48 +900,48 @@
           "offsets": [
             [
               0.0,
-              17.6,
-              29.79,
-              40.9,
-              48.45,
-              59.56,
-              64.04,
-              80.03,
-              91.14,
-              98.69
+              19.42,
+              31.42,
+              42.65,
+              51.11,
+              62.34,
+              69.82,
+              82.81,
+              94.03,
+              102.5
             ]
           ],
           "origin": [
-            110.66,
-            115.09
+            106.91,
+            115.83
           ],
-          "width": 109.8
+          "width": 113.72
         },
         {
           "offsets": [
             [
               0.0,
-              10.37,
-              22.51,
-              34.7
+              9.68,
+              21.53,
+              32.98
             ]
           ],
           "origin": [
-            143.45,
-            143.09
+            141.67,
+            143.83
           ],
-          "width": 44.22
+          "width": 44.2
         }
       ],
       "speaker": "MAYA",
       "tail": {
         "end": [
-          262.07,
-          100.47
+          262.11,
+          100.53
         ],
         "start": [
-          232.79,
-          108.37
+          232.95,
+          108.46
         ]
       }
     }
@@ -957,8 +957,8 @@
   "description": "Maya waits at the door; Theo comes down the stairs at last. THOE: Asleep, mostly.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },

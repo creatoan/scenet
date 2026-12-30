@@ -882,10 +882,10 @@
   "balloons": [
     {
       "box": {
-        "height": 82.25,
-        "width": 202.34,
-        "x": 246.59,
-        "y": 58.65
+        "height": 112.83,
+        "width": 285.91,
+        "x": 157.55,
+        "y": 23.79
       },
       "font_size": 35.0,
       "id": "b0",
@@ -901,35 +901,35 @@
           "offsets": [
             [
               0.0,
-              26.95,
-              44.59,
-              53.2,
-              65.03,
-              72.03,
-              81.9,
-              100.87,
-              113.02,
-              120.02,
-              139.06,
-              153.72
+              27.97,
+              46.03,
+              53.97,
+              63.98,
+              75.67,
+              84.81,
+              103.32,
+              117.22,
+              128.91,
+              146.79,
+              161.35
             ]
           ],
           "origin": [
-            265.84,
-            103.8
+            215.54,
+            84.23
           ],
-          "width": 163.84
+          "width": 169.93
         }
       ],
       "speaker": "pip",
       "tail": {
         "end": [
-          478.6,
-          186.65
+          477.56,
+          191.73
         ],
         "start": [
-          409.7,
-          140.9
+          390.06,
+          136.61
         ]
       }
     }
@@ -945,8 +945,8 @@
   "description": "Cowboy shot. The docks at dusk. Pip, centre, pointing, shouting.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },

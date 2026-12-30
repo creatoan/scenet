@@ -449,16 +449,16 @@
   "balloons": [
     {
       "box": {
-        "height": 42.77,
-        "width": 98.86,
+        "height": 49.35,
+        "width": 116.21,
         "x": 50.4,
         "y": 50.4
       },
-      "font_size": 18.2,
+      "font_size": 21.0,
       "id": "b0",
       "kind": "speech",
       "label": "Carol, off panel: Over here!",
-      "line_height": 22.75,
+      "line_height": 26.25,
       "lines": [
         "Over here!"
       ],
@@ -469,48 +469,48 @@
           "offsets": [
             [
               0.0,
-              12.08,
-              20.51,
-              29.54,
-              35.85,
-              39.49,
-              49.39,
-              58.42,
-              64.55,
-              73.58
+              13.5,
+              21.86,
+              32.38,
+              40.72,
+              47.73,
+              58.99,
+              69.51,
+              77.45,
+              87.97
             ]
           ],
           "origin": [
-            60.41,
-            73.88
+            61.95,
+            77.49
           ],
-          "width": 78.84
+          "width": 93.11
         }
       ],
       "speaker": "carol",
       "tail": {
         "end": [
           0.0,
-          71.78
+          75.08
         ],
         "start": [
           50.4,
-          71.78
+          75.08
         ]
       }
     },
     {
       "box": {
-        "height": 42.77,
-        "width": 67.96,
-        "x": 264.96,
-        "y": 182.82
+        "height": 49.35,
+        "width": 81.04,
+        "x": 250.67,
+        "y": 182.74
       },
-      "font_size": 18.2,
+      "font_size": 21.0,
       "id": "b1",
       "kind": "speech",
       "label": "Bob: Carol?",
-      "line_height": 22.75,
+      "line_height": 26.25,
       "lines": [
         "Carol?"
       ],
@@ -520,29 +520,29 @@
           "offsets": [
             [
               0.0,
-              10.39,
-              19.57,
-              25.7,
-              35.56,
-              40.2
+              12.89,
+              23.73,
+              31.71,
+              42.82,
+              47.42
             ]
           ],
           "origin": [
-            274.97,
-            206.3
+            262.22,
+            209.83
           ],
-          "width": 47.94
+          "width": 57.94
         }
       ],
       "speaker": "bob",
       "tail": {
         "end": [
-          363.02,
-          194.97
+          363.67,
+          196.01
         ],
         "start": [
-          332.91,
-          199.31
+          331.71,
+          201.04
         ]
       }
     }
@@ -558,8 +558,8 @@
   "description": "Medium shot. Bob, centre, looking off panel at Carol.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },

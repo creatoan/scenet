@@ -3322,9 +3322,12 @@ every face, `font: fonts/Comic-Regular.ttf`, or a mapping with a file for each.
   measured as a blank and drawn as nothing. A space may be missing, and is set as wide as the
   face's own word space; a zero-width joiner, a variation selector or another default-ignorable
   character may be missing too, and takes no room. U+1680 OGHAM SPACE MARK is drawn, so it is not
-  one of the spaces. A combining mark is a
-  character of its own, for text is lettered as written: write an accented letter as the one
-  precomposed character when the face has no combining marks.
+  one of the spaces.
+- **An accented letter may be written as one character or as two.** `é` typed as `e` and a
+  combining U+0301, as macOS writes file names, is lettered as the one letter `é` when the face
+  has it, and so are two marks on a letter, in either order. When the face has not, the letter and
+  the mark are set one after the other, and a mark the face lacks is a `missing-glyph`. The text
+  Panel Core records, and the one a screen reader reads, stay as you wrote them.
 - **A face you do not name stands in from one you do**, and the compiler says so when a stand-in
   is used; see each face's card below. A family from one file stays one family, rather than
   mixing your face with the shipped one.
@@ -3336,11 +3339,9 @@ whose fonts it was not given rather than draw its lettering in a face it was not
 
 The faces letterers use are mostly commercial, or free only on their own terms. You can name one;
 Scenet can only ship a face whose licence allows it, which is why the default is Comic Neue, under
-the SIL Open Font License. It draws the letters of most languages of western and central Europe. It
-has no Greek, no Cyrillic and no Vietnamese, and lacks some letters of Turkish, Romanian, Latvian,
-Lithuanian, Welsh and Maltese and the long vowels of romanised Japanese: for those, name a font that
-has them, such as
-[Source Sans Pro, the default up to 0.17](https://creatoan.github.io/scenet/howto/letter_in_your_own_font.html#keep-source-sans-pro). In the
+the SIL Open Font License. It is completed to write 66 alphabets: those of Europe in Latin letters,
+Vietnamese and romanised Japanese, Greek, and the Cyrillic of the Slavic languages. For any other,
+name a font that has it. In the
 [playground](https://creatoan.github.io/scenet/playground/), **Font…** adds a file to the
 document's `fonts/` folder for as long as the tab is open.
 
@@ -7630,9 +7631,9 @@ cast:
 | Keys | [`caption.text`](https://creatoan.github.io/scenet/reference/language/script.html#captiontext), [`lettering.font`](https://creatoan.github.io/scenet/reference/language/lettering.html#letteringfont), [`say.text`](https://creatoan.github.io/scenet/reference/language/script.html#saytext), [`script`](https://creatoan.github.io/scenet/reference/language/script.html#script), [`sfx.text`](https://creatoan.github.io/scenet/reference/language/script.html#sfxtext) |
 | Since | 0.16 |
 
-**Why it happens.** Lettering is measured and drawn from the same font, so a character that font cannot draw would be measured as a blank and drawn as nothing. Every balloon, caption and sound effect is read in the face that letters each of its characters -- regular for dialogue, italic for most captions, bold italic for a stressed word, the display face for a sound effect, or the face standing in for one the document did not name -- and a character that face has no glyph for, other than `.notdef`, is one finding at the text naming each, with its code point. The quotation marks Scenet adds to a `spoken` caption are read too, and said to be Scenet's. A combining mark is a character of its own: text is lettered as written, never normalised. A space may be missing: a face that lacks one sets it as wide as its own word space. So may a default-ignorable character such as a zero-width joiner or a variation selector, which a face that lacks it letters at no width. Neither is drawn.
+**Why it happens.** Lettering is measured and drawn from the same font, so a character that font cannot draw would be measured as a blank and drawn as nothing. Every balloon, caption and sound effect is read in the face that letters each of its characters -- regular for dialogue, italic for most captions, bold italic for a stressed word, the display face for a sound effect, or the face standing in for one the document did not name -- and a character that face has no glyph for, other than `.notdef`, is one finding at the text naming each, with its code point. The quotation marks Scenet adds to a `spoken` caption are read too, and said to be Scenet's. A letter and the combining marks after it are lettered as the one letter they make when the face has it; a mark of any other is a character of its own. A space may be missing: a face that lacks one sets it as wide as its own word space. So may a default-ignorable character such as a zero-width joiner or a variation selector, which a face that lacks it letters at no width. Neither is drawn.
 
-**How to fix it.** Letter the text in a face that has the character, named in `lettering.font`, or write it another way: an accented letter as the one precomposed character (`é`, U+00E9) rather than a letter and a combining mark.
+**How to fix it.** Letter the text in a face that has the character, named in `lettering.font`, or write the text without it. An accented letter reads the same written as one precomposed character (`é`, U+00E9) or as a letter and a combining mark, so writing it the other way does not help.
 
 Checked as `missing-glyph.panel.yaml`:
 
@@ -9101,7 +9102,7 @@ script:
 `scenet build crowded-lettering.panel.yaml` says:
 
 ```text
-note: the lettering did not fit as it is normally set, so it is set with other line breaks, less margin and type of 16.8 units instead of 21; use fewer words or a wider panel
+crowded-lettering.panel.yaml: note: crowded-lettering: the lettering did not fit as it is normally set, so it is set with other line breaks, less margin and type of 16.8 units instead of 21; use fewer words or a wider panel
 ```
 
 Fixed:
@@ -14595,7 +14596,7 @@ Two lines a close-up has no room for as lettering is normally set: they take oth
 
 It gives the note `crowded-lettering`: no fault, since a note never stops a document.
 
-`76-a-panel-too-full.panel.yaml`
+`77-a-panel-too-full.panel.yaml`
 
 ```yaml
 # A panel too full for its lettering: a note, not an error.
@@ -14610,7 +14611,7 @@ It gives the note `crowded-lettering`: no fault, since a note never stops a docu
 # `lettering: {size: 28}` of your own is never made smaller: write one, and a panel with no
 # room for it is refused as `balloon-placement`.
 
-panel: {size: [700, 800]}
+panel: {size: [720, 800]}
 camera: {shot: close_up}
 
 cast:
@@ -14618,7 +14619,7 @@ cast:
 
 script:
   - say: {by: alice, text: "You told me the last train left at midnight."}
-  - say: {by: alice, text: "It left at ten. We are walking home, all the way, in the rain!", kind: shout}
+  - say: {by: alice, text: "It left at ten. We are walking home, in the rain!", kind: shout}
 
 # Try this: delete the "# " that starts the last line. Nobody called Carol is in the cast,
 # so a line she speaks is the error `unknown-actor`, on that line.

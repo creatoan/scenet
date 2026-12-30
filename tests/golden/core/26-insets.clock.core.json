@@ -803,7 +803,7 @@
     {
       "box": {
         "height": 43.89,
-        "width": 58.04,
+        "width": 54.01,
         "x": 5.94,
         "y": 251.57
       },
@@ -822,17 +822,17 @@
           "offsets": [
             [
               0.0,
-              10.08,
-              15.16,
-              25.24,
-              35.32
+              11.19,
+              14.85,
+              23.16,
+              33.35
             ]
           ],
           "origin": [
             14.76,
             275.93
           ],
-          "width": 40.4
+          "width": 36.37
         }
       ]
     }
@@ -840,8 +840,8 @@
   "description": "Close-up. A street by day. Bob, centre, bored.",
   "fonts": {
     "italic": {
-      "family": "Source Sans Pro",
-      "sha256": "36133e9f508b0b4c639e84b2a09855350be0b13700ad729ab519aa78e5c48d20",
+      "family": "Comic Neue",
+      "sha256": "0d367cd952a47c60a3a7276c59a0fb43edbe7e04afec2a3b307b9b790cd5635e",
       "style": "Italic"
     }
   },

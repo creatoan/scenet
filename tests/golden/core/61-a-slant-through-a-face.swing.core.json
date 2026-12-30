@@ -719,16 +719,16 @@
   "balloons": [
     {
       "box": {
-        "height": 20.56,
-        "width": 45.84,
-        "x": 207.12,
-        "y": 108.6
+        "height": 67.42,
+        "width": 149.53,
+        "x": 94.83,
+        "y": 110.21
       },
-      "font_size": 8.75,
+      "font_size": 21.0,
       "id": "b0",
       "kind": "shout",
       "label": "Alice, shouting: Take that!",
-      "line_height": 10.94,
+      "line_height": 26.25,
       "lines": [
         "Take that!"
       ],
@@ -738,33 +738,33 @@
           "offsets": [
             [
               0.0,
-              4.05,
-              8.46,
-              12.64,
-              16.98,
-              18.73,
-              21.68,
-              26.44,
-              30.73,
-              33.69
+              9.01,
+              19.84,
+              29.57,
+              40.09,
+              47.1,
+              53.11,
+              64.36,
+              75.2,
+              81.21
             ]
           ],
           "origin": [
-            211.93,
-            119.88
+            126.42,
+            146.33
           ],
-          "width": 36.22
+          "width": 86.35
         }
       ],
       "speaker": "alice",
       "tail": {
         "end": [
-          268.89,
-          113.0
+          271.93,
+          117.36
         ],
         "start": [
-          252.96,
-          115.41
+          244.36,
+          124.52
         ]
       }
     }
@@ -780,8 +780,8 @@
   "description": "Full shot. A street at night. Alice, centre, pointing, shouting.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },

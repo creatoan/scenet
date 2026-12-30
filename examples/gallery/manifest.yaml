@@ -535,7 +535,7 @@ examples:
     doc: reference/diagnostics.md#dropped-relation
     notes: [dropped-relation]
   - id: a-panel-too-full
-    file: 76-a-panel-too-full.panel.yaml
+    file: 77-a-panel-too-full.panel.yaml
     title: "A panel too full"
     kind: panel
     group: What Scenet tells you

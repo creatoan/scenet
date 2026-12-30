@@ -5,24 +5,11 @@
 # Faults to fix before 1.0: each is a strict expected failure.
 - {rule: tails cross no caption or sound, picture: 67-written-like-a-screenplay.1, issue: "#387", grade: fault to fix before 1.0}
 - {rule: nothing leaves the panel, picture: 57-a-tail-that-bends, issue: "#387", grade: fault to fix before 1.0}
-- {rule: nothing leaves the panel, picture: 64-a-manga-script.2-1, issue: "#387", grade: fault to fix before 1.0}
-- {rule: nothing leaves the panel, picture: 64-a-manga-script.2-3, issue: "#387", grade: fault to fix before 1.0}
-- {rule: nothing leaves the panel, picture: 65-french-shots-abbreviated.4, issue: "#387", grade: fault to fix before 1.0}
 
 # Tails across another balloon: strict expected failures.
-- {rule: tails cross no balloon, picture: 04-balloon-kinds, issue: "#387"}  # b2 over b0
-- {rule: tails cross no balloon, picture: 44-the-other-zones, issue: "#387"}  # b1, b4 over b0, b1
 
 # Letters that touch or cross the outline drawn round them: strict expected failures, fixed
 # with the default lettering.
-- {rule: letters are inside, picture: 04-balloon-kinds, issue: "#458"}  # b3, a thought
-- {rule: letters are inside, picture: 13-comic-script.2, issue: "#458"}  # b1, a shout
-- {rule: letters are inside, picture: 24-page.closer, issue: "#458"}  # b0, speech
-- {rule: letters are inside, picture: 34-supplied-art.arrival, issue: "#458"}  # b0, speech
-- {rule: letters are inside, picture: 38-tour.worry, issue: "#458"}  # b0, a thought
-- {rule: letters are inside, picture: 53-too-many-words, issue: "#458"}  # b1, speech
-- {rule: letters are inside, picture: 64-a-manga-script.1-1, issue: "#458"}  # b0, a thought
-- {rule: letters are inside, picture: 64-a-manga-script.2-3, issue: "#458"}  # b1, a shout
 
 # The generated panels of invariants_sample.yaml that break a rule today.
 - {rule: tails cross no balloon, sample: sample-26, issue: "#387"}
@@ -34,41 +21,5 @@
 # A matter of degree: a balloon over a figure although a place of its size is free, with the
 # share of itself it covers, in percent. No more than this today: a picture that gets worse
 # fails, and one that gets better must be updated here.
-- {rule: no balloon covers a figure needlessly, picture: 01-two-characters, balloon: b0, share: 83.3, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 04-balloon-kinds, balloon: b0, share: 2.5, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 04-balloon-kinds, balloon: b2, share: 6.3, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 04-balloon-kinds, balloon: b3, share: 11.0, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 07-gaze, balloon: b0, share: 36.9, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 10-crowd-pullback, balloon: b0, share: 78.2, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 10-crowd-pullback, balloon: b1, share: 62.6, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 12-sequence.establishing, balloon: b0, share: 1.3, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 13-comic-script.1, balloon: b0, share: 3.9, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 13-comic-script.2, balloon: b1, share: 100.0, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 14-lettering, balloon: b0, share: 3.6, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 23-emanata.dizzy, balloon: b0, share: 1.5, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 28-emphasis, balloon: b0, share: 1.2, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 29-type-size.inside, balloon: b0, share: 14.4, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 29-type-size.inside, balloon: b1, share: 9.3, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 31-dark-horse.1, balloon: b0, share: 3.0, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 32-off-panel.answer, balloon: b3, share: 1.8, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 33-planche.2, balloon: b0, share: 12.1, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 34-supplied-art.framed, balloon: b0, share: 51.5, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 36-right-to-left.street, balloon: b0, share: 2.3, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 36-right-to-left.street, balloon: b1, share: 5.6, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 37-left-to-right.street, balloon: b0, share: 2.3, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 37-left-to-right.street, balloon: b1, share: 5.6, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 44-the-other-zones, balloon: b0, share: 5.3, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 45-a-description, balloon: b0, share: 24.4, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 45-a-description, balloon: b1, share: 9.3, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 49-leaving-someone-out.alone, balloon: b0, share: 1.4, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 58-a-mouth-cropped-away, balloon: b1, share: 23.1, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 64-a-manga-script.2-2, balloon: b0, share: 64.5, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 64-a-manga-script.2-3, balloon: b0, share: 53.3, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 64-a-manga-script.2-3, balloon: b1, share: 57.9, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 65-french-shots-abbreviated.3, balloon: b1, share: 3.5, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 67-written-like-a-screenplay.2, balloon: b2, share: 77.2, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 69-a-puppet-of-your-own.ask, balloon: b0, share: 1.1, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 69-a-puppet-of-your-own.loud, balloon: b0, share: 54.2, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 69-a-puppet-of-your-own.wave, balloon: b0, share: 3.7, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 71-a-complete-panel, balloon: b0, share: 83.3, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 73-panels-that-bleed.dock, balloon: b0, share: 1.3, issue: "#387"}
+- {rule: no balloon covers a figure needlessly, picture: 32-off-panel.answer, balloon: b3, share: 1.4, issue: "#387"}
+- {rule: no balloon covers a figure needlessly, picture: 34-supplied-art.framed, balloon: b0, share: 39.3, issue: "#387"}

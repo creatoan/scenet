@@ -431,6 +431,8 @@
       "source": "examples/gallery/76-nearly-a-heading.script"
     }
   ],
+  "examples/gallery/77-a-panel-too-full.panel.yaml": [],
+  "examples/gallery/77-a-panel-too-full.panel.yaml --deep": [],
   "tests/finding_corpus/a-book.scene.yaml": [
     {
       "fingerprint": "fc1e7187840f928216ec7fd255af5054",
@@ -4218,7 +4220,7 @@
     {
       "fingerprint": "c5353a414451c373f27fb7f4063e6081",
       "level": "error",
-      "message": "no legal position for balloon 0 spoken by 'alice': every candidate either covered a face, left the panel, overlapped another balloon, lay under an inset, or broke reading order",
+      "message": "no legal position for balloon 0 spoken by 'alice': every candidate either covered a face, left the panel, overlapped another balloon, lay under an inset, or broke reading order; use fewer words, a wider panel or a smaller `lettering.size`",
       "panel": "one",
       "path": [
         "panels",
@@ -5259,7 +5261,7 @@
     {
       "fingerprint": "e41fc3348d55551d529011b4d15a1409",
       "level": "error",
-      "message": "no legal position for balloon 0 spoken by 'alice': every candidate either covered a face, left the panel, overlapped another balloon, lay under an inset, or broke reading order",
+      "message": "no legal position for balloon 0 spoken by 'alice': every candidate either covered a face, left the panel, overlapped another balloon, lay under an inset, or broke reading order; use fewer words, a wider panel or a smaller `lettering.size`",
       "panel": "two",
       "path": [
         "panels",
@@ -5316,7 +5318,7 @@
     {
       "fingerprint": "89318d901e4ddbb5cea64fbe7ccd829e",
       "level": "error",
-      "message": "no legal position for balloon 0 spoken by 'ALICE': every candidate either covered a face, left the panel, overlapped another balloon, lay under an inset, or broke reading order",
+      "message": "no legal position for balloon 0 spoken by 'ALICE': every candidate either covered a face, left the panel, overlapped another balloon, lay under an inset, or broke reading order; use fewer words, a wider panel or a smaller `lettering.size`",
       "panel": "2",
       "path": [
         "panels",
@@ -9227,7 +9229,7 @@
     {
       "fingerprint": "cb10bce7f0ca208f962e9a46a590c7a7",
       "level": "error",
-      "message": "no legal position for balloon 0 spoken by 'alice': every candidate either covered a face, left the panel, overlapped another balloon, lay under an inset, or broke reading order",
+      "message": "no legal position for balloon 0 spoken by 'alice': every candidate either covered a face, left the panel, overlapped another balloon, lay under an inset, or broke reading order; use fewer words, a wider panel or a smaller `lettering.size`",
       "path": [
         "script",
         0
@@ -9560,6 +9562,8 @@
       "source": "tests/rule_corpus/cropped-mouth.panel.yaml"
     }
   ],
+  "tests/rule_corpus/crowded-lettering.panel.yaml": [],
+  "tests/rule_corpus/crowded-lettering.panel.yaml --deep": [],
   "tests/rule_corpus/curved-tail.panel.yaml": [],
   "tests/rule_corpus/curved-tail.panel.yaml --deep": [],
   "tests/rule_corpus/document-kind.scene.yaml": [
@@ -10016,6 +10020,8 @@
       "source": "tests/rule_corpus/fixed/cropped-mouth.panel.yaml"
     }
   ],
+  "tests/rule_corpus/fixed/crowded-lettering.panel.yaml": [],
+  "tests/rule_corpus/fixed/crowded-lettering.panel.yaml --deep": [],
   "tests/rule_corpus/fixed/curved-tail.panel.yaml": [],
   "tests/rule_corpus/fixed/curved-tail.panel.yaml --deep": [],
   "tests/rule_corpus/fixed/document-kind.scene.yaml": [],
@@ -10798,7 +10804,7 @@
     {
       "fingerprint": "017a6a6fa499b81e1b4cac46c12593b3",
       "level": "error",
-      "message": "'漢' (U+6F22) has no glyph in Source Sans Pro Regular, the regular face this balloon is lettered in, so it would not be drawn",
+      "message": "'漢' (U+6F22) has no glyph in Comic Neue Regular, the regular face this balloon is lettered in, so it would not be drawn",
       "path": [
         "script",
         0,
@@ -10819,7 +10825,7 @@
     {
       "fingerprint": "017a6a6fa499b81e1b4cac46c12593b3",
       "level": "error",
-      "message": "'漢' (U+6F22) has no glyph in Source Sans Pro Regular, the regular face this balloon is lettered in, so it would not be drawn",
+      "message": "'漢' (U+6F22) has no glyph in Comic Neue Regular, the regular face this balloon is lettered in, so it would not be drawn",
       "path": [
         "script",
         0,

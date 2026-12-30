@@ -1021,9 +1021,9 @@
     {
       "box": {
         "height": 57.58,
-        "width": 78.3,
-        "x": 211.85,
-        "y": 131.02
+        "width": 80.48,
+        "x": 210.04,
+        "y": 131.73
       },
       "font_size": 24.5,
       "id": "b0",
@@ -1039,27 +1039,27 @@
           "offsets": [
             [
               0.0,
-              14.41,
-              27.69,
-              40.94
+              15.19,
+              28.15,
+              41.26
             ]
           ],
           "origin": [
-            225.32,
-            162.62
+            223.51,
+            163.33
           ],
-          "width": 51.35
+          "width": 53.53
         }
       ],
       "speaker": "alice",
       "tail": {
         "end": [
-          303.49,
-          120.85
+          303.53,
+          120.88
         ],
         "start": [
-          289.79,
-          131.02
+          288.95,
+          131.73
         ]
       }
     }
@@ -1075,8 +1075,8 @@
   "description": "Full shot. Alice, left, surprised; Bob, centre, pointing, shouting, dashing off.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },

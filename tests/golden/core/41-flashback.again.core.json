@@ -1152,8 +1152,8 @@
     {
       "box": {
         "height": 117.6,
-        "width": 209.75,
-        "x": 1415.51,
+        "width": 212.04,
+        "x": 1415.52,
         "y": 157.22
       },
       "font_size": 32.67,
@@ -1171,50 +1171,50 @@
           "offsets": [
             [
               0.0,
-              21.13,
-              37.34,
-              45.38,
-              56.42,
-              74.19,
-              90.39,
-              101.73,
-              108.26,
-              126.04,
-              142.5,
-              157.63
+              21.49,
+              37.86,
+              45.28,
+              54.62,
+              72.13,
+              88.5,
+              101.47,
+              112.38,
+              129.89,
+              146.75,
+              159.75
             ]
           ],
           "origin": [
-            1433.47,
+            1433.48,
             199.37
           ],
-          "width": 173.84
+          "width": 176.12
         },
         {
           "offsets": [
             [
               0.0,
-              15.13,
-              32.84,
-              50.61
+              14.11,
+              31.39,
+              48.09
             ]
           ],
           "origin": [
-            1491.01,
+            1495.0,
             240.2
           ],
-          "width": 58.74
+          "width": 53.09
         }
       ],
       "speaker": "bob",
       "tail": {
         "end": [
-          1354.95,
-          248.73
+          1354.92,
+          248.85
         ],
         "start": [
-          1415.51,
-          236.76
+          1415.52,
+          236.91
         ]
       }
     }
@@ -1230,8 +1230,8 @@
   "description": "Medium shot. A street at dusk. Alice, centre left, looking at Bob; Bob, centre right, looking at Alice.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },

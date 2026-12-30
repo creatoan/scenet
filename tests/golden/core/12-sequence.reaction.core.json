@@ -875,16 +875,16 @@
   "balloons": [
     {
       "box": {
-        "height": 46.06,
-        "width": 76.75,
-        "x": 350.53,
-        "y": 118.59
+        "height": 49.35,
+        "width": 80.35,
+        "x": 346.2,
+        "y": 117.99
       },
-      "font_size": 19.6,
+      "font_size": 21.0,
       "id": "b0",
       "kind": "whisper",
       "label": "Bob, whispering: Do we.",
-      "line_height": 24.5,
+      "line_height": 26.25,
       "lines": [
         "Do we."
       ],
@@ -894,29 +894,29 @@
           "offsets": [
             [
               0.0,
-              12.05,
-              22.68,
-              26.6,
-              40.59,
-              50.31
+              13.21,
+              24.32,
+              31.33,
+              43.51,
+              54.04
             ]
           ],
           "origin": [
-            361.31,
-            143.87
+            357.75,
+            145.08
           ],
-          "width": 55.19
+          "width": 57.25
         }
       ],
       "speaker": "bob",
       "tail": {
         "end": [
-          455.85,
-          130.6
+          456.04,
+          130.9
         ],
         "start": [
-          427.29,
-          135.3
+          426.55,
+          135.88
         ]
       }
     }
@@ -933,8 +933,8 @@
   "description": "Medium close-up. Alice, left, pointing; Bob, right, arms crossed.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },

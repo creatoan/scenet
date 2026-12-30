@@ -957,10 +957,10 @@
   "balloons": [
     {
       "box": {
-        "height": 126.0,
-        "width": 155.47,
-        "x": 711.85,
-        "y": 280.7
+        "height": 82.25,
+        "width": 210.31,
+        "x": 698.08,
+        "y": 308.23
       },
       "font_size": 35.0,
       "id": "b0",
@@ -968,8 +968,7 @@
       "label": "Pip: Still waiting.",
       "line_height": 43.75,
       "lines": [
-        "Still",
-        "waiting."
+        "Still waiting."
       ],
       "order": 0,
       "setting": [
@@ -977,47 +976,37 @@
           "offsets": [
             [
               0.0,
-              17.86,
-              29.69,
-              38.3,
-              47.22
+              19.32,
+              29.33,
+              37.27,
+              44.94,
+              52.6,
+              64.29,
+              84.59,
+              102.65,
+              110.6,
+              120.61,
+              128.55,
+              147.91,
+              166.46
             ]
           ],
           "origin": [
-            761.51,
-            325.85
+            717.33,
+            353.38
           ],
-          "width": 56.14
-        },
-        {
-          "offsets": [
-            [
-              0.0,
-              24.78,
-              42.42,
-              51.03,
-              62.86,
-              71.47,
-              90.62,
-              108.26
-            ]
-          ],
-          "origin": [
-            731.1,
-            369.6
-          ],
-          "width": 116.97
+          "width": 171.81
         }
       ],
       "speaker": "pip",
       "tail": {
         "end": [
-          642.63,
-          320.76
+          641.61,
+          322.25
         ],
         "start": [
-          711.85,
-          331.57
+          698.08,
+          331.72
         ]
       }
     }
@@ -1033,8 +1022,8 @@
   "description": "Cowboy shot. The docks at dusk. Pip, centre, hands on hips, bored.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },

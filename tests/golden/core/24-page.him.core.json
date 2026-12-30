@@ -1183,7 +1183,7 @@
     {
       "box": {
         "height": 57.58,
-        "width": 122.99,
+        "width": 123.92,
         "x": 12.56,
         "y": 12.56
       },
@@ -1201,31 +1201,31 @@
           "offsets": [
             [
               0.0,
-              13.08,
-              26.41,
-              38.75,
-              45.0,
-              51.25,
-              56.15,
-              73.64,
-              85.62
+              13.53,
+              26.66,
+              39.3,
+              44.67,
+              50.03,
+              58.22,
+              72.43,
+              84.7
             ]
           ],
           "origin": [
-            26.04,
+            26.03,
             44.16
           ],
-          "width": 96.04
+          "width": 96.97
         }
       ],
       "speaker": "bob",
       "tail": {
         "end": [
-          117.35,
-          98.1
+          117.55,
+          97.85
         ],
         "start": [
-          96.02,
+          96.44,
           70.14
         ]
       }
@@ -1242,8 +1242,8 @@
   "description": "Close-up. A street at night, in the rain. Bob, centre, happy.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },

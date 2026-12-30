@@ -875,16 +875,16 @@
   "balloons": [
     {
       "box": {
-        "height": 73.08,
-        "width": 95.31,
-        "x": 377.49,
-        "y": 398.6
+        "height": 75.6,
+        "width": 99.98,
+        "x": 374.63,
+        "y": 369.92
       },
-      "font_size": 20.3,
+      "font_size": 21.0,
       "id": "b0",
       "kind": "speech",
       "label": "Alice: Room enough?",
-      "line_height": 25.38,
+      "line_height": 26.25,
       "lines": [
         "Room",
         "enough?"
@@ -895,60 +895,60 @@
           "offsets": [
             [
               0.0,
-              11.35,
-              22.35,
-              33.36
+              12.26,
+              23.37,
+              34.48
             ]
           ],
           "origin": [
-            400.05,
-            424.78
+            398.7,
+            397.01
           ],
-          "width": 50.18
+          "width": 51.85
         },
         {
           "offsets": [
             [
               0.0,
-              10.06,
-              21.17,
-              32.17,
-              43.21,
-              53.45,
-              64.35
+              10.52,
+              22.13,
+              33.24,
+              43.97,
+              55.1,
+              66.36
             ]
           ],
           "origin": [
-            388.66,
-            450.16
+            386.18,
+            423.26
           ],
-          "width": 72.98
+          "width": 76.88
         }
       ],
       "speaker": "alice",
       "tail": {
         "end": [
-          338.1,
-          381.11
+          349.87,
+          371.1
         ],
         "start": [
-          377.49,
-          405.56
+          374.63,
+          383.23
         ]
       }
     },
     {
       "box": {
-        "height": 47.7,
-        "width": 101.85,
-        "x": 605.59,
-        "y": 510.08
+        "height": 49.35,
+        "width": 102.86,
+        "x": 374.77,
+        "y": 466.52
       },
-      "font_size": 20.3,
+      "font_size": 21.0,
       "id": "b1",
       "kind": "speech",
       "label": "Bob: Only just.",
-      "line_height": 25.38,
+      "line_height": 26.25,
       "lines": [
         "Only just."
       ],
@@ -958,33 +958,33 @@
           "offsets": [
             [
               0.0,
-              13.48,
-              24.58,
-              29.76,
-              39.24,
-              43.3,
-              48.31,
-              59.35,
-              67.45,
-              74.46
+              13.5,
+              25.12,
+              29.72,
+              39.1,
+              46.12,
+              51.07,
+              61.8,
+              70.54,
+              76.55
             ]
           ],
           "origin": [
-            616.76,
-            536.26
+            386.32,
+            493.61
           ],
-          "width": 79.52
+          "width": 79.76
         }
       ],
       "speaker": "bob",
       "tail": {
         "end": [
-          656.51,
-          438.55
+          541.6,
+          403.26
         ],
         "start": [
-          656.51,
-          510.08
+          458.58,
+          466.52
         ]
       }
     }
@@ -1000,8 +1000,8 @@
   "description": "Medium close-up. Alice, left; Bob, right.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },

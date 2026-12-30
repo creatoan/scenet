@@ -701,7 +701,7 @@
     {
       "box": {
         "height": 43.89,
-        "width": 63.04,
+        "width": 68.17,
         "x": 5.76,
         "y": 5.76
       },
@@ -720,17 +720,17 @@
           "offsets": [
             [
               0.0,
-              10.08,
-              20.16,
-              25.24,
-              35.32
+              12.85,
+              25.7,
+              29.36,
+              37.67
             ]
           ],
           "origin": [
             14.58,
             30.12
           ],
-          "width": 45.4
+          "width": 50.53
         }
       ]
     }
@@ -738,8 +738,8 @@
   "description": "Long shot. A street at night, in the rain. Ken, centre, sad.",
   "fonts": {
     "italic": {
-      "family": "Source Sans Pro",
-      "sha256": "36133e9f508b0b4c639e84b2a09855350be0b13700ad729ab519aa78e5c48d20",
+      "family": "Comic Neue",
+      "sha256": "0d367cd952a47c60a3a7276c59a0fb43edbe7e04afec2a3b307b9b790cd5635e",
       "style": "Italic"
     }
   },

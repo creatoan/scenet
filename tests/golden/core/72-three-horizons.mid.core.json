@@ -619,17 +619,17 @@
   "captions": [
     {
       "box": {
-        "height": 56.11,
-        "width": 93.22,
+        "height": 60.12,
+        "width": 108.99,
         "x": 11.2,
         "y": 11.2
       },
-      "font_size": 16.8,
+      "font_size": 18.0,
       "id": "c0",
       "italic": true,
       "kind": "editorial",
       "label": "Editor's note: A horizon in the middle.",
-      "line_height": 21.0,
+      "line_height": 22.5,
       "lines": [
         "A horizon in",
         "the middle."
@@ -640,46 +640,46 @@
           "offsets": [
             [
               0.0,
-              8.57,
-              11.8,
-              20.52,
-              29.17,
-              34.92,
-              38.9,
-              45.62,
-              54.27,
-              63.09,
-              66.31,
-              70.3
+              10.49,
+              16.49,
+              26.17,
+              35.69,
+              42.84,
+              46.91,
+              54.31,
+              63.83,
+              73.82,
+              79.81,
+              83.88
             ]
           ],
           "origin": [
-            18.25,
-            30.69
+            18.76,
+            32.08
           ],
-          "width": 79.11
+          "width": 93.87
         },
         {
           "offsets": [
             [
               0.0,
-              5.46,
-              14.18,
-              22.27,
-              25.49,
-              38.91,
-              42.9,
-              51.88,
-              60.87,
-              65.04,
-              73.12
+              5.69,
+              15.37,
+              24.43,
+              30.42,
+              45.34,
+              49.41,
+              58.97,
+              68.53,
+              72.47,
+              81.52
             ]
           ],
           "origin": [
-            18.25,
-            51.69
+            18.76,
+            54.58
           ],
-          "width": 77.18
+          "width": 84.11
         }
       ]
     }
@@ -687,8 +687,8 @@
   "description": "Long shot. A shore by day. Alice, centre.",
   "fonts": {
     "italic": {
-      "family": "Source Sans Pro",
-      "sha256": "36133e9f508b0b4c639e84b2a09855350be0b13700ad729ab519aa78e5c48d20",
+      "family": "Comic Neue",
+      "sha256": "0d367cd952a47c60a3a7276c59a0fb43edbe7e04afec2a3b307b9b790cd5635e",
       "style": "Italic"
     }
   },

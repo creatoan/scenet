@@ -1022,9 +1022,9 @@
     {
       "box": {
         "height": 57.58,
-        "width": 99.69,
-        "x": 8.8,
-        "y": 8.8
+        "width": 101.31,
+        "x": 7.94,
+        "y": 8.91
       },
       "font_size": 24.5,
       "id": "b0",
@@ -1040,30 +1040,30 @@
           "offsets": [
             [
               0.0,
-              6.45,
-              11.35,
-              23.48,
-              36.88,
-              50.06,
-              66.64
+              9.6,
+              17.78,
+              29.64,
+              43.19,
+              55.95,
+              70.61
             ]
           ],
           "origin": [
-            22.27,
-            40.41
+            21.42,
+            40.52
           ],
-          "width": 72.74
+          "width": 74.36
         }
       ],
       "speaker": "bob",
       "tail": {
         "end": [
-          90.33,
-          84.17
+          90.27,
+          84.23
         ],
         "start": [
-          78.23,
-          66.38
+          78.19,
+          66.49
         ]
       }
     }
@@ -1079,8 +1079,8 @@
   "description": "Medium close-up. A street at night, in the rain. Bob, centre, arms crossed.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },

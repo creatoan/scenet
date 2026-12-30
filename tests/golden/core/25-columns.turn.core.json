@@ -719,10 +719,10 @@
   "balloons": [
     {
       "box": {
-        "height": 88.2,
-        "width": 109.71,
-        "x": 364.69,
-        "y": 131.39
+        "height": 57.58,
+        "width": 142.03,
+        "x": 355.17,
+        "y": 149.45
       },
       "font_size": 24.5,
       "id": "b0",
@@ -730,8 +730,7 @@
       "label": "Bob: ...A puddle?",
       "line_height": 30.63,
       "lines": [
-        "...A",
-        "puddle?"
+        "...A puddle?"
       ],
       "order": 0,
       "setting": [
@@ -739,45 +738,35 @@
           "offsets": [
             [
               0.0,
-              6.1,
-              12.2,
-              18.3
+              3.75,
+              7.49,
+              11.24,
+              25.48,
+              33.66,
+              46.67,
+              59.19,
+              72.17,
+              85.16,
+              90.52,
+              102.8
             ]
           ],
           "origin": [
-            403.73,
-            162.99
+            368.65,
+            181.05
           ],
-          "width": 31.63
-        },
-        {
-          "offsets": [
-            [
-              0.0,
-              13.6,
-              26.93,
-              40.53,
-              54.13,
-              60.37,
-              72.35
-            ]
-          ],
-          "origin": [
-            378.16,
-            193.62
-          ],
-          "width": 82.76
+          "width": 115.08
         }
       ],
       "speaker": "bob",
       "tail": {
         "end": [
-          326.01,
-          155.03
+          325.71,
+          155.46
         ],
         "start": [
-          364.69,
-          163.49
+          355.17,
+          162.14
         ]
       }
     }
@@ -793,8 +782,8 @@
   "description": "Full shot. A street at dusk. Bob, centre, hands on hips, surprised.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },

@@ -727,16 +727,16 @@
   "balloons": [
     {
       "box": {
-        "height": 20.56,
-        "width": 24.47,
-        "x": 662.81,
-        "y": 32.44
+        "height": 49.35,
+        "width": 55.02,
+        "x": 725.51,
+        "y": 15.0
       },
-      "font_size": 8.75,
+      "font_size": 21.0,
       "id": "b0",
       "kind": "speech",
       "label": "Bob: Oof.",
-      "line_height": 10.94,
+      "line_height": 26.25,
       "lines": [
         "Oof."
       ],
@@ -746,27 +746,27 @@
           "offsets": [
             [
               0.0,
-              5.81,
-              10.55,
-              12.67
+              13.5,
+              24.53,
+              28.71
             ]
           ],
           "origin": [
-            667.62,
-            43.73
+            737.06,
+            42.09
           ],
-          "width": 14.85
+          "width": 31.92
         }
       ],
       "speaker": "bob",
       "tail": {
         "end": [
-          636.44,
-          99.42
+          667.4,
+          138.56
         ],
         "start": [
-          668.04,
-          53.0
+          731.66,
+          64.35
         ]
       }
     }
@@ -782,8 +782,8 @@
   "description": "Close-up. A street at night. Bob, centre, surprised.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },

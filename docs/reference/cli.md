@@ -111,10 +111,11 @@ without it `build` writes nothing and exits 2. In a folder, as `-o out/`, its fi
   font installed. Every character is given its own position, as Panel Core places it, so
   a viewer's own kerning does not move it. The page is drawn in the reader's own Comic Neue when
   they have one, and a letter it lacks comes from another face, with nothing moved. The default
-  emits outlines, which have none of this and make the file genuinely self-contained. With `--pdf`, the print PDF is lettered in text too, and exactly: each
-  face is embedded as a subset where its licence (the font's `OS/2` `fsType`) allows, and
-  every glyph lands where its outline would; a face that may not be embedded stays in
-  outlines, and a note says so. Sound effects stay outlines in both.
+  emits outlines, which have none of this and make the file genuinely self-contained. With
+  `--pdf`, the print PDF is lettered in text too, and exactly: each face is embedded as a subset
+  where its licence (the font's `OS/2` `fsType`) allows, and every glyph lands where its outline
+  would; a face that may not be embedded stays in outlines, and a note says so. Sound effects
+  stay outlines in both.
   *Since 0.1.*
 
 `--mono`

@@ -1392,9 +1392,9 @@
     {
       "box": {
         "height": 88.2,
-        "width": 160.84,
-        "x": 686.27,
-        "y": 86.94
+        "width": 157.09,
+        "x": 689.89,
+        "y": 87.66
       },
       "font_size": 24.5,
       "id": "b0",
@@ -1411,51 +1411,51 @@
           "offsets": [
             [
               0.0,
-              10.66,
-              23.94,
-              37.27,
-              42.17,
-              59.66,
-              72.94,
-              86.27,
-              92.52,
-              106.11,
-              119.51,
-              125.62
+              13.09,
+              26.05,
+              38.57,
+              46.75,
+              60.96,
+              73.92,
+              86.44,
+              91.8,
+              104.79,
+              118.34,
+              123.14
             ]
           ],
           "origin": [
-            699.74,
-            118.54
+            703.36,
+            119.26
           ],
-          "width": 133.89
+          "width": 130.14
         },
         {
           "offsets": [
             [
               0.0,
-              13.6,
-              25.95,
-              34.2,
-              46.36
+              12.98,
+              25.63,
+              34.89,
+              47.16
             ]
           ],
           "origin": [
-            740.46,
-            149.17
+            742.98,
+            149.89
           ],
-          "width": 52.45
+          "width": 50.91
         }
       ],
       "speaker": "bob",
       "tail": {
         "end": [
-          866.46,
-          182.47
+          866.47,
+          182.43
         ],
         "start": [
-          847.11,
-          172.5
+          846.98,
+          172.36
         ]
       }
     }
@@ -1471,8 +1471,8 @@
   "description": "Long shot. A street at night. Alice, centre left, hands on hips, angry, looking at Bob; Bob, centre right, arms crossed, coy.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },

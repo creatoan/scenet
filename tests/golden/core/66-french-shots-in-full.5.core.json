@@ -628,8 +628,8 @@
     {
       "box": {
         "height": 76.77,
-        "width": 143.77,
-        "x": 718.63,
+        "width": 145.4,
+        "x": 717.0,
         "y": 17.6
       },
       "font_size": 32.67,
@@ -646,30 +646,30 @@
           "offsets": [
             [
               0.0,
-              17.78,
-              35.55,
-              43.68,
-              50.22,
-              73.97,
-              91.68,
-              99.71
+              18.98,
+              36.49,
+              41.49,
+              52.4,
+              79.78,
+              97.06,
+              104.48
             ]
           ],
           "origin": [
-            736.59,
+            734.96,
             59.75
           ],
-          "width": 107.84
+          "width": 109.48
         }
       ],
       "speaker": "TOM",
       "tail": {
         "end": [
-          704.04,
-          158.88
+          703.75,
+          158.46
         ],
         "start": [
-          758.26,
+          757.51,
           94.37
         ]
       }
@@ -686,8 +686,8 @@
   "description": "Tom, coupé aux épaules. Il comprend.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },

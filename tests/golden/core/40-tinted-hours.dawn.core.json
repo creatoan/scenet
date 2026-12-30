@@ -1333,7 +1333,7 @@
     {
       "box": {
         "height": 58.52,
-        "width": 96.4,
+        "width": 91.64,
         "x": 17.6,
         "y": 17.6
       },
@@ -1352,17 +1352,17 @@
           "offsets": [
             [
               0.0,
-              16.58,
-              31.61,
-              51.41,
-              66.11
+              17.64,
+              32.03,
+              48.55,
+              64.09
             ]
           ],
           "origin": [
             29.36,
             50.08
           ],
-          "width": 72.88
+          "width": 68.12
         }
       ]
     }
@@ -1370,8 +1370,8 @@
   "description": "Long shot. The docks at dawn, in fog. Alice, left, arms crossed, looking at Bob; Bob, right.",
   "fonts": {
     "italic": {
-      "family": "Source Sans Pro",
-      "sha256": "36133e9f508b0b4c639e84b2a09855350be0b13700ad729ab519aa78e5c48d20",
+      "family": "Comic Neue",
+      "sha256": "0d367cd952a47c60a3a7276c59a0fb43edbe7e04afec2a3b307b9b790cd5635e",
       "style": "Italic"
     }
   },

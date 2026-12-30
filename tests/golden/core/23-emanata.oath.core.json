@@ -1480,9 +1480,9 @@
     {
       "box": {
         "height": 88.2,
-        "width": 116.01,
-        "x": 72.16,
-        "y": 205.51
+        "width": 112.58,
+        "x": 58.69,
+        "y": 121.35
       },
       "font_size": 24.5,
       "id": "b0",
@@ -1499,48 +1499,48 @@
           "offsets": [
             [
               0.0,
-              6.45,
-              14.73,
-              19.63,
-              36.97,
-              49.32
+              9.6,
+              16.61,
+              24.79,
+              39.0,
+              51.65
             ]
           ],
           "origin": [
-            100.37,
-            237.11
+            84.06,
+            152.95
           ],
-          "width": 59.58
+          "width": 61.84
         },
         {
           "offsets": [
             [
               0.0,
-              13.32,
-              19.35,
-              32.95,
-              45.1,
-              58.38,
-              71.71,
-              81.97
+              13.13,
+              18.69,
+              31.67,
+              43.95,
+              56.91,
+              69.43,
+              79.62
             ]
           ],
           "origin": [
-            85.64,
-            267.74
+            72.17,
+            183.58
           ],
-          "width": 89.06
+          "width": 85.63
         }
       ],
       "speaker": "alice",
       "tail": {
         "end": [
-          234.69,
-          230.87
+          217.09,
+          187.77
         ],
         "start": [
-          188.16,
-          239.21
+          171.27,
+          177.76
         ]
       }
     }
@@ -1556,8 +1556,8 @@
   "description": "Medium shot. Alice, left, angry, swearing, looking at Bob; Bob, right, arms crossed, angry, looking at Alice.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },

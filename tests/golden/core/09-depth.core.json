@@ -1308,9 +1308,9 @@
     {
       "box": {
         "height": 65.8,
-        "width": 100.04,
-        "x": 936.36,
-        "y": 59.54
+        "width": 98.22,
+        "x": 936.46,
+        "y": 59.87
       },
       "font_size": 28.0,
       "id": "b0",
@@ -1326,28 +1326,28 @@
           "offsets": [
             [
               0.0,
-              20.35,
-              35.42,
-              48.38,
-              62.27
+              23.46,
+              37.97,
+              49.11,
+              63.14
             ]
           ],
           "origin": [
-            951.76,
-            95.66
+            951.86,
+            95.99
           ],
-          "width": 69.24
+          "width": 67.42
         }
       ],
       "speaker": "far",
       "tail": {
         "end": [
-          913.19,
-          140.5
+          913.16,
+          140.4
         ],
         "start": [
-          936.36,
-          125.29
+          936.46,
+          125.08
         ]
       }
     }
@@ -1364,8 +1364,8 @@
   "description": "Medium shot. Back, left, hands on hips, behind Near; Near, centre, arms crossed, in front of Far; Far, right, pointing.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },

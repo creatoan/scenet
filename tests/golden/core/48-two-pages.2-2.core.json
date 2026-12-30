@@ -698,8 +698,8 @@
     {
       "box": {
         "height": 57.58,
-        "width": 106.62,
-        "x": 357.25,
+        "width": 108.31,
+        "x": 355.55,
         "y": 8.63
       },
       "font_size": 24.5,
@@ -716,30 +716,30 @@
           "offsets": [
             [
               0.0,
-              17.81,
-              29.26,
-              34.16,
-              41.07,
-              53.22,
-              65.12,
-              73.58
+              20.53,
+              31.49,
+              39.67,
+              46.06,
+              58.34,
+              70.61,
+              77.62
             ]
           ],
           "origin": [
-            370.72,
+            369.02,
             40.23
           ],
-          "width": 79.67
+          "width": 81.36
         }
       ],
       "speaker": "alice",
       "tail": {
         "end": [
-          328.22,
-          109.88
+          328.06,
+          109.51
         ],
         "start": [
-          377.84,
+          377.11,
           66.21
         ]
       }
@@ -756,8 +756,8 @@
   "description": "Close-up. A street by day. Alice, centre.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },

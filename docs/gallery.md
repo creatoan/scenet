@@ -468,7 +468,7 @@ A panel that leaves Bob out with null leaves out the relation naming him too, an
 
 ### A panel too full
 
-[![Close-up. Alice, centre, angry. Alice: You told me the last train left at midnight. Alice, shouting: It left at ten. We are walking home, all the way, in the rain!](images/gallery/76-a-panel-too-full.svg)](gallery/a-panel-too-full.md)
+[![Close-up. Alice, centre, angry. Alice: You told me the last train left at midnight. Alice, shouting: It left at ten. We are walking home, in the rain!](images/gallery/77-a-panel-too-full.svg)](gallery/a-panel-too-full.md)
 
 Two lines a close-up has no room for as lettering is normally set: they take other breaks, less margin and smaller type, and a note says so.
 

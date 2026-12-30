@@ -1196,9 +1196,9 @@
     {
       "box": {
         "height": 57.58,
-        "width": 62.65,
-        "x": 43.37,
-        "y": 495.66
+        "width": 59.58,
+        "x": 45.81,
+        "y": 494.76
       },
       "font_size": 24.5,
       "id": "b0",
@@ -1214,26 +1214,26 @@
           "offsets": [
             [
               0.0,
-              16.26,
-              29.59
+              15.76,
+              28.89
             ]
           ],
           "origin": [
-            56.85,
-            527.27
+            59.28,
+            526.37
           ],
-          "width": 35.7
+          "width": 32.63
         }
       ],
       "speaker": "alice",
       "tail": {
         "end": [
-          156.38,
-          477.78
+          156.2,
+          477.62
         ],
         "start": [
-          106.01,
-          506.55
+          105.39,
+          506.57
         ]
       }
     }
@@ -1249,8 +1249,8 @@
   "description": "Close-up. A street at night, in the rain. Alice, centre, surprised.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },

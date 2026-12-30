@@ -2990,9 +2990,12 @@ every face, `font: fonts/Comic-Regular.ttf`, or a mapping with a file for each.
   measured as a blank and drawn as nothing. A space may be missing, and is set as wide as the
   face's own word space; a zero-width joiner, a variation selector or another default-ignorable
   character may be missing too, and takes no room. U+1680 OGHAM SPACE MARK is drawn, so it is not
-  one of the spaces. A combining mark is a
-  character of its own, for text is lettered as written: write an accented letter as the one
-  precomposed character when the face has no combining marks.
+  one of the spaces.
+- **An accented letter may be written as one character or as two.** `é` typed as `e` and a
+  combining U+0301, as macOS writes file names, is lettered as the one letter `é` when the face
+  has it, and so are two marks on a letter, in either order. When the face has not, the letter and
+  the mark are set one after the other, and a mark the face lacks is a `missing-glyph`. The text
+  Panel Core records, and the one a screen reader reads, stay as you wrote them.
 - **A face you do not name stands in from one you do**, and the compiler says so when a stand-in
   is used; see each face's card below. A family from one file stays one family, rather than
   mixing your face with the shipped one.
@@ -3004,11 +3007,9 @@ whose fonts it was not given rather than draw its lettering in a face it was not
 
 The faces letterers use are mostly commercial, or free only on their own terms. You can name one;
 Scenet can only ship a face whose licence allows it, which is why the default is Comic Neue, under
-the SIL Open Font License. It draws the letters of most languages of western and central Europe. It
-has no Greek, no Cyrillic and no Vietnamese, and lacks some letters of Turkish, Romanian, Latvian,
-Lithuanian, Welsh and Maltese and the long vowels of romanised Japanese: for those, name a font that
-has them, such as
-[Source Sans Pro, the default up to 0.17](https://creatoan.github.io/scenet/howto/letter_in_your_own_font.html#keep-source-sans-pro). In the
+the SIL Open Font License. It is completed to write 66 alphabets: those of Europe in Latin letters,
+Vietnamese and romanised Japanese, Greek, and the Cyrillic of the Slavic languages. For any other,
+name a font that has it. In the
 [playground](https://creatoan.github.io/scenet/playground/), **Font…** adds a file to the
 document's `fonts/` folder for as long as the tab is open.
 

@@ -611,16 +611,16 @@
   "balloons": [
     {
       "box": {
-        "height": 34.44,
-        "width": 53.94,
-        "x": 234.26,
-        "y": 315.37
+        "height": 75.6,
+        "width": 119.66,
+        "x": 169.87,
+        "y": 326.32
       },
-      "font_size": 9.57,
+      "font_size": 21.0,
       "id": "b0",
       "kind": "speech",
       "label": "MAYA: The lamp's out!",
-      "line_height": 11.96,
+      "line_height": 26.25,
       "lines": [
         "The lamp's",
         "out!"
@@ -631,48 +631,48 @@
           "offsets": [
             [
               0.0,
-              5.13,
-              10.33,
-              15.08,
-              16.99,
-              19.43,
-              24.26,
-              32.19,
-              37.22,
-              39.41
+              10.96,
+              22.22,
+              32.74,
+              39.75,
+              44.35,
+              55.19,
+              72.56,
+              83.71,
+              87.82
             ]
           ],
           "origin": [
-            239.52,
-            327.71
+            181.42,
+            353.41
           ],
-          "width": 43.43
+          "width": 96.56
         },
         {
           "offsets": [
             [
               0.0,
-              5.19,
-              10.4,
-              13.63
+              11.11,
+              21.84,
+              27.85
             ]
           ],
           "origin": [
-            253.03,
-            339.67
+            213.2,
+            379.66
           ],
-          "width": 16.39
+          "width": 32.99
         }
       ],
       "speaker": "MAYA",
       "tail": {
         "end": [
-          312.92,
-          301.72
+          317.42,
+          305.2
         ],
         "start": [
-          288.2,
-          316.48
+          285.98,
+          326.32
         ]
       }
     }
@@ -688,8 +688,8 @@
   "description": "The top of the lighthouse steps, before dawn. Maya has run all the way up.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },

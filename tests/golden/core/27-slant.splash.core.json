@@ -766,9 +766,9 @@
     {
       "box": {
         "height": 57.58,
-        "width": 103.17,
-        "x": 144.75,
-        "y": 87.53
+        "width": 102.36,
+        "x": 145.53,
+        "y": 87.38
       },
       "font_size": 24.5,
       "id": "b0",
@@ -784,30 +784,30 @@
           "offsets": [
             [
               0.0,
-              17.81,
-              23.83,
-              34.1,
-              44.36,
-              56.52,
-              70.11
+              20.54,
+              26.1,
+              36.29,
+              46.41,
+              58.68,
+              71.67
             ]
           ],
           "origin": [
-            158.23,
-            119.13
+            159.0,
+            118.98
           ],
-          "width": 76.22
+          "width": 75.41
         }
       ],
       "speaker": "bob",
       "tail": {
         "end": [
-          271.48,
-          97.81
+          271.47,
+          97.79
         ],
         "start": [
-          247.92,
-          103.61
+          247.89,
+          103.58
         ]
       }
     }
@@ -823,8 +823,8 @@
   "description": "Full shot. A street at night. Bob, centre, hands on hips, laughing.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },

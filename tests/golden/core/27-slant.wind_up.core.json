@@ -719,10 +719,10 @@
   "balloons": [
     {
       "box": {
-        "height": 57.58,
-        "width": 134.7,
-        "x": 289.54,
-        "y": 61.05
+        "height": 78.84,
+        "width": 187.76,
+        "x": 293.37,
+        "y": 37.84
       },
       "font_size": 24.5,
       "id": "b0",
@@ -738,32 +738,32 @@
           "offsets": [
             [
               0.0,
-              18.87,
-              30.87,
-              38.81,
-              49.98,
-              63.31,
-              68.21,
-              88.52,
-              100.67
+              19.58,
+              32.22,
+              38.52,
+              50.32,
+              63.46,
+              71.64,
+              91.9,
+              104.18
             ]
           ],
           "origin": [
-            303.01,
-            92.65
+            332.16,
+            80.08
           ],
-          "width": 107.75
+          "width": 110.18
         }
       ],
       "speaker": "alice",
       "tail": {
         "end": [
-          267.58,
-          148.36
+          268.32,
+          151.62
         ],
         "start": [
-          312.96,
-          118.62
+          324.21,
+          116.68
         ]
       }
     }
@@ -779,8 +779,8 @@
   "description": "Medium shot. A street at night. Alice, left, pointing, shouting.",
   "fonts": {
     "regular": {
-      "family": "Source Sans Pro",
-      "sha256": "b77f3a700edd0fc0dec73258f882d5c3926c77f5caf6800a201d2166568d2309",
+      "family": "Comic Neue",
+      "sha256": "2e0c6c3eee6ea5493e72d4a331c0454f4bf5608e45ac1ba01b9ee8ff61f9798c",
       "style": "Regular"
     }
   },
