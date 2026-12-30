@@ -127,8 +127,9 @@ from multiprocessing.connection import Connection
 from pathlib import Path
 from typing import Annotated, Any, Literal, NoReturn
 
-import anyio
-from anyio import to_thread
+# isort: off
+# `mcp` before `anyio`, which comes with it: without the extra, the first import to fail is the
+# one `scenet mcp` reads to say how to install it (#348).
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
@@ -142,6 +143,10 @@ from mcp.types import (
     TextResourceContents,
     ToolAnnotations,
 )
+import anyio
+from anyio import to_thread
+
+# isort: on
 from pydantic import AfterValidator, BaseModel, Field, ValidationError, WithJsonSchema
 from pydantic_core import PydanticCustomError
 

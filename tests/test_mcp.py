@@ -580,6 +580,16 @@ class TestCommand:
         assert captured.out == ""
         assert "pip install 'scenet[mcp]'" in captured.err
 
+    def test_without_the_extra_the_hint_survives_what_it_brings(
+        self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ):
+        """A bare install has no `anyio` either, and `anyio` was imported first (#348)."""
+        monkeypatch.delitem(sys.modules, "scenet.mcp", raising=False)
+        for name in ("anyio", "anyio.to_thread", "mcp", "mcp.server"):
+            monkeypatch.setitem(sys.modules, name, None)
+        assert main(["mcp"]) == 2
+        assert "pip install 'scenet[mcp]'" in capsys.readouterr().err
+
     def test_an_unrelated_import_failure_is_not_disguised(
         self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ):
