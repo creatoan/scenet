@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from scenet import parse_panel, parse_scene
+from scenet import check, parse_panel, parse_scene
 from scenet.diagnostics import Diagnostic, diagnose_file, diagnose_source
 from scenet.errors import ScenetError
 
@@ -382,3 +382,4 @@ def test_a_wrong_kind_of_value_reads_the_same_from_every_way_in(name: str) -> No
         parse(text)
     assert found[0].message in str(caught.value)
     assert not PYTHON_TYPE.search(str(caught.value))
+    assert [finding.message for finding in check(text)] == [finding.message for finding in found]
