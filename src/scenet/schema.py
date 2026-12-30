@@ -321,8 +321,8 @@ def findings_schema() -> dict[str, Any]:
             "items": {"type": ["string", "integer"]},
             "description": "Where it is in the document's data: each key, and each index from 0. "
             "A last `[key]` says that the fault is in the key before it, and not in its value. "
-            "A note of the compiler's goes by name into what a panel inherits or a picture "
-            "draws, which is not written under the panel. Empty for the document as a whole, "
+            "Of a comic script, the panel by its name, then the cue by its index. Empty for "
+            "the document as a whole, "
             "and for a fault in another file, which its line places.",
         },
         "file": {

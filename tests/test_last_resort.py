@@ -23,6 +23,7 @@ from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import UnexpectedToolError
 
 import scenet
+import scenet.checks
 import scenet.cli
 import scenet.mcp
 import scenet.pipeline
@@ -64,7 +65,7 @@ def _raise(error: BaseException) -> Callable[..., Any]:
 #: arguments that reach it.
 _ENTRY: dict[str, tuple[str, Callable[[Path, Path], list[str]]]] = {
     "build": ("scenet.cli.pipeline.compile", lambda source, _tmp: ["build", str(source)]),
-    "check": ("scenet.checks.check", lambda source, _tmp: ["check", str(source)]),
+    "check": ("scenet.checks.checked", lambda source, _tmp: ["check", str(source)]),
     "schema": (
         "scenet.schema.panel_schema",
         lambda _source, tmp: ["schema", "-o", str(tmp / "s.json")],
@@ -308,13 +309,13 @@ class TestAFileTheSystemWillNotTouch:
     def test_a_source_that_vanishes_before_check_reads_it(
         self, panel: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ):
-        check = scenet.check
+        check = scenet.checks.checked
 
         def vanish_then_check(source: Path, **options: Any) -> Any:
             source.unlink()
             return check(source, **options)
 
-        monkeypatch.setattr("scenet.checks.check", vanish_then_check)
+        monkeypatch.setattr("scenet.checks.checked", vanish_then_check)
         assert main(["check", str(panel)]) == 1
         err = capsys.readouterr().err
         assert "Traceback" not in err

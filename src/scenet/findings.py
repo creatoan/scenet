@@ -38,11 +38,12 @@ class Diagnostic:
             finding cannot drift apart.
         path: Location within the document, in pydantic's `loc` form. Structural rather
             than positional, which is what lets a fingerprint survive an edit above it. In a
-            panel of a scene or a comic script it starts `("panels", name, ...)`; what a
-            check returns has an index for each item of a list, a list of panels included;
-            an error of a compile, and a note of `CompileResult.notes`, name such a panel, a
-            cast member or a mark by name. It ends in `"[key]"` when the fault is in the key
-            the step before names, and not in its value.
+            panel of a scene or a comic script it starts `("panels", name, ...)`; a list of
+            panels, a fault `scenet check` finds has the panel's index for its name, and a
+            note on what the compiler decided has the name. Such a note goes by name to a
+            cast member and to a mark too, wherever the document writes them; `scenet check
+            --format json` writes the path that leads there. It ends in `"[key]"` when the
+            fault is in the key the step before names, and not in its value.
         source: File the finding is in, or `None` for a string compiled in memory.
         region: Where in the text it is, if that could be determined.
         allowed: Every value that would have been taken where the fault is, when the

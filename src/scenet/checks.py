@@ -8,7 +8,7 @@ or a file, joined by what the compiler decided, and written as JSON.
 import json
 import os
 from collections.abc import Collection, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from os import PathLike
 from pathlib import Path
 from typing import Any
@@ -73,9 +73,9 @@ def check(
     Returns:
         Zero or more findings, those of the document in the order it is written, then the
         compiler's notes, panel by panel, each where what it is about is written: the line of
-        a balloon, a cast member, a mark. One about a whole panel, or about something the panel
-        does not write itself, is at the line that names the panel; a panel written alone is
-        named nowhere, and there its `region` is `None`.
+        a balloon, a cast member, a mark, in the panel or at the top of its scene. One about a
+        whole panel is at the line that names the panel; a panel written alone is named
+        nowhere, and there its `region` is `None`.
 
     Raises:
         SourceError: The syntax is not one Scenet reads, or is guessed from a suffix none
@@ -104,6 +104,48 @@ def check(
         :class:`Diagnostic <scenet.diagnostics.Diagnostic>`, what each finding is.
         :func:`compile <scenet.pipeline.compile>`, to compile the document.
     """
+    return checked(
+        source,
+        syntax=syntax,
+        path=path,
+        base=base,
+        root=root,
+        library=library,
+        font=font,
+        limits=limits,
+        deep=deep,
+    ).found
+
+
+@dataclass(frozen=True)
+class Checked:
+    """What a check found, and where the document writes each finding.
+
+    A finding's own `path` may go by a name the document does not write there: a note of the
+    compiler's names a mark, and a cast member of a panel that takes it from its scene. That
+    is what tells two notes apart, so it stays; a reader who follows a path into the document
+    is given the one here.
+    """
+
+    found: list[Diagnostic]
+    #: For each of `found`, the path to it in the document as written.
+    paths: list[tuple[str | int, ...]]
+
+
+def checked(
+    source: str | PathLike[str],
+    /,
+    *,
+    syntax: str | None = None,
+    path: str | PathLike[str] | None = None,
+    base: Folder | None = None,
+    root: Path | None = None,
+    library: PuppetLibrary | None = None,
+    font: Font | None = None,
+    limits: Limits | None = None,
+    deep: bool = False,
+) -> Checked:
+    """:func:`check`, with where the document writes each finding: what the command runs."""
     file = None if isinstance(source, str) else Path(os.fspath(source))
     if file is not None and path is not None:
         message = "check() takes path= with a text only: a Path is where it came from"
@@ -120,7 +162,7 @@ def check(
             text = read_document(file, error=frontend.error)
         except PanelSyntaxError as exc:
             # Not UTF-8: a fault of the document, where a file no system reads is the call's.
-            return list(exc.findings)
+            return _as_found(exc.findings)
 
     def diagnosed(*, deep: bool) -> list[Diagnostic]:
         return diagnose(
@@ -138,12 +180,12 @@ def check(
     if limits is not None:
         found += _past(limits, text, where, frontend)
     if not deep:
-        return found
+        return _as_found(found)
     if _has_error(found):
         # Not compiled whole: each panel with no fault of its own still is, by itself.
         over = [item for item in found if limits is not None and item.rule == LIMIT_RULE]
         placed = diagnosed(deep=True)
-        return [*placed, *(item for item in over if item not in placed)]
+        return _as_found([*placed, *(item for item in over if item not in placed)])
     try:
         book = compile_text(
             text,
@@ -157,13 +199,21 @@ def check(
     except ScenetError as exc:
         if frontend.name == "script" or (exc.panel is None and exc.loc):
             # All there is to find: a script stops at its first, and a lone panel has one.
-            return [*found, _failure(exc, text, where, frontend)]
+            return _as_found([*found, _failure(exc, text, where, frontend)])
         # In a scene, each other panel has a fault of its own to look for. Were none found,
         # the compile's own word stands.
         placed = diagnosed(deep=True)
-        return placed if _has_error(placed) else [*found, *_indexed(exc.findings, text, frontend)]
+        if not _has_error(placed):
+            placed = [*found, *_indexed(exc.findings, text, frontend)]
+        return _as_found(placed)
     # `book.notes`, what reading the document noticed, the check has already said.
-    return [*found, *_compile_notes(book, text, frontend)]
+    notes = _compile_notes(book, text, frontend)
+    return Checked([*found, *notes.found], [*(item.path for item in found), *notes.paths])
+
+
+def _as_found(found: Sequence[Diagnostic]) -> Checked:
+    """Findings of the check itself, which are at the path the document writes."""
+    return Checked(list(found), [item.path for item in found])
 
 
 def _failure(exc: ScenetError, text: str, source: Path | None, frontend: Frontend) -> Diagnostic:
@@ -211,28 +261,57 @@ def _indexed(found: Sequence[Diagnostic], text: str, frontend: Frontend) -> list
     return [replace(item, path=as_written(text, item.path)[0]) for item in found]
 
 
-def _compile_notes(book: Book, text: str, frontend: Frontend) -> list[Diagnostic]:
+def _compile_notes(book: Book, text: str, frontend: Frontend) -> Checked:
     """What the compiler decided in each panel, where the document writes what it is about.
 
-    At the line that names the panel when it is about the whole of it, or about something
-    the panel does not write itself. A panel written alone is named nowhere, so such a note
-    has no place in the text.
+    A note about a whole panel is at the line that names the panel. A panel written alone is
+    named nowhere, so such a note has no place in the text.
     """
     found: list[Diagnostic] = []
+    paths: list[tuple[str | int, ...]] = []
     for index, result in enumerate(book.panels.values()):
         for note in result.notes:
-            path, region = note.path, None
             whole = () if note.panel is None else ("panels", note.panel)
+            path, region = note.path, None
             if frontend.locate is not None:
-                path, written = as_written(text, note.path)
-                if written and note.path != whole:
+                path = _where_written(text, note.path, whole)
+                if path not in ((), whole, ("panels", index)):
                     region = frontend.locate(text, path)
             elif frontend.name == "script" and note.panel is not None:
+                path = _without_names(note.path)
                 region = _event_at(note.panel, note.path[len(whole) :], text)
             if region is None and note.panel is not None:
                 region = _named_at(note.panel, index, text, frontend)
-            found.append(replace(note, path=path, region=region))
-    return found
+            found.append(replace(note, region=region))
+            paths.append(path)
+    return Checked(found, paths)
+
+
+def _where_written(
+    text: str, path: tuple[str | int, ...], whole: tuple[str | int, ...]
+) -> tuple[str | int, ...]:
+    """The path to what a note is about, every step of it in the document.
+
+    In the panel; else at the top of the document, where a panel takes its cast and its
+    setting from when it writes none; else at the last step there is, which for the figure of
+    a picture is the picture.
+    """
+    written, held = as_written(text, path)
+    if held == len(path):
+        return written
+    shared, above = as_written(text, path[len(whole) :])
+    if whole and (above == len(shared) or (above and held <= len(whole))):
+        return shared[:above]
+    return written[:held]
+
+
+def _without_names(path: tuple[str | int, ...]) -> tuple[str | int, ...]:
+    """A script's path to a mark or to a figure of its picture, stopped at what holds them."""
+    match path[2:]:
+        case ("cast", _, "marks", _) | ("setting", "image", _):
+            return path[:-1]
+        case _:
+            return path
 
 
 def _event_at(panel: str, path: tuple[str | int, ...], text: str) -> Region | None:
@@ -260,7 +339,12 @@ def _has_error(found: Sequence[Diagnostic]) -> bool:
     return any(item.level == "error" for item in found)
 
 
-def findings_json(found: Sequence[Diagnostic], *, documents: Collection[Path] | None = None) -> str:
+def findings_json(
+    found: Sequence[Diagnostic],
+    *,
+    paths: Sequence[tuple[str | int, ...]] | None = None,
+    documents: Collection[Path] | None = None,
+) -> str:
     r"""Findings as `scenet check --format json` writes them: a list, one flat object each.
 
     `scenet schema --findings` describes it. ASCII, whatever the
@@ -268,6 +352,7 @@ def findings_json(found: Sequence[Diagnostic], *, documents: Collection[Path] | 
 
     Args:
         found: The findings, in the order to write them.
+        paths: Where the document writes each. `None` when that is each finding's own path.
         documents: The files that were checked, as they were named. A finding in any other
             file -- a puppet, a contract, a `scenet.toml` -- is written with no `path`, whose
             keys would be that file's own words, and with no absolute path that was not
@@ -282,7 +367,8 @@ def findings_json(found: Sequence[Diagnostic], *, documents: Collection[Path] | 
         >>> findings_json(check("cast: {a: {reference: alice}}"))
         '[]\n'
     """
-    return f"{json.dumps([_as_data(item, documents) for item in found], indent=2)}\n"
+    at = zip(found, [item.path for item in found] if paths is None else paths, strict=True)
+    return f"{json.dumps([_as_data(*item, documents) for item in at], indent=2)}\n"
 
 
 def _file(source: Path, documents: Collection[Path] | None) -> str:
@@ -296,7 +382,9 @@ def _file(source: Path, documents: Collection[Path] | None) -> str:
     )
 
 
-def _as_data(item: Diagnostic, documents: Collection[Path] | None) -> dict[str, Any]:
+def _as_data(
+    item: Diagnostic, path: tuple[str | int, ...], documents: Collection[Path] | None
+) -> dict[str, Any]:
     """A finding as one flat object, every key always there."""
     region = item.region
     elsewhere = documents is not None and item.source is not None and item.source not in documents
@@ -305,7 +393,7 @@ def _as_data(item: Diagnostic, documents: Collection[Path] | None) -> dict[str, 
         "level": item.level,
         "message": item.message,
         "panel": item.panel,
-        "path": [] if elsewhere else list(item.path),
+        "path": [] if elsewhere else list(path),
         "file": None if item.source is None else _file(item.source, documents),
         "line": None if region is None else region.start.line,
         "column": None if region is None else region.start.column,

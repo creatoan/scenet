@@ -225,11 +225,11 @@ class TestABoundOnSize:
     ):
         monkeypatch.setattr(scenet.limits, "DOCUMENT_BYTES", 16)
         document = _document(tmp_path, "")
-        for command in ("build", "check"):
-            assert main([command, str(document)]) == 1
-            assert capsys.readouterr().err == (
-                f"scenet: {document}: larger than 16 bytes, the most Scenet reads of a document\n"
-            )
+        said = "larger than 16 bytes, the most Scenet reads of a document\n"
+        assert main(["build", str(document)]) == 1
+        assert capsys.readouterr().err == f"scenet: {document}: {said}"
+        assert main(["check", str(document)]) == 1
+        assert capsys.readouterr().err == f"{document}:1:1: file-read: {said}"
 
     @pytest.mark.parametrize(
         ("size", "said"),

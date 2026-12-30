@@ -561,8 +561,9 @@ anything.
 
 A fault inside a puppet file or an artwork contract is in that file: `file` and `line` say where,
 and `path` is empty, so that no key of that file is repeated. A note of the compiler's, which
-`--deep` adds, goes on by name into what a panel takes from the top of the document or from its
-picture: `["panels", 0, "cast", "ann", "marks", "plewds"]`.
+`--deep` adds, is where the document writes what it is about: a cast member that a panel takes
+from its scene is at `["cast", "ann"]`, and `panel` says which panel. A comic script has no such
+data: its paths hold `panels`, the panel's name, `script` and the index of the cue.
 
 A document that cannot be read, or is larger than one may be, is a finding too, `file-read`, in
 every format, and the other documents' findings are still reported.

@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import yaml
 
@@ -35,6 +35,9 @@ from scenet.safe_json import dump as dump_json
 from scenet.safe_yaml import carrier, describe, echo, is_json_file, load
 from scenet.safe_yaml import dump as dump_yaml
 from scenet.watch import watch_loop
+
+if TYPE_CHECKING:
+    from scenet.checks import Checked
 
 DESCRIPTION = "Compile a semantic comic-panel description into SVG."
 
@@ -1129,20 +1132,20 @@ def _refuse_directory(output: Path | None) -> bool:
     return False
 
 
-def _checked(source: Path, args: argparse.Namespace) -> Sequence[Diagnostic]:
+def _checked(source: Path, args: argparse.Namespace) -> "Checked":
     """Everything `check` finds in one source, standard input included.
 
     One that cannot be read is a finding too, so that it hides nothing of the others.
     """
-    from scenet.checks import check  # noqa: PLC0415 -- loaded only by the command that needs it
+    from scenet.checks import Checked, checked  # noqa: PLC0415 -- loaded only by the command that needs it
 
     try:
         if source is not STDIN:
-            return check(source, deep=args.deep, root=args.root)
+            return checked(source, deep=args.deep, root=args.root)
         piped = _read_stdin(args.stdin_kind)
     except (PanelSyntaxError, FileReadError) as exc:
-        return exc.findings
-    return check(piped.text, syntax=piped.syntax, path=source, deep=args.deep, root=args.root)
+        return Checked(list(exc.findings), [item.path for item in exc.findings])
+    return checked(piped.text, syntax=piped.syntax, path=source, deep=args.deep, root=args.root)
 
 
 def run_check(args: argparse.Namespace) -> int:
@@ -1182,7 +1185,8 @@ def run_check(args: argparse.Namespace) -> int:
     from scenet.checks import findings_json  # noqa: PLC0415 -- loaded only by the command that needs it
     from scenet.diagnostics import to_sarif  # noqa: PLC0415 -- as above
 
-    found = [item for source in sources for item in _checked(source, args)]
+    reports = [_checked(source, args) for source in sources]
+    found = [item for report in reports for item in report.found]
     # A note reports a house limit, and the document still compiles: only an error fails.
     status = 1 if any(item.level == "error" for item in found) else 0
 
@@ -1192,7 +1196,11 @@ def run_check(args: argparse.Namespace) -> int:
         # because this is a text file people will `cat`, and JSON without one is a nuisance
         # in a terminal and in a diff.
         report = (
-            findings_json(found, documents=sources)
+            findings_json(
+                found,
+                paths=[path for report in reports for path in report.paths],
+                documents=sources,
+            )
             if args.format == "json"
             else f"{json.dumps(to_sarif(found, root=Path.cwd()), indent=2, ensure_ascii=False)}\n"
         )

@@ -20,7 +20,7 @@ from jsonschema import Draft202012Validator
 import scenet
 from scenet import Diagnostic, Font, Limits, pipeline
 from scenet.assets.contract import PuppetLibrary
-from scenet.checks import findings_json
+from scenet.checks import checked, findings_json
 from scenet.cli import main
 from scenet.diagnostics import COMPILE_NOTES, RULES, diagnose, diagnose_file
 from scenet.frontends.positions import Position, Region, has_path
@@ -29,6 +29,7 @@ from scenet.paths import document_text
 from scenet.pipeline import CompileResult
 from scenet.safe_yaml import load
 from scenet.schema import findings_schema
+from tests.images import contract, png
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -57,7 +58,7 @@ TWICE = (
 ) + "".join(f"PANEL {n}\n@shot: close_up\n\nANN\nHi.\n\nBEN\nHello.\n\n" for n in (1, 2))
 
 
-def _ascii_font() -> Font:
+def _ascii_font() -> bytes:
     """Comic Neue cut down to printable ASCII: no accents."""
     face = TTFont(ROOT / "examples" / "gallery" / "fonts" / "ComicNeue-Regular.ttf")
     options = subset.Options()
@@ -67,7 +68,7 @@ def _ascii_font() -> Font:
     cutter.subset(face)
     written = io.BytesIO()
     face.save(written)
-    return Font.from_bytes(written.getvalue())
+    return written.getvalue()
 
 
 def _decided(item: Diagnostic) -> bool:
@@ -214,39 +215,6 @@ class TestCheck:
             lines = [written.index(f'  "{name}": {{') + 1 for name in ("one", "two")]
         assert list(places.values()) == lines
 
-    def test_a_note_in_a_list_is_at_an_index_as_every_finding_is(self):
-        """#372: `path` leads to the value, whichever of the two found it."""
-        found = scenet.check(LISTED, deep=True)
-        assert {item.rule for item in found} == {"word-limit", "camera-retreated"}
-        assert {item.path[:2] for item in found} == {("panels", 0), ("panels", 1)}
-        assert {(item.panel, item.path[1]) for item in found} == {("one", 0), ("two", 1)}
-        assert all(has_path(load(LISTED), item.path) for item in found)
-
-    @pytest.mark.parametrize("listed", [False, True], ids=["mapping", "list"])
-    def test_a_mark_is_at_its_line_and_at_its_index(self, listed: bool):
-        cast = "- {id: a, reference: alice," if listed else "a: {reference: alice,"
-        text = (
-            "panel: {size: [600, 400]}\ncamera: {shot: extreme_close_up}\n"
-            f"cast:\n  {cast} marks: [squeans, plewds]}}\n"
-        )
-        marks = [i for i in scenet.check(text, deep=True) if i.rule == "cropped-marks"]
-        assert marks
-        for item in marks:
-            assert item.path[:3] == ("cast", 0 if listed else "a", "marks")
-            assert item.message.split()[1] == ["squeans", "plewds"][int(item.path[3])]
-            assert item.region is not None
-            assert item.region.start.line == 4
-
-    def test_a_note_on_what_a_panel_inherits_is_at_the_panel(self):
-        text = (
-            "panel: {size: [600, 400]}\ncamera: {shot: extreme_close_up}\n"
-            "cast: {a: {reference: alice, marks: [plewds]}}\npanels:\n  - {id: one}\n"
-        )
-        (item,) = [i for i in scenet.check(text, deep=True) if i.rule == "cropped-marks"]
-        assert item.path == ("panels", 0, "cast", "a", "marks", "plewds")
-        assert item.region is not None
-        assert item.region.start.line == 5
-
     @pytest.mark.parametrize(
         ("syntax", "text", "line"),
         [
@@ -320,6 +288,135 @@ class TestCheck:
         assert [item.rule for item in scenet.check(VALID, deep=True)] == ["layout"]
 
 
+#: Cropped marks, and a cast that is a list or not, in the panel or shared by a scene. The
+#: marks are not in the order they are sorted in.
+_MARKED = "reference: alice, marks: [squeans, plewds]"
+_CLOSE = "panel: {size: [600, 400]}\ncamera: {shot: extreme_close_up}\n"
+LONE_MARKS = f"{_CLOSE}cast: {{a: {{{_MARKED}}}}}\n"
+LISTED_CAST = f"{_CLOSE}cast:\n  - {{id: a, {_MARKED}}}\n"
+SHARED_MARKS = f"{_CLOSE}cast: {{a: {{{_MARKED}}}}}\npanels:\n  - {{id: one}}\n  - {{id: two}}\n"
+OWN_MARKS = f"{_CLOSE}panels: {{one: {{cast: {{a: {{{_MARKED}}}}}}}}}\n"
+PART_SHARED = (
+    f"{_CLOSE}cast: {{a: {{{_MARKED}}}}}\npanels: {{one: {{cast: {{a: {{expression: happy}}}}}}}}\n"
+)
+
+
+def _a_picture() -> tuple[str, dict[str, bytes]]:
+    """A scene whose picture draws a figure nobody cast, under an inset that covers it."""
+    figures = {
+        "ana": {"face": {"center": [150, 200], "radius": 40}},
+        "carl": {"face": {"center": [520, 80], "radius": 40}},
+    }
+    text = (
+        "page: {size: [800, 600]}\n"
+        "panels:\n"
+        "  whole: {cast: {ANA: {figure: ana}}, setting: {image: p.png}}\n"
+        "  small: {cast: {b: {reference: bob}}}\n"
+        "pages: [{tiers: [{panels: [{use: whole, insets: "
+        "[{use: small, at: top_right, scale: 0.4}]}]}]}]\n"
+    )
+    return text, {"p.png": png(600, 400), "p.art.yaml": contract((600, 400), figures, [])}
+
+
+class TestWherePathsLead:
+    """#372: each key, and each index from 0, of the document as it is written."""
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            NOTED,
+            LISTED,
+            json.dumps(load(LISTED)),
+            LONE_MARKS,
+            LISTED_CAST,
+            SHARED_MARKS,
+            OWN_MARKS,
+            PART_SHARED,
+        ],
+        ids=[
+            "scene",
+            "listed",
+            "json",
+            "panel",
+            "listed-cast",
+            "shared-cast",
+            "own-cast",
+            "part-shared",
+        ],
+    )
+    def test_every_one_leads_there(self, text: str):
+        report = checked(text, deep=True)
+        assert {item.rule for item in report.found} & set(COMPILE_NOTES)
+        assert [path for path in report.paths if not has_path(load(text), path)] == []
+
+    def test_a_list_has_an_index_whichever_found_it(self):
+        report = checked(LISTED, deep=True)
+        assert {item.rule for item in report.found} == {"word-limit", "camera-retreated"}
+        assert {
+            (item.panel, *path[:2]) for item, path in zip(report.found, report.paths, strict=True)
+        } == {
+            ("one", "panels", 0),
+            ("two", "panels", 1),
+        }
+
+    @pytest.mark.parametrize(
+        ("text", "above", "line"),
+        [
+            (LONE_MARKS, ("cast", "a"), 3),
+            (LISTED_CAST, ("cast", 0), 4),
+            (SHARED_MARKS, ("cast", "a"), 3),
+            (OWN_MARKS, ("panels", "one", "cast", "a"), 3),
+            (PART_SHARED, ("cast", "a"), 3),
+        ],
+        ids=["panel", "listed-cast", "shared-cast", "own-cast", "part-shared"],
+    )
+    def test_a_mark_is_at_its_place_in_the_list_its_author_wrote(
+        self, text: str, above: tuple[str | int, ...], line: int
+    ):
+        report = checked(text, deep=True)
+        marks = [
+            (item, path)
+            for item, path in zip(report.found, report.paths, strict=True)
+            if item.rule == "cropped-marks"
+        ]
+        assert marks
+        for item, path in marks:
+            assert path[:-1] == (*above, "marks")
+            assert item.path[-1] == ["squeans", "plewds"][int(path[-1])]
+            assert item.region is not None
+            assert item.region.start.line == line
+        assert len({item.fingerprint() for item, _ in marks}) == len(marks)
+
+    def test_a_figure_nobody_cast_is_at_the_picture(self):
+        text, files = _a_picture()
+        report = checked(text, base=files, deep=True)
+        ((item, path),) = [
+            each
+            for each in zip(report.found, report.paths, strict=True)
+            if each[0].rule == "inset-covers-face"
+        ]
+        assert item.path == ("panels", "whole", "setting", "image", "carl")
+        assert path == ("panels", "whole", "setting", "image")
+        assert has_path(load(text), path)
+
+    def test_a_script_stops_at_the_marks(self):
+        text = f"---\n{_CLOSE}cast: {{A: {{{_MARKED}}}}}\n---\nPANEL 1\nA\nHi.\n"
+        report = checked(text, syntax="script", deep=True)
+        found = {
+            p for i, p in zip(report.found, report.paths, strict=True) if i.rule == "cropped-marks"
+        }
+        assert found == {("panels", "1", "cast", "A", "marks")}
+
+    def test_the_command_writes_it(self, tmp_path: Path, capsys):
+        path = tmp_path / "a.scene.yaml"
+        path.write_text(SHARED_MARKS, encoding="utf-8")
+        assert main(["check", "--deep", "--format", "json", str(path)]) == 0
+        found = _reported(capsys)
+        assert found
+        assert {item["panel"] for item in found} == {"one", "two"}
+        assert all(has_path(load(SHARED_MARKS), tuple(item["path"])) for item in found)
+
+
 class TestTheArgumentsOfCompile:
     """What passes the check compiles with the same arguments, and what does not, does not."""
 
@@ -341,7 +438,7 @@ class TestTheArgumentsOfCompile:
             "yaml": 'cast: {a: {reference: alice}}\nscript: [{say: {by: a, text: "\u00e9"}}]\n',
             "script": "---\ncast: {A: {reference: alice}}\n---\nPANEL 1\nA\n\u00e9\n",
         }[syntax]
-        font = _ascii_font()
+        font = Font.from_bytes(_ascii_font())
         plain = scenet.check(text, syntax=syntax, deep=deep)
         given = scenet.check(text, syntax=syntax, font=font, deep=deep)
         assert plain == []
@@ -350,6 +447,23 @@ class TestTheArgumentsOfCompile:
             scenet.compile(text, syntax=syntax, font=font)
         assert caught.value.rule == "missing-glyph"
         assert scenet.check(text, syntax=syntax, deep=deep) == plain, "and no longer than the call"
+
+    def test_a_letter_only_the_given_font_has_is_none(self, tmp_path: Path):
+        """The reverse: the document's own face lacks it, and is not the one used."""
+        narrow = tmp_path / "ascii.ttf"
+        narrow.write_bytes(_ascii_font())
+        wide = Font.from_bytes(
+            (ROOT / "examples" / "gallery" / "fonts" / "ComicNeue-Regular.ttf").read_bytes()
+        )
+        text = (
+            "lettering: {font: ascii.ttf}\ncast: {a: {reference: alice}}\n"
+            'script: [{say: {by: a, text: "\\u00e9"}}]\n'
+        )
+        (item,) = scenet.check(text, base=tmp_path)
+        assert item.rule == "missing-glyph"
+        for deep in (False, True):
+            assert scenet.check(text, base=tmp_path, font=wide, deep=deep) == []
+        assert scenet.compile(text, base=tmp_path, font=wide).panels
 
     @pytest.mark.parametrize("deep", [False, True])
     def test_a_value_past_the_limits_is_a_finding(self, deep: bool):

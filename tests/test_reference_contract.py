@@ -278,7 +278,7 @@ def _check_scenarios(
         2: lambda: main(["check", str(_source(tmp_path, PANEL, "duel.txt"))]),
         **_faults(
             monkeypatch,
-            "scenet.checks.check",
+            "scenet.checks.checked",
             lambda: ["check", str(_source(tmp_path, PANEL))],
         ),
     }

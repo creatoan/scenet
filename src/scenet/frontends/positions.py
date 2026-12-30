@@ -231,7 +231,7 @@ def whole_line(lines: list[str], line: int) -> Region:
     return Region(start=Position(line=line, column=1), end=Position(line=line, column=length + 1))
 
 
-def as_written(text: str, path: tuple[str | int, ...]) -> tuple[tuple[str | int, ...], bool]:
+def as_written(text: str, path: tuple[str | int, ...]) -> tuple[tuple[str | int, ...], int]:
     """A path that names an item of a list, by the index the document has it at.
 
     What the compiler decides it says of a panel, an actor or a mark by name. Written in a
@@ -243,12 +243,12 @@ def as_written(text: str, path: tuple[str | int, ...]) -> tuple[tuple[str | int,
             gives itself, or the item, for a list of words.
 
     Returns:
-        The path with an index for each such name, and whether the text writes all of it. What
-        follows a step the text does not hold, such as a value a panel inherits, is as given.
+        The path with an index for each such name, and how many of its steps the text holds.
+        What follows them, such as a value a panel inherits, is as given.
     """
     tree = _composed(text)
     if tree is None:
-        return path, False
+        return path, 0
     node = tree.root
     written: list[str | int] = []
     for at, given in enumerate(path):
@@ -265,10 +265,10 @@ def as_written(text: str, path: tuple[str | int, ...]) -> tuple[tuple[str | int,
             )
         stepped = _step(tree, node, step)
         if stepped is None:
-            return (*written, *path[at:]), False
+            return (*written, *path[at:]), at
         written.append(step)
         node = stepped[0]
-    return tuple(written), True
+    return tuple(written), len(path)
 
 
 def has_path(document: object, path: tuple[str | int, ...]) -> bool:
