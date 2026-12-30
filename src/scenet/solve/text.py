@@ -73,9 +73,9 @@ RAGGEDNESS_WEIGHT = 0.3
 #: are part of what one release of Scenet is, so they ship in its wheel.
 SHIPPED_FONTS = Path(str(files("scenet").joinpath("fonts")))
 
-#: The regular face: Comic Neue, by Craig Rozynski and Hrant Papazian, version 2.003. Drawn
-#: after the way comics are lettered, in mixed case, with an italic and a bold italic of
-#: its own.
+#: The regular face: Comic Neue, by Craig Rozynski and Hrant Papazian, version 2.003, with
+#: the letters it lacks added by `scripts/build_lettering_face.py`. Drawn after the way
+#: comics are lettered, in mixed case, with an italic and a bold italic of its own.
 DEFAULT_FONT_PATH = SHIPPED_FONTS / "comic-neue" / "ComicNeue-Regular.ttf"
 
 #: The italic face of the same family, for the caption kinds letterers set in italic.

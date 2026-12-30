@@ -329,9 +329,14 @@ same size. [The same page in each face](lettering_faces.md) is what the choice w
 regular weight was chosen: captions are its italic, a stressed word its bold italic, and sound
 effects stay in Bangers.
 
-What it costs is coverage. Comic Neue has the letters of most languages of western and central
-Europe, and no Greek, Cyrillic or Vietnamese; Source Sans Pro has them. A character the face lacks
-is an error and never a blank, so such a document is told, and names a font that has it.
+What it costs is a face of our own to keep. The published Comic Neue has the letters of most
+languages of western and central Europe, and no Greek, Cyrillic or Vietnamese, which Source Sans Pro
+has. A document in those would have been refused by an update, so the files that ship are completed:
+its own letters and accents where they make the missing one, and letters of three other faces under
+the same licence, set at its weight, where they do not.
+[`FONTLOG.txt`](https://github.com/creatoan/scenet/blob/main/src/scenet/fonts/comic-neue/FONTLOG.txt)
+beside them says which came from where, and `scripts/build_lettering_face.py` makes them again byte
+for byte. A released file is never changed: a Core names its face by the digest.
 
 Source Sans Pro ships on. A Panel Core names its faces by the digest of their files and is drawn in
 no other, so dropping the files would leave every Core of an earlier release undrawable.

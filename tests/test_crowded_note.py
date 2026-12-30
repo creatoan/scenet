@@ -32,7 +32,7 @@ def _panel(size: str, *, lettering: str = "", kind: str = "shout") -> str:
 
 def _notes(source: str) -> list[str]:
     result = scenet.compile_panel(source)
-    return [str(note.message) for note in result.compile_notes if note.rule == RULE]
+    return [str(note.message) for note in result.notes if note.rule == RULE]
 
 
 class TestWhatItSays:
@@ -95,7 +95,7 @@ class TestWhatAReleaseAcceptedIsAccepted:
         for panel in scenet.compile(DOCUMENTS[name], syntax="yaml").panels.values():
             core = panel.core
             assert_letters_are_inside(core)
-            tightened = any("less margin" in note.message for note in panel.compile_notes)
+            tightened = any("less margin" in note.message for note in panel.notes)
             for balloon in core.balloons:
                 assert clear_paper(core, balloon) >= (LEAST_PAPER if tightened else 0.4)
             for item in (*core.balloons, *core.captions):
@@ -110,4 +110,4 @@ def test_every_one_of_them_gives_way():
     """Or the two above would say nothing of it."""
     for name, text in DOCUMENTS.items():
         panels = scenet.compile(text, syntax="yaml").panels.values()
-        assert any(note.rule == RULE for panel in panels for note in panel.compile_notes), name
+        assert any(note.rule == RULE for panel in panels for note in panel.notes), name

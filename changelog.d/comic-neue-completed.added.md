@@ -10,5 +10,4 @@
   showed `¼` in both italics. They keep their kerning, except where an accent lay on the letter
   beside it, as in `fî`. The letters it lacked are made of its own letters and accents where it has
   them, and taken from Playpen Sans, Shantell Sans and Comic Relief where it has not, all under the
-  SIL Open Font License 1.1. Nothing is lettered in it yet, so no output changes. The wheel is 0.4 MB
-  larger.
+  SIL Open Font License 1.1. The wheel is 0.4 MB larger.

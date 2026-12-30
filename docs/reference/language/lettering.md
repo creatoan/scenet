@@ -141,11 +141,9 @@ whose fonts it was not given rather than draw its lettering in a face it was not
 
 The faces letterers use are mostly commercial, or free only on their own terms. You can name one;
 Scenet can only ship a face whose licence allows it, which is why the default is Comic Neue, under
-the SIL Open Font License. It draws the letters of most languages of western and central Europe. It
-has no Greek, no Cyrillic and no Vietnamese, and lacks some letters of Turkish, Romanian, Latvian,
-Lithuanian, Welsh and Maltese and the long vowels of romanised Japanese: for those, name a font that
-has them, such as
-[Source Sans Pro, the default up to 0.17](../../howto/letter_in_your_own_font.md#keep-source-sans-pro). In the
+the SIL Open Font License. It is completed to write 66 alphabets: those of Europe in Latin letters,
+Vietnamese and romanised Japanese, Greek, and the Cyrillic of the Slavic languages. For any other,
+name a font that has it. In the
 [playground](https://creatoan.github.io/scenet/playground/), **Font…** adds a file to the
 document's `fonts/` folder for as long as the tab is open.
 

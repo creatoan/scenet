@@ -94,9 +94,8 @@ them as above. They last as long as the tab: a reload, or a share link, does not
 ## Keep Source Sans Pro
 
 Up to Scenet 0.17 the default was Source Sans Pro. It still ships, so that a Panel Core compiled then
-is drawn in the face it names, and it has letters Comic Neue lacks: Greek, Cyrillic, Vietnamese, and
-some of Turkish, Romanian, Latvian, Lithuanian, Welsh, Maltese and romanised Japanese. To letter in
-it, copy its folder out of the package, in the folder your document is in:
+is drawn in the face it names. To letter in it, copy its folder out of the package, in the folder your
+document is in:
 
 <!--- skip: next -->
 

@@ -8,10 +8,10 @@
     document and name them:
     `lettering: {font: {regular: fonts/SourceSansPro-Regular.ttf, italic: fonts/SourceSansPro-It.ttf, bold_italic: fonts/SourceSansPro-BoldIt.ttf}}`;
     [Keep Source Sans Pro](https://creatoan.github.io/scenet/howto/letter_in_your_own_font.html#keep-source-sans-pro)
-    has the command that copies them. Do it for a document in Greek, Cyrillic or Vietnamese, or with
-    letters of Turkish, Romanian, Latvian, Lithuanian, Welsh, Maltese or romanised Japanese that
-    Comic Neue lacks: it is now refused as `missing-glyph`. A Panel Core compiled by an earlier
-    release still renders, in Source Sans Pro.
+    has the command that copies them. Comic Neue is completed, so a document in Greek, Cyrillic or
+    Vietnamese needs nothing changed; of the characters Source Sans Pro's regular has, 24 are not in
+    it, most of them phonetic letters with a hook or a curl, and are refused as `missing-glyph`. A
+    Panel Core compiled by an earlier release still renders, in Source Sans Pro.
   - *Accents.* A letter and an accent written as two characters, as macOS writes file names, are
     lettered as the one letter they make when the face has it. The accent used to be set beside
     its letter, or refused as `missing-glyph` in a face that has the letter and not the accent.
