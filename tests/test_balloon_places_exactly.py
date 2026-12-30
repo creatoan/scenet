@@ -653,6 +653,33 @@ def test_a_frame_away_from_zero_has_its_sides_where_they_are(x: float, y: float,
     assert _Frame(ELSEWHERE).sides_touched(BBox(x, y, *SIZE), 4.0) == touched
 
 
+class TestAFrameWithAHollow:
+    """No panel has one today. The nearest side is still the one a tail ends on."""
+
+    #: The panel with its right half cut out but for a strip at the far right.
+    FRAME = _Frame(
+        PANEL,
+        [
+            (0.0, 0.0),
+            (300.0, 0.0),
+            (300.0, 350.0),
+            (500.0, 350.0),
+            (500.0, 0.0),
+            (600.0, 0.0),
+            (600.0, 400.0),
+            (0.0, 400.0),
+        ],
+    )
+
+    def test_a_line_to_the_side(self):
+        met = _edge_point(BBox(100.0, 90.0, 40.0, 20.0), Side.RIGHT, self.FRAME)
+        assert met == Point(300.0, 100.0)
+
+    def test_a_line_to_a_mouth_outside(self):
+        met = _within_frame(Point(100.0, 100.0), Point(700.0, 100.0), self.FRAME)
+        assert met == Point(300.0, 100.0)
+
+
 class TestAPlaceAnywhereInThePanel:
     """Where none of the usual places is free, one is looked for all over the panel."""
 
@@ -677,6 +704,25 @@ class TestAPlaceAnywhereInThePanel:
         assert (place.clear, place.cost) == (True, 2.0)
         edge = 0.0 if direction is Direction.LTR else 600.0 - SIZE[0]
         assert place.box.x == edge
+
+    def test_has_no_tail_tried_where_it_may_not_be(self):
+        tried: list[BBox] = []
+
+        def tail(place: BBox) -> list[tuple[Point, ...]]:
+            tried.append(place)
+            return []
+
+        _best_place(
+            _scene(limits=_Limits()),
+            _Fit(everywhere=True, packed=True),
+            [self.USUAL],
+            lambda place: 2.0 if PANEL.contains(place) else math.inf,
+            down=_Down(),
+            limits=_Limits(),
+            tail=tail,
+        )
+        assert tried
+        assert self.USUAL not in tried
 
     def test_costs_more_where_words_are_struck_out(self):
         """Every place is: a burst fills the panel."""

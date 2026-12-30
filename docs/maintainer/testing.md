@@ -797,14 +797,16 @@ and a threshold of 98 would fail the leg once they came back.
 
 Leaving the figures and the words uncovered ([#387](https://github.com/creatoan/scenet/issues/387), [#458](https://github.com/creatoan/scenet/issues/458)) more than doubled the
 file, to 2,932 mutants, and the leg was cut at its four hours with 1,235 tried (run
-`52735880973`): 94 survived. 65 are killed by `tests/test_balloon_places_exactly.py`, among them
-three accepted above, `_edge_point` 31 and `_curve_hits` 2 and 8. These 29 are accepted, numbered
-as in that run; fourteen of them are rows above, three under other numbers.
+`52735880973`): 94 survived. 72 are killed by `tests/test_balloon_places_exactly.py`, among them
+ten accepted above: `_curve_hits` 2 and 8, `_edge_point` 31, and the seven that a frame with a
+hollow tells apart, which no panel has today: `_edge_point` 47, 53, 54, 64 and 66 and
+`_within_frame` 29 and 31, which are 16 and 18 in that run. These 22 are accepted, numbered as in
+that run; seven of them are rows above, one under another number.
 
 | Mutant | Change | Why it cannot change an output |
 |---|---|---|
-| `_edge_point` 29, 34, 47, 53, 54, 57, 60, 64, 66; `_curve_hits` 6; `letter_tone` 5 | as above | As above. |
-| `_within_frame` 16, 18 | `min(points, key=...)` without the key | `_within_frame` 29 and 31 above. |
+| `_edge_point` 29, 34; `_curve_hits` 6; `letter_tone` 5 | as above | As above. |
+| `_edge_point` 57, 60 | what a crossing with no `coords` counts as | A line crosses an outline at points, and each has its `coords`. |
 | `_score_caption` 73 | `default=0.0` to `default=1.0` | `_score_caption` 59 above. |
 | `_segment_hits_box` 1, 2, 3 | one of the four early answers needs another one too | They are a shortcut: a segment wholly on one side of the box has no sample in it. |
 | `_segment_hits_box` 29 | one sample more, past the end | A box that holds a point past the end, and is not wholly on one side of the segment, holds the end too, which is a sample. |
@@ -851,10 +853,8 @@ it found, leg by leg, numbered as in that run:
 
 - `_Look` to `_better_place`: 34 of 394 survived, and the same tests kill 28. The 6 others,
   `_Look.sorted_out` 7, 11 and 20 and `_better_place` 10, 13 and 14, are accepted above.
-- `_gap_between` to `_place_caption`: 42 of 591 survived, and the same tests kill 26. The 16 others
-  are accepted: the nine of `_edge_point`, `_within_frame` 16 and 18, `_Frame.holds` 26, 48, 50 and
-  57, all above, and `_best_place` 18, a price asked of a place that may not be used, which more
-  cannot raise.
+- `_gap_between` to `_place_caption`: 42 of 591 survived, and the same tests kill 34. The 8 others,
+  `_edge_point` 29, 34, 57 and 60 and `_Frame.holds` 26, 48, 50 and 57, are accepted above.
 
 **`solve/text.py`** -- triaged twice. The first pass, before kerning, killed 36 of 50
 survivors; most were in `FontMetrics`'s constructor, and survived for a reason worth knowing:
