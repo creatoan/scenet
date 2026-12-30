@@ -179,9 +179,10 @@ PAGE_AND_PANEL = re.compile(
     re.IGNORECASE,
 )
 # `PAGES TWO-THREE (double-page spread)`, `PLANCHES 2-3`: a spread, whose two numbers
-# `_spread` tells apart. Until a spread is a layout of its own, it is one page.
+# `_spread` tells apart. Until a spread is a layout of its own, it is one page. `PAGE 2-3` is
+# one too, by PAGE_HEADING.
 SPREAD_HEADING = re.compile(
-    r"^(?:PAGES|PLANCHES)\s+(?P<label>[^\s:()][^:()]*)(?:\((?P<note>[^)]*)\)\s*)?[.:]?$",
+    r"^(?P<keyword>PAGES|PLANCHES)\s+(?P<label>[^\s:()][^:()]*)(?:\((?P<note>[^)]*)\)\s*)?[.:]?$",
     re.IGNORECASE,
 )
 # What stands between the two numbers of a spread. `TWENTY-ONE` holds a hyphen too, so each
@@ -194,6 +195,8 @@ UNREAD_HEADING = re.compile(
 )
 # The first number of a label that is more than one, `2-3-4`.
 LEADING_DIGITS = re.compile(r"\d+")
+# A page heading's word, whatever follows it.
+PAGE_WORD = re.compile(r"^(?:PAGE|PLANCHE)S?\b", re.IGNORECASE)
 # A panel heading's word, whatever follows it.
 PANEL_WORD = re.compile(r"^(?:PANEL|CASE|VIGNETTE)\b", re.IGNORECASE)
 # The count in a PAGE heading's parenthetical: `five panels`, `1 panel`, `six cases`.
@@ -754,14 +757,17 @@ def _recognisable(line: str) -> str:
 class _PageHeading:
     """A PAGE heading: its name, as written and as read, and the count it promises."""
 
+    keyword: str
     label: str
     written: str
     count: int | None = None
     count_text: str = ""
     #: Any other parenthetical, `(at night)`: a note on the page, kept as written.
     note: str = ""
-    #: Two pages written as one heading, `PAGES 2-3`.
-    spread: bool = False
+    #: The two numbers its label joins, `PAGE 2-3` or `PAGE 4-9`, if it does.
+    numbers: tuple[int, int] | None = None
+    #: Whether a sentence may go on so, `pages 4 and 5.` (`_Headings`).
+    longer: bool = False
 
 
 def _read_page_heading(line: str) -> _PageHeading | None:
@@ -770,27 +776,35 @@ def _read_page_heading(line: str) -> _PageHeading | None:
     Dark Horse's `PAGE ONE (five panels)`: the parenthetical states how many panels the
     page has. Any other parenthetical -- `(splash)` -- is a note for the artist, kept as a
     note on the page. A label of several words is a heading only when the words make a
-    number, `PAGE TWENTY ONE`; `PAGE THREE IS WHERE IT BEGINS` is not one.
+    number, `PAGE TWENTY ONE`, or two; `PAGE THREE IS WHERE IT BEGINS` is not one.
+
+    `PAGE` always opens one page: `PAGE 2-3` is a spread, and `PAGE 4-9` a page of that name.
+    `PAGES` opens a spread alone, since `Pages 1-22` is how long a script is.
     """
     match = PAGE_HEADING.match(line)
     if match is None:
-        return None
-    written = match.group("label")
+        return _read_pages_heading(line)
+    written, keyword = match.group("label"), match.group("keyword")
     several = any(character.isspace() for character in written)
-    french = match.group("keyword").upper() != "PAGE"
+    # `Page 1/22` is the first of 22, and one page.
+    numbers = None if {"/", ","} & {*written} else _two_numbers(written)
     if (
-        (several or french)
+        (several or keyword.upper() != "PAGE")
+        and numbers is None
         and _number_value(written) is None
         and not NUMBER_LIKE.fullmatch(written)
     ):
         return None
     count, count_text, note = _parenthetical(match.group("note"))
     return _PageHeading(
-        label=_number_label(written),
+        keyword=keyword,
+        label=_number_label(written) if numbers is None else f"{numbers[0]}-{numbers[1]}",
         written=written,
         count=count,
         count_text=count_text,
         note=note,
+        numbers=numbers,
+        longer=several and numbers is not None,
     )
 
 
@@ -810,10 +824,10 @@ def _parenthetical(written: str | None) -> tuple[int | None, str, str]:
     return None, "", f"({words})" if words else ""
 
 
-def _read_spread_heading(line: str) -> _PageHeading | None:
+def _read_pages_heading(line: str) -> _PageHeading | None:
     """Read `PAGES TWO-THREE`, a spread, or return None if the line is not one.
 
-    It is one page, named by both its numbers, as `PAGE 2-3` always was.
+    It is one page, named by both its numbers, as `PAGE 2-3` is.
     """
     match = SPREAD_HEADING.match(line)
     numbers = _spread(match.group("label")) if match is not None else None
@@ -821,12 +835,14 @@ def _read_spread_heading(line: str) -> _PageHeading | None:
         return None
     count, count_text, note = _parenthetical(match.group("note"))
     return _PageHeading(
+        keyword=match.group("keyword"),
         label=f"{numbers[0]}-{numbers[1]}",
         written=match.group("label").strip().rstrip(".").rstrip(),
         count=count,
         count_text=count_text,
         note=note,
-        spread=True,
+        numbers=numbers,
+        longer=True,
     )
 
 
@@ -864,15 +880,46 @@ def _two_numbers(label: str) -> tuple[int, int] | None:
 _LONGEST_SPREAD = 40
 
 
+@dataclass(frozen=True, slots=True)
+class _Heading:
+    """What a line set as a heading would open, wherever it stands: a page, a panel or both."""
+
+    page: _PageHeading | None = None
+    draft: _PanelDraft | None = None
+    #: Whether a sentence may go on so: `PANEL 2 (wide)`, `PANEL TWENTY ONE`, `PAGES 2-3`.
+    longer: bool = False
+
+    @property
+    def labels(self) -> list[str]:
+        """The names of what it opens."""
+        return [opened.label for opened in (self.page, self.draft) if opened is not None]
+
+    @property
+    def numbered(self) -> bool:
+        """Whether each has a number: `2`, `4B` or `2-3`, but not `A`."""
+        return all(any(character.isdigit() for character in label) for label in self.labels)
+
+    @property
+    def is_word(self) -> bool:
+        """Whether its label is a word, `PAGE ALPHA`: no number, nor the one letter of `PANEL A`."""
+        return not self.numbered and any(len(label) > 1 for label in self.labels)
+
+
 @dataclass(slots=True)
 class _Headings:
     """Which lines of a script are headings, asked of each in turn.
 
-    `PAGE 2` and `PANEL 2`, alone or with a description after a full stop, are headings
-    wherever they stand. The longer forms -- `PANEL 2 (wide)`, `PANEL TWENTY ONE`, `PAGES
-    2-3`, `PAGE 1, PANEL 2` -- are also how a wrapped sentence may go on: `lies open at`,
-    then `pages 4 and 5.` So those are headings only with a capital, and never in a speech:
-    `Case six (the empty one).` under a cue is what somebody says. A blank line ends a speech.
+    A sentence wrapped by hand may go on with a heading's words, so where a line stands and
+    how it is set both count:
+
+    - `PAGE 2` and `PANEL 2`, alone or with a description after a full stop, are headings
+      wherever they stand, and so is `Panel two`, or `panel 2` in Markdown, `## panel 2`.
+    - The longer forms -- `PANEL 2 (wide)`, `PANEL TWENTY ONE`, `PAGES 2-3`, `PAGE 1, PANEL 2`
+      -- are never one in a speech: `Case six (the empty one).` under a cue is what somebody
+      says. A blank line ends a speech.
+    - In lower case, `pages 4 and 5.`, a line is one only with a number, and with nothing but a
+      blank line or a heading above it.
+    - A label that is a word, `PAGE ALPHA`, asks for `PAGE` in capitals: `Page turn.` is prose.
 
     It is worked out from the text alone, so that the scan for casts and the reading of the
     panels open the same ones.
@@ -891,10 +938,11 @@ class _Headings:
         """A blank line: a paragraph or a speech ends."""
         self.started = self.speech = False
 
-    def read(self, line: str, number: int) -> tuple[_PageHeading | None, _PanelDraft | None]:
+    def read(self, written: str, number: int) -> tuple[_PageHeading | None, _PanelDraft | None]:
         """The page and the panel a line opens; neither, if it is no heading."""
-        page, draft = _read_headings(line, number, self.page, longer=self.takes_longer(line))
-        if page is None and draft is None:
+        line = _recognisable(written)
+        heading = _find_heading(line, number, self.page)
+        if heading is None or not self.opens(line, heading, marked=line != written):
             self.started = True
             if SFX_LINE.match(line):
                 self.speech = False
@@ -902,28 +950,41 @@ class _Headings:
                 self.speech = True
             return None, None
         self.blank()
-        self.in_panel = draft is not None
-        if page is not None:
-            self.page = page.label
-        return page, draft
+        self.in_panel = heading.draft is not None
+        if heading.page is not None:
+            self.page = heading.page.label
+        return heading.page, heading.draft
 
-    def takes_longer(self, line: str) -> bool:
-        """Whether one of the longer headings is one here."""
-        return not self.speech and _has_capitals(line)
+    def opens(self, line: str, heading: _Heading, *, marked: bool) -> bool:
+        """Whether a line set as a heading is one here. `marked` is with Markdown round it."""
+        if heading.longer and self.speech:
+            return False
+        if heading.is_word:
+            return line.split(None, 1)[0].isupper()
+        return marked or _has_capitals(line) or (heading.numbered and not self.started)
 
-    def unread(self, line: str) -> str | None:
+    def unread(self, written: str) -> str | None:
         """How to write a line that is no heading but looks like one, or None if it does not.
 
         Asked before `read`, which moves on to the next line.
         """
-        if any(_read_headings(line, 0, self.page, longer=self.takes_longer(line))):
+        line = _recognisable(written)
+        marked = line != written
+        heading = _find_heading(line, 0, self.page)
+        if heading is None:
+            return _heading_advice(line)
+        if self.opens(line, heading, marked=marked):
             return None
-        if any(_read_headings(line, 0, self.page, longer=True)):
-            if not _has_capitals(line):
-                # Under another line it is how a sentence goes on.
-                return None if self.started else "If it is a heading, write its words in capitals"
+        if heading.is_word:
+            # `Page turn.` is a sentence, unless it stands as a heading does.
+            alone = line[0].isupper() and (marked or not self.started)
+            word = line.split(None, 1)[0].upper()
+            return f"If it is a heading, write '{word}' in capitals" if alone else None
+        if heading.longer and self.speech:
             return "If it is a heading, a blank line above it makes it one"
-        return _heading_advice(line)
+        if not heading.numbered:
+            return None
+        return "If it is a heading, a blank line above it or a capital makes it one"
 
 
 def _has_capitals(line: str) -> bool:
@@ -944,35 +1005,40 @@ def _opens_speech(line: str) -> bool:
     )
 
 
-def _read_headings(
-    line: str, number: int, page: str | None, *, longer: bool
-) -> tuple[_PageHeading | None, _PanelDraft | None]:
-    """What a line opens: a page, a panel, or both, `PAGE 1, PANEL 1`. Neither, if no heading.
+def _find_heading(line: str, number: int, page: str | None) -> _Heading | None:
+    """What a line set as a heading opens: a page, a panel, or both, `PAGE 1, PANEL 1`.
 
-    `page` is the page already open, which a panel heading alone is on. `longer` reads the
-    forms that are headings only where no sentence is going on (`_Headings`).
+    `page` is the page already open, which a panel heading alone is on. Whether the line is a
+    heading where it stands is for `_Headings` to say.
     """
-    both = PAGE_AND_PANEL.match(line) if longer else None
+    both = PAGE_AND_PANEL.match(line)
     if both is not None:
         heading = _read_page_heading(both.group("page").strip())
         # Both labels are numbers here, whatever the keyword: `Page three panel layout` is prose.
-        numbered = heading is not None and (
-            _number_value(heading.written) is not None or NUMBER_LIKE.fullmatch(heading.written)
-        )
-        if heading is not None and numbered:
-            draft = _read_panel_heading(
-                both.group("panel"), number, heading.label, longer=True, strict=True
-            )
+        if heading is not None and not _Heading(page=heading).is_word:
+            draft = _read_panel_heading(both.group("panel"), number, heading.label, strict=True)
             if draft is not None:
-                return heading, draft
-    heading = _read_page_heading(line) or (_read_spread_heading(line) if longer else None)
+                return _Heading(page=heading, draft=draft, longer=True)
+    heading = _read_page_heading(line)
     if heading is not None:
-        return heading, None
-    return None, _read_panel_heading(line, number, page, longer=longer)
+        return _Heading(page=heading, longer=heading.longer)
+    draft = _read_panel_heading(line, number, page)
+    return _Heading(draft=draft, longer=_is_longer(line)) if draft is not None else None
+
+
+def _is_longer(line: str) -> bool:
+    """Whether a panel's heading says more than a word and a number before its description."""
+    bare = PANEL_HEADING.match(line)
+    if PANEL_WITH_NOTE.match(line):
+        return True
+    if bare is not None:
+        return len(bare.group("label").split()) > 1
+    described = PANEL_WITH_DESCRIPTION.match(line)
+    return described is not None and not described.group("label").isalnum()
 
 
 def _read_panel_heading(
-    line: str, number: int, page: str | None, *, longer: bool, strict: bool = False
+    line: str, number: int, page: str | None, *, strict: bool = False
 ) -> _PanelDraft | None:
     """Read a PANEL heading, opening the panel it names, or return None if it is not one.
 
@@ -980,27 +1046,21 @@ def _read_panel_heading(
     on a corner.`. With a description after it, the label must look like a number --
     digits, digits and a letter, one letter, or a number in words -- so that `Panel
     shows Alice.` stays the sentence it is. A note after the label, `PANEL 1 (wide)`, asks
-    for the same and opens the description. `strict` asks it of a label alone too. The note,
-    and a label of two words, are the `longer` forms.
+    for the same and opens the description. `strict` asks it of a label alone too.
     """
     # A note first: a label alone takes any mark but a space, so `1(wide)` would be one.
-    described = PANEL_WITH_NOTE.match(line) if longer else None
+    described = PANEL_WITH_NOTE.match(line)
     if described is None or not _is_a_panel_label("CASE", described.group("label")):
         bare = PANEL_HEADING.match(line)
         # `CASE` and `VIGNETTE` are words too: `CASE CLOSED` is a cue, not a panel.
-        if (
-            bare is not None
-            and (longer or len(bare.group("label").split()) == 1)
-            and _is_a_panel_label("CASE" if strict else bare.group("keyword"), bare.group("label"))
+        if bare is not None and _is_a_panel_label(
+            "CASE" if strict else bare.group("keyword"), bare.group("label")
         ):
             return _PanelDraft(line=number, label=_number_label(bare.group("label")), page=page)
         described = PANEL_WITH_DESCRIPTION.match(line)
-    if described is None:
+    if described is None or not _is_a_panel_label("CASE", described.group("label")):
         return None
-    label = described.group("label")
-    if not _is_a_panel_label("CASE", label) or not (longer or label.isalnum()):
-        return None
-    draft = _PanelDraft(line=number, label=_number_label(label), page=page)
+    draft = _PanelDraft(line=number, label=_number_label(described.group("label")), page=page)
     draft.description.append(described.group("description").strip())
     return draft
 
@@ -1075,6 +1135,21 @@ def _pages_advice(line: str, numbers: tuple[int, int]) -> str:
     if last == first + 1:
         return f"Write '{word}S {first}-{last}' alone on its line, with a blank line above it"
     return _one_heading_each(line, str(first))
+
+
+def _as_one_page(page: _PageHeading) -> str:
+    """What the note on a heading that joins two numbers says: a spread, or one page's name."""
+    first, last = page.numbers or (0, 0)
+    named = f"{page.keyword} {echo(page.written)}"
+    if last == first + 1:
+        return (
+            f"{named} is a spread, which is laid out as one page for now, named {page.label}: its "
+            "panels share one page's tiers"
+        )
+    return (
+        f"{named} is read as one page, named {page.label}. If it means pages {first} to {last}, "
+        f"give each a heading, as '{_page_word(page.keyword)} {first}'"
+    )
 
 
 def _one_heading_each(line: str, first: str) -> str:
@@ -1237,6 +1312,8 @@ class _Reader:
         self.pages: list[_PageDraft] = []
         self.panels_on_page = 0
         self.headings = _Headings()
+        # The lines noted as page headings that are not read, for an error their absence gives.
+        self.unread_pages: list[tuple[int, str]] = []
         # The names cast, in lower case, which a line opening with `@` may name: the front
         # matter's, and the open panel's own once a line has asked. Each is lowered once,
         # since a script may ask on every line.
@@ -1263,17 +1340,17 @@ class _Reader:
             self.end_of_item()
             return
         line = _recognisable(written)
-        if self.heading(line, number):
+        if self.heading(line, written, number):
             return
         if self.current is None:
             self.outside(line, written, number)
         else:
             self.inside(line, written, number, self.current)
 
-    def heading(self, line: str, number: int) -> bool:
+    def heading(self, line: str, written: str, number: int) -> bool:
         """Open a page or a panel, or both, if the line is a heading."""
-        advice = self.headings.unread(line)
-        page, draft = self.headings.read(line, number)
+        advice = self.headings.unread(written)
+        page, draft = self.headings.read(written, number)
         if page is None and draft is None:
             self.unread(line, number, advice)
             return False
@@ -1309,20 +1386,16 @@ class _Reader:
         self.current = None
         self.page_heading = (number, page) if page.count is not None else None
         self.panels_on_page = 0
-        if page.spread:
+        if page.numbers is not None:
             self.notes.append(
-                _Note(
-                    "spread-as-one-page",
-                    f"PAGES {echo(page.written)} is a spread, which is laid out as one page for "
-                    f"now, named {page.label}: its panels share one page's tiers",
-                    number,
-                    tail=self.stretch,
-                )
+                _Note("pages-as-one-page", _as_one_page(page), number, tail=self.stretch)
             )
 
     def unread(self, line: str, number: int, advice: str | None) -> None:
         """Note a line set like a heading or a directive that is not read as one."""
         if advice is not None:
+            if PAGE_WORD.match(line):
+                self.unread_pages.append((number, line))
             word = line.split(None, 1)[0].upper()
             self.note_line(
                 "looks-like-heading",
@@ -1693,7 +1766,7 @@ class _Reader:
         for draft in self.drafts:
             for event in draft.events:
                 _take_off_quotes(event)
-        drafts = _name_panels(self.drafts, self.source)
+        drafts = _name_panels(self.drafts, self.source, self.unread_pages)
         _check_panel_names(drafts, self.source)
         names = {id(draft): name for name, draft in drafts.items()}
         notes = [
@@ -1970,7 +2043,7 @@ def _panel_casts(body: str) -> list[frozenset[str]]:
             headings.blank()
             continue
         line = _recognisable(written)
-        heading, draft = headings.read(line, 0)
+        heading, draft = headings.read(written, 0)
         if draft is not None:
             scanned.append(_ScannedPanel(page=draft.page, label=draft.label))
         if heading is not None or draft is not None:
@@ -2062,7 +2135,9 @@ def _read_script(
     return reader.reading()
 
 
-def _name_panels(drafts: list[_PanelDraft], source: Path | None) -> dict[str, _PanelDraft]:
+def _name_panels(
+    drafts: list[_PanelDraft], source: Path | None, unread_pages: Sequence[tuple[int, str]]
+) -> dict[str, _PanelDraft]:
     """Name every panel, by its page as well as its number when the numbers repeat.
 
     Some writers number panels straight through a script; publishers' formats start again
@@ -2071,7 +2146,8 @@ def _name_panels(drafts: list[_PanelDraft], source: Path | None) -> dict[str, _P
     `page-panel` -- `2-1` for PANEL 1 under PAGE TWO -- so the names stay uniform.
 
     A panel that still cannot be told apart is reported, never overwritten: that used to
-    lose the earlier panel without a word.
+    lose the earlier panel without a word. The error names a line of `unread_pages` that
+    stands before it, since the page that line does not open may be all that is missing.
 
     Raises:
         ScriptSyntaxError: Rule `duplicate-panel`, at the heading that repeats, or at a
@@ -2089,7 +2165,7 @@ def _name_panels(drafts: list[_PanelDraft], source: Path | None) -> dict[str, _P
             raise ScriptSyntaxError(
                 f"line {draft.line}: PANEL {echo(draft.label)} appears twice{where}; the first is "
                 f"on line {first.line}. Number panels straight through, or start each page "
-                "with a PAGE heading",
+                f"with a PAGE heading{_opens_no_page(unread_pages, first.line, draft.line)}",
                 source=source,
                 line=draft.line,
                 rule="duplicate-panel",
@@ -2100,13 +2176,22 @@ def _name_panels(drafts: list[_PanelDraft], source: Path | None) -> dict[str, _P
         if draft.page is None:
             raise ScriptSyntaxError(
                 f"line {draft.line}: panel numbers repeat, so each panel is named by its "
-                f"page, and PANEL {echo(draft.label)} comes before any PAGE heading",
+                f"page, and PANEL {echo(draft.label)} comes before any PAGE heading"
+                f"{_opens_no_page(unread_pages, 0, draft.line)}",
                 source=source,
                 line=draft.line,
                 rule="duplicate-panel",
             )
         named[f"{draft.page}-{draft.label}"] = draft
     return named
+
+
+def _opens_no_page(unread_pages: Sequence[tuple[int, str]], after: int, before: int) -> str:
+    """The first line between two others that looks like a PAGE heading and is not read as one."""
+    for number, line in unread_pages:
+        if after < number < before:
+            return f"; line {number}, {echo_quoted(line)}, opens no page"
+    return ""
 
 
 def _apply_directive(line: str, draft: _PanelDraft, number: int, source: Path | None) -> bool:
@@ -2666,8 +2751,9 @@ def _no_panels(body: str, offset: int, source: Path | None) -> ScriptSyntaxError
     """
     headings = _Headings()
     for number, raw in enumerate(body.split("\n"), start=offset + 1):
-        line = _recognisable(raw.strip())
-        advice = headings.unread(line)
+        written = raw.strip()
+        line = _recognisable(written)
+        advice = headings.unread(written)
         if advice is not None and PANEL_WORD.match(line):
             return ScriptSyntaxError(
                 f"line {number}: no PANEL headings found; {echo_quoted(line)} opens like one, but "
@@ -2684,8 +2770,8 @@ def _no_panels(body: str, offset: int, source: Path | None) -> ScriptSyntaxError
                 source=source,
                 line=number,
             )
-        if line:
-            headings.read(line, number)
+        if written:
+            headings.read(written, number)
         else:
             headings.blank()
     return ScriptSyntaxError("no PANEL headings found", source=source)

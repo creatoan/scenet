@@ -33,7 +33,7 @@ blank                              |
 panel                              | PANEL TWENTY ONE
 description                        | Panel twenty one is the last of the page.
 blank                              |
-page + spread-as-one-page          | PAGES TWO-THREE (double-page spread)
+page + pages-as-one-page           | PAGES TWO-THREE (double-page spread)
 page note                          | The whole coast, from the lighthouse to the harbour.
 page note + looks-like-directive   | @tiers 1 1
 directive                          | @tiers: 1 1
@@ -44,7 +44,7 @@ blank                              |
 panel                              | PANEL 23
 description                        | The harbour.
 blank                              |
-page + spread-as-one-page          | PLANCHES 4-5
+page + pages-as-one-page           | PLANCHES 4-5
 blank                              |
 panel                              | VIGNETTE 24 : La côte.
 blank                              |
@@ -59,11 +59,23 @@ description                        | Panel 2 mirrors it.
 blank                              |
 cue                                | MAYA
 text + looks-like-heading          | Case six (the empty one).
-more text                          | pages 4 and 5.
+more text + looks-like-heading     | pages 4 and 5.
 blank                              |
 description                        | It lies open at
-description                        | pages 4 and 5.
+description + looks-like-heading   | pages 4 and 5.
 description + looks-like-heading   | PAGES 4-9
-page + spread-as-one-page          | PAGES 9 AND 10
+page + pages-as-one-page           | PAGES 9 AND 10
 panel                              | PANEL 28
 description                        | The end.
+blank                              |
+page + pages-as-one-page           | PAGE 11-12 (DOUBLE PAGE SPREAD)
+panel                              | panel twenty-nine
+description                        | The lamp, as in
+description + looks-like-heading   | panel two. It is dark.
+description                        | Page turn.
+blank                              |
+description + looks-like-heading   | Page turn.
+blank                              |
+page + pages-as-one-page           | PAGE 13-19
+panel                              | ## panel 30
+description                        | The coast.

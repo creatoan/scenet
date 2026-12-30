@@ -43,7 +43,7 @@ from tests.strategies import (
 
 def _is_a_panel_heading(line: str) -> bool:
     """Whether the script frontend reads a line as a panel heading, in any of its forms."""
-    return _read_panel_heading(_recognisable(line.strip()), 0, None, longer=True) is not None
+    return _read_panel_heading(_recognisable(line.strip()), 0, None) is not None
 
 
 def _line(text: str, found: Diagnostic) -> str:

@@ -20,7 +20,7 @@ A script with a double-page spread, a heading that lacks its full stop and a dir
 # Lines set nearly as a heading or a directive are, and a double-page spread.
 #
 # Three notes, and no error. The spread, PAGES TWO-THREE, is laid out as one page for now:
-# `spread-as-one-page`, with nothing to mend. The other two are slips. @shot in panel 2 has no
+# `pages-as-one-page`, with nothing to mend. The other two are slips. @shot in panel 2 has no
 # colon, so the panel keeps the shot the front matter sets, `looks-like-directive`: write it as
 # panel 1 does. And PANEL 3 has no full stop after its number, so it opens no panel,
 # `looks-like-heading`: the line is panel 2's description, and Theo's line is said in panel 2.

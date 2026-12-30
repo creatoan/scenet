@@ -313,7 +313,7 @@
   "examples/gallery/75-feet-cut-off.panel.yaml --deep": [],
   "examples/gallery/76-nearly-a-heading.script": [
     {
-      "fingerprint": "4e1a93a39b4c65245234f6d2272a45c1",
+      "fingerprint": "fcf407a76487dee69d8453d68956226c",
       "level": "note",
       "message": "line 34: PAGES TWO-THREE is a spread, which is laid out as one page for now, named 2-3: its panels share one page's tiers",
       "path": [
@@ -327,7 +327,7 @@
         34,
         37
       ],
-      "rule": "spread-as-one-page",
+      "rule": "pages-as-one-page",
       "source": "examples/gallery/76-nearly-a-heading.script"
     },
     {
@@ -373,7 +373,7 @@
   ],
   "examples/gallery/76-nearly-a-heading.script --deep": [
     {
-      "fingerprint": "4e1a93a39b4c65245234f6d2272a45c1",
+      "fingerprint": "fcf407a76487dee69d8453d68956226c",
       "level": "note",
       "message": "line 34: PAGES TWO-THREE is a spread, which is laid out as one page for now, named 2-3: its panels share one page's tiers",
       "path": [
@@ -387,7 +387,7 @@
         34,
         37
       ],
-      "rule": "spread-as-one-page",
+      "rule": "pages-as-one-page",
       "source": "examples/gallery/76-nearly-a-heading.script"
     },
     {
@@ -10212,6 +10212,8 @@
   "tests/rule_corpus/fixed/ordering-cycle.panel.yaml --deep": [],
   "tests/rule_corpus/fixed/page-layout.scene.yaml": [],
   "tests/rule_corpus/fixed/page-layout.scene.yaml --deep": [],
+  "tests/rule_corpus/fixed/pages-as-one-page.script": [],
+  "tests/rule_corpus/fixed/pages-as-one-page.script --deep": [],
   "tests/rule_corpus/fixed/panel-count.script": [],
   "tests/rule_corpus/fixed/panel-count.script --deep": [],
   "tests/rule_corpus/fixed/panel-direction.scene.yaml": [],
@@ -10264,8 +10266,6 @@
   "tests/rule_corpus/fixed/sfx-placement.panel.yaml --deep": [],
   "tests/rule_corpus/fixed/slant-cuts-face.scene.yaml": [],
   "tests/rule_corpus/fixed/slant-cuts-face.scene.yaml --deep": [],
-  "tests/rule_corpus/fixed/spread-as-one-page.script": [],
-  "tests/rule_corpus/fixed/spread-as-one-page.script --deep": [],
   "tests/rule_corpus/fixed/syntax.panel.yaml": [],
   "tests/rule_corpus/fixed/syntax.panel.yaml --deep": [],
   "tests/rule_corpus/fixed/unbalanced-emphasis.panel.yaml": [],
@@ -11030,6 +11030,46 @@
       "source": "tests/rule_corpus/page-layout.scene.yaml"
     }
   ],
+  "tests/rule_corpus/pages-as-one-page.script": [
+    {
+      "fingerprint": "2ca7f32a0019f7b2ff31edab44896023",
+      "level": "note",
+      "message": "line 5: PAGES TWO-THREE is a spread, which is laid out as one page for now, named 2-3: its panels share one page's tiers",
+      "path": [
+        "page",
+        "2-3",
+        0
+      ],
+      "region": [
+        5,
+        1,
+        5,
+        37
+      ],
+      "rule": "pages-as-one-page",
+      "source": "tests/rule_corpus/pages-as-one-page.script"
+    }
+  ],
+  "tests/rule_corpus/pages-as-one-page.script --deep": [
+    {
+      "fingerprint": "2ca7f32a0019f7b2ff31edab44896023",
+      "level": "note",
+      "message": "line 5: PAGES TWO-THREE is a spread, which is laid out as one page for now, named 2-3: its panels share one page's tiers",
+      "path": [
+        "page",
+        "2-3",
+        0
+      ],
+      "region": [
+        5,
+        1,
+        5,
+        37
+      ],
+      "rule": "pages-as-one-page",
+      "source": "tests/rule_corpus/pages-as-one-page.script"
+    }
+  ],
   "tests/rule_corpus/panel-count.script": [
     {
       "fingerprint": "3948e9d8b9743d0d2bf1f06fa1b853ad",
@@ -11248,46 +11288,6 @@
   ],
   "tests/rule_corpus/slant-cuts-face.scene.yaml": [],
   "tests/rule_corpus/slant-cuts-face.scene.yaml --deep": [],
-  "tests/rule_corpus/spread-as-one-page.script": [
-    {
-      "fingerprint": "5d43c0c9c83730207489f105518dc53a",
-      "level": "note",
-      "message": "line 5: PAGES TWO-THREE is a spread, which is laid out as one page for now, named 2-3: its panels share one page's tiers",
-      "path": [
-        "page",
-        "2-3",
-        0
-      ],
-      "region": [
-        5,
-        1,
-        5,
-        37
-      ],
-      "rule": "spread-as-one-page",
-      "source": "tests/rule_corpus/spread-as-one-page.script"
-    }
-  ],
-  "tests/rule_corpus/spread-as-one-page.script --deep": [
-    {
-      "fingerprint": "5d43c0c9c83730207489f105518dc53a",
-      "level": "note",
-      "message": "line 5: PAGES TWO-THREE is a spread, which is laid out as one page for now, named 2-3: its panels share one page's tiers",
-      "path": [
-        "page",
-        "2-3",
-        0
-      ],
-      "region": [
-        5,
-        1,
-        5,
-        37
-      ],
-      "rule": "spread-as-one-page",
-      "source": "tests/rule_corpus/spread-as-one-page.script"
-    }
-  ],
   "tests/rule_corpus/syntax.panel.yaml": [
     {
       "fingerprint": "dd247aff1f87704429f4d19ef948fc4d",

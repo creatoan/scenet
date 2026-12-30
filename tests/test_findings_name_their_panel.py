@@ -43,7 +43,7 @@ NOT_PANEL_LOCATED: dict[str, str] = {
     "looks-like-dialogue": "a comic script's: its fixture is a script, not a panel",
     "looks-like-directive": "a comic script's: its fixture is a script, not a panel",
     "looks-like-heading": "a comic script's: its fixture is a script, not a panel",
-    "spread-as-one-page": "a comic script's: its fixture is a script, not a panel",
+    "pages-as-one-page": "a comic script's: its fixture is a script, not a panel",
     "dropped-relation": "a comic script's: its fixture is a script, not a panel",
     "layout": "no valid document is known to reach it (docs/reference/diagnostics.md, `layout`)",
     "server-options": "raised when a server starts, before any document is read",

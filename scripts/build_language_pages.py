@@ -614,7 +614,7 @@ DOCUMENT_RULES = frozenset(
         "looks-like-dialogue",
         "looks-like-directive",
         "looks-like-heading",
-        "spread-as-one-page",
+        "pages-as-one-page",
         "yaml-tag",
         "yaml-anchor",
         "yaml-merge-key",

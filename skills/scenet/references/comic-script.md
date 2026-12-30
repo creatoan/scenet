@@ -81,7 +81,7 @@ Each convention below has an example of its own there, written the way writers w
 | `PAGE ONE (five panels)` | Dark Horse's form: the page, and how many panels it has. A count its panels do not match is a `panel-count` note. |
 | `PANEL 2` right under `ALICE: Hello.` | A panel: a heading of a word and a number ends the speech. |
 | `PANEL 2 (wide)` right under `ALICE: Hello.` | Part of the speech, with a `looks-like-heading` note: a blank line above it makes it a panel. |
-| `PAGES TWO-THREE` | A double-page spread, laid out as one page for now, with a `spread-as-one-page` note. See [Pages](#pages). |
+| `PAGES TWO-THREE` | A double-page spread, laid out as one page for now, with a `pages-as-one-page` note. See [Pages](#pages). |
 | `@tiers: 2 1 2` | Right after a PAGE heading: how many panels each tier of that page holds, from the top. |
 | `## PANEL 2`, `**PANEL 2**`, `---` | Markdown: the markers are stripped and the heading read; a horizontal rule is a blank line. |
 | Before the first heading | The title page: the writer's name and address, the title. Kept, never interpreted. |
@@ -94,11 +94,19 @@ climbs.` has no full stop after its number, so it opens no panel: `looks-like-he
 medium_shot` has no colon, and `@shot:` alone no value, so neither sets the shot:
 `looks-like-directive`. A sentence that names a panel, `Panel 2 mirrors it.`, is left alone.
 
-**A heading longer than its word and a number needs a capital, and no speech right above it.**
-`PANEL 2 (wide)`, `PANEL TWENTY ONE`, `PAGES 2-3` and `PAGE 1, PANEL 2` are also how a sentence may
-go on: in `pages 4 and 5.` on a line of its own, or `Case six (the empty one).` under a cue, the
-words stay where they were written. Leave a blank line between a speech and such a heading; a
-`looks-like-heading` note says where one is missing.
+**A heading's words are also how a sentence goes on**, on a line you wrapped by hand, so how a line
+is set and what is above it count:
+
+| Written | Read as |
+|---|---|
+| `PANEL 2`, `Panel two. It is dark.`, `Page 3` | A heading anywhere, right under a speech too. |
+| `PANEL 2 (wide)`, `PANEL TWENTY ONE`, `PAGES 2-3`, `PAGE 2 AND 3`, `PAGE 1, PANEL 2` | A heading, but not in a speech: `Case six (the empty one).` under a cue is spoken. |
+| `panel 2`, `pages 4 and 5.` | In lower case, a heading only with nothing right above it but a blank line, a rule or another heading. |
+| `## panel 2`, `**panel 2**` | A heading: the Markdown says so. |
+| `PAGE ALPHA`, `PANEL A` | A heading. A name that is a word needs `PAGE` or `PANEL` in capitals: `Page turn.` is prose. |
+
+The words stay where they were written, and a `looks-like-heading` note says what would make them a
+heading: mostly a blank line above.
 
 The one detail that trips people up: **a speaker cue is recognised by the name being all
 caps, not the whole line.** `BOB (whisper)` qualifies, because only `BOB` is tested. Capitals
@@ -310,10 +318,13 @@ the rest, columns, insets, slants, a panel that bleeds past the trim — is a sc
 [Compose a page](https://creatoan.github.io/scenet/howto/compose_a_page.html).
 
 **A double-page spread is laid out as one page for now.** `PAGES TWO-THREE (double-page spread)`,
-`PAGES 2 AND 3` or `PLANCHES 2-3` opens one page named `2-3`, as wide as any other, whose panels
-share its tiers, and a `spread-as-one-page` note says so. A later version may lay a spread out as
-two facing pages. A spread is two pages in a row: `Pages 1-22`, on a title page, is only how long the
-script is.
+`PAGE 2-3`, `PAGES 2 AND 3` or `PLANCHES 2-3` opens one page named `2-3`, as wide as any other, whose
+panels share its tiers, and a `pages-as-one-page` note says so. A later version may lay a spread out
+as two facing pages.
+
+A spread is two pages in a row. `PAGE` always opens one page, so `PAGE 4-9` is one page named `4-9`,
+with the same note: if you mean six pages, give each a heading. `PAGES 4-9` opens none and is
+noted as `looks-like-heading`, since `Pages 1-22` on a title page is only how long the script is.
 
 **The front matter's `page:` sets the format** every page shares: its size, margin, gutters and
 bleed.

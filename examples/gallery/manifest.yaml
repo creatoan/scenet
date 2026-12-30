@@ -687,4 +687,4 @@ examples:
     group: What Scenet tells you
     summary: "A script with a double-page spread, a heading that lacks its full stop and a directive that lacks its colon: each is noted at its line."
     doc: reference/diagnostics.md#looks-like-heading
-    notes: [spread-as-one-page, looks-like-heading, looks-like-directive]
+    notes: [pages-as-one-page, looks-like-heading, looks-like-directive]

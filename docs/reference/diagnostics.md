@@ -69,8 +69,8 @@ puppet the gallery has beside it, which the playground has beside every document
 | [`looks-like-dialogue`](#looks-like-dialogue) | note | A line in a comic script is set like dialogue but is not read as dialogue |
 | [`looks-like-directive`](#looks-like-directive) | note | A line in a comic script is set like a directive but sets nothing |
 | [`looks-like-heading`](#looks-like-heading) | note | A line in a comic script opens like a heading but is not read as one |
+| [`pages-as-one-page`](#pages-as-one-page) | note | A heading that names several pages is laid out as one page |
 | [`panel-count`](#panel-count) | note | A comic script's PAGE heading states a count its panels do not match |
-| [`spread-as-one-page`](#spread-as-one-page) | note | A double-page spread is laid out as one page |
 | [`word-limit`](#word-limit) | note | A balloon, caption or panel holds more words than a letterer fits well |
 | [`bold-italic-stand-in`](#bold-italic-stand-in) | note | No bold italic face is named, so another face stands in for it |
 | [`camera-retreated`](#camera-retreated) | note | The camera stepped back so the cast would fit in the frame |
@@ -2101,9 +2101,9 @@ Where is everybody?
 | Since | 0.18 |
 | In the gallery | [Nearly a heading](../gallery.md#nearly-a-heading) |
 
-**Why it happens.** A line opens as `PANEL 2 Maya climbs.` does, with a heading's word in capitals and a number, and goes on as no heading may; or names pages that are no spread, `PAGES 4-9`; or is `PANEL 2 (wide)` with no blank line between it and a speech, or in lower case. It is read as text, so the lines under it stay in the panel above.
+**Why it happens.** A line opens as `PANEL 2 Maya climbs.` does, with a heading's word in capitals and a number, and goes on as no heading may; or names pages that are no spread, `PAGES 4-9`; or is `PANEL 2 (wide)` with no blank line between it and a speech; or is in lower case under a line of text, as `pages 4 and 5.` is when a sentence is wrapped; or has a word for its name, `Page turn.`, without `PAGE` in capitals. It is read as text, so the lines under it stay in the panel above.
 
-**How to fix it.** If it is a heading, write it as the note says: with a full stop after its number, `PANEL 2. Maya climbs.`, or with a blank line above it.
+**How to fix it.** If it is a heading, write it as the note says: with a full stop after its number, `PANEL 2. Maya climbs.`, with a blank line above it, or in capitals. If it is a sentence, nothing is wrong.
 
 Checked as `looks-like-heading.script`:
 
@@ -2146,6 +2146,63 @@ ALICE:
 Where is everybody?
 
 PANEL 2. The same corner, empty.
+```
+
+### `pages-as-one-page`
+
+| | |
+|---|---|
+| Level | note |
+| Says | A heading that names several pages is laid out as one page |
+| Keys | None: it is about the whole document, not about one key |
+| Since | 0.18 |
+| In the gallery | [Nearly a heading](../gallery.md#nearly-a-heading) |
+
+**Why it happens.** A heading opens a spread, `PAGES TWO-THREE` or `PAGE 2-3`, or names more pages, `PAGE 4-9`. Its panels are laid out on one page, as wide as any other, named by both numbers. A later version may lay a spread out as two facing pages.
+
+**How to fix it.** Nothing is wrong with a spread. To lay the panels out on a page each, give each page a heading of its own, `PAGE 4`.
+
+Checked as `pages-as-one-page.script`:
+
+```{scenet-example}
+:gives: pages-as-one-page
+:kind: script
+:beside: examples/gallery
+
+---
+# Pages two and three are one drawing, and Scenet lays a spread out as one page for now.
+cast: {ALICE: {reference: alice}}
+---
+PAGES TWO-THREE (double-page spread)
+
+Panel 1. The whole coast, in the rain.
+
+ALICE:
+So much sea.
+```
+
+`scenet check pages-as-one-page.script` says:
+
+```text
+pages-as-one-page.script:5:1: note: pages-as-one-page: line 5: PAGES TWO-THREE is a spread, which is laid out as one page for now, named 2-3: its panels share one page's tiers
+```
+
+Fixed:
+
+```{scenet-example}
+:kind: script
+:beside: examples/gallery
+
+---
+# The drawing is on one page, and its heading says so.
+cast: {ALICE: {reference: alice}}
+---
+PAGE TWO
+
+Panel 1. The whole coast, in the rain.
+
+ALICE:
+So much sea.
 ```
 
 ### `panel-count`
@@ -2207,63 +2264,6 @@ ALICE:
 Where is everybody?
 
 Panel 2. The same corner, empty.
-```
-
-### `spread-as-one-page`
-
-| | |
-|---|---|
-| Level | note |
-| Says | A double-page spread is laid out as one page |
-| Keys | None: it is about the whole document, not about one key |
-| Since | 0.18 |
-| In the gallery | [Nearly a heading](../gallery.md#nearly-a-heading) |
-
-**Why it happens.** A heading opens a spread, `PAGES TWO-THREE`. Its panels are laid out on one page, as wide as any other, named by both numbers. A later version may lay it out as two facing pages.
-
-**How to fix it.** Nothing is wrong with the script. To lay the panels out on two pages for now, give each page a heading of its own.
-
-Checked as `spread-as-one-page.script`:
-
-```{scenet-example}
-:gives: spread-as-one-page
-:kind: script
-:beside: examples/gallery
-
----
-# Pages two and three are one drawing, and Scenet lays a spread out as one page for now.
-cast: {ALICE: {reference: alice}}
----
-PAGES TWO-THREE (double-page spread)
-
-Panel 1. The whole coast, in the rain.
-
-ALICE:
-So much sea.
-```
-
-`scenet check spread-as-one-page.script` says:
-
-```text
-spread-as-one-page.script:5:1: note: spread-as-one-page: line 5: PAGES TWO-THREE is a spread, which is laid out as one page for now, named 2-3: its panels share one page's tiers
-```
-
-Fixed:
-
-```{scenet-example}
-:kind: script
-:beside: examples/gallery
-
----
-# The drawing is on one page, and its heading says so.
-cast: {ALICE: {reference: alice}}
----
-PAGE TWO
-
-Panel 1. The whole coast, in the rain.
-
-ALICE:
-So much sea.
 ```
 
 ### `word-limit`
