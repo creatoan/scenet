@@ -815,6 +815,19 @@ as in that run; fourteen of them are rows above, three under other numbers.
 | `_Frame.holds` 50 | `turn > 0` to `>= 0` | With the bend outside and both ends inside, `turn` is above 0. |
 | `_Frame.holds` 57 | past the slack, or at it | Differs only for a curve exactly a millionth of a unit outside. |
 
+Run [`52782500019`](https://github.com/creatoan/scenet/actions/runs/52782500019) tried the whole file, in six legs, before those tests were there. What
+it found after the functions above, leg by leg, numbered as in that run:
+
+- `_put` to `_place_balloon`: 20 of 430 survived, and `tests/test_balloon_places_exactly.py`
+  kills 14. These 6 are accepted.
+
+| Mutant | Change | Why it cannot change an output |
+|---|---|---|
+| `_with_the_rest` 20 | as above | As above. |
+| `_place_balloon` 1 | `options=1` as the default | Only `_put` calls it, and it always says how many. |
+| `_place_balloon` 4, 5 | a mouth inside the frame taken for one outside | The tail then ends where the line to the mouth leaves the frame, or at the mouth when it does not, which is the case. |
+| `_place_balloon` 13, 14 | a tail worked out again each time | The cache only saves work: the same place has the same tail. |
+
 **`solve/text.py`** -- triaged twice. The first pass, before kerning, killed 36 of 50
 survivors; most were in `FontMetrics`'s constructor, and survived for a reason worth knowing:
 `load_metrics` is cached, so a test that measures only through it uses the instance built at
@@ -869,6 +882,28 @@ numbered as in that run:
 
 `FontMetrics._drawing` 12 and 13 are left, and not accepted: they change what a letter is drawn as
 when a damaged font's index stops short of its glyph, which is nothing at all today.
+
+Run [`52782500019`](https://github.com/creatoan/scenet/actions/runs/52782500019) tried the whole file, in four legs, before those tests were there. What
+it found outside `FontMetrics`, leg by leg, numbered as in that run:
+
+- `Styled` to `_Measured`: 60 of 1,325 survived, and `tests/test_font_counts_exactly.py` kills 31,
+  with a legacy `kern` table written as only one tool writes it, parts nested to the bound and
+  charstrings that call each other. These 29 are accepted.
+
+| Mutant | Change | Why it cannot change an output |
+|---|---|---|
+| `_x_advance` 5; `_pair_table` 6, 9, 10; `_legacy_kerning` 14, 17, 27, 37, 40, 43, 48, 51, 54, 60 | as above | As above, those of `_legacy_kerning` under other numbers. |
+| `_uint` 5, `_count_cmap` 27 | `int.from_bytes(..., "big")` with the byte order left out | Big-endian is the default since Python 3.11, and the floor is 3.12. |
+| `_count_glyphs` 60, 61 | the ranges end 4 or 6 bytes early | A record is 6 bytes or more, or 8 where the ends are of 3: the last still starts before the end. |
+| `_count_pairs` 78 | a format OpenType has not is asked for its pairs | `_pair_table` knows formats 1 and 2, and answers `None`. |
+| `_count_pairs` 82 | `classes=None` | Read only as true or false. |
+| `_count_legacy` 3, 4 | a table of exactly 8 bytes read by the short header | It ends where its header does: no subtable is counted either way. |
+| `_count_groups` 19 | `max(0, ...)` to `max(1, ...)` | Divided by 12, 1 is 0 too. |
+| `_count_sequences` 64 | five bytes looked at for four | Only the fourth is read, and whether there are four. |
+| `_Expansion._glyph` 8, `_Measured.execute` 25 | `_within` asked with a 1 for a 0 | Neither one point nor one level is past a bound. |
+| `_Expansion._outline` 32 | the height starts at 1 | A composite has a part, which makes it 1 at least. |
+| `_Measured.__init__` 27 | `running` starts at 1 | Each charstring counts one for itself, so what is refused for this is refused at its end. |
+| `_Measured.execute` 4 | the length divided by 8 and not rounded down | It differs by less than one token, for a charstring of the bound's length: one whose every token takes eight bytes, and none does. |
 
 **`solve/page.py`** -- triaged: of the 49 survivors, 26 are killed by tests in
 `tests/test_page_solver.py`, which call the solver's pieces directly at the edges each one
