@@ -1262,8 +1262,8 @@ it to: everyone is drawn smaller, by one factor, and more of each body comes int
 camera's `pullback`. Non-overlap is required and the shot is not, so the shot is what gives way.
 A lone figure retreats too when the shot shows all of it, crop line at its feet, and it is wider
 than the panel; at a tighter shot it runs off the edges, as a close-up should. It also retreats
-where figures on one ground line could not all be framed: a short one that would drop below the
-panel, or, at a shot of the feet, anybody whose feet would
+where figures on one ground line could not all be framed: a short or a seated one that would drop
+below the panel, or show less than the next closer shot does, or, at a shot of the feet, anybody whose feet would
 ([Figures on one ground line](https://creatoan.github.io/scenet/reference/shot_types.html#figures-on-one-ground-line)).
 
 ![Four characters asked for in a close-up, the camera stepped back so that all four fit](https://creatoan.github.io/scenet/images/gallery/10-crowd-pullback.svg)
@@ -5916,10 +5916,8 @@ which is why `extreme_close_up` is the one shot in the table that needs it despi
 ## A figure in a pose
 
 A pose moves the head and the feet: somebody seated is shorter than they are standing, and
-somebody bowing has their head lower. So a shot frames a figure **as the pose draws it**. The
-camera reads two numbers from the pose, how far the head moved and where the floor is, and
-nothing else about the drawing. In a pose that moves neither, every length is the one the puppet
-declares.
+somebody bowing has their head lower. So a shot frames a figure **as the pose draws it**. In a pose
+that moves only the arms, every length is the one the puppet declares.
 
 1. **The crop lines are measured down from the top of the head as posed.** The head moves by as much
    as the centre of the face does from `standing_neutral`. A chest or a chin is as far below the
@@ -5929,14 +5927,23 @@ declares.
    floor as it does then, its round cap just below. Any other part, a knee or a hand, rests on it
    by its lowest point. The floor is never above the chin. A puppet not drawn down to its feet, a
    bust, keeps the line it declares.
-3. **A line below the chin is left out where the floor is less than half a head below it, or less
-   than half as far below it as when the puppet stands, whichever is smaller.** The shot would cut
-   through a lap or a shin. [The rule for a landmark left out](#a-landmark-the-puppet-leaves-out) then says what the shot
-   crops at.
-4. **A shot that crops at the floor cuts nothing off below it.** The figure is drawn no larger than
-   lets what is below the floor, the round caps, fit in the footroom of a `full_shot`, and never
-   smaller for it than the puppet standing at a `full_shot`. The limit is the same at a `long_shot`,
-   so a long shot is never the closer of the two.
+3. **`long_shot` and `full_shot` show the whole body**, from the floor to the top of the head, or of
+   the back, hips or legs where a pose brings them higher. Headroom is above that point. A body
+   longer than it is high is measured along its length, up to its standing height, so somebody lying
+   down is the size they are standing. Raised arms and tails go into the headroom. They are kept in
+   the panel, but never by drawing the figure smaller than standing. The round caps below the
+   floor are kept in the same way, in the footroom of a `full_shot`.
+4. **A closer shot is composed on the head, at its standing size.** It becomes the full shot only
+   when its line leaves less than half a head of the body out, or less than half of what it leaves
+   out standing, if that is smaller.
+5. **Nobody floats.** Where the floor would be above the footroom, the figure is lowered onto it.
+   Headroom is then a minimum. The footroom is the shot's own at a `long_shot`, a `full_shot`'s at
+   every other, and more where the round caps need it. In a cast, a figure sharing no ground goes no
+   lower than its standing feet would be.
+
+The *body* is every part on the joints from the root to the face, and from the root to a part that
+reaches the `feet` line. Somebody on their hands is framed up to their soles, and somebody touching
+their toes up to their back.
 
 **Somebody seated on a chair has the same picture at `medium_full_shot` and at `full_shot`.** A
 `medium_full_shot` cuts as far below the head as the knees are when standing. Somebody seated is
@@ -6056,11 +6063,15 @@ line they stand on is placed to keep them all in the frame:
 1. It hangs under the head of the group's **first member in cast order**, framed as
    [above](#resolution). The order the cast is written in decides, never the ids.
 2. Where that would put the head top of the tallest member above the panel, the line is lowered
-   until that head top is at the top edge.
-3. The camera retreats until the chin of every member shorter than the tallest is at or above
-   the bottom edge. So even an `extreme_close_up`, which crops through a face on purpose, keeps a
-   shorter figure's chin whole on a shared ground line. This limit takes one headroom at every
-   shot tighter than a full shot, the largest of theirs -- a medium shot's, as the
+   until that head top is at the top edge. A first member who is seated counts at their standing
+   height, up to the tallest head, so that who is written first changes little.
+3. The camera retreats until everyone shorter than the tallest is shown at least down to the line of
+   the next closer shot: at a `medium_shot` to the chest, at a `cowboy_shot` to the waist, at a
+   `medium_full_shot` to mid-thigh. From a `close_up` on, that is the chin, so even an
+   `extreme_close_up`, which crops through a face on purpose, keeps a shorter figure's chin whole on
+   a shared ground line. A puppet with no such line is shown to the nearest it declares above. If
+   that needs a camera as far back as the full shot, the panel is the full shot. This limit takes one
+   headroom at every shot tighter than a full shot, the largest of theirs -- a medium shot's, as the
    [angle](#angle) scales it -- so that a closer shot never draws the cast smaller.
 4. Where the shot crops the first of the cast at the feet, it retreats until the ground line is
    no lower than the footroom, so that everybody's feet are in.
@@ -6068,8 +6079,9 @@ line they stand on is placed to keep them all in the frame:
 Each of these is a limit on the camera's one scale. It takes the tighter of them and of the
 width the cast needs, in one retreat from the shot asked for, with a
 [`camera-retreated`](https://creatoan.github.io/scenet/reference/diagnostics.html#camera-retreated) note. Heights are those of the
-[poses](#a-figure-in-a-pose), the top of the head to the floor, so somebody seated beside somebody
-standing has their soles on the same floor and their head lower. Figures of one height are not
+[poses](#a-figure-in-a-pose), so somebody seated beside somebody
+standing has their soles on the same floor and their head lower. The line is lowered, too, where
+the figures on it would [float](#a-figure-in-a-pose). Figures of one height are not
 moved, and a figure that
 shares no ground is framed alone, its head under the top of the panel. So at a `long_shot` or a
 `full_shot`, one much taller than the first of the cast, as somebody standing after somebody seated is, has its
@@ -8693,7 +8705,7 @@ script:
 | Since | 0.1 |
 | In the gallery | [Two characters](https://creatoan.github.io/scenet/gallery.html#two-characters), [Depth and overlap](https://creatoan.github.io/scenet/gallery.html#depth-and-overlap), [The camera retreats](https://creatoan.github.io/scenet/gallery.html#the-camera-retreats), [A sequence](https://creatoan.github.io/scenet/gallery.html#a-sequence), [A comic script](https://creatoan.github.io/scenet/gallery.html#a-comic-script), [Ten expressions](https://creatoan.github.io/scenet/gallery.html#ten-expressions), [Insets](https://creatoan.github.io/scenet/gallery.html#insets), [A Dark Horse script](https://creatoan.github.io/scenet/gallery.html#a-dark-horse-script), [A French script](https://creatoan.github.io/scenet/gallery.html#a-french-script), [A complete panel](https://creatoan.github.io/scenet/gallery.html#a-complete-panel) |
 
-**Why it happens.** A shot type is a crop landmark and a headroom, in head-heights, so a close-up of one person is a fixed scale. Two people side by side at that scale can be wider than the panel. So can one figure at a shot that crops it at its feet -- a person pointing in a narrow panel, a dog -- which a close-up would let run off the edges. And figures on one ground line have their feet level, so a short one beside a tall one can drop below the frame at a shot composed on the tall head, or lose its feet at a long or full shot. Rather than crop somebody out, the camera retreats -- keeps the shot's headroom, at a smaller scale -- and the note says by how much, as a share of the framing that was asked for, and what it retreated for.
+**Why it happens.** A shot type is a crop landmark and a headroom, in head-heights, so a close-up of one person is a fixed scale. Two people side by side at that scale can be wider than the panel. So can one figure at a shot that crops it at its feet -- a person pointing in a narrow panel, a dog -- which a close-up would let run off the edges. And figures on one ground line have their feet level, so a short one beside a tall one, or somebody seated beside somebody standing, can drop below the frame at a shot composed on the tall head, or lose its feet at a long or full shot. Everyone shorter than the tallest is shown at least down to the line of the next closer shot: at a medium shot, to the chest. Rather than crop somebody out, the camera retreats -- keeps the shot's headroom, at a smaller scale -- and the note says by how much, as a share of the framing that was asked for, and what it retreated for.
 
 **How to fix it.** If it retreated for the width, widen the panel or stage fewer people in it. If for a shared ground line, a wider panel changes nothing: ask for a looser shot, or drop `ground_shared_with` so that each figure is framed alone. Or accept it, if a slightly looser shot is fine.
 

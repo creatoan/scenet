@@ -63,8 +63,8 @@ that moves only the arms, every length is the one the puppet declares.
    the back, hips or legs where a pose brings them higher. Headroom is above that point. A body
    longer than it is high is measured along its length, up to its standing height, so somebody lying
    down is the size they are standing. Raised arms and tails go into the headroom. They are kept in
-   the panel, but never by drawing the figure smaller than standing. So are the round caps below the
-   floor, in the footroom of a `full_shot`.
+   the panel, but never by drawing the figure smaller than standing. The round caps below the
+   floor are kept in the same way, in the footroom of a `full_shot`.
 4. **A closer shot is composed on the head, at its standing size.** It becomes the full shot only
    when its line leaves less than half a head of the body out, or less than half of what it leaves
    out standing, if that is smaller.
