@@ -675,7 +675,7 @@ gallery are what guard them.
 | `ir` | `ir.py` | 812 | 16 | 98.0% | 98% | [`45425131503`](https://github.com/creatoan/scenet/actions/runs/45425131503) |
 | `identifiers` | `identifiers.py` | 46 | 0 | 100.0% | 100% | [`44802722199`](https://github.com/creatoan/scenet/actions/runs/44802722199) |
 | `namespace` | `namespace.py` | 96 | 0 | 100.0% | 100% | [`44802728686`](https://github.com/creatoan/scenet/actions/runs/44802728686) |
-| `diagnostics` | `diagnostics.py` | 3,041 | 57 | 98.1% | 96% | [`51451012354`](https://github.com/creatoan/scenet/actions/runs/51451012354) |
+| `diagnostics` | `diagnostics.py` | 3,260 | 86 | 97.4% | 96% | [`52771027231`](https://github.com/creatoan/scenet/actions/runs/52771027231) |
 | `compose` | `compose.py` | 682 | 8 | 98.8% | 98% | [`50905478683`](https://github.com/creatoan/scenet/actions/runs/50905478683) |
 | `limits` | `limits.py` | 139 | 0 | 100.0% | 100% | [`45907199603`](https://github.com/creatoan/scenet/actions/runs/45907199603) |
 | `safe_json` | `safe_json.py` | 482 | 8 | 98.3% | 98% | [`51483806587`](https://github.com/creatoan/scenet/actions/runs/51483806587) |

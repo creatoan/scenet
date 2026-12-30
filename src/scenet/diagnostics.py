@@ -1786,6 +1786,16 @@ def _whole(rule: str, loc: tuple[str | int, ...]) -> tuple[str | int, ...]:
     return loc
 
 
+def _cut_whole(loc: tuple[str | int, ...]) -> tuple[str | int, ...]:
+    """A place deleted, a script entry's by its index alone when the whole entry was.
+
+    An entry once read holds its verb as a key beside the others, so a path that ends at the
+    verb, `("script", 0, "say")`, names all of it. What stands in for it is of another verb,
+    and must be found under the place deleted.
+    """
+    return loc[:2] if loc[:1] == ("script",) and len(loc) == 3 else loc
+
+
 def _in_place_of_written(entry: object) -> dict[str, Any]:
     """What stands where a script entry was deleted, as a document writes one.
 
@@ -1861,7 +1871,7 @@ class _Reduced:
         cut = pruned(document, locs, stand_in=stand_in)
         if () in cut.removed:
             return None
-        self.removed += [self.back(loc) for loc in cut.removed]
+        self.removed += [_cut_whole(self.back(loc)) for loc in cut.removed]
         self._rounds.append(cut)
         return cut
 
@@ -1979,6 +1989,23 @@ class _Reduced:
             )
             if (item.rule, item.path) not in said
         ]
+
+    def count_the_cast(self) -> None:
+        """Say a cast past its limit, as many as are written, once the panel is reduced.
+
+        Validation counts who is left, and one deleted may have been the one too many; what it
+        says of a cast somebody was deleted from is not said, for it would count wrong.
+        """
+        cast = self._written.get("cast")
+        count = len(cast) if isinstance(cast, dict) else 0  # pyright: ignore[reportUnknownArgumentType] -- parsed YAML
+        if count <= LIMITS.actors_per_panel or any(
+            item.rule == LIMIT_RULE and item.path[-1:] == ("cast",) for item in self.found
+        ):
+            return
+        message = past("actors_per_panel", count, LIMITS.actors_per_panel)
+        finding = self._finding(LIMIT_RULE, message, ("cast",), at=True)
+        if finding is not None:
+            self.found.append(finding)
 
     def normalised(self, data: dict[str, Any]) -> dict[str, Any] | None:
         """The panel in the IR's shape, each fault normalising finds reported and deleted.
@@ -2221,6 +2248,7 @@ def _diagnose_panel(
     reduced = _Reduced(prefix, text, source, inherited, staged_at(merged, dropped))
     normalised = reduced.normalised(data)
     panel = reduced.validated(normalised) if normalised is not None else None
+    reduced.count_the_cast()
     if panel is None:
         return reduced.found
 
@@ -3188,6 +3216,7 @@ def _salvaged(
         reduced = _ScriptReduced(name, written, script, source, said, staged=refused[name].staged)
         normalised = reduced.normalised(refused[name].document)
         panel = reduced.validated(normalised) if normalised is not None else None
+        reduced.count_the_cast()
         found += [(item, name if item in reduced.shared else None) for item in reduced.found]
         reductions[name] = reduced
         if panel is not None:
