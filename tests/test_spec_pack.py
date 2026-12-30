@@ -258,7 +258,8 @@ class TestSpecPack:
 
     def test_no_relative_link_survives(self, pack: str):
         """`shot_types.md` means nothing once the pack has left the repository."""
-        links = re.findall(r"\]\(([^)\s]+)\)", pack)
+        # `](?:` is no link but a pattern of the language's, in a schema.
+        links = re.findall(r"\]\((?!\?:)([^)\s]+)\)", pack)
         relative = [link for link in links if not re.match(r"[a-z]+:|#", link)]
         assert relative == []
 

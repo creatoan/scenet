@@ -529,7 +529,7 @@ Loc = tuple[str | int, ...]
 
 #: The keys a document is written with that are its own, which the frontend takes off before
 #: the models read it (`split_head`).
-_HEAD_KEYS = ("scenet", "$schema", "meta", "kind", "include", "defaults")
+_HEAD_KEYS = ("scenet", "$schema", "meta", "language", "kind", "include", "defaults")
 
 #: The key a scene's panels are written under.
 _PANELS = "panels"

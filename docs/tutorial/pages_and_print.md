@@ -135,7 +135,7 @@ the edge, as figures do in comics.
 #
 # Its top says what it is: a panel of language 1, checked in an editor with the published
 # schema, and `meta:`, what it says of itself: its title, its rights, what identifies it,
-# who made it and when. None of that reaches an output yet.
+# who made it and when. The PDF says all of that; one panel's SVG says none of it.
 
 scenet: 1
 $schema: https://creatoan.github.io/scenet/schemas/panel.schema.json
@@ -662,6 +662,65 @@ for a screen, and a printer asks for three times as many pixels to the inch. [Pr
 comic](../howto/print_a_comic.md) says what the PDF holds, and what a printer may still ask
 of it.
 
+## Whose it is, and in which language
+
+A finished comic goes to people who have not read it: a reader who hears it, a shop, a library.
+[`language`](../reference/language/document.md#language) says which language your words are in, so a
+screen reader pronounces them right, and [`meta`](../reference/language/document.md#meta) says what
+the work is called, who made it and who holds its rights.
+
+```{code-block} yaml
+:caption: in-its-own-language.scene.yaml
+
+# `language` says which language the words are written in, as a tag: `fr`, `pt-BR`. A screen
+# reader then pronounces them in it, and the PDF says it too.
+#
+# `meta` says whose the work is. Its title names each page, and the title, the makers, the
+# rights and the date are written into the pages and the PDF, where a library or a shop
+# reads them. Nobody has to open the comic to know what it is.
+
+scenet: 1
+kind: scene
+language: fr
+meta:
+  title: Le dernier train
+  rights: Scenet contributors, 0BSD
+  identifier: urn:scenet:gallery:in-its-own-language
+  creators: [{name: Scenet contributors, role: autrice}]
+  date: 2026-12
+
+cast:
+  alice: {reference: alice, at: left_third}
+  bob: {reference: bob, at: right_third, facing: left}
+
+staging:
+  - alice left_of bob
+
+page: {size: [1600, 1200]}
+
+panels:
+  quai:
+    description: Alice et Bob, face à face, se demandent où est leur train.
+    script:
+      - say: {by: alice, text: "Où est passé le train ?"}
+      - say: {by: bob, text: "Déjà parti. Désolé !"}
+  nuit:
+    camera: {shot: medium_close_up}
+    description: Plan rapproché sur Alice et Bob, qui décident de rentrer à pied.
+    script:
+      - say: {by: alice, text: "Alors, à pied…"}
+
+pages:
+  - tiers: [{panels: [quai]}]
+  - tiers: [{panels: [nuit]}]
+```
+
+![A French page: Alice and Bob look for their train. Alice: Où est passé le train ? Bob: Déjà parti. Désolé !](../images/gallery/79-in-its-own-language.page-1.svg)
+
+Nothing of it is drawn. It is in the SVG of each page and in the PDF, whose reader shows
+*Le dernier train* at the top of its window, not the name of the file. Each panel has a
+`description` of its own, in French: the ones Scenet writes are in English.
+
 ## What the compiler decided
 
 **The page first, then each panel.** The page is laid out first: tiers, columns, widths,
@@ -706,6 +765,8 @@ panels:
   move the clock to `at: top_right`.
 - [Slanted tiers](https://creatoan.github.io/scenet/playground/#example=slant):
   set every `slant` to 25.
+- [In its own language](https://creatoan.github.io/scenet/playground/#example=in-its-own-language):
+  change the `title`, and open the Print tab: the PDF has it.
 - [Two pages](https://creatoan.github.io/scenet/playground/#example=two-pages):
   move panel `'1-3'` to the second page.
 - [A page for print](https://creatoan.github.io/scenet/playground/#example=a-page-for-print):
@@ -733,6 +794,7 @@ for-print.scene.yaml: ok
 - `insets` set panels into a parent's corners; `slant` leans a tier's gutters.
 - `page.bleed` and a panel's `bleed` run art past the trim.
 - `scenet build --pdf` writes a PDF for print.
+- `language` says which language your words are in, and `meta` whose work it is.
 
 ## Where to go next
 

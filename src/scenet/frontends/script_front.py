@@ -107,7 +107,6 @@ from scenet.limits import LIMIT_RULE, LIMITS, past
 from scenet.namespace import (
     DOCUMENT_KEYS,
     EXTENSION_PREFIX,
-    META_KEY,
     DocumentHead,
     Kind,
     is_extension,
@@ -3283,7 +3282,8 @@ class ScriptDocument:
             writer's name and address.
         page_notes: Page to the prose between its heading and its first panel.
         layout: The pages its PAGE headings lay its panels out on; none without them.
-        meta: Its front matter's `meta:`, which Scenet reads nothing of.
+        meta: Its front matter's `meta:`, each value as text.
+        language: Its front matter's `language:`, the language its words are written in.
     """
 
     panels: dict[str, PanelIR]
@@ -3293,7 +3293,8 @@ class ScriptDocument:
     title_page: tuple[str, ...] = ()
     page_notes: dict[str, tuple[str, ...]] = field(default_factory=dict)
     layout: PageLayout = field(default_factory=PageLayout)
-    meta: dict[Any, Any] = field(default_factory=dict[Any, Any])
+    meta: dict[str, Any] = field(default_factory=dict[str, Any])
+    language: str | None = None
 
     @property
     def direction(self) -> Direction:
@@ -3416,31 +3417,34 @@ A_SCRIPT_IS_A_SCENE = (
 
 def _check_head(
     front_matter: dict[str, Any], text: str, offset: int, source: Path | None
-) -> tuple[dict[str, Any], dict[Any, Any]]:
-    """The front matter without the document's own keys, each checked at its line, and `meta:`.
+) -> tuple[dict[str, Any], DocumentHead]:
+    """The front matter without the document's own keys, and those, each checked at its line.
 
     Raises:
         ScriptSyntaxError: A later language, alone; a key of the wrong shape; one kept for
             later; a kind no script is; or a `script:`.
     """
     head, rest = split_head(front_matter, DOCUMENT_KEYS)
-    fault = language_fault(head)
-    if fault is None:
-        try:
-            DocumentHead.model_validate(head)
-        except ValidationError as exc:
-            first = errors_of(exc, model=DocumentHead)[0]
-            rule, loc = rule_for_pydantic(first)
-            message = str(first["msg"]).removeprefix("Value error, ")
-            raise _front_matter_fault(
-                f"in the front matter, '{spelled_place(loc)}': {message}",
-                text,
-                offset,
-                loc,
-                rule=rule,
-                source=source,
-            ) from exc
-        fault = kind_fault(head, Kind.SCENE, why=A_SCRIPT_IS_A_SCENE)
+    later = language_fault(head)
+    if later is not None:
+        raise _front_matter_fault(
+            str(later), text, offset, later.loc, rule=later.rule, source=source
+        )
+    try:
+        said = DocumentHead.model_validate(head)
+    except ValidationError as exc:
+        first = errors_of(exc, model=DocumentHead)[0]
+        rule, loc = rule_for_pydantic(first)
+        message = str(first["msg"]).removeprefix("Value error, ")
+        raise _front_matter_fault(
+            f"in the front matter, '{spelled_place(loc)}': {message}",
+            text,
+            offset,
+            loc,
+            rule=rule,
+            source=source,
+        ) from exc
+    fault = kind_fault(head, Kind.SCENE, why=A_SCRIPT_IS_A_SCENE)
     if fault is not None:
         raise _front_matter_fault(
             str(fault), text, offset, fault.loc, rule=fault.rule, source=source
@@ -3449,7 +3453,7 @@ def _check_head(
         raise _front_matter_fault(
             NO_FRONT_MATTER_SCRIPT, text, offset, (SCRIPT_KEY,), rule="unknown-key", source=source
         )
-    return rest, head.get(META_KEY) or {}
+    return rest, said
 
 
 @dataclass(frozen=True, slots=True)
@@ -3497,7 +3501,7 @@ def parse_script_document(
         )
     text = normalise_text(text)
     front_matter, body, offset = _split_front_matter(text, source)
-    front_matter, meta = _check_head(front_matter, text, offset, source)
+    front_matter, head = _check_head(front_matter, text, offset, source)
     if "pages" in front_matter:
         raise _front_matter_fault(
             "a comic script's pages come from its PAGE headings, so its front matter has no "
@@ -3564,7 +3568,8 @@ def parse_script_document(
         title_page=tuple(reading.title_page),
         page_notes={page: tuple(lines) for page, lines in reading.page_notes.items()},
         layout=layout,
-        meta=meta,
+        meta=head.said(),
+        language=head.language,
     )
 
 
@@ -3635,7 +3640,7 @@ def parse_script_ir(text: str, *, source: Path | None = None) -> DocumentIR:
 
     Returns:
         Its panels, the pages its PAGE headings lay them out on, its front matter's
-        `meta:`, and what reading it noticed.
+        `meta:` and `language:`, and what reading it noticed.
 
     Raises:
         ScriptSyntaxError: The script cannot be parsed, or a panel does not validate.
@@ -3651,6 +3656,7 @@ def parse_script_ir(text: str, *, source: Path | None = None) -> DocumentIR:
         panels=document.panels,
         layout=document.layout,
         meta=document.meta,
+        language=document.language,
         findings=note_findings(document.notes, text, source),
         form="script",
     )

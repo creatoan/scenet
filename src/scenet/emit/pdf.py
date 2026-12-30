@@ -21,13 +21,14 @@ have, is the same noise computed here (`scenet.emit.turbulence`) and drawn as a 
 the veil's ink.
 
 Deterministic, like every other output: objects in a fixed order, nothing compressed (zlib
-implementations differ from one platform to the next), no dates, and an `/ID` taken from
-the content. No PDF/X conformance is claimed: that needs a preflight tool this project does
-not run.
+implementations differ from one platform to the next), no date but the one the document gives
+its work, in the XMP packet, and an `/ID` taken from the content. No PDF/X conformance is
+claimed: that needs a preflight tool this project does not run.
 """
 
 import hashlib
 import math
+import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from importlib.resources import files
@@ -54,6 +55,7 @@ from scenet.emit.marks import (
     Veil,
     marks,
 )
+from scenet.emit.metadata import Said, packet, said_of
 from scenet.emit.pdf_fonts import WIDTH_PLACES, Part, pdf_font, refusal
 from scenet.emit.pdf_fonts import width as advance_width
 from scenet.emit.pdf_images import Embedded, embed
@@ -91,6 +93,12 @@ KAPPA = 4 * (math.sqrt(2) - 1) / 3
 
 #: What a PDF reader is told made the file. No version: a release would change every byte.
 PRODUCER = "Scenet"
+
+#: What the Info dictionary says beside the document's own words, as the XMP packet says it.
+_XMP_INFO = (
+    f'<pdf:Producer xmlns:pdf="http://ns.adobe.com/pdf/1.3/">{PRODUCER}</pdf:Producer>',
+    '<pdf:Trapped xmlns:pdf="http://ns.adobe.com/pdf/1.3/">False</pdf:Trapped>',
+)
 
 #: The ICC's sRGB profile, which every RGB picture is tagged with: what a browser reads
 #: an untagged picture as, said to a print workflow rather than left to its guess.
@@ -389,7 +397,7 @@ def render_pdf(
         for core in drawn
         if core.backdrop is not None and core.backdrop.image is not None
     }
-    document = _Document(pictures=_carried(pictures.values(), resources))
+    document = _Document(pictures=_carried(pictures.values(), resources), said=said_of(book))
     lettering = _Resources(resources, live_text, document.faces, document.veils)
     if pages:
         for page in pages:
@@ -917,6 +925,7 @@ class _Document:
     pictures: dict[str, Embedded] = field(default_factory=dict)
     faces: Faces = field(default_factory=dict)
     veils: Veils = field(default_factory=dict)
+    said: Said = field(default_factory=Said)
 
     def add_page(
         self, width: float, height: float, content: list[str], *, bleed: float = 0.0
@@ -930,15 +939,20 @@ class _Document:
         Catalog 1, pages 2, then each page and its content, then each picture and its soft
         mask, once however many pages draw it, then each veil's noise and the group that draws
         it, then each face text is set in, five objects each (`scenet.emit.pdf_fonts`), then
-        the sRGB profile when an RGB picture is drawn, then the document info.
+        the sRGB profile when an RGB picture is drawn, then the XMP packet when the document
+        says anything of itself, then the document info.
         """
         count = len(self.pages)
         kids = " ".join(f"{3 + 2 * index} 0 R" for index in range(count))
-        reading = " /ViewerPreferences << /Direction /R2L >>" if rtl else ""
+        said = self.said
+        # A reader shows the title where it would show the file's name.
+        shown = (["/Direction /R2L"] if rtl else []) + (
+            ["/DisplayDocTitle true"] if said.title else []
+        )
+        reading = f" /ViewerPreferences << {' '.join(shown)} >>" if shown else ""
+        language = f" /Lang ({said.language})" if said.language else ""
         objects = [
-            (
-                f"<< /Type /Catalog /Pages 2 0 R{reading} /OutputIntents [{OUTPUT_INTENT}] >>"
-            ).encode(),
+            b"",  # The catalog, once the number of the packet it names is known.
             f"<< /Type /Pages /Kids [{kids}] /Count {count} >>".encode(),
         ]
         numbers, pictures = self._shared(3 + 2 * count)
@@ -972,8 +986,18 @@ class _Document:
             flip = f"{scale} 0 0 -{scale} {fmt(bleed * k, 4)} {fmt((height + bleed) * k, 4)} cm"
             objects.append(_stream("", "\n".join(["4 M", flip, *content, ""]).encode()))
         objects += pictures
+        described = ""
+        if said.of_the_work or said.language:
+            objects.append(_stream("/Type /Metadata /Subtype /XML", packet(said, *_XMP_INFO)))
+            described = f" /Metadata {len(objects)} 0 R"
+        objects[0] = (
+            f"<< /Type /Catalog /Pages 2 0 R{reading}{language}{described} "
+            f"/OutputIntents [{OUTPUT_INTENT}] >>"
+        ).encode()
+        title = f"/Title {_string(said.title)} " if said.title else ""
+        author = f"/Author {_string('; '.join(said.creators))} " if said.creators else ""
         # Scenet traps nothing; a printer that does traps the file itself.
-        objects.append(f"<< /Producer ({PRODUCER}) /Trapped /False >>".encode())
+        objects.append(f"<< {title}{author}/Producer ({PRODUCER}) /Trapped /False >>".encode())
 
         output = bytearray(b"%PDF-1.6\n%\xe2\xe3\xcf\xd3\n")
         offsets: list[int] = []
@@ -1032,6 +1056,19 @@ class _Document:
         if tagged:
             pictures.append(_stream("/N 3 /Alternate /DeviceRGB", SRGB_PROFILE))
         return numbers, pictures
+
+
+def _string(text: str) -> str:
+    r"""A text as a PDF holds one: in ASCII as it reads, and any other in UTF-16, as digits.
+
+    Example:
+        >>> from scenet.emit.pdf import _string
+        >>> _string("Night (1)"), _string("\u00e9")
+        ('(Night \\(1\\))', '<FEFF00E9>')
+    """
+    if text.isascii() and text.isprintable():
+        return f"({re.sub(r'([()\\])', r'\\\1', text)})"
+    return f"<FEFF{text.encode('utf-16-be').hex().upper()}>"
 
 
 def _box(left: float, bottom: float, right: float, top: float) -> str:

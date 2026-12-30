@@ -11,7 +11,10 @@ default:
   mistakes in it.
 - `$schema`, the JSON Schema an editor validates the document with.
 - `meta`, what the document says of itself to whoever files it: its `title`, `rights`,
-  `identifier`, `creators` and `date`, and no other key. None reaches an output yet.
+  `identifier`, `creators` and `date`, and no other key. The pages' SVG and the PDF hold it.
+- `language`, in a panel, a scene or a comic script's front matter: the language its words
+  are written in, `fr`, which a screen reader pronounces them in. Not to be read as
+  `scenet`, the version of the language of the document itself.
 - `kind`, in a panel, a scene or a comic script's front matter: `panel`, `scene` or `book`.
   A document is still read by its shape -- one with `panels:` is a scene -- and `kind` only
   says so, so a document that says one thing and is another is refused. Books are not yet.
@@ -50,6 +53,8 @@ __all__ = [
     "EXTENSION_PREFIX",
     "KIND_KEY",
     "LANGUAGE",
+    "LANGUAGE_KEY",
+    "LANGUAGE_PATTERN",
     "META_KEY",
     "NOT_YET_KEYS",
     "SCHEMA_KEY",
@@ -80,6 +85,9 @@ SCHEMA_KEY = "$schema"
 #: The key under which a document says its title, its rights and who made it.
 META_KEY = "meta"
 
+#: The key saying which language a document's words are written in.
+LANGUAGE_KEY = "language"
+
 #: The key saying which kind of document it is.
 KIND_KEY = "kind"
 
@@ -90,7 +98,7 @@ NOT_YET_KEYS = ("include", "defaults")
 ASSET_KEYS = (VERSION_KEY, SCHEMA_KEY, META_KEY)
 
 #: The keys a panel, a scene and a comic script's front matter have of their own.
-DOCUMENT_KEYS = (*ASSET_KEYS, KIND_KEY, *NOT_YET_KEYS)
+DOCUMENT_KEYS = (*ASSET_KEYS, LANGUAGE_KEY, KIND_KEY, *NOT_YET_KEYS)
 
 
 class Kind(StrEnum):
@@ -260,8 +268,25 @@ DATE_PATTERN = (
 _DATE = re.compile(DATE_PATTERN)
 
 
+#: A language tag as BCP 47 writes one (RFC 5646, 2.1): a language of two or three letters,
+#: then a script, a region, variants and extensions, each if need be; or a private one,
+#: `x-...`. No registry is looked up. Two things the RFC's grammar has are left out: a
+#: language of four to eight letters, since none is registered and `french` is a mistake for
+#: `fr`, and the old irregular tags, `i-klingon`, which its registry replaces.
+LANGUAGE_PATTERN = (
+    r"^(?:[A-Za-z]{2,3}(?:-[A-Za-z]{3}){0,3}"
+    r"(?:-[A-Za-z]{4})?"
+    r"(?:-(?:[A-Za-z]{2}|[0-9]{3}))?"
+    r"(?:-(?:[A-Za-z0-9]{5,8}|[0-9][A-Za-z0-9]{3}))*"
+    r"(?:-[0-9A-WY-Za-wy-z](?:-[A-Za-z0-9]{2,8})+)*"
+    r"(?:-[Xx](?:-[A-Za-z0-9]{1,8})+)?"
+    r"|[Xx](?:-[A-Za-z0-9]{1,8})+)$"
+)
+_LANGUAGE_TAG = re.compile(LANGUAGE_PATTERN)
+
+
 def _no_flag(value: object) -> object:
-    """Refuse `true` and `false`, which a lettered line reads as words and `meta` does not."""
+    """Refuse `true` and `false`, which a lettered line reads as words and a head does not."""
     if isinstance(value, bool):
         said = str(value).lower()
         raise ValueError(f"'{said}' is a flag, not text: quote it, or leave the key out")
@@ -285,6 +310,17 @@ def _a_date(value: str) -> str:
     return value
 
 
+def _a_language(value: str) -> str:
+    """Refuse a `language` that is not a language tag."""
+    if _LANGUAGE_TAG.fullmatch(value) is None:
+        raise ValueError(
+            f"'{echo(value)}' is not a language tag: write the language's code of two or three "
+            "letters, `fr`, and if it matters a script or a region after a hyphen, `zh-Hant`, "
+            "`pt-BR`"
+        )
+    return value
+
+
 def _few(creators: tuple["Creator", ...]) -> tuple["Creator", ...]:
     """Refuse more creators than a document names."""
     if len(creators) > CREATORS:
@@ -295,8 +331,8 @@ def _few(creators: tuple["Creator", ...]) -> tuple["Creator", ...]:
     return creators
 
 
-#: Text of `meta`: what a line of lettering may hold, since it will be written into the SVG
-#: and the PDF. A number is the text it was written as, as everywhere; a flag is refused.
+#: Text of `meta`: what a line of lettering may hold, since it is written into the SVG and
+#: the PDF. A number is the text it was written as, as everywhere; a flag is refused.
 MetaText = Annotated[
     SvgText,
     Field(
@@ -319,6 +355,12 @@ Date = Annotated[
 ]
 
 
+#: The language a document's words are in: a BCP 47 language tag, kept as it was written.
+LanguageTag = Annotated[
+    Text, AfterValidator(_a_language), Pattern(LANGUAGE_PATTERN), BeforeValidator(_no_flag)
+]
+
+
 class Creator(Strict):
     """One who made the document: a person or a studio, and what they did."""
 
@@ -331,7 +373,7 @@ class Creator(Strict):
 class Meta(Strict):
     """What a document says of itself to whoever files it.
 
-    None of it reaches an output yet. No other key is taken, `x-` ones excepted.
+    The SVG of a page and the PDF hold it. No other key is taken, `x-` ones excepted.
     """
 
     title: MetaText | None = None
@@ -381,13 +423,18 @@ class AssetHead(Strict):
     )
     meta: Annotated[Meta | None, BeforeValidator(_a_mapping)] = None
     """What the document says of itself: its title, rights, identifier, creators and date.
-    No other key is taken, `x-` ones excepted. None of it reaches an output yet.
+    No other key is taken, `x-` ones excepted. The SVG of a page and the PDF hold it.
     """
 
 
 class DocumentHead(AssetHead):
     """What a panel, a scene or a comic script's front matter says of itself."""
 
+    language: LanguageTag | None = None
+    """The language the document's words are written in, as a BCP 47 tag: `fr`, `pt-BR`,
+    `zh-Hant`. A screen reader pronounces them in it. Left out, no output says one. It
+    says nothing of `scenet`, the version of the Scenet language.
+    """
     kind: Annotated[Kind, AfterValidator(_no_book)] | None = None
     """Which kind of document it is: `panel`, or `scene` for one with `panels:`. A document
     is read by its shape whether it says or not, so one that says it is a scene and has no
@@ -402,6 +449,16 @@ class DocumentHead(AssetHead):
     """Kept for a later version of the language. Refused until then: in a scene, a key
     written beside `panels:` is a default every panel inherits.
     """
+
+    def said(self) -> dict[str, Any]:
+        """What `meta` says, each value as text, without the keys that say nothing.
+
+        Example:
+            >>> from scenet.namespace import DocumentHead
+            >>> DocumentHead.model_validate({"meta": {"title": 1984, "date": None}}).said()
+            {'title': '1984'}
+        """
+        return {} if self.meta is None else self.meta.model_dump(mode="json", exclude_none=True)
 
 
 def kind_fault(

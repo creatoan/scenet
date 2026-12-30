@@ -7,14 +7,25 @@ its own, clipped to its frame, its ids prefixed by its position so they stay uni
 page.
 
 For a screen reader, a page is a named group and each panel in it one image, in reading
-order; the page's own shapes -- its sheet, an inset's ring -- are hidden.
+order; the page's own shapes -- its sheet, an inset's ring -- are hidden. The document's
+language is on the root, and what its `meta` says of the work is in a `<metadata>`: neither
+is accessible output, so both are there without it, and an overlay has neither.
 """
 
 from collections.abc import Mapping
+from xml.sax.saxutils import escape
 
 from scenet.core import BookCore, PageCore, PanelCore
 from scenet.emit.debug_svg import TRIM
-from scenet.emit.strip import GROUP, HIDDEN, counted, placed_panel, reading_direction
+from scenet.emit.metadata import Said, in_language, rdf, said_of
+from scenet.emit.strip import (
+    GROUP,
+    HIDDEN,
+    counted,
+    placed_panel,
+    reading_direction,
+    scenets_own,
+)
 from scenet.emit.svg import fmt
 from scenet.errors import RenderError
 from scenet.ir import Direction
@@ -95,6 +106,7 @@ def render_page(
     page = book.pages[index]
     panels = _panels(book, mono=mono)
     access = aria and not debug
+    said = Said() if debug else said_of(book)
     # A debug view of a page whose panels bleed shows the whole sheet, so what is cut shows.
     sheet = debug and any(frame.bleed for frame in page.frames)
     edge = page.bleed if sheet else 0.0
@@ -103,8 +115,9 @@ def render_page(
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{fmt(page.width + 2 * edge)}" '
         f'height="{fmt(page.height + 2 * edge)}" viewBox="{fmt(-edge)} {fmt(-edge)} '
         f'{fmt(page.width + 2 * edge)} {fmt(page.height + 2 * edge)}"'
-        f"{GROUP if access else ''}>",
-        *([f"  <title>A page of {counted(len(page.frames), 'panel')}.</title>"] if access else []),
+        f"{in_language(said.language)}{GROUP if access else ''}>",
+        *([_page_title(said, page, index + 1, len(book.pages))] if access else []),
+        *_metadata(said),
         f'  <rect x="0" y="0" width="{fmt(page.width)}" height="{fmt(page.height)}" '
         f'fill="{PAGE_FILL}"{HIDDEN if access else ""}/>',
         *_frames(
@@ -116,6 +129,7 @@ def render_page(
             resources=resources,
             embed_images=embed_images,
             aria=aria,
+            language=said.language or None,
         ),
         *([_trim(page)] if sheet else []),
         "</svg>",
@@ -192,13 +206,17 @@ def render_pages(
     width = sum(page.width for page in pages) + spacing * (len(pages) - 1)
     height = max(page.height for page in pages)
     access = aria and not debug
+    said = Said() if debug else said_of(book)
+    own = scenets_own(said.language)
     hidden = HIDDEN if access else ""
 
     parts = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{fmt(width)}" height="{fmt(height)}" '
-        f'viewBox="0 0 {fmt(width)} {fmt(height)}"{GROUP if access else ""}>',
-        *([f"  <title>{counted(len(pages), 'page')}.</title>"] if access else []),
+        f'viewBox="0 0 {fmt(width)} {fmt(height)}"{in_language(said.language)}'
+        f"{GROUP if access else ''}>",
+        *([_pages_title(said, len(pages))] if access else []),
+        *_metadata(said),
         f'  <rect x="0" y="0" width="{fmt(width)}" height="{fmt(height)}" '
         f'fill="{BACKGROUND}"{hidden}/>',
     ]
@@ -211,7 +229,7 @@ def render_pages(
         )
         if access:
             parts.append(
-                f"  <title>Page {number} of {len(pages)}, "
+                f"  <title{own}>Page {number} of {len(pages)}, "
                 f"{counted(len(page.frames), 'panel')}.</title>"
             )
         parts.append(
@@ -237,6 +255,7 @@ def render_pages(
                 resources=resources,
                 embed_images=embed_images,
                 aria=aria,
+                language=said.language or None,
             )
         )
         if clipped:
@@ -249,6 +268,29 @@ def render_pages(
             cursor += page.width + spacing
     parts.append("</svg>")
     return "\n".join(parts) + "\n"
+
+
+def _page_title(said: Said, page: PageCore, number: int, count: int) -> str:
+    """What names a page: the work's title and which page of it, or what the page holds."""
+    if said.title:
+        where = f", {number}/{count}" if count > 1 else ""
+        return f"  <title>{escape(said.title)}{where}</title>"
+    own = scenets_own(said.language)
+    return f"  <title{own}>A page of {counted(len(page.frames), 'panel')}.</title>"
+
+
+def _pages_title(said: Said, count: int) -> str:
+    """What names every page side by side: the work's title, or how many there are."""
+    if said.title:
+        return f"  <title>{escape(said.title)}</title>"
+    return f"  <title{scenets_own(said.language)}>{counted(count, 'page')}.</title>"
+
+
+def _metadata(said: Said) -> list[str]:
+    """What the document says of the work, as `<metadata>`, or nothing when it says nothing."""
+    if not said.of_the_work:
+        return []
+    return ["  <metadata>", *(f"  {line}" for line in rdf(said)), "  </metadata>"]
 
 
 def _panels(book: BookCore, *, mono: bool) -> dict[str, PanelCore]:
@@ -275,6 +317,7 @@ def _frames(
     resources: Mapping[str, bytes] | None,
     embed_images: bool,
     aria: bool,
+    language: str | None,
 ) -> list[str]:
     """Every panel of one page, at its frame, in reading order from `first_position`.
 
@@ -311,6 +354,7 @@ def _frames(
                 embed_images=embed_images,
                 holes=core.exclusions,
                 aria=aria,
+                language=language,
             )
         )
     return lines

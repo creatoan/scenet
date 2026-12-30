@@ -98,7 +98,7 @@ What each minor added:
 
 | Version | Adds |
 |---|---|
-| 2.1 | The `drawing` of kind [`parts`](#the-drawing-of-an-actor), and an actor's [`body_plan`](#the-drawing-of-an-actor). A reader of 2.0 leaves both out and names them; nothing else differs. |
+| 2.1 | The `drawing` of kind [`parts`](#the-drawing-of-an-actor), an actor's [`body_plan`](#the-drawing-of-an-actor), and the `language` of a panel and of a book. A reader of 2.0 leaves them out and names them; nothing else differs. |
 
 A minor release of Scenet reads every Core of its format's major, and a release that changes the
 major ships the upgrade from the one before it or refuses with a message that says so.
@@ -701,6 +701,7 @@ Panel Core types](api/public/core-types.md) page.
 | `palette` | `Palette` | What the panel is drawn in. Each value it tints keeps its grey, and gains its colour beside it. Left out of the JSON for `mono`, so every panel written before it reads and writes as it always did. |
 | `open` | `tuple[Side, ...]` | For a panel that bleeds past the trim, the sides its frame runs out to the bleed line on: no border is drawn there. Left out of the JSON when empty. |
 | `lettering` | `Box \| None` | For a panel that bleeds, the box its balloons, captions and sound effects keep inside: its frame as it was before bleeding, inset by its margin, so the page's margin stays the live area. Left out of the JSON otherwise. |
+| `language` | `str \| None` | The language the author's words are written in, a BCP 47 tag, which the SVG says as `lang`. New in format 2.1. Left out of the JSON when the document does not say. |
 
 ### A Page Core
 
@@ -733,7 +734,8 @@ Panel Core types](api/public/core-types.md) page.
 | `format` | `Literal['scenet.book']` | Always `scenet.book`. |
 | `panels` | `tuple[BookPanel, ...]` | Every panel, in reading order, each under its id. |
 | `pages` | `tuple[PageCore, ...]` | One Page Core per page, in order; empty, and still written, for a document with no pages. |
-| `meta` | `dict[str, JsonValue]` | Anything said of the book as a whole, as JSON, never interpreted. Left out when empty. |
+| `meta` | `dict[str, JsonValue]` | Anything said of the book as a whole, as JSON. The keys a document's `meta:` takes -- `title`, `rights`, `identifier`, `creators` and `date` -- are written into the pages and the PDF when they hold what a document may write there; nothing else is interpreted, or refused. Left out when empty. |
+| `language` | `str \| None` | The language the author's words are written in, a BCP 47 tag, which the pages and the PDF say. New in format 2.1. Left out when the document does not say. |
 
 ### A panel in a book
 
@@ -838,8 +840,14 @@ Core, each written exactly as its own file is, value for value.
   and an extension any of them requires that it does not implement, saying where. Under a newer
   minor, what a document in it adds is left out and reported once, for the book. Each nests as
   deep as its own file may: the levels the book puts it under are the book's.
-- **`meta`** is anything said of the book as a whole, as JSON, never interpreted: the book's own
-  `extras`. Left out when empty.
+- **`meta`** is anything said of the book as a whole, as JSON. A compiled book has what its
+  document's [`meta:`](language/document.md#meta) says, each value as text. A renderer writes
+  `title`, `rights`, `identifier`, `creators` and `date` into the pages and the PDF, each only when
+  it holds what a document may write there; anything else is kept, never interpreted and never
+  refused. Left out when empty.
+- **`language`** (since 2.1) is the language the author's words are written in, a
+  [BCP 47 tag](language/document.md#language) as the document wrote it. A panel's Core has it too, so
+  a panel drawn alone says it. Left out when the document does not say.
 
 The files a book names by digest -- each panel's fonts, then the picture it is drawn over -- are
 not stored in it: `BookCore.digests()` lists them, each once, from its panels. `Book.core` builds

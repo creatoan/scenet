@@ -1015,6 +1015,17 @@
       ],
       "description": "Which kind of document it is: `panel`, or `scene` for one with `panels:`. A document is read by its shape whether it says or not, so one that says it is a scene and has no `panels:` is refused, as is the other way round. `book` is kept for a later version of the language."
     },
+    "language": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The language the document's words are written in, as a BCP 47 tag: `fr`, `pt-BR`, `zh-Hant`. A screen reader pronounces them in it. Left out, no output says one. It says nothing of `scenet`, the version of the Scenet language."
+    },
     "lettering": {
       "anyOf": [
         {
@@ -1154,6 +1165,7 @@
   "required": [
     "scenet",
     "$schema",
+    "language",
     "kind",
     "include",
     "defaults",

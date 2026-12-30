@@ -666,7 +666,7 @@ gallery are what guard them.
 | `emit/pdf` | `emit/pdf.py` | 1,388 | 32 | 97.7% | 97% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
 | `emit/pdf parts` | `emit/pdf_fonts.py`, `emit/pdf_images.py` | 1,243 | 37 | 97.0% | 95% | [`50622571920`](https://github.com/creatoan/scenet/actions/runs/50622571920) |
 | `emit/svg` | `emit/faces.py`, `emit/marks.py`, `emit/svg.py` | 1,370 | 16 | 98.8% | 98% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
-| `emit/drawing` | `emit/debug_svg.py`, `emit/geometry.py`, `emit/page.py`, `emit/strip.py` | 1,093 | 12 | 98.9% | 98% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
+| `emit/drawing` | `emit/debug_svg.py`, `emit/geometry.py`, `emit/metadata.py`, `emit/page.py`, `emit/strip.py` | 1,093 | 12 | 98.9% | 98% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
 | `emit/other` | `emit/__init__.py`, `emit/boxes.py`, `emit/cmyk.py`, `emit/conditioning.py`, `emit/depth.py`, `emit/export.py`, `emit/mask.py`, `emit/pose.py`, `emit/preview.py`, `emit/semantics.py`, `emit/turbulence.py` | 1,006 | 43 | 95.7% | 95% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
 | `frontends/script` | `frontends/script_front.py` | 2,568 | 63 | 97.5% | 97% | [`49129804051`](https://github.com/creatoan/scenet/actions/runs/49129804051) |
 | `frontends/common` | `frontends/__init__.py`, `frontends/common.py`, `frontends/registry.py` | 1,231 | 7 | 99.4% | 99% | [`50900474308`](https://github.com/creatoan/scenet/actions/runs/50900474308) |

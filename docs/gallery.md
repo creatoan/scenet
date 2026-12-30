@@ -324,6 +324,12 @@ A US comic page with its bleed, printed as a PDF: lettering on the black plate, 
 
 Frames that run past the trim to the bleed line, with no border there: every edge they reach, or the sides they list, in tiers and in columns.
 
+### In its own language
+
+[![Le dernier train, 1/2 Alice et Bob, face à face, se demandent où est leur train. Alice: Où est passé le train ? Bob: Déjà parti. Désolé !](images/gallery/79-in-its-own-language.page-1.svg)](gallery/in-its-own-language.md)
+
+A French page that says it is French, and whose it is: the language a screen reader pronounces it in, and its title, makers and rights in the page and the PDF.
+
 ## Comic scripts
 
 Learn it in the tour: [Comic scripts](tutorial/comic_scripts.md).

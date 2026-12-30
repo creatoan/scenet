@@ -75,6 +75,20 @@ before it is unchanged.
 
 Every frontend returns a `DocumentIR`: the panels, by the identifier the document gives each, in reading order; the page layout; the document's `meta:`; and what reading it noticed, as findings with their rules. Nothing past it knows whether a document was YAML, JSON or a comic script, so a comic script's notes reach `Book.notes` as the same `Diagnostic` `scenet check` reports, rule and line included, instead of a sentence. Which frontend reads what is said once, in `scenet.frontends.registry.SYNTAXES`: a name, its extensions, its parser and its own checks. The pipeline, the CLI, `scenet check`, the MCP server's `syntax` argument and the playground each look a syntax up there; before it, a syntax was registered in four places that had already drifted apart. The registry is internal in 1.0: what a user extends Scenet with is data -- puppet files, artwork contracts, fonts, `x-` keys -- not code. Refused: plugin entry points, which would freeze the frontend protocol before a second outside syntax exists to test it against; keeping a script's own document type past its frontend, which is how its notes lost their rules.
 
+### A document says its language, and Scenet never guesses it
+
+A screen reader reads words with no language in its own, so a French comic was read as English.
+`language` is a BCP 47 tag on the whole document, and a panel cannot have its own: a word in another
+language inside a balloon is not something the key can say, and a second place to write it would only
+let the two disagree. It is checked against the shape of a tag, not a registry, which changes
+between releases while a document must not. The shape is a little narrower than RFC 5646's: a first
+part of four to eight letters is refused, because no such language is registered and `french` would
+pass for one. Nothing is inferred from the lettering, since a wrong language is worse than none.
+
+What Scenet writes itself is English and says so where it stands alone, as a page's name does. A
+generated description shares its `<title>` with the author's words, and a `<title>` holds one
+language, so that one is read in the author's. The author's own `description` is the way out.
+
 ### Notes report a house limit; errors a contradiction
 
 Every finding was an error, and any finding failed `scenet check`. That was right while every
@@ -536,8 +550,9 @@ Core.
   included -- and every byte is the project's own.
 - **No dates in the file.** PDF writers stamp a creation date and derive the document's `/ID`
   from it. Reading `SOURCE_DATE_EPOCH`, as reproducible builds do, would make the bytes depend on
-  the environment they were built in; so the PDF carries no date, and its `/ID` is a digest of
-  its content.
+  the environment they were built in; so the PDF says nothing of when it was made, and its `/ID` is
+  a digest of its content. A `date` the author writes in `meta` is the work's, not the file's: it
+  goes into the XMP packet as `dc:date`, and never into `CreationDate`.
 - **Nothing compressed.** zlib-ng and zlib write different bytes for the same data, and a
   platform picks one. Content streams are written plain, and a picture's own compressed data is
   carried as it is, never re-deflated.

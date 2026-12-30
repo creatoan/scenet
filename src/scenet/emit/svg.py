@@ -45,6 +45,7 @@ from scenet.emit.geometry import (
     FILL_PANEL,
     STROKE,
 )
+from scenet.emit.metadata import in_language
 from scenet.errors import RenderError
 from scenet.ir import BalloonKind, Face
 from scenet.lettering import typeface_of
@@ -163,7 +164,7 @@ def render(
         '<?xml version="1.0" encoding="UTF-8"?>',
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{fmt(core.width)}" '
         f'height="{fmt(core.height)}" viewBox="0 0 {fmt(core.width)} {fmt(core.height)}"'
-        f"{named}>",
+        f"{in_language(core.language)}{named}>",
         *names,
         *panel_body(
             core,

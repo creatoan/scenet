@@ -517,6 +517,8 @@
       "source": "examples/gallery/78-for-the-artist.script"
     }
   ],
+  "examples/gallery/79-in-its-own-language.scene.yaml": [],
+  "examples/gallery/79-in-its-own-language.scene.yaml --deep": [],
   "tests/finding_corpus/a-book.scene.yaml": [
     {
       "fingerprint": "fc1e7187840f928216ec7fd255af5054",
@@ -6122,13 +6124,14 @@
         "scenet",
         "$schema",
         "meta",
+        "language",
         "kind",
         "include",
         "defaults"
       ],
       "fingerprint": "953c3d9b6ecfae9a0f8be05f7f73e039",
       "level": "error",
-      "message": "unknown key 'X-generator'; the keys here are panel, camera, setting, lettering, cast, staging, script, description, direction, palette, scenet, $schema, meta, kind, include, defaults",
+      "message": "unknown key 'X-generator'; the keys here are panel, camera, setting, lettering, cast, staging, script, description, direction, palette, scenet, $schema, meta, language, kind, include, defaults",
       "path": [
         "X-generator"
       ],
@@ -6158,13 +6161,14 @@
         "scenet",
         "$schema",
         "meta",
+        "language",
         "kind",
         "include",
         "defaults"
       ],
       "fingerprint": "953c3d9b6ecfae9a0f8be05f7f73e039",
       "level": "error",
-      "message": "unknown key 'X-generator'; the keys here are panel, camera, setting, lettering, cast, staging, script, description, direction, palette, scenet, $schema, meta, kind, include, defaults",
+      "message": "unknown key 'X-generator'; the keys here are panel, camera, setting, lettering, cast, staging, script, description, direction, palette, scenet, $schema, meta, language, kind, include, defaults",
       "path": [
         "X-generator"
       ],
@@ -11638,6 +11642,7 @@
         "scenet",
         "$schema",
         "meta",
+        "language",
         "kind",
         "include",
         "defaults"
@@ -11675,6 +11680,7 @@
         "scenet",
         "$schema",
         "meta",
+        "language",
         "kind",
         "include",
         "defaults"

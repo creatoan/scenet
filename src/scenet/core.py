@@ -69,6 +69,7 @@ from scenet.ir import (
     Weather,
     tag_by,
 )
+from scenet.namespace import LANGUAGE_PATTERN
 from scenet.paths import check_relative
 from scenet.places import Place
 from scenet.safe_yaml import echo, echo_few, echo_quoted
@@ -155,6 +156,9 @@ OptionalTone = Annotated[str, StringConstraints(pattern=r"^(?:#[0-9a-fA-F]{6})?$
 #: What a shape is filled or stroked with: a colour, or `none`, which a hollow sound effect
 #: is filled with.
 Paint = Annotated[str, StringConstraints(pattern=r"^(?:#[0-9a-fA-F]{6}|none)$")]
+
+#: The language a document's words are in, a BCP 47 tag, as the document wrote it.
+CoreLanguage = Annotated[str, StringConstraints(pattern=LANGUAGE_PATTERN)]
 
 #: What a Core calls a thing it draws: an identifier, as the document it was compiled from
 #: wrote it, because the SVG it is drawn as writes it into an `id`.
@@ -1472,6 +1476,9 @@ class PanelCore(CoreDocument):
         lettering: For a panel that bleeds, the box its balloons, captions and sound effects
             keep inside: its frame as it was before bleeding, inset by its margin, so the
             page's margin stays the live area. Left out of the JSON otherwise.
+        language: The language the author's words are written in, a BCP 47 tag, which the
+            SVG says as `lang`. New in format 2.1. Left out of the JSON when the document
+            does not say.
 
     Golden-file tests target this tier rather than the SVG, because it changes only when
     the layout genuinely changes. Diffing SVG text is brittle -- a reordered attribute or
@@ -1517,6 +1524,7 @@ class PanelCore(CoreDocument):
     palette: Palette = Palette.MONO
     open: tuple[Side, ...] = ()
     lettering: Box | None = None
+    language: CoreLanguage | None = None
 
     @model_validator(mode="after")
     def check_fonts(self) -> "PanelCore":
@@ -2472,8 +2480,13 @@ class BookCore(CoreDocument):
         panels: Every panel, in reading order, each under its id.
         pages: One Page Core per page, in order; empty, and still written, for a document
             with no pages.
-        meta: Anything said of the book as a whole, as JSON, never interpreted. Left out
-            when empty.
+        meta: Anything said of the book as a whole, as JSON. The keys a document's `meta:`
+            takes -- `title`, `rights`, `identifier`, `creators` and `date` -- are written
+            into the pages and the PDF when they hold what a document may write there;
+            nothing else is interpreted, or refused. Left out when empty.
+        language: The language the author's words are written in, a BCP 47 tag, which the
+            pages and the PDF say. New in format 2.1. Left out when the document does not
+            say.
 
     Example:
         >>> import scenet
@@ -2506,6 +2519,7 @@ class BookCore(CoreDocument):
     panels: tuple[BookPanel, ...]
     pages: tuple[PageCore, ...] = ()
     meta: dict[str, JsonValue] = Field(default_factory=dict)
+    language: CoreLanguage | None = None
 
     @model_validator(mode="after")
     def _each_id_once(self, info: ValidationInfo) -> "BookCore":

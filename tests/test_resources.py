@@ -27,7 +27,6 @@ from scenet import (
     render_strip,
 )
 from scenet.core import PanelCore
-from scenet.emit.pdf import printed_panels
 from scenet.ir import Face
 from scenet.pipeline import Book
 from scenet.solve.text import DEFAULT_FONT_PATH
@@ -349,8 +348,8 @@ def test_the_gallery_renders_from_resources_to_its_goldens(document: Path):
         if embedded:
             drawn = render_strip(list(cores.items()), resources=resources, embed_images=True)
             assert _digest(drawn) == DIGESTS[f"embedded/{stem}.strip.svg"]
-    for number, page in enumerate(book.pages, start=1):
-        drawn = render_page(book_of((page,), cores), 0, resources=resources)
+    for number in range(1, len(book.pages) + 1):
+        drawn = render_page(book.core, number - 1, resources=resources)
         assert _digest(drawn) == DIGESTS[f"{stem}.page-{number}.svg"], number
-    pdf = render_pdf(book_of(book.pages, printed_panels(book.pages, cores)), resources=resources)
+    pdf = render_pdf(book.core, resources=resources)
     assert _digest(pdf) == DIGESTS[f"{stem}.pdf"]

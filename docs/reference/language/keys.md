@@ -70,6 +70,7 @@ in. A name in angle brackets is the author's: `cast.<id>.pose` is `pose` under a
 | [`kind`](document.md#kind) | panel, scene | Which kind of document it is: `panel`, or `scene` for one with `panels:`. A document is read by its shape whether it says or not, so one that says it is a scene and has no `panels:` is refused, as is the other way round. `book` is kept for a later version of the language. | 0.14 |
 | [`landmarks`](puppet.md#landmarks) | puppet | Each vertical body landmark, as a distance down from the top of the head, in the puppet's own units: the crop lines a shot type names. | 0.13 |
 | [`landmarks.head_top`](puppet.md#landmarkshead_top) | puppet | The origin every other landmark is measured down from. | 0.13 |
+| [`language`](document.md#language) | panel, scene | The language the document's words are written in, as a BCP 47 tag: `fr`, `pt-BR`, `zh-Hant`. A screen reader pronounces them in it. Left out, no output says one. It says nothing of `scenet`, the version of the Scenet language. | 0.18 |
 | [`lettering`](lettering.md#lettering) | panel, scene | How the lettering is set: the dialogue type size, and the font files. | 0.11 |
 | [`lettering.font`](lettering.md#letteringfont) | panel, scene | The font files to letter in, relative to the document: one file for every face, or one for each. Left out, Comic Neue. | 0.11 |
 | [`lettering.font.bold_italic`](lettering.md#letteringfontbold_italic) | panel, scene | The font file a stressed word, `_word_`, is lettered in. Left out, it is `italic`, or `regular` when there is no italic, and a note says so. | 0.11 |
@@ -77,7 +78,7 @@ in. A name in angle brackets is the author's: `cast.<id>.pose` is `pose` under a
 | [`lettering.font.italic`](lettering.md#letteringfontitalic) | panel, scene | The font file every caption but a `spoken` one is lettered in. Left out, they are set in `regular`. | 0.11 |
 | [`lettering.font.regular`](lettering.md#letteringfontregular) | panel, scene | The font file dialogue and `spoken` captions are lettered in, relative to the document. Written alone, as `font: fonts/Comic.ttf`, it letters every face. | 0.11 |
 | [`lettering.size`](lettering.md#letteringsize) | panel, scene | The dialogue type size, in panel units; captions keep 30 parts in 35 of it. Left out, 3.5% of the height the panel letters against -- its own, or one tier of a three-tier page -- counted as 600 at least and 1000 at most: 21 to 35 units, which print at 6 to 10 points. | 0.11 |
-| [`meta`](document.md#meta) | any document | What the document says of itself: its title, rights, identifier, creators and date. No other key is taken, `x-` ones excepted. None of it reaches an output yet. | 0.14 |
+| [`meta`](document.md#meta) | any document | What the document says of itself: its title, rights, identifier, creators and date. No other key is taken, `x-` ones excepted. The SVG of a page and the PDF hold it. | 0.14 |
 | [`meta.creators`](document.md#metacreators) | any document | Who made it, each by name, with the role of each: at most 100. | 0.18 |
 | [`meta.creators[].name`](document.md#metacreatorsname) | any document | Their name. | 0.18 |
 | [`meta.creators[].role`](document.md#metacreatorsrole) | any document | What they did, in your words: `writer`, `artist`, `letterer`. | 0.18 |

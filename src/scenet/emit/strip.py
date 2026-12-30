@@ -30,6 +30,7 @@ from collections.abc import Mapping, Sequence
 
 from scenet.core import Box, PanelCore
 from scenet.emit.debug_svg import debug_body
+from scenet.emit.metadata import in_language
 from scenet.emit.svg import accessible_name, attr, fmt, panel_body
 from scenet.errors import RenderError
 from scenet.ir import Direction
@@ -75,6 +76,20 @@ def counted(number: int, noun: str) -> str:
         ('1 panel', '3 pages')
     """
     return f"{number} {noun}{'' if number == 1 else 's'}"
+
+
+def scenets_own(language: str | None) -> str:
+    """What a title in Scenet's own words carries in a document that says its language.
+
+    `A page of 3 panels.` is English whatever the author writes in, so it says so, or a
+    screen reader would read it in the author's language. Nothing where none is said.
+
+    Example:
+        >>> from scenet.emit.strip import scenets_own
+        >>> scenets_own("fr"), scenets_own(None)
+        (' lang="en" xml:lang="en"', '')
+    """
+    return in_language("en") if language else ""
 
 
 MARGIN_FRACTION = 0.03
@@ -165,11 +180,19 @@ def render_strip(
     height = tallest + 2 * margin
 
     access = aria and not debug
+    # One language is the strip's; panels of several each say their own.
+    spoken = {core.language for _name, core in panels}
+    language = panels[0][1].language if len(spoken) == 1 and not debug else None
     parts = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{fmt(width)}" height="{fmt(height)}" '
-        f'viewBox="0 0 {fmt(width)} {fmt(height)}"{GROUP if access else ""}>',
-        *([f"  <title>A strip of {counted(len(panels), 'panel')}.</title>"] if access else []),
+        f'viewBox="0 0 {fmt(width)} {fmt(height)}"{in_language(language)}'
+        f"{GROUP if access else ''}>",
+        *(
+            [f"  <title{scenets_own(language)}>A strip of {counted(len(panels), 'panel')}.</title>"]
+            if access
+            else []
+        ),
         f'  <rect x="0" y="0" width="{fmt(width)}" height="{fmt(height)}" fill="#ffffff"'
         f"{HIDDEN if access else ''}/>",
     ]
@@ -191,6 +214,7 @@ def render_strip(
                 resources=resources,
                 embed_images=embed_images,
                 aria=aria,
+                language=language,
             )
         )
         if rtl and position < len(panels):
@@ -215,6 +239,7 @@ def placed_panel(
     embed_images: bool = False,
     holes: Sequence[Box] = (),
     aria: bool = True,
+    language: str | None = None,
 ) -> list[str]:
     """One panel, rendered on its own and put at `(x, y)` in a larger document.
 
@@ -238,6 +263,8 @@ def placed_panel(
         aria: Make the panel's group the image a screen reader reads, named as
             :func:`accessible_name <scenet.emit.svg.accessible_name>` names a panel.
             Never on an overlay.
+        language: The language the larger document says its words are in: the panel says its
+            own only when it is another.
 
     Returns:
         The lines of SVG, indented for the document's top level.
@@ -273,8 +300,9 @@ def placed_panel(
     ]
     # The panel's group is the image a screen reader reads, named as the panel alone is.
     named, names = accessible_name(core) if aria and not debug else ("", [])
+    own = in_language(core.language) if core.language != language and not debug else ""
     return [
-        f'  <g id={attr("panel-" + name)} transform="translate({fmt(x)} {fmt(y)})"{named}>',
+        f'  <g id={attr("panel-" + name)} transform="translate({fmt(x)} {fmt(y)})"{own}{named}>',
         *names,
         f'  <clipPath id="{frame}">{shape}</clipPath>',
         *(

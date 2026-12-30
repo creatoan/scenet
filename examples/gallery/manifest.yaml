@@ -704,3 +704,10 @@ examples:
     summary: "A script with a word for the artist, which is not lettered, a word between stars, which is lettered with them, and a panel silent on purpose."
     doc: reference/diagnostics.md#unread-parenthetical
     notes: [unread-parenthetical, looks-like-emphasis]
+  - id: in-its-own-language
+    file: 79-in-its-own-language.scene.yaml
+    title: "In its own language"
+    kind: scene
+    group: Pages and print
+    summary: "A French page that says it is French, and whose it is: the language a screen reader pronounces it in, and its title, makers and rights in the page and the PDF."
+    doc: reference/language/document.md#language

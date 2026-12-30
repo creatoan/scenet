@@ -123,7 +123,7 @@ LEGS: tuple[Leg, ...] = (
     ),
     Leg(
         "emit/drawing",
-        _in("emit/", "debug_svg.py", "geometry.py", "page.py", "strip.py"),
+        _in("emit/", "debug_svg.py", "geometry.py", "metadata.py", "page.py", "strip.py"),
         98,
         98.9,
         1093,

@@ -2987,8 +2987,10 @@ class DocumentIR:
             heading's number.
         layout: The page format and the pages. `layout.pages` is empty for a document
             that lays nothing out.
-        meta: The document's `meta:`, what it says of itself, which Scenet reads
-            nothing of.
+        meta: The document's `meta:`, what it says of itself: each key it wrote, its
+            value as text, its creators as a list of mappings.
+        language: The language the document's words are written in, a BCP 47 tag, or
+            `None` when it does not say.
         findings: What reading it noticed that is worth saying but is no fault, each a
             finding of level `note` with its rule and its place: a comic script's cue with
             nothing said under it, say.
@@ -3005,7 +3007,8 @@ class DocumentIR:
 
     panels: dict[str, PanelIR]
     layout: PageLayout = field(default_factory=PageLayout)
-    meta: dict[Any, Any] = field(default_factory=dict[Any, Any])
+    meta: dict[str, Any] = field(default_factory=dict[str, Any])
+    language: str | None = None
     findings: tuple[Diagnostic, ...] = ()
     form: DocumentForm = "scene"
 

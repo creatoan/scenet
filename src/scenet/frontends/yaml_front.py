@@ -54,7 +54,6 @@ from scenet.ir import IDENTIFIERS, DocumentIR, PageLayout, PanelIR, check_placem
 from scenet.limits import LIMIT_RULE, LIMITS, past
 from scenet.namespace import (
     DOCUMENT_KEYS,
-    META_KEY,
     DocumentHead,
     Kind,
     kind_fault,
@@ -136,8 +135,8 @@ def _load_document(text: str, source: Path | None) -> dict[str, Any]:
 
 def _read_document(
     text: str, source: Path | None
-) -> tuple[dict[str, Any], Kind, Lowered, dict[Any, Any]]:
-    """A document without its own keys, checked, the kind its shape makes it, and its `meta:`.
+) -> tuple[dict[str, Any], Kind, Lowered, DocumentHead]:
+    """A document without its own keys, checked, the kind its shape makes it, and those keys.
 
     Its keyed collections are lowered to the mapping form before anything is merged, and
     what comes back says where each member of a list form was written.
@@ -150,23 +149,26 @@ def _read_document(
     head, data = split_head(_load_document(text, source), DOCUMENT_KEYS)
     shape = Kind.SCENE if "panels" in data else Kind.PANEL
     # The language first and alone: a later one's document is not this one's to read.
-    fault = language_fault(head)
-    if fault is None:
-        try:
-            DocumentHead.model_validate(head)
-        except ValidationError as exc:
-            raise PanelSyntaxError(
-                summarise(exc, what="document", model=DocumentHead),
-                source=source,
-                findings=findings_of(exc, model=DocumentHead),
-            ) from exc
-        fault = kind_fault(head, shape)
-    if fault is not None:
-        raise PanelSyntaxError(str(fault), source=source, rule=fault.rule, loc=fault.loc)
+    _refuse(language_fault(head), source)
+    try:
+        said = DocumentHead.model_validate(head)
+    except ValidationError as exc:
+        raise PanelSyntaxError(
+            summarise(exc, what="document", model=DocumentHead),
+            source=source,
+            findings=findings_of(exc, model=DocumentHead),
+        ) from exc
+    _refuse(kind_fault(head, shape), source)
     found = lowered(data)
     if found.faults:
         raise _misformed(found, found.faults[0], source)
-    return found.document, shape, found, head.get(META_KEY) or {}
+    return found.document, shape, found, said
+
+
+def _refuse(fault: RuleViolationError | None, source: Path | None) -> None:
+    """Raise a fault of the document's own keys, where there is one."""
+    if fault is not None:
+        raise PanelSyntaxError(str(fault), source=source, rule=fault.rule, loc=fault.loc)
 
 
 def _misformed(found: Lowered, fault: FormFault, source: Path | None) -> PanelSyntaxError:
@@ -412,9 +414,9 @@ def parse_scene_document(text: str, *, source: Path | None = None) -> DocumentIR
     See Also:
         :func:`compile <scenet.pipeline.compile>`, to compile it.
     """
-    data, shape, found, meta = _read_document(text, source)
+    data, shape, found, head = _read_document(text, source)
     try:
-        return _scene_document(data, shape, source, meta)
+        return _scene_document(data, shape, source, head)
     except (PanelSyntaxError, CompositionError) as exc:
         written = _as_written(found, exc)
         if written is exc:
@@ -423,7 +425,7 @@ def parse_scene_document(text: str, *, source: Path | None = None) -> DocumentIR
 
 
 def _scene_document(
-    data: dict[str, Any], shape: Kind, source: Path | None, meta: dict[Any, Any]
+    data: dict[str, Any], shape: Kind, source: Path | None, head: DocumentHead
 ) -> DocumentIR:
     """`parse_scene_document`, once the document is read and its collections lowered."""
     if shape is Kind.PANEL:
@@ -438,7 +440,12 @@ def _scene_document(
         # A document with no `panels:` key is a single panel. Validated from the mapping
         # already in hand rather than by handing the text back to parse_panel, which
         # would run the YAML parser over it a second time.
-        return DocumentIR(panels={"panel": _validate_panel(data, source)}, meta=meta, form="panel")
+        return DocumentIR(
+            panels={"panel": _validate_panel(data, source)},
+            meta=head.said(),
+            language=head.language,
+            form="panel",
+        )
 
     layout = _validate_layout(data, source)
     panels = _validate_panels({k: v for k, v in data.items() if k not in LAYOUT_KEYS}, source)
@@ -446,7 +453,7 @@ def _scene_document(
         check_placements(layout, list(panels))
     except RuleViolationError as exc:
         raise PanelSyntaxError(exc.detail, source=source, rule=exc.rule, loc=exc.loc) from exc
-    return DocumentIR(panels=panels, layout=layout, meta=meta)
+    return DocumentIR(panels=panels, layout=layout, meta=head.said(), language=head.language)
 
 
 def _layout_without_nulls(data: dict[str, Any]) -> dict[str, Any]:

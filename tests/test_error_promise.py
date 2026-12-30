@@ -276,6 +276,7 @@ NEVER_REACHES_A_CALLER: dict[tuple[str, str], str] = {
     ("ir.py", "_check_marks"): "the body of a validator",
     ("ir.py", "_check_off_panel"): "the body of a validator",
     ("namespace.py", "_a_date"): "called by validators only",
+    ("namespace.py", "_a_language"): "called by validators only",
     ("namespace.py", "_no_flag"): "called by validators only",
     ("namespace.py", "_not_blank"): "called by validators only",
     ("core.py", "_check_runs"): "called by validators only",

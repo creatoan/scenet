@@ -2189,6 +2189,24 @@
         ]
       }
     },
+    "language": {
+      "anyOf": [
+        {
+          "pattern": "^(?:[A-Za-z]{2,3}(?:-[A-Za-z]{3}){0,3}(?:-[A-Za-z]{4})?(?:-(?:[A-Za-z]{2}|[0-9]{3}))?(?:-(?:[A-Za-z0-9]{5,8}|[0-9][A-Za-z0-9]{3}))*(?:-[0-9A-WY-Za-wy-z](?:-[A-Za-z0-9]{2,8})+)*(?:-[Xx](?:-[A-Za-z0-9]{1,8})+)?|[Xx](?:-[A-Za-z0-9]{1,8})+)$",
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The language the document's words are written in, as a BCP 47 tag: `fr`, `pt-BR`, `zh-Hant`. A screen reader pronounces them in it. Left out, no output says one. It says nothing of `scenet`, the version of the Scenet language.",
+      "title": "Language"
+    },
     "lettering": {
       "anyOf": [
         {
@@ -2214,7 +2232,7 @@
         }
       ],
       "default": null,
-      "description": "What the document says of itself: its title, rights, identifier, creators and date. No other key is taken, `x-` ones excepted. None of it reaches an output yet."
+      "description": "What the document says of itself: its title, rights, identifier, creators and date. No other key is taken, `x-` ones excepted. The SVG of a page and the PDF hold it."
     },
     "palette": {
       "anyOf": [

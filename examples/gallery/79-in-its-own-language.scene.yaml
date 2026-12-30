@@ -1,0 +1,41 @@
+# `language` says which language the words are written in, as a tag: `fr`, `pt-BR`. A screen
+# reader then pronounces them in it, and the PDF says it too.
+#
+# `meta` says whose the work is. Its title names each page, and the title, the makers, the
+# rights and the date are written into the pages and the PDF, where a library or a shop
+# reads them. Nobody has to open the comic to know what it is.
+
+scenet: 1
+kind: scene
+language: fr
+meta:
+  title: Le dernier train
+  rights: Scenet contributors, 0BSD
+  identifier: urn:scenet:gallery:in-its-own-language
+  creators: [{name: Scenet contributors, role: autrice}]
+  date: 2026-12
+
+cast:
+  alice: {reference: alice, at: left_third}
+  bob: {reference: bob, at: right_third, facing: left}
+
+staging:
+  - alice left_of bob
+
+page: {size: [1600, 1200]}
+
+panels:
+  quai:
+    description: Alice et Bob, face à face, se demandent où est leur train.
+    script:
+      - say: {by: alice, text: "Où est passé le train ?"}
+      - say: {by: bob, text: "Déjà parti. Désolé !"}
+  nuit:
+    camera: {shot: medium_close_up}
+    description: Plan rapproché sur Alice et Bob, qui décident de rentrer à pied.
+    script:
+      - say: {by: alice, text: "Alors, à pied…"}
+
+pages:
+  - tiers: [{panels: [quai]}]
+  - tiers: [{panels: [nuit]}]

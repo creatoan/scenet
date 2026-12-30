@@ -81,7 +81,7 @@ ANY_FAMILY, ANY_OWNER = "any", "Document"
 
 #: Keys a panel and a scene write at their top that are the document's, and no panel's
 #: default: what a scene's top writes beside `panels:` is otherwise for every panel.
-DOCUMENT_TOP = ("kind", "include", "defaults")
+DOCUMENT_TOP = ("language", "kind", "include", "defaults")
 
 #: An item of a list form (#356), by its definition: the model the mapping form's value is,
 #: whose keys it holds and shares a card with, and the key it names itself by, which has a
@@ -128,6 +128,7 @@ PLACEHOLDER = {
 #: The page a card of each family, or each first word of a document's key, is on.
 PAGE_OF_FAMILY = {"artwork": "artwork", "puppet": "puppet", ANY_FAMILY: "document"}
 PAGE_OF_WORD = {
+    "language": "document",
     "kind": "document",
     "include": "document",
     "defaults": "document",
@@ -477,6 +478,7 @@ SCRIPT_FORMS: dict[str, str] = {
     "scenet": "the front matter only",
     "$schema": "the front matter only",
     "meta": "the front matter only",
+    "language": "the front matter only",
     "kind": "the front matter only, where it is `scene`",
     "include": "the front matter only",
     "defaults": "the front matter only",

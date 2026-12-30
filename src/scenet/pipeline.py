@@ -11,7 +11,7 @@ from contextlib import nullcontext
 from dataclasses import dataclass, field, replace
 from os import PathLike
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import ValidationError
 from shapely.geometry import Point, Polygon
@@ -1369,6 +1369,10 @@ class Book:
             count its panels do not match. Each is a finding of level `note`: its rule, its
             message, which names its line, and its place. A panel's own notes, on what the
             compiler decided, are on its `CompileResult`.
+        meta: What the document's `meta:` says of it, each value as text; empty when it says
+            nothing.
+        language: The language the document's words are written in, a BCP 47 tag, or `None`
+            when it does not say.
 
     Example:
         >>> import scenet
@@ -1389,6 +1393,8 @@ class Book:
     panels: Mapping[str, CompileResult]
     pages: tuple[PageCore, ...]
     notes: tuple[Diagnostic, ...] = ()
+    meta: Mapping[str, Any] = field(default_factory=dict[str, Any])
+    language: str | None = None
 
     @property
     def core(self) -> BookCore:
@@ -1403,6 +1409,8 @@ class Book:
                 BookPanel(id=name, core=result.core) for name, result in self.panels.items()
             ),
             pages=self.pages,
+            meta=dict(self.meta),
+            language=self.language,
         )
 
     @property
@@ -1842,12 +1850,24 @@ def _compile_document(
     placed = {
         name: replace(
             result,
+            core=_in_language(result.core, document.language),
             _path=document.path_to(name),
             _source=source,
         )
         for name, result in panels.items()
     }
-    return Book(panels=placed, pages=tuple(pages), notes=document.findings)
+    return Book(
+        panels=placed,
+        pages=tuple(pages),
+        notes=document.findings,
+        meta=document.meta,
+        language=document.language,
+    )
+
+
+def _in_language(core: PanelCore, language: str | None) -> PanelCore:
+    """A panel's Core saying which language its document's words are in, when it says one."""
+    return core if language is None else core.model_copy(update={"language": language})
 
 
 def _core_frame(frame: Frame) -> CoreFrame:

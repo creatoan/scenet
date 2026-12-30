@@ -360,7 +360,7 @@
         }
       ],
       "default": null,
-      "description": "What the document says of itself: its title, rights, identifier, creators and date. No other key is taken, `x-` ones excepted. None of it reaches an output yet."
+      "description": "What the document says of itself: its title, rights, identifier, creators and date. No other key is taken, `x-` ones excepted. The SVG of a page and the PDF hold it."
     },
     "scenet": {
       "anyOf": [
