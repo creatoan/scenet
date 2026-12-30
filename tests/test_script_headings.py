@@ -163,7 +163,13 @@ class TestAPageAndAPanelOnOneLine:
 
     @pytest.mark.parametrize(
         "line",
-        ["Page three panel layout", "Page three, panel shows Alice.", "Page layout, panel 2"],
+        [
+            "Page three panel layout",
+            "Page three, panel shows Alice.",
+            "Page layout, panel 2",
+            "Page 3, Panel shows",
+            "PAGE COVER, PANEL 2",
+        ],
     )
     def test_a_sentence_that_names_both_stays_prose(self, line: str):
         assert read(f"PANEL 1\n{line}\n").descriptions == {"1": (line,)}
@@ -262,7 +268,7 @@ class TestASpread:
             f"a heading, as '{word} 4'"
         )
 
-    @pytest.mark.parametrize("label", ["3-2", "1-A", "1/22", "1/2"])
+    @pytest.mark.parametrize("label", ["3-2", "1-A", "1/22", "1/2", "1,2"])
     def test_any_other_label_names_its_page_as_it_is_written(self, label: str):
         page, _ = _Headings().read(f"PAGE {label}", 1)
         assert page is not None
@@ -479,6 +485,7 @@ class TestARomanNumeral:
     def test_in_the_longer_forms_too(self):
         document = read("Page I, Panel I\nPAGE I, PANEL II (wide)\nPAGE II, PANEL I. The sea.\n")
         assert pages(document) == [["I-I", "I-II"], ["II-I"]]
+        assert list(read("PANEL 1\n\npage 1, panel ii\n").panels) == ["1", "ii"]
 
     @pytest.mark.parametrize(
         "line",
@@ -576,6 +583,7 @@ class TestASentenceThatWraps:
             "Case six (the empty one).",
             "PANEL 6 (the empty one).",
             "Panel twenty one.",
+            "Panel twenty-one. The lamp.",
             "Pages 4 and 5.",
             "Page 1, Panel 7: same lamp.",
             "pages 4 and 5.",
