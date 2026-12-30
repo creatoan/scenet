@@ -34,6 +34,7 @@ from scenet.emit.svg import accessible_name, attr, fmt, panel_body
 from scenet.errors import RenderError
 from scenet.ir import Direction
 from scenet.lettering import typeface_of
+from scenet.safe_yaml import echo_quoted
 
 #: A document of panels, for a screen reader: a group, each panel in it an image. `group`
 #: is the role every engine computes and screen readers announce; `graphics-document` is
@@ -119,7 +120,8 @@ def render_strip(
         One SVG document holding every panel.
 
     Raises:
-        RenderError: There are no panels, or they are not all read the same way.
+        RenderError: There are no panels, two have one name, or they are not all read the
+            same way.
 
     Note:
         Panels are scaled to one height and set side by side in the order given -- from
@@ -140,6 +142,14 @@ def render_strip(
     """
     if not panels:
         raise RenderError("a strip needs at least one panel")
+    named_so_far: set[str] = set()
+    for name, _core in panels:
+        if name in named_so_far:
+            raise RenderError(
+                f"two panels of this strip are named {echo_quoted(name)}, and each name is its "
+                "group's id; give each its own"
+            )
+        named_so_far.add(name)
     if mono:
         panels = [(name, core.as_mono()) for name, core in panels]
     rtl = reading_direction([core.direction for _, core in panels], "a strip's panels") is (

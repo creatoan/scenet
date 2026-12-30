@@ -178,6 +178,14 @@ class TestCallsHaveRulesToo:
             render_strip([])
         assert caught.value.rule == "render-input"
 
+    @pytest.mark.parametrize("debug", [False, True])
+    def test_two_panels_of_a_strip_with_one_name(self, debug: bool):
+        """Each name is its group's id, and an SVG's ids are each written once (#348)."""
+        core = scenet.compile_panel("cast: {a: {reference: alice}}").core
+        with pytest.raises(RenderError, match="two panels of this strip are named 'a'") as caught:
+            render_strip([("a", core), ("b", core), ("a", core)], debug=debug)
+        assert caught.value.rule == "render-input"
+
     def test_an_actor_a_core_does_not_hold(self):
         core = scenet.compile_panel("cast: {a: {reference: alice}}").core
         with pytest.raises(UnknownActorError) as caught:
