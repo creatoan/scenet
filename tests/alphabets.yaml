@@ -1,0 +1,159 @@
+# What the lettering face draws, for `test_comic_neue_completed.py`: the alphabet of every language
+# it is promised for. Here rather than in the test because the linter takes a Greek or a Cyrillic
+# letter in Python source for a Latin one typed wrong.
+
+# What a language writes beside `a` to `z`, in small letters; the test asks for the capitals too.
+# Letters kept for names and loanwords are here when the language's own keyboards have them.
+latin:
+  Albanian: çë
+  Asturian: áéíñóúüḥḷ
+  Azerbaijani: çəğıöşü
+  Basque: çñ
+  Bosnian: čćđšž
+  Breton: âêîôûùüñ
+  Catalan: àçéèíïóòúü·ŀ
+  Corsican: àèéìîïòùü
+  Crimean Tatar: çğıñöşüâ
+  Croatian: čćđšž
+  Czech: áčďéěíňóřšťúůýž
+  Danish: æøåéáíóúý
+  Dutch: áéëíïóöúüĳ
+  Esperanto: ĉĝĥĵŝŭ
+  Estonian: äõöüšž
+  Faroese: áðíóúýæø
+  Finnish: åäöšž
+  French: àâæçéèêëîïôœùûüÿ
+  Frisian: âêéôûúëïöü
+  Friulian: àâçèêìîòôùû
+  Galician: áéíïñóúü
+  German: äöüß
+  Greenlandic: æøåâêîôûáíúãĩũĸ
+  Hungarian: áéíóöőúüű
+  Icelandic: áðéíóúýþæö
+  Inari Sami: áâäčđŋšž
+  Irish: áéíóúḃċḋḟġṁṗṡṫ
+  Italian: àèéìíîòóùú
+  Kashubian: ąãéëłńòóôùż
+  Kurdish: çêîşû
+  Latvian: āčēģīķļņšūžōŗ
+  Lithuanian: ąčęėįšųūž
+  Livonian: āäǟḑēīļņōȯȱõȭŗšțūž
+  Lower Sorbian: čćěłńóŕšśžź
+  Luxembourgish: äéëèêîôû
+  Maltese: ċġħżàèìòù
+  Montenegrin: čćđšžśź
+  Northern Sami: áčđŋšŧž
+  Norwegian: æøåéèêóòôàâ
+  Occitan: àáçèéíïòóúü
+  Polish: ąćęłńóśźż
+  Portuguese: àáâãçéêíóôõúü
+  Romanian: ăâîșțşţ
+  Romansh: àèéìòùîöü
+  Sardinian: àèéìíòóùú
+  Scottish Gaelic: àèìòùáéó
+  Silesian: ãćłńŏōôõśźż
+  Skolt Sami: ʹʼˈâčʒǯđǧǥǩŋõšžåä
+  Slovak: áäčďéíĺľňóôŕšťúýž
+  Slovenian: čšžćđ
+  Southern Sami: ïæøåäö
+  Spanish: áéíñóúü
+  Swedish: åäöéàáü
+  Turkish: çğıöşüâîû
+  Upper Sorbian: čćěłńóřšž
+  Welsh: âêîôûŵŷäëïöüẅÿáéíóúẃýàèìòùẁỳ
+  # Not of Europe, and promised beside it.
+  Japanese, romanised: āēīōūâêîôûñ
+  Vietnamese: àáâãèéêìíòóôõùúýăđĩũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ
+
+# The whole alphabet of the languages of Europe written in Greek or in Cyrillic.
+other_scripts:
+  Greek: αβγδεζηθικλμνξοπρσςτυφχψωάέήίόύώϊϋΐΰ
+  Belarusian: абвгґдеёжзійклмнопрстуўфхцчшыьэюя
+  Bulgarian: абвгдежзийклмнопрстуфхцчшщъьюяѝ
+  Macedonian: абвгдѓежзѕијклљмнњопрстќуфхцчџшѐѝ
+  Montenegrin, in Cyrillic: абвгдђежзијклљмнњопрстћуфхцчџш
+  Russian: абвгдеёжзийклмнопрстуфхцчшщъыьэюя
+  Serbian: абвгдђежзијклљмнњопрстћуфхцчџш
+  Ukrainian: абвгґдеєжзиіїйклмнопрстуфхцчшщьюя
+
+# What dialogue is written with beside letters: the quotation marks of all those languages, dashes,
+# the spaces French sets before a mark, currencies, and what a comic says without a word.
+marks: "«»‹›„“”‚‘’–—…¿¡·;‼⁇⁈⁉†‡№♥♡♪→←↑↓✓€£₺₴₽\u00a0\u202f\u2009ẞİ"
+
+# Pairs of Greek and Cyrillic letters set much closer than they stand alone, and pairs that are not.
+closer: [Та, То, "Г,", Τα, Γι, ΑΥ]
+as_they_stand: [нн, НН]
+
+# An opening mark and a Greek capital with its accent before it, set further apart.
+further: ["“Έ", "“Ύ", "«Ύ", "(Ή"]
+
+# Two letters, one with a mark that would lie on the other were they set as without it.
+beside_a_mark: [fî, fï, fĩ, fĭ, Tî, Vĩ, ĩĩ, îl, lĩ, ďt, її]
+
+# Words a shaper has to space as Scenet does.
+words: [Tōkyō, Yağmur, Đường, Κυψέλη, Тогда, Гуд, Ķēniņš, AVĀT, fîfĩ, “Έλα”, «Та», ἔστιν, Ἀθῆναι]
+
+# Capitals as high as Comic Neue's H, and small letters as high as its x.
+capitals: НПΠΗ
+small: хνн
+
+# What Source Sans Pro's regular draws and Comic Neue does not: phonetic letters with a hook or a
+# curl, six old Greek letters and signs, and two trade marks. Each needs a drawing of its own.
+not_drawn: "ɕɚɞɧɭɮɰɳɺɻʂʄʐʑ˞ˠϐϑϙϛϝϡ🅪🅫"
+
+# Characters that may share one drawing, wherever each stands: one sign under several codes, an
+# accent alone and the one typed after a letter, one mark above and below, a figure or a quotation
+# mark raised and lowered, a phonetic mark or a corner turned, marks of two signs in either order.
+one_drawing:
+  - "-\u00ad\u2010\u2011"
+  - "\u0060\u02cb\u0300\u1fef"
+  - "gɡ"
+  - "\u00a8\u0308\u0324"
+  - "\u00af\u0304\u0331"
+  - "²₂"
+  - "³₃"
+  - "\u00b4\u02ca\u0301\u1ffd"
+  - "\u00b8\u0327"
+  - "¹₁"
+  - "ÐĐ"
+  - "ɸϕ"
+  - "\u02b9\u0374\u2032"
+  - "\u02be\u0339"
+  - "\u02bf\u031c"
+  - "\u02c6\u0302\u032d"
+  - "\u02c7\u030c\u032c"
+  - "\u02c8\u02cc"
+  - "\u02d8\u0306\u032e"
+  - "\u02d9\u0307\u0323"
+  - "\u02da\u030a\u0325"
+  - "\u02db\u0328"
+  - "\u02dc\u0303\u0330\u0342\u1fc0"
+  - "\u02dd\u030b"
+  - "\u0313\u1fbd\u1fbf"
+  - "\u0314\u1ffe"
+  - "\u0318\u0319\u031d\u031e\u031f"
+  - "\u032a\u033a"
+  - "\u0345\u037a"
+  - "ІӀ"
+  - "\u2012\u2013"
+  - "\u2014\u2015"
+  - "\u2019\u201a"
+  - "\u201d\u201e"
+  - "\u203d\u2048\u2049"
+  - "⁰₀"
+  - "⁴₄"
+  - "⁵₅"
+  - "⁶₆"
+  - "⁷₇"
+  - "⁸₈"
+  - "⁹₉"
+  - "\u207d\u208d"
+  - "\u207e\u208e"
+  - "⌜⌝⌞⌟\u2e22\u2e23\u2e24\u2e25"
+  - "□☐"
+  - "✓✔"
+
+# A panel lettered in every script at once.
+lines:
+  - "Tōkyō, İstanbul, Hà Nội."
+  - "Куда? Πού; ♥"

@@ -18,10 +18,16 @@ from tests.under_mutmut import reads_the_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
-#: Every font file the wheel carries, and every licence beside them, one family a folder.
+#: Every font file the wheel carries, and every licence and font log beside them, one family a
+#: folder.
 FONT_FILES = [
     "scenet/fonts/bangers/Bangers-Regular.ttf",
     "scenet/fonts/bangers/OFL.txt",
+    "scenet/fonts/comic-neue/ComicNeue-BoldItalic.ttf",
+    "scenet/fonts/comic-neue/ComicNeue-Italic.ttf",
+    "scenet/fonts/comic-neue/ComicNeue-Regular.ttf",
+    "scenet/fonts/comic-neue/FONTLOG.txt",
+    "scenet/fonts/comic-neue/OFL.txt",
     "scenet/fonts/source-sans-pro/OFL.txt",
     "scenet/fonts/source-sans-pro/SourceSansPro-BoldIt.ttf",
     "scenet/fonts/source-sans-pro/SourceSansPro-It.ttf",
@@ -35,6 +41,7 @@ LICENSE_FILES = [
     "LICENSE",
     "THIRD_PARTY_NOTICES.md",
     "src/scenet/fonts/bangers/OFL.txt",
+    "src/scenet/fonts/comic-neue/OFL.txt",
     "src/scenet/fonts/source-sans-pro/OFL.txt",
     "src/scenet/profiles/README.md",
 ]

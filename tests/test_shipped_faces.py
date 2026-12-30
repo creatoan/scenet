@@ -78,9 +78,10 @@ class TestTheyShipInThePackage:
         assert {name: found.get(name) for name in SOURCE_SANS} == SOURCE_SANS
 
     def test_the_shipped_faces_are_every_font_the_package_carries(self):
-        assert sorted(path.resolve() for path in SHIPPED_FACES.values()) == [
-            path.resolve() for path in _font_files()
-        ]
+        # Beside them, Comic Neue completed (#389), which nothing is lettered in yet:
+        # `tests/test_comic_neue_completed.py` holds its three files.
+        used = [path.resolve() for path in _font_files() if path.parent.name != "comic-neue"]
+        assert sorted(path.resolve() for path in SHIPPED_FACES.values()) == used
 
     @pytest.mark.parametrize("font", _font_files(), ids=lambda path: path.name)
     def test_each_font_has_its_licence_beside_it(self, font: Path):

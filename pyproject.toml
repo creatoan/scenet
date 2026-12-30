@@ -11,6 +11,7 @@ license-files = [
     "LICENSE",
     "THIRD_PARTY_NOTICES.md",
     "src/scenet/fonts/bangers/OFL.txt",
+    "src/scenet/fonts/comic-neue/OFL.txt",
     "src/scenet/fonts/source-sans-pro/OFL.txt",
     "src/scenet/profiles/README.md",
 ]

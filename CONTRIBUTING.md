@@ -156,6 +156,7 @@ it. Each script takes `--check`, which exits 1 if anything it writes is stale.
 | `uv run python scripts/build_diagnostics.py` | a rule or a compile note: the diagnostics reference |
 | `uv run python scripts/mine_cli_since.py` | a command or a flag: the release each appeared in |
 | `uv run python scripts/make_palette.py` | the tinted ladder: its colours and their print twins |
+| `uv run python scripts/build_lettering_face.py` | which letters Scenet adds to Comic Neue, or a font it takes them from: the three files in `src/scenet/fonts/comic-neue/`. A released file keeps shipping, since a Panel Core names it by digest |
 | `uv run python scripts/refresh_inventories.py --linked` | what the documentation links in another project, as a type named in a docstring does: `docs/_inventories/linked.txt`. It builds the documentation, which fails while the list is stale |
 
 **When the Core format's version moves**, first copy the three Core schemas `editor/schemas/` holds

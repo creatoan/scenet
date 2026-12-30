@@ -1,0 +1,69 @@
+FONTLOG for Comic Neue, as extended by Scenet contributors
+==========================================================
+
+This file records what was changed in the Comic Neue fonts beside it, as the SIL Open Font
+License's FAQ asks of a modified version. The licence is in OFL.txt.
+
+What this is
+------------
+
+Comic Neue Regular, Italic and Bold Italic, version 2.003, by Craig Rozynski and the Comic
+Neue Project Authors, with letters and signs added so that a comic can be lettered in the Latin
+alphabets of Europe, in Vietnamese and romanised Japanese, in Greek, and in the Cyrillic of the
+Slavic languages.
+
+It is not the upstream release, and its authors did not make or review these additions. Report
+a problem with an added letter to Scenet, https://github.com/creatoan/scenet, and not to them.
+The upstream project is at https://github.com/crozynski/comicneue.
+
+What is unchanged
+-----------------
+
+Every character of the upstream fonts keeps its outline and its advance, but the three below, and
+the line metrics are the same. Two characters keep their kerning, but where the accent of one lay
+on the other, as in f and i circumflex: those are set further apart.
+
+What was put right (extension 1, 2026-12-30)
+--------------------------------------------
+
+These characters are drawn broken in the published files, version 2.003. No other published
+character is changed.
+
+- The small eth (U+00F0) of the Italic: the inner contour of its bowl is a sliver 4 units high,
+  so the bowl shows as a crescent. It is now the Regular's, slanted by the 12 degrees the Italic
+  gives as its angle, at the Italic's own advance and kerning.
+- The three quarters (U+00BE) of the Italic and the Bold Italic: it is made with the superior one,
+  so it shows one quarter. It is now made of the font's own superior three, fraction bar and
+  superior four, and is wider.
+- The small t with a cedilla (U+0163) of the Regular: it has the glyph of the capital T with a
+  comma below (U+021A), so it shows a capital. It now has the glyph of the small one (U+021B), as
+  in the two italics.
+
+What was added or removed (extension 1, 2026-12-30)
+---------------------------------------------------
+
+- Latin letters with marks, made of Comic Neue's own letters and its own marks.
+- The hook, the horn and the second of two stacked marks, for Vietnamese; Greek; Cyrillic; and
+  other Latin letters and punctuation: from Playpen Sans 2.000, at the weight that matches,
+  scaled, and slanted by 12 degrees in the two italics.
+- Small figures and letters over and under the line, and small capitals: from Playpen Sans, at the
+  heavier weight that matches at that size.
+- Arrows, geometric shapes, hearts, check marks, some currencies and the Cyrillic letters of before
+  1918 from Shantell Sans 1.011.
+- Made of the characters above: fractions, Greek with several accents, phonetic letters that are
+  another turned, mirrored or crossed, and signs such as the ballot boxes and the interrobang.
+- The combining marks, with their anchors, for text typed as letters followed by their marks.
+- The eighth note from Comic Relief 1.200.
+- Kerning for the added letters, and between two letters where the accent of one lay on the other.
+- Removed: the hinting instructions and the digital signature, which no longer apply.
+
+The fonts are built by scripts/build_lettering_face.py in Scenet's repository, from the
+published files of the four fonts, which are committed there.
+
+Acknowledgements
+----------------
+
+Comic Neue      Craig Rozynski and the Comic Neue Project Authors
+Playpen Sans    TypeTogether and the Playpen Sans Project Authors
+Shantell Sans   Arrow Type and the Shantell Sans Project Authors
+Comic Relief    Jeff Davis and the Comic Relief Project Authors

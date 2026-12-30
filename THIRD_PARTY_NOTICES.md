@@ -42,13 +42,43 @@ distributions and cannot see a file inside one, which is why the *Dependency lic
 runs `scripts/vendored_fonts.py`: it lists every font the package ships, and fails on one without
 its licence beside it.
 
+### Comic Neue, completed
+
+Licensed under the [SIL Open Font License 1.1][ofl]. Made of four fonts under that licence:
+
+- Comic Neue 2.003, copyright 2014 The Comic Neue Project Authors
+  (<https://github.com/crozynski/comicneue>), designed by Craig Rozynski and Hrant Papazian;
+- Playpen Sans 2.000, copyright 2023 The Playpen Sans Project Authors
+  (<https://github.com/TypeTogether/Playpen-Sans>), by TypeTogether;
+- Shantell Sans 1.011, copyright 2022 The Shantell Sans Project Authors
+  (<https://github.com/arrowtype/shantell-sans>), by Arrow Type;
+- Comic Relief 1.200, copyright 2013 The Comic Relief Project Authors
+  (<https://github.com/loudifier/Comic-Relief>), by Jeff Davis.
+
+`src/scenet/fonts/comic-neue/` ships inside the `scenet` wheel: the regular, the italic and the bold
+italic of Comic Neue, with the Latin, Greek and Cyrillic letters and the signs they lack added by
+Scenet contributors. The characters they had are drawn as they were, but for three that the
+published files show wrong: `ţ` in the regular, `ð` in the italic, and `¾` in the italic and the bold
+italic; two of them are further apart where the accent of one lay on the other. The
+modified fonts stay under the OFL. Every copyright line and the licence are beside them as
+`OFL.txt`, what was changed is in `FONTLOG.txt`, and each font's own `name` table says that it is
+extended, by whom and from what. None of the four declares a Reserved Font Name, so the result keeps
+the name.
+
+`scripts/build_lettering_face.py` makes them from the published files, which are committed: Comic
+Neue's in `examples/gallery/fonts/`, the others in `scripts/lettering_sources/`, each with its
+`OFL.txt` and none in the wheel. They are the files of
+[google/fonts](https://github.com/google/fonts/tree/8b4437f3c0cb803ab2d1a36c7fcebadee3b1a5d4/ofl)
+at commit `8b4437f`, and the script refuses any other. `tests/test_comic_neue_completed.py` builds the
+faces again and compares every byte.
+
 ### Comic Neue (gallery example only)
 
 Licensed under the [SIL Open Font License 1.1][ofl]. Copyright 2014 The Comic Neue Project Authors
 (<https://github.com/crozynski/comicneue>). Designed by Craig Rozynski and Hrant Papazian.
 
-The face the gallery's *Your own font* example letters in, to show `lettering.font`. It is not
-part of the `scenet` wheel: it sits in `examples/gallery/fonts/` with the licence beside it as
+The published files the gallery's *Your own font* example letters in, to show `lettering.font`. They
+are not part of the `scenet` wheel: they sit in `examples/gallery/fonts/` with the licence beside it as
 `OFL.txt`, which the example names with the fonts, so the playground and the skill's copy of the
 gallery carry it wherever they carry them. Regular, Italic, Bold Italic and Bold are the files
 from [google/fonts](https://github.com/google/fonts/tree/3dd78844021e948ceb633d1dcee3f7885561b5d9/ofl/comicneue)
