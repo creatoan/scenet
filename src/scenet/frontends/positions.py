@@ -23,12 +23,9 @@ import yaml
 from scenet.safe_json import JSON_LINE_END
 from scenet.safe_json import compose as compose_json
 from scenet.safe_yaml import is_json
+from scenet.steps import KEY, at_the_key
 
 __all__ = ["KEY", "Position", "Region", "locate", "whole_line"]
-
-#: The last step of a path to a mapping's key rather than to its value, as pydantic writes
-#: one: `("cast", "old man", "[key]")` is the key `old man`.
-KEY = "[key]"
 
 
 @dataclass(frozen=True, slots=True, order=True)
@@ -286,7 +283,7 @@ def has_path(document: object, path: tuple[str | int, ...]) -> bool:
                 node = node[step]
             case list(), int() if 0 <= step < len(node):
                 node = node[step]
-            case _, str() if step == KEY:
+            case _ if at_the_key(step):
                 # The key the step before named, which was there to be stepped through.
                 continue
             case _:
@@ -304,7 +301,8 @@ def locate(text: str, path: tuple[str | int, ...]) -> Region | None:
     Args:
         text: The YAML source.
         path: A pydantic-style location, as in `("script", 0, "say", "by")`. Ending in
-            :data:`KEY`, it names the key the step before it is written under.
+            `"[key]"`, it names the key the step before it is written under, unless the
+            value there has a key of that name.
 
     Returns:
         The region, or `None` if the text does not compose at all -- in which case the
@@ -328,7 +326,9 @@ def locate(text: str, path: tuple[str | int, ...]) -> Region | None:
     key: yaml.Node | None = None
     above: yaml.Node | None = None
     for step in path:
-        if step == KEY and key is not None:
+        if key is not None and (
+            at_the_key(step) or (step == KEY and _step(tree, deepest, step) is None)
+        ):
             # The key itself rather than its value: an actor id or a panel name refused.
             return _mark_to_region(key, text)
         stepped = _step(tree, deepest, step)

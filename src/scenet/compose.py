@@ -44,6 +44,7 @@ from scenet.ir import (
 )
 from scenet.namespace import META_KEY, Meta
 from scenet.safe_yaml import echo, echo_few, echo_names
+from scenet.steps import at_the_key
 
 __all__ = [
     "ID_KEY",
@@ -678,22 +679,19 @@ class Lowered:
 
         Example:
             >>> from scenet.compose import lowered
+            >>> from scenet.steps import KEY
             >>> found = lowered({"cast": [{"id": "a"}, {"id": "b", "at": "x"}]})
-            >>> found.where(("cast", "b", "at")), found.where(("cast", "b", "[key]"))
+            >>> found.where(("cast", "b", "at")), found.where(("cast", "b", KEY))
             (('cast', 1, 'at'), ('cast', 1, 'id'))
         """
         for length in range(len(path), 0, -1):
             prefix = path[:length]
             if prefix in self.written:
                 rest = path[length:]
-                if rest == (_KEY,):
+                if len(rest) == 1 and at_the_key(rest[0]):
                     rest = (ID_KEY,)
                 return (*self.written[prefix], *rest)
         return path
-
-
-#: The step pydantic names a key by, `scenet.frontends.positions.KEY`, which imports this.
-_KEY = "[key]"
 
 
 def lowered(document: dict[str, Any]) -> Lowered:

@@ -24,7 +24,6 @@ from pydantic_core import ErrorDetails
 from scenet.compose import keys_at, keys_in, settle, staged_at
 from scenet.errors import PanelSyntaxError, RuleViolationError
 from scenet.findings import Diagnostic
-from scenet.frontends.positions import KEY
 from scenet.ir import (
     PUPPET_KEYS,
     RETIRED_KEYS,
@@ -40,6 +39,7 @@ from scenet.limits import LIMIT_RULE, LIMITS, past
 from scenet.nearest import nearest
 from scenet.places import PLACES, Place
 from scenet.safe_yaml import echo, echo_few, echo_quoted, mistyped
+from scenet.steps import KEY, at_the_key
 
 __all__ = [
     "EXAMPLES",
@@ -565,6 +565,23 @@ def as_staged(loc: Loc, staged: Sequence[int] | None) -> Loc:
     return ("staging", staged[index], *loc[2:])
 
 
+def _at_its_key(error: ErrorDetails) -> ErrorDetails:
+    """A pydantic error about a mapping's key, its last step told from a key named `[key]`.
+
+    pydantic writes both alike. One about a key follows the key it is about, which is what it
+    was given to validate; one about a key the author named so is of the value, or unknown.
+    """
+    loc = error["loc"]
+    if (
+        len(loc) < 3
+        or loc[-1] != KEY
+        or error["type"] == "extra_forbidden"
+        or error.get("input") != loc[-2]
+    ):
+        return error
+    return {**error, "loc": (*loc[:-1], KEY)}
+
+
 def _staged(error: ErrorDetails, staged: Sequence[int] | None) -> ErrorDetails:
     """A pydantic error at its relation as written, and so the rule a validator broke in it."""
     context = error.get("ctx") or {}
@@ -628,7 +645,7 @@ def errors_of(
     Returns:
         Its errors, in pydantic's order, less the echoes.
     """
-    errors = [_staged(item, staged) for item in exc.errors()]
+    errors = [_staged(_at_its_key(item), staged) for item in exc.errors()]
     errors = [
         error
         for error in errors
@@ -897,7 +914,7 @@ def _subject(loc: Loc, authored: bool) -> str:
     if isinstance(last, int):
         item = _ITEMS.get(str(parent)) if authored else None
         return item or f"an item of '{echo(str(parent))}'"
-    if last == KEY:
+    if at_the_key(last):
         # pydantic's step for a key is followed by this one: the mapping is the one before.
         return f"a name in '{echo(str(loc[len(loc) - 3]))}'"
     if authored and isinstance(parent, str) and parent in _NAMED:
@@ -1135,7 +1152,7 @@ def pointed_at(rule: str, path: Loc) -> Loc:
         >>> pointed_at("invalid-field", ("cast", "alice", "pos"))
         ('cast', 'alice', 'pos')
     """
-    if rule == "unknown-key" and path and isinstance(path[-1], str) and path[-1] != KEY:
+    if rule == "unknown-key" and path and isinstance(path[-1], str) and not at_the_key(path[-1]):
         return (*path, KEY)
     return path
 

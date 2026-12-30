@@ -16,7 +16,7 @@ from typing import Any
 
 import pytest
 import yaml
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 from scenet.cli import main
@@ -358,6 +358,8 @@ def test_any_script_gets_findings_not_a_traceback(text: str):
     _assert_answered(diagnose_script(text, library=LIBRARY))
 
 
+# The step to a key, as a path writes it, is a key an author may write too.
+@example(document={"[key]": None})
 @given(document=st.dictionaries(_KEYS, _VALUES, max_size=6))
 def test_scenet_check_exits_zero_or_one(
     tmp_path_factory: pytest.TempPathFactory, document: dict[Any, Any]
