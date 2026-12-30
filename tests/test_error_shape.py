@@ -47,7 +47,7 @@ from scenet.diagnostics import RULES, Diagnostic, diagnose_source
 from scenet.errors import RuleViolationError
 from scenet.findings import Diagnostic as Finding
 from scenet.limits import Limits
-from scenet.solve.text import FontMetrics
+from scenet.solve.text import DEFAULT_FONT_PATH, FontMetrics
 from tests.strategies import LIBRARY, MISTAKES, mistakes
 from tests.under_mutmut import reads_the_source
 
@@ -390,3 +390,61 @@ class TestNoErrorIsAmended:
         source = inspect.getsource(scenet.diagnostics)
         assert "_rule_for_scenet_error" not in source
         assert "_RULE_FOR_ERROR_TYPE" not in source
+
+
+class TestAFontIsAtTheKeyThatNamesIt:
+    """From a compile as from `scenet check`, whichever way the font is written."""
+
+    ALICE = "cast: {a: {reference: alice}}\n"
+
+    @pytest.mark.parametrize(
+        ("name", "text", "where"),
+        [
+            ("a.panel.yaml", ALICE + "lettering: {font: f.ttf}\n", ()),
+            ("a.panel.yaml", ALICE + "lettering: {font: {regular: f.ttf}}\n", ("regular",)),
+            (
+                "a.panel.yaml",
+                ALICE + "lettering: {font: {regular: good.ttf, italic: f.ttf}}\n",
+                ("italic",),
+            ),
+            ("a.scene.yaml", ALICE + "panels: {one: {lettering: {font: f.ttf}}}\n", ()),
+            ("a.script", f"---\n{ALICE}---\nPANEL 1\n@lettering: {{font: f.ttf}}\n", ()),
+        ],
+        ids=["alone", "regular", "italic", "panel", "directive"],
+    )
+    def test_a_font_is_reported_where_the_document_names_it(
+        self, tmp_path: Path, name: str, text: str, where: tuple[str, ...]
+    ):
+        (tmp_path / "good.ttf").write_bytes(DEFAULT_FONT_PATH.read_bytes())
+        (tmp_path / "f.ttf").write_bytes(b"no font")
+        document = tmp_path / name
+        document.write_text(text, encoding="utf-8")
+        with pytest.raises(scenet.ScenetError) as caught:
+            scenet.compile(document)
+        (found,), (checked,) = caught.value.findings, scenet.check(document)
+        assert found == checked
+        assert found.fingerprint() == checked.fingerprint()
+        assert found.source == document
+        assert found.path[-2 - len(where) :] == ("lettering", "font", *where)
+
+    @pytest.mark.parametrize("name", ["1000", "-0", "1.50", "1e3", "true", "false"])
+    def test_a_name_that_reads_as_a_number_is_as_written_and_at_the_same_key(
+        self, tmp_path: Path, name: str
+    ):
+        document = tmp_path / "a.panel.yaml"
+        document.write_text(f"{self.ALICE}lettering: {{font: {name}}}\n", encoding="utf-8")
+        with pytest.raises(scenet.ScenetError) as caught:
+            scenet.compile(document)
+        assert caught.value.loc == ("lettering", "font")
+        assert f"font file '{name}' was not found" in str(caught.value)
+        assert caught.value.findings == tuple(scenet.check(document))
+
+    def test_how_a_font_was_written_is_no_part_of_what_it_is(self):
+        alone, regular = (
+            scenet.parse_panel(f"lettering: {{font: {font}}}").lettering.font
+            for font in ("f.ttf", "{regular: f.ttf}")
+        )
+        assert alone == regular
+        assert repr(alone) == repr(regular)
+        assert alone is not None
+        assert type(alone.regular) is str

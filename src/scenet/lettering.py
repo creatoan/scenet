@@ -31,7 +31,15 @@ from pathlib import Path
 from scenet import limits
 from scenet.core import PanelCore
 from scenet.errors import MalformedAssetError, PanelSyntaxError, RenderError
-from scenet.ir import CaptionEvent, Face, FontSpec, LetteringSpec, ScriptEvent, SfxEvent
+from scenet.ir import (
+    CaptionEvent,
+    Face,
+    FontSpec,
+    LetteringSpec,
+    ScriptEvent,
+    SfxEvent,
+    font_written_at,
+)
 from scenet.paths import Folder, read_relative
 from scenet.safe_yaml import echo, echo_quoted
 from scenet.solve.text import (
@@ -224,7 +232,7 @@ def _undrawn(
     return PanelSyntaxError(
         f"font file {echo_quoted(getattr(font, role.value))} {why}",
         rule=FONT_RULE,
-        loc=("lettering", "font", role.value),
+        loc=font_written_at(font, role),
     )
 
 
@@ -397,13 +405,22 @@ def typeface_for(spec: LetteringSpec, base: Folder | None) -> Lettering:
     font = spec.font
     if font is None:
         return Lettering(Typeface())
-    where = ("lettering", "font")
-    regular = load_font(font.regular, base, loc=(*where, "regular"))
-    italic = load_font(font.italic, base, loc=(*where, "italic")) if font.italic else None
-    bold_italic = (
-        load_font(font.bold_italic, base, loc=(*where, "bold_italic")) if font.bold_italic else None
+    regular = load_font(font.regular, base, loc=font_written_at(font, Face.REGULAR))
+    italic = (
+        load_font(font.italic, base, loc=font_written_at(font, Face.ITALIC))
+        if font.italic
+        else None
     )
-    display = load_font(font.display, base, loc=(*where, "display")) if font.display else None
+    bold_italic = (
+        load_font(font.bold_italic, base, loc=font_written_at(font, Face.BOLD_ITALIC))
+        if font.bold_italic
+        else None
+    )
+    display = (
+        load_font(font.display, base, loc=font_written_at(font, Face.DISPLAY))
+        if font.display
+        else None
+    )
     declared = {Face.REGULAR}
     if display is not None:
         declared.add(Face.DISPLAY)

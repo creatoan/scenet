@@ -28,6 +28,7 @@ from scenet.ir import (
     PUPPET_KEYS,
     RETIRED_KEYS,
     RETIRED_VALUES,
+    FontWrittenAlone,
     PanelIR,
     Predicate,
     Relation,
@@ -38,7 +39,7 @@ from scenet.ir import (
 from scenet.limits import LIMIT_RULE, LIMITS, past
 from scenet.nearest import nearest
 from scenet.places import PLACES, Place
-from scenet.safe_yaml import echo, echo_few, echo_quoted, mistyped
+from scenet.safe_yaml import as_written, echo, echo_few, echo_quoted, mistyped
 from scenet.steps import KEY, at_the_key
 
 __all__ = [
@@ -545,11 +546,12 @@ def _one_font_file(lettering: object) -> object:
     """Rewrite `font: path` as `font: {regular: path}`, the whole family from one face.
 
     A path that reads as a number or a flag, `font: 1000`, is one too, as it is for `regular`,
-    whose field gives it back as it was written. Anything not shaped as expected is passed
-    through, for validation to judge.
+    and is given as it was written. Anything not shaped as expected is passed through, for
+    validation to judge.
     """
-    if isinstance(lettering, dict) and isinstance(lettering.get("font"), str | int | float):
-        return {**lettering, "font": {"regular": lettering["font"]}}
+    font = as_written(lettering.get("font")) if isinstance(lettering, dict) else None
+    if isinstance(lettering, dict) and isinstance(font, str):
+        return {**lettering, "font": {"regular": FontWrittenAlone(font)}}
     return lettering
 
 

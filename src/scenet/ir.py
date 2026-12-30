@@ -24,6 +24,7 @@ from pydantic import (
     Field,
     GetJsonSchemaHandler,
     ModelWrapValidatorHandler,
+    PrivateAttr,
     StrictBool,
     StrictFloat,
     Tag,
@@ -1362,6 +1363,23 @@ class Mass(Strict):
     """
 
 
+class FontWrittenAlone(str):
+    """The path of a `font:` written as one file, which the frontend puts under `regular`.
+
+    It says so to :class:`FontSpec`, whichever defaults it is merged with on the way: the
+    document has no `regular` for a finding about the file to be at.
+    """
+
+    __slots__ = ()
+
+
+@dataclass(frozen=True, slots=True)
+class _FontForm:
+    """How a panel wrote its fonts. No part of what they are, so two are always equal."""
+
+    alone: bool = field(default=False, compare=False)
+
+
 class FontSpec(Strict):
     """The font files a panel is lettered in, each a path relative to the document.
 
@@ -1396,6 +1414,24 @@ class FontSpec(Strict):
     """The font file sound effects are lettered in. Left out, the shipped display face, Bangers,
     whatever the other faces are.
     """
+
+    _form: _FontForm = PrivateAttr(default=_FontForm())
+
+    @model_validator(mode="wrap")
+    @classmethod
+    def _note_the_form(cls, data: object, handler: ModelWrapValidatorHandler[Self]) -> Self:
+        font = handler(data)
+        if isinstance(data, dict) and isinstance(data.get("regular"), FontWrittenAlone):
+            font._form = _FontForm(alone=True)
+        return font
+
+
+def font_written_at(font: FontSpec, face: Face) -> tuple[str, ...]:
+    """Where in a panel the document names the file of a face, for a finding about it."""
+    alone = font._form.alone  # pyright: ignore[reportPrivateUsage]  # its own module's
+    if alone and face is Face.REGULAR:
+        return ("lettering", "font")
+    return ("lettering", "font", face.value)
 
 
 class LetteringSpec(Strict):
