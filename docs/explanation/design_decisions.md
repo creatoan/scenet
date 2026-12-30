@@ -113,6 +113,13 @@ the panel at the end of a long tail. What holds now is narrower:
 - **It looks no farther from the speaker than the ring goes**, so the tail stays short.
 - **The tail keeps its room**, one em of it, as a cost of its own. The ring keeps off the face by
   itself; the places between do not, and the cheapest was the one against the face, with no tail to see.
+- **It keeps off the frame and off another speaker's balloon**, two smaller costs. A balloon in a corner,
+  or less than an em from somebody else's, is still taken when every other place covers more.
+- **The rest of the script is placed before it is settled.** The best place for one line can be the one
+  the next line needed: in the gallery's first panel, the answer ended squeezed into a corner. So up to
+  three other clear places are tried, and the usual one, and the panel that costs least as a whole is
+  kept. A balloon left on somebody counts for more than any distance. This is for panels of six boxes at
+  most, since each place tried has every later line placed again.
 
 The grid is coarse, with the places against the last few boxes added, since a gap little larger than
 a balloon is most often there. The step is then halved a few times round the best place. The work a

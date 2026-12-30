@@ -3,29 +3,40 @@
 The ring round a speaker's head and the panel's corners are a sample of the places a balloon
 can go. When the best of them covers a figure, `scenet.solve.balloons` looks at the places
 between them, and these hold what it may choose: a place clear of everybody when there is one,
-never one that covers more of anybody, no farther from the speaker than the ring goes, and with
-room for a tail.
+never one that covers more of anybody, no farther from the speaker than the ring goes, with room
+for a tail, and where the lines after it have somewhere to go too.
 """
 
 import math
 from collections.abc import Callable
+from pathlib import Path
 
 import pytest
+from shapely.geometry import Polygon
 
+import scenet
 from scenet.geom import BBox, Circle, Point
 from scenet.ir import Direction, SayEvent
 from scenet.solve import balloons
 from scenet.solve.balloons import (
     CLEAR_SHARE,
+    LOOK_AHEAD,
     RING_RADII,
     TAIL_ROOM,
     PlacedBalloon,
     _best_place,
+    _Frame,
+    _gap_between,
+    _Laid,
     _look_positions,
+    _Place,
     _segment_hits_box,
+    _shares_over,
     place_script,
 )
 from scenet.solve.speakers import Speaker
+
+GALLERY = Path(__file__).parent.parent / "examples" / "gallery"
 
 PANEL = BBox(0.0, 0.0, 600.0, 400.0)
 FACE = Circle(300.0, 150.0, 50.0)
@@ -67,14 +78,14 @@ def _share(place: BBox, body: tuple[Point, ...]) -> float:
 
 
 def _watched[**P](
-    find: Callable[P, tuple[BBox, bool] | None], found: list[BBox]
-) -> Callable[P, tuple[BBox, bool] | None]:
+    find: Callable[P, _Place | None], found: list[BBox]
+) -> Callable[P, _Place | None]:
     """The same function, noting each place it finds."""
 
-    def watched(*args: P.args, **kwargs: P.kwargs) -> tuple[BBox, bool] | None:
+    def watched(*args: P.args, **kwargs: P.kwargs) -> _Place | None:
         place = find(*args, **kwargs)
         if place is not None:
-            found.append(place[0])
+            found.append(place.box)
         return place
 
     return watched
@@ -156,8 +167,16 @@ class TestHowFarItLooks:
         assert first.box.overlap_area(second.box) == 0
 
 
-def _none_better(*_: object, **__: object) -> None:
+def _none_better(_scene: object, _speaker: str, usual: _Place, *_: object, **__: object) -> _Place:
     """A second look that finds nothing."""
+    return usual
+
+
+def _alone(
+    _scene: object, _fit: object, placed: tuple[_Laid, _Laid], *_: object, **__: int
+) -> _Laid:
+    """A balloon put at its own best place, whatever comes after it."""
+    return placed[0]
 
 
 class TestATailThroughWords:
@@ -184,18 +203,134 @@ class TestATailThroughWords:
         assert not self._struck(self._two(everywhere))
 
 
+class TestTheLinesAfterIt:
+    """The best place for a balloon may be the one the next line needed (#387)."""
+
+    #: The gallery's first panel, which every page of the documentation starts from.
+    PANEL = (
+        "panel: {size: [1000, 800]}\n"
+        "camera: {shot: medium_shot}\n"
+        "cast:\n"
+        "  alice: {reference: alice, pose: pointing, at: left_third}\n"
+        "  bob: {reference: bob, pose: arms_crossed, at: right_third, facing: left}\n"
+        "staging: [alice left_of bob, alice looking_at bob, alice ground_shared_with bob]\n"
+        "script:\n"
+        '  - say: {by: alice, text: "You forgot your umbrella!", prefer: top_left}\n'
+        '  - say: {by: bob, text: "I know."}\n'
+    )
+
+    def _slack(self) -> float:
+        """How far the second balloon is from the nearest side of the panel."""
+        core = scenet.compile_panel(self.PANEL).core
+        box = core.balloons[1].box
+        return min(box.x, box.y, core.width - box.right, core.height - box.bottom)
+
+    def test_are_left_a_place_of_their_own(self, monkeypatch: pytest.MonkeyPatch):
+        assert self._slack() > 50
+        monkeypatch.setattr(balloons, "_with_the_rest", _alone)
+        assert self._slack() < 1
+
+    def test_are_not_all_tried_in_a_panel_that_says_a_lot(self, monkeypatch: pytest.MonkeyPatch):
+        """Each place tried has the rest of the script placed again, so the length is limited."""
+        tried: list[int] = []
+
+        def counted(
+            _scene: object, _fit: object, placed: tuple[_Laid, _Laid], *_: object, **__: int
+        ):
+            tried.append(1)
+            return placed[0]
+
+        monkeypatch.setattr(balloons, "_with_the_rest", counted)
+        body = _box(0.0, 0.0, 420.0, 400.0)
+        lines = [_line("Yes.")] * (LOOK_AHEAD + 1)
+        _place({"a": _speaker(body)}, *lines[:-1])
+        assert tried
+        tried.clear()
+        _place({"a": _speaker(body)}, *lines)
+        assert not tried
+
+    #: Three lines by one speaker, with room for all of them as they are normally set.
+    THREE = (
+        "panel: {size: [900, 500]}\n"
+        "lettering: {size: 30}\n"
+        "camera: {shot: medium_close_up}\n"
+        "cast: {alice: {reference: alice, at: center}}\n"
+        "script:\n"
+        '  - say: {by: alice, kind: whisper, text: "Nothing safe."}\n'
+        '  - say: {by: alice, text: "Is the window last back.", prefer: top_left}\n'
+        "  - say: {by: alice, kind: whisper, size: small, prefer: bottom_left, "
+        'text: "Come about anymore what station safe before we somebody we safe is tomorrow."}\n'
+    )
+
+    def test_a_place_that_leaves_one_of_them_none_is_not_taken(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        """The panel is set as it normally is, where it used to be called crowded."""
+        assert not scenet.compile_panel(self.THREE).notes
+        monkeypatch.setattr(balloons, "_with_the_rest", _alone)
+        assert scenet.compile_panel(self.THREE).notes
+
+    def test_a_balloon_is_not_left_on_somebody_to_save_a_distance(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        def covering() -> int:
+            core = scenet.compile_panel(GALLERY / "04-balloon-kinds.panel.yaml").core
+            hulls = [Polygon(actor.hull) for actor in core.actors]
+            boxes = [balloon.box.as_bbox() for balloon in core.balloons]
+            return sum(share >= CLEAR_SHARE for share in _shares_over(boxes, hulls))
+
+        with_it = covering()
+        monkeypatch.setattr(balloons, "W_COVERING", 0.0)
+        assert with_it < covering()
+
+
+class TestRoomRoundIt:
+    def test_two_speakers_are_kept_apart(self):
+        """Nearer than an em, two balloons read as one."""
+        core = scenet.compile_panel(
+            "panel: {size: [900, 700], margin: 60}\n"
+            "camera: {shot: medium_close_up}\n"
+            "cast:\n"
+            "  alice: {reference: alice, at: left_edge}\n"
+            "  bob: {reference: bob, at: right_edge, facing: left}\n"
+            "staging: [alice left_of bob]\n"
+            "script:\n"
+            '  - say: {by: alice, text: "Room enough?"}\n'
+            '  - say: {by: bob, text: "Only just."}\n'
+        ).core
+        first, second = (balloon.box.as_bbox() for balloon in core.balloons)
+        assert _gap_between(first, second) > 0.9 * core.balloons[0].font_size
+
+    def test_the_frame_is_left_when_there_is_room(self, monkeypatch: pytest.MonkeyPatch):
+        """In the corner of a close-up, a balloon stands off the frame and does not sit on it."""
+
+        def slack() -> float:
+            book = scenet.compile(GALLERY / "37-left-to-right.scene.yaml")
+            core = book.panels["answers"].core
+            box = core.balloons[0].box
+            return min(box.x, core.height - box.bottom)
+
+        assert slack() > 5
+        monkeypatch.setattr(balloons, "W_TOUCH", 0.0)
+        assert slack() < 1
+
+    def test_no_side_of_the_frame_is_touched_in_the_middle(self):
+        assert _Frame(PANEL).sides_touched(BBox(200.0, 200.0, 50.0, 50.0), 8.0) == 0.0
+        assert _Frame(PANEL).sides_touched(BBox(0.0, 0.0, 50.0, 50.0), 8.0) == 2.0
+
+
 class TestThePlacesLookedAt:
     SIZE = (100.0, 40.0)
 
     def test_run_from_edge_to_edge(self):
-        places = list(_look_positions(self.SIZE, PANEL, [], 8.0, Direction.LTR))
+        places = list(_look_positions(self.SIZE, PANEL, [], [8.0], Direction.LTR))
         assert (places[0].x, places[0].y) == (0.0, 0.0)
         assert (places[-1].right, places[-1].bottom) == (PANEL.right, PANEL.bottom)
 
     def test_include_those_beside_and_under_what_is_placed(self):
         """A gap a little larger than the box is found, wherever the grid's steps fall."""
         other = BBox(151.0, 83.0, 90.0, 37.0)
-        places = list(_look_positions(self.SIZE, PANEL, [other], 8.0, Direction.LTR))
+        places = list(_look_positions(self.SIZE, PANEL, [other], [8.0], Direction.LTR))
         lefts, tops = {place.x for place in places}, {place.y for place in places}
         assert {other.right + 8.0, other.x - 8.0 - 100.0} <= lefts
         assert {other.bottom + 8.0, other.y - 8.0 - 40.0} <= tops
@@ -204,18 +339,23 @@ class TestThePlacesLookedAt:
         """Against the last few boxes only: the work must not grow with all of them."""
         many = [BBox(float(across), 83.0, 9.0, 37.0) for across in range(0, 600, 10)]
         some, all_of_them = (
-            list(_look_positions(self.SIZE, PANEL, placed, 8.0)) for placed in (many[-6:], many)
+            list(_look_positions(self.SIZE, PANEL, placed, [8.0])) for placed in (many[-6:], many)
         )
         assert some == all_of_them
 
     def test_are_mirrored_read_right_to_left(self):
         other = BBox(151.0, 83.0, 90.0, 37.0)
         mirrored = BBox(PANEL.right - other.right, other.y, other.width, other.height)
-        ltr = _look_positions(self.SIZE, PANEL, [other], 8.0, Direction.LTR)
-        rtl = _look_positions(self.SIZE, PANEL, [mirrored], 8.0, Direction.RTL)
+        ltr = _look_positions(self.SIZE, PANEL, [other], [8.0], Direction.LTR)
+        rtl = _look_positions(self.SIZE, PANEL, [mirrored], [8.0], Direction.RTL)
         for one, two in zip(ltr, rtl, strict=True):
             assert one.x == pytest.approx(PANEL.right - two.right)
             assert one.y == two.y
 
+    def test_are_tried_at_each_distance_from_a_box(self):
+        other = BBox(151.0, 83.0, 90.0, 37.0)
+        lefts = {place.x for place in _look_positions(self.SIZE, PANEL, [other], [8.0, 14.0])}
+        assert {other.right + 8.0, other.right + 14.0} <= lefts
+
     def test_a_box_larger_than_the_panel_has_none(self):
-        assert not list(_look_positions((700.0, 40.0), PANEL, [], 8.0, Direction.LTR))
+        assert not list(_look_positions((700.0, 40.0), PANEL, [], [8.0], Direction.LTR))
