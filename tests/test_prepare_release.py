@@ -336,6 +336,9 @@ def _current(root: Path) -> set[str]:
     return {path.name for path, code in zip(scripts, codes, strict=True) if code == 0}
 
 
+@pytest.mark.skipif(
+    not (ROOT / ".git").exists(), reason="a copy of the tree without git, as mutmut's is"
+)
 def test_a_release_leaves_no_generated_file_stale(tmp_path: Path):
     """Whatever shows a release, straight from a `since` file or from a page that does.
 
