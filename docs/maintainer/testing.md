@@ -795,6 +795,26 @@ reports all thirteen as survivors again, the five of `_stop_at_face` and the one
 The leg's threshold stays 97: a kept record of those thirteen as killed would put it at 98.8%,
 and a threshold of 98 would fail the leg once they came back.
 
+Leaving the figures and the words uncovered ([#387](https://github.com/creatoan/scenet/issues/387), [#458](https://github.com/creatoan/scenet/issues/458)) more than doubled the
+file, to 2,932 mutants, and the leg was cut at its four hours with 1,235 tried (run
+`52735880973`): 94 survived. 65 are killed by `tests/test_balloon_places_exactly.py`, among them
+three accepted above, `_edge_point` 31 and `_curve_hits` 2 and 8. These 29 are accepted, numbered
+as in that run; fourteen of them are rows above, three under other numbers.
+
+| Mutant | Change | Why it cannot change an output |
+|---|---|---|
+| `_edge_point` 29, 34, 47, 53, 54, 57, 60, 64, 66; `_curve_hits` 6; `letter_tone` 5 | as above | As above. |
+| `_within_frame` 16, 18 | `min(points, key=...)` without the key | `_within_frame` 29 and 31 above. |
+| `_score_caption` 73 | `default=0.0` to `default=1.0` | `_score_caption` 59 above. |
+| `_segment_hits_box` 1, 2, 3 | one of the four early answers needs another one too | They are a shortcut: a segment wholly on one side of the box has no sample in it. |
+| `_segment_hits_box` 29 | one sample more, past the end | A box that holds a point past the end, and is not wholly on one side of the segment, holds the end too, which is a sample. |
+| `_with_the_rest` 20 | `caption_size=None` | Only a balloon has other places to try, and the captions' size is read for a caption. |
+| `_Look.sorted_out` 7, 11, 20; `_better_place` 10, 13, 14 | `strict` dropped from a `zip` | The lists are made one entry for one: they are always of one length. |
+| `_Frame.holds` 26 | the centre on an edge taken for outside it | The centre of a shape with an area is on none of its edges. |
+| `_Frame.holds` 48 | `bend < 0` to `<= 0` | At 0 the curve comes no nearer than `first * last / (first + last)`, which is never below 0. |
+| `_Frame.holds` 50 | `turn > 0` to `>= 0` | With the bend outside and both ends inside, `turn` is above 0. |
+| `_Frame.holds` 57 | past the slack, or at it | Differs only for a curve exactly a millionth of a unit outside. |
+
 **`solve/text.py`** -- triaged twice. The first pass, before kerning, killed 36 of 50
 survivors; most were in `FontMetrics`'s constructor, and survived for a reason worth knowing:
 `load_metrics` is cached, so a test that measures only through it uses the instance built at
@@ -829,6 +849,26 @@ faces are none of them. These 44 are accepted:
 | `layout_text` 96 | `score < best_score` to `<=` | An exact tie between two different wrappings needs two different blocks to score the same float; equal wrappings tie, and either is the same block. |
 | `layout_text` 101 | the fallback line built with no gaps | The fallback is reached only when every block is 0 wide. With two words or more, the space between them has width, so the fallback only ever sets one word -- and one word has no gap to read. |
 | `_keep_marks_with_their_words` 8, 11, 13 | `strict=True` to `None`, `False`, or left out | `_words` gives one gap fewer than words, always, so the two lists never differ in length and `strict` never has anything to refuse. |
+
+The leg was cut at its four hours in run `52735880973`, with 2,065 of 2,389 mutants tried. From
+`FontMetrics` to `_added`, 414 of 476 were killed, 87.0%; `tests/test_font_exactly.py` kills 46 of the 62
+others, with faces made for it: an outline short enough to write out in PDF operators, a letter
+that comes before its base in Unicode, no `.notdef`, an extended glyph table beside a classic
+one. The default for a missing `.notdef`, accepted above, is among them. These 14 are accepted,
+numbered as in that run:
+
+| Mutant | Change | Why it cannot change an output |
+|---|---|---|
+| `FontMetrics._open` 51 | the map asked for in a font with no `cmap` | The fontTools that runs here answers `None` itself; an older one raises `KeyError`, which is what the test is for. |
+| `FontMetrics._composed` 10 | the letter tried as a mark of its own | Its combining class is 0, the side it starts at, and a mark never passes another on its own side. |
+| `FontMetrics.glyph_outlines` 4, 7, 10 | `strict` dropped from a `zip` | One letter and one step are given for each character, always. |
+| `FontMetrics.unbounded` 4, 5 | the character refused before any is looked at | Nothing fails before the first glyph is named: opening the face has read the names already. |
+| `_number` 6, 7 | `rstrip` of `XX0XX` and `XX.XX` | A number holds no X. |
+| `_number` 12 | the empty text no longer written `0` | Two decimals always leave a digit before the point. |
+| `_words` 4, 20; `candidate_measures` 16, 18 | as above | As above. |
+
+`FontMetrics._drawing` 12 and 13 are left, and not accepted: they change what a letter is drawn as
+when a damaged font's index stops short of its glyph, which is nothing at all today.
 
 **`solve/page.py`** -- triaged: of the 49 survivors, 26 are killed by tests in
 `tests/test_page_solver.py`, which call the solver's pieces directly at the edges each one

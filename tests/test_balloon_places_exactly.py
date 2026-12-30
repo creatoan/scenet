@@ -1,0 +1,451 @@
+"""The arithmetic of where a balloon may go, to the unit (#458, #387).
+
+The goldens and the generated panels hold what a reader sees. What decides it is a dozen small
+functions, each asked thousands of times for a panel, whose answer at an edge -- a box that
+touches, a panel read right to left, a frame that does not start at zero -- seldom shows in a
+picture. They are asked here one at a time.
+"""
+
+import math
+from collections.abc import Callable
+from types import SimpleNamespace
+from typing import Any, cast
+
+import pytest
+from shapely.geometry import box
+
+import scenet
+from scenet.geom import BBox, Circle, Point
+from scenet.ir import BalloonKind, Direction, PlacementZone, Side
+from scenet.solve import balloons
+from scenet.solve.balloons import (
+    CLEAR_SHARE,
+    RING_RADII,
+    TailRoute,
+    _caption_place,
+    _curve_hits,
+    _Down,
+    _edge_point,
+    _Fit,
+    _Frame,
+    _gap_between,
+    _hits_box,
+    _Limits,
+    _Look,
+    _look_positions,
+    _Place,
+    _score_caption,
+    _segment_hits_box,
+    _shares_over,
+    _spread_positions,
+    _within_frame,
+)
+from scenet.solve.choice import QUANTUM
+from scenet.solve.speakers import Bystanders, Speaker
+
+PANEL = BBox(0.0, 0.0, 600.0, 400.0)
+#: One that starts nowhere near zero, as a panel of a page does.
+ELSEWHERE = BBox(700.0, 300.0, 600.0, 400.0)
+
+
+def _positions(name: str, size: tuple[float, float], direction: Direction) -> list[BBox]:
+    if name == "spread":
+        return _spread_positions(size, ELSEWHERE, direction)
+    return list(_look_positions(size, ELSEWHERE, [], [], direction))
+
+
+@pytest.mark.parametrize("name", ["spread", "look"])
+class TestPlacesAllOverAPanel:
+    @pytest.mark.parametrize("spare", [0.0, 0.5])
+    @pytest.mark.parametrize("across", [True, False], ids=["as wide", "as high"])
+    def test_a_box_that_just_fits_has_some(self, name: str, spare: float, across: bool):
+        size = (600.0 - spare, 40.0) if across else (100.0, 400.0 - spare)
+        places = _positions(name, size, Direction.LTR)
+        assert places
+        assert all(ELSEWHERE.contains(place) for place in places)
+
+    def test_right_to_left_they_are_the_mirror_image(self, name: str):
+        size = (100.0, 40.0)
+        left, right = (_positions(name, size, way) for way in (Direction.LTR, Direction.RTL))
+        assert left[0].x == 700.0
+        assert right[0].right == 1300.0
+        mirrored = [700.0 + 1300.0 - place.right for place in left]
+        assert [place.x for place in right] == pytest.approx(mirrored)
+        assert [place.y for place in right] == [place.y for place in left]
+
+
+class TestALineOfSight:
+    TARGET = BBox(60.0, 0.0, 10.0, 10.0)
+
+    def test_that_passes_beside_a_box_does_not_meet_it(self):
+        """It is over the box, then level with it, and never both at once."""
+        assert not _segment_hits_box(Point(0.0, 0.0), Point(100.0, 100.0), self.TARGET)
+
+    def test_is_tried_at_its_twelfths(self):
+        narrow = BBox(9.9, -1.0, 0.2, 2.0)
+        assert _segment_hits_box(Point(0.0, 0.0), Point(120.0, 0.0), narrow)
+
+
+def _tip(side: Side, gap: float) -> tuple[Point, ...]:
+    """A thin tail this far from a box ten across, on one side of it.
+
+    No side of it has the whole box beyond: only the box's own side is between them.
+    """
+    return {
+        Side.TOP: (Point(5.0, -gap), Point(4.0, -30.0), Point(6.0, -31.0)),
+        Side.BOTTOM: (Point(5.0, 10.0 + gap), Point(4.0, 40.0), Point(6.0, 41.0)),
+        Side.LEFT: (Point(-gap, 5.0), Point(-30.0, 4.0), Point(-31.0, 6.0)),
+        Side.RIGHT: (Point(10.0 + gap, 5.0), Point(40.0, 4.0), Point(41.0, 6.0)),
+    }[side]
+
+
+class TestATailAndABox:
+    BOX = BBox(0.0, 0.0, 10.0, 10.0)
+
+    @pytest.mark.parametrize("side", list(Side))
+    @pytest.mark.parametrize(("gap", "over"), [(1.0, False), (0.0, False), (-1.0, True)])
+    def test_a_thin_tip(self, side: Side, gap: float, over: bool):
+        """Short of the box, touching it, and over it."""
+        assert _hits_box(_tip(side, gap), self.BOX) is over
+
+    @pytest.mark.parametrize("first", [0, 1, 2])
+    @pytest.mark.parametrize("backwards", [False, True])
+    @pytest.mark.parametrize(("away", "over"), [(1.0, False), (0.0, False), (-1.0, True)])
+    def test_a_side_across_a_corner(self, first: int, backwards: bool, away: float, over: bool):
+        """Whichever corner it is written from, and whichever way round."""
+        corners = [Point(20.0 + away, 0.0), Point(0.0, 20.0 + away), Point(30.0, 30.0)]
+        turned = corners[first:] + corners[:first]
+        shape = tuple(reversed(turned) if backwards else turned)
+        assert _hits_box(shape, self.BOX) is over
+        # Two corners in one, wherever they are, take no side away.
+        for index, corner in enumerate(shape):
+            assert _hits_box((*shape[:index], corner, *shape[index:]), self.BOX) is over
+
+
+class TestACurve:
+    @pytest.mark.parametrize("sixteenth", [1, 8, 15])
+    def test_is_followed_a_sixteenth_at_a_time(self, sixteenth: int):
+        """Each step is on the curve, and what is drawn between two of them is a straight line."""
+        start, control, end = Point(0.0, 0.0), Point(100.0, 400.0), Point(200.0, 0.0)
+        along = sixteenth / 16
+        on_it = Circle(200.0 * along, 2 * (1 - along) * along * 400.0, 0.01)
+        assert _curve_hits(start, control, end, [on_it])
+
+
+class TestDistancesAndShares:
+    def test_boxes_level_with_each_other_are_apart_by_one_side_alone(self):
+        one = BBox(0.0, 0.0, 20.0, 20.0)
+        assert _gap_between(one, BBox(23.0, 5.0, 20.0, 20.0)) == 3.0
+        assert _gap_between(one, BBox(5.0, 24.0, 20.0, 20.0)) == 4.0
+        assert _gap_between(one, BBox(5.0, 5.0, 20.0, 20.0)) == 0.0
+
+    def test_a_box_of_under_two_units_has_its_whole_share(self):
+        assert _shares_over([BBox(0.0, 0.0, 1.0, 1.5)], [box(0, 0, 10, 10)]) == [1.0]
+
+
+class TestTheFrame:
+    def test_a_tail_to_a_mouth_inside_ends_at_the_mouth(self):
+        mouth = Point(900.0, 500.0)
+        assert _within_frame(Point(800.0, 400.0), mouth, _Frame(ELSEWHERE)) == mouth
+
+    @pytest.mark.parametrize("size", [1.0, 0.001], ids=["units", "thousandths"])
+    @pytest.mark.parametrize("over", [Side.TOP, Side.BOTTOM, Side.LEFT, Side.RIGHT])
+    def test_a_bend_is_held_at_every_side(self, over: Side, size: float):
+        """A tail 100 from a side and along it: the curve comes half as near as it bends."""
+
+        def at(x: float, y: float) -> Point:
+            return Point((700.0 + x) * size, (300.0 + y) * size)
+
+        frame = _Frame(BBox(700.0 * size, 300.0 * size, 600.0 * size, 400.0 * size))
+        for bend, inside in ((195.0, True), (205.0, False)):
+            start, control, end = {
+                Side.TOP: (at(100, 100), at(300, 100 - bend), at(500, 100)),
+                Side.BOTTOM: (at(100, 300), at(300, 300 + bend), at(500, 300)),
+                Side.LEFT: (at(100, 100), at(100 - bend, 200), at(100, 300)),
+                Side.RIGHT: (at(500, 100), at(500 + bend, 200), at(500, 300)),
+            }[over]
+            assert frame.holds(start, control, end, 0.0) is inside
+            # Ten wide on either side where it starts, two and a half where it bends most.
+            assert not frame.holds(start, control, end, 20.0 * size)
+
+    def test_a_tail_that_ends_on_the_edge_is_inside(self):
+        """The curve would leave past its end, where there is no more of it."""
+        start, control, end = Point(100.0, 10.0), Point(300.0, 0.9), Point(500.0, 0.0)
+        assert _Frame(PANEL).holds(start, control, end, 0.0)
+
+    @pytest.mark.parametrize(
+        ("side", "met"),
+        [
+            (Side.TOP, (300.0, 50.0)),
+            (Side.BOTTOM, (300.0, 400.0)),
+            (Side.LEFT, (0.0, 200.0)),
+            (Side.RIGHT, (600.0, 200.0)),
+        ],
+    )
+    def test_a_tail_to_a_slanted_side_goes_straight_out(self, side: Side, met: tuple[float, float]):
+        slanted = _Frame(PANEL, ((0.0, 0.0), (600.0, 100.0), (600.0, 400.0), (0.0, 400.0)))
+        point = _edge_point(BBox(250.0, 180.0, 100.0, 40.0), side, slanted)
+        assert (point.x, point.y) == pytest.approx(met)
+
+
+#: A box already placed, and the size of the one a place is looked for.
+PLACED = BBox(200.0, 100.0, 100.0, 50.0)
+SIZE = (40.0, 20.0)
+GAP = 8.0
+
+
+def _scene(**given: Any) -> Any:
+    """As much of a panel as a place is judged by."""
+    speaker = Speaker(Circle(300.0, 350.0, 20.0), Point(300.0, 355.0))
+    known = {
+        "speakers": {"a": speaker},
+        "hulls": {},
+        "bystanders": Bystanders(),
+        "panel": PANEL,
+        "frame": _Frame(PANEL),
+        "masses": [],
+        "marks": [],
+    }
+    return cast("Any", SimpleNamespace(**(known | given)))
+
+
+def _look(
+    *,
+    score: Callable[[BBox], float] = lambda _: 1.0,
+    limits: _Limits | None = None,
+    scene: Any = None,
+    down: _Down | None = None,
+    **given: Any,
+) -> _Look:
+    if down is None:
+        down = _Down()
+        down.add(PLACED, PLACED)
+
+    def no_tail(_: BBox) -> list[tuple[Point, ...]]:
+        return []
+
+    def long_enough(_: BBox) -> TailRoute:
+        return TailRoute(start=Point(0.0, 0.0), end=Point(0.0, 500.0))
+
+    known: dict[str, Any] = {
+        "own": [],
+        "others": [],
+        "speaker": Speaker(Circle(300.0, 350.0, 20.0), Point(300.0, 355.0)),
+        "foreign": [],
+        "tail": no_tail,
+        "tail_from": long_enough,
+        "em": 20.0,
+        "gap": GAP,
+        "usual": _Place(BBox(0.0, 0.0, *SIZE), True, 0.0),
+        "covers": (0.0, 0.0),
+        "room": PANEL,
+        "reach": 1000.0,
+    }
+    return _Look(
+        scene=scene or _scene(),
+        score=score,
+        down=down,
+        limits=limits or _Limits(),
+        **(known | given),
+    )
+
+
+def _beside(side: Side, gap: float) -> BBox:
+    """A place this far from the one already down, on one side of it."""
+    x, y = {
+        Side.LEFT: (PLACED.x - gap - SIZE[0], 120.0),
+        Side.RIGHT: (PLACED.right + gap, 120.0),
+        Side.TOP: (220.0, PLACED.y - gap - SIZE[1]),
+        Side.BOTTOM: (220.0, PLACED.bottom + gap),
+    }[side]
+    return BBox(x, y, *SIZE)
+
+
+ONE_LINE = """\
+panel: {size: [900, 600]}
+cast: {ann: {reference: alice, at: center}}
+script:
+  - say: {by: ann, text: "There is nobody here at all, and nobody was."}
+"""
+
+
+class TestAFreePlace:
+    @pytest.mark.parametrize("side", list(Side))
+    @pytest.mark.parametrize(("gap", "clear"), [(GAP, True), (GAP - 0.01, False)])
+    def test_is_the_gap_away_and_no_nearer(self, side: Side, gap: float, clear: bool):
+        look, place = _look(), _beside(side, gap)
+        assert look._is_clear(place) is clear
+        # Straight over it is read before it, and never free.
+        assert look.is_free(place) is (clear and side is not Side.TOP)
+
+    def test_may_be_as_far_as_the_reach_and_no_farther(self):
+        # Its centre is 130 above that of the face.
+        place = BBox(280.0, 210.0, *SIZE)
+        assert _look(reach=130.0).is_free(place)
+        assert not _look(reach=129.9).is_free(place)
+
+    def test_is_off_an_inset_and_a_bystanders_face(self):
+        place = BBox(400.0, 250.0, *SIZE)
+        assert _look().is_free(place)
+        inset = _Limits(blocked=(BBox(420.0, 260.0, 100.0, 100.0),))
+        assert not _look(limits=inset).is_free(place)
+        passer_by = _scene(bystanders=Bystanders(faces=(Circle(420.0, 260.0, 15.0),)))
+        assert not _look(scene=passer_by).is_free(place)
+
+    def test_is_priced_once(self):
+        asked: list[BBox] = []
+
+        def score(candidate: BBox) -> float:
+            asked.append(candidate)
+            return 1.0
+
+        look, place = _look(score=score), BBox(400.0, 250.0, *SIZE)
+        assert look.cost(place) == look.cost(place)
+        assert asked == [place]
+
+    def test_is_looked_for_as_far_as_the_usual_places_go(self, monkeypatch: pytest.MonkeyPatch):
+        looks: list[_Look] = []
+
+        def looking(**given: Any) -> _Look:
+            looks.append(_Look(**given))
+            return looks[-1]
+
+        monkeypatch.setattr(balloons, "_Look", looking)
+        core = scenet.compile_panel(ONE_LINE).core
+        (balloon,), (look,) = core.balloons, looks
+        half = math.hypot(balloon.box.width, balloon.box.height) / 2
+        ring = RING_RADII[-1] * (look.speaker.face.r + half)
+        # The box is written to a few decimals.
+        assert look.reach == pytest.approx(ring, abs=0.01)
+
+
+class TestWhomAPlaceCovers:
+    #: Ten boxes' width of somebody, from 400 across.
+    BODY = box(400, 200, 800, 300)
+
+    def _sorted(self, x: float, **given: Any) -> tuple[int, int]:
+        off, no_worse = _look(**given).sorted_out([BBox(x, 220.0, *SIZE)])
+        return len(off), len(no_worse)
+
+    @pytest.mark.parametrize("who", ["own", "others"])
+    def test_covering_as_much_is_no_worse_and_more_is(self, who: str):
+        # A quarter and a half of a box 40 wide.
+        for held, x, expected in ((0.25, 370.0, 1), (0.25, 380.0, 0), (0.5, 380.0, 1)):
+            covers = (held, 0.0) if who == "own" else (0.0, held)
+            assert self._sorted(x, covers=covers, **{who: [self.BODY]}) == (0, expected)
+
+    def test_a_rounding_more_is_not_more(self):
+        share = 0.25 - QUANTUM
+        assert self._sorted(370.0, covers=(share, 0.0), own=[self.BODY]) == (0, 1)
+        assert self._sorted(370.0, covers=(0.0, share), others=[self.BODY]) == (0, 1)
+
+    def test_the_least_share_that_counts_does(self):
+        # One of the hundred its box is wide, and a little less.
+        for x, expected in ((301.0, (0, 1)), (300.9, (1, 0))):
+            place = BBox(x, 220.0, 100.0, 10.0)
+            off, no_worse = _look(own=[self.BODY], covers=(1.0, 0.0)).sorted_out([place])
+            assert (len(off), len(no_worse)) == expected
+        assert _shares_over([BBox(301.0, 220.0, 100.0, 10.0)], [self.BODY]) == [CLEAR_SHARE]
+
+
+class TestOfTwoPlacesAsGood:
+    """A step to either side of the best is as good: the one read first is taken."""
+
+    START = _Place(BBox(280.0, 190.0, *SIZE), True, 0.0)
+
+    @pytest.mark.parametrize("direction", list(Direction))
+    def test_the_one_on_the_side_reading_starts_from(self, direction: Direction):
+        look = _look(
+            score=lambda place: 1000.0 - abs(place.x - 280.0),
+            limits=_Limits(direction=direction),
+            down=_Down(),
+        )
+        found = look.nearby(self.START, more=0.0, off_everybody=True).box
+        assert (found.x > 280.0) is (direction is Direction.RTL)
+        assert found.x != 280.0
+
+    def test_the_upper(self):
+        look = _look(score=lambda place: 1000.0 - abs(place.y - 190.0), down=_Down())
+        assert look.nearby(self.START, more=0.0, off_everybody=True).box.y < 190.0
+
+
+class TestABoxWithNobodyToStayNear:
+    def test_keeps_its_spikes_off_anothers(self):
+        """The corner it would have is free of words, and another burst reaches into it."""
+        limits = _Limits(overhang=(20.0, 20.0))
+
+        def place(down: _Down) -> _Place:
+            found = _caption_place(
+                _scene(),
+                _Fit(),
+                (100.0, 50.0),
+                prefer=PlacementZone.TOP_LEFT,
+                down=down,
+                limits=limits,
+                tail=None,
+            )
+            assert found is not None
+            return found
+
+        alone = place(_Down())
+        # Nothing is added for a burst that meets none.
+        assert alone.cost == _score_caption(
+            alone.box,
+            actors=_scene().speakers,
+            hulls={},
+            panel=PANEL,
+            prefer=PlacementZone.TOP_LEFT,
+            placed=[],
+            masses=[],
+            limits=limits,
+        )
+        # What is drawn there is another's spikes, and its words are off in the corner.
+        reached = _Down()
+        reached.add(
+            BBox(0.0, 0.0, 0.0, 0.0), BBox(alone.box.x - 20.0, alone.box.y - 20.0, 9.0, 9.0)
+        )
+        moved = place(reached).box
+        assert moved != alone.box
+        assert not reached.meets(limits.drawn(moved))
+
+
+OFF_PANEL = """\
+panel: {size: [900, 600]}
+cast: {ann: {reference: alice, at: center}}
+script:
+  - say: {by: zoe, off_panel: left, kind: thought, text: "Is anybody there?"}
+  - caption: {text: "Nobody was."}
+"""
+
+
+class TestAVoiceOffPanel:
+    def test_has_the_tail_tried_that_is_drawn(self, monkeypatch: pytest.MonkeyPatch):
+        """In its own kind and type size, which say how wide a tail is and what it is made of."""
+        routed: list[float] = []
+        tried: list[tuple[BalloonKind, float]] = []
+        route_tail, tail_shapes = balloons.route_tail, balloons._tail_shapes
+
+        def routing(*args: Any, **named: Any) -> TailRoute:
+            routed.append(named.get("em", 0.0))
+            return route_tail(*args, **named)
+
+        def shaping(*args: Any, **named: Any) -> Any:
+            tried.append((named["kind"], named["em"]))
+            return tail_shapes(*args, **named)
+
+        monkeypatch.setattr(balloons, "route_tail", routing)
+        monkeypatch.setattr(balloons, "_tail_shapes", shaping)
+        core = scenet.compile_panel(OFF_PANEL).core
+        size = core.balloons[0].font_size
+        assert routed == pytest.approx([size] * len(routed))
+        assert {kind for kind, _ in tried} == {BalloonKind.THOUGHT}
+        assert [em for _, em in tried] == pytest.approx([size] * len(tried))
+
+
+def test_a_caption_set_tight_has_less_margin(monkeypatch: pytest.MonkeyPatch):
+    normal = scenet.compile_panel(OFF_PANEL).core.captions[0]
+    monkeypatch.setattr(balloons, "_FITS", (_Fit(tight=True),))
+    tight = scenet.compile_panel(OFF_PANEL).core.captions[0]
+    assert tight.font_size == normal.font_size
+    assert tight.box.width < normal.box.width
+    assert tight.box.height < normal.box.height
