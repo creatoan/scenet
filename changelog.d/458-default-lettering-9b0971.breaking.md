@@ -19,9 +19,10 @@
     units: 6 to 10 points in print. A `lettering.size` is taken as written, as before.
   - *The outline.* The balloon of a thought or a shout is large enough for the ellipse or the burst
     drawn in it, and the corners of a speech balloon no longer reach its letters. These balloons
-    are larger, so in a crowded panel the lettering gives way: other line breaks, boxes packed
-    together, less margin, then smaller type for the whole panel, never under 4.5 points. A note,
-    `crowded-lettering`, says what was given up. A `lettering.size` you wrote is not made smaller.
+    are larger, so when they do not fit, or a tail would run over words, the lettering gives way:
+    other line breaks, boxes packed together, less margin, then smaller type for the whole panel,
+    never under 4.5 points. A note, `crowded-lettering`, says what was given up. A
+    `lettering.size` you wrote is not made smaller.
     Most panels that were refused for want of room now compile. A few that were drawn with letters
     across the line, most of them shouts, have no room even so and are refused as
     `balloon-placement`: use fewer words, a wider panel or a smaller `lettering.size`.

@@ -408,8 +408,11 @@ The order is by what the reader loses, and three things follow from it.
   reads as muttered, which the author did not write.
 - **A layout with a tail through somebody's words is passed over for a later one without**, and so
   is one with a tail too short to be seen. That holds for the first layout too, the one an ordinary
-  panel gets, whose free place is often just none of the usual ones. Smaller type is not tried for
-  it: that is for words with no room, and a panel whose words fit at its own size keeps it. When no way is clean, the first in which everything fits is
+  panel gets, whose free place is often just none of the usual ones. Smaller type is tried for it
+  when nothing else will do, one step at a time, since small words can be read and struck out words
+  cannot. The other way round was tried: over 3,000 random panels it left words drawn over in twice
+  as many, to keep type 10 to 20% larger. A panel that fits at its own size with only a tail too
+  short to be seen keeps that size. When no way is clean, the first in which everything fits is
   taken, and the note says that words are drawn over.
 - **A size the author wrote does not change.** They chose it, and a refusal that says so is worth
   more to them than a size they did not ask for.

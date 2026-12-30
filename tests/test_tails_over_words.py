@@ -2,8 +2,9 @@
 
 A tail used to be tried along its middle, at thirteen points: a long one stepped over a short
 caption, and one running close by a balloon had its base on the first letters. The solver now
-tries the tail that is drawn, and a panel in which one is over words is set again, with nothing
-smaller, before it is taken so. The inputs are the ones an independent review broke it with.
+tries the tail that is drawn, and a panel in which one is over words is set again, in smaller
+type if nothing else will do, before it is taken so. The inputs are the ones an independent
+review broke it with.
 """
 
 import json
@@ -27,7 +28,6 @@ from scenet.ir import BalloonKind
 from scenet.pipeline import CompileResult
 from scenet.solve import balloons
 from scenet.solve.balloons import (
-    SMALLEST_TYPE,
     TAIL_SEEN,
     TailRoute,
     _Frame,
@@ -82,15 +82,13 @@ script:
 
 NO_WAY_ROUND = """\
 panel: {size: [400, 900]}
-camera: {shot: close_up}
-direction: rtl
-cast:
-  ann: {reference: bob, at: left_edge, facing: left}
-  bob: {reference: alice, at: left_third}
-  cat: {reference: bob, at: right_third}
+camera: {shot: long_shot}
+cast: {ann: {reference: alice, at: right_edge}}
 script:
-  - say: {by: ann, kind: thought, text: "Left left anymore nothing anymore me never to."}
-  - say: {by: cat, kind: thought, text: "Told last come is it and is and?", prefer: top_left}
+  - say: {by: ann, text: "Café wait café stop!", size: small}
+  - say: {by: ann, kind: shout, text: "Told we and everything train déjà stop stop the come était
+          midnight me somebody at we me I?"}
+  - say: {by: ann, text: "Please to ten last come and?"}
 """
 
 
@@ -254,24 +252,31 @@ class TestATailOverWords:
         monkeypatch.setattr(balloons, "_FITS", balloons._FITS[:1])
         assert _over_words(scenet.compile_panel(A_LONG_TAIL).core)
 
-    def test_is_said_when_there_is_no_way_round(self):
-        result = scenet.compile_panel(NO_WAY_ROUND)
+    def test_has_the_type_set_smaller_when_nothing_else_will_do(self):
+        """Small words can be read, and struck out words cannot."""
+        result = scenet.compile_panel(CLEAN_ONLY_IF_SMALLER)
+        assert _over_words(result.core) == []
+        (note,) = (note for note in result.notes if note.rule == CROWDED)
+        assert "type of 28.35 units instead of 31.5" in note.message
+        assert "drawn over" not in note.message
+
+    def test_is_drawn_in_a_size_somebody_wrote_and_said(self):
+        source = CLEAN_ONLY_IF_SMALLER.replace("camera:", "lettering: {size: 31.5}\ncamera:")
+        result = scenet.compile_panel(source)
         assert _over_words(result.core)
+        # The thought: the shout before it is `size: small`.
+        assert result.core.balloons[1].font_size == 31.5
         (note,) = (note for note in result.notes if note.rule == CROWDED)
         assert "so it is set with words drawn over by a tail or a burst; use" in note.message
 
-    def test_does_not_make_the_type_smaller(self):
-        core = scenet.compile_panel(NO_WAY_ROUND).core
-        assert core.balloons[0].font_size > 1.5 * SMALLEST_TYPE
-        assert core.balloons[0].font_size == pytest.approx(0.035 * core.height)
-
-    def test_does_not_make_it_smaller_even_when_that_would_do(self):
-        """The first ways of setting it have no room; a later one has, at the panel's own size."""
-        result = scenet.compile_panel(CLEAN_ONLY_IF_SMALLER)
+    def test_is_said_when_no_size_will_do_and_the_largest_that_fits_is_kept(self):
+        result = scenet.compile_panel(NO_WAY_ROUND)
         assert _over_words(result.core)
-        assert _is_said(result)
-        # The thought: the shout before it is `size: small`.
-        assert result.core.balloons[1].font_size == pytest.approx(0.035 * result.core.height)
+        assert result.core.balloons[1].font_size == pytest.approx(28.35)
+        (note,) = (note for note in result.notes if note.rule == CROWDED)
+        assert (
+            "type of 28.35 units instead of 31.5 and words drawn over by a tail or a burst; use"
+        ) in note.message
 
 
 class TestATailThatBends:

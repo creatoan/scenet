@@ -1469,8 +1469,6 @@ def _fit_in(scene: "_Scene", *, size: float, caption_size: float, may_shrink: bo
     fitted: ScriptLayout | None = None
     reads: _Reads | None = None
     for fit in _FITS:
-        # Smaller type is for lettering with no room, not for a tail in the wrong place: when it
-        # all fits in the panel's own size, it keeps it.
         if fit.scale != 1.0 and not may_shrink:
             break
         try:
@@ -1481,9 +1479,13 @@ def _fit_in(scene: "_Scene", *, size: float, caption_size: float, may_shrink: bo
         if laid_out is None:
             continue
         fitted, reads = laid_out
-        may_shrink = may_shrink and fit.scale != 1.0
         if reads is _Reads.WELL:
             return fitted
+        # Smaller type is for lettering with no room, or with words drawn over: small words can
+        # be read, and struck out words cannot. A panel that fits at its own size with only a
+        # tail too short to see keeps that size.
+        if fit.scale == 1.0 and reads is not _Reads.STRUCK:
+            may_shrink = False
     if fitted is None:
         raise refused[0]
     return fitted
