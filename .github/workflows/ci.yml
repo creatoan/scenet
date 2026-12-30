@@ -11,7 +11,8 @@ name: CI
 #
 # A job skipped by `if` reports success, a required one included, so a wrong condition
 # fails open: keep a required job's condition to the one written below, and give it no
-# `needs`.
+# `needs`. `Tests on Windows` is the one that needs others: it runs `always()`, so that a
+# half that failed or was cut fails it rather than skipping it.
 on:
   push:
     branches: [main]
@@ -154,8 +155,11 @@ jobs:
           path: print-plates/
           if-no-files-found: ignore
 
+  # The suite on Windows, in two halves of whole files (tests/halves.py): in one job it was
+  # cut at 30 minutes with every test passing, on a runner half as fast as the fastest.
+  # `windows-result` below is the check the ruleset requires.
   windows:
-    name: Tests on Windows
+    name: Tests on Windows (half ${{ matrix.half }} of 2)
     if: github.event_name != 'push'
     # Output must be byte-identical on every platform, and Linux cannot show where it is
     # not: there, writing text never translates a line ending. On Windows it does, and
@@ -163,6 +167,10 @@ jobs:
     # tests/test_line_endings.py checks the bytes, and only fails where they can differ.
     runs-on: windows-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -183,7 +191,25 @@ jobs:
       # Without coverage: the Linux 3.14 leg measures it, and this job is here for the
       # bytes a platform can change, not for a second copy of the same number.
       - name: Tests, doctests and documentation examples
-        run: uv run pytest --no-cov
+        run: uv run pytest --no-cov --half ${{ matrix.half }}/2
+
+  # The name the ruleset requires. `always()`, because a job skipped for a half that failed
+  # would report success.
+  windows-result:
+    name: Tests on Windows
+    needs: windows
+    if: ${{ always() && github.event_name != 'push' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      # `success` only when both halves succeeded: not when one failed, was cut at its time
+      # limit, or was cancelled.
+      - name: Both halves passed
+        env:
+          HALVES: ${{ needs.windows.result }}
+        run: |
+          echo "The two halves: ${HALVES:-no result}"
+          test "$HALVES" = success
 
   docs:
     name: Documentation

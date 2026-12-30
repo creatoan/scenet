@@ -33,6 +33,9 @@ from tests.doc_examples import clean_doctest_globals
 from tests.python_examples import TrackPythonCodeBlockParser
 from tests.shell_examples import run_bash_block
 
+#: `--half`, for the two jobs behind `Tests on Windows`.
+pytest_plugins = ("tests.halves",)
+
 pytest_collect_file = Sybil(
     parsers=[
         # Each block alone; the developer's track's as scripts, checked against what they

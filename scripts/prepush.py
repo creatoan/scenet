@@ -76,11 +76,13 @@ REQUIRED = (
 )
 
 #: Every pull request check no step replays, and why.
+_NEEDS_WINDOWS = (
+    "needs Windows: `--windows` asks GitHub for it, the pitfalls step checks what it can "
+    "without it, and docs/maintainer/index.md#windows-pitfalls names the rest"
+)
 NOT_REPLAYED = {
-    "Tests on Windows": (
-        "needs Windows: `--windows` asks GitHub for it, the pitfalls step checks what it can "
-        "without it, and docs/maintainer/index.md#windows-pitfalls names the rest"
-    ),
+    "Tests on Windows": _NEEDS_WINDOWS,
+    **{f"Tests on Windows (half {half} of 2)": _NEEDS_WINDOWS for half in (1, 2)},
     "Analyze (python)": "CodeQL runs on GitHub only",
     "Analyze (javascript-typescript)": "CodeQL runs on GitHub only",
     "Analyze (actions)": "CodeQL runs on GitHub only",

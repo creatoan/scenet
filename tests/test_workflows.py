@@ -736,6 +736,9 @@ class TestSiteBackfill:
 # ---------------------------------------------------------------- which event runs what
 
 NOT_ON_PUSH = "github.event_name != 'push'"
+#: The condition of a job that reads what the jobs it needs came to: it runs even when one
+#: failed or was cancelled, so it is never skipped, which would read as success.
+ALWAYS_BUT_ON_PUSH = "${{ always() && github.event_name != 'push' }}"
 
 
 def _runs_on(job: dict[Any, Any], event: str) -> bool:
@@ -743,6 +746,8 @@ def _runs_on(job: dict[Any, Any], event: str) -> bool:
     condition = job.get("if")
     if condition is None:
         return True
+    if condition == ALWAYS_BUT_ON_PUSH:
+        condition = NOT_ON_PUSH
     wanted = [
         re.fullmatch(r"github\.event_name == '(\w+)'", part) for part in condition.split(" || ")
     ]
@@ -817,13 +822,16 @@ class TestEachCommitIsTestedOnce:
         """A job skipped by `if` reports success, even a required one: it would fail open.
 
         So a job behind a required check has no `needs`, whose failure would skip it, and
-        no condition but the one that leaves the push to main out.
+        no condition but the one that leaves the push to main out. The one exception needs
+        jobs and runs `always()`, and fails unless they succeeded (`TestWindowsInTwo`).
         """
         for workflow in ("ci.yml", "dependency-review.yml"):
             for job_id, job in _load(workflow)["jobs"].items():
                 if required_checks & set(_names(job_id, job, "pull_request")):
-                    assert "needs" not in job, job_id
-                    assert job.get("if", NOT_ON_PUSH) == NOT_ON_PUSH, job_id
+                    if "needs" in job:
+                        assert job["if"] == ALWAYS_BUT_ON_PUSH, job_id
+                    else:
+                        assert job.get("if", NOT_ON_PUSH) == NOT_ON_PUSH, job_id
 
     @pytest.mark.parametrize("event", ["pull_request", "merge_group"])
     def test_every_required_check_is_reported_before_a_merge(
@@ -1015,6 +1023,65 @@ def test_the_cache_job_tests_nothing_and_holds_nothing_up(required_checks: set[s
     assert not any("pytest" in str(step.get("run", "")) for step in job["steps"])
 
 
+# ---------------------------------------------------------------- Windows in two
+
+
+class TestWindowsInTwo:
+    """Whole, the suite on Windows was cut at 30 minutes with every test passing.
+
+    Two jobs run a half each (`tests/halves.py`), and one of the old name, which the ruleset
+    requires, succeeds only when both did.
+    """
+
+    @pytest.fixture
+    def jobs(self) -> dict[str, Any]:
+        return _load("ci.yml")["jobs"]
+
+    def test_two_jobs_run_the_two_halves(self, jobs: dict[str, Any]):
+        halves = jobs["windows"]
+        assert halves["strategy"] == {"fail-fast": False, "matrix": {"half": [1, 2]}}
+        assert halves["runs-on"] == "windows-latest"
+        assert halves["timeout-minutes"] == 30
+        assert _names("windows", halves, "pull_request") == [
+            "Tests on Windows (half 1 of 2)",
+            "Tests on Windows (half 2 of 2)",
+        ]
+
+    def test_the_required_name_waits_for_both(self, jobs: dict[str, Any]):
+        result = jobs["windows-result"]
+        assert result["name"] == "Tests on Windows"
+        assert result["needs"] == "windows"
+        assert result["if"] == ALWAYS_BUT_ON_PUSH
+        assert "continue-on-error" not in result
+        (step,) = result["steps"]
+        assert "if" not in step
+        assert step["env"] == {"HALVES": "${{ needs.windows.result }}"}
+
+    @pytest.mark.skipif(find_bash() is None, reason="needs a bash to run the step's script")
+    @pytest.mark.parametrize(
+        ("halves", "passes"),
+        [
+            ("success", True),
+            ("failure", False),
+            ("cancelled", False),
+            ("skipped", False),
+            ("", False),
+        ],
+    )
+    def test_only_two_successes_pass_it(self, jobs: dict[str, Any], halves: str, passes: bool):
+        """`needs.windows.result` is `success` only when every job of the matrix succeeded."""
+        bash = find_bash()
+        assert bash is not None
+        (step,) = jobs["windows-result"]["steps"]
+        ran = subprocess.run(  # noqa: S603 -- the workflow's own script
+            [bash, "-e", "-c", step["run"]],
+            env={**os.environ, "HALVES": halves},
+            capture_output=True,
+            check=False,
+        )
+        assert (ran.returncode == 0) is passes
+
+
 # ---------------------------------------------------------------- downloads
 
 #: Seconds of silence uv accepts in a download before it starts again. Its default, 30, ran
@@ -1090,7 +1157,7 @@ def test_coverage_is_measured_on_the_newest_python_only():
     assert f"uv run pytest ${{{{ matrix.python != '{newest}' && '--no-cov' || '' }}}}" in runs
 
     windows = [str(step.get("run", "")) for step in _load("ci.yml")["jobs"]["windows"]["steps"]]
-    assert "uv run pytest --no-cov" in windows
+    assert "uv run pytest --no-cov --half ${{ matrix.half }}/2" in windows
 
 
 def test_every_pull_request_checks_the_docs_say_their_version():
@@ -1326,8 +1393,11 @@ class TestWindowsOnDemand:
     def test_it_runs_the_required_job_s_tests(
         self, on_demand: dict[Any, Any], required: dict[Any, Any]
     ):
+        """The whole suite here, so the command of a half without its `--half`."""
         (job,) = on_demand["jobs"].values()
-        assert required["steps"][-1]["run"] in job["steps"][-1]["run"]
+        command = required["steps"][-1]["run"].removesuffix(" --half ${{ matrix.half }}/2")
+        assert command == "uv run pytest --no-cov"
+        assert command in job["steps"][-1]["run"]
 
     def test_the_inputs_never_reach_a_shell_as_code(self, on_demand: dict[Any, Any]):
         (job,) = on_demand["jobs"].values()
