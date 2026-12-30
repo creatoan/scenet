@@ -1657,7 +1657,6 @@ def _missing_glyphs(panel: PanelIR, base: Folder | None) -> list[tuple[tuple[str
 
 def _diagnose_lettering(
     panel: PanelIR,
-    data: dict[str, Any],
     text: str,
     source: Path | None,
     *,
@@ -1684,9 +1683,7 @@ def _diagnose_lettering(
                 panel.script, family, panel.lettering.font, given=_FONT.get() is not None
             )
     except ScenetError as exc:
-        loc = exc.loc or ("lettering", "font")
-        written = loc if has_path(data, loc) else loc[:2]
-        path = (*prefix, *written)
+        path = (*prefix, *(exc.loc or ("lettering", "font")))
         return [
             Diagnostic(
                 rule=FONT_RULE,
@@ -2254,7 +2251,7 @@ def _diagnose_panel(
 
     found = notes + reduced.found
     named = _diagnose_cast(panel, text, source, prefix=prefix, library=library, base=base)
-    lettering = _diagnose_lettering(panel, data, text, source, prefix=prefix, base=base)
+    lettering = _diagnose_lettering(panel, text, source, prefix=prefix, base=base)
     named += lettering
     if not lettering and not reduced.took(("lettering",)):
         # Before the cast is resolved, as `build` checks them: a wrong cast does not hide
@@ -3473,7 +3470,7 @@ def _diagnose_script_lettering(
         for item in _kept(
             reduced,
             name,
-            _diagnose_lettering(panel, declared, front, source, prefix=(), base=base),
+            _diagnose_lettering(panel, front, source, prefix=(), base=base),
         ):
             if from_front_matter(item.path, declared, _written_through(document, name)):
                 found.append((item, name))

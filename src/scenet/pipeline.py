@@ -9,6 +9,7 @@ import os
 from collections.abc import Mapping, Sequence
 from contextlib import nullcontext
 from dataclasses import dataclass, field, replace
+from functools import partial
 from os import PathLike
 from pathlib import Path
 from typing import Any, Literal
@@ -1793,13 +1794,16 @@ def _compile_document(
     file, which each panel's notes name.
     """
     alone = document.form == "panel"
+    origins = document._origins  # pyright: ignore[reportPrivateUsage]  # carried for the errors raised here
     for name, panel in document.panels.items():
         try:
             lettering = typeface_for(panel.lettering, base)
         except ScenetError:
             # A font that cannot be read is said where the panel is compiled, in its turn.
             continue
-        with compiling(panel=None if alone else name, prefix=document.path_to(name)):
+        with compiling(
+            panel=None if alone else name, place=partial(origins.where, document.path_to(name))
+        ):
             _every_letter_drawn(panel, _lettered_in(lettering, font), error, font=font)
     library = library or default_library()
     layout = document.layout
@@ -1830,7 +1834,9 @@ def _compile_document(
         frame = frames.get(name)
         # Which panel, and where it is, for every error raised compiling it: the solver
         # knows its own panel and nothing of the document around it.
-        with compiling(panel=None if alone else name, prefix=document.path_to(name)):
+        with compiling(
+            panel=None if alone else name, place=partial(origins.where, document.path_to(name))
+        ):
             if frame is None:
                 panels[name] = _compile_ir(panel, library=library, font=font, base=base)
                 continue

@@ -81,8 +81,9 @@ from scenet.frontends.common import (
 from scenet.frontends.positions import (
     DOCUMENT_START,
     KEY,
+    Origins,
     Region,
-    has_path,
+    from_the_top,
     locate,
     whole_line,
 )
@@ -3295,6 +3296,8 @@ class ScriptDocument:
     layout: PageLayout = field(default_factory=PageLayout)
     meta: dict[str, Any] = field(default_factory=dict[str, Any])
     language: str | None = None
+    #: Which of its values each panel's directives write, and which the front matter does.
+    _origins: Origins = field(default_factory=Origins, repr=False, compare=False)
 
     @property
     def direction(self) -> Direction:
@@ -3548,8 +3551,9 @@ def parse_script_document(
 
     notes = list(reading.notes)
     layout = _layout(reading, page_format, source)
+    validated, origins = _validate(panels, front_matter, source, notes, refused=refused)
     return ScriptDocument(
-        panels=_validate(panels, front_matter, source, notes, refused=refused),
+        panels=validated,
         lines={
             name: PanelLines(
                 heading=draft.line,
@@ -3570,6 +3574,7 @@ def parse_script_document(
         layout=layout,
         meta=head.said(),
         language=head.language,
+        _origins=origins,
     )
 
 
@@ -3659,6 +3664,7 @@ def parse_script_ir(text: str, *, source: Path | None = None) -> DocumentIR:
         language=document.language,
         findings=note_findings(document.notes, text, source),
         form="script",
+        _origins=document._origins,  # pyright: ignore[reportPrivateUsage]  # its own module's
     )
 
 
@@ -4016,12 +4022,13 @@ def _validate(
     notes: list[ScriptNote],
     *,
     refused: dict[str, RefusedPanel] | None = None,
-) -> dict[str, PanelIR]:
+) -> tuple[dict[str, PanelIR], Origins]:
     """Validate each drafted panel over the front matter, reporting the first fault.
 
     `@over:` is resolved first, then the front matter merged under each panel, as a YAML
     scene's defaults are merged under each of its panels. Given `refused`, a panel that
-    does not validate goes there, as composed, rather than raise.
+    does not validate goes there, as composed, rather than raise. With the panels comes which
+    of its values each one writes, which the merged panels no longer say.
     """
     composed, standing = _composed(panels, source)
     drawn = _drawn(panels)
@@ -4087,7 +4094,7 @@ def _validate(
                     loc, name, front_matter, composed[name]
                 ),
             ) from exc
-    return result
+    return result, Origins(shared=front_matter, panels=composed)
 
 
 def from_front_matter(
@@ -4107,7 +4114,7 @@ def from_front_matter(
         >>> from_front_matter(at, declared, {}), from_front_matter(at, declared, declared)
         (True, False)
     """
-    return has_path(declared, path) and not has_path(written, path)
+    return from_the_top(path, declared, written)
 
 
 def _in_the_script(

@@ -17,6 +17,7 @@ memory, which cannot see three ways the promise breaks:
   two directories, must write the same bytes, and none of it may hold the path.
 """
 
+import dataclasses
 import importlib.util
 import json
 import os
@@ -29,6 +30,9 @@ from typing import Any
 import pytest
 
 from scenet.cli import main
+from scenet.findings import Diagnostic
+from scenet.frontends.script_front import ScriptDocument
+from scenet.ir import DocumentIR
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -168,6 +172,22 @@ class TestEveryDocumentReadsAsItsGolden:
             f"what {path.name} reads as changed: if it is intended, run "
             f"`{update_golden.COMMAND}` and review the change"
         )
+
+    @pytest.mark.parametrize(
+        ("read", "private"),
+        [
+            (Diagnostic(rule="syntax", message="why"), set[str]()),
+            (DocumentIR(panels={}), {"_origins"}),
+            (ScriptDocument(panels={}, lines={}), {"_origins"}),
+        ],
+        ids=["finding", "document", "script"],
+    )
+    def test_only_a_private_field_is_left_out(
+        self, read: Diagnostic | DocumentIR | ScriptDocument, private: set[str]
+    ):
+        """A finding's place and panel, which take no part in comparing two, are held."""
+        names = {field.name for field in dataclasses.fields(read)}
+        assert names - update_golden._plain(read).keys() == private
 
     def test_every_kept_document_is_in_it_and_nothing_else(self, golden: dict[str, str]):
         documents = {

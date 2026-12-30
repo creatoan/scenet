@@ -16,7 +16,9 @@ Marks are 0-based; SARIF is 1-based. The conversion happens once, here, at the b
 
 import functools
 import re
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from typing import Any
 
 import yaml
 
@@ -289,6 +291,56 @@ def has_path(document: object, path: tuple[str | int, ...]) -> bool:
             case _:
                 return False
     return True
+
+
+@dataclass(frozen=True, slots=True)
+class Origins:
+    """Which values of a document each panel writes, and which it takes from the top.
+
+    What a scene writes beside `panels:`, or a script in its front matter, is merged under
+    every panel before it is read, and a panel then no longer says which of its values were its
+    own. This does, one value at a time: a member's `pose` may be the panel's and its
+    `reference` the scene's.
+
+    Attributes:
+        shared: What every panel takes when it does not write it.
+        panels: Each panel as it is written, with what it takes from the panels it is `over:`.
+        as_written: A path in the document as read, made one in the document as written, whose
+            collections may be lists.
+    """
+
+    shared: Mapping[str, Any] = field(default_factory=dict[str, Any])
+    panels: Mapping[str, Mapping[str, Any]] = field(default_factory=dict[str, Mapping[str, Any]])
+    as_written: Callable[[tuple[str | int, ...]], tuple[str | int, ...]] = lambda path: path
+
+    def where(
+        self, panel: tuple[str | int, ...], path: tuple[str | int, ...]
+    ) -> tuple[str | int, ...]:
+        """Where the document writes the value at `path` in a panel.
+
+        In the panel, which is at `panel`, `()` for a lone one; or at the top, for a value only
+        the top writes.
+
+        Example:
+            >>> from scenet.frontends.positions import Origins
+            >>> member = {"cast": {"a": {"reference": "alice"}}}
+            >>> origins = Origins(shared=member, panels={"one": {"cast": {"a": {"pose": "x"}}}})
+            >>> origins.where(("panels", "one"), ("cast", "a", "reference"))
+            ('cast', 'a', 'reference')
+            >>> origins.where(("panels", "one"), ("cast", "a", "pose"))
+            ('panels', 'one', 'cast', 'a', 'pose')
+        """
+        own = self.panels.get(str(panel[-1])) if panel else None
+        if own is not None and path and from_the_top(path, self.shared, own):
+            return self.as_written(path)
+        return self.as_written((*panel, *path))
+
+
+def from_the_top(
+    path: tuple[str | int, ...], shared: Mapping[str, Any], own: Mapping[str, Any]
+) -> bool:
+    """Whether the value at `path` in a panel is one the top writes and the panel does not."""
+    return has_path(shared, path) and not has_path(own, path)
 
 
 def locate(text: str, path: tuple[str | int, ...]) -> Region | None:

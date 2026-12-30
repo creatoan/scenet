@@ -584,9 +584,8 @@ class TestFilesADocumentNames:
         source = GALLERY / "35-figures.scene.yaml"
         with pytest.raises(ContractError) as caught:
             scenet.compile(source.read_text(encoding="utf-8"), path=tmp_path / source.name)
-        # From the top of the document: the panel the picture is named in, then the key.
-        assert caught.value.loc[0] == "panels"
-        assert caught.value.loc[-2:] == ("setting", "image")
+        # From the top of the document, where the picture is named for every panel.
+        assert caught.value.loc == ("setting", "image")
         assert said in str(caught.value)
 
     def test_a_contract_in_neither_is_named_as_yaml(self, tmp_path: Path):

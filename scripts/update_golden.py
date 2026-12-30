@@ -323,7 +323,10 @@ def _plain(value: object) -> object:
         return value.model_dump(mode="json")
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
         return {
-            field.name: _plain(getattr(value, field.name)) for field in dataclasses.fields(value)
+            field.name: _plain(getattr(value, field.name))
+            for field in dataclasses.fields(value)
+            # A private field is a note for the errors raised later, and nothing that was read.
+            if not field.name.startswith("_")
         }
     if isinstance(value, dict):
         return {str(key): _plain(item) for key, item in value.items()}

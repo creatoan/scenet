@@ -44,9 +44,10 @@ from scenet.frontends.common import (
 from scenet.frontends.positions import (
     DOCUMENT_START,
     KEY,
+    Origins,
     Position,
     Region,
-    has_path,
+    from_the_top,
     locate,
     syntax_error_region,
 )
@@ -416,12 +417,13 @@ def parse_scene_document(text: str, *, source: Path | None = None) -> DocumentIR
     """
     data, shape, found, head = _read_document(text, source)
     try:
-        return _scene_document(data, shape, source, head)
+        document = _scene_document(data, shape, source, head)
     except (PanelSyntaxError, CompositionError) as exc:
         written = _as_written(found, exc)
         if written is exc:
             raise
         raise written from exc
+    return replace(document, _origins=replace(document._origins, as_written=found.where))  # pyright: ignore[reportPrivateUsage]  # a frontend's to set
 
 
 def _scene_document(
@@ -448,12 +450,20 @@ def _scene_document(
         )
 
     layout = _validate_layout(data, source)
-    panels = _validate_panels({k: v for k, v in data.items() if k not in LAYOUT_KEYS}, source)
+    panels, origins = _validate_panels(
+        {k: v for k, v in data.items() if k not in LAYOUT_KEYS}, source
+    )
     try:
         check_placements(layout, list(panels))
     except RuleViolationError as exc:
         raise PanelSyntaxError(exc.detail, source=source, rule=exc.rule, loc=exc.loc) from exc
-    return DocumentIR(panels=panels, layout=layout, meta=head.said(), language=head.language)
+    return DocumentIR(
+        panels=panels,
+        layout=layout,
+        meta=head.said(),
+        language=head.language,
+        _origins=origins,
+    )
 
 
 def _layout_without_nulls(data: dict[str, Any]) -> dict[str, Any]:
@@ -489,8 +499,13 @@ def _refuse_too_many(panels: dict[str, Any], source: Path | None) -> None:
         )
 
 
-def _validate_panels(data: dict[str, Any], source: Path | None) -> dict[str, PanelIR]:
-    """The panels of a scene, with `over:` resolved and the defaults applied."""
+def _validate_panels(
+    data: dict[str, Any], source: Path | None
+) -> tuple[dict[str, PanelIR], Origins]:
+    """The panels of a scene, with `over:` resolved and the defaults applied.
+
+    And which of its values each panel writes, which the merged panels no longer say.
+    """
     panels = data["panels"]
     if not isinstance(panels, dict):
         raise PanelSyntaxError(PANELS_SHAPE, source=source)
@@ -569,7 +584,7 @@ def _validate_panels(data: dict[str, Any], source: Path | None) -> dict[str, Pan
             ) from exc
     # A default every panel overrides was read by none of them, and is written all the same.
     check_defaults(defaults, source)
-    return result
+    return result, Origins(shared=defaults, panels=composed)
 
 
 def _in_the_scene(
@@ -585,7 +600,7 @@ def _in_the_scene(
     the default is written, once for every panel that reads it.
     """
     path = finding.path
-    inherited = path and not has_path(document, path) and has_path(defaults, path)
+    inherited = path and from_the_top(path, defaults, document)
     return replace(
         finding,
         path=path if inherited else ("panels", name, *path),

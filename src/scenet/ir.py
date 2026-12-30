@@ -40,6 +40,7 @@ from pydantic_core import CoreSchema, InitErrorDetails
 from scenet.emphasis import EmphasisError, parse
 from scenet.errors import RuleViolationError
 from scenet.findings import Diagnostic
+from scenet.frontends.positions import Origins
 from scenet.identifiers import LABEL_WORDS, Grammar
 from scenet.limits import LIMIT_RULE, LIMITS, past
 from scenet.safe_yaml import as_written, echo, echo_few, echo_names, echo_quoted, mistyped
@@ -3051,6 +3052,9 @@ class DocumentIR:
     language: str | None = None
     findings: tuple[Diagnostic, ...] = ()
     form: DocumentForm = "scene"
+    #: Which of its values each panel writes, for a fault to be placed where its value is. No
+    #: part of what the document says, so two that say the same are equal.
+    _origins: Origins = field(default_factory=Origins, repr=False, compare=False)
 
     def path_to(self, name: str) -> tuple[str | int, ...]:
         """Where a panel is in the document, as the start of a path to any value in it.

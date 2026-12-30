@@ -64,7 +64,7 @@ with `scenet.errors.compiling`, and every error built inside reads them from the
 """
 
 import dataclasses
-from collections.abc import Generator, Sequence
+from collections.abc import Callable, Generator, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -105,17 +105,11 @@ class _Compiling:
 
     source: Path | None = None
     panel: str | None = None
-    prefix: tuple[str | int, ...] = ()
+    place: Callable[[tuple[str | int, ...]], tuple[str | int, ...]] | None = None
 
     def placed(self, loc: tuple[str | int, ...]) -> tuple[str | int, ...]:
-        """A path from the top of the panel, made one from the top of the document.
-
-        A path that already starts there -- built from one an error raised inside carried --
-        is left as it is.
-        """
-        if not self.prefix or loc[: len(self.prefix)] == self.prefix:
-            return loc
-        return (*self.prefix, *loc)
+        """A path from the top of the panel, made one from the top of the document."""
+        return loc if self.place is None else self.place(loc)
 
 
 # Frozen, so the default is never changed in place, which is what B039 guards against.
@@ -127,28 +121,29 @@ def compiling(
     *,
     source: Path | None = None,
     panel: str | None = None,
-    prefix: tuple[str | int, ...] = (),
+    place: Callable[[tuple[str | int, ...]], tuple[str | int, ...]] | None = None,
 ) -> Generator[None, None, None]:
     """Name what is being compiled, for every error built while it is.
 
     An error built inside takes its `source` and its `panel` from here, unless it was given
-    its own, and its `loc` is put after `prefix`, the path to the panel in the document. So
-    an error raised deep in the solver, which knows its panel's actor and nothing of the
-    document around it, still says which file, which panel and where -- and nobody writes
-    any of it onto the error once raised.
+    its own, and its `loc`, a path in the panel, is the one `place` gives: where the document
+    writes that value, in the panel or beside every panel. So an error raised deep in the
+    solver, which knows its panel's actor and nothing of the document around it, still says
+    which file, which panel and where -- and nobody writes any of it onto the error once
+    raised.
 
     Args:
         source: The document's file, or `None` to keep the one already named.
         panel: The panel being compiled, or `None` to keep the one already named.
-        prefix: The path to that panel from the top of the document, after the one already
-            named: `("panels", "two")` in a scene or a comic script.
+        place: What gives a path in that panel its place in the document, or `None` to keep
+            the one already named.
     """
     outer = _COMPILING.get()
     token = _COMPILING.set(
         _Compiling(
             source=source if source is not None else outer.source,
             panel=panel if panel is not None else outer.panel,
-            prefix=(*outer.prefix, *prefix),
+            place=place if place is not None else outer.place,
         )
     )
     try:
@@ -257,6 +252,9 @@ class ScenetError(Exception):
                 path=self.loc,
                 source=self.source,
                 region=self._region(),
+                # What the path cannot say of a panel written in a list: `("panels", 1)`. A
+                # value at the top is in no one panel, whichever met it.
+                panel=self.panel if self.loc[:1] == ("panels",) else None,
             ),
         )
 
