@@ -945,6 +945,15 @@ it found, leg by leg, numbered as in that run:
 | `FontMetrics.letters` 10, 20, 21 | a letter alone, or none, tried for marks | With no mark after it, it is itself. |
 | `_added` 4 | `>=` to `>` | Of two numbers of one size, either may be taken for the larger: what rounding lost is the same. |
 
+- `_summed` to `_Runs`: 21 of 254 survived, and `tests/test_text.py` kills 12. These 9 are
+  accepted.
+
+| Mutant | Change | Why it cannot change an output |
+|---|---|---|
+| `_Runs.width` 1, 2, 13, 19, 43 | what was summed before is not found, or is summed again | It only saves work: the same steps are added in the same order. |
+| `_Runs.breaks` 1; `_Runs.__init__` 55 | the lines of the last measure forgotten when it is asked for again, or before there is any | As above. |
+| `_Runs._fit` 39, 55 | `>=` to `>` | `_added` 4 above, written out in the loop. |
+
 - `layout_text` to `balloon_size`: 8 of 209 survived, and `tests/test_text.py` kills 3, of which two
   lost the italics of a line broken otherwise than in its best shape. These 5 are accepted.
 
