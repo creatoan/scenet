@@ -167,6 +167,7 @@ NOT_READ = {
     "SPREAD_HEADING": "a spread is read as one page, with a note, until it has a layout (#456)",
     "SPREAD_SEPARATOR": "it parts a spread's two numbers, and is no form of its own",
     "UNREAD_HEADING": "a line that is no heading, which a note names",
+    "LEADING_DIGITS": "it finds the number a note says to write, and is no form of its own",
     "UNREAD_DIRECTIVE": "a line that is no directive, which a note names",
     "PANEL_WORD": "it finds the line a script with no panel is refused at",
     "NUMBERED_ITEM": "a line of a script with no panel, which is refused",
@@ -463,7 +464,8 @@ def read(text: str) -> frozenset[str]:
         reading.lines.add("direction: rtl in the front matter")
     if document.title_page:
         reading.lines.add("a title page")
-    if document.page_notes:
+    # A heading's own parenthetical, `(splash)`, is kept there too, and is no prose under it.
+    if any(not line.startswith("(") for notes in document.page_notes.values() for line in notes):
         reading.lines.add("prose between a PAGE heading and its first panel")
     pages = document.layout.pages
     if len(pages) > 1:
