@@ -319,11 +319,22 @@ class TestASentenceThatWraps:
         capital = line[0].isupper()
         assert [note.rule for note in document.notes] == ["looks-like-heading"] * capital
         for note in document.notes:
-            assert note.message.endswith("If it is a heading, put a blank line above it")
+            assert note.message.endswith("If it is a heading, a blank line above it makes it one")
 
     @pytest.mark.parametrize("above", ["SFX: BLAM", "The lamp.", "MAYA: Hi.\n", "MAYA: Hi.\n---"])
     def test_a_heading_after_a_speech_is_one(self, above: str):
         assert list(read(f"PANEL 1\n{above}\nPANEL 2 (wide)\n").panels) == ["1", "2"]
+
+    @pytest.mark.parametrize("speech", ["MAYA: Hi.", "MAYA\nHi.", "MAYA"])
+    def test_a_heading_of_a_word_and_a_number_ends_a_speech(self, speech: str):
+        assert list(read(f"PANEL 1\n{speech}\nPANEL 2\n").panels) == ["1", "2"]
+        assert list(read(f"PANEL 1\n{speech}\nPanel 2. The sea.\n").panels) == ["1", "2"]
+
+    def test_a_blank_line_above_it_makes_the_longer_one_a_panel(self):
+        close = read("PANEL 1\nMAYA: Hi.\nPANEL 2 (wide)\n")
+        assert (list(close.panels), [note.line for note in close.notes]) == (["1"], [6])
+        apart = read("PANEL 1\nMAYA: Hi.\n\nPANEL 2 (wide)\n")
+        assert (list(apart.panels), apart.notes) == (["1", "2"], ())
 
     def test_a_name_on_the_page_opens_no_speech(self):
         document = read("PAGE 1\nTHE COAST\nPAGE 1, PANEL 1\n")

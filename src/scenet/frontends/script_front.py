@@ -902,7 +902,7 @@ class _Headings:
             if not _has_capitals(line):
                 # Under another line it is how a sentence goes on.
                 return None if self.started else "If it is a heading, write its words in capitals"
-            return "If it is a heading, put a blank line above it" if self.speech else None
+            return "If it is a heading, a blank line above it makes it one" if self.speech else None
         return _heading_advice(line)
 
 

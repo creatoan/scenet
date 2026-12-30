@@ -6196,6 +6196,8 @@ Each convention below has an example of its own there, written the way writers w
 | Anything else | Prose. Preserved, never interpreted. |
 | `PAGE ONE` | Starts a page: the panels under it are laid out on it. See [Pages](#pages). |
 | `PAGE ONE (five panels)` | Dark Horse's form: the page, and how many panels it has. A count its panels do not match is a `panel-count` note. |
+| `PANEL 2` right under `ALICE: Hello.` | A panel: a heading of a word and a number ends the speech. |
+| `PANEL 2 (wide)` right under `ALICE: Hello.` | Part of the speech, with a `looks-like-heading` note: a blank line above it makes it a panel. |
 | `PAGES TWO-THREE` | A double-page spread, laid out as one page for now, with a `spread-as-one-page` note. See [Pages](#pages). |
 | `@tiers: 2 1 2` | Right after a PAGE heading: how many panels each tier of that page holds, from the top. |
 | `## PANEL 2`, `**PANEL 2**`, `---` | Markdown: the markers are stripped and the heading read; a horizontal rule is a blank line. |
