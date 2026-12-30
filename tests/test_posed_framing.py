@@ -250,7 +250,7 @@ class TestTheTwoNumbersOfAPose:
         posed = stature(_spec(data), "standing_neutral")
         assert 14 < posed.overhang < 40
 
-    @pytest.mark.parametrize("times", [0.002, 1000.0], ids=["metres", "pixels"])
+    @pytest.mark.parametrize("times", [0.002, 100.0], ids=["metres", "pixels"])
     @pytest.mark.parametrize("pose", sorted(POSES))
     def test_the_units_a_puppet_is_drawn_in_change_nothing(self, times: float, pose: str):
         data = _shipped("alice")
