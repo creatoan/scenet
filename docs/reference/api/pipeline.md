@@ -2,9 +2,9 @@
 
 The compiler itself. Source or IR in, Panel Core out.
 
-Every entry point takes the same two optional keyword arguments -- `library` and
-`font` -- so the character set and the font are both injectable, and neither is
-read from the environment.
+Every function that compiles takes `library=` and `font=` as optional keyword arguments, so
+the character set and the font are both injectable, and neither is read from the
+environment. The other arguments differ from one to the next: see each signature.
 
 ## `scenet.pipeline`
 

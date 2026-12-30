@@ -168,7 +168,28 @@ unknown-actor ('script', 0, 'say', 'by')
 line 2 invalid-field
 ```
 
-An exception stops at the first fault. To find every fault at once, with the line and
+One exception can carry several faults: those that one check finds, such as the values of a
+panel that the language does not take, are all in `exc.findings`, and `exc.rule` and
+`exc.loc` are those of the first.
+
+```python
+import scenet
+from scenet import PanelSyntaxError
+
+try:
+    scenet.compile("camera: {shot: wide}\ncast: {alice: {reference: alice, at: middle}}")
+except PanelSyntaxError as exc:
+    for finding in exc.findings:
+        print(finding.rule, ".".join(str(step) for step in finding.path))
+```
+
+```text
+invalid-field camera.shot
+invalid-field cast.alice.at
+```
+
+The compiler does not go on past the check that failed, though: a fault of a later check, or
+of a later panel, waits for the next run. To find every fault at once, with the line and
 column of each, call [`scenet.check`](../../reference/api/public/check.md) rather than the
 compiler: it checks a document the way `scenet check` does, and returns a
 [`Diagnostic`](../../reference/api/public/Diagnostic.md) for each finding, without raising. It

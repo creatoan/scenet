@@ -307,16 +307,27 @@ The language is the IR's models, and each validates as it is built. Build one by
 compile it with {func}`compile_ir <scenet.pipeline.compile_ir>`:
 
 ```python
-from scenet import CameraSpec, CastMember, PanelIR, Relation, SayEvent, compile_ir
+from scenet import (
+    AnchorX,
+    CameraSpec,
+    CastMember,
+    Facing,
+    PanelIR,
+    Predicate,
+    Relation,
+    SayEvent,
+    ShotType,
+    compile_ir,
+)
 
 panel = PanelIR(
-    camera=CameraSpec(shot="medium_shot"),
+    camera=CameraSpec(shot=ShotType.MEDIUM_SHOT),
     cast={
-        "alice": CastMember(reference="alice", at="left_third"),
-        "bob": CastMember(reference="bob", at="right_third", facing="left"),
+        "alice": CastMember(reference="alice", at=AnchorX.LEFT_THIRD),
+        "bob": CastMember(reference="bob", at=AnchorX.RIGHT_THIRD, facing=Facing.LEFT),
     },
-    staging=[Relation(subject="alice", predicate="left_of", object="bob")],
-    script=[SayEvent(by="alice", text="Built, not written.")],
+    staging=(Relation(subject="alice", predicate=Predicate.LEFT_OF, object="bob"),),
+    script=(SayEvent(by="alice", text="Built, not written."),),
 )
 result = compile_ir(panel)
 assert result.core.balloons[0].speaker == "alice"

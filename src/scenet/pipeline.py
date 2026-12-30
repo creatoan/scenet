@@ -897,10 +897,17 @@ def compile_ir(
         PanelSyntaxError: Rule `font-file`, for a declared font that cannot be read,
             `image-file`, for a picture, `artwork-contract`, for the contract beside a
             picture whose figures the panel casts, `unknown-figure`, for a figure the
-            picture does not draw, or `puppet-file`, for a puppet file a cast member
-            names.
+            picture does not draw, `puppet-file`, for a puppet file a cast member
+            names, or `missing-glyph`, for a letter the face cannot draw.
+        UnknownPuppetError: A cast member's `reference` is no puppet the library holds.
+        UnknownPoseError: A cast member's `pose` is none its puppet declares.
+        UnknownExpressionError: A cast member's `expression` is none its puppet declares.
+        BalloonPlacementError: A balloon or a caption has no legal place in the panel.
+        SfxPlacementError: A sound effect has no legal place in the panel.
+        LayoutError: The staging cannot be satisfied: a depth order that is a cycle.
         MalformedAssetError: Rule `font-file`: `font` was built field by field, not read
-            with :meth:`Font.from_bytes <scenet.lettering.Font.from_bytes>`.
+            with :meth:`Font.from_bytes <scenet.lettering.Font.from_bytes>`, or a letter of
+            it is past a bound or cannot be read.
 
     Note:
         The IR is taken as validated: build it with the frontends, or with the models'
@@ -915,7 +922,7 @@ def compile_ir(
         >>> from scenet import CastMember, PanelIR, SayEvent, compile_ir
         >>> panel = PanelIR(
         ...     cast={"a": CastMember(reference="alice")},
-        ...     script=[SayEvent(by="a", text="Built in Python.")],
+        ...     script=(SayEvent(by="a", text="Built in Python."),),
         ... )
         >>> compile_ir(panel).core.balloons[0].lines
         ('Built in', 'Python.')

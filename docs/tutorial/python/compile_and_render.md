@@ -324,7 +324,7 @@ from scenet import CastMember, PanelIR, PanelSpec, SayEvent, compile_ir, render
 panel = PanelIR(
     panel=PanelSpec(size=(800, 500)),
     cast={"alice": CastMember(reference="alice")},
-    script=[SayEvent(by="alice", text="Built, not written.")],
+    script=(SayEvent(by="alice", text="Built, not written."),),
 )
 result = compile_ir(panel)
 print(result.core.width, result.core.height)
