@@ -10,6 +10,7 @@ file, and otherwise where the document names it.
 
 import json
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 import pydantic
@@ -31,7 +32,12 @@ from scenet.assets.contract import (
 )
 from scenet.cli import main
 from scenet.diagnostics import RULES, Diagnostic, diagnose_file, diagnose_script, diagnose_source
-from scenet.errors import FileReadError, MissingFileError, PanelSyntaxError
+from scenet.errors import (
+    FileReadError,
+    MalformedAssetError,
+    MissingFileError,
+    PanelSyntaxError,
+)
 from scenet.ir import CastMember
 from scenet.paths import MARKER, NamedFileError, track_dependencies
 from scenet.safe_yaml import load
@@ -571,6 +577,31 @@ class TestTheCommandLine:
         assert main(["check", str(puppet)]) == 2
         assert "a puppet is not a document" in capsys.readouterr().err
         assert main(["build", str(puppet)]) == 2
+
+
+class TestALibraryOfTheCallersOwn:
+    """`PuppetLibrary` held the caller's own dict, and took anything in it (#348)."""
+
+    def test_it_keeps_its_own_copy(self):
+        puppets = {"alice": default_library().get("alice")}
+        library = PuppetLibrary(puppets)
+        puppets.clear()
+        assert library.names() == ("alice",)
+
+    def test_it_takes_any_mapping(self):
+        shipped = default_library().get("alice")
+        library = PuppetLibrary(MappingProxyType({"alice": shipped}))
+        assert library.get("alice") is shipped
+
+    def test_what_is_no_puppet_is_refused(self):
+        wrong: Any = {"a": 3}
+        with pytest.raises(MalformedAssetError, match=r"the one named 'a' is of type int"):
+            PuppetLibrary(wrong)
+
+    def test_a_name_is_text(self):
+        wrong: Any = {1: default_library().get("alice")}
+        with pytest.raises(MalformedAssetError, match="a puppet's name is a str, not int: 1"):
+            PuppetLibrary(wrong)
 
 
 class TestAFolderOrFileThatCannotBeRead:

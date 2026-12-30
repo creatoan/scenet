@@ -57,7 +57,7 @@ from scenet.limits import (
 )
 from scenet.namespace import ASSET_KEYS, AssetHead, language_fault, split_head, stripped
 from scenet.paths import Folder, NamedFileError, read_model, record_dependency
-from scenet.safe_yaml import echo, echo_names, is_json_file, load
+from scenet.safe_yaml import echo, echo_names, echo_quoted, is_json_file, load
 
 __all__ = [
     "CORE_EXPRESSIONS",
@@ -1212,16 +1212,32 @@ class PuppetLibrary:
         :class:`PuppetSpec <scenet.assets.contract.PuppetSpec>`, what each puppet is.
     """
 
-    def __init__(self, puppets: dict[str, PuppetSpec]) -> None:
-        """Wrap an already-loaded mapping of puppets.
+    def __init__(self, puppets: Mapping[str, PuppetSpec]) -> None:
+        """Hold a copy of an already-loaded mapping of puppets.
 
         Args:
             puppets: Puppet name to specification. Usually built by
                 :meth:`from_directory <scenet.assets.contract.PuppetLibrary.from_directory>`
                 rather than passed in directly -- but constructing one by hand is how
-                you supply your own characters without touching the filesystem.
+                you supply your own characters without touching the filesystem. Changing the
+                mapping afterwards changes nothing here, so threads can share a library.
+
+        Raises:
+            MalformedAssetError: A name is not a `str`, or a value is not a `PuppetSpec`. Also
+                a `ValueError`.
         """
-        self._puppets = puppets
+        self._puppets = dict(puppets)
+        for name, spec in self._puppets.items():
+            if not isinstance(name, str):
+                raise MalformedAssetError(
+                    f"a puppet's name is a str, not {type(name).__name__}: {echo_quoted(name)}"
+                )
+            if not isinstance(spec, PuppetSpec):
+                raise MalformedAssetError(
+                    "a PuppetLibrary holds PuppetSpec values, and the one named "
+                    f"{echo_quoted(name)} is of type {type(spec).__name__}; read one with "
+                    "load_puppet"
+                )
 
     @classmethod
     def from_directory(cls, directory: Path) -> Self:
