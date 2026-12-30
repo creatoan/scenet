@@ -25,7 +25,8 @@
     Most panels that were refused for want of room now compile. A few that were drawn with letters
     across the line, most of them shouts, have no room even so and are refused as
     `balloon-placement`: use fewer words, a wider panel or a smaller `lettering.size`.
-  - *The place.* A balloon that would cover a figure, or whose tail would run through another
-    balloon's words, is moved to a free place near its speaker when there is one. In the
-    gallery, half as many balloons lie over a figure. One with no free place of its size still does,
+  - *The place.* A balloon that would cover a figure, or whose tail or spikes would run over another
+    balloon's words, is moved to a free place near its speaker when there is one; so is one so
+    close to its speaker that its tail cannot be seen. Where words are drawn over even so,
+    `crowded-lettering` says it. In the gallery, half as many balloons lie over a figure. One with no free place of its size still does,
     and can cover more of it than it did, since balloons are larger.

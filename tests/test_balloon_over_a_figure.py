@@ -213,6 +213,8 @@ class TestATailThroughWords:
     def test_has_the_balloon_moved(self, monkeypatch: pytest.MonkeyPatch):
         assert not self._struck(self._two())
         monkeypatch.setattr(balloons, "_better_place", _none_better)
+        # Without a second look at the panel either, set another way.
+        monkeypatch.setattr(balloons, "_FITS", balloons._FITS[:1])
         assert self._struck(self._two())
 
     def test_even_onto_the_speaker(self):

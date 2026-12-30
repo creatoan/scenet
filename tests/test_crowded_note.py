@@ -54,6 +54,11 @@ class TestWhatItSays:
             (Crowding(packed=True), "its boxes packed together"),
             (Crowding(packed=True, tightened=True), "its boxes packed together and less margin"),
             (Crowding(type_size=(24.5, 35.0)), "type of 24.5 units instead of 35"),
+            (Crowding(struck=True), "words drawn over by a tail or a burst"),
+            (
+                Crowding(tightened=True, struck=True),
+                "less margin and words drawn over by a tail or a burst",
+            ),
             (
                 Crowding(rebroken=True, packed=True, tightened=True, type_size=(15.75, 21.0)),
                 "other line breaks, its boxes packed together, less margin and type of 15.75 "
@@ -66,7 +71,7 @@ class TestWhatItSays:
         assert f"so it is set with {given_up}; use" in note.message
 
     def test_a_written_size_is_not_said_to_be_smaller(self):
-        source = _panel("900, 800", lettering="lettering: {size: 24}\n")
+        source = _panel("1000, 800", lettering="lettering: {size: 24}\n")
         assert scenet.compile_panel(source).core.balloons[0].font_size == 24.0
         (said,) = _notes(source)
         assert "with other line breaks; use" in said

@@ -33,7 +33,8 @@ it.
 import math
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from itertools import product
+from enum import IntEnum
+from itertools import pairwise, product
 
 from shapely import area, get_coordinates, intersection
 from shapely import box as rectangles
@@ -147,10 +148,15 @@ LOOK_BESIDE = 6
 LOOK_GAP = 0.01
 
 #: The length a tail needs to be read as one, as a fraction of the type size, and what having
-#: none of it costs such a place. The ring keeps off the face by itself; nearer places do not,
-#: and every other cost would sooner have the balloon against it.
+#: none of it costs such a place: every other cost would sooner have the balloon against the face.
 TAIL_ROOM = 1.0
 W_TAIL_ROOM = 1.0
+
+#: The shortest tail that is still seen, as a fraction of the type size, and what having none of
+#: that costs any balloon: more than any distance, or covering somebody, and less than words
+#: struck out. A balloon whose tail is hidden is said by nobody.
+TAIL_SEEN = 0.5
+W_TAIL_HIDDEN = 30.0
 
 # Two more things such a place is charged for, which the ring's own distances mostly see to:
 # standing less than an em from another speaker's balloon, where the two read as one, and
@@ -215,6 +221,18 @@ CURVE_MARGIN = 0.4
 #: height, and half the line they are drawn in, in panel units.
 SPIKE_REACH = 0.11
 SPIKE_LINE = 1.5
+
+#: How wide a tail is where it leaves its balloon, as a fraction of the balloon's height, and
+#: at the least, as one of the type size; and where along a thought's the three bubbles drawn in
+#: its place are, with the radius of each as a fraction of the type size. As much of the drawing
+#: as says which words a tail runs over; `tests/test_tails_over_words.py` holds the drawn tails
+#: to it.
+TAIL_BASE = 0.18
+TAIL_BASE_LEAST = 0.35
+TAIL_BUBBLES = ((0.35, 0.34), (0.62, 0.25), (0.85, 0.16))
+
+#: How many straight pieces a bent tail is taken as, for the same purpose.
+TAIL_PIECES = 8
 
 #: Small lettering against the panel's dialogue size: a step down a letterer would make
 #: by eye, as the caption size is one. The balloon keeps the padding the normal size
@@ -316,8 +334,9 @@ class _Fit:
 
 
 #: How a panel's lettering is set, and what is given up, in order, when it does not fit: the
-#: first way with room for all of it is taken. What a reader would miss least goes first --
-#: the best line breaks, the best places, the margins -- and the size of the type last.
+#: first way with room for all of it, in which it all reads well, is taken. What a
+#: reader would miss least goes first -- the best line breaks, the best places, the margins --
+#: and the size of the type last.
 _FITS = (
     _Fit(),
     _Fit(everywhere=True),
@@ -333,6 +352,18 @@ _FITS = (
 )
 
 
+class _Reads(IntEnum):
+    """How well a box, or a whole panel's lettering, reads where it is: the more, the better."""
+
+    STRUCK = 0
+    """A tail or a shout's spikes are drawn over somebody's words."""
+
+    UNPOINTED = 1
+    """All the words can be read, and a tail is too short to be seen."""
+
+    WELL = 2
+
+
 @dataclass(frozen=True, slots=True)
 class Crowding:
     """What a panel's lettering gave up to fit: only what was given up is set.
@@ -344,12 +375,14 @@ class Crowding:
         type_size: The size the type is set at, and the size it would have been, in panel
             units, when it is set smaller: the dialogue's, or the captions' where there is no
             dialogue.
+        struck: Whether a tail or a shout's spikes are drawn over other words even so.
     """
 
     rebroken: bool = False
     packed: bool = False
     tightened: bool = False
     type_size: tuple[float, float] | None = None
+    struck: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -650,6 +683,95 @@ def _segment_hits_box(start: Point, end: Point, target: BBox) -> bool:
         if target.x <= x <= target.right and target.y <= y <= target.bottom:
             return True
     return False
+
+
+type _Shape = tuple[Point, ...]
+"""The corners of a convex shape, in order."""
+
+
+def _hits_box(shape: _Shape, target: BBox) -> bool:
+    """Whether a convex shape and a box overlap, a touch not counting.
+
+    Exact: two convex shapes are apart when some side of one of them has them on either side.
+
+    Example:
+        >>> from scenet.geom import BBox, Point
+        >>> from scenet.solve.balloons import _hits_box
+        >>> tail = (Point(1200, 40), Point(0, 50), Point(1200, 60))
+        >>> _hits_box(tail, BBox(20, 30, 50, 40)), _hits_box(tail, BBox(20, 60, 50, 40))
+        (True, False)
+    """
+    if (
+        max(point.x for point in shape) <= target.x
+        or min(point.x for point in shape) >= target.right
+        or max(point.y for point in shape) <= target.y
+        or min(point.y for point in shape) >= target.bottom
+    ):
+        return False
+    corners = (
+        (target.x, target.y),
+        (target.right, target.y),
+        (target.x, target.bottom),
+        (target.right, target.bottom),
+    )
+    for one, other in pairwise((*shape, shape[0])):
+        along, down = other.x - one.x, other.y - one.y
+        sides = [along * (y - one.y) - down * (x - one.x) for x, y in corners]
+        own = [along * (point.y - one.y) - down * (point.x - one.x) for point in shape]
+        if max(sides) <= min(own) or min(sides) >= max(own):
+            return False
+    return True
+
+
+def _tail_shapes(
+    balloon: BBox, route: "TailRoute", *, kind: BalloonKind, em: float
+) -> list[_Shape]:
+    """What a balloon's tail is drawn over, as convex shapes.
+
+    A straight tail is the triangle it is drawn as, a bent one a few straight pieces of it, and
+    a thought's a square round each of its bubbles.
+    """
+    start, end = route.start, route.end
+    if kind is BalloonKind.THOUGHT:
+        centres = [
+            (start.x + (end.x - start.x) * t, start.y + (end.y - start.y) * t, radius * em)
+            for t, radius in TAIL_BUBBLES
+        ]
+        return [
+            (Point(x - r, y - r), Point(x + r, y - r), Point(x + r, y + r), Point(x - r, y + r))
+            for x, y, r in centres
+        ]
+    length = start.distance_to(end) or 1.0
+    half = max(balloon.height * TAIL_BASE, em * TAIL_BASE_LEAST) / 2
+    across, down = -(end.y - start.y) / length * half, (end.x - start.x) / length * half
+    left, right = start.translated(across, down), start.translated(-across, -down)
+    if route.control is None:
+        return [(left, end, right)]
+    rims = [
+        (_on_curve(left, route.control, end, t), _on_curve(right, route.control, end, t))
+        for t in (step / TAIL_PIECES for step in range(TAIL_PIECES + 1))
+    ]
+    return [(a, c, d, b) for (a, b), (c, d) in pairwise(rims)]
+
+
+def _on_curve(start: Point, control: Point, end: Point, t: float) -> Point:
+    """A point of a quadratic curve."""
+    inverse = 1 - t
+    return Point(
+        inverse * inverse * start.x + 2 * inverse * t * control.x + t * t * end.x,
+        inverse * inverse * start.y + 2 * inverse * t * control.y + t * t * end.y,
+    )
+
+
+def _shows(route: "TailRoute", em: float) -> bool:
+    """Whether a tail is long enough to be seen."""
+    return route.start.distance_to(route.end) >= TAIL_SEEN * em
+
+
+def _tail_cost(route: "TailRoute", em: float) -> float:
+    """What a tail too short to be seen costs its balloon, the more the less there is of it."""
+    length = route.start.distance_to(route.end) / em
+    return W_TAIL_HIDDEN * max(0.0, 1.0 - length / TAIL_SEEN)
 
 
 def _reading_order_allows(
@@ -1298,9 +1420,9 @@ def _fit_in(scene: "_Scene", *, size: float, caption_size: float, may_shrink: bo
         may_shrink: Whether the type may be set smaller than that.
 
     Returns:
-        The lettering set in the first of `_FITS` in which all of it fits, if that is the
-        first; or else in the first in which no words are struck out either; or else in the
-        first in which it fits.
+        The lettering set in the first of `_FITS` in which all of it fits and reads well; or
+        else in the first in which no words are struck out; or else in the first in which it
+        fits, which then says that some are.
 
     Raises:
         BalloonPlacementError: It fits in none of them, for want of room for a box.
@@ -1308,22 +1430,21 @@ def _fit_in(scene: "_Scene", *, size: float, caption_size: float, may_shrink: bo
     """
     refused: list[BalloonPlacementError | SfxPlacementError] = []
     fitted: ScriptLayout | None = None
+    reads: _Reads | None = None
     for fit in _FITS:
-        if fit.scale != 1.0 and not may_shrink:
+        # Smaller type is for lettering with no room, not for a tail in the wrong place.
+        if fit.scale != 1.0 and (not may_shrink or not refused):
             break
         try:
-            laid_out = _lay_out(
-                scene, fit, size=size, caption_size=caption_size, or_struck=fitted is None
-            )
+            laid_out = _lay_out(scene, fit, size=size, caption_size=caption_size, better_than=reads)
         except (BalloonPlacementError, SfxPlacementError) as error:
             refused.append(error)
             continue
         if laid_out is None:
             continue
-        layout, clear = laid_out
-        if clear or not refused:
-            return layout
-        fitted = layout
+        fitted, reads = laid_out
+        if reads is _Reads.WELL:
+            return fitted
     if fitted is None:
         raise refused[0]
     return fitted
@@ -1353,46 +1474,53 @@ class _Down:
     Attributes:
         boxes: Each balloon's and caption's box.
         drawn: What is drawn of each, a shout's spikes included.
-        tails: Each balloon's tail, from the balloon to where it points.
+        tails: What each balloon's tail is drawn over.
         voices: Who speaks each, `None` for a caption.
     """
 
     boxes: list[BBox] = field(default_factory=list)
     drawn: list[BBox] = field(default_factory=list)
     voices: list[str | None] = field(default_factory=list)
-    tails: list[tuple[Point, Point]] = field(default_factory=list)
+    tails: list[_Shape] = field(default_factory=list)
 
     def add(
         self,
         placed: BBox,
         drawn: BBox,
-        tail: tuple[Point, Point] | None = None,
+        tail: Sequence[_Shape] = (),
         voice: str | None = None,
     ) -> None:
         """Put a box down."""
         self.boxes.append(placed)
         self.drawn.append(drawn)
         self.voices.append(voice)
-        if tail is not None:
-            self.tails.append(tail)
+        self.tails.extend(tail)
 
-    def struck_by(self, placed: BBox, drawn: BBox, tail: tuple[Point, Point] | None) -> bool:
+    def meets(self, drawn: BBox) -> bool:
+        """Whether the spikes of a shout drawn here would lie over another's."""
+        return any(drawn.overlap_area(other) > 0 for other in self.drawn)
+
+    def struck_by(self, placed: BBox, drawn: BBox, tail: Sequence[_Shape] = ()) -> bool:
         """Whether a box put here is drawn over the words of any of it, or it over the box's.
 
-        A bent tail is taken as straight, which is where it runs but for a face; and two
-        shouts whose spikes meet strike out no word.
+        Two shouts whose spikes meet strike out no word: `meets` says so.
         """
         return (
             any(drawn.overlap_area(other) > 0 for other in self.boxes)
             or any(placed.overlap_area(other) > 0 for other in self.drawn)
-            or any(_segment_hits_box(start, end, placed) for start, end in self.tails)
-            or (tail is not None and any(_segment_hits_box(*tail, other) for other in self.boxes))
+            or any(_hits_box(shape, placed) for shape in self.tails)
+            or any(_hits_box(shape, other) for shape in tail for other in self.boxes)
         )
 
 
 def _lay_out(
-    scene: _Scene, fit: _Fit, *, size: float, caption_size: float, or_struck: bool = True
-) -> tuple[ScriptLayout, bool] | None:
+    scene: _Scene,
+    fit: _Fit,
+    *,
+    size: float,
+    caption_size: float,
+    better_than: _Reads | None = None,
+) -> tuple[ScriptLayout, _Reads] | None:
     """Place a whole panel's lettering, set one way.
 
     Args:
@@ -1400,11 +1528,11 @@ def _lay_out(
         fit: How it is set.
         size: The dialogue type size the panel gives, which `fit` may set smaller.
         caption_size: The captions'.
-        or_struck: Whether a layout in which words are struck out will do.
+        better_than: How well it reads set another way, when it could be.
 
     Returns:
-        Everything that carries words, placed, and whether none of its words are struck out;
-        or `None` as soon as some are, when that will not do.
+        Everything that carries words, placed, and how well it reads; or `None` as soon as
+        that is no better than `better_than`.
 
     Raises:
         BalloonPlacementError: Some box had no legal position, set this way.
@@ -1457,10 +1585,11 @@ def _lay_out(
                 caption_size=caption_size,
             )
         laid = put
-        if not (laid.found[-1].place.clear or or_struck):
+        if better_than is not None and laid.found[-1].reads <= better_than:
             return None
     captions, balloons, found = laid.captions, laid.balloons, laid.found
 
+    reads = min((how.reads for how in found), default=_Reads.WELL)
     normal = size if balloons or not captions else caption_size
     crowding = Crowding(
         rebroken=any(how.rebroken for how in found),
@@ -1468,11 +1597,10 @@ def _lay_out(
         packed=fit.packed and bool(found),
         tightened=fit.tight and bool(found),
         type_size=(fit.type(normal), normal) if fit.type(normal) < normal else None,
+        struck=reads is _Reads.STRUCK,
     )
     given_up = crowding if crowding != Crowding() else None
-    return ScriptLayout(tuple(captions), tuple(balloons), effects, given_up), all(
-        how.place.clear for how in found
-    )
+    return ScriptLayout(tuple(captions), tuple(balloons), effects, given_up), reads
 
 
 @dataclass(slots=True)
@@ -1567,7 +1695,7 @@ def _put(
         laid.balloons.append(balloon)
         overhang = lettering.overhang((balloon.box.width, balloon.box.height))
         drawn = _Limits(overhang=overhang).drawn(balloon.box)
-        tail = (balloon.tail.start, balloon.tail.end)
+        tail = _tail_shapes(balloon.box, balloon.tail, kind=event.kind, em=lettering.font_size)
         laid.down.add(balloon.box, drawn, tail, event.by)
     laid.found.append(how)
     return laid
@@ -1659,11 +1787,18 @@ class _Set:
         block: The text, broken into lines.
         place: Where its box goes.
         rebroken: Whether it is broken otherwise than in its best shape.
+        reads: How well it can be read there.
     """
 
     block: TextBlock
     place: _Place
     rebroken: bool
+    reads: _Reads
+
+
+def _unstruck(place: _Place) -> _Reads:
+    """How well a box with no tail to see reads in a place."""
+    return _Reads.WELL if place.clear else _Reads.STRUCK
 
 
 def _set_where_it_fits(
@@ -1672,6 +1807,8 @@ def _set_where_it_fits(
     typeface: Typeface,
     fit: _Fit,
     find: Callable[[TextBlock], _Place | None],
+    *,
+    judge: Callable[[_Place], _Reads],
 ) -> _Set | None:
     """The best shaped setting of a text that has somewhere to go, and where.
 
@@ -1681,19 +1818,21 @@ def _set_where_it_fits(
         typeface: The family they are measured in.
         fit: Whether any but the best shape may be tried.
         find: The best place for a block, or `None` when it has none.
+        judge: How well it reads in a place.
 
     Returns:
-        The best shape with a clear place, or else the best with any; `None` when no shape
-        has one.
+        Of the shapes that have a place, the best of those that read best there; `None` when
+        none has one.
     """
     fitted: _Set | None = None
     for index, block in enumerate(line_breaks(text, font_size=font_size, typeface=typeface)):
         place = find(block)
         if place is not None:
-            here = _Set(block, place, rebroken=index > 0)
-            if place.clear or not fit.breaks:
-                return here
-            fitted = fitted or here
+            reads = judge(place)
+            if fitted is None or reads > fitted.reads:
+                fitted = _Set(block, place, rebroken=index > 0, reads=reads)
+            if reads is _Reads.WELL:
+                break
         if not fit.breaks:
             break
     return fitted
@@ -1734,13 +1873,31 @@ def _place_balloon(
     # A tail to a mouth inside the frame ends there wherever the balloon is, so the frame is
     # asked once and not for every place.
     mouth_inside = scene.frame.shape.contains(ShapelyPoint(speaker.mouth.x, speaker.mouth.y))
+    # A speaker's own face does not obstruct their own tail -- the tail is
+    # supposed to arrive there.
+    obstacles = [
+        *(other.face for actor_id, other in actors.items() if actor_id != event.by),
+        *bystanders.faces,
+    ]
+
+    routes: dict[BBox, TailRoute] = {}
+
+    def tail_from(place: BBox) -> TailRoute:
+        """Where the tail would run from a place, worked out once: it is asked several times."""
+        route = routes.get(place)
+        if route is None:
+            aim = speaker.mouth
+            if not mouth_inside:
+                aim = _within_frame(place.centre, aim, scene.frame)
+            route = routes[place] = route_tail(place, aim, obstacles, speaker_face=speaker.face)
+        return route
 
     def find(block: TextBlock) -> _Place | None:
         balloon_box = lettering.box_around(block)
         limits = replace(scene.limits, overhang=lettering.overhang(balloon_box))
 
         def score(candidate: BBox) -> float:
-            return _score(
+            cost = _score(
                 candidate,
                 speaker=speaker,
                 speaker_id=event.by,
@@ -1754,17 +1911,20 @@ def _place_balloon(
                 limits=limits,
                 bystanders=bystanders,
             )
+            if not math.isfinite(cost):
+                return cost
+            cost += _tail_cost(tail_from(candidate), lettering.font_size)
+            return cost + (W_CUT if down.meets(limits.drawn(candidate)) else 0.0)
 
         usual = _candidate_positions(
             speaker, balloon_box, limits.room(scene.panel), limits.direction
         )
 
-        def aim(candidate: BBox) -> Point:
-            if mouth_inside:
-                return speaker.mouth
-            return _within_frame(candidate.centre, speaker.mouth, scene.frame)
+        def tail(candidate: BBox) -> list[_Shape]:
+            route = tail_from(candidate)
+            return _tail_shapes(candidate, route, kind=event.kind, em=lettering.font_size)
 
-        found = _best_place(scene, fit, usual, score, down=down, limits=limits, aim=aim)
+        found = _best_place(scene, fit, usual, score, down=down, limits=limits, tail=tail)
         if found is None or fit.packed:
             return found
         return _better_place(
@@ -1774,14 +1934,24 @@ def _place_balloon(
             score,
             down=down,
             limits=limits,
-            aim=aim,
+            tail=tail,
+            tail_from=tail_from,
             em=lettering.font_size,
             options=options,
         )
 
-    found = at or _set_where_it_fits(
-        lettered((event,), 0), lettering.font_size, scene.typeface, fit, find
-    )
+    def judge(place: _Place) -> _Reads:
+        reads = _unstruck(place)
+        if reads is _Reads.WELL and not _shows(tail_from(place.box), lettering.font_size):
+            return _Reads.UNPOINTED
+        return reads
+
+    if at is not None:
+        found = replace(at, reads=judge(at.place))
+    else:
+        found = _set_where_it_fits(
+            lettered((event,), 0), lettering.font_size, scene.typeface, fit, find, judge=judge
+        )
     if found is None:
         raise BalloonPlacementError(
             f"no legal position for balloon {order} spoken by '{event.by}': every "
@@ -1791,12 +1961,6 @@ def _place_balloon(
         )
     block, best = found.block, found.place.box
 
-    # A speaker's own face does not obstruct their own tail -- the tail is
-    # supposed to arrive there.
-    obstacles = [
-        *(other.face for actor_id, other in actors.items() if actor_id != event.by),
-        *bystanders.faces,
-    ]
     balloon = PlacedBalloon(
         id=identifier,
         speaker=event.by,
@@ -1804,12 +1968,7 @@ def _place_balloon(
         kind=event.kind,
         box=best,
         block=block,
-        tail=route_tail(
-            best,
-            _within_frame(best.centre, speaker.mouth, scene.frame),
-            obstacles,
-            speaker_face=speaker.face,
-        ),
+        tail=tail_from(best),
     )
     return balloon, found
 
@@ -1827,7 +1986,8 @@ class _Look:
         score: What a place costs, infinite where the balloon may not go.
         down: The boxes read before it.
         limits: Where it may go, what is drawn past it included.
-        aim: Where its tail would point from a place.
+        tail: What its tail would be drawn over from a place.
+        tail_from: Where that tail would run.
         em: The type size.
         gap: What it keeps clear between it and other lettering.
         usual: The best of the usual places.
@@ -1843,7 +2003,8 @@ class _Look:
     score: Callable[[BBox], float]
     down: _Down
     limits: _Limits
-    aim: Callable[[BBox], Point]
+    tail: Callable[[BBox], Sequence[_Shape]]
+    tail_from: Callable[[BBox], TailRoute]
     em: float
     gap: float
     usual: _Place
@@ -1858,16 +2019,12 @@ class _Look:
         return known
 
     def _cost(self, candidate: BBox) -> float:
-        mouth = self.aim(candidate)
-        rim = _rim_point(candidate, mouth)
-        tail = rim.distance_to(_stop_at_face(rim, mouth, self.speaker.face))
+        route = self.tail_from(candidate)
+        tail = route.start.distance_to(route.end)
         drawn = self.limits.drawn(candidate)
         apart = min((_gap_between(drawn, other) for other in self.foreign), default=self.em)
-        # Two shouts' spikes may meet where their boxes do not: a blemish, as a cut spike is.
-        met = any(drawn.overlap_area(other) > 0 for other in self.down.drawn)
         return (
             self.score(candidate)
-            + (W_CUT if met else 0.0)
             + W_TAIL_ROOM * max(0.0, 1.0 - tail / (TAIL_ROOM * self.em))
             + W_APART * max(0.0, 1.0 - apart / self.em)
             + W_TOUCH * self.scene.frame.sides_touched(candidate, 2 * self.gap)
@@ -1903,9 +2060,7 @@ class _Look:
                 limits,
                 bystanders=self.scene.bystanders,
             )
-            and not down.struck_by(
-                candidate, limits.drawn(candidate), (candidate.centre, self.aim(candidate))
-            )
+            and not down.struck_by(candidate, limits.drawn(candidate), self.tail(candidate))
         )
 
     def sorted_out(self, candidates: Iterable[BBox]) -> tuple[list[BBox], list[BBox]]:
@@ -1953,7 +2108,8 @@ def _better_place(
     *,
     down: _Down,
     limits: _Limits,
-    aim: Callable[[BBox], Point],
+    tail: Callable[[BBox], Sequence[_Shape]],
+    tail_from: Callable[[BBox], TailRoute],
     em: float,
     options: int,
 ) -> _Place:
@@ -1974,7 +2130,8 @@ def _better_place(
         score: What a place costs, infinite where the balloon may not go.
         down: The boxes read before it.
         limits: Where it may go, what is drawn past it included.
-        aim: Where its tail would point from a place.
+        tail: What its tail would be drawn over from a place.
+        tail_from: Where that tail would run.
         em: The type size.
         options: How many other places to look for beside the best.
 
@@ -1997,7 +2154,8 @@ def _better_place(
         score=score,
         down=down,
         limits=limits,
-        aim=aim,
+        tail=tail,
+        tail_from=tail_from,
         em=em,
         gap=LOOK_GAP * min(scene.panel.width, scene.panel.height),
         usual=usual,
@@ -2007,7 +2165,10 @@ def _better_place(
     struck = 0.0 if usual.clear else W_STRUCK
     wrong = (W_COVERING if covers else 0.0) + struck
     usual = cheapest([look.at_cost(place, more=wrong, clear=usual.clear)]) or usual
-    if usual.clear and not covers:
+    # The usual places have their own distance from the face and from one another, but a corner
+    # may leave a tail nothing, and two bursts may meet.
+    pointed = _shows(tail_from(place), em) and not down.meets(limits.drawn(place))
+    if usual.clear and pointed and not covers:
         return usual
 
     size = (place.width, place.height)
@@ -2203,21 +2364,29 @@ def _place_off_panel(
     named = event.off_panel if isinstance(event.off_panel, Side) else None
     start = READING_STARTS[scene.limits.direction]
     prefer = event.prefer or (_SIDE_ZONES[named] if named is not None else start)
+    faces = [*(speaker.face for speaker in scene.speakers.values()), *scene.bystanders.faces]
+
+    def side_of(place: BBox) -> Side:
+        return named or _nearer_side(place, panel, scene.limits.direction)
+
+    def tail_from(place: BBox) -> TailRoute:
+        edge = _edge_point(place, side_of(place), scene.frame)
+        return route_tail(place, edge, faces, speaker_face=None)
 
     def find(block: TextBlock) -> _Place | None:
         balloon_box = lettering.box_around(block)
         limits = replace(scene.limits, overhang=lettering.overhang(balloon_box))
 
-        def aim(candidate: BBox) -> Point:
-            side = named or _nearer_side(candidate, panel, limits.direction)
-            return _edge_point(candidate, side, scene.frame)
+        def tail(candidate: BBox) -> list[_Shape]:
+            route = tail_from(candidate)
+            return _tail_shapes(candidate, route, kind=event.kind, em=lettering.font_size)
 
         return _caption_place(
-            scene, fit, balloon_box, prefer=prefer, down=down, limits=limits, aim=aim
+            scene, fit, balloon_box, prefer=prefer, down=down, limits=limits, tail=tail
         )
 
     found = _set_where_it_fits(
-        lettered((event,), 0), lettering.font_size, scene.typeface, fit, find
+        lettered((event,), 0), lettering.font_size, scene.typeface, fit, find, judge=_unstruck
     )
     if found is None:
         raise BalloonPlacementError(
@@ -2228,8 +2397,6 @@ def _place_off_panel(
         )
     block, best = found.block, found.place.box
 
-    side = named if named is not None else _nearer_side(best, panel, scene.limits.direction)
-    faces = [*(speaker.face for speaker in scene.speakers.values()), *scene.bystanders.faces]
     balloon = PlacedBalloon(
         id=identifier,
         speaker=event.by,
@@ -2237,8 +2404,8 @@ def _place_off_panel(
         kind=event.kind,
         box=best,
         block=block,
-        tail=route_tail(best, _edge_point(best, side, scene.frame), faces, speaker_face=None),
-        off_panel=side,
+        tail=tail_from(best),
+        off_panel=side_of(best),
     )
     return balloon, found
 
@@ -2251,12 +2418,13 @@ def _caption_place(
     prefer: PlacementZone,
     down: _Down,
     limits: _Limits,
-    aim: Callable[[BBox], Point] | None,
+    tail: Callable[[BBox], Sequence[_Shape]] | None,
 ) -> _Place | None:
     """The best place for a box with nobody in the panel to stay near, if it has one."""
 
     def score(candidate: BBox) -> float:
-        return _score_caption(
+        met = W_CUT if down.meets(limits.drawn(candidate)) else 0.0
+        return met + _score_caption(
             candidate,
             actors=scene.speakers,
             hulls=scene.hulls,
@@ -2270,7 +2438,7 @@ def _caption_place(
         )
 
     usual = _caption_positions(size, limits.room(scene.panel), limits.direction)
-    return _best_place(scene, fit, usual, score, down=down, limits=limits, aim=aim)
+    return _best_place(scene, fit, usual, score, down=down, limits=limits, tail=tail)
 
 
 def _best_place(
@@ -2281,7 +2449,7 @@ def _best_place(
     *,
     down: _Down,
     limits: _Limits,
-    aim: Callable[[BBox], Point] | None,
+    tail: Callable[[BBox], Sequence[_Shape]] | None,
 ) -> _Place | None:
     """The cheapest place for a box that is read in order, or `None` when it has none.
 
@@ -2292,7 +2460,7 @@ def _best_place(
         score: What a place costs, infinite where the box may not go.
         down: The boxes read before it.
         limits: Where it may go, what is drawn past it included.
-        aim: Where its tail would point from a place, for a box that has one.
+        tail: What its tail would be drawn over from a place, for a box that has one.
 
     Returns:
         One of the usual places, or, where `fit` looks everywhere, one anywhere in the panel
@@ -2301,8 +2469,8 @@ def _best_place(
     """
 
     def struck(candidate: BBox) -> bool:
-        tail = None if aim is None else (candidate.centre, aim(candidate))
-        return down.struck_by(candidate, limits.drawn(candidate), tail)
+        over = () if tail is None else tail(candidate)
+        return down.struck_by(candidate, limits.drawn(candidate), over)
 
     def at_cost(candidate: BBox) -> tuple[tuple[BBox, float], float]:
         """A place and its own cost, and what it is chosen by."""
@@ -2426,10 +2594,12 @@ def _place_caption(
             prefer=prefer,
             down=down,
             limits=scene.limits,
-            aim=None,
+            tail=None,
         )
 
-    found = _set_where_it_fits(lettered(scene.events, order), font_size, scene.typeface, fit, find)
+    found = _set_where_it_fits(
+        lettered(scene.events, order), font_size, scene.typeface, fit, find, judge=_unstruck
+    )
     if found is None:
         raise BalloonPlacementError(
             f"no legal position for caption {order}: every candidate either covered a "

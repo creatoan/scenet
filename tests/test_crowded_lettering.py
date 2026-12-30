@@ -113,7 +113,7 @@ class TestWhatGivesWay:
     @pytest.mark.parametrize(
         ("panel", "across", "events", "given_up"),
         [
-            ((600.0, 600.0, 0.4), 0.5, [(RAIN, SHOUT)], Crowding(rebroken=True)),
+            ((600.0, 600.0, 0.3), 0.5, [(TRAIN, SHOUT)], Crowding(rebroken=True)),
             (
                 (600.0, 600.0, 0.4),
                 0.35,
@@ -121,12 +121,17 @@ class TestWhatGivesWay:
                 Crowding(packed=True),
             ),
             (
-                (600.0, 600.0, 0.4),
+                (600.0, 600.0, 0.3),
                 0.5,
-                [(WAIT, SPEECH), (RAIN, SHOUT)],
+                [(WAIT, SPEECH), (TRAIN, SHOUT)],
                 Crowding(rebroken=True, packed=True),
             ),
-            ((500.0, 800.0, 0.4), 0.5, [(STATION, SHOUT)], Crowding(tightened=True)),
+            (
+                (600.0, 600.0, 0.3),
+                0.5,
+                [(RAIN, SHOUT), (TRAIN, SHOUT)],
+                Crowding(tightened=True),
+            ),
             (
                 (500.0, 800.0, 0.34),
                 0.5,
@@ -225,7 +230,7 @@ class TestTheFloors:
         assert _set(1000.0, 1000.0, 0.4, *events, across=0.35).crowding is not None
         with pytest.raises(BalloonPlacementError):
             _set(1000.0, 1000.0, 0.4, *events, across=0.35, type_size=35.0)
-        layout = _set(600.0, 600.0, 0.4, _say(RAIN, SHOUT), type_size=21.0)
+        layout = _set(600.0, 600.0, 0.3, _say(TRAIN, SHOUT), type_size=21.0)
         assert layout.balloons[0].block.font_size == 21.0
         assert layout.crowding == Crowding(rebroken=True)
 
@@ -282,7 +287,7 @@ class TestWordsThatAreStruckOut:
     DOWN = _Down(
         boxes=[BBox(100.0, 100.0, 50.0, 20.0)],
         drawn=[BBox(90.0, 95.0, 70.0, 30.0)],
-        tails=[(Point(125.0, 120.0), Point(125.0, 300.0))],
+        tails=[(Point(120.0, 120.0), Point(125.0, 300.0), Point(130.0, 120.0))],
     )
 
     @pytest.mark.parametrize(
@@ -310,8 +315,8 @@ class TestWordsThatAreStruckOut:
         self, placed: BBox, spikes: float, tail: Point | None, struck: bool
     ):
         drawn = BBox(placed.x - spikes, placed.y, placed.width + 2 * spikes, placed.height)
-        points = None if tail is None else (placed.centre, tail)
-        assert self.DOWN.struck_by(placed, drawn, points) is struck
+        shapes = () if tail is None else [(placed.centre, tail, Point(placed.x, placed.bottom))]
+        assert self.DOWN.struck_by(placed, drawn, shapes) is struck
 
     def test_a_way_with_none_is_taken_before_one_that_only_fits(self):
         """Three lines by one speaker, which fit sooner with a tail through the first."""

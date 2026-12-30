@@ -102,8 +102,8 @@ So candidates are generated map-labelling style — a ring of directions and rad
 speaker's head, plus the panel corners — and scored. Fewer evaluations, more natural results.
 
 Those positions are a sample, though, and a balloon a little wider can miss a gap that is there. So
-when the best of them covers a figure, or its tail runs through another balloon's words, the places
-between are looked at too, and only then. The first try at this treated the speaker's body like
+when the best of them covers a figure, has its tail or its spikes over another balloon's words, or
+leaves no tail to see, the places between are looked at too, and only then. The first try at this treated the speaker's body like
 anybody else's in that second look, and balloons moved off their speaker onto a bystander, or across
 the panel at the end of a long tail. What holds now is narrower:
 
@@ -111,8 +111,9 @@ the panel at the end of a long tail. What holds now is narrower:
 - **A place clear of every figure is taken when there is one**; otherwise only a place that covers no
   more of the speaker, and no more of anybody else, is any better.
 - **It looks no farther from the speaker than the ring goes**, so the tail stays short.
-- **The tail keeps its room**, one em of it, as a cost of its own. The ring keeps off the face by
-  itself; the places between do not, and the cheapest was the one against the face, with no tail to see.
+- **The tail keeps its room**, one em of it, as a cost of its own: the cheapest place between was the
+  one against the face. Under half an em a tail is not seen at all, and a balloon with none is said by
+  nobody, so that costs any balloon, wherever it is tried, more than covering somebody does.
 - **It keeps off the frame and off another speaker's balloon**, two smaller costs. A balloon in a corner,
   or less than an em from somebody else's, is still taken when every other place covers more.
 - **The rest of the script is placed before it is settled.** The best place for one line can be the one
@@ -125,6 +126,11 @@ the panel at the end of a long tail. What holds now is narrower:
 The grid is coarse, with the places against the last few boxes added, since a gap little larger than
 a balloon is most often there. The step is then halved a few times round the best place. The work a
 balloon takes is bounded, and a panel whose balloons are clear does none of it.
+
+A tail is tried as it is drawn: its triangle, the pieces of its curve or its bubbles. It used to be
+thirteen points along its middle, so a long tail stepped over a short caption, and the base of
+another lay on the first letters of the balloon beside it. The bend round a face keeps its own,
+coarser test, which is a preference and moves nothing.
 
 ### Emanata are a soft cost, not part of the hull
 
@@ -395,15 +401,17 @@ The order is by what the reader loses, and three things follow from it.
 
 - **The type of the whole panel is set smaller, never one balloon's.** One line in smaller type
   reads as muttered, which the author did not write.
-- **A layout with a tail through somebody's words is passed over for a later one without**, even
-  one in smaller type: small words can be read, and struck out words cannot. It is taken when no
-  other fits.
+- **A layout with a tail through somebody's words is passed over for a later one without**, and so
+  is one with a tail too short to be seen. That holds for the first layout too, the one an ordinary
+  panel gets, whose free place is often just none of the usual ones. Smaller type is not tried for
+  it: that is for words with no room. When no way is clean, the first in which everything fits is
+  taken, and the note says that words are drawn over.
 - **A size the author wrote does not change.** They chose it, and a refusal that says so is worth
   more to them than a size they did not ask for.
 
 The floor is 4.5 points in print. The faces, other boxes, insets and reading order are never given
-up. The work is bounded: at most twelve layouts, of at most nine shapes a box. A panel that fits is
-laid out once, as it always was.
+up. The work is bounded: at most twelve layouts, of at most nine shapes a box. A panel that fits
+and reads well is laid out once, as it always was.
 
 ### Kerning is applied, because the outlines are positioned here
 

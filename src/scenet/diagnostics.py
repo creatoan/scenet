@@ -1068,10 +1068,11 @@ _COMPILE_NOTES: dict[CompileNoteRule, Rule] = {
             "lettering gives way rather than the panel being refused, and in this order: a line "
             "is broken otherwise, the boxes are packed towards where reading starts, the margins "
             "come down, and last the type of the whole panel is set smaller, never under 15.75 "
-            "units, 4.5 points in print. The first way in which it all fits, with no tail drawn "
-            "through words, is taken, and the note names what was given up. A `lettering.size` "
-            "you wrote is never changed. When nothing is enough, the panel is refused as "
-            "`balloon-placement`."
+            "units, 4.5 points in print. The first way in which it all fits, with no tail or burst "
+            "drawn over other words, is taken, and the note names what was given up. When it all "
+            "fits but no way keeps every tail off the words, the note says that words are drawn "
+            "over; the type is not made smaller for that alone. A `lettering.size` you wrote is "
+            "never changed. When nothing is enough, the panel is refused as `balloon-placement`."
         ),
         help=(
             "Use fewer words or a wider panel, or split the lines across two panels. Or keep it, "

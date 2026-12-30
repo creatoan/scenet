@@ -733,6 +733,8 @@ def _crowded_note(crowding: Crowding | None) -> tuple[Diagnostic, ...]:
     if crowding.type_size is not None:
         size, normal = crowding.type_size
         given_up.append(f"type of {size:g} units instead of {normal:g}")
+    if crowding.struck:
+        given_up.append("words drawn over by a tail or a burst")
     if len(given_up) > 1:
         given_up[-2:] = [f"{given_up[-2]} and {given_up[-1]}"]
     return (

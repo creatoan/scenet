@@ -3,7 +3,6 @@
 # tests/test_invariants_generated.py read it: a line goes, or changes, when a fix lands.
 
 # Faults to fix before 1.0: each is a strict expected failure.
-- {rule: tails cross no caption or sound, picture: 67-written-like-a-screenplay.1, issue: "#387", grade: fault to fix before 1.0}
 - {rule: nothing leaves the panel, picture: 57-a-tail-that-bends, issue: "#387", grade: fault to fix before 1.0}
 
 # Tails across another balloon: strict expected failures.
@@ -12,10 +11,6 @@
 # with the default lettering.
 
 # The generated panels of invariants_sample.yaml that break a rule today.
-- {rule: tails cross no balloon, sample: sample-26, issue: "#387"}
-- {rule: tails cross no balloon, sample: sample-27, issue: "#387"}
-- {rule: tails cross no balloon, sample: sample-28, issue: "#387"}
-- {rule: tails cross no balloon, sample: sample-29, issue: "#387"}
 - {rule: no balloon covers a figure needlessly, sample: sample-06, balloon: b0, share: 6.1, issue: "#387"}
 
 # A matter of degree: a balloon over a figure although a place of its size is free, with the
