@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from fontTools.cffLib import CharStrings
 from fontTools.fontBuilder import FontBuilder
 from fontTools.misc.psCharStrings import T2CharString
 from fontTools.pens.ttGlyphPen import TTGlyphPen
@@ -144,6 +145,18 @@ DAMAGED = {
         "its `CFF2` table draws only 3 of its 4 glyphs",
     ),
 }
+
+
+def test_the_outlines_of_cff2_are_counted_and_not_their_names(monkeypatch: pytest.MonkeyPatch):
+    """Under fontTools 4.62, which Scenet admits, the names are those of every glyph."""
+    face = _short_charstrings("CFF2")
+
+    def every_glyph(_: CharStrings) -> list[str]:
+        return ORDER
+
+    monkeypatch.setattr(CharStrings, "keys", every_glyph)
+    with pytest.raises(DamagedOutlinesError, match="draws only 3 of its 4 glyphs"):
+        FontMetrics(WHERE, data=face)
 
 
 @pytest.mark.parametrize(("face", "said"), DAMAGED.values(), ids=DAMAGED)

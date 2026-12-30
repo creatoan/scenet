@@ -1105,7 +1105,9 @@ def _misplaced(font: TTFont) -> str | None:
     if "CFF2" in font:
         cff: Any = font["CFF2"]
         maxp: Any = font["maxp"]
-        drawn = len(cff.cff[0].CharStrings.keys())
+        # The outlines themselves: under fontTools 4.62 its names are the glyphs the face says
+        # it has, one for each whether drawn or not.
+        drawn = len(cff.cff[0].CharStrings.charStringsIndex)
         if drawn >= maxp.numGlyphs:
             return None
         return f"its `CFF2` table draws only {drawn:,} of its {maxp.numGlyphs:,} glyphs"
