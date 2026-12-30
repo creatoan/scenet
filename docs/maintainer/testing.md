@@ -857,27 +857,47 @@ These 7 are accepted, and `_luminance` 2, accepted with the colour policy below,
 **`solve/camera.py`** -- triaged: of the 7 survivors, 6 are killed by tests in
 `tests/test_camera.py`. Both shipped puppets measure from the top of the head at 0, where a
 sum and a difference from it agree, so the tests also frame a puppet measured from lower
-down, and one drawn a thousand times smaller. This one is accepted.
+down, and one drawn a thousand times smaller. Framing a figure in the pose it takes
+([#388](https://github.com/creatoan/scenet/issues/388)) brought most of the 13 more that run
+[`52735880973`](https://github.com/creatoan/scenet/actions/runs/52735880973) left. 11 are killed
+by `tests/test_framing_exactly.py`, whose figures are measured by hand. These 3 are accepted,
+numbered as in that run.
 
 | Mutant | Change | Why it cannot change an output |
 |---|---|---|
+| `CameraSolution.root_y_hung` 3 | `whole=False` to `whole=None` | Read only as a condition, where the two are the same. |
+| `CameraSolution.drop_to_rest` 20 | `drop > ROUNDING * panel_height` to `>=` | Only at a drop of exactly a billionth of the panel's height, which no output can show. |
 | `CameraSolution.pulled_back_to` 1 | `scale >= self.scale` to `>` | At an equal scale it builds a solution of the same framing, pullback 1.0, differing at most in `retreated_for`, which is read only when the pullback is below 1. |
 **`solve/staging.py`** -- triaged: of the 22 survivors, 13 are killed by tests in
 `tests/test_staging.py`. The one that does the most work frames a cast drawn five hundred
 times smaller: a puppet's units are its own, so the composition must come out the same,
-even with the whole cast less than one unit wide. These 8 are accepted. A ninth,
+even with the whole cast less than one unit wide. A ninth of those accepted then,
 `_facing_for` 5, is killed since a gaze may be aimed at somebody off panel, who is in no
 order (`tests/test_off_panel.py`; run `39038963872`). The width measurement has since moved
-from `_fit_cast_across_frame` to `_width_limit`, whose numbers the first three rows give.
+from `_fit_cast_across_frame` to `_width_limit`. Framing a figure in the pose it takes
+([#388](https://github.com/creatoan/scenet/issues/388)) brought most of the 11 more that run
+[`52735880973`](https://github.com/creatoan/scenet/actions/runs/52735880973) left. 8 are killed
+by `tests/test_framing_exactly.py`. These 11 are accepted, numbered as in that run.
 
 | Mutant | Change | Why it cannot change an output |
 |---|---|---|
-| `_width_limit` 11, 19 | widths measured with `facing_right` `None` or `False` | A mirrored silhouette is exactly as wide. |
-| `_width_limit` 25, 26 | widths measured from an origin of `(1, 0)` or `(0, 1)` | Moving a silhouette does not change its width. |
-| `_width_limit` 43 | `native_total <= 0` to `< 0` | Every part has a positive width or radius, so a cast's total width is never 0. |
+| `_width_limit` 11, 21 | widths measured with `facing_right` `None` or `False` | A mirrored silhouette is exactly as wide. |
+| `_width_limit` 27, 28 | widths measured from an origin of `(1, 0)` or `(0, 1)` | Moving a silhouette does not change its width. |
+| `_width_limit` 45 | `native_total <= 0` to `< 0` | Every part has a positive width or radius, so a cast's total width is never 0. |
+| `_ground_line_limit` 36 | `whole=False` to `whole=None` | Read only as a condition, where the two are the same. |
+| `_fit_cast_across_frame` 18 | `on_the_ground < camera.scale` to `<=` | When the two are equal, a full shot of the cast is no larger than either, and the next test turns it down. |
+| `_fit_cast_across_frame` 40 | `on_the_ground < full.scale` to `<=` | The two limits come from different lines of the figures, so they are equal only by coincidence. The scale is then the same either way, and only the headroom could differ. |
 | `_facing_for` 10 | `>` to `>=` | Only equal for an actor looking at itself, which the IR refuses as `reflexive-relation`. |
-| `solve_staging` 51 | extents measured with the root at `x = 1` | An extent is measured from the root wherever it stands; `TestAnExtentIsMeasuredFromTheRoot` holds that. |
-| `solve_staging` 61 | the expression left out when measuring extents | An expression moves the features inside the head, which the silhouette does not include. |
+| `solve_staging` 61 | extents measured with the root at `x = 1` | An extent is measured from the root wherever it stands; `TestAnExtentIsMeasuredFromTheRoot` holds that. |
+| `solve_staging` 72 | the expression left out when measuring extents | An expression moves the features inside the head, which the silhouette does not include. |
+**`solve/choice.py` and `solve/speakers.py`** -- run
+[`52735880973`](https://github.com/creatoan/scenet/actions/runs/52735880973) left 3 survivors, of
+which 2 are killed by `tests/test_framing_exactly.py`: a candidate cheaper by exactly a quantum,
+and a body of exactly three points. This one is accepted.
+
+| Mutant | Change | Why it cannot change an output |
+|---|---|---|
+| `cheapest` 2 | `best_cost = math.inf` to `None` | It is not read before a first candidate has replaced it. |
 **`solve/describe.py`** ([#76](https://github.com/creatoan/scenet/issues/76)) -- a fresh run,
 [`39124930311`](https://github.com/creatoan/scenet/actions/runs/39124930311), tried 177
 mutants and left 2, `_figure` 26 and 27: an expression's underscores read as spaces, which no
