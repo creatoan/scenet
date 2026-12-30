@@ -88,6 +88,8 @@ class Placement:
     scale: float
     facing_right: bool
     depth: int
+    #: How tall the figure is in its pose, measured once for the panel.
+    stature: Stature
 
     @property
     def origin(self) -> Point:
@@ -343,6 +345,7 @@ def _width_limit(
             facing_right=True,
             scale=1.0,
             origin=Point(0.0, 0.0),
+            measured=statures[actor],
         )
         native_total += posed.bounds.width
 
@@ -439,6 +442,7 @@ def solve_staging(
             facing_right=facings[actor],
             scale=camera.scale,
             origin=origin,
+            measured=statures[actor],
         )
         extents[actor] = _extent_of(posed, origin)
 
@@ -488,6 +492,7 @@ def solve_staging(
             scale=camera.scale,
             facing_right=facings[actor],
             depth=depths[actor],
+            stature=statures[actor],
         )
         # Emitted in draw order, then by the left-to-right order, so the output
         # sequence is itself deterministic and reads naturally in a diff.

@@ -113,9 +113,10 @@ class TestEveryPuppetWrittenBeforeLoadsUnchanged:
     @pytest.mark.parametrize("shot", list(ShotType))
     def test_a_human_crops_where_the_shot_says(self, name: str, shot: ShotType):
         puppet = default_library().get(name)
+        standing = stature(puppet, DEFAULT_POSE)
         crop = SHOT_TABLE[shot].crop
-        assert puppet.crop_landmark(crop) is crop
-        assert puppet.crop_line(crop) == puppet.landmarks[crop]
+        assert standing.crop_landmark(crop) is crop
+        assert standing.crop_line(crop) == puppet.landmarks[crop]
 
     def test_neither_key_is_written_back(self):
         """A model dump of a puppet that left both out does not grow them unasked."""
@@ -211,21 +212,22 @@ class TestAShotCropsAtTheNextLandmarkBelow:
         del four["landmarks"]["shoulders"]
         four["root_landmark"] = "chin"
         puppet = PuppetSpec.model_validate(four)
+        standing = stature(puppet, DEFAULT_POSE)
         table = _fallback_table()
         assert set(table) == set(ShotType)
         for shot, (names, crops) in table.items():
             assert SHOT_TABLE[shot].crop is names
-            assert puppet.crop_landmark(names) is crops
-            assert visible_height(stature(puppet, DEFAULT_POSE), shot) == puppet.landmarks[crops]
+            assert standing.crop_landmark(names) is crops
+            assert visible_height(standing, shot) == puppet.landmarks[crops]
 
     def test_a_declared_landmark_is_its_own_crop(self):
-        rex = PuppetSpec.model_validate(_rex())
+        rex = stature(PuppetSpec.model_validate(_rex()), DEFAULT_POSE)
         assert rex.crop_landmark(Landmark.SHOULDERS) is Landmark.SHOULDERS
         assert rex.crop_landmark(Landmark.CHEST) is Landmark.FEET
         assert rex.crop_line(Landmark.CHEST) == 320
 
     def test_it_never_shows_less(self):
-        rex = PuppetSpec.model_validate(_rex())
+        rex = stature(PuppetSpec.model_validate(_rex()), DEFAULT_POSE)
         order = list(Landmark)
         for landmark in Landmark:
             crops = rex.crop_landmark(landmark)
@@ -246,12 +248,11 @@ def _rex_at(shot: ShotType, angle: str = "eye_level") -> PanelCore:
     )
 
 
+_REX_STANDING = stature(PuppetSpec.model_validate(_rex()), DEFAULT_POSE)
 #: The shots that crop Rex at its feet: those that name `feet`, and those that name a
 #: landmark it leaves out above them.
 AT_FEET = [
-    shot
-    for shot in ShotType
-    if PuppetSpec.model_validate(_rex()).crop_landmark(SHOT_TABLE[shot].crop) is Landmark.FEET
+    shot for shot in ShotType if _REX_STANDING.crop_landmark(SHOT_TABLE[shot].crop) is Landmark.FEET
 ]
 
 

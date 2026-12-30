@@ -176,9 +176,9 @@ class Stature:
     def crop_landmark(self, landmark: Landmark) -> Landmark:
         """The landmark a shot that crops at `landmark` crops this figure at.
 
-        The landmark itself if the figure has it, or else the next one it has below: the rule
-        of :meth:`PuppetSpec.crop_landmark
-        <scenet.assets.contract.PuppetSpec.crop_landmark>`, over the lines the pose leaves.
+        The landmark itself if the figure has it, or else the next one it has below: the shot
+        shows more of the body, never less. A person standing has every one, so a shot crops
+        them where it says. `feet` is the lowest, which every figure has.
         """
         order = list(Landmark)
         below = order[order.index(landmark) :]
@@ -364,8 +364,9 @@ def stature(spec: PuppetSpec, pose: str) -> Stature:
         >>> stature(alice, "pointing").landmarks == alice.landmarks
         True
     """
-    posed, face = _in_own_units(spec, pose)
     standing, standing_face = _in_own_units(spec, DEFAULT_POSE)
+    # Most figures stand, and are not posed twice for it.
+    posed, face = (standing, standing_face) if pose == DEFAULT_POSE else _in_own_units(spec, pose)
     head = spec.units_per_head
 
     def rounded(length: float) -> float:
@@ -416,6 +417,7 @@ def resolve(
     scale: float,
     origin: Point,
     expression: str = "neutral",
+    measured: Stature | None = None,
 ) -> ResolvedPuppet:
     """Pose, mirror, scale and place a puppet.
 
@@ -426,6 +428,9 @@ def resolve(
     `expression` selects which face is drawn. It is validated and carried here, but
     the states it names are not applied until the marks are built -- feature *points*
     are where the anatomy is, and are the same whatever the face is doing.
+
+    `measured` is the puppet's :func:`stature` in this pose, from a caller that has it: to
+    measure it poses the puppet twice more, so a panel measures each figure once.
     """
     if spec.expressions:
         spec.expression_states(expression)
@@ -467,7 +472,7 @@ def resolve(
         scale=scale,
         joints=joints,
         anchors=anchors,
-        landmarks=_landmarks_in_panel(stature(spec, pose), origin.y, scale),
+        landmarks=_landmarks_in_panel(measured or stature(spec, pose), origin.y, scale),
         parts=tuple(parts),
         face=face,
         gaze=gaze if gaze.length else Vector(mirror, 0.0),

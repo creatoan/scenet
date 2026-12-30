@@ -329,8 +329,7 @@ class Landmark(StrEnum):
 #: The landmarks a puppet of each plan must declare, head to foot. A person has every one, and
 #: any shot may crop at any of them. A quadruped has a head, eyes, a chin and feet in the sense
 #: a shot means; it may declare the others too. A shot that names one a puppet leaves out crops
-#: at the next it declares below: `PuppetSpec.crop_landmark`. Normative:
-#: `docs/reference/asset_contract.md`.
+#: at the next it declares below. Normative: `docs/reference/asset_contract.md`.
 REQUIRED_LANDMARKS: Mapping[BodyPlan, tuple[Landmark, ...]] = MappingProxyType(
     {
         BodyPlan.HUMAN: tuple(Landmark),
@@ -1098,47 +1097,6 @@ class PuppetSpec(Strict):
                     what,
                 )
         return self
-
-    def crop_landmark(self, landmark: Landmark) -> Landmark:
-        """The landmark a shot that crops at `landmark` crops this puppet at.
-
-        The landmark itself if the puppet declares it, or else the next one it declares
-        below it: the shot shows more of the body, never less. A person declares every one,
-        so a shot crops a person where it says.
-
-        Args:
-            landmark: The landmark a shot type names.
-
-        Returns:
-            One the puppet declares, at or below `landmark`. `feet` at the lowest, which every
-            plan requires.
-
-        Example:
-            >>> from scenet import Landmark, default_library
-            >>> default_library().get("alice").crop_landmark(Landmark.WAIST).value
-            'waist'
-        """
-        order = list(Landmark)
-        below = order[order.index(landmark) :]
-        return next((each for each in below if each in self.landmarks), Landmark.FEET)
-
-    def crop_line(self, landmark: Landmark) -> float:
-        """How far below the top of the head a shot that crops at `landmark` cuts.
-
-        Args:
-            landmark: The landmark a shot type names.
-
-        Returns:
-            How far below `head_top` the landmark `crop_landmark` gives for it lies, in the
-            puppet's own units.
-
-        Example:
-            >>> from scenet import Landmark, default_library
-            >>> alice = default_library().get("alice")
-            >>> alice.crop_line(Landmark.CHIN) == alice.landmarks[Landmark.CHIN]
-            True
-        """
-        return self.landmarks[self.crop_landmark(landmark)]
 
     @property
     def total_height(self) -> float:

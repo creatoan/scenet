@@ -1015,6 +1015,7 @@ def _compile_ir(
             facing_right=placement.facing_right,
             scale=placement.scale,
             origin=placement.origin,
+            measured=placement.stature,
         )
         for placement in placements
     }

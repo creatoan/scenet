@@ -9,6 +9,7 @@ is framed exactly as before.
 The poses here are this file's own, so that no change to a shipped one moves a test.
 """
 
+from collections import Counter
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
@@ -18,6 +19,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 import scenet
+from scenet.assets import kinematics
 from scenet.assets.contract import (
     CORE_POSES,
     DEFAULT_LIBRARY_PATH,
@@ -26,8 +28,9 @@ from scenet.assets.contract import (
     PuppetSpec,
     default_library,
 )
-from scenet.assets.kinematics import stature
+from scenet.assets.kinematics import ResolvedPuppet, Stature, resolve, solve_pose, stature
 from scenet.core import CoreActor, PanelCore
+from scenet.geom import Point
 from scenet.ir import CameraAngle, ShotType
 from scenet.safe_yaml import load
 from scenet.solve.camera import SHOT_TABLE, headroom_for, solve_camera
@@ -453,3 +456,46 @@ def test_any_pose_is_framed_with_its_face_in_and_the_ladder_whole(
     )
     floor = full.head_top_y + posed.landmarks[Landmark.FEET] * full.scale
     assert floor + posed.overhang * full.scale <= HEIGHT + 1e-6 or full.scale == standing.scale
+
+
+class TestAFigureIsMeasuredOnce:
+    """Counted, not timed: to measure a figure poses it, and a panel resolves it several times."""
+
+    @pytest.fixture
+    def posings(self, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+        """The pose of each call to `solve_pose`, as it is made."""
+        seen: list[str] = []
+
+        def counted(spec: PuppetSpec, pose: str) -> tuple[dict[str, Point], dict[str, float]]:
+            seen.append(pose)
+            return solve_pose(spec, pose)
+
+        monkeypatch.setattr(kinematics, "solve_pose", counted)
+        return seen
+
+    @pytest.mark.parametrize("shot", [ShotType.FULL_SHOT, ShotType.MEDIUM_SHOT])
+    def test_two_people_standing(self, posings: list[str], shot: ShotType):
+        alice = _shipped("alice")
+        _compiled((alice, "standing_neutral"), (alice, "standing_neutral"), shot=shot)
+        # Each is measured, then drawn to see its width, its reach, and where it stands.
+        assert posings == ["standing_neutral"] * 8
+
+    @pytest.mark.parametrize("shot", [ShotType.FULL_SHOT, ShotType.MEDIUM_SHOT])
+    def test_two_people_in_a_pose(self, posings: list[str], shot: ShotType):
+        alice = _shipped("alice")
+        _compiled((alice, "on_a_seat"), (alice, "on_a_seat"), shot=shot)
+        assert Counter(posings) == {"standing_neutral": 2, "on_a_seat": 8}
+
+    @pytest.mark.parametrize("pose", ["standing_neutral", "on_a_seat"])
+    def test_what_it_is_given_is_what_it_would_measure(self, pose: str):
+        def drawn(measured: Stature | None) -> ResolvedPuppet:
+            return resolve(
+                ALICE,
+                pose=pose,
+                facing_right=True,
+                scale=2.0,
+                origin=Point(0.0, 0.0),
+                measured=measured,
+            )
+
+        assert drawn(stature(ALICE, pose)) == drawn(None)
