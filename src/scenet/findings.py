@@ -147,10 +147,22 @@ class Diagnostic:
         Returns:
             A hex digest, stable across runs, platforms and releases.
         """
-        place = json.dumps(list(self.path), ensure_ascii=False, separators=(",", ":"))
-        file = reported_path(self.source, root=root) if self.source else ""
-        said = f"{self.rule}\n{place}\n".encode("utf-8", "surrogatepass")
-        return hashlib.sha256(said + _name_bytes(file)).hexdigest()[:32]
+        return fingerprint_of(self, reported_path(self.source, root=root) if self.source else "")
+
+
+def fingerprint_of(item: Diagnostic, file: str) -> str:
+    """:meth:`Diagnostic.fingerprint`, for a caller that has the file's reported path.
+
+    Args:
+        item: The finding.
+        file: What `reported_path` gives its `source`, or `""` when it has none.
+
+    Returns:
+        The finding's fingerprint.
+    """
+    place = json.dumps(list(item.path), ensure_ascii=False, separators=(",", ":"))
+    said = f"{item.rule}\n{place}\n".encode("utf-8", "surrogatepass")
+    return hashlib.sha256(said + _name_bytes(file)).hexdigest()[:32]
 
 
 def allowed_shown(item: Diagnostic) -> list[str] | None:
@@ -266,19 +278,17 @@ def reported_path(source: Path, *, root: Path | None) -> str:
     return f"{outside_folder(path.parent, top)}/{path.name}"
 
 
-def uri_for(source: Path | None, *, root: Path | None) -> str:
-    """A file's `uri` in a SARIF report: its reported path, percent-encoded.
+def uri_of(path: str) -> str:
+    """A reported path as a SARIF `uri` writes it: percent-encoded.
 
     SARIF 2.1.0 section 3.10 asks for a URI as RFC 3986 writes one, so a space, a `#` or a
     letter out of ASCII is its UTF-8 in percent-encoding. A byte of a name that is not
     Unicode is that byte, as `Path.as_uri` writes it.
 
     Args:
-        source: The file, or `None` for in-memory text.
-        root: Directory the path is relative to, as for `reported_path`.
+        path: What `reported_path` gives a file, or the name of a text that has none.
 
     Returns:
         A relative URI reference.
     """
-    path = "<string>" if source is None else reported_path(source, root=root)
     return quote(_name_bytes(path), safe="/")

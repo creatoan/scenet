@@ -7,7 +7,9 @@ finding rendered twice -- so several of these tests assert exactly that.
 
 import ast
 import json
+import os
 import re
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -27,7 +29,6 @@ from scenet.diagnostics import (
     Region,
     _from_validation_error,
     _region_json,
-    _uri_for,
     diagnose_file,
     diagnose_script,
     diagnose_source,
@@ -806,17 +807,83 @@ class TestErrorsThatEscapeTheCompiler:
         assert UnknownPuppetError("no puppet 'ghost'").detail == "no puppet 'ghost'"
 
 
+def _results(found: list[Diagnostic], root: Path) -> list[dict[str, Any]]:
+    return to_sarif(found, root=root)["runs"][0]["results"]
+
+
+def _uri_in(result: dict[str, Any]) -> str:
+    return result["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
+
+
+def _uri_of(source: Path | None) -> str:
+    finding = Diagnostic(rule="unknown-key", message="m", source=source)
+    (result,) = _results([finding], Path.cwd())
+    return _uri_in(result)
+
+
+def _counted(real: Callable[..., Any], asked: list[None]) -> Callable[..., Any]:
+    def ask(*args: Any, **kwargs: Any) -> Any:
+        asked.append(None)
+        return real(*args, **kwargs)
+
+    return ask
+
+
+class TestASarifReportLooksAFileUpOnce:
+    """Each look-up of a file asks the system about every folder above it. Two for every
+    finding made a report of 2,000 take ten times what the same text does on Windows."""
+
+    def _asked(self, found: list[Diagnostic], root: Path) -> int:
+        asked: list[None] = []
+        with pytest.MonkeyPatch.context() as patched:
+            for name in ("stat", "lstat", "getcwd"):
+                patched.setattr(os, name, _counted(getattr(os, name), asked))
+            to_sarif(found, root=root)
+        return len(asked)
+
+    def test_it_asks_the_system_no_more_for_a_thousand_findings_than_for_two(self, tmp_path: Path):
+        sources = [tmp_path / "a.panel.yaml", tmp_path / "b.panel.yaml"]
+        for source in sources:
+            source.write_text("cast: {}\n", encoding="utf-8")
+        two = [Diagnostic(rule="unknown-key", message="m", source=source) for source in sources]
+        assert 0 < self._asked(two, tmp_path) == self._asked(two * 500, tmp_path)
+
+    def test_each_result_names_its_own_file(self, tmp_path: Path):
+        """One look-up a file, and never one file's answer for another."""
+        root = tmp_path / "root"
+        root.mkdir()
+        named = {
+            root / "a b#.panel.yaml": "a%20b%23.panel.yaml",
+            root / "other.panel.yaml": "other.panel.yaml",
+            None: "%3Cstring%3E",
+        }
+        outside = tmp_path / "far.panel.yaml"
+        found = [
+            Diagnostic(rule="unknown-key", message="m", path=("cast", str(index)), source=source)
+            for index, source in enumerate([*named, outside, *reversed(named)])
+        ]
+        results = _results(found, root)
+        for finding, result in zip(found, results, strict=True):
+            if finding.source == outside:
+                assert re.fullmatch(r"outside/[0-9a-f]{12}/far\.panel\.yaml", _uri_in(result))
+            else:
+                assert _uri_in(result) == named[finding.source]
+            assert result["partialFingerprints"] == {
+                FINGERPRINT_KEY: finding.fingerprint(root=root)
+            }
+
+
 class TestUriHandling:
     """How a report names a file; `tests/test_finding_files.py` holds the rest."""
 
     def test_a_path_outside_the_root_does_not_leak_an_absolute_path(self, tmp_path: Path):
         """Absolute paths in output are forbidden outright -- they break determinism."""
-        uri = _uri_for(tmp_path / "elsewhere.panel.yaml", root=Path.cwd())
+        uri = _uri_of(tmp_path / "elsewhere.panel.yaml")
         assert re.fullmatch(r"outside/[0-9a-f]{12}/elsewhere\.panel\.yaml", uri)
 
     def test_in_memory_text_is_named_rather_than_left_blank(self):
         """SARIF rejects an empty string for a required property."""
-        assert _uri_for(None, root=None) == "%3Cstring%3E"
+        assert _uri_of(None) == "%3Cstring%3E"
 
 
 class TestRegionsSarifWillAccept:

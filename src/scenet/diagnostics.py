@@ -84,8 +84,14 @@ from scenet.errors import (
     UnknownPoseError,
     UnknownPuppetError,
 )
-from scenet.findings import Diagnostic, allowed_shown, suggestion_shown
-from scenet.findings import uri_for as _uri_for
+from scenet.findings import (
+    Diagnostic,
+    allowed_shown,
+    fingerprint_of,
+    reported_path,
+    suggestion_shown,
+    uri_of,
+)
 from scenet.frontends.common import (
     LANGUAGE_REFERENCE,
     LAYOUT_KEYS,
@@ -1391,11 +1397,11 @@ def _file_fault(
     return _located(exc, text, source, prefix=prefix)
 
 
-def _location(item: Diagnostic, root: Path | None) -> dict[str, Any]:
+def _location(item: Diagnostic, uri: str) -> dict[str, Any]:
     """Where a SARIF result is: its file and region, and the panel it is in when it is in one."""
     location: dict[str, Any] = {
         "physicalLocation": {
-            "artifactLocation": {"uri": _uri_for(item.source, root=root)},
+            "artifactLocation": {"uri": uri},
             "region": _region_json(item.region or DOCUMENT_START),
         }
     }
@@ -3671,18 +3677,25 @@ def to_sarif(found: list[Diagnostic], *, root: Path | None = None) -> dict[str, 
         for name in used
     ]
 
-    results = [
-        {
-            "ruleId": f"{RULE_NAMESPACE}/{item.rule}",
-            "ruleIndex": index_of[item.rule],
-            "level": item.level,
-            "message": {"text": item.message},
-            "locations": [_location(item, root)],
-            "partialFingerprints": {FINGERPRINT_KEY: item.fingerprint(root=root)},
-            **_properties(item),
-        }
-        for item in found
-    ]
+    # A file is looked up once, however many findings are in it: each look-up asks the
+    # system about every folder above the file, and two a finding was most of the time a
+    # long report took. By the path as written, which is what a look-up answers for.
+    written = {str(item.source): item.source for item in found if item.source is not None}
+    files = {name: reported_path(source, root=root) for name, source in written.items()}
+    results = []
+    for item in found:
+        file = "" if item.source is None else files[str(item.source)]
+        results.append(
+            {
+                "ruleId": f"{RULE_NAMESPACE}/{item.rule}",
+                "ruleIndex": index_of[item.rule],
+                "level": item.level,
+                "message": {"text": item.message},
+                "locations": [_location(item, uri_of(file or "<string>"))],
+                "partialFingerprints": {FINGERPRINT_KEY: fingerprint_of(item, file)},
+                **_properties(item),
+            }
+        )
 
     return {
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
