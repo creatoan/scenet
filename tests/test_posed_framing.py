@@ -428,28 +428,27 @@ def _span(puppet: PuppetSpec, pose: str, camera: CameraSolution, root_y: float) 
     ).bounds
 
 
+@settings(max_examples=150, deadline=None)
+@given(pose=_ANY_POSE, angle=st.sampled_from(ANGLES), shot=st.sampled_from(WHOLE))
+def test_the_body_is_in_the_panel_in_any_pose(
+    pose: dict[str, int], angle: CameraAngle, shot: ShotType
+):
+    poses = {**ALICE.poses, "any": pose}
+    alice, armless = (puppet.model_copy(update={"poses": poses}) for puppet in (ALICE, ARMLESS))
+    posed = stature(alice, "any")
+    camera = _camera(posed, shot, angle)
+    root = camera.root_y_framed(posed)
+    body = _span(armless, "any", camera, root)
+    assert body.y >= camera.head_top_y - 1e-3
+    assert body.bottom <= HEIGHT + 1e-3
+    drawn = _span(alice, "any", camera, root)
+    # The arms are in too, unless the figure is as small as it is standing at a full shot.
+    standing = _camera(stature(alice, "standing_neutral"), ShotType.FULL_SHOT, angle)
+    assert (drawn.y >= -1e-3 and drawn.bottom <= HEIGHT + 1e-3) or (camera.scale <= standing.scale)
+
+
 class TestAShotOfTheWholeFigure:
     """Rule 3: it measures the body, not from the head to the floor."""
-
-    @settings(max_examples=150, deadline=None)
-    @given(pose=_ANY_POSE, angle=st.sampled_from(ANGLES), shot=st.sampled_from(WHOLE))
-    def test_the_body_is_in_the_panel_in_any_pose(
-        self, pose: dict[str, int], angle: CameraAngle, shot: ShotType
-    ):
-        poses = {**ALICE.poses, "any": pose}
-        alice, armless = (puppet.model_copy(update={"poses": poses}) for puppet in (ALICE, ARMLESS))
-        posed = stature(alice, "any")
-        camera = _camera(posed, shot, angle)
-        root = camera.root_y_framed(posed)
-        body = _span(armless, "any", camera, root)
-        assert body.y >= camera.head_top_y - 1e-3
-        assert body.bottom <= HEIGHT + 1e-3
-        drawn = _span(alice, "any", camera, root)
-        # The arms are in too, unless the figure is as small as it is standing at a full shot.
-        standing = _camera(stature(alice, "standing_neutral"), ShotType.FULL_SHOT, angle)
-        assert (drawn.y >= -1e-3 and drawn.bottom <= HEIGHT + 1e-3) or (
-            camera.scale <= standing.scale
-        )
 
     @pytest.mark.parametrize("angle", ANGLES)
     @pytest.mark.parametrize("shot", WHOLE)
