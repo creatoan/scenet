@@ -11,6 +11,7 @@ The poses here are this file's own, so that no change to a shipped one moves a t
 
 from collections import Counter
 from collections.abc import Callable
+from dataclasses import replace
 from itertools import pairwise, permutations
 from pathlib import Path
 from typing import Any
@@ -785,6 +786,21 @@ class TestTheFirstMemberCounts:
         pair = [seated, standing] if seated_first else [standing, seated]
         first, tallest = _tops(pair, whole=shot in WHOLE)
         assert (first, tallest) == ((750 if seated_first else 782), 782)
+
+    def test_somebody_seated_counts_by_whom_they_come_nearest_to_beside(self):
+        """Beside each of the others in turn, and the largest is taken, to the unit."""
+        seated, standing = (stature(ALICE, pose) for pose in ("on_a_seat", "standing_neutral"))
+        # Seated too, and 1.8 times her size: 600 taller when both stand.
+        tall = replace(
+            seated,
+            landmarks={line: 1.8 * down for line, down in seated.landmarks.items()},
+            declared={line: 1.8 * down for line, down in seated.declared.items()},
+            rise=1.8 * seated.rise,
+        )
+        sits = seated.above_floor(whole=True)
+        assert _tops([seated, standing], whole=True) == (750, 750)
+        assert _tops([seated, tall], whole=True) == (sits, pytest.approx(1.8 * sits))
+        assert _tops([seated, standing, tall], whole=True) == (750, pytest.approx(1.8 * sits))
 
     def test_two_seated_count_as_they_are(self):
         seated = [stature(each, "on_a_seat") for each in (ALICE, BOB)]
