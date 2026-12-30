@@ -28,6 +28,7 @@ from scenet.solve.balloons import (
     W_TAIL_FACE,
     TailRoute,
     _best_place,
+    _better_place,
     _caption_place,
     _curve_hits,
     _Down,
@@ -666,6 +667,108 @@ class TestAPlaceAnywhereInThePanel:
         down.add(BBox(0.0, 0.0, 0.0, 0.0), PANEL)
         place = self._found(down)
         assert (place.clear, place.cost) == (False, 2.0 + W_STRUCK)
+
+
+def _whole(place: BBox) -> Any:
+    return box(place.x, place.y, place.right, place.bottom)
+
+
+class TestABetterPlace:
+    """Looked for where something is wrong with the usual one, above the speaker's head."""
+
+    USUAL = BBox(250.0, 200.0, *SIZE)
+
+    def _found(
+        self,
+        *,
+        clear: bool = True,
+        score: Callable[[BBox], float] = lambda _: 1.0,
+        length: Callable[[BBox], float] = lambda _: 500.0,
+        hulls: dict[str, Any] | None = None,
+        down: _Down | None = None,
+        options: int = 0,
+    ) -> _Place:
+        def tail(_: BBox) -> list[tuple[Point, ...]]:
+            return []
+
+        def tail_from(place: BBox) -> TailRoute:
+            return TailRoute(start=Point(0.0, 0.0), end=Point(0.0, length(place)))
+
+        return _better_place(
+            _scene(hulls=hulls or {}),
+            "a",
+            _Place(self.USUAL, clear, 1.0),
+            score,
+            down=down or _Down(),
+            limits=_Limits(),
+            tail=tail,
+            tail_from=tail_from,
+            em=20.0,
+            options=options,
+        )
+
+    def test_is_not_looked_for_where_nothing_is(self):
+        found = self._found(score=lambda place: 1.0 if place == self.USUAL else 0.0)
+        assert found.box == self.USUAL
+
+    def test_leaves_the_tail_room_to_be_seen(self):
+        """Nobody is covered and no word struck out: it is the tail alone."""
+        found = self._found(
+            score=lambda place: 9.0 if place == self.USUAL else 1.0,
+            length=lambda place: 0.0 if place == self.USUAL else 500.0,
+        )
+        assert found.box != self.USUAL
+        assert found.others == ()
+
+    def test_keeps_two_bursts_from_meeting(self):
+        """Its tail is long enough to see."""
+        down = _Down()
+        down.add(BBox(0.0, 0.0, 0.0, 0.0), self.USUAL)
+        found = self._found(score=lambda place: 9.0 if place == self.USUAL else 1.0, down=down)
+        assert found.box != self.USUAL
+
+    @pytest.mark.parametrize(("deep", "moved"), [(16.0, True), (15.0, False)])
+    def test_uncovers_the_speaker_from_the_least_share_that_counts(self, deep: float, moved: bool):
+        """Half a unit across and sixteen down, of a box of forty by twenty, is that share."""
+        over = _whole(BBox(self.USUAL.x, self.USUAL.y, 0.5, deep))
+        assert (_shares_over([self.USUAL], [over])[0] >= CLEAR_SHARE) is moved
+        assert (self._found(hulls={"a": over}).box != self.USUAL) is moved
+
+    def test_uncovers_words_though_it_covers_the_speaker(self):
+        """The speaker fills the panel, and the usual place is the cheapest but for the words."""
+        found = self._found(
+            clear=False,
+            score=lambda place: 0.0 if place == self.USUAL else 1.0,
+            hulls={"a": _whole(PANEL)},
+        )
+        assert (found.clear, found.box != self.USUAL) == (True, True)
+
+    def test_a_captions_neighbour_keeps_no_more_than_the_gap(self, monkeypatch: pytest.MonkeyPatch):
+        """A type size is what is kept from another speaker's balloon."""
+        gaps: list[tuple[float, ...]] = []
+
+        def looking(_size: Any, _room: Any, _boxes: Any, kept: Any, _way: Any) -> list[BBox]:
+            gaps.append(tuple(kept))
+            return []
+
+        monkeypatch.setattr(balloons, "_look_positions", looking)
+        for voice in (None, "a", "b"):
+            down = _Down()
+            down.add(BBox(0.0, 0.0, 9.0, 9.0), BBox(0.0, 0.0, 9.0, 9.0), (), voice)
+            self._found(clear=False, down=down)
+        assert gaps == [(GAP,), (GAP,), (20.0, GAP)]
+
+    def test_is_better_itself_whatever_the_next_best_is(self, monkeypatch: pytest.MonkeyPatch):
+        """The next best are for the lines that follow to choose from, once it is."""
+        priced = iter([9.0, 0.5])
+
+        def nearby(_look: _Look, best: _Place, **_: Any) -> _Place:
+            return _Place(best.box, True, next(priced))
+
+        monkeypatch.setattr(_Look, "nearby", nearby)
+        down = _Down()
+        down.add(BBox(0.0, 0.0, 0.0, 0.0), self.USUAL)
+        assert self._found(options=1, down=down).box == self.USUAL
 
 
 class TestPackedLettering:

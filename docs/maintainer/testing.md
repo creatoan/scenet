@@ -840,6 +840,8 @@ it found after the functions above, leg by leg, numbered as in that run:
 | `_place_balloon` 4, 5 | a mouth inside the frame taken for one outside | The tail then ends where the line to the mouth leaves the frame, or at the mouth when it does not, which is the case. |
 | `_place_balloon` 13, 14 | a tail worked out again each time | The cache only saves work: the same place has the same tail. |
 
+- `_Look` to `_better_place`: 34 of 394 survived, and the same tests kill 28. The 6 others,
+  `_Look.sorted_out` 7, 11 and 20 and `_better_place` 10, 13 and 14, are accepted above.
 - `_gap_between` to `_place_caption`: 42 of 591 survived, and the same tests kill 26. The 16 others
   are accepted: the nine of `_edge_point`, `_within_frame` 16 and 18, `_Frame.holds` 26, 48, 50 and
   57, all above, and `_best_place` 18, a price asked of a place that may not be used, which more
