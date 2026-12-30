@@ -24,8 +24,10 @@ from scenet.solve.balloons import (
     RING_RADII,
     W_CUT,
     W_PACKED,
+    W_STRUCK,
     W_TAIL_FACE,
     TailRoute,
+    _best_place,
     _caption_place,
     _curve_hits,
     _Down,
@@ -624,6 +626,46 @@ class TestTheSpikesOfAShout:
         face = Circle(beside.right + 15.0, beside.centre.y, 10.0)
         assert self._cost(beside, (10.0, 0.0), face) == W_CUT
         assert self._cost(beside, (4.0, 0.0), face) == 0.0
+
+
+@pytest.mark.parametrize(
+    ("x", "y", "touched"), [(950.0, 480.0, 0.0), (701.0, 480.0, 0.75), (950.0, 303.0, 0.25)]
+)
+def test_a_frame_away_from_zero_has_its_sides_where_they_are(x: float, y: float, touched: float):
+    assert _Frame(ELSEWHERE).sides_touched(BBox(x, y, *SIZE), 4.0) == touched
+
+
+class TestAPlaceAnywhereInThePanel:
+    """Where none of the usual places is free, one is looked for all over the panel."""
+
+    USUAL = BBox(-500.0, 0.0, *SIZE)
+
+    def _found(self, down: _Down, direction: Direction = Direction.LTR) -> _Place:
+        found = _best_place(
+            _scene(),
+            _Fit(everywhere=True),
+            [self.USUAL],
+            lambda place: 2.0 if PANEL.contains(place) else math.inf,
+            down=down,
+            limits=_Limits(direction=direction),
+            tail=None,
+        )
+        assert found is not None
+        return found
+
+    @pytest.mark.parametrize("direction", list(Direction))
+    def test_is_tried_from_the_side_reading_starts(self, direction: Direction):
+        place = self._found(_Down(), direction)
+        assert (place.clear, place.cost) == (True, 2.0)
+        edge = 0.0 if direction is Direction.LTR else 600.0 - SIZE[0]
+        assert place.box.x == edge
+
+    def test_costs_more_where_words_are_struck_out(self):
+        """Every place is: a burst fills the panel."""
+        down = _Down()
+        down.add(BBox(0.0, 0.0, 0.0, 0.0), PANEL)
+        place = self._found(down)
+        assert (place.clear, place.cost) == (False, 2.0 + W_STRUCK)
 
 
 class TestPackedLettering:

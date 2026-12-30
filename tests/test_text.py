@@ -38,6 +38,7 @@ from scenet.solve.text import (
     balloon_size,
     candidate_measures,
     layout_text,
+    line_breaks,
     load_metrics,
     styled,
     wrap_styled,
@@ -781,3 +782,21 @@ class TestShapeScore:
     def test_each_line_after_the_first_costs_the_line_penalty(self):
         two = TextBlock(("a", "b"), 80.0, 40.0, 16, 20.0, (80.0, 80.0))
         assert _shape_score(two, 2.0) == pytest.approx(LINE_PENALTY)
+
+
+def test_every_shape_of_a_text_keeps_its_faces():
+    """The others as the best: a panel with no room for the best is lettered in one of them."""
+    content = styled("We _have_ to go _now_, all of us.")
+    blocks = list(line_breaks(content, font_size=24.0, typeface=Typeface()))
+    assert len(blocks) > 1
+    for block in blocks:
+        assert ["".join(said for said, _ in runs) for runs in block.runs] == list(block.lines)
+        stressed = [said for runs in block.runs for said, face in runs if face is Face.BOLD_ITALIC]
+        assert " ".join(stressed) == "have now"
+
+
+def test_a_block_is_shaped_as_it_is_asked_to_be():
+    narrow, wide = (
+        layout_text("We have to go.", font_size=24.0, target_aspect=aspect) for aspect in (0.3, 6.0)
+    )
+    assert (len(narrow.lines), len(wide.lines)) == (4, 1)

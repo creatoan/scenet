@@ -840,6 +840,11 @@ it found after the functions above, leg by leg, numbered as in that run:
 | `_place_balloon` 4, 5 | a mouth inside the frame taken for one outside | The tail then ends where the line to the mouth leaves the frame, or at the mouth when it does not, which is the case. |
 | `_place_balloon` 13, 14 | a tail worked out again each time | The cache only saves work: the same place has the same tail. |
 
+- `_gap_between` to `_place_caption`: 42 of 591 survived, and the same tests kill 26. The 16 others
+  are accepted: the nine of `_edge_point`, `_within_frame` 16 and 18, `_Frame.holds` 26, 48, 50 and
+  57, all above, and `_best_place` 18, a price asked of a place that may not be used, which more
+  cannot raise.
+
 **`solve/text.py`** -- triaged twice. The first pass, before kerning, killed 36 of 50
 survivors; most were in `FontMetrics`'s constructor, and survived for a reason worth knowing:
 `load_metrics` is cached, so a test that measures only through it uses the instance built at
@@ -916,6 +921,15 @@ it found outside `FontMetrics`, leg by leg, numbered as in that run:
 | `_Expansion._outline` 32 | the height starts at 1 | A composite has a part, which makes it 1 at least. |
 | `_Measured.__init__` 27 | `running` starts at 1 | Each charstring counts one for itself, so what is refused for this is refused at its end. |
 | `_Measured.execute` 4 | the length divided by 8 and not rounded down | It differs by less than one token, for a charstring of the bound's length: one whose every token takes eight bytes, and none does. |
+
+- `layout_text` to `balloon_size`: 8 of 209 survived, and `tests/test_text.py` kills 3, of which two
+  lost the italics of a line broken otherwise than in its best shape. These 5 are accepted.
+
+| Mutant | Change | Why it cannot change an output |
+|---|---|---|
+| `line_breaks` 8 | the line height taken from the regular face | As `layout_text` 16 above. |
+| `line_breaks` 26 | `runs=()` left out | `()` is its default. |
+| `line_breaks` 71, 85, 89 | a block cut into its faces before it is scored | The score reads no face, and only the block chosen is kept. |
 
 **`solve/page.py`** -- triaged: of the 49 survivors, 26 are killed by tests in
 `tests/test_page_solver.py`, which call the solver's pieces directly at the edges each one
