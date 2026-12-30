@@ -8,11 +8,13 @@ table unread. Nothing here is timed: what fontTools is asked to do is counted, a
 runs away stops the test, which without the bound it would do before its first hour.
 """
 
+import base64
 import copy
 import io
 import itertools
 import pickle
 import struct
+import zlib
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -56,6 +58,38 @@ LEVELS = 40
 
 #: A letter the probe draws when a face is read, and one it leaves for later.
 PROBED, LATER = "H", "\u00e9"
+
+
+def _unpacked(packed: str) -> bytes:
+    return zlib.decompress(base64.b85decode(packed))
+
+
+#: fontTools reads the extended outline tables from 4.68. An older one, which the range
+#: admits and Pyodide ships, keeps them as bytes and draws the classic `glyf`.
+READS_EXTENDED = getTableClass("GLYF") is not DefaultTable
+
+# Two small faces, kept as bytes because no fontTools below 4.68 can build them. Each is a
+# face of `_composites(levels=1)` with `glyf`, `maxp` and `hmtx` compiled again as `GLYF`,
+# `MAXP` and `HMTX`, beside an empty `LOCA` that fontTools fills.
+#: The extended tables alone, drawing two triangles.
+EXTENDED_ALONE = _unpacked(
+    "c-n<hO)o=16g~6i)kl0Sh{Uc<1PkILT0#>V#S3jJNR$mP?W3XPr8Keh6D%wwHWn5ZBG!HZ;wM;2_yM(k&djTZM$$"
+    "8xJNMjs=iZq+0|B5FXONg(Ol&SpFNJNu$kRG#CD+q|H)=30Ra7E17efoW$#2M;lCkuPA*Ax(QG`-!!(;RP@oPX><"
+    "U5&y?V=4=<PYTIImgZpz1*);f8~tiXpkXqihh&4H&-}06=hXV+^YNq`_zRAgM5HIcxV@#l(oE1{!YH(9vz<?l%6k"
+    "GKT19Vbr;TT__k-eBl-m?KUKDmt;pl=wF0R!YjBSYdXv9=0)HX2MOL|iT1ZhA=Lo<=ef-HjLvXQR$)HXY#8XW??S"
+    "5aXwbe<wD1}~46+vlgZh4+By~k=L6OoE8^a({JQzIF(n9Z~_@ojzGKs!3)j^nO6d!@WxL>vx>i&e@!l#qvw;(uMJ"
+    "=?M$*gP3{8-Ze7*`#_wtPuw{=F(K%MKCN%<(-93ys{8&-4fXE?>O2DQ4OgB|i~"
+)
+#: The extended tables, drawing two triangles, beside classic ones that draw one.
+EXTENDED_BESIDE_CLASSIC = _unpacked(
+    "c-n<h%Ps^#6g}0|Uh!IxN$f@<L_$2mj35y)=y+rViPwV4XfvUQ4kj5pA7Ei&XX6WefcOBce1JU*i48kRJ5@a<V<O"
+    "y6-MZ)ATld_$T@U~oa0-d7>AAJ3k(ogSShw_cIrGb_6;HHay-?N7B`3yFiwN;MarON8>VhStj(<|MCYO5pCp!{Xf"
+    "XEPUrLxLLJuZnKi3if&$<9dU;0E*Sh}$!++U|b1UZ(xZ70b{eTZ3Wdw-L8xvd4L$nIP^opLdW_<Zt46TjQ+C`><g"
+    "#?hr@!Rn|>9v%8EB5U=<LN5^})`wQYT;$G;xa<#mz<u@BgKOm*P7oOK+H>G<)q^@j)XJj-ODv1gF6k$BFh%J<h6z"
+    "}336|nKY{HQ)g;pV`RQBx?2yRv-x!#NeXbtlc#!tA!rptcQmf*{nvO$n2pt3l$NeX>ShJT8PKV6sDRWij7ItY8as"
+    "BT-<kA|k6@Lr*nphPK5Q)|7Bvf6-0nJavc!Tz)<lsnf{8gTmo&Q!ASxiTL1b&s95Cs`uZ1+f9b)TF>Wu7491e&;R"
+    "w)fG@H0TY&"
+)
 
 #: fontTools builds most of its table classes at run time, so none can be checked.
 tables: Any = otTables
@@ -732,25 +766,19 @@ class TestASoundFace:
         assert "100" in FontMetrics(data=_saved(builder)).outline(PROBED)
 
     def test_the_extended_glyph_table(self):
-        """`GLYF`, with `LOCA`, `MAXP` and `HMTX`, is drawn before `glyf` when a face has it."""
-        font: Any = TTFont(io.BytesIO(_composites(levels=1)))
-        font.getReverseGlyphMap()
-        for name in font.getGlyphOrder():
-            assert font["glyf"][name] is not None
-        for old, new in (("glyf", "GLYF"), ("maxp", "MAXP")):
-            table: Any = newTable(new)
-            table.__dict__.update(
-                {key: value for key, value in font[old].__dict__.items() if key != "tableTag"}
-            )
-            font[new] = table
-        metrics: Any = newTable("HMTX")
-        metrics.metrics = dict(font["hmtx"].metrics)
-        font["HMTX"], font["LOCA"] = metrics, newTable("LOCA")
-        del font["glyf"], font["loca"]
-        font.recalcBBoxes = False
-        out = io.BytesIO()
-        font.save(out)
-        assert FontMetrics(data=out.getvalue()).outline(PROBED).count("Z") == 2
+        """`GLYF`, with `LOCA`, `MAXP` and `HMTX`, is drawn where fontTools reads it."""
+        if not READS_EXTENDED:
+            with pytest.raises(MalformedAssetError, match="its outlines cannot be read"):
+                FontMetrics(data=EXTENDED_ALONE).probe()
+            return
+        assert FontMetrics(data=EXTENDED_ALONE).outline(PROBED).count("Z") == 2
+
+    def test_a_face_with_both_glyph_tables_is_drawn_from_the_one_fonttools_reads(self):
+        """Never refused for the table fontTools leaves aside: what is measured is what
+        is drawn, the extended glyph where it is read and the classic one where not."""
+        face = FontMetrics(data=EXTENDED_BESIDE_CLASSIC)
+        face.probe()
+        assert face.outline(PROBED).count("Z") == (2 if READS_EXTENDED else 1)
 
 
 @pytest.mark.parametrize(

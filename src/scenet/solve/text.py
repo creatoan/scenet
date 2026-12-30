@@ -29,6 +29,7 @@ from fontTools.misc.psCharStrings import T2OutlineExtractor
 from fontTools.pens.basePen import BasePen, NullPen
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.ttLib import TTFont
+from fontTools.ttLib.tables.DefaultTable import DefaultTable
 
 from scenet import limits
 from scenet.emphasis import parse
@@ -1063,7 +1064,11 @@ class _Expansion:
         for tag in ("CFF2", "CFF "):
             if tag in self._font:
                 return self._charstring(tag, name, level)
-        glyphs: Any = self._font["GLYF" if "GLYF" in self._font else "glyf"]
+        # fontTools reads the extended `GLYF` from 4.68 and draws it first. An older one
+        # hands back its bytes and draws `glyf`, so that is what is measured.
+        glyphs: Any = self._font.get("GLYF")
+        if glyphs is None or type(glyphs) is DefaultTable:
+            glyphs = self._font["glyf"]
         glyph = glyphs[name]
         if glyph.isComposite():
             total = _Size(0, 0, 0)
