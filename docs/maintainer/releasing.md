@@ -48,7 +48,8 @@ The changelog section is what each pull request left in
 What is new on `main` is said to come in the next minor release, `0.18`. Where it comes in
 another, `1.0`, or `0.17` in a patch release `0.17.1`, the command says so in the
 `since.toml` files, the status page and the command-line reference, and writes the generated
-pages again, for a candidate too. It then lists each line that still names `0.18`, which is a
+pages again, then the spec pack and the skill's reference files that copy them, for a candidate
+too. It then lists each line that still names `0.18`, which is a
 person's to rewrite. If the pages cannot be written, run the same command again once the cause
 is gone.
 

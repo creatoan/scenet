@@ -35,8 +35,13 @@ SINCE = (
     "docs/reference/cli.since.toml",
     "docs/reference/diagnostics.since.toml",
 )
-#: What writes the pages that show those releases.
-GENERATORS = ("build_api_pages.py", "build_language_pages.py", "build_diagnostics.py")
+#: What writes the pages that show those releases; `build_spec.py` last, which copies them.
+GENERATORS = (
+    "build_api_pages.py",
+    "build_language_pages.py",
+    "build_diagnostics.py",
+    "build_spec.py",
+)
 NOT_YET = ", not yet released"
 
 

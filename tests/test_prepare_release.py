@@ -12,10 +12,12 @@ what the documentation says is not yet released, stay as they were.
 import importlib.util
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 from pathlib import Path
 from types import ModuleType
@@ -311,6 +313,53 @@ def test_a_second_run_adds_to_the_section_and_changes_nothing_else(project: Path
 def test_the_date_is_today_when_not_given(project: Path):
     assert prepare.main(["0.18.0"], root=project, regenerate=Regenerated()) == 0
     assert re.search(r"^## \[0\.18\.0\] - \d{4}-\d{2}-\d{2}$", _read(project, "CHANGELOG.md"), re.M)
+
+
+# ---------------------------------------------------------------- the generated files
+
+
+def _current(root: Path) -> set[str]:
+    """The scripts of `root` with a `--check` that says nothing they write is stale."""
+    scripts = [
+        path
+        for path in sorted((root / "scripts").glob("*.py"))
+        if '"--check"' in path.read_text(encoding="utf-8")
+    ]
+
+    def check(path: Path) -> int:
+        return subprocess.run(  # noqa: S603 -- this interpreter, running this project's scripts
+            [sys.executable, str(path), "--check"], cwd=root, capture_output=True, check=False
+        ).returncode
+
+    with ThreadPoolExecutor() as pool:
+        codes = list(pool.map(check, scripts))
+    return {path.name for path, code in zip(scripts, codes, strict=True) if code == 0}
+
+
+def test_a_release_leaves_no_generated_file_stale(tmp_path: Path):
+    """Whatever shows a release, straight from a `since` file or from a page that does.
+
+    No generator is named: every script with a `--check` that passed before the release must
+    pass after it. The release is made on a copy of this checkout, two majors on, with
+    everything in every `since` file marked as new, so that each one is renumbered.
+    """
+    for name in _git("ls-files", "-z").decode("utf-8").split("\0"):
+        if name and (ROOT / name).is_file():
+            (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, tmp_path / name)
+    current = _current(tmp_path)
+    assert set(prepare.GENERATORS) <= current
+
+    previous = prepare._previous(_read(tmp_path, "CHANGELOG.md"), prepare.Version.parse("0.0.0"))
+    new = f'= "{previous.major}.{previous.minor + 1}"'
+    for name in prepare.SINCE:
+        text = re.sub(r'= "\d+\.\d+"$', new, _read(tmp_path, name), flags=re.MULTILINE)
+        (tmp_path / name).write_bytes(text.encode("utf-8"))
+    (tmp_path / "changelog.d" / "a.added.md").write_bytes(b"- **A novelty.**\n")
+
+    assert prepare.main([f"{previous.major + 2}.0.0"], root=tmp_path) == 0
+
+    assert current - _current(tmp_path) == set()
 
 
 # ---------------------------------------------------------------- refusals
