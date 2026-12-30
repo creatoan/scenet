@@ -818,6 +818,16 @@ as in that run; fourteen of them are rows above, three under other numbers.
 Run [`52782500019`](https://github.com/creatoan/scenet/actions/runs/52782500019) tried the whole file, in six legs, before those tests were there. What
 it found after the functions above, leg by leg, numbered as in that run:
 
+- `route_tail` to `_lay_out`: 18 of 500 survived, and the same tests kill 7, of which two say
+  when type is set smaller. These 11 are accepted.
+
+| Mutant | Change | Why it cannot change an output |
+|---|---|---|
+| `route_tail` 42, 45, 46, 47, 65; `_curve_hits` 6; `letter_tone` 5 | as above | As above: what `route_tail` divides by cancels, unless it is zero. |
+| `route_tail` 1 | `em=1.0` as the default | Both its callers give the type size. |
+| `_fit_in` 30 | `may_shrink = None` | Read only as true or false. |
+| `_lay_out` 36, 66 | another place looked for where no line follows, or none is looked ahead to | It is kept beside the best, and read only to place the lines that follow. |
+
 - `_put` to `_place_balloon`: 20 of 430 survived, and `tests/test_balloon_places_exactly.py`
   kills 14. These 6 are accepted.
 

@@ -15,6 +15,7 @@ import pytest
 from shapely.geometry import box
 
 import scenet
+from scenet.errors import BalloonPlacementError
 from scenet.geom import BBox, Circle, Point
 from scenet.ir import BalloonKind, Direction, PlacementZone, SayEvent, Side
 from scenet.solve import balloons
@@ -29,6 +30,7 @@ from scenet.solve.balloons import (
     _Down,
     _edge_point,
     _Fit,
+    _fit_in,
     _Frame,
     _gap_between,
     _hits_box,
@@ -544,6 +546,49 @@ def test_of_two_shapes_that_read_as_well_the_better_shape_is_kept():
     found = _set_where_it_fits(text, 20.0, shapes, _Fit(breaks=True), find, judge=_unstruck)
     assert found is not None
     assert (found.block, found.rebroken, found.reads) == (first, False, _Reads.STRUCK)
+
+
+class TestTheSizeOfThePanel:
+    """Type is set smaller where words have no room, or are drawn over, and for no less."""
+
+    @pytest.mark.parametrize(
+        ("at_its_own", "scale"),
+        [(_Reads.UNPOINTED, 1.0), (_Reads.STRUCK, 0.9), (None, 0.9)],
+        ids=["a tail too short to see", "words struck out", "no room"],
+    )
+    def test_is_kept_but_for_the_words(
+        self, at_its_own: _Reads | None, scale: float, monkeypatch: pytest.MonkeyPatch
+    ):
+        """Smaller, all of it would read well."""
+        tried: list[float] = []
+
+        def laying_out(
+            _scene: Any, fit: _Fit, *, better_than: _Reads | None, **_: Any
+        ) -> tuple[Any, _Reads] | None:
+            tried.append(fit.scale)
+            if fit.scale != 1.0:
+                return fit.scale, _Reads.WELL
+            if at_its_own is None:
+                raise BalloonPlacementError("no room")
+            return None if better_than is not None else (fit.scale, at_its_own)
+
+        monkeypatch.setattr(balloons, "_lay_out", laying_out)
+        assert _fit_in(_scene(), size=20.0, caption_size=18.0, may_shrink=True) == scale
+        assert min(tried) == scale
+
+
+def test_lettering_meets_over_any_area_at_all():
+    """Half a square unit is enough, of a burst over a burst or of either over a box."""
+    down = _Down()
+    down.add(BBox(100.0, 100.0, 50.0, 50.0), BBox(90.0, 90.0, 70.0, 70.0))
+    onto_the_box = BBox(50.0, 50.0, 51.0, 50.5)
+    onto_the_burst = BBox(50.0, 50.0, 41.0, 40.5)
+    clear = BBox(0.0, 0.0, 10.0, 10.0)
+    assert down.meets(onto_the_burst)
+    assert not down.meets(clear)
+    assert down.struck_by(clear, onto_the_box)
+    assert down.struck_by(onto_the_burst, clear)
+    assert not down.struck_by(clear, onto_the_burst)
 
 
 class TestPackedLettering:
