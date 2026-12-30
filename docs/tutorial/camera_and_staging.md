@@ -111,41 +111,71 @@ A cast member says three things about itself, all optional:
   A pose is a set of joint angles, not a drawing, which is why one puppet can take every
   pose facing either way.
 
-The shipped puppets have four poses. This panel shows all of them, and casts `alice` twice,
-as `a` and `c`:
+Every puppet of a person has the same ten
+[core poses](../reference/language/puppet.md#the-core-vocabulary), and may add its own. This page
+shows the ten, with `bob` facing left in each. The key in `cast` is who somebody is in the document,
+and `reference` is the puppet that draws them, so one puppet can play two parts.
 
 ```{code-block} yaml
-:caption: poses.panel.yaml
+:caption: poses.scene.yaml
 
 # A pose is a set of joint angles, not a drawing -- which is what avoids one image
 # per pose per expression per facing direction.
 #
-# All four shipped poses. Note that `a` and `c` use the SAME puppet: the key in `cast`
-# is the actor id, `reference` is which character gets drawn, and the two are
-# independent. That is what lets one puppet play two parts.
+# The ten core poses: every puppet of a person has them all, so a panel that keeps to
+# these can cast any. Bob faces the other way in each, with the same angles.
+#
+# A shot frames a figure in its pose: somebody seated has their feet on the floor and their
+# head near the top of the panel, on a chair that is not drawn.
 
-panel:
-  size: [1500, 700]
+page: {size: [1500, 1700], margin: 50, gutter: 24}
 
-camera:
-  shot: full_shot
-
+camera: {shot: full_shot}
 cast:
-  a: {reference: alice, pose: standing_neutral, at: left_edge}
-  b: {reference: bob,   pose: arms_crossed,     at: left_third}
-  c: {reference: alice, pose: pointing,         at: right_third}
-  d: {reference: bob,   pose: hands_on_hips,    at: right_edge, facing: left}
+  alice: {reference: alice, at: left_third}
+  bob: {reference: bob, at: right_third, facing: left}
+staging: [alice left_of bob, alice ground_shared_with bob]
 
-staging:
-  - a left_of b
-  - b left_of c
-  - c left_of d
-  - a ground_shared_with b
-  - b ground_shared_with c
-  - c ground_shared_with d
+pages:
+  - tiers:
+      - {height: 1.3, panels: [stand, cross, hips, think]}
+      - {height: 1.1, panels: [wave, point, shrug]}
+      - panels: [walk, run, sit]
+
+panels:
+  stand:
+    cast: {alice: {pose: standing_neutral}, bob: {pose: standing_neutral}}
+    script: [{caption: {text: standing_neutral}}]
+  cross:
+    cast: {alice: {pose: arms_crossed}, bob: {pose: arms_crossed}}
+    script: [{caption: {text: arms_crossed}}]
+  hips:
+    cast: {alice: {pose: hands_on_hips}, bob: {pose: hands_on_hips}}
+    script: [{caption: {text: hands_on_hips}}]
+  point:
+    cast: {alice: {pose: pointing}, bob: {pose: pointing}}
+    script: [{caption: {text: pointing}}]
+  wave:
+    cast: {alice: {pose: waving}, bob: {pose: waving}}
+    script: [{caption: {text: waving}}]
+  shrug:
+    cast: {alice: {pose: shrugging}, bob: {pose: shrugging}}
+    script: [{caption: {text: shrugging}}]
+  think:
+    cast: {alice: {pose: thinking}, bob: {pose: thinking}}
+    script: [{caption: {text: thinking}}]
+  walk:
+    cast: {alice: {pose: walking}, bob: {pose: walking}}
+    script: [{caption: {text: walking}}]
+  run:
+    cast: {alice: {pose: running}, bob: {pose: running}}
+    script: [{caption: {text: running}}]
+  sit:
+    cast: {alice: {pose: sitting}, bob: {pose: sitting}}
+    script: [{caption: {text: sitting}}]
 ```
 
-![Full shot. A, left; B, centre left, arms crossed; C, centre right, pointing; D, right, hands on hips.](../images/gallery/11-poses.svg)
+![A page of 10 panels. Full shot. Alice, centre left; Bob, centre right. Caption: standing_neutral. Full shot. Alice, left, arms crossed; Bob, right, arms crossed. Caption: arms_crossed. Full shot. Alice, left, hands on hips; Bob, centre, hands on hips. Caption: hands_on_hips. Full shot. Alice, left, thinking; Bob, right, thinking. Caption: thinking. Full shot. Alice, left, waving; Bob, right, waving. Caption: waving. Full shot. Alice, left, pointing; Bob, right, pointing. Caption: pointing. Full shot. Alice, left, shrugging; Bob, right, shrugging. Caption: shrugging. Full shot. Alice, left, walking; Bob, centre, walking. Caption: walking. Full shot. Alice, left, running; Bob, centre, running. Caption: running. Full shot. Alice, left, sitting; Bob, right, sitting. Caption: sitting.](../images/gallery/11-poses.page-1.svg)
 
 ## Staging
 

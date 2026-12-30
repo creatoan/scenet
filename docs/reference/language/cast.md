@@ -33,7 +33,7 @@ cast:
   - {id: bob, reference: bob, at: right_third, facing: left}
 ```
 
-![Four characters side by side in the four shipped poses: standing, arms crossed, pointing and hands on hips](../../images/gallery/11-poses.svg)
+![Alice and Bob in the ten core poses, one panel each: standing, arms crossed, hands on hips, thinking, waving, pointing, shrugging, walking, running and sitting](../../images/gallery/11-poses.page-1.svg)
 
 A panel may have **no cast at all**, `cast` left out or empty: an establishing shot of a place, an
 insert on an object. Its setting is drawn, its captions and sounds placed, and its description
