@@ -99,7 +99,7 @@ def test_each_test_runs_in_exactly_one_half():
     for number in (1, 2):
         items = list(whole)
         config = _Config(f"{number}/2")
-        halves.pytest_collection_modifyitems(cast(pytest.Config, config), items)
+        halves.pytest_collection_modifyitems(cast("pytest.Config", config), items)
         assert len(items) + len(config.deselected) == len(whole)
         ran += [item.nodeid for item in items]
     assert sorted(ran) == sorted(item.nodeid for item in whole)
@@ -108,6 +108,6 @@ def test_each_test_runs_in_exactly_one_half():
 def test_without_a_half_every_test_runs():
     items = _items()
     config = _Config("")
-    halves.pytest_collection_modifyitems(cast(pytest.Config, config), items)
+    halves.pytest_collection_modifyitems(cast("pytest.Config", config), items)
     assert len(items) == len(_items())
     assert config.deselected == []
