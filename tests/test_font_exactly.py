@@ -27,7 +27,8 @@ from scenet.solve.text import (
     _number,
 )
 
-WHERE = Path("fonts/a.ttf")
+#: One name and no folder: the system writes a path its own way, and Windows with `\\`.
+WHERE = Path("a.ttf")
 
 
 def _triangle(extra: int = 0) -> Any:
@@ -90,15 +91,13 @@ class TestAFileThatIsNoFont:
     def test_is_refused_by_name_and_in_words(self):
         with pytest.raises(MalformedAssetError) as refused:
             FontMetrics(WHERE, data=b"not a font")
-        assert str(refused.value) == (
-            "fonts/a.ttf: not a TrueType or OpenType font that can be measured"
-        )
+        assert str(refused.value) == ("a.ttf: not a TrueType or OpenType font that can be measured")
         assert (refused.value.source, refused.value.rule) == (WHERE, "font-file")
 
     def test_or_one_with_no_character_map(self):
         with pytest.raises(MalformedAssetError) as refused:
             _face("a", cmap=False)
-        assert str(refused.value) == "fonts/a.ttf: font has no usable Unicode character map"
+        assert str(refused.value) == "a.ttf: font has no usable Unicode character map"
         assert (refused.value.source, refused.value.rule) == (WHERE, "font-file")
 
     def test_or_one_whose_outlines_are_composed_by_a_table_not_read(self):
@@ -152,7 +151,7 @@ class TestAGlyphTooLarge:
                 face.outline("a")
             said.append(str(refused.value))
         why = "one contour of a glyph of it has more than 3,000 points"
-        assert said == [f"fonts/a.ttf: this font is too large to letter with: {why}"] * 2
+        assert said == [f"a.ttf: this font is too large to letter with: {why}"] * 2
         assert face.outline("b")
 
     def test_is_said_to_be_the_one_of_no_letter_when_it_is_the_missing_glyph(self):
