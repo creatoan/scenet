@@ -323,7 +323,7 @@ class TestCheckedAsAFile:
         document = _write(tmp_path, MISSPELT)
         found = _one(diagnose_file(document))
         assert found.source == tmp_path / "puppets" / "kid.puppet.yaml"
-        assert found.path == ("joints", "knee_l", "parent")
+        assert found.path == ()
         assert _line(MISSPELT, found) == "  knee_l: {parent: hipl, offset: [0, 122]}"
 
     def test_a_missing_file_is_reported_where_it_is_named(self, tmp_path: Path):
@@ -387,7 +387,7 @@ Are we there yet?
         document = _write(tmp_path, MISSPELT, self.SCRIPT, name="k.script")
         found = _one(diagnose_file(document))
         assert found.source == tmp_path / "puppets" / "kid.puppet.yaml"
-        assert found.path == ("joints", "knee_l", "parent")
+        assert found.path == ()
 
     def test_somebody_only_heard_from_off_panel_has_their_puppet_read_too(self):
         """As a misspelt shipped name is: nobody draws them here, but the cast says who."""

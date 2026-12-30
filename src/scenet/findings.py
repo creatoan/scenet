@@ -44,6 +44,8 @@ class Diagnostic:
             cast member and to a mark too, wherever the document writes them; `scenet check
             --format json` writes the path that leads there. It ends in `"[key]"` when the
             fault is in the key the step before names, and not in its value.
+            Empty for a fault inside a file the document names: `source` is that file, and
+            `region` the place in it.
         source: File the finding is in, or `None` for a string compiled in memory.
         region: Where in the text it is, if that could be determined.
         allowed: Every value that would have been taken where the fault is, when the
@@ -95,6 +97,10 @@ class Diagnostic:
     allowed: tuple[str, ...] | None = field(default=None, compare=False)
     suggestion: str | None = field(default=None, compare=False)
     panel: str | None = field(default=None, compare=False)
+    #: Where in `source` the fault is, when that is a file the document names and `path` is
+    #: empty. Its keys are the file's own words, which nothing said repeats: only the
+    #: fingerprint reads them, so that two faults of one file are two.
+    _inner: tuple[str | int, ...] = field(default=(), compare=False, repr=False)
 
     def __post_init__(self) -> None:
         """Say no set longer than `MAX_ALLOWED`, and no suggestion the set does not hold.
@@ -136,7 +142,8 @@ class Diagnostic:
         Not derived from the message either: its wording is not a contract, and a
         reworded message would re-raise every alert it stands for. The rule and the path
         say what is wrong and where; the path enters as JSON, so that a name holding a
-        dot is never taken for two steps.
+        dot is never taken for two steps. For a fault inside a file the document names, whose
+        `path` is empty, the place in that file enters in its stead.
 
         The file enters as the path the result reports, not as it was typed: an editor
         passes absolute paths and CI relative ones, and one file under one uri has to be
@@ -163,7 +170,9 @@ def fingerprint_of(item: Diagnostic, file: str) -> str:
     Returns:
         The finding's fingerprint.
     """
-    place = json.dumps(list(item.path), ensure_ascii=False, separators=(",", ":"))
+    # Private to this module, which is where a finding is made into a fingerprint.
+    where = item.path or item._inner  # pyright: ignore[reportPrivateUsage]
+    place = json.dumps(list(where), ensure_ascii=False, separators=(",", ":"))
     said = f"{item.rule}\n{place}\n".encode("utf-8", "surrogatepass")
     return hashlib.sha256(said + _name_bytes(file)).hexdigest()[:32]
 

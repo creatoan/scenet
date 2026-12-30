@@ -19,7 +19,9 @@ amending them.
 
 import ast
 import copy
+import dataclasses
 import inspect
+import json
 import pickle
 from pathlib import Path
 from typing import Any
@@ -45,7 +47,9 @@ from scenet import (
     UnknownPoseError,
     render_strip,
 )
-from scenet.diagnostics import RULES, Diagnostic, diagnose_source
+from scenet.checks import findings_json
+from scenet.cli import main
+from scenet.diagnostics import RULES, Diagnostic, diagnose_source, to_sarif
 from scenet.errors import RuleViolationError
 from scenet.findings import Diagnostic as Finding
 from scenet.frontends.script_front import parse_script_ir
@@ -53,6 +57,7 @@ from scenet.frontends.yaml_front import parse_scene_document
 from scenet.ir import DocumentIR
 from scenet.limits import Limits
 from scenet.solve.text import DEFAULT_FONT_PATH, FontMetrics
+from tests.images import tiny_png
 from tests.strategies import LIBRARY, MISTAKES, mistakes
 from tests.under_mutmut import reads_the_source
 
@@ -395,6 +400,120 @@ class TestNoErrorIsAmended:
         source = inspect.getsource(scenet.diagnostics)
         assert "_rule_for_scenet_error" not in source
         assert "_RULE_FOR_ERROR_TYPE" not in source
+
+
+class TestAFaultInAFileTheDocumentNames:
+    """`findings` is what `scenet check` reports, whichever file the fault is in."""
+
+    PICTURE = "cast: {ANA: {figure: ana}}\nsetting: {image: p.png}\n"
+
+    def _agree(self, document: Path) -> tuple[scenet.ScenetError, Finding]:
+        """The error and its one finding, once held to what the check says."""
+        with pytest.raises(scenet.ScenetError) as caught:
+            scenet.compile(document)
+        (found,) = caught.value.findings
+        (checked,) = scenet.check(document)
+        assert found == checked
+        assert (found.region, found.message) == (checked.region, checked.message)
+        assert found.fingerprint() == checked.fingerprint()
+        return caught.value, found
+
+    def test_a_puppet_is_named_and_none_of_its_keys(self, tmp_path: Path):
+        (tmp_path / "p.puppet.yaml").write_text("name: p\nSECRETX: 1\n", encoding="utf-8")
+        document = tmp_path / "a.panel.yaml"
+        document.write_text("cast: {a: {reference: p.puppet.yaml}}\n", encoding="utf-8")
+        error, found = self._agree(document)
+        assert (found.source, found.path) == (tmp_path / "p.puppet.yaml", ())
+        assert (error.source, error.loc) == (document, ("cast", "a", "reference"))
+        assert "SECRETX" not in repr(found)
+
+    @pytest.mark.parametrize(
+        "contract",
+        [
+            b"size: [30, 20]\nSECRETX: 1\n",
+            b"size: [31, 20]\nfigures: {ana: {face: {center: [9, 9], radius: 4}}}\n",
+            b"size: [30, 20]\nsize: [30, 20]\n",
+            b"- size\n",
+            b"\xff",
+            b"size: [\n",
+            b"scenet: 99\nsize: [30, 20]\n",
+        ],
+        ids=["key", "size", "twice", "list", "bytes", "syntax", "later"],
+    )
+    def test_so_is_a_contract_at_every_place_one_is_refused(self, tmp_path: Path, contract: bytes):
+        (tmp_path / "p.png").write_bytes(tiny_png(30, 20))
+        (tmp_path / "p.art.yaml").write_bytes(contract)
+        document = tmp_path / "a.panel.yaml"
+        document.write_text(self.PICTURE, encoding="utf-8")
+        error, found = self._agree(document)
+        assert (found.source, found.path) == (tmp_path / "p.art.yaml", ())
+        assert (error.source, error.loc) == (document, ("setting", "image"))
+
+    def _contract_fault(self, folder: Path, key: str) -> Finding:
+        """What the check says of a contract with that key, which none has."""
+        (folder / "p.png").write_bytes(tiny_png(30, 20))
+        (folder / "p.art.yaml").write_text(f"size: [30, 20]\n{key}: 1\n", encoding="utf-8")
+        document = folder / "a.panel.yaml"
+        document.write_text(self.PICTURE, encoding="utf-8")
+        return self._agree(document)[1]
+
+    def test_two_faults_of_one_rule_in_one_file_are_two_alerts(self, tmp_path: Path):
+        """The key is in the fingerprint, which is a digest, and nowhere else."""
+        first, second = (self._contract_fault(tmp_path, key) for key in ("SECRETX", "SECRETY"))
+        assert first == second
+        assert first.fingerprint(root=tmp_path) != second.fingerprint(root=tmp_path)
+        # What it was when `path` held the key.
+        before = dataclasses.replace(first, path=("SECRETX",))
+        assert first.fingerprint(root=tmp_path) == before.fingerprint(root=tmp_path)
+
+    def test_a_finding_given_a_path_has_the_fingerprint_of_that(self, tmp_path: Path):
+        found = self._contract_fault(tmp_path, "SECRETX")
+        moved = dataclasses.replace(found, path=("cast", "a"))
+        plain = Finding(rule=found.rule, message="", path=("cast", "a"), source=found.source)
+        assert moved.fingerprint() == plain.fingerprint()
+
+    def test_no_output_says_a_key_of_the_file(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ):
+        found = self._contract_fault(tmp_path, "SECRETX")
+        said = [repr(found), str(found), json.dumps(to_sarif([found])), findings_json([found])]
+        for form in ("text", "json", "sarif"):
+            main(["check", "--format", form, str(tmp_path / "a.panel.yaml")])
+            said.append("".join(capsys.readouterr()))
+        assert all("p.art.yaml" in text for text in said)
+        assert not [text for text in said if "SECRETX" in text]
+
+    def test_files_sent_with_the_document_are_reported_in_it(self):
+        """There is no such file to open: where the document names it is all there is."""
+        text = "cast: {a: {reference: p.puppet.yaml}}\n"
+        with pytest.raises(scenet.ScenetError) as caught:
+            scenet.compile(text, path="a.panel.yaml", base={"p.puppet.yaml": b"name: p\n"})
+        (found,) = caught.value.findings
+        assert (found.source, found.path) == (Path("a.panel.yaml"), ("cast", "a", "reference"))
+
+    @pytest.mark.parametrize("name", ["a\0b", "a\ud800b"], ids=["nul", "half-a-pair"])
+    def test_a_name_no_system_can_hold_does_not_change_which_file_is_named(
+        self, tmp_path: Path, name: str
+    ):
+        """The puppet when the document's own name is one, for it can still be read; and the
+        document when the folder's is, for nothing in it can."""
+        (tmp_path / "p.puppet.yaml").write_text("pose: 1\n", encoding="utf-8")
+        text, key = "cast: {a: {reference: p.puppet.yaml}}\n", ("cast", "a", "reference")
+        named, lost = tmp_path / f"{name}.panel.yaml", tmp_path / name / "a.panel.yaml"
+        for path, at in [(named, (tmp_path / "p.puppet.yaml", ())), (lost, (lost, key))]:
+            with pytest.raises(PanelSyntaxError) as caught:
+                scenet.compile(text, path=path)
+            (checked,) = scenet.check(text, path=path)
+            for found in (caught.value.findings[0], checked):
+                assert (found.rule, found.source, found.path) == ("puppet-file", *at)
+            assert (caught.value.source, caught.value.loc) == (path, key)
+
+    def test_a_key_of_the_file_that_is_no_text_is_reported_all_the_same(self, tmp_path: Path):
+        """Half of a surrogate pair, which enters the fingerprint and cannot be encoded."""
+        first, second = (self._contract_fault(tmp_path, f'"{key}"') for key in ("\\ud800", "b"))
+        assert first.source == tmp_path / "p.art.yaml"
+        assert first.fingerprint(root=tmp_path) != second.fingerprint(root=tmp_path)
+        assert "p.art.yaml" in json.dumps(to_sarif([first])) + findings_json([first])
 
 
 class TestAFontIsAtTheKeyThatNamesIt:

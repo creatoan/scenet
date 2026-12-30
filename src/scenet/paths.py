@@ -69,8 +69,9 @@ from scenet.errors import (
     apart,
     compiling,
 )
+from scenet.findings import Diagnostic
 from scenet.frontends.common import errors_of
-from scenet.frontends.positions import Position, Region, locate
+from scenet.frontends.positions import DOCUMENT_START, Position, Region, locate
 from scenet.namespace import ASSET_KEYS, AssetHead, language_fault, split_head, stripped
 from scenet.safe_yaml import ProfileError, carrier, describe, echo, echo_quoted, is_json_file, load
 
@@ -841,9 +842,11 @@ class NamedFileError(PanelSyntaxError):
     """A file a document names, there and wrong: located in it, as well as where it is named.
 
     A fault inside an artwork contract or a puppet file is fixed in that file, so `scenet
-    check` reports it there when the document was checked as a file. Checked as text --
-    the playground, a model over MCP -- there is no such file to open, and it is reported
-    where the document names it, with the file's own line in the message.
+    check` reports it there when the document was checked as a file, and so does the one of
+    `findings`: that file is its `source`, and its `region` is in it. `loc` and `source` stay
+    in the document, where the file is named. Checked as text -- the playground, a model over
+    MCP -- there is no such file to open, and it is reported where the document names it, with
+    the file's own line in the message.
 
     Each kind of file is a subclass, which says what the file is called and the rule its
     faults are reported under: :exc:`ContractError <scenet.assets.artwork.ContractError>`
@@ -868,6 +871,7 @@ class NamedFileError(PanelSyntaxError):
         message: str,
         *,
         file: str,
+        folder: "Folder | None",
         inner: tuple[str | int, ...] = (),
         region: Region | None = None,
         loc: tuple[str | int, ...] = (),
@@ -877,6 +881,8 @@ class NamedFileError(PanelSyntaxError):
         Args:
             message: What is wrong, without the file's name.
             file: The file's path, relative to the document.
+            folder: What the file was read from, as :func:`read_relative` takes it: a folder on
+                disk, or the files sent with the document, which nobody can open.
             inner: Where in the file.
             region: Where in its text.
             loc: Where in the document the file is named.
@@ -889,6 +895,23 @@ class NamedFileError(PanelSyntaxError):
             f"{self.KIND} {echo_quoted(file)}{line}: {message}", rule=self.RULE, loc=loc
         )
         self.fault = FileFault(message, inner, region)
+        if self.source is not None and isinstance(folder, Path):
+            self.findings = (self.in_its_file(folder),)
+
+    def in_its_file(self, folder: Path) -> Diagnostic:
+        """The fault as a finding in the file itself, given the folder its path starts from.
+
+        It has no `path`: the document writes none of it, and each step would be a key of a
+        file on disk, which nothing Scenet says repeats. Its region is the place, and its
+        fingerprint tells two places in the file apart.
+        """
+        return Diagnostic(
+            rule=self.RULE,
+            message=self.detail,
+            source=folder / self.file,
+            region=self.region or DOCUMENT_START,
+            _inner=self.inner,
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -896,7 +919,7 @@ class FileFault:
     """What is wrong in a file a document names, and where in it: nothing of the document.
 
     Whoever reads the file makes the error of it, with what it alone knows: the kind of file,
-    the path the document reaches it by, and where the document names it.
+    the folder and the path the document reaches it by, and where the document names it.
 
     Attributes:
         message: What is wrong, without the file's name.
@@ -909,10 +932,21 @@ class FileFault:
     region: Region | None = None
 
     def error[E: NamedFileError](
-        self, kind: type[E], *, file: str, loc: tuple[str | int, ...]
+        self, kind: type[E], *, file: str, folder: "Folder | None", loc: tuple[str | int, ...]
     ) -> E:
-        """The error to raise of it, for the document that names the file `file` at `loc`."""
-        return kind(self.message, file=file, inner=self.inner, region=self.region, loc=loc)
+        """The error to raise of it, for the document that names the file `file` at `loc`.
+
+        Its path starts from `folder`, that document's: another's holds the same fault in a file
+        of its own.
+        """
+        return kind(
+            self.message,
+            file=file,
+            folder=folder,
+            inner=self.inner,
+            region=self.region,
+            loc=loc,
+        )
 
 
 def read_model[M: BaseModel](
@@ -963,9 +997,7 @@ def read_model[M: BaseModel](
         data,
         declared,
         model,
-        # Sent with the document, the file is its sender's, and quoting it tells them nothing
-        # they did not have. Read from disk, it may be any file the document reached.
-        quoted=isinstance(base, Mapping),
+        folder=base,
         error=error,
         holds=holds,
         unknown_key=unknown_key,
@@ -980,7 +1012,7 @@ def model_of[M: BaseModel](
     declared: str,
     model: type[M],
     *,
-    quoted: bool,
+    folder: Folder | None,
     error: type[NamedFileError],
     holds: str,
     unknown_key: str,
@@ -993,7 +1025,8 @@ def model_of[M: BaseModel](
         data: The file.
         declared: The path as the document writes it.
         model: What the file holds.
-        quoted: Whether a message may quote the file: it was sent with the document.
+        folder: What it was read from. A message quotes a file sent with the document, and
+            none read from disk.
         error: The kind of file, which says how a fault inside it is reported.
         holds: What its top-level mapping holds, for the message when it is not one.
         unknown_key: The message for a key the model does not have.
@@ -1006,10 +1039,13 @@ def model_of[M: BaseModel](
     Raises:
         NamedFileError: The error given, for a file that is wrong, located in it.
     """
+    # Sent with the document, the file is its sender's, and quoting it tells them nothing they
+    # did not have. Read from disk, it may be any file the document reached.
+    quoted = isinstance(folder, Mapping)
     try:
         text = data.decode()
     except UnicodeDecodeError as exc:
-        raise error("it is not UTF-8 text", file=declared, loc=loc) from exc
+        raise error("it is not UTF-8 text", file=declared, folder=folder, loc=loc) from exc
     try:
         raw = load(text, as_json=is_json_file(declared))
     except ProfileError as exc:
@@ -1018,7 +1054,7 @@ def model_of[M: BaseModel](
             end=Position(line=exc.end_line, column=exc.end_column),
         )
         summary = exc.summary if quoted else _PROFILE_FAULTS.get(exc.rule, "it is not Scenet YAML")
-        raise error(summary, file=declared, region=region, loc=loc) from exc
+        raise error(summary, file=declared, folder=folder, region=region, loc=loc) from exc
     except yaml.YAMLError as exc:
         mark = getattr(exc, "problem_mark", None)
         region = _whole_line(mark.line + 1) if mark is not None else None
@@ -1028,11 +1064,12 @@ def model_of[M: BaseModel](
             if quoted
             else f"it is not valid {written}",
             file=declared,
+            folder=folder,
             region=region,
             loc=loc,
         ) from exc
     if not isinstance(raw, dict):
-        raise error(f"it must be a mapping of {holds}", file=declared, loc=loc)
+        raise error(f"it must be a mapping of {holds}", file=declared, folder=folder, loc=loc)
     # Its extension keys are nobody's, and its own keys -- its language, its schema -- are
     # not the model's: a file of a later language is that, and nothing else (#357).
     head, raw = split_head(stripped(raw), ASSET_KEYS)
@@ -1042,6 +1079,7 @@ def model_of[M: BaseModel](
         raise error(
             f"scenet: {later}" if quoted else "its `scenet:` is not a language this Scenet reads",
             file=declared,
+            folder=folder,
             inner=later.loc,
             region=locate(text, later.loc),
             loc=loc,
@@ -1068,6 +1106,7 @@ def model_of[M: BaseModel](
         raise error(
             f"{where}: {message}" if where else message,
             file=declared,
+            folder=folder,
             inner=inner,
             region=locate(text, inner),
             loc=loc,

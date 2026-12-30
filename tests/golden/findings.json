@@ -560,9 +560,7 @@
       "fingerprint": "05ba8dbfa6152ef43f6ec8c54eebbd4a",
       "level": "error",
       "message": "puppet file 'puppets/broken.puppet.yaml', line 2: `units_per_head` is missing here",
-      "path": [
-        "units_per_head"
-      ],
+      "path": [],
       "region": [
         2,
         1,
@@ -596,9 +594,7 @@
       "fingerprint": "05ba8dbfa6152ef43f6ec8c54eebbd4a",
       "level": "error",
       "message": "puppet file 'puppets/broken.puppet.yaml', line 2: `units_per_head` is missing here",
-      "path": [
-        "units_per_head"
-      ],
+      "path": [],
       "region": [
         2,
         1,
@@ -632,9 +628,7 @@
       "fingerprint": "05ba8dbfa6152ef43f6ec8c54eebbd4a",
       "level": "error",
       "message": "puppet file 'puppets/broken.puppet.yaml', line 2: `units_per_head` is missing here",
-      "path": [
-        "units_per_head"
-      ],
+      "path": [],
       "region": [
         2,
         1,
@@ -650,9 +644,7 @@
       "fingerprint": "05ba8dbfa6152ef43f6ec8c54eebbd4a",
       "level": "error",
       "message": "puppet file 'puppets/broken.puppet.yaml', line 2: `units_per_head` is missing here",
-      "path": [
-        "units_per_head"
-      ],
+      "path": [],
       "region": [
         2,
         1,

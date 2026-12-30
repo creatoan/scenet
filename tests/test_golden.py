@@ -176,7 +176,7 @@ class TestEveryDocumentReadsAsItsGolden:
     @pytest.mark.parametrize(
         ("read", "private"),
         [
-            (Diagnostic(rule="syntax", message="why"), set[str]()),
+            (Diagnostic(rule="syntax", message="why"), {"_inner"}),
             (DocumentIR(panels={}), {"_origins"}),
             (ScriptDocument(panels={}, lines={}), {"_origins"}),
         ],

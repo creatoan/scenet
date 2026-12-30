@@ -163,6 +163,27 @@ class TestWhatIsRemembered:
             assert caught.value.file == f"{name}.art.json"
         assert counted.checked == 1
 
+    def test_a_fault_two_documents_have_is_in_the_file_of_each(
+        self, tmp_path: Path, counted: _Counted
+    ):
+        """The same bytes at the same path in two folders: checked once, and never one's file
+        reported for the other's (#372)."""
+        text = "cast: {ana: {figure: ana}}\nsetting: {image: a.png}\n"
+        for folder in (tmp_path / "one", tmp_path / "two"):
+            folder.mkdir()
+            for name, data in _files(BAD).items():
+                (folder / name).write_bytes(data)
+            document = folder / "s.panel.yaml"
+            document.write_text(text, encoding="utf-8")
+            with pytest.raises(ContractError) as caught:
+                scenet.compile(document)
+            (found,) = caught.value.findings
+            assert (found.source, found.path) == (folder / "a.art.json", ())
+            assert found.region == caught.value.region is not None
+            assert [found] == scenet.check(document)
+            assert caught.value.source == document
+        assert counted.checked == 1
+
     @pytest.mark.parametrize("key", ["k" * 100_001, "k\U0001f600" * 50_001])
     def test_a_fault_at_a_very_long_key_is_not_kept(self, counted: _Counted, key: str):
         said: set[str] = set()

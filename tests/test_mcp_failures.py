@@ -19,6 +19,7 @@ from mcp.types import CallToolResult, EmbeddedResource, TextContent, TextResourc
 
 from scenet.diagnostics import COMPILE_NOTES, RULES, diagnose
 from scenet.mcp import INSTRUCTIONS, Mode, build_server, fix_for
+from tests.images import tiny_png
 
 ROOT = Path(__file__).resolve().parent.parent
 CORPUS = ROOT / "tests" / "rule_corpus"
@@ -143,6 +144,16 @@ class TestFailuresAsData:
         result = call("compile", {"source": UNKNOWN_ACTOR}, timeout=60)
         (finding,) = findings(result)
         assert finding["rule"] == "scenet/unknown-actor"
+
+    @pytest.mark.parametrize("tool", ["validate", "compile"])
+    def test_a_fault_in_a_contract_on_disk_says_no_key_of_it(self, tmp_path: Path, tool: str):
+        (tmp_path / "p.png").write_bytes(tiny_png(30, 20))
+        (tmp_path / "p.art.yaml").write_text("size: [30, 20]\nSECRETX: 1\n", encoding="utf-8")
+        source = "cast: {ANA: {figure: ana}}\nsetting: {image: p.png}\n"
+        result = call(tool, {"source": source, "folder": "."}, root=tmp_path)
+        said = f"{texts(result)} {json.dumps(result.structured_content)}"
+        assert "p.art.yaml" in said
+        assert "SECRETX" not in said
 
     def test_a_build_in_the_way_is_one(self, tmp_path: Path):
         (tmp_path / "umbrella.svg").write_text("another\n", encoding="utf-8")

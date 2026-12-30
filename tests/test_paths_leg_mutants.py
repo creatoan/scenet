@@ -215,7 +215,7 @@ class TestAProjectMarkerThatIsNotToml:
 def test_a_fault_in_a_named_file_is_under_its_own_rule(
     kind: type[ContractError] | type[PuppetFileError],
 ):
-    assert kind("wrong", file="a.yaml").rule == kind.RULE
+    assert kind("wrong", file="a.yaml", folder=None).rule == kind.RULE
 
 
 def test_what_a_field_s_validator_says_is_said_without_pydantic_s_prefix():

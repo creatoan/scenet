@@ -23,6 +23,7 @@ from scenet.assets.artwork import ArtworkContract
 from scenet.assets.contract import JointSpec, PuppetSpec
 from scenet.cli import main
 from scenet.diagnostics import diagnose_file, diagnose_source
+from scenet.frontends.positions import locate
 from scenet.safe_yaml import load
 from scenet.schema import artwork_schema, puppet_schema
 from tests.images import png
@@ -537,7 +538,9 @@ class TestTheCornersOfAContractInAll:
     ):
         (found,) = diagnose_file(_lettered(tmp_path, self._of(*contract)))
         assert found.rule == "artwork-contract"
-        assert found.path[-1:] == (where,)
+        assert found.source is not None
+        assert found.region == locate(found.source.read_text(encoding="utf-8"), (where,))
+        assert found.path == ()
         assert found.message.endswith(f": {self.SAID}")
 
     def test_one_more_and_none_is_read(self):

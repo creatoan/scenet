@@ -175,7 +175,7 @@ def _own_fields(cls: type) -> list[str]:
     if issubclass(cls, BaseModel):
         return [name for name in cls.model_fields if name in own]
     if dataclasses.is_dataclass(cls):
-        return [field.name for field in dataclasses.fields(cls) if field.name in own]
+        own = {field.name: field for field in dataclasses.fields(cls) if field.name in own}
     return [name for name in own if not name.startswith("_")]
 
 

@@ -198,7 +198,10 @@ class ScenetError(Exception):
         source: The file the document was read from, or `None` for text in memory.
         panel: The panel of a scene or a comic script being compiled when it was raised;
             `None` for a lone panel, and for an error raised reading the document.
-        findings: Every fault it stands for, the first of them its `rule` and `loc`. One,
+        findings: Every fault it stands for, as `scenet check` reports it. The first has the
+            error's own `rule`, and its `loc` for a path, but for a fault inside a puppet file
+            or an artwork contract on disk: that finding is in that file, which is its `source`,
+            with no path, while `loc` and `source` say where the document names the file. One,
             built from the error's own, unless validation found several. A compile stops at
             the first panel that has the fault, so for a value taken through `over:` the
             finding's `panel` may be the one that takes it where `scenet check` names the one

@@ -50,7 +50,7 @@ class _KindError(NamedFileError):
 
 
 def test_a_named_file_fault_is_reported_under_the_rule_of_its_kind():
-    error = _KindError("wrong", file="a.txt")
+    error = _KindError("wrong", file="a.txt", folder=None)
     assert error.rule == "thing-rule"
     assert str(error).startswith("thing 'a.txt': wrong")
 

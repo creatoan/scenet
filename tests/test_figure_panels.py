@@ -267,7 +267,7 @@ class TestCheckedAsAFile:
         document = self._write(tmp_path)
         found = _one(diagnose_file(document), "artwork-contract")
         assert found.source == tmp_path / "art" / "p.art.yaml"
-        assert found.path == ("size",)
+        assert found.path == ()
         assert found.region is not None
         assert found.region.start.line == 1
 

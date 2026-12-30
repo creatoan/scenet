@@ -364,7 +364,7 @@ class TestTheFindingsAPI:
     ):
         """A default picture's contract has one fault, and a default relation names an actor
         no panel casts. Each panel's check rebases the findings it reads back onto the
-        panel, but not one in another file: that is at its own path in the contract, once."""
+        panel, but not one in another file: that is at its line in the contract, once."""
         (tmp_path / "art").mkdir()
         (tmp_path / "art" / "bad.png").write_bytes(png(300, 200))
         (tmp_path / "art" / "bad.art.yaml").write_bytes(
@@ -381,7 +381,9 @@ class TestTheFindingsAPI:
         noted = [
             item for item in diagnose_file(document, deep=deep) if item.rule == "artwork-contract"
         ]
-        assert [item.path for item in noted] == [("figures", "ana", "face", "radius")]
+        assert [(item.path, item.source) for item in noted] == [
+            ((), tmp_path / "art" / "bad.art.yaml")
+        ]
 
     def test_one_fault_of_a_default_found_by_two_panels_is_still_one_alert(self):
         """Two panels that read the same wrong default find the same fault: it is

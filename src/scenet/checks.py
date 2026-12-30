@@ -387,9 +387,8 @@ def findings_json(
         found: The findings, in the order to write them.
         paths: Where the document writes each. `None` when that is each finding's own path.
         documents: The files that were checked, as they were named. A finding in any other
-            file -- a puppet, a contract, a `scenet.toml` -- is written with no `path`, whose
-            keys would be that file's own words, and with no absolute path that was not
-            typed. `None` when every finding is in a document.
+            file -- a puppet, a contract, a `scenet.toml` -- is written with no absolute path
+            that was not typed. `None` when every finding is in a document.
 
     Returns:
         JSON, indented, ending in a line break.
@@ -420,13 +419,12 @@ def _as_data(
 ) -> dict[str, Any]:
     """A finding as one flat object, every key always there."""
     region = item.region
-    elsewhere = documents is not None and item.source is not None and item.source not in documents
     return {
         "rule": item.rule,
         "level": item.level,
         "message": item.message,
         "panel": item.panel,
-        "path": [] if elsewhere else list(path),
+        "path": list(path),
         "file": None if item.source is None else _file(item.source, documents),
         "line": None if region is None else region.start.line,
         "column": None if region is None else region.start.column,

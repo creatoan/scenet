@@ -60,11 +60,6 @@ def _agreed(text: str, name: str, files: dict[str, bytes] | None = None) -> Scen
         found = [item for item in scenet.check(document, deep=True) if item.level == "error"]
     assert len(found) == len(set(found)), "one fault, said twice"
     said = error.findings[0]
-    if any(item.rule == said.rule and item.source != document for item in found):
-        # In a puppet file or a contract, which the check opens and a compile's error only
-        # names: what it says of itself is still where the document names the file.
-        assert said.source == document
-        return error
     places = [(item.rule, item.path, item.source) for item in found]
     assert (said.rule, said.path, said.source) in places
     if said.source == error.source:

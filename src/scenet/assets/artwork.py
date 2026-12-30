@@ -401,6 +401,7 @@ def load_contract(
             f"it was measured on {said}: measure it again on this one, or scale every "
             "coordinate in it",
             file=path,
+            folder=base,
             inner=("size",),
             region=locate(data.decode(), ("size",)),
             loc=loc,
@@ -444,13 +445,13 @@ def _read_contract(
             _remembered.move_to_end(key)
     if found is None:
         try:
-            found = _checked(data, path, quoted=quoted, loc=loc)
+            found = _checked(data, path, base, loc)
         except ContractError as exc:
             _remember(key, exc.fault)
             raise
         _remember(key, found)
     elif isinstance(found, FileFault):
-        raise found.error(ContractError, file=path, loc=loc)
+        raise found.error(ContractError, file=path, folder=base, loc=loc)
     # Its figures are a plain mapping, so each reader has its own.
     return found.model_copy(update={"figures": dict(found.figures)}), data
 
@@ -469,13 +470,13 @@ def _remember(key: tuple[bool, bool, str], found: ArtworkContract | FileFault) -
 
 
 def _checked(
-    data: bytes, path: str, *, quoted: bool, loc: tuple[str | int, ...]
+    data: bytes, path: str, base: Folder | None, loc: tuple[str | int, ...]
 ) -> ArtworkContract:
     contract, _ = model_of(
         data,
         path,
         ArtworkContract,
-        quoted=quoted,
+        folder=base,
         error=ContractError,
         holds="size, figures and keep_out",
         unknown_key=(

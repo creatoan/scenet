@@ -828,7 +828,7 @@ def _compile_failure(
     they all get a plain message instead of a traceback.
     """
     # Read only on a failure, which is rare, and not at every start.
-    from scenet.diagnostics import diagnose, named_file_finding  # noqa: PLC0415 -- loaded only by the command that needs it
+    from scenet.diagnostics import diagnose  # noqa: PLC0415 -- loaded only by the command that needs it
 
     # A file that cannot be read is an `OSError` too, and says which and why as any other
     # file the system refuses does.
@@ -841,8 +841,7 @@ def _compile_failure(
         return str(exc.args[0])
     # A failure that knows its line says it as `check` does, and a fault in a file the
     # document names is said in that file; one that knows neither keeps its message.
-    first = named_file_finding(exc, source=source, base=source.parent if source else None)
-    first = first or (exc.findings[0] if exc.findings else None)
+    first = exc.findings[0] if exc.findings else None
     if first is not None and first.source is not None and first.region is not None:
         return _located(first)
     # A failure that knows no line is placed as `check --deep` places the same rule, which

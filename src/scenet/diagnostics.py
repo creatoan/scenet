@@ -1482,13 +1482,7 @@ def named_file_finding(
     document was checked as text, or the error is of another kind.
     """
     if isinstance(exc, NamedFileError) and source is not None and isinstance(base, Path):
-        return Diagnostic(
-            rule=exc.RULE,
-            message=exc.detail,
-            path=exc.inner,
-            source=base / exc.file,
-            region=exc.region or DOCUMENT_START,
-        )
+        return exc.in_its_file(base)
     return None
 
 
