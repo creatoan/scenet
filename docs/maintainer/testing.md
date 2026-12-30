@@ -1269,6 +1269,7 @@ Killed since, by what the tests now hold:
 - **Two pictures with alpha**, each naming its own mask, and what a PDF name may hold
   (`_shared` 22, 23, 50, 51, 52 and `_name` 7-10 of run `52738699577`, where the leg fell to
   96.9% of 1,436 mutants). Also killed there: a step after a letter with no glyph (`_shown` 21),
+  a line's place and a width of the font to the millionth (`_text` 24, 30, 35 and `_shown` 43),
   the panel a note names (`print_notes` 21, 24) and a digest's twelve digits (`_embedded` 7,
   accepted until then).
 

@@ -12,7 +12,9 @@ import pytest
 
 import scenet
 from scenet.core import CoreImage
-from scenet.emit.pdf import _Document, _embedded, _name, _shown, print_notes
+from scenet.emit import pdf
+from scenet.emit.marks import Mark, Paint, Role
+from scenet.emit.pdf import Faces, _Document, _embedded, _name, _shown, _text, print_notes
 from scenet.emit.pdf_images import Embedded
 from scenet.errors import RenderError
 from scenet.solve.text import load_metrics
@@ -54,6 +56,32 @@ def test_a_letter_with_no_glyph_moves_the_next_one_on():
     codes = [f"<{cast('int', metrics.glyph_id(each)):04X}>" for each in "AB"]
     assert _shown(placed, lettered, 20.0) == f"{codes[0]} {between} {codes[1]}"
     assert lettered == {"A", "B"}
+
+
+def test_a_line_is_put_where_it_is_said_to_be_to_the_millionth():
+    """Its size, its left and its baseline, none of them rounded to a unit's hundredth."""
+    placed: Any = SimpleNamespace(
+        metrics=load_metrics(), letters=("A",), origins=(10.123456,), steps=(12.0,)
+    )
+    line: Any = SimpleNamespace(runs=(placed,), font_size=20.654321, baseline=30.246813)
+    faces: Faces = {}
+    lines = _text(Mark("line", line, fill=Paint("#000000", Role.INK, "#000000")), line, faces)
+    (matrix,) = (each for each in lines if each.endswith(" Tm"))
+    assert matrix == "20.654321 0 0 -20.654321 10.123456 30.246813 Tm"
+    assert [letters for _, letters in faces.values()] == [{"A"}]
+
+
+def test_a_step_is_less_the_width_written_in_the_file(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """The width a reader adds is the one written in the file, to as many places."""
+
+    def third(*_: object) -> float:
+        return 1000 / 3
+
+    monkeypatch.setattr(pdf, "advance_width", third)
+    placed: Any = SimpleNamespace(metrics=load_metrics(), letters=("A", "B"), steps=(5.0, 5.0))
+    assert _shown(placed, set(), 20.0).split()[1] == "83.333333"
 
 
 class TestWhatIsSaid:
