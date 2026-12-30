@@ -22,6 +22,7 @@ from scenet.solve import balloons
 from scenet.solve.balloons import (
     CLEAR_SHARE,
     RING_RADII,
+    W_CUT,
     W_PACKED,
     W_TAIL_FACE,
     TailRoute,
@@ -34,10 +35,12 @@ from scenet.solve.balloons import (
     _Frame,
     _gap_between,
     _hits_box,
+    _is_legal,
     _Lettering,
     _Limits,
     _Look,
     _look_positions,
+    _overhang_cost,
     _packing_cost,
     _Place,
     _place_balloon,
@@ -589,6 +592,38 @@ def test_lettering_meets_over_any_area_at_all():
     assert down.struck_by(clear, onto_the_box)
     assert down.struck_by(onto_the_burst, clear)
     assert not down.struck_by(clear, onto_the_burst)
+
+
+def test_boxes_that_overlap_at_all_are_not_both_placed():
+    there = BBox(100.0, 100.0, 50.0, 50.0)
+    assert not _is_legal(BBox(50.0, 100.0, 50.01, 50.0), {}, PANEL, [there])
+    assert _is_legal(BBox(50.0, 100.0, 50.0, 50.0), {}, PANEL, [there])
+
+
+class TestTheSpikesOfAShout:
+    """Nothing where they break no hard rule, and more than all the rest where they do."""
+
+    @staticmethod
+    def _cost(candidate: BBox, overhang: tuple[float, float], *faces: Circle) -> float:
+        return _overhang_cost(
+            candidate,
+            {},
+            PANEL,
+            [],
+            _Limits(overhang=overhang),
+            bystanders=Bystanders(faces=faces),
+        )
+
+    @pytest.mark.parametrize("overhang", [(1.0, 0.0), (0.0, 1.0)], ids=["across", "down"])
+    def test_cut_by_the_edge(self, overhang: tuple[float, float]):
+        assert self._cost(BBox(0.0, 0.0, *SIZE), overhang) == W_CUT
+        assert self._cost(BBox(50.0, 50.0, *SIZE), overhang) == 0.0
+
+    def test_over_a_bystanders_face(self):
+        beside = BBox(100.0, 100.0, *SIZE)
+        face = Circle(beside.right + 15.0, beside.centre.y, 10.0)
+        assert self._cost(beside, (10.0, 0.0), face) == W_CUT
+        assert self._cost(beside, (4.0, 0.0), face) == 0.0
 
 
 class TestPackedLettering:

@@ -818,6 +818,8 @@ as in that run; fourteen of them are rows above, three under other numbers.
 Run [`52782500019`](https://github.com/creatoan/scenet/actions/runs/52782500019) tried the whole file, in six legs, before those tests were there. What
 it found after the functions above, leg by leg, numbered as in that run:
 
+- `_score_caption` to `_stop_at_face`: 12 of 539 survived, and the same tests kill 6. The 6 others,
+  `_score_caption` 73 and `_stop_at_face` 35, 46, 47, 52 and 53, are accepted above.
 - `route_tail` to `_lay_out`: 18 of 500 survived, and the same tests kill 7, of which two say
   when type is set smaller. These 11 are accepted.
 
