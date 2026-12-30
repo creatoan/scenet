@@ -544,9 +544,11 @@ def _rewrite_blocks(document: dict[str, Any]) -> None:
 def _one_font_file(lettering: object) -> object:
     """Rewrite `font: path` as `font: {regular: path}`, the whole family from one face.
 
-    Anything not shaped as expected is passed through, for validation to judge.
+    A path that reads as a number or a flag, `font: 1000`, is one too, as it is for `regular`,
+    whose field gives it back as it was written. Anything not shaped as expected is passed
+    through, for validation to judge.
     """
-    if isinstance(lettering, dict) and isinstance(lettering.get("font"), str):
+    if isinstance(lettering, dict) and isinstance(lettering.get("font"), str | int | float):
         return {**lettering, "font": {"regular": lettering["font"]}}
     return lettering
 

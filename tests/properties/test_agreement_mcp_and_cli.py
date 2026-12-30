@@ -304,6 +304,10 @@ NAMED = {
         "cast: {alice: {reference: alice}}\nlettering: {font: {regular: SPELLED}}\n",
         "font file 'SPELLED' was not found",
     ),
+    "one font": (
+        "cast: {alice: {reference: alice}}\nlettering: {font: SPELLED}\n",
+        "font file 'SPELLED' was not found",
+    ),
     "puppet": ("cast: {alice: {reference: SPELLED}}\n", "unknown character 'SPELLED'"),
 }
 

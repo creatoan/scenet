@@ -1034,12 +1034,13 @@ def _accept_one_font_file(definitions: dict[str, Any]) -> None:
     """Mirror `normalise`: `font: path` stands for `font: {regular: path}`."""
     spec: dict[str, Any] = definitions["FontSpec"]
     mapping = {key: value for key, value in spec.items() if key not in ("title", "description")}
+    # Whatever `regular` takes, a number read as text included.
     definitions["FontSpec"] = {
         "title": spec["title"],
         "description": spec.get("description", ""),
         "anyOf": [
             {
-                "type": "string",
+                "type": mapping["properties"]["regular"]["type"],
                 "description": (
                     "One font file, relative to the document, lettering every face: "
                     "`fonts/Comic.ttf` stands for `{regular: fonts/Comic.ttf}`."

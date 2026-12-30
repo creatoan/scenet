@@ -10515,7 +10515,11 @@ The panel schema follows, its `Identifier` pattern shortened. Conforming to a sc
       "anyOf": [
         {
           "description": "One font file, relative to the document, lettering every face: `fonts/Comic.ttf` stands for `{regular: fonts/Comic.ttf}`.",
-          "type": "string"
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ]
         },
         {
           "additionalProperties": false,
