@@ -671,10 +671,10 @@ Panel Core types](api/public/core-types.md) page.
 | Key | Type | What it holds |
 |---|---|---|
 | `extras` | `dict[str, JsonValue]` | Anything a tool wants to keep on the document, never interpreted. Left out when empty. |
-| `extensions` | `dict[Annotated[str, StringConstraints(strip_whitespace=None, to_upper=None, to_lower=None, strict=None, min_length=None, max_length=None, pattern='^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$', ascii_only=None)], JsonValue]` | Data for a renderer, under its reverse-DNS name. Left out when empty. |
+| `extensions` | `dict[str, JsonValue]` | Data for a renderer, under its reverse-DNS name: lower-case letters, digits and hyphens, in two or more parts joined by dots. Left out when empty. |
 | `format_version` | `str` | The version of the format, `major.minor`. |
 | `units` | `Literal['0.1mm']` | Always `0.1mm`: a unit is a tenth of a millimetre. |
-| `extensions_required` | `tuple[Annotated[str, StringConstraints(strip_whitespace=None, to_upper=None, to_lower=None, strict=None, min_length=None, max_length=None, pattern='^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$', ascii_only=None)], ...]` | The extensions a reader must implement to draw this document as it was meant, by reverse-DNS name. A reader that does not refuses it. Left out when empty. |
+| `extensions_required` | `tuple[str, ...]` | The extensions a reader must implement to draw this document as it was meant, by reverse-DNS name: lower-case letters, digits and hyphens, in two or more parts joined by dots. A reader that does not refuses it. Left out when empty. |
 | `schema_url` | `str` | `$schema` in the file: the versioned address of the schema it is written to. |
 | `format` | `Literal['scenet.panel']` | Always `scenet.panel`. |
 | `width` | `float` | Panel width in panel units. |
@@ -700,10 +700,10 @@ Panel Core types](api/public/core-types.md) page.
 | Key | Type | What it holds |
 |---|---|---|
 | `extras` | `dict[str, JsonValue]` | Anything a tool wants to keep on the document, never interpreted. Left out when empty. |
-| `extensions` | `dict[Annotated[str, StringConstraints(strip_whitespace=None, to_upper=None, to_lower=None, strict=None, min_length=None, max_length=None, pattern='^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$', ascii_only=None)], JsonValue]` | Data for a renderer, under its reverse-DNS name. Left out when empty. |
+| `extensions` | `dict[str, JsonValue]` | Data for a renderer, under its reverse-DNS name: lower-case letters, digits and hyphens, in two or more parts joined by dots. Left out when empty. |
 | `format_version` | `str` | The version of the format, `major.minor`. |
 | `units` | `Literal['0.1mm']` | Always `0.1mm`. |
-| `extensions_required` | `tuple[Annotated[str, StringConstraints(strip_whitespace=None, to_upper=None, to_lower=None, strict=None, min_length=None, max_length=None, pattern='^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$', ascii_only=None)], ...]` | The extensions a reader must implement to draw this document as it was meant, by reverse-DNS name. A reader that does not refuses it. Left out when empty. |
+| `extensions_required` | `tuple[str, ...]` | The extensions a reader must implement to draw this document as it was meant, by reverse-DNS name: lower-case letters, digits and hyphens, in two or more parts joined by dots. A reader that does not refuses it. Left out when empty. |
 | `schema_url` | `str` | `$schema` in the file: the versioned address of the schema it is written to. |
 | `format` | `Literal['scenet.page']` | Always `scenet.page`. |
 | `width` | `float` | Page width, in page units. |
@@ -718,10 +718,10 @@ Panel Core types](api/public/core-types.md) page.
 | Key | Type | What it holds |
 |---|---|---|
 | `extras` | `dict[str, JsonValue]` | Anything a tool wants to keep on the document, never interpreted. Left out when empty. |
-| `extensions` | `dict[Annotated[str, StringConstraints(strip_whitespace=None, to_upper=None, to_lower=None, strict=None, min_length=None, max_length=None, pattern='^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$', ascii_only=None)], JsonValue]` | Data for a renderer, under its reverse-DNS name. Left out when empty. |
+| `extensions` | `dict[str, JsonValue]` | Data for a renderer, under its reverse-DNS name: lower-case letters, digits and hyphens, in two or more parts joined by dots. Left out when empty. |
 | `format_version` | `str` | The version of the format, `major.minor`; every document in the book is of it. |
 | `units` | `Literal['0.1mm']` | Always `0.1mm`. |
-| `extensions_required` | `tuple[Annotated[str, StringConstraints(strip_whitespace=None, to_upper=None, to_lower=None, strict=None, min_length=None, max_length=None, pattern='^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$', ascii_only=None)], ...]` | The extensions a reader must implement to draw this document as it was meant, by reverse-DNS name. A reader that does not refuses it. Left out when empty. |
+| `extensions_required` | `tuple[str, ...]` | The extensions a reader must implement to draw this document as it was meant, by reverse-DNS name: lower-case letters, digits and hyphens, in two or more parts joined by dots. A reader that does not refuses it. Left out when empty. |
 | `schema_url` | `str` | `$schema` in the file: the versioned address of the schema it is written to. |
 | `format` | `Literal['scenet.book']` | Always `scenet.book`. |
 | `panels` | `tuple[BookPanel, ...]` | Every panel, in reading order, each under its id. |
@@ -733,7 +733,7 @@ Panel Core types](api/public/core-types.md) page.
 | Key | Type | What it holds |
 |---|---|---|
 | `extras` | `dict[str, JsonValue]` | Anything a tool wants to keep on this entry, never interpreted. Left out when empty. |
-| `extensions` | `dict[Annotated[str, StringConstraints(strip_whitespace=None, to_upper=None, to_lower=None, strict=None, min_length=None, max_length=None, pattern='^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+$', ascii_only=None)], JsonValue]` | Data for a renderer, under its reverse-DNS name. Left out when empty. |
+| `extensions` | `dict[str, JsonValue]` | Data for a renderer, under its reverse-DNS name: lower-case letters, digits and hyphens, in two or more parts joined by dots. Left out when empty. |
 | `id` | `str` | The panel's id: its name, as `panels:` gives it, or names joined by `/`. |
 | `core` | `PanelCore` | The panel, a whole Panel Core with its own header: the document its own `.core.json` is, value for value. |
 

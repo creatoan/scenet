@@ -11,6 +11,7 @@ import inspect
 import re
 import runpy
 import sys
+import typing
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -231,3 +232,30 @@ class TestThePanelCoreFieldTable:
     def test_the_page_carries_it(self):
         text = pages.PANEL_CORE.read_text(encoding="utf-8")
         assert pages.field_table(scenet.core.PanelCore) in text
+
+    @pytest.mark.parametrize("model", ["PanelCore", "PageCore", "BookCore", "BookPanel"])
+    def test_a_type_is_written_without_what_a_library_says_of_it(self, model: str):
+        """pydantic's words for a constraint differ between versions, and tell a reader
+        nothing: the page would differ with the pydantic it was built on."""
+        table = pages.field_table(getattr(scenet.core, model))
+        assert "StringConstraints" not in table
+        assert "Annotated" not in table
+        assert "| `extensions` | `dict[str, JsonValue]` |" in table
+
+    @pytest.mark.parametrize("model", ["PanelCore", "PageCore", "BookCore", "BookPanel"])
+    def test_a_rule_left_out_of_a_type_is_said_in_words(self, model: str):
+        """The one rule inside a type is the shape of an extension's name."""
+        cls = getattr(scenet.core, model)
+        rows = {row.split("`")[1]: row for row in pages.field_table(cls).splitlines()[2:]}
+        ruled = {
+            field
+            for field, info in cls.model_fields.items()
+            if scenet.core.ExtensionName in typing.get_args(info.annotation)
+        }
+        assert ruled >= {"extensions"}
+        for field in ruled:
+            assert (
+                "lower-case letters, digits and hyphens, in two or more parts joined by dots"
+                in rows[field]
+            ), field
+        assert "StringConstraints" not in " ".join(rows.values())

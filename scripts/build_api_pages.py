@@ -381,7 +381,14 @@ def _described(cls: type) -> dict[str, str]:
 
 
 def _bare(annotation: object) -> object:
-    """An annotation without its `Annotated` metadata, which names validators by address."""
+    """An annotation without its `Annotated` metadata, at any depth.
+
+    It names validators by address, and writes a constraint as pydantic represents it, which
+    differs between versions. A rule a reader needs is in the field's description.
+    """
+    if isinstance(annotation, types.GenericAlias):
+        inner = tuple(map(_bare, typing.get_args(annotation)))
+        return types.GenericAlias(typing.get_origin(annotation), inner)
     if typing.get_origin(annotation) is typing.Annotated:
         return _bare(typing.get_args(annotation)[0])
     if typing.get_origin(annotation) in {typing.Union, types.UnionType}:

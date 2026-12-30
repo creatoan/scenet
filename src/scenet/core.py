@@ -178,9 +178,10 @@ class CoreModel(BaseModel):
     Attributes:
         extras: Anything a tool wants to keep on this object. Never interpreted, never
             checked, its values written back as they were read.
-        extensions: Data for a renderer, under its reverse-DNS name. Its values written back
-            as they were read; a renderer that does not know the name ignores it, unless the
-            document lists it in `extensions_required`.
+        extensions: Data for a renderer, under its reverse-DNS name: lower-case letters,
+            digits and hyphens, in two or more parts joined by dots. Its values are written
+            back as they were read; a renderer that does not know the name ignores it, unless
+            the document lists it in `extensions_required`.
     """
 
     model_config = ConfigDict(
@@ -1351,7 +1352,8 @@ class CoreDocument(CoreModel):
         units: What one unit of every length and position is: `0.1mm`, a tenth of a
             millimetre.
         extensions_required: The names, in `extensions`, a reader must implement to draw
-            this document as it was meant. A reader that does not refuses it.
+            this document as it was meant: lower-case letters, digits and hyphens, in two or
+            more parts joined by dots. A reader that does not refuses it.
     """
 
     always: ClassVar[frozenset[str]] = frozenset(
@@ -1417,11 +1419,13 @@ class PanelCore(CoreDocument):
         format_version: The version of the format, `major.minor`.
         units: Always `0.1mm`: a unit is a tenth of a millimetre.
         extensions_required: The extensions a reader must implement to draw this document as
-            it was meant, by reverse-DNS name. A reader that does not refuses it. Left out
-            when empty.
+            it was meant, by reverse-DNS name: lower-case letters, digits and hyphens, in two
+            or more parts joined by dots. A reader that does not refuses it. Left out when
+            empty.
         extras: Anything a tool wants to keep on the document, never interpreted. Left out
             when empty.
-        extensions: Data for a renderer, under its reverse-DNS name. Left out when empty.
+        extensions: Data for a renderer, under its reverse-DNS name: lower-case letters,
+            digits and hyphens, in two or more parts joined by dots. Left out when empty.
         width: Panel width in panel units.
         height: Panel height in panel units.
         actors: Resolved characters, back to front by `depth`, and at one depth left to
@@ -2309,11 +2313,13 @@ class PageCore(CoreDocument):
         format_version: The version of the format, `major.minor`.
         units: Always `0.1mm`.
         extensions_required: The extensions a reader must implement to draw this document as
-            it was meant, by reverse-DNS name. A reader that does not refuses it. Left out
-            when empty.
+            it was meant, by reverse-DNS name: lower-case letters, digits and hyphens, in two
+            or more parts joined by dots. A reader that does not refuses it. Left out when
+            empty.
         extras: Anything a tool wants to keep on the document, never interpreted. Left out
             when empty.
-        extensions: Data for a renderer, under its reverse-DNS name. Left out when empty.
+        extensions: Data for a renderer, under its reverse-DNS name: lower-case letters,
+            digits and hyphens, in two or more parts joined by dots. Left out when empty.
         width: Page width, in page units.
         height: Page height.
         lettering_height: The height every panel on the page took its type size from, in
@@ -2417,7 +2423,8 @@ class BookPanel(CoreModel):
             `.core.json` is, value for value.
         extras: Anything a tool wants to keep on this entry, never interpreted. Left out
             when empty.
-        extensions: Data for a renderer, under its reverse-DNS name. Left out when empty.
+        extensions: Data for a renderer, under its reverse-DNS name: lower-case letters,
+            digits and hyphens, in two or more parts joined by dots. Left out when empty.
 
     Example:
         >>> import scenet
@@ -2453,11 +2460,13 @@ class BookCore(CoreDocument):
             book is of it.
         units: Always `0.1mm`.
         extensions_required: The extensions a reader must implement to draw this document as
-            it was meant, by reverse-DNS name. A reader that does not refuses it. Left out
-            when empty.
+            it was meant, by reverse-DNS name: lower-case letters, digits and hyphens, in two
+            or more parts joined by dots. A reader that does not refuses it. Left out when
+            empty.
         extras: Anything a tool wants to keep on the document, never interpreted. Left out
             when empty.
-        extensions: Data for a renderer, under its reverse-DNS name. Left out when empty.
+        extensions: Data for a renderer, under its reverse-DNS name: lower-case letters,
+            digits and hyphens, in two or more parts joined by dots. Left out when empty.
         panels: Every panel, in reading order, each under its id.
         pages: One Page Core per page, in order; empty, and still written, for a document
             with no pages.
