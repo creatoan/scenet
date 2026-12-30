@@ -18,6 +18,7 @@ import io
 import itertools
 import math
 import re
+import struct
 import threading
 import unicodedata
 from collections.abc import Iterator, Sequence
@@ -1071,6 +1072,74 @@ class ExtendedOutlinesError(MalformedAssetError):
         return (type(self), (), self.__dict__)
 
 
+class DamagedOutlinesError(MalformedAssetError):
+    """A face that says it has more glyphs than it has outlines, or misplaces one.
+
+    fontTools draws a glyph past the last outline as nothing, so its letter would take its
+    room and not be there. A class of its own so that a finding can say what is wrong.
+    """
+
+    def __init__(self, what: str, *, source: Path | None = None) -> None:
+        """Say what of the outlines is wrong, and keep that for a finding's words."""
+        why = f"is damaged: {what}; use an undamaged copy of it"
+        super().__init__(f"this font {why}", source=source, rule="font-file")
+        #: What a message about the font says of it.
+        self.why = why
+        self.what = what
+
+    def __reduce__(self) -> tuple[Any, ...]:
+        """Copied and pickled from what it was built with, not from its message."""
+        return (type(self), (self.what,), self.__dict__)
+
+
+def _misplaced(font: TTFont) -> str | None:
+    """What is wrong with where a face says its outlines are, if anything is.
+
+    By the rule of the table they are read from, once for the face: every glyph it says it
+    has has a place, and the places run forwards to no further than the outlines do. A glyph
+    whose place is empty is one the font itself leaves blank, as a space is.
+
+    A `CFF ` face needs no such look: that table names its own glyphs, so a letter past the
+    last of them is one the face does not have, and is refused as it is opened.
+    """
+    if "CFF2" in font:
+        cff: Any = font["CFF2"]
+        maxp: Any = font["maxp"]
+        drawn = len(cff.cff[0].CharStrings.keys())
+        if drawn >= maxp.numGlyphs:
+            return None
+        return f"its `CFF2` table draws only {drawn:,} of its {maxp.numGlyphs:,} glyphs"
+    if "CFF " in font:
+        return None
+    # The extended tables where fontTools reads them, as it draws from them first.
+    extended = "GLYF" in font and getTableClass("GLYF") is not DefaultTable
+    index, outlines, counted = ("LOCA", "GLYF", "MAXP") if extended else ("loca", "glyf", "maxp")
+    if any(tag not in font for tag in (index, outlines, counted)):
+        return None
+    return _misplaced_by(font, index, outlines, counted)
+
+
+def _misplaced_by(font: TTFont, index: str, outlines: str, counted: str) -> str | None:
+    """What is wrong with a table of places, against the outlines and the glyphs it is for."""
+    head: Any = font["head"]
+    said: Any = font[counted]
+    glyphs: int = said.numGlyphs
+    kind, size = ("I", 4) if head.indexToLocFormat else ("H", 2)
+    data = font.getTableData(index)
+    # One place for each glyph, and where the last one ends.
+    held = max(len(data) // size - 1, 0)
+    if held < glyphs:
+        return f"its `{index}` table places only {held:,} of its {glyphs:,} glyphs"
+    places = struct.unpack_from(f">{glyphs + 1}{kind}", data)
+    for glyph, (start, end) in enumerate(itertools.pairwise(places)):
+        if end < start:
+            return f"its `{index}` table runs backwards at glyph {glyph:,}"
+    # A short place is half of where the outline is.
+    if places[-1] * (4 // size) > len(font.getTableData(outlines)):
+        return f"its `{index}` table points past the end of its `{outlines}` table"
+    return None
+
+
 class _Size(NamedTuple):
     """What one glyph expands to."""
 
@@ -1281,7 +1350,8 @@ class FontMetrics:
                 `FileNotFoundError`, when it is not there.
             MalformedAssetError: The file is not a TrueType or OpenType font, or has no
                 usable Unicode character map, so no text could be measured against it at
-                all, or it has a `VARC` table. Also a `ValueError`.
+                all, or it has a `VARC` table, or fewer outlines than glyphs. Also a
+                `ValueError`.
         """
         self.path = path
         # Read whole, once. What a font *is* is its bytes: Panel Core names a face by
@@ -1361,6 +1431,9 @@ class FontMetrics:
             name: advance for name, (advance, _lsb) in self._font["hmtx"].metrics.items()
         }
         self._missing = self._widths.get(".notdef", 0)
+        misplaced = _misplaced(self._font)
+        if misplaced is not None:
+            raise DamagedOutlinesError(misplaced, source=Path(self.path))
         # fontTools fills this map in place when first asked for it, and `has` would take a
         # glyph another thread has not come to yet for one the face lacks.
         self._font.getReverseGlyphMap()
@@ -1811,11 +1884,8 @@ class FontMetrics:
             if name in self._undrawable:
                 raise self._refusal(self._undrawable[name])
             try:
-                glyph_set = self._font.getGlyphSet()
-                path = ""
-                if name in glyph_set:
-                    self._expansion.check(name)
-                    path = draw(glyph_set, name)
+                self._expansion.check(name)
+                path = draw(self._font.getGlyphSet(), name)
             except Exception as exc:
                 what = exc.what if isinstance(exc, TooLargeError) else None
                 self._undrawable[name] = what

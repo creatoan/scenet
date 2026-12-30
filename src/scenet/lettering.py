@@ -39,6 +39,7 @@ from scenet.solve.text import (
     FORMER_FACES,
     OPENING_QUOTE,
     SHIPPED_FACES,
+    DamagedOutlinesError,
     ExtendedOutlinesError,
     FontMetrics,
     TooLargeError,
@@ -63,6 +64,14 @@ __all__ = [
 
 #: The rule every font fault is reported under.
 FONT_RULE = "font-file"
+
+#: The refusals of a font that say what is wrong with it, in the words a finding uses.
+_SAYS_WHY = (
+    TooLargeError,
+    VariableCompositesError,
+    ExtendedOutlinesError,
+    DamagedOutlinesError,
+)
 
 #: The rule for a character the face that letters it has no glyph for.
 MISSING_GLYPH_RULE = "missing-glyph"
@@ -126,7 +135,7 @@ def load_font(declared: str, base: Folder | None, *, loc: tuple[str | int, ...])
     except Exception as exc:
         why = (
             exc.why
-            if isinstance(exc, TooLargeError | VariableCompositesError | ExtendedOutlinesError)
+            if isinstance(exc, _SAYS_WHY)
             else "is not a font that can be measured: a TrueType or OpenType file with a "
             "Unicode character map is needed"
         )
@@ -344,9 +353,7 @@ class Font:
             except Exception as exc:
                 why = (
                     f"this font {exc.why}"
-                    if isinstance(
-                        exc, TooLargeError | VariableCompositesError | ExtendedOutlinesError
-                    )
+                    if isinstance(exc, _SAYS_WHY)
                     else "these bytes are not a font that can be measured: a TrueType or "
                     "OpenType file with a Unicode character map is needed"
                 )
@@ -481,7 +488,7 @@ def typeface_of(core: PanelCore, resources: Mapping[str, bytes] | None = None) -
             if found is None:
                 try:
                     found = _parsed(bytes(data))
-                except (TooLargeError, VariableCompositesError, ExtendedOutlinesError) as exc:
+                except _SAYS_WHY as exc:
                     raise RenderError(
                         f"this panel's {named} face names sha256 {font.sha256[:12]}, and the "
                         f"font given under that digest in `resources=` {exc.why}"

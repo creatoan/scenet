@@ -3032,7 +3032,8 @@ every face, `font: fonts/Comic-Regular.ttf`, or a mapping with a file for each.
   belongs to, or sends the file with it.
 - **TrueType or OpenType**, with a Unicode character map, since every line is measured against
   it -- kerning included. A path that is absolute, missing, or not such a font is reported as
-  `font-file`, at the face that names it.
+  `font-file`, at the face that names it, and so is a damaged one, such as a font with fewer
+  outlines than glyphs.
 - **It must draw every character it letters.** A character is drawn when the face has a glyph for
   it other than `.notdef`. One it lacks is reported as `missing-glyph` at the balloon, caption or
   sound effect, naming the character and its code point, and nothing is built: it would have been

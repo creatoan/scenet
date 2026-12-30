@@ -7,6 +7,7 @@ line that names it.
 """
 
 import io
+import struct
 from pathlib import Path
 from typing import Any
 
@@ -30,19 +31,39 @@ from tests.borrowed_faces import OTHER_REGULAR
 
 REGRESSIONS = Path(__file__).resolve().parent / "fuzz_regressions" / "font"
 #: Opens, and fails when its kerning is first read.
-KERNING = REGRESSIONS / "kerned-or-drawn-after-opening-font-3.ttf"
+KERNING = (REGRESSIONS / "kerned-or-drawn-after-opening-font-3.ttf").read_bytes()
+
+
+def _with_a_broken_outline(character: str) -> bytes:
+    """Another face, one outline of which says it has more contours than its bytes hold.
+
+    Every outline is where the face says: only reading that one finds it.
+    """
+    data = bytearray(OTHER_REGULAR.read_bytes())
+    font = TTFont(io.BytesIO(bytes(data)))
+    index: Any = font["loca"]
+    cmap = font.getBestCmap()
+    assert cmap is not None
+    reader: Any = font.reader
+    start = reader.tables["glyf"].offset + index[font.getGlyphID(cmap[ord(character)])]
+    data[start : start + 2] = struct.pack(">h", 0x7FFF)
+    return bytes(data)
+
+
 #: Opens, and fails when an outline is first drawn.
-OUTLINES = REGRESSIONS / "kerned-or-drawn-after-opening-font-1.ttf"
+OUTLINES = _with_a_broken_outline("H")
 
 
-def _opened(path: Path) -> FontMetrics:
-    return FontMetrics(Path("fonts/a.ttf"), data=path.read_bytes())
+def _opened(data: bytes) -> FontMetrics:
+    return FontMetrics(Path("fonts/a.ttf"), data=data)
 
 
-@pytest.mark.parametrize(("path", "part"), [(KERNING, "kerning"), (OUTLINES, "outlines")])
-def test_the_probe_names_the_part_it_could_not_read(path: Path, part: str):
+@pytest.mark.parametrize(
+    ("data", "part"), [(KERNING, "kerning"), (OUTLINES, "outlines")], ids=["kerning", "outlines"]
+)
+def test_the_probe_names_the_part_it_could_not_read(data: bytes, part: str):
     with pytest.raises(MalformedAssetError) as raised:
-        _opened(path).probe()
+        _opened(data).probe()
     assert raised.value.source == Path("fonts/a.ttf")
     assert str(raised.value).endswith(
         f"not a TrueType or OpenType font that can be drawn: its {part} cannot be read"
@@ -53,12 +74,12 @@ def test_a_sound_face_passes_the_probe():
     FontMetrics(OTHER_REGULAR).probe()
 
 
-@pytest.mark.parametrize("path", [KERNING, OUTLINES])
-def test_a_document_naming_one_has_the_font_file_finding_at_it(path: Path):
+@pytest.mark.parametrize("data", [KERNING, OUTLINES], ids=["kerning", "outlines"])
+def test_a_document_naming_one_has_the_font_file_finding_at_it(data: bytes):
     (finding,) = diagnose_source(
         "lettering: {font: fonts/a.ttf}\ncast: {alice: {reference: alice}}\n"
         "script: [{say: {by: alice, text: Hello.}}]\n",
-        base={"fonts/a.ttf": path.read_bytes()},
+        base={"fonts/a.ttf": data},
     )
     assert (finding.rule, finding.path) == ("font-file", ("lettering", "font"))
 

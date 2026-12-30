@@ -895,8 +895,8 @@ The leg was cut at its four hours in run `52735880973`, with 2,065 of 2,389 muta
 `FontMetrics` to `_added`, 414 of 476 were killed, 87.0%; `tests/test_font_exactly.py` kills 46 of the 62
 others, with faces made for it: an outline short enough to write out in PDF operators, a letter
 that comes before its base in Unicode, no `.notdef`, an extended glyph table beside a classic
-one. The default for a missing `.notdef`, accepted above, is among them. These 14 are accepted,
-numbered as in that run:
+one. The default for a missing `.notdef`, accepted above, is among them. Two more went with
+the code they changed, and these 14 are accepted, numbered as in that run:
 
 | Mutant | Change | Why it cannot change an output |
 |---|---|---|
@@ -907,9 +907,6 @@ numbered as in that run:
 | `_number` 6, 7 | `rstrip` of `XX0XX` and `XX.XX` | A number holds no X. |
 | `_number` 12 | the empty text no longer written `0` | Two decimals always leave a digit before the point. |
 | `_words` 4, 20; `candidate_measures` 16, 18 | as above | As above. |
-
-`FontMetrics._drawing` 12 and 13 are left, and not accepted: they change what a letter is drawn as
-when a damaged font's index stops short of its glyph, which is nothing at all today.
 
 Run [`52782500019`](https://github.com/creatoan/scenet/actions/runs/52782500019) tried the whole file, in four legs, before those tests were there. What
 it found, leg by leg, numbered as in that run:
@@ -934,8 +931,8 @@ it found, leg by leg, numbered as in that run:
 | `_Measured.execute` 4 | the length divided by 8 and not rounded down | It differs by less than one token, for a charstring of the bound's length: one whose every token takes eight bytes, and none does. |
 
 - `FontMetrics` to `_added`: 76 of 639 survived, and the tests of `tests/test_font_exactly.py` and
-  `tests/test_font_counts_exactly.py` kill 47. These 27 are accepted, and `FontMetrics._drawing` 12
-  and 13 are the two left above.
+  `tests/test_font_counts_exactly.py` kill 47. Two more went with the code they changed, and
+  these 27 are accepted.
 
 | Mutant | Change | Why it cannot change an output |
 |---|---|---|
