@@ -125,7 +125,7 @@ scenet build hello.panel.yaml
 
 ```text
 wrote hello.svg
-hello.panel.yaml: note: camera-retreated: camera retreated to 89% of the requested 'medium_shot' framing so the cast would fit across the panel
+hello.panel.yaml: note: camera-retreated: camera retreated to 93% of the requested 'medium_shot' framing so the cast would fit across the panel
 ```
 
 ## What the compiler decided
@@ -142,7 +142,7 @@ scenet build hello.panel.yaml --core --debug
 wrote hello.svg
 wrote hello.core.json
 wrote hello.debug.svg
-hello.panel.yaml: note: camera-retreated: camera retreated to 89% of the requested 'medium_shot' framing so the cast would fit across the panel
+hello.panel.yaml: note: camera-retreated: camera retreated to 93% of the requested 'medium_shot' framing so the cast would fit across the panel
 ```
 
 `hello.core.json` is readable, and diffable. `hello.debug.svg` draws over the panel the

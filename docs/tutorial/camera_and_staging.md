@@ -233,7 +233,7 @@ scenet build depth.panel.yaml
 
 ```text
 wrote depth.svg
-depth.panel.yaml: note: camera-retreated: camera retreated to 78% of the requested 'medium_shot' framing so the cast would fit across the panel
+depth.panel.yaml: note: camera-retreated: camera retreated to 75% of the requested 'medium_shot' framing so the cast would fit across the panel
 ```
 
 A sentence may also be written out as a mapping, the
@@ -275,7 +275,7 @@ script:
 ## What the compiler decided
 
 **The camera stepped back**, as in the first chapter: three people at a medium shot do not
-fit across the panel, so every one of them is drawn at 78% of that framing.
+fit across the panel, so every one of them is drawn at 75% of that framing.
 
 **Overlap is allowed only when you say who is in front.** Actors never overlap: that is
 required, and the compiler pushes them apart to keep it. `near in_front_of far` is what

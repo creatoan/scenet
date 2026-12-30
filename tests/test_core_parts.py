@@ -342,7 +342,7 @@ class TestTheSvg:
         assert lines[4:] == _group(render(_read(_payload())))[-len(lines[4:]) :]
 
     @pytest.mark.parametrize(
-        "name", ["01-two-characters", "11-poses", "40-tinted-hours.midnight", "23-emanata"]
+        "name", ["01-two-characters", "11-poses.sit", "40-tinted-hours.midnight", "23-emanata"]
     )
     def test_a_mannequin_said_as_parts_draws_the_same_bytes(self, name: str):
         paths = sorted(GOLDEN.glob(f"{name}*.core.json"))

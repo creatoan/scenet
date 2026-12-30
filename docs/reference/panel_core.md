@@ -576,12 +576,12 @@ how the panel is staged. From `examples/gallery/01-two-characters.panel.yaml`, a
 set in a street at night:
 
 ```json
-"camera": { "shot": "medium_shot", "angle": "eye_level", "reference": "alice", "scale": 1.94,
-            "headroom": 0.1, "footroom": 0.0, "pullback": 0.71 },
+"camera": { "shot": "medium_shot", "angle": "eye_level", "reference": "alice", "scale": 2.02,
+            "headroom": 0.1, "footroom": 0.0, "pullback": 0.93 },
 "actors": [{
   "id": "alice",
-  "joints": { "neck": [96.87, 355.74], "shoulder_l": [31.0, 367.37], "...": "..." },
-  "features": { "eye_l": [58.12, 173.62], "eye_r": [135.62, 173.62], "nose": [96.87, 204.62], "...": "..." },
+  "joints": { "neck": [100.94, 346.48], "shoulder_l": [32.3, 358.6], "...": "..." },
+  "features": { "eye_l": [60.56, 156.72], "eye_r": [141.32, 156.72], "nose": [100.94, 189.02], "...": "..." },
   "looking_at": "bob",
   "...": "..."
 }],

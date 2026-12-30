@@ -64,7 +64,7 @@ scenet build umbrella.script
 wrote umbrella.1.svg
 wrote umbrella.2.svg
 wrote umbrella.page-1.svg
-umbrella.script:25:1: note: camera-retreated: [panel 2] camera retreated to 57% of the requested 'medium_close_up' framing so the cast would fit across the panel
+umbrella.script:25:1: note: camera-retreated: [panel 2] camera retreated to 59% of the requested 'medium_close_up' framing so the cast would fit across the panel
 ```
 
 The panels are named by their numbers, `1` and `2`, and so are their files and notes.

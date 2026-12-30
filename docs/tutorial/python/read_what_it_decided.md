@@ -63,11 +63,11 @@ for balloon in core.balloons:
 ```
 
 ```text
-1000.0 800.0 medium_shot scale 1.94
-alice pointing at 96.87 depth 0
-mouth (96.87, 225.31)
-b0 alice ('You forgot', 'your umbrella!') x=242.8 y=54.62 width=203.11 height=100.8
-b1 bob ('I know.',) x=494.88 y=170.57 width=115.78 height=65.8
+1000.0 800.0 medium_shot scale 2.02
+alice pointing at 100.94 depth 0
+mouth (100.94, 231.41)
+b0 alice ('You forgot', 'your umbrella!') x=252.14 y=57.36 width=203.11 height=100.8
+b1 bob ('I know.',) x=500.58 y=174.53 width=115.78 height=65.8
 ```
 
 Every length is in panel units, from the top left corner, `y` downwards. `lines` is the
@@ -141,7 +141,7 @@ print(render(edited) == render(core))
 ```
 
 ```text
-54.62 -> 114.62
+57.36 -> 117.36
 False
 ```
 

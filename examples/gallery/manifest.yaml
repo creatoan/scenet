@@ -616,6 +616,7 @@ examples:
     group: Comic scripts
     summary: "A manga read right to left over two pages: a splash in colour, panels numbered again on page two, thoughts, shouts and sound effects."
     doc: howto/write_a_comic_script.md#a-manga-right-to-left
+    notes: [camera-retreated]
   - id: french-shots-abbreviated
     file: 65-french-shots-abbreviated.script
     title: "French shots, abbreviated"
