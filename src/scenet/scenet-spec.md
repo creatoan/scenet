@@ -6064,7 +6064,7 @@ that moves only the arms, every length is the one the puppet declares.
    down is the size they are standing. Raised arms and tails go into the headroom. They are kept in
    the panel, 0.01 of its height clear of the top, but never by drawing the figure smaller than
    standing. The round caps below the floor are kept in the same way, in the footroom of a
-   `full_shot`.
+   `full_shot` and 0.01 clear of the bottom. In a cast, this is so of the first member.
 4. **A closer shot is composed on the head, at its standing size.** It becomes the full shot only
    when its line leaves less than half a head of the body out, or less than half of what it leaves
    out standing, if that is smaller.
@@ -6195,9 +6195,10 @@ line they stand on is placed to keep them all in the frame:
 1. It hangs under the head of the group's **first member in cast order**, framed as
    [above](#resolution). The order the cast is written in decides, never the ids.
 2. Where that would put the head top of the tallest member above the panel, the line is lowered
-   until that head top is at the top edge. A first member who is seated counts at their standing
-   height, up to the tallest head less what they are shorter by when both stand, so that who is
-   written first changes little.
+   until that head top is at the top edge. A first member who is seated counts as taller than they
+   sit, so that who is written first changes little: as tall as the head of any other member, less
+   what they are shorter than that member by when both stand. The largest of these counts, up to
+   their own standing height.
 3. The camera retreats until everyone shorter than the tallest is shown at least down to the line of
    the next closer shot: at a `medium_shot` to the chest, at a `cowboy_shot` to the waist, at a
    `medium_full_shot` to mid-thigh. From a `close_up` on, that is the chin, so even an

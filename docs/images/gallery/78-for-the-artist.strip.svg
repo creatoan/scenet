@@ -132,33 +132,33 @@
     <polygon id="p2-mass-m6" points="282.24,305.52 473.76,305.52 473.76,449.92 282.24,449.92" fill="#0e0e0e" stroke="none"/>
   <g stroke="#111111" stroke-linecap="round" stroke-linejoin="round">
     <g id="p2-actor-MAYA" fill="#e8e6e1" stroke-width="3">
-      <path d="M300 294.4 L300 640" fill="none" stroke="#111111" stroke-width="125.67"/>
-      <path d="M300 294.4 L300 640" fill="none" stroke="#e8e6e1" stroke-width="119.67"/>
-      <path d="M240.65 304.87 L183.94 460.69" fill="none" stroke="#111111" stroke-width="45.38"/>
-      <path d="M240.65 304.87 L183.94 460.69" fill="none" stroke="#e8e6e1" stroke-width="39.38"/>
-      <path d="M183.94 460.69 L337.54 460.69" fill="none" stroke="#111111" stroke-width="38.4"/>
-      <path d="M183.94 460.69 L337.54 460.69" fill="none" stroke="#e8e6e1" stroke-width="32.4"/>
-      <path d="M359.35 304.87 L416.06 460.69" fill="none" stroke="#111111" stroke-width="45.38"/>
-      <path d="M359.35 304.87 L416.06 460.69" fill="none" stroke="#e8e6e1" stroke-width="39.38"/>
-      <path d="M416.06 460.69 L262.46 460.69" fill="none" stroke="#111111" stroke-width="38.4"/>
-      <path d="M416.06 460.69 L262.46 460.69" fill="none" stroke="#e8e6e1" stroke-width="32.4"/>
-      <path d="M247.64 657.45 L247.64 1041.45" fill="none" stroke="#111111" stroke-width="59.35"/>
-      <path d="M247.64 657.45 L247.64 1041.45" fill="none" stroke="#e8e6e1" stroke-width="53.35"/>
-      <path d="M247.64 1041.45 L247.64 1373.09" fill="none" stroke="#111111" stroke-width="48.87"/>
-      <path d="M247.64 1041.45 L247.64 1373.09" fill="none" stroke="#e8e6e1" stroke-width="42.87"/>
-      <path d="M352.36 657.45 L352.36 1041.45" fill="none" stroke="#111111" stroke-width="59.35"/>
-      <path d="M352.36 657.45 L352.36 1041.45" fill="none" stroke="#e8e6e1" stroke-width="53.35"/>
-      <path d="M352.36 1041.45 L352.36 1373.09" fill="none" stroke="#111111" stroke-width="48.87"/>
-      <path d="M352.36 1041.45 L352.36 1373.09" fill="none" stroke="#e8e6e1" stroke-width="42.87"/>
-      <circle cx="300" cy="151.27" r="87.27" fill="#e8e6e1" stroke="#111111" stroke-width="3"/>
-      <polyline id="p2-face-MAYA-brow_l" points="286.04,104.15 265.09,100.38 244.15,104.15" fill="none" stroke="#111111" stroke-width="5.95"/>
-      <polyline id="p2-face-MAYA-brow_r" points="313.96,104.15 334.91,100.38 355.85,104.15" fill="none" stroke="#111111" stroke-width="5.95"/>
-      <circle id="p2-face-MAYA-eye_l" cx="265.09" cy="130.33" r="15.71" fill="#ffffff" stroke="#111111" stroke-width="5.95"/>
-      <circle id="p2-face-MAYA-pupil_l" cx="272.81" cy="129.43" r="5.34" fill="#111111" stroke="none" stroke-width="0"/>
-      <circle id="p2-face-MAYA-eye_r" cx="334.91" cy="130.33" r="15.71" fill="#ffffff" stroke="#111111" stroke-width="5.95"/>
-      <circle id="p2-face-MAYA-pupil_r" cx="342.63" cy="129.43" r="5.34" fill="#111111" stroke="none" stroke-width="0"/>
-      <polyline id="p2-face-MAYA-nose" points="300,150.4 300,163.49 305.24,166.11" fill="none" stroke="#111111" stroke-width="5.95"/>
-      <polyline id="p2-face-MAYA-mouth" points="286.04,194.91 288.83,195.51 291.62,195.98 294.41,196.32 297.21,196.52 300,196.58 302.79,196.52 305.59,196.32 308.38,195.98 311.17,195.51 313.96,194.91" fill="none" stroke="#111111" stroke-width="5.95"/>
+      <path d="M298.77 294.4 L298.77 640" fill="none" stroke="#111111" stroke-width="125.67"/>
+      <path d="M298.77 294.4 L298.77 640" fill="none" stroke="#e8e6e1" stroke-width="119.67"/>
+      <path d="M239.42 304.87 L144.31 440.7" fill="none" stroke="#111111" stroke-width="45.38"/>
+      <path d="M239.42 304.87 L144.31 440.7" fill="none" stroke="#e8e6e1" stroke-width="39.38"/>
+      <path d="M144.31 440.7 L232.42 566.52" fill="none" stroke="#111111" stroke-width="38.4"/>
+      <path d="M144.31 440.7 L232.42 566.52" fill="none" stroke="#e8e6e1" stroke-width="32.4"/>
+      <path d="M358.12 304.87 L453.22 440.7" fill="none" stroke="#111111" stroke-width="45.38"/>
+      <path d="M358.12 304.87 L453.22 440.7" fill="none" stroke="#e8e6e1" stroke-width="39.38"/>
+      <path d="M453.22 440.7 L365.12 566.52" fill="none" stroke="#111111" stroke-width="38.4"/>
+      <path d="M453.22 440.7 L365.12 566.52" fill="none" stroke="#e8e6e1" stroke-width="32.4"/>
+      <path d="M246.41 657.45 L246.41 1041.45" fill="none" stroke="#111111" stroke-width="59.35"/>
+      <path d="M246.41 657.45 L246.41 1041.45" fill="none" stroke="#e8e6e1" stroke-width="53.35"/>
+      <path d="M246.41 1041.45 L246.41 1373.09" fill="none" stroke="#111111" stroke-width="48.87"/>
+      <path d="M246.41 1041.45 L246.41 1373.09" fill="none" stroke="#e8e6e1" stroke-width="42.87"/>
+      <path d="M351.13 657.45 L351.13 1041.45" fill="none" stroke="#111111" stroke-width="59.35"/>
+      <path d="M351.13 657.45 L351.13 1041.45" fill="none" stroke="#e8e6e1" stroke-width="53.35"/>
+      <path d="M351.13 1041.45 L351.13 1373.09" fill="none" stroke="#111111" stroke-width="48.87"/>
+      <path d="M351.13 1041.45 L351.13 1373.09" fill="none" stroke="#e8e6e1" stroke-width="42.87"/>
+      <circle cx="298.77" cy="151.27" r="87.27" fill="#e8e6e1" stroke="#111111" stroke-width="3"/>
+      <polyline id="p2-face-MAYA-brow_l" points="284.81,104.15 263.86,100.38 242.92,104.15" fill="none" stroke="#111111" stroke-width="5.95"/>
+      <polyline id="p2-face-MAYA-brow_r" points="312.73,104.15 333.68,100.38 354.62,104.15" fill="none" stroke="#111111" stroke-width="5.95"/>
+      <circle id="p2-face-MAYA-eye_l" cx="263.86" cy="130.33" r="15.71" fill="#ffffff" stroke="#111111" stroke-width="5.95"/>
+      <circle id="p2-face-MAYA-pupil_l" cx="271.58" cy="129.43" r="5.34" fill="#111111" stroke="none" stroke-width="0"/>
+      <circle id="p2-face-MAYA-eye_r" cx="333.68" cy="130.33" r="15.71" fill="#ffffff" stroke="#111111" stroke-width="5.95"/>
+      <circle id="p2-face-MAYA-pupil_r" cx="341.4" cy="129.43" r="5.34" fill="#111111" stroke="none" stroke-width="0"/>
+      <polyline id="p2-face-MAYA-nose" points="298.77,150.4 298.77,163.49 304.01,166.11" fill="none" stroke="#111111" stroke-width="5.95"/>
+      <polyline id="p2-face-MAYA-mouth" points="284.81,194.91 287.6,195.51 290.39,195.98 293.18,196.32 295.98,196.52 298.77,196.58 301.56,196.52 304.36,196.32 307.15,195.98 309.94,195.51 312.73,194.91" fill="none" stroke="#111111" stroke-width="5.95"/>
     </g>
     <g id="p2-actor-THEO" fill="#e8e6e1" stroke-width="3">
       <path d="M600 249.02 L600 608.58" fill="none" stroke="#111111" stroke-width="146.62"/>
