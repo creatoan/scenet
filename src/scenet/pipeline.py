@@ -43,7 +43,6 @@ from scenet.core import (
     Blob,
     BookCore,
     BookPanel,
-    Box,
     Capsule,
     CoreActor,
     CoreAtmosphere,
@@ -79,6 +78,7 @@ from scenet.core import (
     round_pairs,
     vector_pair,
 )
+from scenet.core_geometry import bbox_of, box_of, circle_of, disc_of
 from scenet.errors import (
     PanelSyntaxError,
     RuleViolationError,
@@ -325,8 +325,8 @@ class CompileResult:
         # An inset is drawn over the art, which does not move for it, so it can cover a
         # face as easily as a sky. The lettering keeps clear; the face cannot.
         for who, disc, path in _named_faces(self.core):
-            face = disc.as_circle()
-            if any(area.as_bbox().intersects_circle(face) for area in self.core.exclusions):
+            face = circle_of(disc)
+            if any(bbox_of(area).intersects_circle(face) for area in self.core.exclusions):
                 notes.append(
                     _compile_note(
                         rule="inset-covers-face",
@@ -822,7 +822,7 @@ def _core_backdrop(
             pixels=placed.pixels,
             fit=placed.fit,
             preserve_aspect_ratio=PRESERVE_ASPECT_RATIO[placed.fit],
-            box=Box.of(placed.box),
+            box=box_of(placed.box),
             keep_out=tuple(round_pairs(tuple(region)) for region in keep_out),
         ),
         seed=backdrop.seed,
@@ -860,7 +860,7 @@ def _core_backdrop(
                 CoreStreak(start=point_pair(start), end=point_pair(end))
                 for start, end in air.streaks
             ),
-            flecks=tuple(Disc.of(fleck) for fleck in air.flecks),
+            flecks=tuple(disc_of(fleck) for fleck in air.flecks),
             streak_width=rounded(air.streak_width),
             fall_tone=air.fall_tone,
             colour=air.colour,
@@ -1162,12 +1162,12 @@ def _compile_ir(
             speaker=balloon.speaker,
             order=balloon.order,
             kind=balloon.kind,
-            box=Box.of(balloon.box),
+            box=box_of(balloon.box),
             lines=balloon.block.lines,
             font_size=rounded(balloon.block.font_size),
             line_height=rounded(balloon.block.line_height),
             setting=set_lines(
-                Box.of(balloon.box),
+                box_of(balloon.box),
                 balloon.block.lines,
                 _core_runs(balloon.block, Face.REGULAR),
                 font_size=rounded(balloon.block.font_size),
@@ -1192,13 +1192,13 @@ def _compile_ir(
             id=caption.id,
             order=caption.order,
             kind=caption.kind,
-            box=Box.of(caption.box),
+            box=box_of(caption.box),
             lines=caption.block.lines,
             font_size=rounded(caption.block.font_size),
             line_height=rounded(caption.block.line_height),
             italic=caption.kind.is_italic,
             setting=set_lines(
-                Box.of(caption.box),
+                box_of(caption.box),
                 caption.block.lines,
                 _core_runs(caption.block, Face.ITALIC if caption.kind.is_italic else Face.REGULAR),
                 font_size=rounded(caption.block.font_size),
@@ -1239,7 +1239,7 @@ def _compile_ir(
                     name: point_pair(point)
                     for name, point in sorted(posed[placement.actor_id].anchors.items())
                 },
-                face_exclusion=Disc.of(posed[placement.actor_id].face),
+                face_exclusion=disc_of(posed[placement.actor_id].face),
                 gaze=vector_pair(posed[placement.actor_id].gaze),
                 gaze_aim=(
                     vector_pair(aims[placement.actor_id]) if placement.actor_id in aims else None
@@ -1277,13 +1277,13 @@ def _compile_ir(
             CoreFigure(
                 figure=figure.name,
                 actor=playing.get(figure.name),
-                face_exclusion=Disc.of(figure.face),
+                face_exclusion=disc_of(figure.face),
                 mouth=point_pair(figure.mouth) if figure.mouth is not None else None,
                 body=round_pairs(figure.body),
             )
             for figure in picture.figures
         ),
-        exclusions=tuple(Box.of(area) for area in exclusions),
+        exclusions=tuple(box_of(area) for area in exclusions),
         outline=tuple(outline) if outline is not None else None,
         sfx=sfx,
         fonts={
@@ -1295,7 +1295,7 @@ def _compile_ir(
         direction=panel.direction,
         palette=panel.palette,
         open=open_sides,
-        lettering=Box.of(frame) if lettering_box is not None else None,
+        lettering=box_of(frame) if lettering_box is not None else None,
         camera=None
         if camera is None
         else CoreCamera(
@@ -1859,7 +1859,7 @@ def _core_frame(frame: Frame) -> CoreFrame:
         width=frame.width,
         height=frame.height,
         inset_of=frame.inset_of,
-        clearance=Box.of(frame.clearance) if frame.clearance is not None else None,
+        clearance=box_of(frame.clearance) if frame.clearance is not None else None,
         outline=frame.outline,
         bleed=frame.bleed,
     )

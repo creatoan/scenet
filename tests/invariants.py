@@ -29,6 +29,7 @@ from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 
 from scenet.core import CoreBalloon, CoreCaption, CoreFrame, CoreRun, PageCore, PanelCore
+from scenet.core_geometry import bbox_of, circle_of
 from scenet.emit import geometry
 from scenet.emit.faces import place_line
 from scenet.geom import BBox
@@ -123,8 +124,8 @@ def held(kind: str) -> Held:
 
 def lettered_boxes(core: PanelCore) -> list[tuple[str, int, BBox]]:
     """Every balloon and caption as `(id, reading order, box)`, in reading order."""
-    boxes = [(balloon.id, balloon.order, balloon.box.as_bbox()) for balloon in core.balloons]
-    boxes += [(caption.id, caption.order, caption.box.as_bbox()) for caption in core.captions]
+    boxes = [(balloon.id, balloon.order, bbox_of(balloon.box)) for balloon in core.balloons]
+    boxes += [(caption.id, caption.order, bbox_of(caption.box)) for caption in core.captions]
     return sorted(boxes, key=lambda entry: entry[1])
 
 
@@ -229,12 +230,12 @@ def assert_lettering_is_placed(core: PanelCore, *, margin: float = 0.0) -> None:
         margin: The panel's margin, as authored.
     """
     inner = (
-        core.lettering.as_bbox()
+        bbox_of(core.lettering)
         if core.lettering is not None
         else BBox(margin, margin, core.width - 2 * margin, core.height - 2 * margin)
     )
-    faces = [face.as_circle() for face in core.face_exclusions()]
-    exclusions = [box.as_bbox() for box in core.exclusions]
+    faces = [circle_of(face) for face in core.face_exclusions()]
+    exclusions = [bbox_of(box) for box in core.exclusions]
     boxes = lettered_boxes(core)
 
     for identifier, _, box in boxes:
@@ -260,7 +261,7 @@ def assert_lettering_is_placed(core: PanelCore, *, margin: float = 0.0) -> None:
 
     for balloon in core.balloons:
         start = balloon.tail.start
-        around = balloon.box.as_bbox().expanded(1.5)
+        around = bbox_of(balloon.box).expanded(1.5)
         assert around.x <= start[0] <= around.right, f"tail of {balloon.id} starts off it"
         assert around.y <= start[1] <= around.bottom, f"tail of {balloon.id} starts off it"
         end = balloon.tail.end
@@ -269,7 +270,7 @@ def assert_lettering_is_placed(core: PanelCore, *, margin: float = 0.0) -> None:
             assert _on_the_frame(core, end), f"tail of {balloon.id} stops short of the frame"
             continue
         disc, mouth = core.speaker(balloon.speaker)
-        face = disc.as_circle()
+        face = circle_of(disc)
         distance = math.hypot(end[0] - face.cx, end[1] - face.cy)
         # At the face, or at a mouth declared off it -- a figure's may be anywhere the sound
         # comes from -- or on the frame, for a mouth a picture's fit cropped away.
@@ -869,7 +870,7 @@ def _room_for(core: PanelCore, balloon: CoreBalloon, margin: float) -> BaseGeome
     """
     width, height = balloon.box.width, balloon.box.height
     inner = (
-        core.lettering.as_bbox()
+        bbox_of(core.lettering)
         if core.lettering is not None
         else BBox(margin, margin, core.width - 2 * margin, core.height - 2 * margin)
     )
@@ -891,14 +892,14 @@ def _room_for(core: PanelCore, balloon: CoreBalloon, margin: float) -> BaseGeome
         turns = [2 * math.pi * step / 16 for step in range(16)]
         disc = [(face.cx + reach * math.cos(a), face.cy + reach * math.sin(a)) for a in turns]
         ruled_out.append(_swept(disc, width, height))
-    ruled_out += [_swept(_corners(box.as_bbox()), width, height) for box in core.exclusions]
+    ruled_out += [_swept(_corners(bbox_of(box)), width, height) for box in core.exclusions]
     ruled_out += [_swept(effect.zone, width, height) for effect in core.sfx]
 
     rtl = core.direction is Direction.RTL
     for other in (*core.balloons, *core.captions):
         if other.id == balloon.id:
             continue
-        box = other.box.as_bbox()
+        box = bbox_of(other.box)
         ruled_out.append(_swept(_corners(box), width, height))
         # Above an earlier one, a box must be further along the line; a later one that is
         # above it must be further along from it.

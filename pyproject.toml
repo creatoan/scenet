@@ -273,6 +273,7 @@ only_mutate = [
     "src/scenet/emit/*",
     "src/scenet/frontends/*",
     "src/scenet/core.py",
+    "src/scenet/core_geometry.py",
     "src/scenet/ir.py",
     "src/scenet/identifiers.py",
     "src/scenet/namespace.py",

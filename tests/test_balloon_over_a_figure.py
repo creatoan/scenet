@@ -15,6 +15,7 @@ import pytest
 from shapely.geometry import Polygon
 
 import scenet
+from scenet.core_geometry import bbox_of
 from scenet.geom import BBox, Circle, Point
 from scenet.ir import BalloonKind, Direction, SayEvent
 from scenet.solve import balloons
@@ -295,7 +296,7 @@ class TestTheLinesAfterIt:
         def covering() -> int:
             core = scenet.compile_panel(GALLERY / "04-balloon-kinds.panel.yaml").core
             hulls = [Polygon(actor.hull) for actor in core.actors]
-            boxes = [balloon.box.as_bbox() for balloon in core.balloons]
+            boxes = [bbox_of(balloon.box) for balloon in core.balloons]
             return sum(share >= CLEAR_SHARE for share in _shares_over(boxes, hulls))
 
         with_it = covering()
@@ -317,7 +318,7 @@ class TestRoomRoundIt:
             '  - say: {by: alice, text: "Room enough?"}\n'
             '  - say: {by: bob, text: "Only just."}\n'
         ).core
-        first, second = (balloon.box.as_bbox() for balloon in core.balloons)
+        first, second = (bbox_of(balloon.box) for balloon in core.balloons)
         assert _gap_between(first, second) > 0.9 * core.balloons[0].font_size
 
     @pytest.mark.parametrize(

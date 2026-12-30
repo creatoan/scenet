@@ -76,7 +76,7 @@ class TestTheLegs:
         "module",
         [
             "src/scenet/frontends/*",
-            "src/scenet/core.py",
+            "src/scenet/core*.py",
             "src/scenet/ir.py",
             "src/scenet/diagnostics.py",
         ],

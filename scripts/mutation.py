@@ -171,7 +171,7 @@ LEGS: tuple[Leg, ...] = (
         0,
         50900474308,
     ),
-    Leg("core", _in("", "core.py"), 96, 96.6, 911, 31, 47449621112),
+    Leg("core", _in("", "core.py", "core_geometry.py"), 96, 96.6, 911, 31, 47449621112),
     Leg("ir", _in("", "ir.py"), 98, 98.0, 812, 16, 45425131503),
     Leg("identifiers", _in("", "identifiers.py"), 100, 100.0, 46, 0, 44802722199),
     Leg("namespace", _in("", "namespace.py"), 100, 100.0, 96, 0, 44802728686),

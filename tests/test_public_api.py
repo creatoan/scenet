@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 
 import scenet
-from scenet import diagnostics, errors, places
+from scenet import core, diagnostics, errors, places
 
 
 class TestPublicNames:
@@ -201,6 +201,7 @@ PUBLIC = frozenset(
         # the intermediate tiers
         "BookCore",
         "BookPanel",
+        "DocumentIR",
         "PageCore",
         "PanelCore",
         "PanelIR",
@@ -309,13 +310,24 @@ POSITIONAL = frozenset({"Position", "Region"})
 #: Public attributes documented as unstable, whose types are internal on purpose.
 UNSTABLE = frozenset({("CompileResult", "trace")})
 
-#: The modules whose classes are internal unless `scenet.__all__` names them.
-INTERNAL = ("scenet.solve", "scenet.pipeline", "scenet.geom")
-
-#: What a public name may show of those modules all the same, each by where and what: it is
-#: read from a Core, and #366 decides what its type promises. Never a whole module: a new
-#: signature that names a class of `scenet.geom` fails.
-RETURNS_INTERNAL = frozenset({"PanelCore.bounds(return): scenet.geom.BBox"})
+#: The classes a public name shows that neither `scenet.__all__` nor `scenet.core.__all__`
+#: has, on purpose. `Face` and `BodyPlan` are words, read and written as plain text. The others
+#: are the parts of a puppet, read as attributes of a `PuppetSpec`, whose names are the puppet
+#: file's own keys: nobody has to name their classes. A new one fails until it is decided.
+SHOWN = frozenset(
+    {
+        "scenet.assets.contract.AnchorSpec",
+        "scenet.assets.contract.BlobPart",
+        "scenet.assets.contract.BodyPlan",
+        "scenet.assets.contract.BonePart",
+        "scenet.assets.contract.ExpressionSpec",
+        "scenet.assets.contract.FaceSpec",
+        "scenet.assets.contract.GazeSpec",
+        "scenet.assets.contract.JointSpec",
+        "scenet.assets.contract.ShapePart",
+        "scenet.ir.Face",
+    }
+)
 
 
 def _classes_in(annotation: object) -> Iterator[type]:
@@ -330,6 +342,16 @@ def _classes_in(annotation: object) -> Iterator[type]:
         yield from _classes_in(annotation.__value__)
     for argument in typing.get_args(annotation):
         yield from _classes_in(argument)
+
+
+def _internal(annotation: object) -> set[str]:
+    """The classes of this package an annotation names that no public list exports."""
+    public = {id(getattr(module, name)) for module in (scenet, core) for name in module.__all__}
+    return {
+        f"{cls.__module__}.{cls.__qualname__}"
+        for cls in _classes_in(annotation)
+        if cls.__module__.startswith("scenet.") and id(cls) not in public
+    }
 
 
 def _annotations(name: str, value: object) -> Iterator[tuple[str, object]]:
@@ -372,25 +394,47 @@ class TestTheSurfaceIsFrozen:
         assert not hasattr(scenet, name)
 
     def test_no_public_annotation_names_an_internal_class(self):
-        """No signature or field a caller sees names a class of the solver, the pipeline or the
-        geometry that `scenet.__all__` does not export, but the one listed."""
-        public = {id(getattr(scenet, name)) for name in scenet.__all__}
-        named: list[str] = []
-        for name in scenet.__all__:
-            for where, hint in _annotations(name, getattr(scenet, name)):
-                for cls in _classes_in(hint):
-                    qualified = f"{cls.__module__}.{cls.__qualname__}"
-                    if cls.__module__.startswith(INTERNAL) and id(cls) not in public:
-                        named.append(f"{where}: {qualified}")
-        assert set(named) == RETURNS_INTERNAL
+        """No signature or field a caller sees, of a public name or of a Core's own type, names a
+        class of this package that neither list exports, but the ones listed."""
+        shown = {
+            named: where
+            for module in (scenet, core)
+            for name in module.__all__
+            for where, hint in _annotations(name, getattr(module, name))
+            for named in _internal(hint)
+        }
+        assert {named: where for named, where in shown.items() if named not in SHOWN} == {}
+        assert SHOWN - set(shown) == set()
 
     def test_the_test_sees_an_internal_class(self):
         """The test above inspects what it should: the trace it leaves out names some."""
         hints = typing.get_type_hints(scenet.CompileResult)
-        assert any(
-            cls.__module__.startswith(INTERNAL)
-            for cls in _classes_in(typing.get_type_hints(hints["trace"])["camera"])
-        )
+        assert _internal(typing.get_type_hints(hints["trace"])["camera"])
+
+    def test_the_bounds_of_a_core_are_boxes_of_a_core(self):
+        """#366: `BBox`, which the solver computes with, is not what a caller is handed."""
+        drawn = scenet.compile_panel("cast: {a: {reference: alice}}").core
+        assert drawn.bounds == core.Box(x=0.0, y=0.0, width=drawn.width, height=drawn.height)
+        (actor,) = drawn.actors
+        across, down = zip(*actor.hull, strict=True)
+        bounds = actor.bounds
+        assert isinstance(bounds, core.Box)
+        assert (bounds.x, bounds.y) == (min(across), min(down))
+        assert (bounds.right, bounds.bottom) == pytest.approx((max(across), max(down)))
+        assert (bounds.width, bounds.height) == (round(bounds.width, 2), round(bounds.height, 2))
+
+    def test_the_types_of_a_core_have_no_way_into_the_solver_s(self):
+        for name in ("of", "as_bbox", "as_circle"):
+            assert not hasattr(core.Box, name)
+            assert not hasattr(core.Disc, name)
+
+    def test_the_module_of_the_core_s_types_offers_no_helper(self):
+        """`scenet.core` is a module people import types from; what the compiler builds one
+        with is not theirs."""
+        helpers = {"CoreModel", "PRECISION", "lettered_faces"}
+        helpers |= {"point_pair", "round_pairs", "vector_pair"}
+        assert helpers & set(core.__all__) == set()
+        assert [name for name in core.__all__ if inspect.isfunction(getattr(core, name))] == []
 
     def test_public_dataclasses_are_keyword_only(self):
         """Every public dataclass takes keywords only, but those positional on purpose."""

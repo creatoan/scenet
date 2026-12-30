@@ -21,6 +21,7 @@ from scenet import (
     parse_panel,
     parse_scene,
 )
+from scenet.core_geometry import bbox_of
 from scenet.diagnostics import diagnose_script, diagnose_source
 from scenet.emit.debug_svg import render_debug
 from scenet.emit.svg import accessible_name
@@ -342,7 +343,7 @@ class TestWhereReadingStarts:
 
 def _boxes(core: PanelCore) -> list[tuple[str, BBox]]:
     items = sorted([*core.balloons, *core.captions], key=lambda item: item.order)
-    return [(item.id, item.box.as_bbox()) for item in items]
+    return [(item.id, bbox_of(item.box)) for item in items]
 
 
 #: A picture whose people are given exactly, in its own pixels, and the same picture

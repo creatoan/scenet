@@ -21,6 +21,7 @@ import pytest
 
 import scenet
 from scenet.core import PanelCore
+from scenet.core_geometry import bbox_of, circle_of
 from scenet.emit.debug_svg import render_debug
 from scenet.emit.svg import render
 from scenet.errors import BalloonPlacementError, PanelSyntaxError
@@ -84,8 +85,8 @@ class TestPlacement:
         whatever else it has going for it."""
         core = compile_panel("""  - caption: {text: "Midnight. The docks.", prefer: middle_center}
 """)
-        box = core.captions[0].box.as_bbox()
-        faces = [actor.face_exclusion.as_circle() for actor in core.actors]
+        box = bbox_of(core.captions[0].box)
+        faces = [circle_of(actor.face_exclusion) for actor in core.actors]
         assert not any(box.intersects_circle(face) for face in faces)
 
     def test_it_honours_the_preferred_zone(self):
@@ -103,7 +104,7 @@ class TestPlacement:
         core = compile_panel("""  - caption: {text: "Midnight."}
   - caption: {text: "The docks."}
 """)
-        first, second = (caption.box.as_bbox() for caption in core.captions)
+        first, second = (bbox_of(caption.box) for caption in core.captions)
         assert first.overlap_area(second) == 0
 
     def test_a_panel_with_no_room_left_is_refused(self):

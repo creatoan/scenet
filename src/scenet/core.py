@@ -40,7 +40,7 @@ from pydantic.json_schema import SkipJsonSchema
 from scenet.assets.contract import PUPPET_RULE, BodyPlan, is_puppet_file
 from scenet.errors import CoreSyntaxError, RuleViolationError, UnknownActorError
 from scenet.frontends.common import summarise
-from scenet.geom import PRECISION, BBox, Circle, Point, Vector, rounded
+from scenet.geom import Point, Vector, rounded
 from scenet.identifiers import END, shown
 from scenet.images import MediaType
 from scenet.ir import (
@@ -268,9 +268,8 @@ class Transform(CoreModel):
 class Box(CoreModel):
     """A rectangle, as stored in a Core document.
 
-    The serialisable twin of :class:`BBox <scenet.geom.BBox>`. The geometry code works in
-    `BBox`; this is what gets written to JSON, with every value already rounded so the
-    file is byte-identical across platforms.
+    What gets written to JSON, and what an actor's or a panel's `bounds` is: every value is
+    already rounded, so the file is byte-identical across platforms.
 
     Attributes:
         x: Left edge.
@@ -294,27 +293,6 @@ class Box(CoreModel):
         """The bottom edge, `y + height`."""
         return self.y + self.height
 
-    @classmethod
-    def of(cls, bbox: BBox) -> Self:
-        """Build a `Box` from a geometry `BBox`, rounding for emission.
-
-        Args:
-            bbox: The box to convert.
-
-        Returns:
-            The serialisable equivalent, with all four values rounded.
-        """
-        return cls(
-            x=rounded(bbox.x),
-            y=rounded(bbox.y),
-            width=rounded(bbox.width),
-            height=rounded(bbox.height),
-        )
-
-    def as_bbox(self) -> BBox:
-        """Convert back to a geometry `BBox` for further computation."""
-        return BBox(self.x, self.y, self.width, self.height)
-
 
 class Disc(CoreModel):
     """A circle, as stored in a Core document.
@@ -331,22 +309,6 @@ class Disc(CoreModel):
     cx: float
     cy: float
     r: float
-
-    @classmethod
-    def of(cls, circle: Circle) -> Self:
-        """Build a `Disc` from a geometry `Circle`, rounding for emission.
-
-        Args:
-            circle: The circle to convert.
-
-        Returns:
-            The serialisable equivalent.
-        """
-        return cls(cx=rounded(circle.cx), cy=rounded(circle.cy), r=rounded(circle.r))
-
-    def as_circle(self) -> Circle:
-        """Convert back to a geometry `Circle` for further computation."""
-        return Circle(self.cx, self.cy, self.r)
 
 
 class Capsule(CoreModel):
@@ -928,11 +890,16 @@ class CoreActor(CoreModel):
         return self.drawing if isinstance(self.drawing, CoreMannequin) else None
 
     @property
-    def bounds(self) -> BBox:
+    def bounds(self) -> Box:
         """Axis-aligned bounds of the silhouette."""
         xs = [x for x, _ in self.hull]
         ys = [y for _, y in self.hull]
-        return BBox(min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
+        return Box(
+            x=min(xs),
+            y=min(ys),
+            width=rounded(max(xs) - min(xs)),
+            height=rounded(max(ys) - min(ys)),
+        )
 
 
 def _in_grey(actor: CoreActor) -> CoreActor:
@@ -1542,9 +1509,9 @@ class PanelCore(CoreDocument):
         return self
 
     @property
-    def bounds(self) -> BBox:
+    def bounds(self) -> Box:
         """The panel rectangle, origin at `(0, 0)`."""
-        return BBox(0.0, 0.0, self.width, self.height)
+        return Box(x=0.0, y=0.0, width=self.width, height=self.height)
 
     def face_exclusions(self) -> tuple[Disc, ...]:
         """Every face lettering kept clear of: the actors', then the figures'.
@@ -2666,7 +2633,6 @@ __all__ = [
     "CORE_FORMAT_VERSION",
     "CORE_UNITS",
     "PANEL_ID_PATTERN",
-    "PRECISION",
     "Blob",
     "BookCore",
     "BookPanel",
@@ -2687,7 +2653,6 @@ __all__ = [
     "CoreLine",
     "CoreMannequin",
     "CoreMass",
-    "CoreModel",
     "CoreParts",
     "CoreRun",
     "CoreSfx",
@@ -2705,8 +2670,4 @@ __all__ = [
     "Speaking",
     "Tail",
     "Transform",
-    "lettered_faces",
-    "point_pair",
-    "round_pairs",
-    "vector_pair",
 ]

@@ -564,8 +564,8 @@ up the cap long before they use the memory. `tracemalloc`'s peak shows what one 
 `tests/test_paths_contract.py` holds a small file's read to well under its bound with it.
 
 `[tool.mutmut]` in `pyproject.toml` limits it to `solve/`, `emit/`, `frontends/`, `core.py`,
-`ir.py`, `identifiers.py`, `namespace.py`, `diagnostics.py`, `compose.py`, `limits.py`,
-`safe_json.py`, `schema.py`, `safe_yaml.py`, `images.py`, `paths.py`, `lettering.py` and
+`core_geometry.py`, `ir.py`, `identifiers.py`, `namespace.py`, `diagnostics.py`, `compose.py`,
+`limits.py`, `safe_json.py`, `schema.py`, `safe_yaml.py`, `images.py`, `paths.py`, `lettering.py` and
 `assets/contract.py` and `assets/artwork.py`, mutates only lines the tests cover, and runs mutants without the
 coverage floor, doctests or the documentation examples. To run one leg locally, narrow it
 first, as its job does, and restore the file after:
@@ -671,7 +671,7 @@ gallery are what guard them.
 | `frontends/script` | `frontends/script_front.py` | 2,568 | 63 | 97.5% | 97% | [`49129804051`](https://github.com/creatoan/scenet/actions/runs/49129804051) |
 | `frontends/common` | `frontends/__init__.py`, `frontends/common.py`, `frontends/registry.py` | 1,231 | 7 | 99.4% | 99% | [`50900474308`](https://github.com/creatoan/scenet/actions/runs/50900474308) |
 | `frontends/yaml` | `frontends/positions.py`, `frontends/yaml_front.py` | 736 | 0 | 100.0% | 99% | [`50900474308`](https://github.com/creatoan/scenet/actions/runs/50900474308) |
-| `core` | `core.py` | 911 | 31 | 96.6% | 96% | [`47449621112`](https://github.com/creatoan/scenet/actions/runs/47449621112) |
+| `core` | `core.py`, `core_geometry.py` | 911 | 31 | 96.6% | 96% | [`47449621112`](https://github.com/creatoan/scenet/actions/runs/47449621112) |
 | `ir` | `ir.py` | 812 | 16 | 98.0% | 98% | [`45425131503`](https://github.com/creatoan/scenet/actions/runs/45425131503) |
 | `identifiers` | `identifiers.py` | 46 | 0 | 100.0% | 100% | [`44802722199`](https://github.com/creatoan/scenet/actions/runs/44802722199) |
 | `namespace` | `namespace.py` | 96 | 0 | 100.0% | 100% | [`44802728686`](https://github.com/creatoan/scenet/actions/runs/44802728686) |

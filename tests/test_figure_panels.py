@@ -15,6 +15,7 @@ import pytest
 
 import scenet
 from scenet.core import PanelCore
+from scenet.core_geometry import bbox_of
 from scenet.diagnostics import Diagnostic, diagnose_file, diagnose_script, diagnose_source
 from scenet.emit.debug_svg import render_debug
 from scenet.emit.svg import render
@@ -127,7 +128,7 @@ class TestTheLetteringKeepsItsPromises:
             )
         ]
         kept = _core(keep_out=[region])
-        assert kept.balloons[0].box.as_bbox().overlap_area(balloon.as_bbox()) == 0
+        assert bbox_of(kept.balloons[0].box).overlap_area(bbox_of(balloon)) == 0
 
     def test_a_keep_out_never_forbids(self):
         whole = [[(0, 0), (900, 0), (900, 600), (0, 600)]]

@@ -29,6 +29,7 @@ from shapely.geometry import Polygon, box
 
 import scenet
 from scenet.core import PanelCore
+from scenet.core_geometry import bbox_of
 from scenet.diagnostics import diagnose_source
 from scenet.emit.debug_svg import render_debug
 from scenet.emit.svg import render
@@ -148,7 +149,7 @@ class TestWhereItGoes:
     def test_it_sits_near_its_source(self):
         core = _core("  - sfx: {text: BLAM, from: bob}\n")
         centre = _zone(core).centroid
-        alice, bob = (core.actor(name).bounds.centre for name in ("alice", "bob"))
+        alice, bob = (bbox_of(core.actor(name).bounds).centre for name in ("alice", "bob"))
         assert centre.distance(ShapelyPoint(bob.x, bob.y)) < centre.distance(
             ShapelyPoint(alice.x, alice.y)
         )

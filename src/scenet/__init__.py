@@ -121,6 +121,7 @@ from scenet.ir import (
     Column,
     Corner,
     Direction,
+    DocumentIR,
     Facing,
     Fit,
     FontSpec,
@@ -249,6 +250,7 @@ __all__ = [
     # -- the intermediate tiers ----------------------------------------------
     "BookCore",
     "BookPanel",
+    "DocumentIR",
     "PageCore",
     "PanelCore",
     "PanelIR",

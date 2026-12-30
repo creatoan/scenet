@@ -16,6 +16,7 @@ from shapely.geometry import Polygon
 import scenet
 from scenet import parse_panel, render
 from scenet.core import PanelCore
+from scenet.core_geometry import bbox_of
 from scenet.diagnostics import diagnose_script, diagnose_source
 from scenet.emit.debug_svg import render_debug
 from scenet.ir import SayEvent, Side
@@ -76,7 +77,7 @@ class TestTheTail:
     def test_with_no_side_named_it_ends_on_the_nearer_of_left_and_right(self):
         core = compiled(panel("{by: carol, text: Over here!, off_panel: true}"))
         (balloon,) = core.balloons
-        box = balloon.box.as_bbox()
+        box = bbox_of(balloon.box)
         nearer = Side.LEFT if box.centre.x <= core.width / 2 else Side.RIGHT
         assert balloon.off_panel == nearer
         assert balloon.tail.end[0] == pytest.approx(0.0 if nearer is Side.LEFT else 900.0)
@@ -85,7 +86,7 @@ class TestTheTail:
         core = compiled(panel("{by: carol, text: Over here!, off_panel: left}"))
         (balloon,) = core.balloons
         start = balloon.tail.start
-        around = balloon.box.as_bbox().expanded(1.5)
+        around = bbox_of(balloon.box).expanded(1.5)
         assert around.x <= start[0] <= around.right
         assert around.y <= start[1] <= around.bottom
 
@@ -140,7 +141,7 @@ class TestTheTail:
             f"      - say: {{by: carol, text: Me., off_panel: {side}, prefer: middle_center}}\n"
         )
         (balloon,) = scenet.compile(source).panels["b"].core.balloons
-        box = balloon.box.as_bbox()
+        box = bbox_of(balloon.box)
         end = balloon.tail.end
         if side == "left":
             assert end[0] < box.x
@@ -155,7 +156,7 @@ class TestTheTail:
             "{by: carol, text: Over here!, off_panel: left}"
         ).removeprefix("panel: {size: [900, 600]}\n")
         (balloon,) = compiled(source).balloons
-        assert balloon.box.as_bbox().x >= 40.0
+        assert bbox_of(balloon.box).x >= 40.0
         assert balloon.tail.end[0] == pytest.approx(0.0)
 
     def test_it_is_the_same_every_time(self):

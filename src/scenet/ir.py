@@ -471,7 +471,7 @@ class AnchorX(StrEnum):
         >>> core = scenet.compile_panel("cast: {a: {reference: alice, at: left_third}}").core
         >>> AnchorX("left_third") is AnchorX.LEFT_THIRD
         True
-        >>> core.actors[0].bounds.centre.x < core.width / 2
+        >>> core.actors[0].bounds.right < core.width / 2
         True
 
     See Also:
@@ -747,7 +747,7 @@ class Predicate(StrEnum):
         ... ).core
         >>> Predicate("left_of") is Predicate.LEFT_OF
         True
-        >>> core.actor("b").bounds.centre.x < core.actor("a").bounds.centre.x
+        >>> core.actor("b").bounds.x < core.actor("a").bounds.x
         True
 
     See Also:
@@ -2996,11 +2996,15 @@ class DocumentIR:
             :meth:`path_to`.
 
     Example:
-        >>> from scenet import parse_scene_document
-        >>> from scenet.ir import DocumentIR
+        >>> from scenet import DocumentIR, parse_scene_document
         >>> document = parse_scene_document("meta: {title: Mine}\ncast: {a: {reference: alice}}")
         >>> isinstance(document, DocumentIR), list(document.panels), document.meta
         (True, ['panel'], {'title': 'Mine'})
+
+    See Also:
+        :func:`parse_scene_document <scenet.frontends.yaml_front.parse_scene_document>` and
+        :func:`load_scene_document <scenet.frontends.yaml_front.load_scene_document>`, which
+        return one; :class:`PanelIR <scenet.ir.PanelIR>`, what it holds of each panel.
     """
 
     panels: dict[str, PanelIR]

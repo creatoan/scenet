@@ -18,6 +18,7 @@ from jsonschema import Draft202012Validator
 
 import scenet
 from scenet.core import PageCore, PanelCore
+from scenet.core_geometry import bbox_of
 from scenet.diagnostics import diagnose_source
 from scenet.emit.debug_svg import render_debug
 from scenet.emit.page import render_page
@@ -133,12 +134,12 @@ def svg() -> ElementTree.Element:
 
 class TestTheParent:
     def test_its_core_records_what_its_lettering_kept_clear_of(self, street: PanelCore):
-        assert [box.as_bbox() for box in street.exclusions] == [CLOCK_CLEARANCE, FACE_CLEARANCE]
+        assert [bbox_of(box) for box in street.exclusions] == [CLOCK_CLEARANCE, FACE_CLEARANCE]
 
     def test_no_lettering_sits_under_an_inset(self, street: PanelCore):
         for box in (*street.balloons, *street.captions):
             for clearance in (CLOCK_CLEARANCE, FACE_CLEARANCE):
-                assert box.box.as_bbox().overlap_area(clearance) == 0, box.id
+                assert bbox_of(box.box).overlap_area(clearance) == 0, box.id
 
     def test_the_inset_is_what_moved_the_caption(self):
         """Without its insets, the street puts its caption in the corner the clock takes."""
@@ -148,7 +149,7 @@ class TestTheParent:
             ),
             lettering_height=560.0,
         ).core
-        assert alone.captions[0].box.as_bbox().overlap_area(CLOCK_CLEARANCE) > 0
+        assert bbox_of(alone.captions[0].box).overlap_area(CLOCK_CLEARANCE) > 0
 
     def test_its_art_does_not_move(self, street: PanelCore):
         """An inset is drawn over the art, so the cast stays exactly where it was."""

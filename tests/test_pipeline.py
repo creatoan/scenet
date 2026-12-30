@@ -17,6 +17,7 @@ import yaml
 import scenet
 from scenet.assets.contract import default_library
 from scenet.core import PanelCore
+from scenet.core_geometry import bbox_of
 from scenet.diagnostics import diagnose_source
 from scenet.emit.debug_svg import render_debug
 from scenet.emit.strip import render_strip
@@ -107,7 +108,7 @@ class TestInvariants:
         """Bleeding off an edge is normal comics practice; vanishing entirely is not."""
         for index, core in enumerate(compiled):
             for actor in core.actors:
-                assert actor.bounds.overlap_area(core.bounds) > 0, (
+                assert bbox_of(actor.bounds).overlap_area(bbox_of(core.bounds)) > 0, (
                     f"panel {index}: actor {actor.id} is entirely off-panel"
                 )
 

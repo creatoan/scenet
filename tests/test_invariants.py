@@ -25,6 +25,7 @@ from scenet.core import (
     Tail,
     paint_layers,
 )
+from scenet.core_geometry import bbox_of
 from scenet.emit.svg import render
 from scenet.pipeline import CompileResult
 from tests.invariants import (
@@ -208,7 +209,7 @@ class TestNoBalloonCoversAFigureNeedlessly:
 
     def test_a_balloon_on_a_figure_with_room_beside_it(self):
         core = _core()
-        body = core.actor("ana").bounds
+        body = bbox_of(core.actor("ana").bounds)
         moved = _moved(core.balloons[0], body.x, body.centre.y)
         wrong = core.model_copy(update={"balloons": (moved, core.balloons[1])})
         with pytest.raises(AssertionError, match=r"b0 covers .* although there is room"):
@@ -216,7 +217,7 @@ class TestNoBalloonCoversAFigureNeedlessly:
 
     def test_what_is_held_may_not_grow_or_shrink_unsaid(self):
         core = _core()
-        body = core.actor("ana").bounds
+        body = bbox_of(core.actor("ana").bounds)
         moved = _moved(core.balloons[0], body.x, body.centre.y)
         wrong = core.model_copy(update={"balloons": (moved, core.balloons[1])})
         with pytest.raises(AssertionError) as found:
