@@ -11,6 +11,7 @@ import io
 import struct
 from collections.abc import Callable
 from pathlib import Path
+from typing import SupportsIndex, overload
 
 import pytest
 from fontTools.fontBuilder import FontBuilder
@@ -350,6 +351,19 @@ CUT: dict[str, tuple[bytes, int]] = {
         ),
         256 + 57 // 16 + 1 + 5,
     ),
+    "a list offset before the selectors": (
+        _cmap(
+            (
+                0,
+                5,
+                struct.pack(">HII3sII", 14, 90, 1, _SELECTOR, 0, 1)
+                + bytes(60)
+                + b"\0\0\0\x09"
+                + bytes(5),
+            )
+        ),
+        256 + 90 // 16 + 1 + 1,
+    ),
 }
 
 
@@ -374,6 +388,48 @@ def test_at_the_bound_and_one_past_it(name: str, monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr(text, "MAX_CMAP_WORK", work.total - 1)
     with pytest.raises(MalformedAssetError):
         FontMetrics(data=data)
+
+
+# ---------------------------------------------------------------- what counting costs
+
+
+class _Copied(bytes):
+    """A table that adds up the bytes sliced out of it, and out of each slice."""
+
+    def __new__(cls, data: bytes, total: list[int]) -> "_Copied":
+        table = super().__new__(cls, data)
+        table.total = total
+        return table
+
+    total: list[int]
+
+    @overload
+    def __getitem__(self, at: SupportsIndex) -> int: ...
+
+    @overload
+    def __getitem__(self, at: slice) -> "_Copied": ...
+
+    def __getitem__(self, at: "SupportsIndex | slice") -> "int | _Copied":
+        if not isinstance(at, slice):
+            return super().__getitem__(at)
+        piece = super().__getitem__(at)
+        self.total[0] += len(piece)
+        return _Copied(piece, self.total)
+
+
+@pytest.mark.parametrize("shared", ["ranges", "mappings"])
+@pytest.mark.parametrize("form", [14, 15])
+def test_counting_does_not_copy_a_subtable_for_each_selector(form: int, shared: str):
+    """A thousand selectors share one empty list, and each adds 1 to the count: copying what
+    follows the list for each took seconds to open a face of 8,000 bytes as WOFF."""
+    at = 10 + 11 * 1_000
+    offsets = (at, 0) if shared == "ranges" else (0, at)
+    record = struct.pack(">3sII", _SELECTOR, *offsets)
+    rest = record * 1_000 + bytes(65_536)
+    table = _cmap((0, 5, struct.pack(">HII", form, 10 + len(rest), 1_000) + rest))
+    copied = [0]
+    _count_cmap(_Copied(table, copied), _CmapWork())
+    assert copied[0] < 4 * len(table)
 
 
 # ---------------------------------------------------------------- what is never refused

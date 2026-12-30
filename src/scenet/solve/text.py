@@ -744,6 +744,7 @@ def _count_groups(subtable: bytes, _form: int, work: _CmapWork) -> None:
 def _count_sequences(subtable: bytes, form: int, work: _CmapWork) -> None:
     """Formats 14 and 15: each selector's ranges and mappings, shared or not."""
     data = subtable[10:]
+    places = range(len(data))  # sliced to measure what follows a list, without copying it
     records = min(_uint(subtable, 6, 4), len(data) // 11)
     work.add(records)  # first, as it bounds the loop
     size = 5 if form == 14 else 6
@@ -763,7 +764,7 @@ def _count_sequences(subtable: bytes, form: int, work: _CmapWork) -> None:
         if other:
             start = other - 10
             listed = _uint(data, start, 4)
-            work.add(min(listed, len(data[start + 4 :]) // size))
+            work.add(min(listed, len(places[start + 4 :]) // size))
 
 
 #: How the codes each format declares are counted: any other is counted by its bytes.
