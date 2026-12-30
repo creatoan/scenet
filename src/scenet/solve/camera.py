@@ -93,6 +93,10 @@ ANGLE_HEADROOM_FACTOR: dict[CameraAngle, float] = {
 # rather than being stuck flush against the top edge.
 MINIMUM_ANGLE_HEADROOM = 0.02
 
+# What is left between a figure's drawing and the edge it is kept in by, as a fraction of panel
+# height: enough that the line it is drawn with does not touch the frame.
+CLEAR = 0.01
+
 # What two ways of computing one height may differ by, as a fraction of panel height.
 ROUNDING = 1e-9
 
@@ -174,8 +178,8 @@ class CameraSolution:
         """How much lower a floor must be for the figures on it not to float.
 
         A floor rests at the footroom of the shot, or of a full shot where the shot has none for
-        a floor, and as much higher as `overhang`, what is drawn below it, needs to be in the
-        panel.
+        a floor, and as much higher as `overhang`, what is drawn below it, needs to be clear of
+        the bottom edge.
 
         Args:
             floor: Where the headroom puts it.
@@ -186,7 +190,8 @@ class CameraSolution:
             Distance in panel units, exactly zero for a floor that is there or lower already.
         """
         footroom = self.footroom if self.whole else SHOT_TABLE[ShotType.FULL_SHOT].footroom
-        resting = self.panel_height - max(self.panel_height * footroom, overhang * self.scale)
+        below = max(self.panel_height * footroom, overhang * self.scale + CLEAR * self.panel_height)
+        resting = self.panel_height - below
         drop = min(lowest, resting) - floor
         # A figure standing at a full shot is there to within a rounding error, and is not moved.
         return drop if drop > ROUNDING * self.panel_height else 0.0
@@ -341,7 +346,7 @@ def _whole_limit(
     """The largest scale at which a shot that shows a whole figure shows all of its drawing.
 
     The figure is framed by its body, and more of it is drawn: raised arms above, and the round
-    caps of its legs below the floor. The arms go into the headroom, up to the top edge, and the
+    caps of its legs below the floor. The arms go into the headroom, clear of the top edge, and the
     caps into the footroom of a full shot, at a long shot too, or a long shot could draw the
     figure larger than a full one. It never makes a figure smaller than it is standing at a
     full shot, so it limits nobody who stands.
@@ -351,7 +356,8 @@ def _whole_limit(
     """
     if reference.crop_landmark(SHOT_TABLE[shot].crop) is not Landmark.FEET:
         return math.inf
-    limit = panel_height * (1.0 - footroom) / (reference.landmarks[Landmark.FEET] + reference.reach)
+    above = reference.landmarks[Landmark.FEET] + reference.reach
+    limit = panel_height * (1.0 - footroom - CLEAR) / above
     below = SHOT_TABLE[ShotType.FULL_SHOT].footroom
     if reference.overhang > 0:
         limit = min(limit, panel_height * below / reference.overhang)

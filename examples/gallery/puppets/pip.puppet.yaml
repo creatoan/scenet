@@ -107,10 +107,10 @@ poses:
   # above, so a document that keeps to them works with pip. The same joints as the shipped
   # puppets, so the same angles, but where a hand has to meet the lap or a chin this low.
   arms_crossed:
-    elbow_l: -25
-    wrist_l: -75
-    elbow_r: 25
-    wrist_r: 75
+    elbow_l: 20
+    wrist_l: -122
+    elbow_r: -20
+    wrist_r: 134
 
   pointing:
     elbow_r: -85
@@ -118,10 +118,10 @@ poses:
     elbow_l: -8
 
   hands_on_hips:
-    elbow_l: 20
-    wrist_l: -110
-    elbow_r: -20
-    wrist_r: 110
+    elbow_l: 38
+    wrist_l: -72
+    elbow_r: -38
+    wrist_r: 72
 
   walking:
     spine: 3
@@ -152,10 +152,10 @@ poses:
     wrist_l: -28
     elbow_r: 11
     wrist_r: -43
-    knee_l: -82
-    ankle_l: 112
-    knee_r: -90
-    ankle_r: 90
+    knee_l: -80
+    ankle_l: 88
+    knee_r: -80
+    ankle_r: 72
 
   # Turning a shoulder lifts it: the arm hangs from a joint beside the neck.
   shrugging:

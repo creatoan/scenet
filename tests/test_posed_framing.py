@@ -541,7 +541,8 @@ class TestNobodyFloats:
         camera = _camera(posed, ShotType.MEDIUM_SHOT)
         floor = camera.ground_y_of(posed, camera.root_y_framed(posed))
         assert posed.overhang * camera.scale > HEIGHT * 0.04
-        assert floor + posed.overhang * camera.scale == pytest.approx(HEIGHT)
+        # And clear of the frame, by a hundredth of the panel.
+        assert floor + posed.overhang * camera.scale == pytest.approx(HEIGHT * 0.99)
 
     def test_beside_others_it_is_no_lower_than_its_own_feet_would_be(self):
         """A long thin panel: the second is lying down, on no ground they share."""
