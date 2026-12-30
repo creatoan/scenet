@@ -284,11 +284,13 @@ class CompileResult:
         """
         notes: list[Diagnostic] = []
         camera = self.trace.camera
-        if camera is not None and camera.was_pulled_back:
+        # A step back that rounds to nothing is not one anybody would see.
+        share = "100%" if camera is None else f"{camera.pullback:.0%}"
+        if camera is not None and share != "100%":
             notes.append(
                 _compile_note(
                     rule="camera-retreated",
-                    message=f"camera retreated to {camera.pullback:.0%} of the requested "
+                    message=f"camera retreated to {share} of the requested "
                     f"'{camera.shot.value}' framing {_RETREATED_SO[camera.retreated_for]}",
                 )
             )

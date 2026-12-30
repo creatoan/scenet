@@ -128,19 +128,20 @@ and `reference` is the puppet that draws them, so one puppet can play two parts.
 # A shot frames a figure in its pose: somebody seated has their feet on the floor and their
 # head near the top of the panel, on a chair that is not drawn.
 
-page: {size: [1500, 1700], margin: 50, gutter: 24}
+page: {size: [1500, 2100], margin: 50, gutter: 24}
 
 camera: {shot: full_shot}
 cast:
-  alice: {reference: alice, at: left_third}
-  bob: {reference: bob, at: right_third, facing: left}
+  alice: {reference: alice, at: center}
+  bob: {reference: bob, at: right_edge, facing: left}
 staging: [alice left_of bob, alice ground_shared_with bob]
 
 pages:
   - tiers:
-      - {height: 1.3, panels: [stand, cross, hips, think]}
-      - {height: 1.1, panels: [wave, point, shrug]}
-      - panels: [walk, run, sit]
+      - {height: 1.1, panels: [stand, cross, hips]}
+      - {height: 1.1, panels: [point, wave, think]}
+      - panels: [shrug, walk]
+      - panels: [run, sit]
 
 panels:
   stand:
@@ -175,7 +176,7 @@ panels:
     script: [{caption: {text: sitting}}]
 ```
 
-![A page of 10 panels. Full shot. Alice, centre left; Bob, centre right. Caption: standing_neutral. Full shot. Alice, left, arms crossed; Bob, right, arms crossed. Caption: arms_crossed. Full shot. Alice, left, hands on hips; Bob, centre, hands on hips. Caption: hands_on_hips. Full shot. Alice, left, thinking; Bob, right, thinking. Caption: thinking. Full shot. Alice, left, waving; Bob, right, waving. Caption: waving. Full shot. Alice, left, pointing; Bob, right, pointing. Caption: pointing. Full shot. Alice, left, shrugging; Bob, right, shrugging. Caption: shrugging. Full shot. Alice, left, walking; Bob, centre, walking. Caption: walking. Full shot. Alice, left, running; Bob, centre, running. Caption: running. Full shot. Alice, left, sitting; Bob, right, sitting. Caption: sitting.](../images/gallery/11-poses.page-1.svg)
+![A page of 10 panels. Full shot. Alice, centre; Bob, right. Caption: standing_neutral. Full shot. Alice, centre, arms crossed; Bob, right, arms crossed. Caption: arms_crossed. Full shot. Alice, centre, hands on hips; Bob, right, hands on hips. Caption: hands_on_hips. Full shot. Alice, left, pointing; Bob, right, pointing. Caption: pointing. Full shot. Alice, centre, waving; Bob, right, waving. Caption: waving. Full shot. Alice, centre, thinking; Bob, right, thinking. Caption: thinking. Full shot. Alice, centre, shrugging; Bob, right, shrugging. Caption: shrugging. Full shot. Alice, centre, walking; Bob, right, walking. Caption: walking. Full shot. Alice, centre, running; Bob, right, running. Caption: running. Full shot. Alice, left, sitting; Bob, right, sitting. Caption: sitting.](../images/gallery/11-poses.page-1.svg)
 
 ## Staging
 

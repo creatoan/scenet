@@ -196,7 +196,8 @@ line they stand on is placed to keep them all in the frame:
    [above](#resolution). The order the cast is written in decides, never the ids.
 2. Where that would put the head top of the tallest member above the panel, the line is lowered
    until that head top is at the top edge. A first member who is seated counts at their standing
-   height, up to the tallest head, so that who is written first changes little.
+   height, up to the tallest head less what they are shorter by when both stand, so that who is
+   written first changes little.
 3. The camera retreats until everyone shorter than the tallest is shown at least down to the line of
    the next closer shot: at a `medium_shot` to the chest, at a `cowboy_shot` to the waist, at a
    `medium_full_shot` to mid-thigh. From a `close_up` on, that is the chin, so even an

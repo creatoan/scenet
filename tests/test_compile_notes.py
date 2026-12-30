@@ -19,6 +19,7 @@ from scenet import Diagnostic
 from scenet.diagnostics import COMPILE_NOTES, RULES, to_sarif
 from scenet.ir import Face
 from scenet.pipeline import CompileNoteRule, CompileResult, compile_text
+from scenet.solve.camera import Retreat
 from scenet.solve.text import SHIPPED_FACES
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -72,6 +73,20 @@ class TestTheNotes:
         (note,) = scenet.compile_panel(CROWDED).notes
         assert note == Diagnostic(rule="camera-retreated", message=note.message)
         assert note.message.startswith("camera retreated to ")
+
+    @pytest.mark.parametrize(
+        ("pullback", "said"),
+        [(0.994, ["99%"]), (0.9949, ["99%"]), (0.9951, []), (0.9999, []), (1.0, [])],
+    )
+    def test_no_note_says_a_retreat_to_all_of_the_shot(self, pullback: float, said: list[str]):
+        """Whatever it retreated for: 100% of the framing asked for is no retreat to a reader."""
+        result = scenet.compile_panel(CROWDED)
+        assert result.trace.camera is not None
+        for reason in Retreat:
+            camera = replace(result.trace.camera, pullback=pullback, retreated_for=reason)
+            notes = replace(result, trace=replace(result.trace, camera=camera)).notes
+            told = " ".join(n.message for n in notes if n.rule == "camera-retreated")
+            assert re.findall(r"\d+%", told) == said
 
     def test_a_lone_panels_note_names_no_panel_and_no_file(self):
         """As an error in one does: there is no other panel, and a text came from no file."""

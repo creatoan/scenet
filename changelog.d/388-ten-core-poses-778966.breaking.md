@@ -11,3 +11,7 @@
     the forearms cross on the chest with both hands tucked in, and the elbows stand out with the
     hands at the waist. A panel that uses either moves. The camera may stand a little closer or
     further back, since the arms reach less far or further, and a balloon beside them may move.
+  - Two people on a shared ground who are both seated, walking or running are drawn as large as the
+    one written first is alone, as two who stand are: the camera no longer steps back for the
+    second to have the same air above. And no `camera-retreated` note says that it retreated to
+    100% of the framing.
