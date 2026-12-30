@@ -118,7 +118,8 @@ the panel at the end of a long tail. What holds now is narrower:
 - **The rest of the script is placed before it is settled.** The best place for one line can be the one
   the next line needed: in the gallery's first panel, the answer ended squeezed into a corner. So up to
   three other clear places are tried, and the usual one, and the panel that costs least as a whole is
-  kept. A balloon left on somebody counts for more than any distance. This is for panels of six boxes at
+  kept. A balloon left on somebody counts for more than any distance, and a balloon is moved only if that costs
+  less: a shout is not put where the frame would cut its spikes. This is for panels of six boxes at
   most, since each place tried has every later line placed again.
 
 The grid is coarse, with the places against the last few boxes added, since a gap little larger than

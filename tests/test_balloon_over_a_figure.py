@@ -16,7 +16,7 @@ from shapely.geometry import Polygon
 
 import scenet
 from scenet.geom import BBox, Circle, Point
-from scenet.ir import Direction, SayEvent
+from scenet.ir import BalloonKind, Direction, SayEvent
 from scenet.solve import balloons
 from scenet.solve.balloons import (
     CLEAR_SHARE,
@@ -113,6 +113,22 @@ class TestAPlaceClearOfEverybody:
         body = _box(260.0, 200.0, 340.0, 400.0)
         (balloon,) = _place({"a": _speaker(body)})
         assert balloon.box == usual[0]
+
+    def test_is_left_alone_when_it_costs_more_than_covering_somebody(self, usual: list[BBox]):
+        """A gap as high as a shout's words cuts its spikes, which is worse than a shoulder."""
+        shout = SayEvent(by="a", text="Over here, quick!", kind=BalloonKind.SHOUT)
+        body = _box(0.0, 0.0, 400.0, 400.0)
+        (alone,) = _place({"a": _speaker(body)}, shout)
+        for room, moved in ((14.0, False), (30.0, True)):
+            usual.clear()
+            under = 60.0 + alone.box.height + room
+            insets = (
+                BBox(400.0, 0.0, 200.0, 60.0),
+                BBox(400.0, under, 200.0, PANEL.bottom - under),
+            )
+            (balloon,) = _place({"a": _speaker(body)}, shout, exclusions=insets)
+            assert _share(usual[0], body) >= CLEAR_SHARE
+            assert (balloon.box != usual[0]) is moved
 
     def test_mirrors_when_the_panel_is_read_right_to_left(self):
         body = _box(180.0, 0.0, 420.0, 400.0)

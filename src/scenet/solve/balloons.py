@@ -38,6 +38,7 @@ from itertools import product
 from shapely import area, get_coordinates, intersection
 from shapely import box as rectangles
 from shapely.geometry import LineString, Polygon, box
+from shapely.geometry import Point as ShapelyPoint
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 
@@ -746,9 +747,10 @@ def _is_legal(
         return False
     if any(candidate.intersects_circle(face) for face in bystanders.faces):
         return False
-    if not limits.allow(candidate):
+    if any(candidate.overlap_area(existing) > 0 for existing in placed):
         return False
-    return all(candidate.overlap_area(existing) == 0 for existing in placed)
+    # Last, for what it takes: the panel's own shape is asked.
+    return limits.allow(candidate)
 
 
 def _overhang_cost(
@@ -1722,6 +1724,9 @@ def _place_balloon(
     """
     actors, bystanders = scene.speakers, scene.bystanders
     speaker = actors[event.by]
+    # A tail to a mouth inside the frame ends there wherever the balloon is, so the frame is
+    # asked once and not for every place.
+    mouth_inside = scene.frame.shape.contains(ShapelyPoint(speaker.mouth.x, speaker.mouth.y))
 
     def find(block: TextBlock) -> _Place | None:
         balloon_box = lettering.box_around(block)
@@ -1748,6 +1753,8 @@ def _place_balloon(
         )
 
         def aim(candidate: BBox) -> Point:
+            if mouth_inside:
+                return speaker.mouth
             return _within_frame(candidate.centre, speaker.mouth, scene.frame)
 
         found = _best_place(scene, fit, usual, score, down=down, limits=limits, aim=aim)
@@ -1992,7 +1999,7 @@ def _better_place(
             break
         found.append(_Place(best, True, look.cost(best) + (0.0 if off else W_COVERING)))
         left = [(other, cost) for other, cost in left if not other.overlap_area(best)]
-    if not found:
+    if not found or found[0].cost >= usual.cost:
         return usual
     return replace(found[0], others=(*found[1:], usual)) if options else found[0]
 
@@ -2025,12 +2032,7 @@ def _within_frame(origin: Point, target: Point, frame: "_Frame") -> Point:
         >>> _within_frame(Point(50, 50), Point(150, 50), _Frame(BBox(0, 0, 100, 100)))
         Point(x=100.0, y=50.0)
     """
-    bounds = frame.bounds
-    shape = (
-        Polygon(frame.outline)
-        if frame.outline is not None
-        else box(bounds.x, bounds.y, bounds.right, bounds.bottom)
-    )
+    shape = frame.shape
     # The balloon is inside the frame, and a frame is convex: the line to a mouth inside it
     # crosses nothing, and to one beyond it crosses the frame exactly once.
     crossing = LineString([(origin.x, origin.y), (target.x, target.y)]).intersection(shape.exterior)
@@ -2106,6 +2108,14 @@ class _Frame:
 
     bounds: BBox
     outline: Sequence[tuple[float, float]] | None = None
+
+    @property
+    def shape(self) -> Polygon:
+        """What the frame goes round."""
+        bounds = self.bounds
+        if self.outline is not None:
+            return Polygon(self.outline)
+        return box(bounds.x, bounds.y, bounds.right, bounds.bottom)
 
     def sides_touched(self, box: BBox, room: float) -> float:
         """How many sides of the frame a box is against, one nearer than `room` counting in part.
