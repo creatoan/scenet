@@ -36,7 +36,7 @@ from scenet.cli import main
 from scenet.errors import PanelSyntaxError, ScenetError
 from scenet.mcp import Finding, validate
 from scenet.paths import read_relative
-from scenet.safe_yaml import load
+from scenet.safe_yaml import as_written, load
 from tests.strategies import DrawnScript, Mutant, mutants, scenes, scripts
 
 #: #369, fixed by #599, which this property found: with `deep`, `check` compiled every panel
@@ -110,9 +110,13 @@ def _compile_notes(text: str, syntax: str) -> list[str]:
 
 
 def _texts(value: object) -> Iterator[str]:
-    """Every text a document holds as a value: any of them may be read as a path."""
-    if isinstance(value, str):
-        yield value
+    """Every value of a document that may be read as a path, as the text it was written as.
+
+    A number and a flag too: `image: 1.50` names the file `1.50`.
+    """
+    written = as_written(value)
+    if isinstance(written, str):
+        yield written
     elif isinstance(value, dict):
         for held in value.values():
             yield from _texts(held)
@@ -209,9 +213,24 @@ A_PICTURE_ADDED = Mutant(
 )
 
 
+#: What exploring found next: a picture whose name reads as a number, `image: 1000`.
+A_NUMBER_AS_A_PICTURE = Mutant(
+    {
+        "panel": {},
+        "camera": {"shot": "long_shot", "angle": "low"},
+        "cast": {"on": {"reference": "alice"}},
+        "setting": {"place": "alley", "time": "dawn", "weather": "clear", "image": "1000"},
+        "script": [{"say": {"by": "no", "text": "No", "off_panel": True}}],
+    },
+    ("remove from a dict", "add to a dict"),
+)
+
+
 @given(mutants(), st.booleans())
 @example(mutant=A_PICTURE_ADDED, deep=False)
 @example(mutant=A_PICTURE_ADDED, deep=True)
+@example(mutant=A_NUMBER_AS_A_PICTURE, deep=False)
+@example(mutant=A_NUMBER_AS_A_PICTURE, deep=True)
 def test_mcp_and_cli_agree_about_a_panel(mutant: Mutant, deep: bool):
     _assert_agree(mutant.text, "agreement.panel.yaml", "yaml", deep=deep)
 
@@ -272,6 +291,38 @@ def test_a_file_named_by_text_that_has_no_folder(what: str, deep: bool):
     # Sent with a file beside it, though another, it has a folder, and nothing differs.
     (told,) = validate(text, deep=deep, files={"other.png": "eA=="}).findings
     assert _as_check_writes(told) == not_found
+    _assert_agree(text, "agreement.panel.yaml", "yaml", deep=deep)
+
+
+#: Where a value stands for a file, or for a puppet by its name, and what `check` says of it.
+NAMED = {
+    "image": (
+        "cast: {alice: {reference: alice}}\nsetting: {image: SPELLED}\n",
+        "image file 'SPELLED' was not found",
+    ),
+    "font": (
+        "cast: {alice: {reference: alice}}\nlettering: {font: {regular: SPELLED}}\n",
+        "font file 'SPELLED' was not found",
+    ),
+    "puppet": ("cast: {alice: {reference: SPELLED}}\n", "unknown character 'SPELLED'"),
+}
+
+
+@pytest.mark.parametrize("deep", [False, True], ids=["cheap", "deep"])
+@pytest.mark.parametrize(
+    "spelled",
+    ["1000", "-0", "1.50", "1e3", "true", "1_000", "0x10", "017", "2026-12-30", "yes"],
+)
+@pytest.mark.parametrize("what", NAMED)
+def test_a_name_that_reads_as_something_else(what: str, spelled: str, deep: bool):
+    """A number or a flag where a name goes is the text it was written as, to both.
+
+    The first five load as a number or a flag, and the others as text already.
+    """
+    document, said = NAMED[what]
+    text = document.replace("SPELLED", spelled)
+    _, checked, _ = _checked(text, "agreement.panel.yaml", deep=deep)
+    assert said.replace("SPELLED", spelled) in checked
     _assert_agree(text, "agreement.panel.yaml", "yaml", deep=deep)
 
 
