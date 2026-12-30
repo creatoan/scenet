@@ -159,9 +159,7 @@ result = scenet.compile_panel(text, base=files)
 print(len(result.resources), "font, read from", len(files), "file handed over")
 print(render(result.core, resources=result.resources).startswith("<?xml"))
 
-from_folder = scenet.compile_panel(
-    text.replace("bold.ttf", "ComicNeue-Bold.ttf"), base=Path(".")
-)
+from_folder = scenet.compile_panel(text.replace("bold.ttf", "ComicNeue-Bold.ttf"), base=Path("."))
 print(from_folder.core.balloons[0].box == result.core.balloons[0].box)
 ```
 
