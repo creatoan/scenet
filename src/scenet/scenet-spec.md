@@ -6304,7 +6304,8 @@ THEO (whisper):
   last panel of the page before, which is where it used to end up.
 - **`PAGE ONE (five panels)`** states the count. When the panels under it number something
   else, a heading has usually been missed, so it is a `panel-count` note. Any other
-  parenthetical, `(splash)` say, is a note to the artist, and is not read as a count.
+  parenthetical, `(splash)` say, is a note to the artist, kept with the prose under the
+  heading and not read as a count.
 - **`Panel 1.` with its description on the same line** is a heading when the label looks
   like a number — digits, digits and a letter, one letter, or a number in words — so
   that `Panel shows Alice.` stays the sentence it is.

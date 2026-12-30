@@ -14,6 +14,7 @@ from scenet.frontends.script_front import (
     ScriptDocument,
     ScriptNote,
     _Headings,  # pyright: ignore[reportPrivateUsage]
+    _Reader,  # pyright: ignore[reportPrivateUsage]
     _spread,  # pyright: ignore[reportPrivateUsage]
     parse_script_document,
 )
@@ -219,6 +220,27 @@ class TestASpread:
         assert [note.rule for note in document.notes] == ["spread-as-one-page", "panel-count"]
         assert "PAGE 2-3 says two panels, but 1 panel follows it" in document.notes[1].message
 
+    @pytest.mark.parametrize(
+        ("heading", "label", "kept"),
+        [
+            ("PAGE 2 (at night)\nPANEL 2", "2", ("(at night)",)),
+            ("PAGE 2 (at night), PANEL 2", "2", ("(at night)",)),
+            ("PAGES 2-3 (at night)\nPANEL 2", "2-3", ("(at night)",)),
+            ("PAGES 2-3 ( at night )\nA storm.\nPANEL 2", "2-3", ("(at night)", "A storm.")),
+            ("PAGE 2, PANEL 1\nPAGE 2 (at night), PANEL 2", "2", ("(at night)",)),
+        ],
+    )
+    def test_a_note_after_a_pages_number_is_kept_as_a_note_on_it(
+        self, heading: str, label: str, kept: tuple[str, ...]
+    ):
+        assert read(f"{heading}\n").page_notes == {label: kept}
+
+    @pytest.mark.parametrize(
+        "heading", ["PAGE 2 (one panel)", "PAGE 2 ()", "PAGES 2-3 (one panel)"]
+    )
+    def test_a_count_or_nothing_is_no_note(self, heading: str):
+        assert read(f"{heading}\nPANEL 2\n").page_notes == {}
+
     def test_page_2_3_reads_as_it_always_did(self):
         document = read("PAGE ONE\nPANEL 1\nPAGE 2-3\nPANEL 1\n")
         assert pages(document) == [["1-1"], ["2-3-1"]]
@@ -393,7 +415,10 @@ ADVICE = [
     ("VIGNETTE 2 Maya monte.", "VIGNETTE 2. Maya climbs the stairs.", "2"),
     ("CASE VINGT-DEUX", None, None),
     ("CASE VINGT DEUX Maya monte.", None, None),
-    ("PANEL 2nd Maya climbs.", None, None),
+    ("PANEL 2nd Maya climbs.", "PANEL 2. Maya climbs the stairs.", "2"),
+    ("PANEL 2-3 The sea.", "PANEL 2. Maya climbs the stairs.", "2"),
+    ("PANEL 2-3. The sea.", "PANEL 2. Maya climbs the stairs.", "2"),
+    ("CASE 02-3 La mer.", "CASE 2. Maya climbs the stairs.", "2"),
     ("PAGE 2 Maya climbs.", "PAGE 2", "2"),
     ("PAGES 2", "PAGE 2", "2"),
     ("PLANCHES DEUX", "PLANCHE 2", "2"),
@@ -404,12 +429,15 @@ ADVICE = [
     ("PAGES 4-9", "PAGE 4", "4"),
     ("PLANCHES 4 à 9", "PLANCHE 4", "4"),
     ("PAGES 4-9 The coast.", "PAGE 4", "4"),
+    ("PAGES 2-3-4", "PAGE 2", "2"),
+    ("PAGES 3-2", "PAGE 3", "3"),
+    ("PLANCHES 3-2", "PLANCHE 3", "3"),
     ("PLANCHE VINGT-DEUX", None, None),
-    ("PAGES 2-2", None, None),
-    ("PLANCHE 2-2", None, None),
-    ("PAGES 1-999999999999", None, None),
-    ("PLANCHE 1-999999999999", None, None),
-    ("PLANCHE 2-", None, None),
+    ("PAGES 2-2", "PAGE 2", "2"),
+    ("PLANCHE 2-2", "PLANCHE 2", "2"),
+    ("PAGES 1-999999999999", "PAGE 1", "1"),
+    ("PLANCHE 1-999999999999", "PLANCHE 1", "1"),
+    ("PLANCHE 2-", "PLANCHE 2", "2"),
 ]
 
 
@@ -464,6 +492,26 @@ class TestADirectiveThatIsNotRead:
     def test_nor_is_a_cast_members_whatever_its_case(self):
         script = "PANEL 1\n@cast: {Angle: {reference: bob}}\n@angle look at this\n"
         assert read(script).notes == ()
+
+    def test_the_cast_is_lowered_once_a_panel_however_many_lines_ask(self):
+        lowered: list[str] = []
+
+        class Name(str):
+            __slots__ = ()
+
+            def lower(self) -> str:
+                lowered.append(self)
+                return super().lower()
+
+        reader = _Reader(
+            None,
+            frozenset({Name("MAYA"), Name("THEO")}),
+            [frozenset({Name("ZED")}), frozenset({Name("Shot")})],
+        )
+        ask = "@shot close_up\n" * 50
+        reader.read(f"{ask}PANEL 1\n{ask}PANEL 2\n{ask}", 0)
+        assert sorted(lowered) == ["MAYA", "Shot", "THEO", "ZED"]
+        assert len(reader.notes) == 100
 
     @pytest.mark.parametrize(
         ("script", "where"),
@@ -558,6 +606,27 @@ class TestALineNewlyReadAsAHeading:
         raised = refusal(f"PANEL 1\nThe lamp.\n{page}\n{line}\nHi.\n")
         assert (raised.rule, raised.line) == ("invalid-field", 7)
         assert str(raised) == f"line 7: {says.format(label)}"
+
+    def test_a_speaker_under_it_must_be_cast(self):
+        raised = refusal("PANEL 1 (wide)\nZED\nHi.\n\nPANEL 2\n")
+        assert (raised.rule, raised.line) == ("unknown-actor", 5)
+        assert "is spoken by unknown actor 'ZED'" in str(raised)
+
+    def test_numbers_that_repeat_need_a_page_above_the_first(self):
+        raised = refusal("PANEL 1\n\nPAGE 2, PANEL 1\n")
+        assert (raised.rule, raised.line) == ("duplicate-panel", 4)
+        assert "PANEL 1 comes before any PAGE heading" in str(raised)
+        assert list(read("PAGE 1\nPANEL 1\n\nPAGE 2, PANEL 1\n").panels) == ["1-1", "2-1"]
+
+    def test_the_tiers_of_its_page_count_it(self):
+        raised = refusal("PAGE 1\n@tiers: [1, 1]\nPANEL 1\n\nPANEL 2\n\nPANEL 3 (wide)\n")
+        assert (raised.rule, raised.line) == ("page-layout", 5)
+        assert "'@tiers' places 2 panels, but PAGE 1 has 3" in str(raised)
+
+    def test_the_tiers_of_a_page_are_above_it(self):
+        raised = refusal("PAGE 1\nPANEL 1 (wide)\n@tiers: [1]\nPANEL 2\n")
+        assert (raised.rule, raised.line) == ("page-layout", 6)
+        assert "belongs right after a PAGE heading, before its first panel" in str(raised)
 
 
 class TestShotNames:

@@ -40,7 +40,7 @@ per-panel settings as `@` directives. ::
 import copy
 import re
 import unicodedata
-from collections.abc import Callable, Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -192,6 +192,8 @@ SPREAD_SEPARATOR = re.compile(r"[-\u2013\u2014/&,]|\s(?:AND|TO|ET|À)\s", re.IGN
 UNREAD_HEADING = re.compile(
     r"^(?P<keyword>PAGES?|PLANCHES?|PANEL|CASE|VIGNETTE)\s+#?(?P<label>[0-9]+|[^\W\d_]+)"
 )
+# The first number of a label that is more than one, `2-3-4`.
+LEADING_DIGITS = re.compile(r"\d+")
 # A panel heading's word, whatever follows it.
 PANEL_WORD = re.compile(r"^(?:PANEL|CASE|VIGNETTE)\b", re.IGNORECASE)
 # The count in a PAGE heading's parenthetical: `five panels`, `1 panel`, `six cases`.
@@ -756,6 +758,8 @@ class _PageHeading:
     written: str
     count: int | None = None
     count_text: str = ""
+    #: Any other parenthetical, `(at night)`: a note on the page, kept as written.
+    note: str = ""
     #: Two pages written as one heading, `PAGES 2-3`.
     spread: bool = False
 
@@ -764,8 +768,8 @@ def _read_page_heading(line: str) -> _PageHeading | None:
     """Read a PAGE heading, or return None if the line is not one.
 
     Dark Horse's `PAGE ONE (five panels)`: the parenthetical states how many panels the
-    page has. Any other parenthetical -- `(splash)` -- is a note for the artist, and is
-    not read as a count. A label of several words is a heading only when the words make a
+    page has. Any other parenthetical -- `(splash)` -- is a note for the artist, kept as a
+    note on the page. A label of several words is a heading only when the words make a
     number, `PAGE TWENTY ONE`; `PAGE THREE IS WHERE IT BEGINS` is not one.
     """
     match = PAGE_HEADING.match(line)
@@ -780,18 +784,30 @@ def _read_page_heading(line: str) -> _PageHeading | None:
         and not NUMBER_LIKE.fullmatch(written)
     ):
         return None
-    count, count_text = _stated_count(match.group("note"))
+    count, count_text, note = _parenthetical(match.group("note"))
     return _PageHeading(
-        label=_number_label(written), written=written, count=count, count_text=count_text
+        label=_number_label(written),
+        written=written,
+        count=count,
+        count_text=count_text,
+        note=note,
     )
 
 
-def _stated_count(note: str | None) -> tuple[int | None, str]:
-    """How many panels a PAGE heading's parenthetical says it has, and in what words."""
-    words = (note or "").strip()
+def _parenthetical(written: str | None) -> tuple[int | None, str, str]:
+    """What a PAGE heading's parenthetical says: a count and its words, or a note.
+
+    Example:
+        >>> from scenet.frontends.script_front import _parenthetical
+        >>> [_parenthetical(text) for text in ("five panels", "at night", None)]
+        [(5, 'five panels', ''), (None, '', '(at night)'), (None, '', '')]
+    """
+    words = (written or "").strip()
     stated = PANEL_COUNT.match(words)
     count = _number_value(stated.group("count")) if stated is not None else None
-    return count, words if count is not None else ""
+    if count is not None:
+        return count, words, ""
+    return None, "", f"({words})" if words else ""
 
 
 def _read_spread_heading(line: str) -> _PageHeading | None:
@@ -803,12 +819,13 @@ def _read_spread_heading(line: str) -> _PageHeading | None:
     numbers = _spread(match.group("label")) if match is not None else None
     if match is None or numbers is None:
         return None
-    count, count_text = _stated_count(match.group("note"))
+    count, count_text, note = _parenthetical(match.group("note"))
     return _PageHeading(
         label=f"{numbers[0]}-{numbers[1]}",
         written=match.group("label").strip().rstrip(".").rstrip(),
         count=count,
         count_text=count_text,
+        note=note,
         spread=True,
     )
 
@@ -1019,18 +1036,32 @@ def _heading_advice(line: str) -> str | None:
     if heading is None:
         return _pages_advice(line, numbers) if numbers is not None else None
     rest = line[heading.start("label") :]
-    label = _leading_label(rest)
+    label, digits = _leading_label(rest), LEADING_DIGITS.match(rest)
+    # `PANEL 2-3 The sea.` has digits, and no one number: what its first page or panel is.
+    first = echo(_number_label(digits.group())) if label is None and digits is not None else None
     if heading.group("keyword") in {"PANEL", "CASE", "VIGNETTE"}:
-        if label is None:
-            return "Write its number in digits, with a full stop after it"
-        written = f"{heading.group('keyword')} {_number_label(label)}"
-        return f"Put a full stop after the number, as '{written}. Maya climbs the stairs.'"
+        return _panel_advice(heading.group("keyword"), label, first)
     numbers = numbers or _leading_numbers(rest)
     if numbers is not None:
         return _pages_advice(line, numbers)
+    if first is not None:
+        return _one_heading_each(line, first)
     if label is None:
         return "Write its number in digits, alone on its line"
     return f"Write '{_page_word(line)} {echo(_number_label(label))}' alone on its line"
+
+
+def _panel_advice(keyword: str, label: str | None, first: str | None) -> str:
+    """How to write a panel's heading: `label` is its number, `first` the first of several."""
+    if first is not None:
+        return (
+            "Give each panel a heading of its own, its number followed by a full stop, as "
+            f"'{keyword} {first}. Maya climbs the stairs.'"
+        )
+    if label is None:
+        return "Write its number in digits, with a full stop after it"
+    written = f"{keyword} {_number_label(label)}"
+    return f"Put a full stop after the number, as '{written}. Maya climbs the stairs.'"
 
 
 def _page_word(line: str) -> str:
@@ -1043,6 +1074,12 @@ def _pages_advice(line: str, numbers: tuple[int, int]) -> str:
     word, (first, last) = _page_word(line), numbers
     if last == first + 1:
         return f"Write '{word}S {first}-{last}' alone on its line, with a blank line above it"
+    return _one_heading_each(line, str(first))
+
+
+def _one_heading_each(line: str, first: str) -> str:
+    """How to write pages that are no spread, `PAGES 4-9` or `PAGES 2-3-4`."""
+    word = _page_word(line)
     return (
         f"Two pages in a row are a spread, as '{word}S 2-3'. Give any others a heading each, as "
         f"'{word} {first}'"
@@ -1200,6 +1237,11 @@ class _Reader:
         self.pages: list[_PageDraft] = []
         self.panels_on_page = 0
         self.headings = _Headings()
+        # The names cast, in lower case, which a line opening with `@` may name: the front
+        # matter's, and the open panel's own once a line has asked. Each is lowered once,
+        # since a script may ask on every line.
+        self.lowered_cast = _lowered(cast)
+        self.lowered_panel_cast: frozenset[str] | None = None
 
     def read(self, body: str, offset: int) -> None:
         """Read every line of the body, `offset` lines into the file."""
@@ -1242,11 +1284,14 @@ class _Reader:
                 self.open_page(page, number)
             elif self.page_heading is None and page.count is not None:
                 self.page_heading = (number, page)
+            if page.note:
+                self.page_notes.setdefault(page.label, []).append(page.note)
         if draft is None:
             return True
         for prose in draft.description:
             _check_prose(prose, number, self.source)
         self.current = draft
+        self.lowered_panel_cast = None
         self.drafts.append(draft)
         if self.pages:
             self.pages[-1].drafts.append(draft)
@@ -1290,8 +1335,7 @@ class _Reader:
         if directive is None or DIRECTIVE.match(line):
             return
         key = directive.group("key").lower()
-        cast = self.cast if self.current is None else self.cast_here()
-        if key not in _DIRECTIVE_KEYS or key in {name.lower() for name in cast}:
+        if key not in _DIRECTIVE_KEYS or self.names_somebody(key):
             return
         self.note_line(
             "looks-like-directive",
@@ -1300,6 +1344,16 @@ class _Reader:
             f"{self.where_it_goes(key)}",
             number,
         )
+
+    def names_somebody(self, name: str) -> bool:
+        """Whether a name in lower case is that of somebody cast where the reader is."""
+        if name in self.lowered_cast:
+            return True
+        if self.current is None:
+            return False
+        if self.lowered_panel_cast is None:
+            self.lowered_panel_cast = _lowered(self.panel_casts[len(self.drafts) - 1])
+        return name in self.lowered_panel_cast
 
     def where_it_goes(self, key: str) -> str:
         """Where a directive is to be written, if not on the line it is on."""
@@ -1652,6 +1706,11 @@ class _Reader:
             for note in self.notes
         ]
         return _Reading(drafts, notes, self.title_page, self.page_notes, self.pages)
+
+
+def _lowered(names: Iterable[str]) -> frozenset[str]:
+    """Names in lower case, to compare them whatever their case."""
+    return frozenset(name.lower() for name in names)
 
 
 def _no_tiers_here(line: str, number: int, source: Path | None) -> None:
