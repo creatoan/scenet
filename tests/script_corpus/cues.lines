@@ -1,0 +1,95 @@
+front matter                                      | ---
+front matter                                      | cast:
+front matter                                      |   MAYA: {reference: alice, at: left_third}
+front matter                                      |   THEO: {reference: bob, at: right_third, facing: left}
+front matter                                      |   Hélène: {reference: alice}
+front matter                                      | ---
+title page                                        | The Lamp
+title page + looks-like-dialogue                  | MAYA: This line is above the first panel.
+title page + looks-like-dialogue                  | Theo: So is this one.
+blank                                             |
+page                                              | PAGE 1
+page note + looks-like-dialogue                   | Maya: And this one is a note on the page.
+blank                                             |
+panel                                             | PANEL 1
+description + looks-like-dialogue                 | Maya
+description                                       | Hello there.
+blank                                             |
+panel                                             | PANEL 2
+cue                                               | THEO
+text                                              | Hi.
+more text + looks-like-dialogue                   | Maya
+more text                                         | Hello there.
+blank                                             |
+panel                                             | PANEL 3
+description + looks-like-dialogue                 | Maya (whisper)
+description                                       | Hello there.
+description + looks-like-dialogue                 | Maya:
+description                                       | Are you there?
+description + looks-like-dialogue                 | Maya: Theo! The lamp's dead!
+description + looks-like-dialogue                 | Maya : « Théo ! La lampe est morte ! »
+description + looks-like-dialogue                 | helene: Who is it?
+description + looks-like-dialogue                 | HELENE: It is me.
+blank                                             |
+panel                                             | PANEL 4
+description + looks-like-dialogue                 | @MAYA
+description                                       | Hello there.
+description + looks-like-dialogue                 | MAYA ^
+description                                       | At the same time.
+description + looks-like-dialogue                 | ZED ^
+description                                       | And from below.
+description + looks-like-dialogue                 | MAYA (whisper
+description                                       | Come closer.
+description + looks-like-dialogue                 | MAYA [whisper]
+description                                       | Closer.
+description + looks-like-dialogue                 | MAYA’S VOICE (OP)
+description                                       | Closer still.
+blank                                             |
+panel                                             | PANEL 5
+description + looks-like-dialogue                 | MAYA & THEO
+description                                       | Run!
+description + looks-like-dialogue                 | MAYA/THEO
+description                                       | Run faster!
+description + looks-like-dialogue                 | MAYA, THEO
+description                                       | Not that way!
+description + looks-like-dialogue                 | MAYA & THEO: The other way!
+description                                       | Mom & Dad: Wait for us!
+description                                       | Maya, Theo and the keeper run down the stairs.
+description                                       | INT./EXT. LIGHTHOUSE
+blank                                             |
+panel                                             | PANEL 6
+cue                                               | MAYA
+text + looks-like-dialogue                        | THEO
+more text                                         | Is that you?
+blank                                             |
+panel                                             | PANEL 7
+cue                                               | MAYA
+text                                              | I said come closer.
+blank                                             |
+description + looks-like-dialogue                 | I said closer.
+description                                       | She waves.
+blank                                             |
+cue                                               | THEO
+text                                              | I heard you.
+blank                                             |
+description                                       | He does not move.
+blank                                             |
+panel                                             | PANEL 8
+description + looks-like-dialogue                 | Junior: Die, you dirty rat!
+description                                       | Old Tom: Not today!
+blank                                             |
+panel                                             | PANEL 9
+description + looks-like-dialogue                 | Junior
+description                                       | I am not on the list.
+blank                                             |
+panel                                             | PANEL 10
+description                                       | Later: the harbour, at dawn.
+speech                                            | THEO: Nobody came.
+more text + looks-like-dialogue                   | NOTE: redraw the harbour.
+blank                                             |
+panel                                             | PANEL 11
+cue + unread-parenthetical + unread-parenthetical | MAYA (whispering, to herself, on the bottom stairs)
+text                                              | Hello?
+blank                                             |
+panel                                             | PANEL 12
+cue + looks-like-dialogue                         | MAYA

@@ -342,6 +342,47 @@ _QUOTE_PAIRS = tuple(zip(_OPENING_QUOTES, _CLOSING_QUOTES, strict=True))
 # French typography spaces the inside of guillemets, often with a no-break space.
 _QUOTE_SPACE = " " + chr(0x00A0) + chr(0x202F)
 
+# `(CONT'D)` and its French `(SUITE)`: the speech goes on from the last balloon, which asks
+# nothing of the letterer. Compared folded.
+CONTINUES = {"cont d", "contd", "cont", "continued", "suite"}
+
+# A pause, which an actor plays and a letterer never letters. A closed list, compared folded:
+# any other parenthetical inside a line may be something said.
+BEATS = {"beat", "a beat", "long beat", "pause", "un temps", "temps"}
+
+# A line that says a panel is silent on purpose, so that nothing is taken for missing. Folded.
+SILENT_MARKS = {
+    "no copy",
+    "no dialogue",
+    "no dialog",
+    "silent",
+    "silent panel",
+    "muette",
+    "case muette",
+    "sans texte",
+    "sans paroles",
+}
+
+# Other words writers use for `CAPTION` and `SFX`. Unlike those they are nobody's reserved
+# name: where the panel casts somebody called `SOUND`, `SOUND: Hello.` is their line.
+OTHER_LABELS = {"narration": "CAPTION", "fx": "SFX", "sound": "SFX"}
+OTHER_LABEL = re.compile(
+    r"^(?P<word>NARRATION|FX|SOUND)(?!\w)\s*(?:/\s*(?P<speaker>[^():/]*?[^():/\s])\s*)?"
+    r"(?P<mods>(?:\([^)]*\)\s*)*)(?:(?P<colon>:)\s*(?P<text>.*))?$",
+    re.IGNORECASE,
+)
+
+# A parenthetical alone on its line, `(whispering)`, and one that is a whole sentence,
+# `(He's lying.)`, which is something said.
+ASIDE = re.compile(r"^\([^()]*\)$")
+SENTENCE_END = re.compile(r"[.!?\u2026]\s*\)$")
+# A parenthetical inside a line, to look for a pause in.
+INNER_ASIDE = re.compile(r"\((?P<words>[^()]*)\)\s*")
+# Between the names of a cue for several speakers, `MAYA & THEO`.
+JOINT = re.compile(r"\s*[&/+,]\s*")
+# A name and a colon with something after it, in prose: `Junior: Die, you dirty rat!`.
+NAMED_LINE = re.compile(r"^(?P<name>[^\W\d_][\w'-]*(?: [\w'-]+){0,2})\s?:\s?\S")
+
 # The parenthetical on a CAPTION line, which says what the box is doing. Spelled the
 # same as the IR's own vocabulary, since a writer typing `(monologue)` means the thing
 # the letterers call a monologue.
@@ -502,6 +543,23 @@ class _PanelDraft:
     #: Where each directive was written, by the path in the panel it sets: `("camera",
     #: "shot")` for `@shot:`, `("setting",)` for `@setting:`.
     directive_lines: dict[tuple[str, ...], int] = field(default_factory=dict)
+    #: The file line each line of `description` was written on, in step with it.
+    description_lines: list[int] = field(default_factory=list)
+    #: The lines that say the panel is silent, `NO COPY`, and whether each looks like a cue.
+    silent: list[tuple[str, int, bool]] = field(default_factory=list)
+    #: The events an `(OP)` on a line of its own, or joined by a semicolon, put off panel, and
+    #: where it is. Such a mark never makes a script fail: see `_settle_off_panel`.
+    asides_off: dict[int, tuple[str, int]] = field(default_factory=dict)
+    #: The sounds written `FX (THEO)`, by event. Such a name never makes a script fail: see
+    #: `_without_loose_sources`.
+    loose_sources: set[int] = field(default_factory=set)
+    #: The lettering with words between stars, by event, the line that holds them, and the first.
+    starred: list[tuple[int, int, str]] = field(default_factory=list)
+
+    def describe(self, prose: str, line: int) -> None:
+        """Add a line of prose, remembering the line it was written on."""
+        self.description.append(prose)
+        self.description_lines.append(line)
 
     def add(self, event: dict[str, Any], line: int) -> None:
         """Append an event, remembering the line it was written on."""
@@ -561,6 +619,24 @@ def _line_of(
     return heading
 
 
+#: A cue is short, or a description in capitals would be one.
+LONGEST_CUE = 40
+
+
+def _long_cue(line: str) -> str | None:
+    """The name of a cue made long by its parentheticals alone, or None if it is not one.
+
+    `MAYA (whispering, to herself, on the stairs)` is a cue only when `MAYA` is cast, which
+    the caller knows: `THE LAMP (old, cracked, and dark for thirty years)` is as long.
+    """
+    if len(line) <= LONGEST_CUE:
+        return None
+    name, opening, rest = line.partition("(")
+    if not opening or not _looks_like_a_cue(name.strip()):
+        return None
+    return name.strip() if re.fullmatch(r"(?:[^()]*\)\s*(?:\(|(?=:?$)))+:?", rest) else None
+
+
 def _looks_like_a_cue(line: str) -> bool:
     """Whether a line is a character cue rather than prose.
 
@@ -574,7 +650,7 @@ def _looks_like_a_cue(line: str) -> bool:
     A line that opens like a heading, `PLANCHE 2-3`, is nobody's name, and is noted as a
     heading that is not read.
     """
-    if not line or len(line) > 40 or _unread_heading(line) is not None:
+    if not line or len(line) > LONGEST_CUE or _unread_heading(line) is not None:
         return False
     match = CUE.match(line)
     if not match:
@@ -1017,8 +1093,11 @@ def _opens_speech(line: str) -> bool:
     noted, and words lost from a balloon are not.
     """
     rest = BALLOON_NUMBER.sub("", line, count=1)
-    return _looks_like_a_cue(rest) or any(
-        pattern.match(rest) for pattern in (INLINE_CUE, CAPTION_LABEL, BARE_SFX)
+    return (
+        _looks_like_a_cue(rest)
+        or _long_cue(rest) is not None
+        or _other_label(rest, frozenset()) is not None
+        or any(pattern.match(rest) for pattern in (INLINE_CUE, CAPTION_LABEL, BARE_SFX))
     )
 
 
@@ -1079,7 +1158,7 @@ def _read_panel_heading(
     if described is None or not _is_a_number(described):
         return None
     draft = _PanelDraft(line=number, label=_number_label(described.group("label")), page=page)
-    draft.description.append(described.group("description").strip())
+    draft.describe(described.group("description").strip(), number)
     return draft
 
 
@@ -1241,6 +1320,17 @@ class _Note:
     tail: tuple[str | int, ...] = ()
 
 
+def _note_in(
+    draft: _PanelDraft, rule: str, message: str, number: int, notes: Sequence[_Note]
+) -> _Note:
+    """A note on a line of a panel, at a path no other of its rule there has."""
+    tail: tuple[str | int, ...] = ("line", number - draft.line)
+    seen = sum(
+        note.draft is draft and note.rule == rule and note.tail[:2] == tail for note in notes
+    )
+    return _Note(rule, message, number, draft=draft, tail=(*tail, seen) if seen else tail)
+
+
 @dataclass
 class _Reading:
     """Everything reading a script body found."""
@@ -1271,13 +1361,23 @@ class _Pending:
         verb: The event it will be: `say`, `caption` or `sfx`.
         payload: Its fields so far, everything but the text.
         line: Where the label is, which is where the event is reported from.
-        name: A cue's speaker, to say who had nothing to say.
+        name: A cue's speaker, to say who had nothing to say; or the word a label is
+            written with, for a label that is no error when nothing follows it.
+        words: What a cue's parentheticals asked for, which one on the line under it adds
+            to; `None` for a label that is no cue.
+        off: The mark that put the speaker off panel, and its line, if it is not one of those
+            the cue itself was refused by.
+        gives_way: Whether a cue under it is a cue, and not its text: where the script was
+            read so before this was a label, or before a parenthetical was no speech.
     """
 
     verb: str
     payload: dict[str, Any]
     line: int
     name: str = ""
+    words: list[str] | None = None
+    off: tuple[str, int] | None = None
+    gives_way: bool = False
 
 
 class _Reader:
@@ -1318,6 +1418,16 @@ class _Reader:
         # The speech or caption being written. Everything up to a blank line is one
         # balloon or box, so a line a writer wrapped by hand belongs to it.
         self.writing: dict[str, Any] | None = None
+        # Whether what is being written is somebody's speech, rather than a caption.
+        self.speaking = False
+        # The parentheticals alone on their line that wait to see whether more is said under
+        # them: with more they are for the artist, and with nothing they are what is said.
+        self.held: list[tuple[str, int]] = []
+        # A note about the last line, given only if a line of text follows it.
+        self.maybe: tuple[str, int] | None = None
+        # Whether a blank line has just ended a speech, and the panels already told so.
+        self.after_speech = False
+        self.told: set[int] = set()
         # A name in capitals outside any panel, which is a cue if a line follows it.
         self.loose_cue: tuple[str, int] | None = None
         # The path of the stretch being read, for the notes said of it: `()` before any
@@ -1339,11 +1449,12 @@ class _Reader:
         self.headings = _Headings()
         # The lines noted as page headings that are not read, for an error their absence gives.
         self.unread_pages: list[tuple[int, str]] = []
-        # The names cast, in lower case, which a line opening with `@` may name: the front
-        # matter's, and the open panel's own once a line has asked. Each is lowered once,
-        # since a script may ask on every line.
-        self.lowered_cast = _lowered(cast)
-        self.lowered_panel_cast: frozenset[str] | None = None
+        # Who is cast by their folded name, `maya` for `Maya`: by the front matter, and in the
+        # open panel once a line has asked. Each name is folded once, and each panel's cast
+        # worked out once, since a script may ask on every line.
+        self.ids = _by_folded_name(cast)
+        self.panel_cast: frozenset[str] | None = None
+        self.panel_ids: Mapping[str, str] | None = None
 
     def read(self, body: str, offset: int) -> None:
         """Read every line of the body, `offset` lines into the file."""
@@ -1362,10 +1473,14 @@ class _Reader:
             # picks up the next panel's description as its speech. A Markdown rule is a
             # visible blank line.
             self.headings.blank()
+            spoke = self.speaking or (self.after_speech and not written)
             self.end_of_item()
+            # A rule is a break the writer drew, and a blank line may be a slip.
+            self.after_speech = spoke and not written
             return
         line = _recognisable(written)
         if self.heading(line, written, number):
+            self.after_speech = False
             return
         if self.current is None:
             self.outside(line, written, number)
@@ -1393,7 +1508,7 @@ class _Reader:
         for prose in draft.description:
             _check_prose(prose, number, self.source)
         self.current = draft
-        self.lowered_panel_cast = None
+        self.panel_cast = self.panel_ids = None
         self.drafts.append(draft)
         if self.pages:
             self.pages[-1].drafts.append(draft)
@@ -1435,7 +1550,7 @@ class _Reader:
         if directive is None or DIRECTIVE.match(line):
             return
         key = directive.group("key").lower()
-        if key not in _DIRECTIVE_KEYS or self.names_somebody(key):
+        if key not in _DIRECTIVE_KEYS or key in self.ids_here():
             return
         self.note_line(
             "looks-like-directive",
@@ -1445,15 +1560,17 @@ class _Reader:
             number,
         )
 
-    def names_somebody(self, name: str) -> bool:
-        """Whether a name in lower case is that of somebody cast where the reader is."""
-        if name in self.lowered_cast:
-            return True
-        if self.current is None:
-            return False
-        if self.lowered_panel_cast is None:
-            self.lowered_panel_cast = _lowered(self.panel_casts[len(self.drafts) - 1])
-        return name in self.lowered_panel_cast
+    def ids_here(self) -> Mapping[str, str]:
+        """Who is cast where the reader is, by their folded name."""
+        own = frozenset[str]() if self.current is None else self.panel_casts[len(self.drafts) - 1]
+        if not own:
+            return self.ids
+        if self.panel_ids is None:
+            ids = {**self.ids}
+            for folded, name in _by_folded_name(own).items():
+                ids[folded] = min(name, ids.get(folded, name))
+            self.panel_ids = ids
+        return self.panel_ids
 
     def where_it_goes(self, key: str) -> str:
         """Where a directive is to be written, if not on the line it is on."""
@@ -1470,11 +1587,14 @@ class _Reader:
             return "the text of the label above"
         return "part of the speech above" if self.writing is not None else "prose"
 
+    def noted(self, number: int) -> bool:
+        """Whether a line has a note already."""
+        return any(note.line == number for note in self.notes[-2:])
+
     def note_line(self, rule: str, message: str, number: int) -> None:
         """Note a line, at a path that names its panel, or the stretch outside any."""
         if self.current is not None:
-            tail: tuple[str | int, ...] = ("line", number - self.current.line)
-            self.notes.append(_Note(rule, message, number, draft=self.current, tail=tail))
+            self.notes.append(_note_in(self.current, rule, message, number, self.notes))
             return
         seen = self.noted_outside.get((self.stretch, rule), 0)
         self.noted_outside[self.stretch, rule] = seen + 1
@@ -1513,8 +1633,19 @@ class _Reader:
                     tail=(*self.stretch, "outside", name, seen),
                 )
             )
+        self.confirm(number)
         if self.tiers(line, number):
             return
+        if _other_label(line, self.cast) is None:
+            self.near_a_cue(line, number, where=where)
+        else:
+            self.note_line(
+                "looks-like-dialogue",
+                f"{echo_quoted(line)} is set like a caption or a sound effect, but {where} "
+                f"nothing is lettered: it is read as {self.read_as()}. If it is one, put it under "
+                "a PANEL heading",
+                number,
+            )
         if any(pattern.match(line) for pattern in _BELONGS_TO_A_PANEL):
             raise ScriptSyntaxError(
                 f"line {number}: {echo_quoted(written)} is {where}, so it belongs to no panel",
@@ -1539,26 +1670,101 @@ class _Reader:
     def inside(self, line: str, written: str, number: int, current: _PanelDraft) -> None:
         """A line in a panel."""
         _no_tiers_here(line, number, self.source)
+        after_speech, self.after_speech = self.after_speech, False
         if _apply_directive(line, current, number, self.source):
             # A directive leaves a waiting label waiting, but ends a speech.
-            self.writing = None
+            self.maybe = None
+            if self.pending is None:
+                self.finish()
             return
         labelled = self.unnumbered(line)
         if self.inline_label(labelled, number, current):
+            self.maybe = None
             return
-        if self.pending is not None:
-            self.fulfil(written, current)
+        if self.pending is not None and not (self.pending.gives_way and self.speaks(labelled)):
+            self.fulfil(written, labelled, number, current)
             return
         # A line that looks like a cue still starts a new speech, so two speeches with no
         # blank line between them stay two speeches, as they always have.
-        if self.writing is not None and not _looks_like_a_cue(labelled):
-            self.writing["text"] = f"{self.writing['text']} {written}"
+        if self.writing is not None and not self.a_cue(labelled):
+            self.confirm(number)
+            self.near_a_cue(labelled, number)
+            self.more(written, number, current)
             return
-        self.writing = None
-        if self.cue_alone(labelled, number):
+        self.finish()
+        if self.silent(written, line, number, current) or self.cue_alone(labelled, number):
+            self.maybe = None
             return
         # Prose. Never interpreted: it is the panel's description, read out as it is.
-        current.description.append(_check_prose(written, number, self.source))
+        self.confirm(number)
+        self.near_a_cue(labelled, number)
+        if after_speech and id(current) not in self.told:
+            self.after_a_speech(number, current)
+        current.describe(_check_prose(written, number, self.source), number)
+
+    def a_cue(self, line: str) -> bool:
+        """Whether a line alone is a cue: a name in capitals, or a cast one with a long note."""
+        return _looks_like_a_cue(line) or _long_cue(line) in self.cast_here()
+
+    def speaks(self, line: str) -> bool:
+        """Whether a line is the cue of somebody of the cast, or of a voice off panel."""
+        cue = _read_cue(line)
+        if cue is None:
+            return _long_cue(line) in self.cast_here()
+        return cue[0] in self.cast_here() or any(word in OFF_PANEL for word in cue[1])
+
+    def confirm(self, number: int) -> None:
+        """Give the note that waited for a line of text, now that one follows."""
+        if self.maybe is not None and self.maybe[1] < number:
+            self.note_line("looks-like-dialogue", *self.maybe)
+            self.maybe = None
+
+    def after_a_speech(self, number: int, current: _PanelDraft) -> None:
+        """Prose after a speech and a blank line, which may be more of the speech.
+
+        One note a panel, since a screenplay writes action between speeches; none for a line
+        that already has one, `NOTE: redraw this`.
+        """
+        if self.noted(number):
+            return
+        self.told.add(id(current))
+        self.note_line(
+            "looks-like-dialogue",
+            "a blank line ended the speech above, so this line is read as prose, and so is any "
+            "other in this panel after a speech and a blank line. If it is said, take the blank "
+            "line out",
+            number,
+        )
+
+    def silent(self, written: str, line: str, number: int, current: _PanelDraft) -> bool:
+        """`NO COPY`, `SILENT`, `MUETTE`: a panel with nothing in it to letter, on purpose."""
+        mark = line.removeprefix("(").removesuffix(".").removesuffix(")").removesuffix(".").strip()
+        if _folded(mark) not in SILENT_MARKS or mark in self.cast_here():
+            return False
+        current.silent.append((written, number, _looks_like_a_cue(line)))
+        current.describe(written, number)
+        return True
+
+    def near_a_cue(self, line: str, number: int, *, where: str = "") -> None:
+        """Note a line set nearly as a cue is, which is not read as one.
+
+        A line that names somebody of the cast and says something is noted at once. A name
+        alone may be a line of prose, so it is noted only once a line of text follows it.
+        `where` is the stretch outside the panels the line is in, where nobody speaks.
+        """
+        rest = BALLOON_NUMBER.sub("", line, count=1)
+        near = _near_cue(rest, self.ids_here())
+        if near is None and not where and NUMBERED_ITEM.match(line):
+            near = _numbered_cue(rest)
+        # A line noted already, `@SHOT:`, looks like one thing, and not like two.
+        if near is None or self.noted(number):
+            return
+        why, how = (near.why, near.how) if not where else (_SPOKEN_OUTSIDE.format(where), _MOVE_IT)
+        message = f"{echo_quoted(line)} {why}, so it is read as {self.read_as()}. {how}"
+        if near.certain:
+            self.note_line("looks-like-dialogue", message, number)
+        else:
+            self.maybe = (message, number)
 
     def tiers(self, line: str, number: int) -> bool:
         """`@tiers: 2 1 2` between a PAGE heading and its first panel: that page's tiers."""
@@ -1599,7 +1805,10 @@ class _Reader:
 
     def cast_here(self) -> frozenset[str]:
         """The open panel's cast: the front matter's, and what its own `@cast:` adds."""
-        return self.cast | self.panel_casts[len(self.drafts) - 1]
+        if self.panel_cast is None:
+            own = self.panel_casts[len(self.drafts) - 1]
+            self.panel_cast = self.cast | own if own else self.cast
+        return self.panel_cast
 
     def may_speak(self, name: str, modifiers: list[str]) -> bool:
         """Whether `NAME: text` is a line here: its speaker is cast, or is not drawn at all.
@@ -1623,16 +1832,14 @@ class _Reader:
         inline = INLINE_CUE.match(rest)
         if (
             CAPTION_LABEL.match(rest)
+            or _other_label(rest, self.cast_here())
             or SFX_LINE.match(rest)
             or BARE_SFX.match(rest)
             or (
                 inline is not None
                 and self.may_speak(inline.group("name").strip(), _modifiers(inline.group("mods")))
             )
-            or (
-                _looks_like_a_cue(rest)
-                and (rest.endswith(":") or _cue_name(rest) in self.cast_here())
-            )
+            or (self.a_cue(rest) and (rest.endswith(":") or _cue_name(rest) in self.cast_here()))
         ):
             return rest
         return line
@@ -1646,90 +1853,324 @@ class _Reader:
         too. A cue alone does not: the line under a cue is its line, whatever it looks
         like -- `OK.` is spoken.
         """
+        if self.caption_or_sound(line, number, current):
+            return True
+        cue = INLINE_CUE.match(line)
+        if cue is None:
+            return False
+        name = cue.group("name").strip()
+        words, extra = _cue_words(cue.group("mods"))
+        if not self.may_speak(name, words):
+            self.not_a_speaker(name, number, current)
+            return False
+        self.finish()
+        pending = self.cue(name, words, extra, number)
+        text = self.spoken(self.opening(pending, cue.group("text"), number), number)
+        if text:
+            self.letter(pending, text, number, current)
+        else:
+            pending.gives_way = True
+            self.pending = pending
+        return True
+
+    def caption_or_sound(self, line: str, number: int, current: _PanelDraft) -> bool:
+        """A caption or a sound effect, with its text or before it, whatever it is called."""
+        other = _other_label(line, self.cast_here())
+        if other is not None and not self.needs_text():
+            self.lettered_otherwise(other, number, current)
+            return True
         caption = CAPTION_LABEL.match(line)
         if caption is not None:
-            self.abandon()
-            self.writing = None
+            self.finish()
             fields = self.caption(caption, number)
             if not caption.group("text"):
                 self.pending = _Pending("caption", fields, number)
                 return True
             # A caption on its line is complete: the line under it is not more of it.
             current.add({"caption": {**fields, "text": caption.group("text")}}, number)
+            self.stars(caption.group("text"), number, current)
             return True
         effect = _read_sfx(line, number, self.source)
         if effect is not None:
-            self.abandon()
-            self.writing = None
+            self.finish()
             payload, text = effect
             if text is None:
                 self.pending = _Pending("sfx", payload, number)
             else:
                 current.add({"sfx": {**payload, "text": text}}, number)
             return True
-        cue = INLINE_CUE.match(line)
-        if cue is None:
-            return False
-        name = cue.group("name").strip()
-        modifiers = _modifiers(cue.group("mods"))
-        if not self.may_speak(name, modifiers):
-            self.not_a_speaker(name, number, current)
-            return False
-        self.abandon()
-        verb, payload = _line_for(name, modifiers, number, self.source)
-        payload["text"] = cue.group("text")
-        current.add({verb: payload}, number)
-        self.writing = payload
-        return True
+        return False
+
+    def needs_text(self) -> bool:
+        """Whether the label above is refused with no text: a `CAPTION` or an `SFX` alone.
+
+        `NARRATION: Later.` under one was its text before it was a label, and still is.
+        """
+        return self.pending is not None and not self.pending.name
+
+    def lettered_otherwise(self, label: re.Match[str], number: int, current: _PanelDraft) -> None:
+        """`NARRATION:`, a caption, or `FX:` and `SOUND:`, a sound effect.
+
+        Each was prose before, so nothing about it refuses the script: what its parenthetical
+        says that a caption or a sound cannot be is noted.
+        """
+        self.finish()
+        words = [
+            word.strip()
+            for group in re.findall(r"\(([^)]*)\)", label.group("mods"))
+            for word in group.split(",")
+            if word.strip()
+        ]
+        word = label.group("word")
+        verb, payload, unread = (
+            _caption_fields(label.group("speaker"), words)
+            if OTHER_LABELS[word.lower()] == "CAPTION"
+            else _sound_fields(words, self.cast_here())
+        )
+        self.unlettered(unread, number, _FOR_THE_ARTIST)
+        pending = _Pending(verb, payload, number, name=word)
+        if label.group("text"):
+            self.letter(pending, label.group("text"), number, current)
+            # On its line a caption is complete, as `CAPTION: Midnight.` is.
+            self.writing = None
+        else:
+            pending.gives_way = True
+            self.pending = pending
 
     def not_a_speaker(self, name: str, number: int, current: _PanelDraft) -> None:
         """`NAME: text` in capitals with NAME not in the cast: read as it would otherwise be.
 
         A writer's `NOTE: redraw this` is not dialogue, and becomes prose. But it looks
         like dialogue, and a misspelled speaker looks exactly the same, so it is noted.
-        A name in lower case -- `Later: they meet` -- is ordinary prose, and is not.
+        A name in lower case -- `Later: they meet` -- is ordinary prose, and is not, unless
+        somebody of the cast has it but for its case: `near_a_cue` notes that one.
         """
         letters = [character for character in name if character.isalpha()]
         if self.pending is not None or not letters or not all(c.isupper() for c in letters):
             return
-        read_as = "part of the speech above" if self.writing is not None else "prose"
+        if _folded(name) in self.ids_here():
+            return
         self.notes.append(
-            _Note(
+            _note_in(
+                current,
                 "looks-like-dialogue",
                 f"'{echo(name)}:' is set like a line of dialogue, but {echo(name)} is not in this "
-                f"panel's cast, so the line is read as {read_as}. If {echo(name)} speaks, add them "
-                "to the cast",
+                f"panel's cast, so the line is read as {self.read_as()}. If {echo(name)} speaks, "
+                "add them to the cast",
                 number,
-                draft=current,
-                tail=("line", number - current.line),
+                self.notes,
             )
         )
 
-    def fulfil(self, written: str, current: _PanelDraft) -> None:
-        """The line a label was waiting for: its text, whatever it looks like."""
+    def fulfil(self, written: str, line: str, number: int, current: _PanelDraft) -> None:
+        """The line a label was waiting for: its text, whatever it looks like.
+
+        Under a cue, a parenthetical alone on its line is how the line is said, as it would
+        be on the cue's own line, and the cue still waits.
+        """
         pending = self.pending
         if pending is None:  # pragma: no cover -- only called with one waiting
             return
+        speech = pending.words is not None
+        if speech and self.aside(written, number):
+            pending.gives_way = True
+            return
+        self.near_a_cue(line, number)
+        cue = _read_cue(line) if speech else None
+        if cue is not None and cue[0] in self.cast_here():
+            speaker = echo(pending.name)
+            self.maybe = (
+                f"{echo_quoted(line)} is under the cue for {speaker}, so it is what {speaker} "
+                f"says, with the lines under it. If {echo(cue[0])} speaks, put a blank line above "
+                "their cue",
+                number,
+            )
+        text = written
+        if speech:
+            text = self.spoken(self.opening(pending, written, number), number)
+        if not text:
+            pending.gives_way = True
+            return
+        self.drop_held()
+        self.letter(pending, text, number, current)
+
+    def letter(self, pending: _Pending, text: str, number: int, current: _PanelDraft) -> None:
+        """Letter a label's text, on `number`, as the event it was waiting to be."""
         self.pending = None
-        payload = {**pending.payload, "text": written}
+        payload = {**pending.payload, "text": text}
         current.add({pending.verb: payload}, pending.line)
+        if pending.verb == "sfx" and pending.name and "from" in payload:
+            current.loose_sources.add(len(current.events) - 1)
+        if pending.off is not None and payload.get("off_panel") is not None:
+            current.asides_off[len(current.events) - 1] = pending.off
         # A speech or a caption runs on to a blank line; a sound effect is one line.
         self.writing = payload if pending.verb != "sfx" else None
+        self.speaking = pending.words is not None
+        self.stars(text, number, current)
+
+    def more(self, written: str, number: int, current: _PanelDraft) -> None:
+        """A line wrapped onto the speech or the caption above it."""
+        if self.writing is None:  # pragma: no cover -- only called with one being written
+            return
+        if self.speaking:
+            if self.aside(written, number):
+                return
+            self.drop_held()
+            written = self.spoken(written, number)
+        if written:
+            self.writing["text"] = f"{self.writing['text']} {written}"
+            self.stars(written, number, current)
+
+    def stars(self, text: str, number: int, current: _PanelDraft) -> None:
+        """Remember a word between stars, which is lettered as it stands."""
+        starred = _STARRED.search(text)
+        if starred is not None:
+            current.starred.append((len(current.events) - 1, number, starred.group()))
+
+    def aside(self, written: str, number: int) -> bool:
+        """A parenthetical alone on its line in a speech, unless it is what is said.
+
+        One Scenet reads, `(whispering)`, says how the line under its cue is said. Any other
+        is held: it is for the artist if more is said under it, `(wearily)`, and is itself what
+        is said if nothing is. A whole sentence, `(He's lying.)`, is said.
+        """
+        if not ASIDE.match(written):
+            return False
+        base, extra = _cue_words(written)
+        words = [*base, *extra]
+        if any(_is_read(word) or _folded(word) in BEATS | CONTINUES for word in words):
+            if self.pending is not None:
+                self.deliver(self.pending, words, number)
+            else:
+                self.unlettered([w for w in words if _folded(w) in BEATS], number, _A_PAUSE)
+                self.unlettered(
+                    [w for w in words if _folded(w) not in BEATS | CONTINUES],
+                    number,
+                    "is written inside a speech, whose balloon is of one kind. Write it on the "
+                    "cue's line, or give what follows a cue of its own",
+                )
+            return True
+        if SENTENCE_END.search(written) or not words:
+            return False
+        self.held.append((written, number))
+        return True
+
+    def drop_held(self) -> None:
+        """More is said after the parentheticals held: they were for the artist."""
+        for written, number in self.held:
+            self.unlettered([written[1:-1].strip()], number, _FOR_THE_ARTIST)
+        self.held = []
+
+    def opening(self, pending: _Pending, text: str, number: int) -> str:
+        """A line of speech less the deliveries that open it, as in `(whispering) Come closer`.
+
+        Only where every word of one is known: `(sigh) I know.` is said as it is written.
+        """
+        start = 0
+        known: dict[str, None] = {}
+        off = bool(OFF_PANEL.intersection(pending.words or []))
+        while (found := INNER_ASIDE.match(text, start)) is not None:
+            base, extra = _cue_words(found.group())
+            words = [*base, *extra]
+            # A side is one only beside an off-panel mark.
+            off = off or bool(OFF_PANEL.intersection(words))
+            if not words or not all(
+                (_is_read(word) and (word not in SIDES or off))
+                or _folded(word) in BEATS | CONTINUES
+                for word in words
+            ):
+                break
+            known.update(dict.fromkeys(words))
+            start = found.end()
+        self.deliver(pending, list(known), number)
+        return text[start:]
+
+    def spoken(self, text: str, number: int) -> str:
+        """What is said on a line, less any pause written in it, `Viens. (un temps) Vite.`."""
+        pauses = [
+            found for found in INNER_ASIDE.finditer(text) if _folded(found.group("words")) in BEATS
+        ]
+        said, start = "", 0
+        for pause in pauses:
+            said = f"{said}{text[start : pause.start()].rstrip()}"
+            start = pause.end()
+            spaced = pause.group()[-1].isspace() or text[start : start + 1].isalnum()
+            if said and spaced and start < len(text) and not said[-1].isspace():
+                said += " "
+        # Two of the same on a line are one note: each says all there is to say.
+        words = dict.fromkeys(pause.group("words").strip() for pause in pauses)
+        self.unlettered(list(words), number, _A_PAUSE)
+        return f"{said}{text[start:]}"
+
+    def unlettered(self, words: Sequence[str], number: int, why: str) -> None:
+        """Note the words of a parenthetical that nothing is lettered or drawn for."""
+        for word in words:
+            self.note_line("unread-parenthetical", f"'({echo(word)})' {why}", number)
+
+    def deliver(self, pending: _Pending, words: Sequence[str], number: int) -> None:
+        """Add to a cue what a parenthetical apart from its own first ones asks for.
+
+        One that cannot be added -- a second kind of balloon, a whisper in voice over -- is
+        noted and left out: on the cue's own line it is an error, but a script that wrote it
+        elsewhere was accepted, and lettered, before this was read at all.
+        """
+        # A side is one only beside an off-panel mark, wherever in the parenthetical that is.
+        for word in sorted(words, key=lambda word: word in SIDES):
+            if _folded(word) in CONTINUES:
+                continue
+            if _folded(word) in BEATS:
+                self.unlettered([word], number, _A_PAUSE)
+                continue
+            have = pending.words or []
+            if not _is_read(word) or (
+                word in SIDES
+                and (not OFF_PANEL.intersection(have) or any(side in have for side in SIDES))
+            ):
+                self.unlettered([word], number, _FOR_THE_ARTIST)
+                continue
+            try:
+                verb, payload = _line_for(pending.name, [*have, word], number, self.source)
+            except ScriptSyntaxError:
+                self.unlettered(
+                    [word], number, f"cannot be added to what {echo(pending.name)}'s cue says"
+                )
+                continue
+            if word in OFF_PANEL and not OFF_PANEL.intersection(have):
+                pending.off = (word, number)
+            pending.verb, pending.payload, pending.words = verb, payload, [*have, word]
 
     def cue_alone(self, line: str, number: int) -> bool:
         """A cue on a line of its own, its line to follow."""
+        long = _long_cue(line)
+        if long is not None and long in self.cast_here():
+            # Prose before it was read as a cue, so nothing in it may refuse the script.
+            words = _cue_words(line[len(long) :])
+            self.pending = self.cue(long, [], [*words[0], *words[1]], number)
+            return True
         cue = _read_cue(line)
         if cue is None:
             return False
-        name, modifiers = cue
-        verb, payload = _line_for(name, modifiers, number, self.source)
-        self.pending = _Pending(verb, payload, number, name=name)
+        self.pending = self.cue(cue[0], *_cue_words(line[len(cue[0]) :]), number)
         return True
+
+    def cue(self, name: str, words: list[str], extra: list[str], number: int) -> _Pending:
+        """A cue waiting for its line: what its parentheticals ask for, each read or noted."""
+        read = [word for word in words if _is_read(word)]
+        # As the cue always read them: a side counts beside an off-panel mark, whichever is first.
+        base = read if OFF_PANEL.intersection(read) else [w for w in read if w not in SIDES]
+        first = next((word for word in base if word in SIDES), None)
+        base = [word for word in base if word not in SIDES or word == first]
+        verb, payload = _line_for(name, base, number, self.source)
+        pending = _Pending(verb, payload, number, name=name, words=base)
+        self.deliver(pending, [*(word for word in words if word not in base), *extra], number)
+        return pending
 
     def caption(self, label: re.Match[str], number: int) -> dict[str, Any]:
         """A caption's fields from its label: the kind, and who speaks it, if anyone."""
         speaker = (label.group("speaker") or "").strip() or None
-        kind = _caption_kind(speaker, _modifiers(label.group("mods")), number, self.source)
+        kind = _caption_kind(
+            speaker, _modifiers(label.group("mods")), number, self.source, self.cast_here()
+        )
         return {"kind": kind.value, **({"by": speaker} if speaker else {})}
 
     def abandon(self) -> None:
@@ -1738,7 +2179,13 @@ class _Reader:
         self.pending = None
         if pending is None or self.current is None:
             return
-        if pending.verb == "sfx":
+        if self.held:
+            # Nothing was said under them, so they are what is said.
+            written, number = " ".join(text for text, _ in self.held), self.held[-1][1]
+            self.held = []
+            self.letter(pending, written, number, self.current)
+            return
+        if pending.verb == "sfx" and not pending.name:
             raise ScriptSyntaxError(
                 f"line {pending.line}: an SFX cue with no sound after it; write the sound on "
                 "the next line, or after the colon, as 'SFX: BLAM'",
@@ -1752,21 +2199,23 @@ class _Reader:
                 source=self.source,
                 line=pending.line,
             )
-        self.notes.append(
-            _Note(
-                "looks-like-dialogue",
-                f"{echo(pending.name)} is a cue with nothing said under it: the line after it is "
-                "blank, or is not a line of dialogue. Write the line under the cue, or delete it",
-                pending.line,
-                draft=self.current,
-                tail=("cue", pending.line - self.current.line),
-            )
-        )
+        self.notes.append(_nothing_said(pending.name, pending.line, self.current))
 
     def end_of_item(self) -> None:
         """A blank line, a heading or the end: whatever was being written is finished."""
+        self.finish()
+        self.loose_cue = self.maybe = None
+
+    def finish(self) -> None:
+        """What was being written is finished: a speech, a caption, or a label with no text."""
         self.abandon()
-        self.writing = self.loose_cue = None
+        if self.held and self.writing is not None:
+            self.writing["text"] = " ".join(
+                [self.writing["text"], *(text for text, _ in self.held)]
+            )
+        self.held = []
+        self.writing = None
+        self.speaking = False
 
     def end_of_page(self) -> None:
         """Hold a page to the count its heading stated, now that its panels are known."""
@@ -1793,6 +2242,9 @@ class _Reader:
         for draft in self.drafts:
             for event in draft.events:
                 _take_off_quotes(event)
+            _settle_off_panel(draft, self.notes)
+            _note_stars(draft, self.notes)
+            _settle_silence(draft, self.notes)
         drafts = _name_panels(self.drafts, self.source, self.unread_pages)
         _check_panel_names(drafts, self.source)
         names = {id(draft): name for name, draft in drafts.items()}
@@ -1808,9 +2260,315 @@ class _Reader:
         return _Reading(drafts, notes, self.title_page, self.page_notes, self.pages)
 
 
-def _lowered(names: Iterable[str]) -> frozenset[str]:
-    """Names in lower case, to compare them whatever their case."""
-    return frozenset(name.lower() for name in names)
+def _by_folded_name(names: Iterable[str]) -> dict[str, str]:
+    """Names by how they are compared, `maya` for `Maya`; the first, where two are the same."""
+    ids: dict[str, str] = {}
+    for name in names:
+        folded = _folded(name)
+        ids[folded] = min(name, ids.get(folded, name))
+    return ids
+
+
+#: What a note says of a line of dialogue outside the panels.
+_SPOKEN_OUTSIDE = "is set like a line of dialogue, but {} nothing is spoken"
+_MOVE_IT = "If it is one, put it under a PANEL heading"
+
+#: Why a parenthetical is not lettered, as its note ends.
+_FOR_THE_ARTIST = (
+    "is not a word Scenet letters by, so it is left to the artist, and nothing is lettered or "
+    "drawn for it"
+)
+_A_PAUSE = (
+    "is a pause, which is never lettered. To show it, end the speech there and give what follows "
+    "a cue of its own"
+)
+
+
+def _is_read(word: str) -> bool:
+    """Whether a word of a cue's parentheticals changes what is lettered."""
+    return any(
+        word in table for table in (KIND_MODIFIERS, VOICE_OVER, OFF_PANEL, SMALL_TYPE, SIDES)
+    )
+
+
+def _cue_words(parentheticals: str) -> tuple[list[str], list[str]]:
+    """The words of a cue's parentheticals: parted by commas, and by a semicolon or a slash.
+
+    The second kind were one word nobody read, `whisper; cont'd`, so they are kept apart: a
+    word in them can add to the cue, and never refuse it. A slash parts words only when one of
+    them is read: `(w/ a smile)` is one.
+
+    Example:
+        >>> from scenet.frontends.script_front import _cue_words
+        >>> _cue_words("(OP, whisper)"), _cue_words("(whisper; CONT'D) (w/ a smile)")
+        ((['op', 'whisper'], []), (['w/ a smile'], ['whisper', "cont'd"]))
+    """
+    words: list[str] = []
+    extra: list[str] = []
+    for word in _modifiers(parentheticals):
+        parts = [part.strip() for part in re.split(r"[;/]", word) if part.strip()]
+        if len(parts) > 1 and any(_is_read(p) or _folded(p) in CONTINUES | BEATS for p in parts):
+            extra.extend(parts)
+        else:
+            words.append(word)
+    return words, extra
+
+
+def _other_label(line: str, cast: frozenset[str]) -> re.Match[str] | None:
+    """A line that opens with another word for a label, which nobody cast is called."""
+    found = OTHER_LABEL.match(line)
+    if found is None or found.group("word") in cast:
+        return None
+    word, speaker = found.group("word"), found.group("speaker")
+    # Alone with no colon it is a label only in capitals: `sound` may end a wrapped line.
+    if found.group("colon") is None and not word.isupper():
+        return None
+    if speaker is not None and (
+        OTHER_LABELS[word.lower()] != "CAPTION" or IDENTIFIERS.problem(speaker) is not None
+    ):
+        return None
+    return found
+
+
+def _caption_fields(
+    speaker: str | None, words: Sequence[str]
+) -> tuple[str, dict[str, Any], list[str]]:
+    """A caption written `NARRATION`: its fields, and the words of its parenthetical unread."""
+    kinds = {word: CAPTION_KINDS.get(word.lower()) for word in words}
+    kinds |= {word: CaptionKind.SPOKEN for word in words if word.lower() in VOICE_OVER}
+    # Only a spoken caption names who speaks it.
+    may = {CaptionKind.SPOKEN} if speaker else set(CaptionKind)
+    kind = next((kind for kind in kinds.values() if kind in may), None)
+    unread = [word for word in words if kinds[word] is None or kinds[word] is not kind]
+    kind = kind or (CaptionKind.SPOKEN if speaker else CaptionKind.LOCALE)
+    return "caption", {"kind": kind.value, **({"by": speaker} if speaker else {})}, unread
+
+
+def _sound_fields(
+    words: Sequence[str], cast: frozenset[str]
+) -> tuple[str, dict[str, Any], list[str]]:
+    """A sound effect written `FX` or `SOUND`: its fields, and what is unread of its words."""
+    payload: dict[str, Any] = {}
+    unread: list[str] = []
+    for word in words:
+        key = "size" if word.lower() in SFX_SIZES else "from"
+        if key in payload or (key == "from" and word not in cast):
+            unread.append(word)
+        else:
+            payload[key] = word.lower() if key == "size" else word
+    return "sfx", payload, unread
+
+
+@dataclass(frozen=True, slots=True)
+class _NearCue:
+    """Why a line is nearly a cue, and how to write one.
+
+    Attributes:
+        why: What is wrong with it, after the line itself.
+        how: What to write instead.
+        certain: Whether it is dialogue whatever follows it.
+    """
+
+    why: str
+    how: str
+    certain: bool
+
+
+def _near_cue(line: str, ids: Mapping[str, str]) -> _NearCue | None:
+    """How a line that is no cue is set nearly as one, or None if it is not.
+
+    A cast member's name in another case, `Maya`; several names, `MAYA & THEO`; Fountain's
+    `@MAYA` and `MAYA ^`; a parenthesis never closed, or a square bracket. `ids` is who is
+    cast, by their folded name.
+    """
+    if len(line) > _LONGEST_NEAR_CUE:
+        # A cue with its line may be long; only its name is looked at.
+        line = line[:_LONGEST_NEAR_CUE]
+    plain = _as_a_cue(line)
+    inline = INLINE_CUE.match(plain)
+    alone = CUE.match(plain) if len(plain) <= LONGEST_CUE else None
+    found = inline.group("name") if inline is not None else alone.group(1) if alone else None
+    who = ids.get(_folded(found)) if found is not None else None
+    if who is not None:
+        return _NearCue(
+            f"names {echo(who)}, but a name alone on its line is a cue only in capitals"
+            if found == who and plain == line
+            else f"names {echo(who)}, but is not set as a cue",
+            f"If {echo(who)} speaks, write '{echo(who)}: ' and the line after it",
+            certain=inline is not None or plain != line or line.endswith(":"),
+        )
+    if plain != line and alone is not None and _looks_like_a_cue(plain):
+        return _NearCue(
+            "is set nearly as a cue is",
+            f"If somebody speaks, write the cue as '{echo(plain)}'",
+            certain=line.startswith("@") or line.endswith("^"),
+        )
+    return _joint_cue(line, ids)
+
+
+def _numbered_cue(rest: str) -> _NearCue | None:
+    """How `1. ZED`, less its number, is a cue but for a cast that has no `ZED`, or None.
+
+    `1 MORE TIME`, with no mark after the number, is the end of a sentence.
+    """
+    inline = INLINE_CUE.match(rest)
+    name = inline.group("name") if inline is not None else rest
+    if not _looks_like_a_cue(name):
+        return None
+    who = echo(_cue_name(name))
+    return _NearCue(
+        f"is set as a numbered cue, but {who} is not in this panel's cast",
+        f"If {who} speaks, add them to the cast",
+        certain=inline is not None,
+    )
+
+
+#: No line that is nearly a cue has more than this before what is said.
+_LONGEST_NEAR_CUE = 120
+
+
+def _as_a_cue(line: str) -> str:
+    """A line with what keeps it from being a cue put right.
+
+    Fountain's marks, square brackets, a typographic apostrophe, a full-width colon, and a
+    parenthesis never closed.
+    """
+    plain = line.removeprefix("@").removesuffix("^").strip()
+    for written, meant in (("[", "("), ("]", ")"), (chr(0x2019), "'"), (chr(0xFF1A), ":")):
+        plain = plain.replace(written, meant)
+    return f"{plain})" if plain.count("(") == plain.count(")") + 1 else plain
+
+
+def _joint_cue(line: str, ids: Mapping[str, str]) -> _NearCue | None:
+    """A cue for several speakers, `MAYA & THEO`, alone on its line or with its line."""
+    before, colon, _ = line.partition(":")
+    before = before.partition("(")[0].strip()
+    names = JOINT.split(before)
+    if len(names) < 2 or not all(names) or names[0].rstrip(".").upper() in _SLUGLINES:
+        return None
+    known = all(_folded(name) in ids for name in names)
+    loose = re.search(r"[&/]", before) is not None and all(_looks_like_a_cue(n) for n in names)
+    if not known and not loose:
+        return None
+    # A list of the cast is prose unless something is said or it is all in capitals.
+    capitals = before == before.upper()
+    if not capitals and not colon:
+        return None
+    return _NearCue(
+        "is a cue for several speakers, and a balloon has one",
+        "Give each a cue and a line of their own",
+        certain=known or bool(colon),
+    )
+
+
+#: What a slugline opens with: `INT./EXT. LIGHTHOUSE` is two places, not two speakers.
+_SLUGLINES = {"INT", "EXT", "I", "E"}
+
+#: A word between stars, one or two on each side.
+_STARRED = re.compile(r"(?<![\w*])(\*{1,2})(?=[^\s*])[^*]+(?<=[^\s*])\1(?![\w*])")
+
+
+def _note_stars(draft: _PanelDraft, notes: list[_Note]) -> None:
+    """Note the words written between stars, which are lettered with their stars.
+
+    Not where they are the whole of it: `*sigh*` is a sound in a balloon, as comics set it.
+    """
+    for event, number, words in draft.starred:
+        text = next(iter(draft.events[event].values()))["text"]
+        if not any(character.isalnum() for character in _STARRED.sub("", text)):
+            continue
+        notes.append(
+            _note_in(
+                draft,
+                "looks-like-emphasis",
+                f"{echo_quoted(words)} is lettered with its stars. To stress it, write it between "
+                f"underscores, {echo_quoted(f'_{words.strip(chr(42))}_')}",
+                number,
+                notes,
+            )
+        )
+
+
+def _settle_off_panel(draft: _PanelDraft, notes: list[_Note]) -> None:
+    """Take back an off-panel mark from beside a cue, where the panel draws its speaker.
+
+    On the cue's own line, `MAYA (OP)` in a panel that draws Maya is an error. Under it, or
+    after a semicolon, the mark was not read before, and the script was accepted: it is noted.
+    """
+    own = draft.settings.get("cast")
+    drawn = (
+        {name for name, member in own.items() if member is not None}
+        if isinstance(own, dict)
+        else set()
+    )
+    for index, event in enumerate(draft.events):
+        if "say" in event and "off_panel" not in event["say"]:
+            drawn.add(event["say"]["by"])
+        elif "sfx" in event and "from" in event["sfx"] and index not in draft.loose_sources:
+            drawn.add(event["sfx"]["from"])
+    for index, (word, number) in draft.asides_off.items():
+        say = draft.events[index]["say"]
+        if say["by"] in drawn:
+            del say["off_panel"]
+            why = f"does not apply, since this panel draws {echo(say['by'])}"
+            message = f"'({echo(word)})' {why}"
+            notes.append(_note_in(draft, "unread-parenthetical", message, number, notes))
+
+
+def _settle_silence(draft: _PanelDraft, notes: list[_Note]) -> None:
+    """Hold a panel that letters nothing to what it says, and a silent one to its silence.
+
+    A panel marked silent that letters something has a cue with nothing under it, as it always
+    had. One that letters nothing, and says nothing of it, may hold dialogue that was not read:
+    its first line that looks like any is noted, unless a line of it already is.
+    """
+    if draft.events:
+        for written, number, cue in draft.silent:
+            if cue:
+                at = draft.description_lines.index(number)
+                del draft.description[at], draft.description_lines[at]
+                notes.append(_nothing_said(written, number, draft))
+        return
+    if draft.silent or any(note.draft is draft for note in notes):
+        return
+    for index, (prose, number) in enumerate(
+        zip(draft.description, draft.description_lines, strict=True)
+    ):
+        followed = number + 1 in draft.description_lines[index + 1 : index + 2]
+        if number != draft.line and _may_be_said(prose, followed=followed):
+            notes.append(
+                _note_in(
+                    draft,
+                    "looks-like-dialogue",
+                    f"nothing is lettered in this panel, and {echo_quoted(prose)} is set like "
+                    "somebody's line. If it is, cast them in the front matter and write their name "
+                    "in capitals above the line; if the panel is silent, write 'NO COPY' in it",
+                    number,
+                    notes,
+                )
+            )
+            return
+
+
+def _may_be_said(prose: str, *, followed: bool) -> bool:
+    """Whether a line of prose is set like dialogue: `Junior: Die!`, or a name over a line."""
+    named = NAMED_LINE.match(prose)
+    words = named.group("name").split() if named is not None else prose.split()
+    if named is None and (not followed or len(words) > 3 or not prose[-1].isalnum()):
+        return False
+    return all(word[0].isupper() for word in words)
+
+
+def _nothing_said(name: str, number: int, draft: _PanelDraft) -> _Note:
+    """The note of a cue with nothing under it."""
+    return _Note(
+        "looks-like-dialogue",
+        f"{echo(name)} is a cue with nothing said under it: the line after it is "
+        "blank, or is not a line of dialogue. Write the line under the cue, or delete it",
+        number,
+        draft=draft,
+        tail=("cue", number - draft.line),
+    )
 
 
 def _no_tiers_here(line: str, number: int, source: Path | None) -> None:
@@ -1974,7 +2732,11 @@ def _line_for(
 
 
 def _caption_kind(
-    speaker: str | None, modifiers: list[str], number: int, source: Path | None
+    speaker: str | None,
+    modifiers: list[str],
+    number: int,
+    source: Path | None,
+    cast: Collection[str] = (),
 ) -> CaptionKind:
     """A caption's kind from its parentheticals: spoken, if it names a speaker and no kind.
 
@@ -1989,6 +2751,9 @@ def _caption_kind(
             kinds.append(CAPTION_KINDS[word])
         else:
             known = ", ".join([*sorted(CAPTION_KINDS), "voice over"])
+            who = next((name for name in sorted(cast) if _folded(name) == _folded(word)), None)
+            if who is not None:
+                known += f". A caption {echo(who)} speaks is written 'CAP/{echo(who)}:'"
             raise ScriptSyntaxError(
                 f"line {number}: unknown caption kind '{echo(word)}'; known kinds are {known}",
                 source=source,
@@ -2896,6 +3661,42 @@ def parse_script(text: str, *, source: Path | None = None) -> dict[str, PanelIR]
     return parse_script_document(text, source=source).panels
 
 
+def _without_loose_sources(
+    document: dict[str, Any],
+    name: str,
+    draft: _PanelDraft,
+    notes: list[ScriptNote],
+    off_panel: Collection[str],
+) -> dict[str, Any]:
+    """A panel whose `FX (THEO)` comes from nobody, where the panel does not draw Theo.
+
+    `SFX (THEO)` is an error there. `FX (THEO)` was prose before it was a label, and the script
+    was accepted: the name is noted.
+    """
+    cast = document.get("cast")
+    drawn = {who for who, member in cast.items() if member is not None} if cast else set()
+    script = list(document.get("script", []))
+    for index in sorted(draft.loose_sources):
+        sound = script[index]["sfx"]
+        source = sound["from"]
+        if source in drawn and source not in off_panel:
+            continue
+        script[index] = {"sfx": {key: value for key, value in sound.items() if key != "from"}}
+        line = draft.event_lines[index]
+        notes.append(
+            ScriptNote(
+                rule="unread-parenthetical",
+                message=(
+                    f"line {line}: '({echo(source)})' does not apply, since PANEL {name} does not "
+                    f"draw {echo(source)} for a sound to come from"
+                ),
+                line=line,
+                path=("panels", name, "script", index, "sfx", "from"),
+            )
+        )
+    return {**document, "script": script}
+
+
 def _off_panel(
     document: dict[str, Any],
     name: str,
@@ -2961,6 +3762,7 @@ def _off_panel(
                 line=line,
                 rule="off-panel-speaker",
             )
+    document = _without_loose_sources(document, name, draft, notes, speakers)
     cast = document.get("cast")
     leaving = [speaker for speaker in speakers if isinstance(cast, dict) and speaker in cast]
     if not leaving or not isinstance(cast, dict):
@@ -2969,6 +3771,21 @@ def _off_panel(
         **document,
         "cast": {key: value for key, value in cast.items() if key not in leaving},
     }
+    for index, event in enumerate(document.get("script", [])):
+        source_of = event["sfx"].get("from") if "sfx" in event else None
+        if source_of in leaving:
+            cue = draft.event_lines[speakers[source_of]]
+            line = draft.event_lines[index]
+            raise ScriptSyntaxError(
+                f"line {line}: in PANEL {name}, a sound comes from {echo(source_of)}, who speaks "
+                f"from off panel on line {cue}, so is not drawn here for a sound to come from. "
+                "Write the sound with nobody's name",
+                source=source,
+                line=line,
+                rule="unknown-actor",
+                loc=("panels", name, "script", index, "sfx", "from"),
+                panel=name,
+            )
     document["script"] = [on_their_side(event, cast) for event in document.get("script", [])]
     staging = document.get("staging")
     if isinstance(staging, list):
@@ -3037,6 +3854,34 @@ def _drawn(panels: dict[str, _PanelDraft]) -> dict[str, frozenset[str]]:
 
     for name in panels:
         of(name)
+    return found
+
+
+def _meant_by_case(
+    panels: dict[str, _PanelDraft], front_matter: dict[str, Any]
+) -> dict[str, frozenset[str]]:
+    """Whom of the front matter's cast a speaker nobody casts has the name of, but for its case.
+
+    `MAYA`, where `maya` is cast, is an `unknown-actor` error. Each such panel keeps `maya` in
+    its cast, so that the error can name who is meant; a panel that is read keeps nobody more.
+    """
+    cast = front_matter.get("cast")
+    if not isinstance(cast, dict):
+        return {}
+    known = {*cast}
+    for draft in panels.values():
+        own = draft.settings.get("cast")
+        known |= {*own} if isinstance(own, dict) else set[str]()
+    members: dict[str, set[str]] = {}
+    for name in cast:
+        members.setdefault(str(name).casefold(), set()).add(name)
+    found: dict[str, frozenset[str]] = {}
+    for panel, draft in panels.items():
+        said = [event["say"] for event in draft.events if "say" in event]
+        unknown = {str(say["by"]) for say in said if not say.get("off_panel")} - known
+        meant = {name for by in unknown for name in members.get(by.casefold(), ())}
+        if meant:
+            found[panel] = frozenset(meant)
     return found
 
 
@@ -3142,10 +3987,11 @@ def _validate(
     """
     composed, standing = _composed(panels, source)
     drawn = _drawn(panels)
+    meant = _meant_by_case(panels, front_matter)
     result: dict[str, PanelIR] = {}
     for name, draft in panels.items():
         # The front matter's cast is who may be drawn; a panel draws only some of them.
-        beneath, inherited = _keeping(front_matter, drawn[name])
+        beneath, inherited = _keeping(front_matter, drawn[name] | meant.get(name, frozenset()))
         merged = merge(beneath, composed[name])
         settled, dropped = settle(merged, beneath=merge(beneath, standing[name]))
         # Where each relation stood in the staging as written, the panel's own or the front

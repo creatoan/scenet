@@ -834,12 +834,42 @@ _RULES: dict[str, Rule] = {
     "looks-like-dialogue": Rule(
         summary="A line in a comic script is set like dialogue but is not read as dialogue",
         description=(
-            "A cue with nothing said under it, or a name in capitals with a line under it "
-            "where nothing is spoken -- before the first PANEL heading, which Dark Horse's "
-            "format opens with the writer's name and address. Read as written, nothing is "
-            "lost, but a line meant as dialogue would not be lettered, so it is pointed out."
+            "A line is set nearly as dialogue is, and is read as something else, which its "
+            "message names: a cue with nothing said under it; a cast member's name in "
+            "another case, `Maya`, or with a mark, `@MAYA`; a cue for two speakers; a name "
+            "nobody in the cast has; prose after a blank line in a speech; a line in a "
+            "panel that letters nothing; or a line of dialogue or a caption outside any "
+            "panel. Read as written, nothing is lost, but a line meant as dialogue would "
+            "not be lettered as one, so it is pointed out."
         ),
-        help="If it is dialogue, put the line under its cue, inside a panel; if not, ignore it.",
+        help=(
+            "If it is dialogue, write a cue in capitals, inside a panel, with the line "
+            "under it and no blank line between; if not, ignore it."
+        ),
+        level="note",
+    ),
+    "looks-like-emphasis": Rule(
+        summary="A word in a comic script's lettering is between stars, which are lettered",
+        description=(
+            "Stars stay in the balloon as they are written, since `*sigh*` is lettered so "
+            "in comics. A writer who means a stressed word, `I *told* you.`, would see the "
+            "stars and no stress."
+        ),
+        help=("To stress the word, write it between underscores: `I _told_ you.`"),
+        level="note",
+    ),
+    "unread-parenthetical": Rule(
+        summary="A parenthetical in a comic script is not lettered or drawn",
+        description=(
+            "A cue's parenthetical, or one on a line of its own under it, holds a word that"
+            " Scenet does not letter by, `(angrily)`; a pause, `(beat)`; or one that does "
+            "not apply where it is written. The speech is lettered without it."
+        ),
+        help=(
+            "If it is for the artist, ignore this. If it is to be said, write it as a "
+            "sentence, with a full stop; if it says how a balloon is lettered, use one of "
+            "the words Scenet reads, on the cue's line."
+        ),
         level="note",
     ),
     "looks-like-heading": Rule(

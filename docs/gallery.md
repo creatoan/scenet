@@ -519,3 +519,9 @@ Comic Neue Regular named alone stands in for the italic and the bold italic face
 [![A page of 1 panel. The top of the lighthouse steps, before dawn. Maya has run all the way up. MAYA: The lamp's out!](images/gallery/76-nearly-a-heading.page-1.svg)](gallery/nearly-a-heading.md)
 
 A script with a double-page spread, a heading that lacks its full stop and a directive that lacks its colon: each is noted at its line.
+
+### For the artist
+
+[![A strip of 2 panels. The lamp room. Maya holds up an empty oil can. MAYA: I \*told\* you to fill it. THEO, whispering: You told the cat. They look at each other. NO COPY](images/gallery/78-for-the-artist.strip.svg)](gallery/for-the-artist.md)
+
+A script with a word for the artist, which is not lettered, a word between stars, which is lettered with them, and a panel silent on purpose.

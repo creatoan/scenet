@@ -61,7 +61,7 @@ cue                                | MAYA
 text + looks-like-heading          | Case six (the empty one).
 more text + looks-like-heading     | pages 4 and 5.
 blank                              |
-description                        | It lies open at
+description + looks-like-dialogue  | It lies open at
 description + looks-like-heading   | pages 4 and 5.
 description + looks-like-heading   | PAGES 4-9
 page + pages-as-one-page           | PAGES 9 AND 10

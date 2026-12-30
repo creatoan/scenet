@@ -11,8 +11,12 @@ have, one line a row, `class | the line`. `+ rule` after a class is the note the
 from pathlib import Path
 
 from scenet.frontends.script_front import (
+    ASIDE,
+    CONTINUES,
     EXTENSION_DIRECTIVE,
     HORIZONTAL_RULE,
+    _cue_words,
+    _folded,
     _panel_casts,
     _Reader,
     _split_front_matter,
@@ -36,6 +40,10 @@ CLASSES = {
     "caption": "a caption and its text",
     "sound label": "a sound effect, whose sound is under it",
     "sound": "a sound effect and its sound",
+    "delivery": "a parenthetical under a cue that says how its line is lettered",
+    "aside": "a parenthetical for the artist, or a pause, or `(CONT'D)`: nothing is lettered for "
+    "it, unless it is all that is said",
+    "silence": "`NO COPY`: nothing is lettered in the panel, on purpose",
     "text": "what the label above it was waiting for",
     "more text": "a line wrapped onto the speech or the caption above it",
     "description": "prose in a panel",
@@ -58,7 +66,7 @@ def classes(script: str) -> list[tuple[str, str]]:
         found.append(_class_of(reader, raw.strip(), number))
     reader.end_of_item()
     reader.end_of_page()
-    for note in reader.notes:
+    for note in reader.reading().notes:
         found[note.line - 1] += f" + {note.rule}"
     written = text.split("\n")
     if written[-1] == "":
@@ -70,7 +78,7 @@ def classes(script: str) -> list[tuple[str, str]]:
 def _class_of(reader: _Reader, line: str, number: int) -> str:
     """The class of the next line, from what reading it changes."""
     panels, pages, waiting = len(reader.drafts), len(reader.pages), reader.pending
-    before = _state(reader)
+    before, noted = _state(reader), len(reader.notes)
     reader.line(line, number)
     after = _state(reader)
     if not line or HORIZONTAL_RULE.match(line):
@@ -81,7 +89,13 @@ def _class_of(reader: _Reader, line: str, number: int) -> str:
         return "page and panel" if len(reader.pages) > pages else "panel"
     if len(reader.pages) > pages:
         return "page"
-    return _inside(reader, waiting, [name for name in after if after[name] != before[name]], number)
+    name = _inside(reader, waiting, [name for name in after if after[name] != before[name]], number)
+    if name == "lost" and ASIDE.match(line):
+        words = [word for group in _cue_words(line) for word in group]
+        on_the_line = [note.rule for note in reader.notes[noted:] if note.line == number]
+        if "unread-parenthetical" in on_the_line or {_folded(word) for word in words} <= CONTINUES:
+            return "aside"
+    return name
 
 
 def _inside(reader: _Reader, waited: object, changed: list[str], number: int) -> str:
@@ -96,7 +110,7 @@ def _inside(reader: _Reader, waited: object, changed: list[str], number: int) ->
     return next((name for name in _SAID if name in changed), "lost")
 
 
-_SAID = ("more text", "description", "title page", "page note")
+_SAID = ("silence", "delivery", "aside", "more text", "description", "title page", "page note")
 
 
 def _state(reader: _Reader) -> dict[str, object]:
@@ -110,6 +124,9 @@ def _state(reader: _Reader) -> dict[str, object]:
         ),
         "events": len(current.events) if current is not None else 0,
         "more text": writing["text"] if writing is not None else None,
+        "delivery": tuple(reader.pending.words or ()) if reader.pending is not None else (),
+        "aside": len(reader.held),
+        "silence": len(current.silent) if current is not None else 0,
         "description": len(current.description) if current is not None else 0,
         "title page": len(reader.title_page),
         "page note": sum(len(lines) for lines in reader.page_notes.values()),

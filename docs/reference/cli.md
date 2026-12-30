@@ -650,10 +650,12 @@ note as information rather than a red squiggle.
 | [`scenet/sfx-placement`](diagnostics.md#sfx-placement) | error | No legal position exists for a sound effect (`--deep` only) |
 | [`scenet/word-limit`](diagnostics.md#word-limit) | note | A balloon or caption over about 25 words, or a panel over about 50: Dark Horse's limits |
 | [`scenet/panel-count`](diagnostics.md#panel-count) | note | A comic script's `PAGE ONE (five panels)` names a count its panels do not match |
-| [`scenet/looks-like-dialogue`](diagnostics.md#looks-like-dialogue) | note | A cue in a comic script with nothing said under it, or a name in capitals with a line under it outside any panel |
+| [`scenet/looks-like-dialogue`](diagnostics.md#looks-like-dialogue) | note | A line in a comic script set nearly as dialogue is, and read as something else: a cue with nothing said under it, `Maya` alone on its line, `MAYA & THEO` |
 | [`scenet/looks-like-directive`](diagnostics.md#looks-like-directive) | note | A comic script's line set like a directive with no colon or no value, `@shot medium_shot`, read as prose |
 | [`scenet/looks-like-heading`](diagnostics.md#looks-like-heading) | note | A comic script's line that opens like a heading, `PANEL 2 Maya climbs.`, and is read as prose |
 | [`scenet/pages-as-one-page`](diagnostics.md#pages-as-one-page) | note | A comic script's `PAGES TWO-THREE` or `PAGE 4-9`, whose panels are laid out on one page |
+| [`scenet/looks-like-emphasis`](diagnostics.md#looks-like-emphasis) | note | A word between stars in a comic script's lettering, `I *told* you.`, lettered with its stars |
+| [`scenet/unread-parenthetical`](diagnostics.md#unread-parenthetical) | note | A comic script's parenthetical that nothing is lettered or drawn for: `(angrily)`, `(beat)` |
 | [`scenet/dropped-relation`](diagnostics.md#dropped-relation) | note | A shared staging relation left out of a panel its actor is left out of: `(OP)` in a script, or `cast: {name: null}` |
 | [`scenet/file-read`](diagnostics.md#file-read) | error | A file a call names cannot be read; the rule of `FileReadError`, which `check` reports as `no such file` |
 | [`scenet/core-document`](diagnostics.md#core-document) | error | A Panel or Page Core that does not read back; the rule of `CoreSyntaxError`, never a finding of `check` |

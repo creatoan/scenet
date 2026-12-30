@@ -457,7 +457,7 @@ class TestInlineCues:
         junior = "PANEL 1\n@cast: {Junior: {reference: bob}}\nJunior: Die, you dirty rat!\n"
         assert only(junior) == [("say", "Junior", "speech", "Die, you dirty rat!")]
         assert only("PANEL 1\nLater: they meet.\n") == []
-        assert found("PANEL 1\nLater: they meet.\n") == []
+        assert found("PANEL 1\nLater: they meet.\nBOB: Hello.\n") == []
 
     def test_one_ends_the_speech_before_it(self):
         """It used to be joined onto the balloon above: "Hi. BOB: Hello."."""

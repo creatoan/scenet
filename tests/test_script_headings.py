@@ -817,7 +817,7 @@ class TestADirectiveThatIsNotRead:
     )
     def test_what_is_no_directive_or_a_good_one_is_not_noted(self, line: str):
         script = f"PANEL 1\n@cast: {{bob: {{reference: bob}}}}\n{line}\n"
-        assert read(script).notes == ()
+        assert "looks-like-directive" not in {note.rule for note in read(script).notes}
 
 
 class TestALineNewlyReadAsAHeading:

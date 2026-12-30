@@ -1,0 +1,8 @@
+---
+# A word between underscores is stressed.
+cast: {ALICE: {reference: alice}}
+---
+PANEL 1. A corner, in the rain.
+
+ALICE:
+I _told_ you.

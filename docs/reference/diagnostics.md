@@ -68,9 +68,11 @@ puppet the gallery has beside it, which the playground has beside every document
 | [`dropped-relation`](#dropped-relation) | note | A shared staging relation does not apply in a panel its actor is left out of |
 | [`looks-like-dialogue`](#looks-like-dialogue) | note | A line in a comic script is set like dialogue but is not read as dialogue |
 | [`looks-like-directive`](#looks-like-directive) | note | A line in a comic script is set like a directive but sets nothing |
+| [`looks-like-emphasis`](#looks-like-emphasis) | note | A word in a comic script's lettering is between stars, which are lettered |
 | [`looks-like-heading`](#looks-like-heading) | note | A line in a comic script opens like a heading but is not read as one |
 | [`pages-as-one-page`](#pages-as-one-page) | note | A heading that names several pages is laid out as one page |
 | [`panel-count`](#panel-count) | note | A comic script's PAGE heading states a count its panels do not match |
+| [`unread-parenthetical`](#unread-parenthetical) | note | A parenthetical in a comic script is not lettered or drawn |
 | [`word-limit`](#word-limit) | note | A balloon, caption or panel holds more words than a letterer fits well |
 | [`bold-italic-stand-in`](#bold-italic-stand-in) | note | No bold italic face is named, so another face stands in for it |
 | [`camera-retreated`](#camera-retreated) | note | The camera stepped back so the cast would fit in the frame |
@@ -1989,9 +1991,9 @@ Is anybody there?
 | Since | 0.11 |
 | In the gallery | [Not read as dialogue](../gallery.md#not-read-as-dialogue) |
 
-**Why it happens.** A cue with nothing said under it, or a name in capitals with a line under it where nothing is spoken -- before the first PANEL heading, which Dark Horse's format opens with the writer's name and address. Read as written, nothing is lost, but a line meant as dialogue would not be lettered, so it is pointed out.
+**Why it happens.** A line is set nearly as dialogue is, and is read as something else, which its message names: a cue with nothing said under it; a cast member's name in another case, `Maya`, or with a mark, `@MAYA`; a cue for two speakers; a name nobody in the cast has; prose after a blank line in a speech; a line in a panel that letters nothing; or a line of dialogue or a caption outside any panel. Read as written, nothing is lost, but a line meant as dialogue would not be lettered as one, so it is pointed out.
 
-**How to fix it.** If it is dialogue, put the line under its cue, inside a panel; if not, ignore it.
+**How to fix it.** If it is dialogue, write a cue in capitals, inside a panel, with the line under it and no blank line between; if not, ignore it.
 
 Checked as `looks-like-dialogue.script`:
 
@@ -2090,6 +2092,59 @@ PANEL 1. A corner, in the rain.
 
 ALICE:
 Where is everybody?
+```
+
+### `looks-like-emphasis`
+
+| | |
+|---|---|
+| Level | note |
+| Says | A word in a comic script's lettering is between stars, which are lettered |
+| Keys | None: it is about the whole document, not about one key |
+| Since | 0.18 |
+| In the gallery | [For the artist](../gallery.md#for-the-artist) |
+
+**Why it happens.** Stars stay in the balloon as they are written, since `*sigh*` is lettered so in comics. A writer who means a stressed word, `I *told* you.`, would see the stars and no stress.
+
+**How to fix it.** To stress the word, write it between underscores: `I _told_ you.`
+
+Checked as `looks-like-emphasis.script`:
+
+```{scenet-example}
+:gives: looks-like-emphasis
+:kind: script
+:beside: examples/gallery
+
+---
+# Stars are lettered as they stand, and stress nothing.
+cast: {ALICE: {reference: alice}}
+---
+PANEL 1. A corner, in the rain.
+
+ALICE:
+I *told* you.
+```
+
+`scenet check looks-like-emphasis.script` says:
+
+```text
+looks-like-emphasis.script:8:1: note: looks-like-emphasis: [panel 1] line 8: '*told*' is lettered with its stars. To stress it, write it between underscores, '_told_'
+```
+
+Fixed:
+
+```{scenet-example}
+:kind: script
+:beside: examples/gallery
+
+---
+# A word between underscores is stressed.
+cast: {ALICE: {reference: alice}}
+---
+PANEL 1. A corner, in the rain.
+
+ALICE:
+I _told_ you.
 ```
 
 ### `looks-like-heading`
@@ -2265,6 +2320,59 @@ ALICE:
 Where is everybody?
 
 Panel 2. The same corner, empty.
+```
+
+### `unread-parenthetical`
+
+| | |
+|---|---|
+| Level | note |
+| Says | A parenthetical in a comic script is not lettered or drawn |
+| Keys | None: it is about the whole document, not about one key |
+| Since | 0.18 |
+| In the gallery | [For the artist](../gallery.md#for-the-artist) |
+
+**Why it happens.** A cue's parenthetical, or one on a line of its own under it, holds a word that Scenet does not letter by, `(angrily)`; a pause, `(beat)`; or one that does not apply where it is written. The speech is lettered without it.
+
+**How to fix it.** If it is for the artist, ignore this. If it is to be said, write it as a sentence, with a full stop; if it says how a balloon is lettered, use one of the words Scenet reads, on the cue's line.
+
+Checked as `unread-parenthetical.script`:
+
+```{scenet-example}
+:gives: unread-parenthetical
+:kind: script
+:beside: examples/gallery
+
+---
+# Nothing is lettered in a way of its own for (wearily).
+cast: {ALICE: {reference: alice}}
+---
+PANEL 1. A corner, in the rain.
+
+ALICE (wearily):
+Nobody comes.
+```
+
+`scenet check unread-parenthetical.script` says:
+
+```text
+unread-parenthetical.script:7:1: note: unread-parenthetical: [panel 1] line 7: '(wearily)' is not a word Scenet letters by, so it is left to the artist, and nothing is lettered or drawn for it
+```
+
+Fixed:
+
+```{scenet-example}
+:kind: script
+:beside: examples/gallery
+
+---
+# (small) is one of the words a balloon is lettered by.
+cast: {ALICE: {reference: alice}}
+---
+PANEL 1. A corner, in the rain.
+
+ALICE (small):
+Nobody comes.
 ```
 
 ### `word-limit`

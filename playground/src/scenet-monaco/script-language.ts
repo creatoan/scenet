@@ -75,21 +75,45 @@ const FRENCH = [
 
 /** A page number in words, `ONE` to `NINETY-NINE`, however they are joined. */
 const NUMBER_PHRASE = String.raw`(?:(?:${oneOf(TENS)})(?:[ \t-]+(?:${oneOf(ONE_TO_NINE)}))?|${oneOf(UNITS)})`;
+/** A Roman numeral, well formed and in capitals: `IV`, never `MIX` in `Page mix`. */
+const ROMAN = String.raw`(?:(?=[MDCLXVI])M{0,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})(?![\p{L}\p{N}_]))`;
+/** A number of two words, `TWENTY ONE` or `DIX-SEPT`. */
+const COMPOUND = String.raw`(?:(?:${oneOf(TENS)})[ \t-]+(?:${oneOf(ONE_TO_NINE)})|${anyCase("dix")}[ \t-]+(?:${oneOf(["sept", "huit", "neuf"])}))(?!\p{L})`;
+/** The same in one word, `TWENTY-ONE`. */
+const HYPHENED = String.raw`(?:(?:${oneOf(TENS)})-(?:${oneOf(ONE_TO_NINE)})|${anyCase("dix")}-(?:${oneOf(["sept", "huit", "neuf"])}))(?!\p{L})`;
 /**
  * A label a panel heading with a description on its line may have: digits, digits and a
  * letter, one letter, or a number in a word -- so `Panel shows Alice.` stays prose.
  */
-const NUMBER_LIKE = String.raw`(?:\d+\p{L}?|(?:${oneOf(TENS)}|${oneOf(UNITS)}|${oneOf(FRENCH)})(?!\p{L})|\p{L}(?!\p{L}))`;
+const NUMBER_LIKE = String.raw`(?:\d+\p{L}?|(?:${oneOf(TENS)}|${oneOf(UNITS)}|${oneOf(FRENCH)})(?!\p{L})|\p{L}(?!\p{L})|${ROMAN})`;
 /** A page's number where nothing else may stand in its place: `1`, `TWENTY ONE`, `DIX-SEPT`. */
 const PAGE_NUMBER = String.raw`(?:\d+|(?:${NUMBER_PHRASE}|${anyCase("dix")}[ \t-]+(?:${oneOf(["sept", "huit", "neuf"])})|${oneOf(FRENCH)})(?!\p{L}))`;
 /** A panel's number: `1`, `4B`, `C`, `TWENTY ONE`. */
 const PANEL_NUMBER = String.raw`(?:(?:${NUMBER_PHRASE}|${anyCase("dix")}[ \t-]+(?:${oneOf(["sept", "huit", "neuf"])}))(?!\p{L})|${NUMBER_LIKE})`;
 /** The two numbers of a spread, `TWO-THREE`, `2 AND 3`. */
 const SPREAD_LABEL = String.raw`${PAGE_NUMBER}(?:\s*[-–—/&,]\s*|\s+(?:${oneOf(["and", "to", "et", "à"])})\s+)${PAGE_NUMBER}`;
+/** Two page numbers in one word, `2-3`, `TWO-THREE`, `4-9`: one page, named by both. */
+const JOINED = String.raw`(?!${anyCase("vingt")}-)${PAGE_NUMBER}[-–—&]${PAGE_NUMBER}`;
+/** Not two single digits that go down, `3-2`. Longer numbers, and words, are not compared. */
+const RISING = String.raw`(?!(?:${Array.from({ length: 10 }, (_, digit) => String.raw`${digit}\D+[0-${digit}]`).join("|")})(?!\d))`;
+/** What may follow a heading's label, for a lookahead: a parenthetical, a mark, the line's end. */
+const LABEL_ENDS = String.raw`(?=\s*(?:\(|[.:]?\s*(?:\*\*|__)?\s*$))`;
+/**
+ * Digits only of two pages in a row, `2-3`: `Pages 1-22` is how long a script is. Pages in
+ * words are not compared, but `TWENTY-ONE` is one number.
+ */
+const IN_A_ROW = String.raw`(?!${COMPOUND}${LABEL_ENDS})(?!(?!(?:${Array.from({ length: 100 }, (_, page) => String.raw`0*${page}\D+0*${page + 1}`).join("|")})(?!\d))\d{1,2}\D+\d)`;
+/**
+ * Whether a page's label is one: any word after `PAGE` in capitals, `PAGE ALPHA`, but only a
+ * number after `Page`, since `Page turn.` is prose, or after `PLANCHE`.
+ */
+const PAGE_READS = String.raw`(?=PAGE\s|${anyCase("page")}\s+(?:${JOINED}|${PAGE_NUMBER}|${NUMBER_LIKE}|[^\s:()]*\d[^\s:()]*?)${LABEL_ENDS}|${anyCase("planche")}\s+(?:${RISING}${JOINED}|${PAGE_NUMBER}|${NUMBER_LIKE})${LABEL_ENDS})`;
+/** The same of a panel alone on its line: `PANEL ALPHA`, `Panel 2`, and not `Panel shows.` */
+const PANEL_READS = String.raw`(?=PANEL\s|${anyCase("panel")}\s+(?:${NUMBER_PHRASE}|${NUMBER_LIKE}|[^\s:()]*\d[^\s:()]*?)${LABEL_ENDS})`;
 /** `(wide)`, or `(wide). Maya waits.`: a note after a panel's number, which opens its description. */
 const NOTED = String.raw`\([^)]*\)(?:\s*[.:—–\-]\s*\S.*)?`;
 /** A page's label: a number in words, `TWENTY ONE`, or one token, `3A`. */
-const PAGE_LABEL = String.raw`${NUMBER_PHRASE}(?=\s*(?:\(|[.:*_]|$))|[^\s:()]+?`;
+const PAGE_LABEL = String.raw`${COMPOUND}|${NUMBER_PHRASE}(?=\s*(?:\(|[.:*_]|$))|[^\s:()]+?`;
 /** Markdown a writer may put around a heading: `## ` before it, `**` around it. */
 const MARKDOWN_OPEN = String.raw`(?:#{1,6}[ \t\u00A0\u202F]+)?(?:\*\*|__)?`;
 const MARKDOWN_CLOSE = String.raw`(?:\*\*|__)?`;
@@ -100,22 +124,22 @@ const unicode = (pattern: string): RegExp => new RegExp(pattern, "u");
 const RULE = /^(\s*)(-(?:[ \t\u00A0\u202F]*-){2,}|\*(?:[ \t\u00A0\u202F]*\*){2,}|_(?:[ \t\u00A0\u202F]*_){2,})(\s*)$/;
 // Dark Horse's `PAGE ONE (five panels)`, and a page with no count.
 const PAGE_WITH_COUNT = unicode(
-  String.raw`^(\s*)(${MARKDOWN_OPEN})(${anyCase("page")}|${anyCase("planche")})(\s+)(${PAGE_LABEL})(\s*\()([^)]*)(\)\s*[.:]?\s*)(${MARKDOWN_CLOSE})(\s*)$`,
+  String.raw`^(\s*)(${MARKDOWN_OPEN}${PAGE_READS})(${anyCase("page")}|${anyCase("planche")})(\s+)(${PAGE_LABEL})(\s*\()([^)]*)(\)\s*[.:]?\s*)(${MARKDOWN_CLOSE})(\s*)$`,
 );
 const PAGE = unicode(
-  String.raw`^(\s*)(${MARKDOWN_OPEN})(${anyCase("page")}|${anyCase("planche")})(\s+)(${PAGE_LABEL})(\s*[.:]?\s*)(${MARKDOWN_CLOSE})(\s*)$`,
+  String.raw`^(\s*)(${MARKDOWN_OPEN}${PAGE_READS})(${anyCase("page")}|${anyCase("planche")})(\s+)(${PAGE_LABEL})(\s*[.:]?\s*)(${MARKDOWN_CLOSE})(\s*)$`,
 );
 // `PANEL 1` alone, and Dark Horse's `Panel 1. Alice and Bob on a corner.`
 const PANEL = unicode(
-  String.raw`^(\s*)(${MARKDOWN_OPEN})(${anyCase("panel")})(\s+)(${NUMBER_PHRASE}(?=\s*(?:[.:*_]|$))|[^\s:]+?)(\s*[.:]?\s*)(${MARKDOWN_CLOSE})(\s*)$`,
+  String.raw`^(\s*)(${MARKDOWN_OPEN}${PANEL_READS})(${anyCase("panel")})(\s+)([^\s:()]+?)(\s*[.:]?\s*)(${MARKDOWN_CLOSE})(\s*)$`,
 );
 // `CASE 2`, `VIGNETTE 3`: French panel headings alone on their line, with a number --
 // `CASE` is a word too.
 const FRENCH_PANEL = unicode(
-  String.raw`^(\s*)(${MARKDOWN_OPEN})(${oneOf(["case", "vignette"])})(\s+)(${PANEL_NUMBER})(\s*[.:]?\s*)(${MARKDOWN_CLOSE})(\s*)$`,
+  String.raw`^(\s*)(${MARKDOWN_OPEN})(${oneOf(["case", "vignette"])})(\s+)(${HYPHENED}|${NUMBER_LIKE})(\s*[.:]?\s*)(${MARKDOWN_CLOSE})(\s*)$`,
 );
 const PANEL_DESCRIBED = unicode(
-  String.raw`^(\s*)(${MARKDOWN_OPEN})(${oneOf(["panel", "case", "vignette"])})(\s+)(${PANEL_NUMBER})(\s*(?:[.:—–]|\s-)\s*)(\S.*)$`,
+  String.raw`^(\s*)(${MARKDOWN_OPEN})(${oneOf(["panel", "case", "vignette"])})(\s+)(${NUMBER_LIKE})(\s*(?:[.:—–]|\s-)\s*)(\S.*)$`,
 );
 const DIRECTIVE = /^(\s*)(@)(\w+)(\s*:\s*)(.+)$/;
 // A cue is a name in capitals, then any parentheticals and a colon, on a line of at most
@@ -124,7 +148,11 @@ const DIRECTIVE = /^(\s*)(@)(\w+)(\s*:\s*)(.+)$/;
 // compiler composes `E` and `◌́` into `É` before it reads a line, and an editor on macOS may
 // well have stored them apart. With the `u` flag (`unicode` below), `.` is a code point, so
 // forty characters are counted as Python counts them.
-const CUE_NAME = String.raw`\p{Lu}[\p{Lu}\p{M}\p{Nd} _'.\-]*?`;
+//
+// Nor is a line that opens like a heading, `PANEL 2 (wide)` or `PAGE 2: The coast.`, where it is
+// not read as one: it is speech or prose.
+const OPENS_LIKE_A_HEADING = String.raw`(?:PAGES?|PLANCHES?|PANEL|CASE|VIGNETTE)\s+#?(?:\d|${PAGE_NUMBER}|(?!\p{L}(?!\p{L}))${ROMAN})`;
+const CUE_NAME = String.raw`(?!${OPENS_LIKE_A_HEADING})\p{Lu}[\p{Lu}\p{M}\p{Nd} _'.\-]*?`;
 const SHORT_LINE = String.raw`(?=\S(?:.{0,38}\S)?\s*$)`;
 
 type Rule = Monaco.languages.IMonarchLanguageRule;
@@ -196,13 +224,35 @@ const SPREADS: Rule[] = variants(withOrWithout(PAGE_COUNT)).map((optional) =>
     HEADING_OPEN,
     part(oneCapitalised(["pages", "planches"]), { token: "keyword.page", switchTo: "@root" }),
     GAP,
-    part(SPREAD_LABEL, "string.page"),
+    part(`${IN_A_ROW}${SPREAD_LABEL}`, "string.page"),
     ...optional,
     MARK,
     HEADING_CLOSE,
     REST,
   ]),
 );
+// `PAGE 2 AND 3`, `PAGE 4 - 9`: one page, named by both numbers.
+const PAGES_JOINED: Rule[] = variants(withOrWithout(PAGE_COUNT)).map((optional) =>
+  rule([
+    LEAD,
+    HEADING_OPEN,
+    part(oneCapitalised(["page", "planche"]), { token: "keyword.page", switchTo: "@root" }),
+    GAP,
+    part(
+      String.raw`${RISING}${PAGE_NUMBER}(?:\s*[-–—&]\s*|\s+(?:${oneOf(["and", "to", "et", "à"])})\s+)${PAGE_NUMBER}`,
+      "string.page",
+    ),
+    ...optional,
+    MARK,
+    HEADING_CLOSE,
+    REST,
+  ]),
+);
+// `PANEL TWENTY ONE`, alone or with its description: a number of two words.
+const PANELS_COMPOUND: Rule[] = [
+  [MARK, HEADING_CLOSE, REST],
+  [part(String.raw`\s*(?:[.:—–]|\s-)\s*`, "delimiter"), part(String.raw`\S.*`, "comment.prose")],
+].map((ending) => rule([LEAD, HEADING_OPEN, PANEL_WORD, GAP, part(COMPOUND, "number.panel"), ...ending]));
 // `PAGE 1, PANEL 1`: both headings on one line, the panel's in any of its forms.
 const PANEL_ENDINGS: readonly Part[][] = [
   NOTE,
@@ -216,7 +266,7 @@ const PAGES_AND_PANELS: Rule[] = withOrWithout(PAGE_COUNT).flatMap((count) =>
       HEADING_OPEN,
       part(oneCapitalised(["page", "planche"]), { token: "keyword.page", switchTo: "@root" }),
       GAP,
-      part(PAGE_NUMBER, "string.page"),
+      part(`${JOINED}|${PAGE_NUMBER}|${NUMBER_LIKE}`, "string.page"),
       ...count,
       part(String.raw`\s*[,.:;—–\-]?\s*`, "delimiter"),
       PANEL_WORD,
@@ -228,7 +278,12 @@ const PAGES_AND_PANELS: Rule[] = withOrWithout(PAGE_COUNT).flatMap((count) =>
 );
 
 // `CAP: Later.`, `CAPTION (monologue)` with its text under it, Dark Horse's `CAP/ALICE`.
-const CAPTION_WORD = String.raw`(?:${oneOf(["caption", "cap", "récitatif", "recitatif", "narratif", "cartouche"])})(?![\p{L}\p{N}_])`;
+// `NARRATION:` is one too, as `FX:` and `SOUND:` are sound effects: in any case with a colon,
+// and alone on its line only in capitals, since `sound` may end a line of prose.
+const otherLabel = (words: readonly string[]): string =>
+  String.raw`(?:${oneOf(words)})(?=[^:]*:)|${words.map((word) => word.toUpperCase()).join("|")}`;
+const CAPTION_WORD = String.raw`(?:${oneOf(["caption", "cap", "récitatif", "recitatif", "narratif", "cartouche"])}|${otherLabel(["narration"])})(?![\p{L}\p{N}_])`;
+const SFX_WORD = String.raw`(?:${oneOf(["sfx", "onomatopée", "onomatopee"])}|${otherLabel(["fx", "sound"])})(?![\p{L}\p{N}_])`;
 const CAPTION_SPEAKER = [
   part(String.raw`\s*\/\s*`, "delimiter"),
   part(String.raw`[^():\/\s](?:[^():\/]*[^():\/\s])?`, "type.caption-speaker"),
@@ -256,7 +311,7 @@ const SOUNDS: Rule[] = [true, false].flatMap((inline) =>
     rule([
       LEAD,
       NUMBERED,
-      part(oneOf(["sfx", "onomatopée", "onomatopee"]), { token: "keyword.sfx", switchTo: inline ? "@root" : "@sound" }),
+      part(SFX_WORD, { token: "keyword.sfx", switchTo: inline ? "@root" : "@sound" }),
       ...optional,
       ...(inline
         ? [part(String.raw`\s*:\s*`, "delimiter"), part(String.raw`.+`, "string.sfx")]
@@ -332,12 +387,29 @@ const STRUCTURE: Rule[] = [
  * The headings that are words of a speech when they stand in one, `Case six (the empty one).`:
  * a blank line ends it first.
  */
-const LONGER_HEADINGS: Rule[] = [...PAGES_AND_PANELS, ...SPREADS, PANEL_NOTED];
+const LONGER_HEADINGS: Rule[] = [...PAGES_AND_PANELS, ...SPREADS, ...PAGES_JOINED, ...PANELS_COMPOUND, PANEL_NOTED];
 
 /** A directive, and the state it leaves the tokenizer in. */
 function directive(state: string): Rule {
   return [DIRECTIVE, ["", { token: "operator", switchTo: state }, "attribute.name", "delimiter", "attribute.value"]];
 }
+
+/**
+ * `(whispering)` alone on its line in a speech: how it is said, or a word to the artist, which
+ * is not lettered. One that is a whole sentence, `(He's lying.)`, is said; `(V.O.)` is not one.
+ * The compiler letters one with nothing said under it, which one line cannot show.
+ */
+const ASIDE: Rule = rule([
+  part(String.raw`\s*\(`, "delimiter"),
+  part(String.raw`(?:[^()]*[^()\s.!?…]|[^()]*\p{L}\.\p{L}\.)\s*`, "annotation"),
+  part(String.raw`\)\s*`, "delimiter"),
+]);
+
+/** `NO COPY`, `SILENT.`: the panel letters nothing, on purpose. Description, not a cue. */
+const SILENCE: Rule = [
+  /^\s*(?:NO (?:COPY|DIALOGUE|DIALOG)|SILENT(?: PANEL)?|(?:CASE )?MUETTE|SANS (?:TEXTE|PAROLES))\.?\s*$/,
+  { token: "comment.prose", switchTo: "@root" },
+];
 
 /** A cue, which makes the next line speech. */
 const CUES: Rule[] = variants(withOrWithout(parentheticals("annotation"))).map((optional) =>
@@ -359,7 +431,8 @@ const CUES: Rule[] = variants(withOrWithout(parentheticals("annotation"))).map((
  * - `frontMatter` — between the fences, handed to the YAML tokenizer.
  * - `root` — the body: headings, directives, captions, cues and prose.
  * - `speech` — the line after a cue, which is speech whatever it looks like, so `OK.`
- *   is spoken, not a character called OK. A directive leaves the cue waiting.
+ *   is spoken, not a character called OK. A directive leaves the cue waiting, and so does a
+ *   parenthetical alone on its line.
  * - `dialogue` — the lines of a speech after its first, until a blank line, a heading, a
  *   caption, a sound effect, a directive or the next cue.
  * - `sound` — the line after a bare `SFX:` cue, which is the sound whatever it looks like:
@@ -391,6 +464,7 @@ export const scriptMonarchTokens: Monaco.languages.IMonarchLanguage = {
       ...LONGER_HEADINGS,
       ...STRUCTURE,
       directive("@root"),
+      SILENCE,
       ...CUES,
       [/^\s*$/, ""],
       // Everything else is prose. Preserved by the compiler, interpreted by nothing.
@@ -401,6 +475,7 @@ export const scriptMonarchTokens: Monaco.languages.IMonarchLanguage = {
       [/^\s*$/, { token: "", switchTo: "@root" }],
       ...STRUCTURE,
       directive("@speech"),
+      ASIDE,
       [/.+$/, { token: "string.dialogue", switchTo: "@dialogue" }],
     ],
 
@@ -415,6 +490,7 @@ export const scriptMonarchTokens: Monaco.languages.IMonarchLanguage = {
       [/^\s*$/, { token: "", switchTo: "@root" }],
       ...STRUCTURE,
       directive("@root"),
+      SILENCE,
       ...CUES,
       [/.+$/, "string.caption"],
     ],
@@ -428,7 +504,9 @@ export const scriptMonarchTokens: Monaco.languages.IMonarchLanguage = {
       [/^\s*$/, { token: "", switchTo: "@root" }],
       ...STRUCTURE,
       directive("@root"),
+      SILENCE,
       ...CUES,
+      ASIDE,
       [/.+$/, "string.dialogue"],
     ],
   },

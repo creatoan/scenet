@@ -68,6 +68,9 @@ const FRENCH = "z[eé]ro|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze
 /** A page number in words, `ONE` to `NINETY-NINE`, however they are joined. */
 const NUMBER_PHRASE = raw`(?i:(?:${TENS})(?:[ \t-]+(?:${ONE_TO_NINE}))?|${UNITS})`;
 
+/** A Roman numeral, well formed and in capitals: `IV`, never `MIX` in `Page mix`. */
+const ROMAN = raw`(?=[MDCLXVI])M{0,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})(?![\p{L}\p{N}_])`;
+
 /** A page's number where nothing else may stand in its place: `1`, `TWENTY ONE`, `DIX-SEPT`. */
 const PAGE_NUMBER = raw`(?:\d+|${NUMBER_PHRASE}|(?i:dix[ \t-]+(?:sept|huit|neuf)|${FRENCH})(?!\p{L}))`;
 
@@ -75,15 +78,36 @@ const PAGE_NUMBER = raw`(?:\d+|${NUMBER_PHRASE}|(?i:dix[ \t-]+(?:sept|huit|neuf)
  * A label a panel heading with a description on its line may have: digits, digits and a
  * letter, one letter, or a number in a word -- so `Panel shows Alice.` stays prose.
  */
-const NUMBER_LIKE = raw`(?:\d+\p{L}?|(?i:${TENS}|${UNITS}|${FRENCH})(?!\p{L})|\p{L}(?!\p{L}))`;
+const NUMBER_LIKE = raw`(?:\d+\p{L}?|(?i:${TENS}|${UNITS}|${FRENCH})(?!\p{L})|\p{L}(?!\p{L})|${ROMAN})`;
+
+/** What may follow a heading's label, for a lookahead: a parenthetical, a mark, the line's end. */
+const LABEL_ENDS = raw`(?=[ \t\x{00A0}\x{202F}]*(?:\(|[.:]?[ \t\x{00A0}\x{202F}]*(?:\*\*|__)?[ \t\x{00A0}\x{202F}]*$))`;
+
+/** Two page numbers in one word, `2-3`, `TWO-THREE`, `4-9`: one page, named by both. */
+const JOINED = raw`(?!(?i:vingt)-)${PAGE_NUMBER}[-–—&]${PAGE_NUMBER}`;
+
+/** Not two single digits that go down, `3-2`. Longer numbers, and words, are not compared. */
+const RISING = raw`(?!(?:${Array.from({ length: 10 }, (_, digit) => raw`${digit}\D+[0-${digit}]`).join("|")})(?!\d))`;
+
+/**
+ * Whether a page's label is one: any word after `PAGE` in capitals, `PAGE ALPHA`, but only a
+ * number after `Page`, since `Page turn.` is prose, or after `PLANCHE`.
+ */
+const PAGE_READS = raw`(?=PAGE[ \t\x{00A0}\x{202F}]|(?i:page)[ \t\x{00A0}\x{202F}]+(?:${JOINED}|${PAGE_NUMBER}|${NUMBER_LIKE}|[^\s:()]*\d[^\s:()]*?)${LABEL_ENDS}|(?i:planche)[ \t\x{00A0}\x{202F}]+(?:${RISING}${JOINED}|${PAGE_NUMBER}|${NUMBER_LIKE})${LABEL_ENDS})`;
+
+/** The same of a panel alone on its line: `PANEL ALPHA`, `Panel 2`, and not `Panel shows.` */
+const PANEL_READS = raw`(?=PANEL[ \t\x{00A0}\x{202F}]|(?i:panel)[ \t\x{00A0}\x{202F}]+(?:${NUMBER_PHRASE}|${NUMBER_LIKE}|[^\s:()]*\d[^\s:()]*?)${LABEL_ENDS})`;
+
+/** A number of two words, `TWENTY ONE` or `DIX-SEPT`. */
+const COMPOUND = raw`(?i:(?:${TENS})[ \t-]+(?:${ONE_TO_NINE})|dix[ \t-]+(?:sept|huit|neuf))(?!\p{L})`;
 
 /**
  * Dark Horse's `PAGE ONE (five panels)`. A label of several words is a number in words,
  * `PAGE TWENTY ONE`; the parenthetical states the count, or is a note.
  */
 const PAGE: Shape = {
-  capture: raw`${MARKDOWN.open}((?i:page|planche))[ \t\x{00A0}\x{202F}]+(${NUMBER_PHRASE}(?=[ \t\x{00A0}\x{202F}]*(?:\(|[.:*_]|$))|[^\s:()]+?)[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.capture}[ \t\x{00A0}\x{202F}]*([.:]?)[ \t\x{00A0}\x{202F}]*${MARKDOWN.close}[ \t\x{00A0}\x{202F}]*$`,
-  test: raw`${MARKDOWN.openTest}(?i:page|planche)[ \t\x{00A0}\x{202F}]+(?:${NUMBER_PHRASE}(?=[ \t\x{00A0}\x{202F}]*(?:\(|[.:*_]|$))|[^\s:()]+?)[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.test}[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*${MARKDOWN.closeTest}[ \t\x{00A0}\x{202F}]*$`,
+  capture: raw`${MARKDOWN.open}(${PAGE_READS}(?i:page|planche))[ \t\x{00A0}\x{202F}]+(${COMPOUND}|${NUMBER_PHRASE}(?=[ \t\x{00A0}\x{202F}]*(?:\(|[.:*_]|$))|[^\s:()]+?)[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.capture}[ \t\x{00A0}\x{202F}]*([.:]?)[ \t\x{00A0}\x{202F}]*${MARKDOWN.close}[ \t\x{00A0}\x{202F}]*$`,
+  test: raw`${MARKDOWN.openTest}${PAGE_READS}(?i:page|planche)[ \t\x{00A0}\x{202F}]+(?:${COMPOUND}|${NUMBER_PHRASE}(?=[ \t\x{00A0}\x{202F}]*(?:\(|[.:*_]|$))|[^\s:()]+?)[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.test}[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*${MARKDOWN.closeTest}[ \t\x{00A0}\x{202F}]*$`,
 };
 
 /** `PAGES TWO-THREE (double-page spread)`, `PLANCHES 2-3`: a spread, read as one page. */
@@ -94,9 +118,20 @@ const SPREAD_LABEL = raw`${PAGE_NUMBER}(?:[ \t\x{00A0}\x{202F}]*[-–—/&,][ \t
  */
 const PAGES_WORD = raw`P(?i:ages|lanches)`;
 const PANEL_WORD = raw`P(?i:anel)|C(?i:ase)|V(?i:ignette)`;
+/**
+ * Digits only of two pages in a row, `2-3`: `Pages 1-22` is how long a script is. Pages in
+ * words are not compared, but `TWENTY-ONE` is one number.
+ */
+const IN_A_ROW = raw`(?!${COMPOUND}${LABEL_ENDS})(?!(?!(?:${Array.from({ length: 100 }, (_, page) => raw`0*${page}\D+0*${page + 1}`).join("|")})(?!\d))\d{1,2}\D+\d)`;
 const SPREAD: Shape = {
-  capture: raw`${MARKDOWN.open}((?:${PAGES_WORD}))[ \t\x{00A0}\x{202F}]+(${SPREAD_LABEL})[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.capture}[ \t\x{00A0}\x{202F}]*([.:]?)[ \t\x{00A0}\x{202F}]*${MARKDOWN.close}[ \t\x{00A0}\x{202F}]*$`,
-  test: raw`${MARKDOWN.openTest}(?:${PAGES_WORD})[ \t\x{00A0}\x{202F}]+${SPREAD_LABEL}[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.test}[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*${MARKDOWN.closeTest}[ \t\x{00A0}\x{202F}]*$`,
+  capture: raw`${MARKDOWN.open}((?:${PAGES_WORD}))[ \t\x{00A0}\x{202F}]+(${IN_A_ROW}${SPREAD_LABEL})[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.capture}[ \t\x{00A0}\x{202F}]*([.:]?)[ \t\x{00A0}\x{202F}]*${MARKDOWN.close}[ \t\x{00A0}\x{202F}]*$`,
+  test: raw`${MARKDOWN.openTest}(?:${PAGES_WORD})[ \t\x{00A0}\x{202F}]+${IN_A_ROW}${SPREAD_LABEL}[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.test}[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*${MARKDOWN.closeTest}[ \t\x{00A0}\x{202F}]*$`,
+};
+
+/** `PAGE 2 AND 3`, `PAGE 4 - 9`: one page, named by both numbers. */
+const PAGE_JOINED: Shape = {
+  capture: raw`${MARKDOWN.open}(P(?i:age|lanche))[ \t\x{00A0}\x{202F}]+(${RISING}${PAGE_NUMBER}(?:[ \t\x{00A0}\x{202F}]*[-–—&][ \t\x{00A0}\x{202F}]*|[ \t\x{00A0}\x{202F}]+(?i:and|to|et|à)[ \t\x{00A0}\x{202F}]+)${PAGE_NUMBER})[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.capture}[ \t\x{00A0}\x{202F}]*([.:]?)[ \t\x{00A0}\x{202F}]*${MARKDOWN.close}[ \t\x{00A0}\x{202F}]*$`,
+  test: raw`${MARKDOWN.openTest}P(?i:age|lanche)[ \t\x{00A0}\x{202F}]+${RISING}${PAGE_NUMBER}(?:[ \t\x{00A0}\x{202F}]*[-–—&][ \t\x{00A0}\x{202F}]*|[ \t\x{00A0}\x{202F}]+(?i:and|to|et|à)[ \t\x{00A0}\x{202F}]+)${PAGE_NUMBER}[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.test}[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*${MARKDOWN.closeTest}[ \t\x{00A0}\x{202F}]*$`,
 };
 
 /** A panel's number: `1`, `4B`, `C`, `TWENTY ONE`. */
@@ -112,26 +147,38 @@ const PANEL_NOTED: Shape = {
 
 /** `PAGE 1, PANEL 1`: both headings on one line, the panel's in any of its forms. */
 const PAGE_AND_PANEL: Shape = {
-  capture: raw`${MARKDOWN.open}((?:P(?i:age|lanche)))[ \t\x{00A0}\x{202F}]+(${PAGE_NUMBER})[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.capture}[ \t\x{00A0}\x{202F}]*([,.:;—–-]?)[ \t\x{00A0}\x{202F}]*((?:${PANEL_WORD}))[ \t\x{00A0}\x{202F}]+(${PANEL_NUMBER})[ \t\x{00A0}\x{202F}]*(?:(${NOTED})[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*|([.:]?)[ \t\x{00A0}\x{202F}]*${MARKDOWN.close}[ \t\x{00A0}\x{202F}]*|([.:—–]|[ \t\x{00A0}\x{202F}]-)[ \t\x{00A0}\x{202F}]*(\S.*))$`,
-  test: raw`${MARKDOWN.openTest}(?:P(?i:age|lanche))[ \t\x{00A0}\x{202F}]+${PAGE_NUMBER}[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.test}[ \t\x{00A0}\x{202F}]*[,.:;—–-]?[ \t\x{00A0}\x{202F}]*(?:${PANEL_WORD})[ \t\x{00A0}\x{202F}]+${PANEL_NUMBER}[ \t\x{00A0}\x{202F}]*(?:${NOTED}[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*|[.:]?[ \t\x{00A0}\x{202F}]*${MARKDOWN.closeTest}[ \t\x{00A0}\x{202F}]*|(?:[.:—–]|[ \t\x{00A0}\x{202F}]-)[ \t\x{00A0}\x{202F}]*\S.*)$`,
+  capture: raw`${MARKDOWN.open}((?:P(?i:age|lanche)))[ \t\x{00A0}\x{202F}]+(${JOINED}|${PAGE_NUMBER}|${NUMBER_LIKE})[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.capture}[ \t\x{00A0}\x{202F}]*([,.:;—–-]?)[ \t\x{00A0}\x{202F}]*((?:${PANEL_WORD}))[ \t\x{00A0}\x{202F}]+(${PANEL_NUMBER})[ \t\x{00A0}\x{202F}]*(?:(${NOTED})[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*|([.:]?)[ \t\x{00A0}\x{202F}]*${MARKDOWN.close}[ \t\x{00A0}\x{202F}]*|([.:—–]|[ \t\x{00A0}\x{202F}]-)[ \t\x{00A0}\x{202F}]*(\S.*))$`,
+  test: raw`${MARKDOWN.openTest}(?:P(?i:age|lanche))[ \t\x{00A0}\x{202F}]+(?:${JOINED}|${PAGE_NUMBER}|${NUMBER_LIKE})[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.test}[ \t\x{00A0}\x{202F}]*[,.:;—–-]?[ \t\x{00A0}\x{202F}]*(?:${PANEL_WORD})[ \t\x{00A0}\x{202F}]+${PANEL_NUMBER}[ \t\x{00A0}\x{202F}]*(?:${NOTED}[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*|[.:]?[ \t\x{00A0}\x{202F}]*${MARKDOWN.closeTest}[ \t\x{00A0}\x{202F}]*|(?:[.:—–]|[ \t\x{00A0}\x{202F}]-)[ \t\x{00A0}\x{202F}]*\S.*)$`,
 };
 
 /** `PANEL 1`, `Panel One:`: a panel heading alone on its line. */
 const PANEL: Shape = {
-  capture: raw`${MARKDOWN.open}((?i:panel))[ \t\x{00A0}\x{202F}]+(${NUMBER_PHRASE}(?=[ \t\x{00A0}\x{202F}]*(?:[.:*_]|$))|[^\s:]+?)[ \t\x{00A0}\x{202F}]*([.:]?)[ \t\x{00A0}\x{202F}]*${MARKDOWN.close}[ \t\x{00A0}\x{202F}]*$`,
-  test: raw`${MARKDOWN.openTest}(?i:panel)[ \t\x{00A0}\x{202F}]+(?:${NUMBER_PHRASE}(?=[ \t\x{00A0}\x{202F}]*(?:[.:*_]|$))|[^\s:]+?)[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*${MARKDOWN.closeTest}[ \t\x{00A0}\x{202F}]*$`,
+  capture: raw`${MARKDOWN.open}(${PANEL_READS}(?:(?i:panel)))[ \t\x{00A0}\x{202F}]+([^\s:()]+?)[ \t\x{00A0}\x{202F}]*([.:]?)[ \t\x{00A0}\x{202F}]*${MARKDOWN.close}[ \t\x{00A0}\x{202F}]*$`,
+  test: raw`${MARKDOWN.openTest}${PANEL_READS}(?:(?i:panel))[ \t\x{00A0}\x{202F}]+(?:[^\s:()]+?)[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*${MARKDOWN.closeTest}[ \t\x{00A0}\x{202F}]*$`,
 };
 
 /** `CASE 2`, `VIGNETTE 3`: French panel headings, alone on their line, with a number. */
 const FRENCH_PANEL: Shape = {
-  capture: raw`${MARKDOWN.open}((?i:case|vignette))[ \t\x{00A0}\x{202F}]+(${PANEL_NUMBER})[ \t\x{00A0}\x{202F}]*([.:]?)[ \t\x{00A0}\x{202F}]*${MARKDOWN.close}[ \t\x{00A0}\x{202F}]*$`,
-  test: raw`${MARKDOWN.openTest}(?i:case|vignette)[ \t\x{00A0}\x{202F}]+${PANEL_NUMBER}[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*${MARKDOWN.closeTest}[ \t\x{00A0}\x{202F}]*$`,
+  capture: raw`${MARKDOWN.open}((?:(?i:case|vignette)))[ \t\x{00A0}\x{202F}]+((?i:(?:${TENS})-(?:${ONE_TO_NINE})|dix-(?:sept|huit|neuf))(?!\p{L})|${NUMBER_LIKE})[ \t\x{00A0}\x{202F}]*([.:]?)[ \t\x{00A0}\x{202F}]*${MARKDOWN.close}[ \t\x{00A0}\x{202F}]*$`,
+  test: raw`${MARKDOWN.openTest}(?:(?i:case|vignette))[ \t\x{00A0}\x{202F}]+(?:(?i:(?:${TENS})-(?:${ONE_TO_NINE})|dix-(?:sept|huit|neuf))(?!\p{L})|${NUMBER_LIKE})[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*${MARKDOWN.closeTest}[ \t\x{00A0}\x{202F}]*$`,
 };
 
 /** Dark Horse's `Panel 1. Alice and Bob on a corner.`, the description on the same line. */
 const PANEL_DESCRIBED: Shape = {
-  capture: raw`${MARKDOWN.open}((?i:panel|case|vignette))[ \t\x{00A0}\x{202F}]+(${PANEL_NUMBER})[ \t\x{00A0}\x{202F}]*([.:—–]|[ \t\x{00A0}\x{202F}]-)[ \t\x{00A0}\x{202F}]*(\S.*)$`,
-  test: raw`${MARKDOWN.openTest}(?i:panel|case|vignette)[ \t\x{00A0}\x{202F}]+${PANEL_NUMBER}[ \t\x{00A0}\x{202F}]*(?:[.:—–]|[ \t\x{00A0}\x{202F}]-)[ \t\x{00A0}\x{202F}]*\S`,
+  capture: raw`${MARKDOWN.open}((?:(?i:panel|case|vignette)))[ \t\x{00A0}\x{202F}]+(${NUMBER_LIKE})[ \t\x{00A0}\x{202F}]*([.:—–]|[ \t\x{00A0}\x{202F}]-)[ \t\x{00A0}\x{202F}]*(\S.*)$`,
+  test: raw`${MARKDOWN.openTest}(?:(?i:panel|case|vignette))[ \t\x{00A0}\x{202F}]+(?:${NUMBER_LIKE})[ \t\x{00A0}\x{202F}]*(?:[.:—–]|[ \t\x{00A0}\x{202F}]-)[ \t\x{00A0}\x{202F}]*\S`,
+};
+
+/** `PANEL TWENTY ONE`: a number of two words, alone on its line. */
+const PANEL_COMPOUND: Shape = {
+  capture: raw`${MARKDOWN.open}((?:${PANEL_WORD}))[ \t\x{00A0}\x{202F}]+(${COMPOUND})[ \t\x{00A0}\x{202F}]*([.:]?)[ \t\x{00A0}\x{202F}]*${MARKDOWN.close}[ \t\x{00A0}\x{202F}]*$`,
+  test: raw`${MARKDOWN.openTest}(?:${PANEL_WORD})[ \t\x{00A0}\x{202F}]+(?:${COMPOUND})[ \t\x{00A0}\x{202F}]*[.:]?[ \t\x{00A0}\x{202F}]*${MARKDOWN.closeTest}[ \t\x{00A0}\x{202F}]*$`,
+};
+
+/** `PANEL TWENTY ONE. The harbour.`: the same, with its description. */
+const PANEL_COMPOUND_DESCRIBED: Shape = {
+  capture: raw`${MARKDOWN.open}((?:${PANEL_WORD}))[ \t\x{00A0}\x{202F}]+(${COMPOUND})[ \t\x{00A0}\x{202F}]*([.:—–]|[ \t\x{00A0}\x{202F}]-)[ \t\x{00A0}\x{202F}]*(\S.*)$`,
+  test: raw`${MARKDOWN.openTest}(?:${PANEL_WORD})[ \t\x{00A0}\x{202F}]+(?:${COMPOUND})[ \t\x{00A0}\x{202F}]*(?:[.:—–]|[ \t\x{00A0}\x{202F}]-)[ \t\x{00A0}\x{202F}]*\S`,
 };
 
 /** A Markdown horizontal rule, `---` or `* * *`, which the frontend reads as a blank line. */
@@ -158,21 +205,28 @@ const BOLD = { capture: raw`((?:\*\*|__)?)`, test: raw`(?:\*\*|__)?` } as const;
 /** `SFX: BLAM`: a label with its text on the same line. */
 function labelWithText(keyword: string): Shape {
   return {
-    capture: raw`${NUMBERED.capture}((?i:${keyword}))[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.capture}[ \t\x{00A0}\x{202F}]*(:)[ \t\x{00A0}\x{202F}]*(.+)$`,
-    test: raw`${NUMBERED.test}(?i:${keyword})[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.test}[ \t\x{00A0}\x{202F}]*:[ \t\x{00A0}\x{202F}]*\S`,
+    capture: raw`${NUMBERED.capture}(${keyword})[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.capture}[ \t\x{00A0}\x{202F}]*(:)[ \t\x{00A0}\x{202F}]*(.+)$`,
+    test: raw`${NUMBERED.test}${keyword}[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.test}[ \t\x{00A0}\x{202F}]*:[ \t\x{00A0}\x{202F}]*\S`,
   };
 }
 
 /** Dark Horse's `SFX:` on a line of its own, the text on the next. */
 function labelAlone(keyword: string): Shape {
   return {
-    capture: raw`${NUMBERED.capture}((?i:${keyword}))[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.capture}[ \t\x{00A0}\x{202F}]*(:?)[ \t\x{00A0}\x{202F}]*$`,
-    test: raw`${NUMBERED.test}(?i:${keyword})[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.test}[ \t\x{00A0}\x{202F}]*:?[ \t\x{00A0}\x{202F}]*$`,
+    capture: raw`${NUMBERED.capture}(${keyword})[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.capture}[ \t\x{00A0}\x{202F}]*(:?)[ \t\x{00A0}\x{202F}]*$`,
+    test: raw`${NUMBERED.test}${keyword}[ \t\x{00A0}\x{202F}]*${PARENTHETICAL.test}[ \t\x{00A0}\x{202F}]*:?[ \t\x{00A0}\x{202F}]*$`,
   };
 }
 
+/**
+ * Other words for `CAPTION` and `SFX`, `NARRATION:` and `FX:`: a label in any case with its
+ * colon, and alone on its line only in capitals, since `sound` may end a line of prose.
+ */
+const otherLabel = (words: string): string => raw`(?i:${words})(?=[^:]*:)|${words.toUpperCase()}`;
+
 /** `CAP`, `CAPTION`, never `CAPTAIN`. */
-const CAPTION_KEYWORD = raw`(?i:caption|cap|r[eé]citatif|narratif|cartouche)(?![\p{L}\p{N}_])`;
+const CAPTION_KEYWORD = raw`(?:(?i:caption|cap|r[eé]citatif|narratif|cartouche)|${otherLabel("narration")})(?![\p{L}\p{N}_])`;
+const SFX_KEYWORD = raw`(?:(?i:sfx|onomatop[eé]e)|${otherLabel("fx|sound")})(?![\p{L}\p{N}_])`;
 
 /** Dark Horse's `CAP/CHARACTER`: who speaks a caption, after a slash. */
 const CAPTION_SPEAKER = {
@@ -201,28 +255,48 @@ const SHORT_LINE = raw`(?=\S(?:.{0,38}\S)?[ \t\x{00A0}\x{202F}]*$)`;
  */
 const CUE_NAME = raw`\p{Lu}[\p{Lu}\p{M}\p{Nd} _'.\-]*?`;
 
+/**
+ * How a line opens that is set like a heading, `PANEL 2 (wide)` or `PAGE 2: The coast.`: where
+ * it is not read as one, it is nobody's cue either, but speech or prose.
+ */
+const OPENS_LIKE_A_HEADING = raw`(?:PAGES?|PLANCHES?|PANEL|CASE|VIGNETTE)[ \t\x{00A0}\x{202F}]+#?(?:\d|${PAGE_NUMBER}|(?!\p{L}(?!\p{L}))${ROMAN})`;
+
+/**
+ * `(whispering)` alone on its line in a speech: how it is said, or a word to the artist, which
+ * is not lettered. One that is a whole sentence, `(He's lying.)`, is said; `(V.O.)` is not one.
+ */
+const ASIDE = raw`(\()((?:[^()]*[^()\s.!?…]|[^()]*\p{L}\.\p{L}\.)[ \t\x{00A0}\x{202F}]*)(\))[ \t\x{00A0}\x{202F}]*$`;
+const ASIDE_TEST = raw`\((?:[^()]*[^()\s.!?…]|[^()]*\p{L}\.\p{L}\.)[ \t\x{00A0}\x{202F}]*\)[ \t\x{00A0}\x{202F}]*$`;
+
+/** `NO COPY`, `SILENT.`: words that would be a cue, and say that a panel letters nothing. */
+const SILENCE = raw`(?:NO (?:COPY|DIALOGUE|DIALOG)|SILENT(?: PANEL)?|(?:CASE )?MUETTE|SANS (?:TEXTE|PAROLES))\.?[ \t\x{00A0}\x{202F}]*$`;
+
 const SHAPES = {
   rule: RULE,
   pageAndPanel: PAGE_AND_PANEL,
   spread: SPREAD,
   page: PAGE,
+  pageJoined: PAGE_JOINED,
   panel: PANEL,
   frenchPanel: FRENCH_PANEL,
+  panelCompound: PANEL_COMPOUND,
+  panelCompoundDescribed: PANEL_COMPOUND_DESCRIBED,
   panelNoted: PANEL_NOTED,
   panelDescribed: PANEL_DESCRIBED,
   directive: { capture: raw`(@)(\w+)[ \t\x{00A0}\x{202F}]*(:)[ \t\x{00A0}\x{202F}]*(.+)$`, test: raw`@\w+[ \t\x{00A0}\x{202F}]*:[ \t\x{00A0}\x{202F}]*\S` },
   captionLine: CAPTION_LINE,
   captionAlone: CAPTION_ALONE,
-  sfxLine: labelWithText("sfx|onomatop[eé]e"),
-  sfxCue: labelAlone("sfx|onomatop[eé]e"),
+  sfxLine: labelWithText(SFX_KEYWORD),
+  sfxCue: labelAlone(SFX_KEYWORD),
+  silence: { capture: `(${SILENCE})`, test: SILENCE },
   /** `ALICE: Hello.`: a cue with its line after the colon. */
   inlineCue: {
-    capture: raw`${NUMBERED.capture}${BOLD.capture}(${CUE_NAME})[ \t\x{00A0}\x{202F}]*${PARENTHETICALS.capture}[ \t\x{00A0}\x{202F}]*(:)${BOLD.capture}[ \t\x{00A0}\x{202F}]*(\S.*)$`,
-    test: raw`${NUMBERED.test}${BOLD.test}${CUE_NAME}[ \t\x{00A0}\x{202F}]*${PARENTHETICALS.test}[ \t\x{00A0}\x{202F}]*:${BOLD.test}[ \t\x{00A0}\x{202F}]*\S`,
+    capture: raw`${NUMBERED.capture}${BOLD.capture}(?!${OPENS_LIKE_A_HEADING})(${CUE_NAME})[ \t\x{00A0}\x{202F}]*${PARENTHETICALS.capture}[ \t\x{00A0}\x{202F}]*(:)${BOLD.capture}[ \t\x{00A0}\x{202F}]*(\S.*)$`,
+    test: raw`${NUMBERED.test}${BOLD.test}(?!${OPENS_LIKE_A_HEADING})${CUE_NAME}[ \t\x{00A0}\x{202F}]*${PARENTHETICALS.test}[ \t\x{00A0}\x{202F}]*:${BOLD.test}[ \t\x{00A0}\x{202F}]*\S`,
   },
   cue: {
-    capture: raw`${NUMBERED.capture}${SHORT_LINE}(${CUE_NAME})[ \t\x{00A0}\x{202F}]*${PARENTHETICALS.capture}[ \t\x{00A0}\x{202F}]*(:?)[ \t\x{00A0}\x{202F}]*$`,
-    test: raw`${NUMBERED.test}${SHORT_LINE}${CUE_NAME}[ \t\x{00A0}\x{202F}]*${PARENTHETICALS.test}[ \t\x{00A0}\x{202F}]*:?[ \t\x{00A0}\x{202F}]*$`,
+    capture: raw`${NUMBERED.capture}(?!${OPENS_LIKE_A_HEADING})${SHORT_LINE}(${CUE_NAME})[ \t\x{00A0}\x{202F}]*${PARENTHETICALS.capture}[ \t\x{00A0}\x{202F}]*(:?)[ \t\x{00A0}\x{202F}]*$`,
+    test: raw`${NUMBERED.test}(?!${OPENS_LIKE_A_HEADING})${SHORT_LINE}${CUE_NAME}[ \t\x{00A0}\x{202F}]*${PARENTHETICALS.test}[ \t\x{00A0}\x{202F}]*:?[ \t\x{00A0}\x{202F}]*$`,
   },
 } as const satisfies Record<string, Shape>;
 
@@ -250,8 +324,8 @@ const INTERRUPTS: readonly Shape[] = [
   SHAPES.inlineCue,
 ];
 
-/** A speech also ends at a directive and at the next cue, once its first line is read. */
-const ENDS_A_SPEECH: readonly Shape[] = [...INTERRUPTS, SHAPES.directive, SHAPES.cue];
+/** A speech also ends at a directive, `SILENT` and the next cue, once its first line is read. */
+const ENDS_A_SPEECH: readonly Shape[] = [...INTERRUPTS, SHAPES.directive, SHAPES.silence, SHAPES.cue];
 
 /** `^(?=` one of `lines`, after leading whitespace, or a blank line `)`. */
 function startOfAnyOf(lines: readonly Shape[]): string {
@@ -311,6 +385,7 @@ export const grammar = {
         { include: "#caption" },
         { include: "#sfx" },
         { include: "#inline-speech" },
+        { include: "#silence" },
         { include: "#speech" },
         { include: "#prose" },
       ],
@@ -344,6 +419,10 @@ export const grammar = {
           match: line(SHAPES.page.capture),
           captures: captures(...PAGE_SCOPES, "punctuation.definition.markdown"),
         },
+        {
+          match: line(SHAPES.pageJoined.capture),
+          captures: captures(...PAGE_SCOPES, "punctuation.definition.markdown"),
+        },
       ],
     },
     panel: {
@@ -367,6 +446,26 @@ export const grammar = {
             "entity.name.section.panel",
             "punctuation.separator",
             "punctuation.definition.markdown",
+          ),
+        },
+        {
+          match: line(SHAPES.panelCompound.capture),
+          captures: captures(
+            "punctuation.definition.markdown",
+            "keyword.control.panel",
+            "entity.name.section.panel",
+            "punctuation.separator",
+            "punctuation.definition.markdown",
+          ),
+        },
+        {
+          match: line(SHAPES.panelCompoundDescribed.capture),
+          captures: captures(
+            "punctuation.definition.markdown",
+            "keyword.control.panel",
+            "entity.name.section.panel",
+            "punctuation.separator",
+            "comment.line.prose",
           ),
         },
         {
@@ -488,7 +587,10 @@ export const grammar = {
         "string.unquoted.dialogue",
       ),
       end: startOfAnyOf(ENDS_A_SPEECH),
-      patterns: [{ match: raw`^[ \t\x{00A0}\x{202F}]*(\S.*)$`, captures: captures("string.unquoted.dialogue") }],
+      patterns: [
+        { include: "#aside" },
+        { match: raw`^[ \t\x{00A0}\x{202F}]*(\S.*)$`, captures: captures("string.unquoted.dialogue") },
+      ],
     },
     speech: {
       comment:
@@ -504,16 +606,28 @@ export const grammar = {
       end: startOfAnyOf(ENDS_A_SPEECH),
       patterns: [
         { include: "#pending" },
+        { include: "#aside" },
         { match: raw`^[ \t\x{00A0}\x{202F}]*(\S.*)$`, captures: captures("string.unquoted.dialogue") },
       ],
     },
     pending: {
       comment:
-        "From the end of the cue line to the end of the first line of speech. While it is open, the speech's end is not tested, so the first line is speech whatever it looks like: `OK.` is spoken, not a cue. A directive leaves the cue waiting.",
+        "From the end of the cue line to the end of the first line of speech. While it is open, the speech's end is not tested, so the first line is speech whatever it looks like: `OK.` is spoken, not a cue. A directive leaves the cue waiting, and so does a parenthetical alone on its line.",
       begin: raw`\G`,
-      end: `${startOfAnyOf(INTERRUPTS)}|^${LEAD}(?!${SHAPES.directive.test})(\\S.*)$`,
+      end: `${startOfAnyOf(INTERRUPTS)}|^${LEAD}(?!${SHAPES.directive.test}|${ASIDE_TEST})(\\S.*)$`,
       endCaptures: captures("string.unquoted.dialogue"),
-      patterns: [{ include: "#directive" }],
+      patterns: [{ include: "#directive" }, { include: "#aside" }],
+    },
+    aside: {
+      comment:
+        "`(whispering)` alone on its line in a speech: how it is said, or a word to the artist. The compiler letters one with nothing said under it, which one line cannot show.",
+      match: line(ASIDE),
+      captures: captures(...PARENTHETICAL_SCOPES("parenthetical")),
+    },
+    silence: {
+      comment: "`NO COPY`, `SILENT`: the panel letters nothing, on purpose. Description, not a cue.",
+      match: line(SHAPES.silence.capture),
+      captures: captures("comment.line.prose"),
     },
     prose: {
       comment: "Everything else. Preserved by the compiler, interpreted by nothing.",

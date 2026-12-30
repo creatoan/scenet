@@ -10,7 +10,7 @@ wrong picture.
 """
 
 import re
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Annotated, Any, Final, Literal, Self
@@ -2301,13 +2301,20 @@ def _reference_faults(panel: PanelIR, cut: frozenset[str]) -> list[RuleViolation
             faults.append(
                 RuleViolationError(
                     f"script entry {index} is spoken by unknown actor '{echo(event.by)}'; "
-                    f"cast is {echo_names(known)}. If they speak from outside the panel, "
-                    "say so with off_panel",
+                    f"cast is {echo_names(known)}. {_how_to_cast(event.by, known)}",
                     rule="unknown-actor",
                     loc=("script", index, event.verb, "by"),
                 )
             )
     return faults
+
+
+def _how_to_cast(speaker: str, known: Collection[str]) -> str:
+    """What to write for a speaker nobody casts: the name of who is, if only its case differs."""
+    meant = sorted(name for name in known if name.casefold() == speaker.casefold())
+    if not meant:
+        return "If they speak from outside the panel, say so with off_panel"
+    return f"'{echo(meant[0])}' differs only by its case: write both the same"
 
 
 def _unknown_in_staging(

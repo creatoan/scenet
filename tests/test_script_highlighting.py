@@ -23,6 +23,7 @@ from scenet.frontends.script_front import (
     _read_script,
     _split_front_matter,
     _spread,
+    _two_numbers,
     _unquoted,
     _unquoted_spoken,
 )
@@ -78,8 +79,10 @@ def _as_fixture_says(lines: list[Line]) -> list[dict[str, Any]]:
     for line in lines:
         spans = dict(line)
         if "page-keyword" in spans:
-            spread = _spread(spans["page-label"]) if spans["page-keyword"][-1] in "sS" else None
-            page = f"{spread[0]}-{spread[1]}" if spread else _page_label(spans["page-label"])
+            # `PAGES` opens a spread, `2-3`, and `PAGE` one page of any two numbers, `4-9`.
+            joined = _spread if spans["page-keyword"][-1] in "sS" else _two_numbers
+            numbers = joined(spans["page-label"])
+            page = f"{numbers[0]}-{numbers[1]}" if numbers else _page_label(spans["page-label"])
             speaker = None
             inside = False
         # A line may hold both: `PAGE 1, PANEL 1`.
@@ -177,6 +180,13 @@ def _cue(panel: dict[str, Any], spans: dict[str, str], _waiting: Any) -> Any:
     return _dialogue(panel, {"dialogue": spans["dialogue"]}, cue)
 
 
+def _delivery(_panel: dict[str, Any], spans: dict[str, str], waiting: Any) -> Any:
+    """`(whispering)` alone on its line: the cue above still waits, as a caption if `(V.O.)`."""
+    if isinstance(waiting, tuple) and _is_voice_over(spans["cue-parenthetical"]):
+        return ("spoken", waiting[1])
+    return waiting
+
+
 def _dialogue(panel: dict[str, Any], spans: dict[str, str], waiting: Any) -> Any:
     if isinstance(waiting, tuple) and waiting[0] == "say":
         panel["events"].append(("say", waiting[1], spans["dialogue"]))
@@ -195,6 +205,7 @@ _READERS = (
     ("sfx-keyword", _sound),
     ("sfx-text", _sound),
     ("cue-name", _cue),
+    ("cue-parenthetical", _delivery),
     ("dialogue", _dialogue),
 )
 

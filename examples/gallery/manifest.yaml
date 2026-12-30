@@ -696,3 +696,11 @@ examples:
     summary: "A script with a double-page spread, a heading that lacks its full stop and a directive that lacks its colon: each is noted at its line."
     doc: reference/diagnostics.md#looks-like-heading
     notes: [pages-as-one-page, looks-like-heading, looks-like-directive]
+  - id: for-the-artist
+    file: 78-for-the-artist.script
+    title: "For the artist"
+    kind: script
+    group: What Scenet tells you
+    summary: "A script with a word for the artist, which is not lettered, a word between stars, which is lettered with them, and a panel silent on purpose."
+    doc: reference/diagnostics.md#unread-parenthetical
+    notes: [unread-parenthetical, looks-like-emphasis]

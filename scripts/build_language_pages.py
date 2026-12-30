@@ -619,6 +619,8 @@ DOCUMENT_RULES = frozenset(
         "duplicate-panel",
         "panel-count",
         "looks-like-dialogue",
+        "looks-like-emphasis",
+        "unread-parenthetical",
         "looks-like-directive",
         "looks-like-heading",
         "pages-as-one-page",

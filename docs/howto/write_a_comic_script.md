@@ -62,6 +62,8 @@ Each convention below has an example of its own there, written the way writers w
 | `ALICE` (all caps, alone) | The lines after it, up to a blank line, are one speech by `ALICE`. |
 | `BOB (small)` | Muttered: smaller type, in a balloon that keeps its room. `(weak)` is the same. |
 | `BOB (whisper)` | Same, with a balloon kind: `(whisper)` or `(whispering)`, `(shout)`, `(shouting)`, `(yell)` or `(yelling)`, `(thought)` or `(thinking)`. `(burst)` is a shout. Several parentheticals, or one with commas, are read together. |
+| `(whispering)` (alone, under a cue) | The same as on the cue's line. A word Scenet does not letter by, `(wearily)`, is left to the artist, with an `unread-parenthetical` note. |
+| `ALICE: (whispering) Hello.` | The same as `ALICE (whispering): Hello.` when Scenet letters by every word in the parentheses. Any other opening is said as written: `ALICE: (sigh) I know.` |
 | `ALICE: Hello.` | A cue with its line on the same line. Dialogue when `ALICE` is in the panel's cast; see below. |
 | `ALICE (V.O.)` | A voice over: the line is a spoken caption by `ALICE`, not a balloon. `(VO)` and `(VOICE OVER)` too. |
 | `ALICE (OP)` | Dark Horse's off-panel speech: Alice is left out of this panel, and her balloon's tail ends on the frame. `(OFF)`, `(off-panel)`, `(O.S.)` and `(O.C.)` too. |
@@ -69,11 +71,14 @@ Each convention below has an example of its own there, written the way writers w
 | `CAPTION: Midnight.`, `CAP: Midnight.` | A caption box, its text on the same line. |
 | `CAP:` or `CAPTION` (alone) | Dark Horse's form: the caption's text is on the lines under it, to a blank line. |
 | `CAPTION (monologue): ...` | Same, with a caption kind: `(locale)`, `(monologue)`, `(spoken)` or `(editorial)`. `(voice over)` is the spoken kind. |
+| `NARRATION: Midnight.` | The same as `CAPTION:`, in all its forms, unless the cast has a `NARRATION`. |
 | `CAP/ALICE` | Dark Horse's caption carrying a character's speech: a spoken caption by `ALICE`. |
-| `1. ALICE:`, `2) CAP:` | Blambot's numbered lettering items: the number is set aside. |
+| `1. ALICE:`, `2) CAP:` | Blambot's numbered lettering items: the number is set aside. `1. ZED`, whom the cast has not, is prose, with a `looks-like-dialogue` note. |
 | `SFX: BLAM` | A sound effect. The sound is on the same line. |
 | `SFX (BOB, large): KRAK` | Same, coming from `BOB`, at a size. |
 | `SFX:` (alone) | Dark Horse's form: the sound is on the next line. |
+| `FX: BLAM`, `SOUND: BLAM` | The same as `SFX:`, in all its forms, unless the cast has an `FX` or a `SOUND`. |
+| `NO COPY`, `SILENT`, `MUETTE` | The panel letters nothing, on purpose. Kept in its description. |
 | Anything else | Prose. Preserved, never interpreted. |
 | `PAGE ONE` | Starts a page: the panels under it are laid out on it. See [Pages](#pages). |
 | `PAGE ONE (five panels)` | Dark Horse's form: the page, and how many panels it has. A count its panels do not match is a `panel-count` note. |
@@ -115,12 +120,20 @@ front matter spells, and a byte-order mark at the start of the file is ignored.
 
 **A speech runs until a blank line.** Wrap a long line of dialogue wherever you like; the lines
 are joined with a space into one balloon. A line that looks like another cue ends the speech
-and starts the next, so two speeches need no blank line between them.
+and starts the next, so two speeches need no blank line between them. After a blank line, prose is
+description again; since a second paragraph of the speech looks the same, the first such line in a
+panel gets a `looks-like-dialogue` note.
+
+**A line set nearly as a cue is prose, and a note says so.** `Maya` alone on its line, `@MAYA`,
+`MAYA ^`, `MAYA [whisper]` and `MAYA & THEO` letter nothing, or are lettered as part of the speech
+above. `MAYA`, where the cast has `maya`, is an error that names `maya`: write both the same. Each is a `looks-like-dialogue` note that says how to write the cue. A balloon has one
+speaker, so two people who speak together have a cue each.
 
 **Underline a word by writing it between underscores**: `I _told_ you.` Scripts underline the
 words to stress, and a letterer sets them in bold italic, which is what the compiler does — in
 dialogue and in captions alike. The rules are in
-[the language reference](../reference/language/script.md#saytext).
+[the language reference](../reference/language/script.md#saytext). Stars stay in the balloon as you
+type them, since `*sigh*` is lettered so in comics: `I *told* you.` gets a `looks-like-emphasis` note.
 
 **Panel numbers may start again on each page**, as publishers' script formats ask. When they
 do, every panel is named by its page as well: `PANEL 1` under `PAGE TWO` is panel `2-1`, and
@@ -152,7 +165,9 @@ dialogue only when the name is in the panel's cast: the front matter's, and any 
 panel, wherever in it. A name in capitals that is not in the cast is read as it would otherwise
 be — prose, or a wrapped line of the speech above — and a `looks-like-dialogue` note says so, since
 a misspelled speaker looks the same. A name in lower case, `Junior: Die, you dirty rat!`, is
-dialogue only when it is exactly a cast member's id, and otherwise silent prose.
+dialogue only when it is exactly a cast member's id. Otherwise it is prose, with a
+`looks-like-dialogue` note when it is a cast member's name but for its case, `Alice: Hello.`, or when
+the panel letters nothing at all. To say that a panel is silent on purpose, write `NO COPY` in it.
 
 **A caption can carry speech.** Dark Horse's `CAP/ALICE`, with the words in quotation marks,
 is a `spoken` caption by `ALICE`. The compiler letters a spoken caption's quotation marks itself
@@ -264,11 +279,18 @@ with an extension after it, and Scenet reads the extensions it can letter:
   `CAPTION (V.O.)` is one nobody is named for.
 - **`(O.S.)`**, and the older `(O.C.)`, is somebody heard from off screen, here off panel, from
   the side the parenthetical names: `KEEPER (O.S., left)`.
-- **`(CONT'D)`**, `(beat)` and any word Scenet does not letter by is a note for the artist.
+- **A parenthetical that opens the line**, `ALICE: (whispering) Hello.`, is read as if it were on
+  the cue when Scenet letters by every word in it, and is lettered as written otherwise.
+- **A parenthetical on the line under the cue**, `(whispering)`, is read as if it were on the
+  cue's line. With nothing said under it, or as a whole sentence, `(He's lying.)`, it is what is
+  said, and is lettered.
+- **`(CONT'D)`** asks for nothing.
+- **`(beat)`**, `(pause)` or `(un temps)`, on a line of its own or inside a line, is never lettered,
+  and any other word Scenet does not letter by, `(angrily)`, is left to the artist. An
+  `unread-parenthetical` note says so. To show a beat, end the speech there and give what follows a
+  cue of its own.
 
-Two habits change. A screenplay puts a parenthetical such as `(whispering)` on the line under
-the cue; in a comic script that line is what is said, so the parenthetical goes on the cue's
-line. And a slugline in capitals alone on its line looks like a cue, so write the panel's
+One habit changes. A slugline in capitals alone on its line looks like a cue, so write the panel's
 description after it on the same line: `INT. LIGHTHOUSE - NIGHT. Maya by the dead lamp.`
 
 `examples/gallery/67-written-like-a-screenplay.script` is one, whose last panel recasts the

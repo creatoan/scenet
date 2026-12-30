@@ -1,0 +1,79 @@
+front matter                      | ---
+front matter                      | cast:
+front matter                      |   MAYA: {reference: alice, at: left_third}
+front matter                      |   THEO: {reference: bob, at: right_third, facing: left}
+front matter                      |   Hélène: {reference: alice}
+front matter                      | ---
+title page + looks-like-dialogue  | SOUND: J. Smith
+blank                             |
+page                              | PAGE 1
+page note + looks-like-dialogue   | NARRATION: The coast, in winter.
+blank                             |
+panel                             | PANEL 1
+caption                           | NARRATION: Midnight.
+caption                           | NARRATION (editorial): See issue three.
+caption                           | NARRATION/MAYA: I was young then.
+caption + unread-parenthetical    | Narration (slowly): The harbour.
+blank                             |
+panel                             | PANEL 2
+caption label                     | NARRATION
+text                              | Later that night, and the rain
+more text                         | has not stopped.
+blank                             |
+caption label                     | NARRATION:
+text                              | The harbour is empty.
+blank                             |
+panel                             | PANEL 3
+sound                             | FX: BLAM
+sound                             | FX (large): KRAK
+sound                             | SOUND (THEO): THUD
+sound                             | Sound: a bell, far off.
+sound + unread-parenthetical      | FX (ZED): TICK
+sound label                       | FX
+text                              | CRASH
+blank                             |
+sound label                       | SOUND:
+text                              | DRIP
+blank                             |
+panel                             | PANEL 4
+speech                            | THEO (OP): Watch out!
+sound                             | FX (THEO): THUMP
+blank                             |
+panel                             | PANEL 5
+description                       | The bell rang without a
+description                       | sound
+description                       | and then stopped.
+description                       | NARRATION without a colon is prose.
+blank                             |
+panel                             | PANEL 6
+caption                           | CAPTION: Midnight.
+sound                             | SFX: BLAM
+caption                           | CAP/MAYA: I was young then.
+sound label                       | SFX (large)
+text                              | KRAK
+blank                             |
+panel                             | PANEL 7
+description                       | Maya waits.
+silence                           | NO COPY.
+blank                             |
+panel                             | PANEL 8
+silence                           | SILENT
+description                       | Theo waits.
+blank                             |
+panel                             | PANEL 9
+silence                           | CASE MUETTE.
+blank                             |
+panel                             | PANEL 10
+silence                           | (silent)
+blank                             |
+panel                             | PANEL 11
+silence                           | Sans paroles
+blank                             |
+panel                             | PANEL 12
+silence + looks-like-dialogue     | NO DIALOGUE
+cue                               | THEO
+text                              | Except this.
+blank                             |
+panel                             | PANEL 13
+sound label + looks-like-dialogue | FX:
+speech                            | THEO: I heard nothing.

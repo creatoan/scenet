@@ -1,0 +1,86 @@
+front matter                                     | ---
+front matter                                     | cast:
+front matter                                     |   MAYA: {reference: alice, at: left_third}
+front matter                                     |   THEO: {reference: bob, at: right_third, facing: left}
+front matter                                     |   Hélène: {reference: alice}
+front matter                                     | ---
+panel                                            | PANEL 1
+cue                                              | MAYA
+delivery                                         | (whispering)
+text                                             | Come closer.
+blank                                            |
+cue                                              | THEO
+delivery + unread-parenthetical                  | (shouting, to the sea)
+text                                             | Is anybody there?
+blank                                            |
+panel                                            | PANEL 2
+cue                                              | MAYA
+aside + unread-parenthetical                     | (wearily)
+text                                             | Come closer.
+aside + unread-parenthetical                     | (whispering)
+more text                                        | Please.
+aside + unread-parenthetical                     | (beat)
+more text                                        | Now.
+blank                                            |
+cue                                              | THEO
+text                                             | (He's lying.)
+blank                                            |
+cue                                              | MAYA
+aside                                            | (sigh)
+blank                                            |
+panel                                            | PANEL 3
+cue                                              | MAYA
+aside + unread-parenthetical                     | (beat)
+text + unread-parenthetical                      | Viens. (un temps) Plus près.
+speech + unread-parenthetical                    | THEO: Hm. (Pause) No.
+speech                                           | MAYA: Come (closer) now.
+speech                                           | MAYA: (whispering) Come closer.
+speech                                           | MAYA: (sigh) I know.
+speech + unread-parenthetical                    | MAYA (shouting): (whispering) Come closer.
+blank                                            |
+panel                                            | PANEL 4
+cue + unread-parenthetical                       | MAYA (angrily)
+text                                             | Go away.
+cue + unread-parenthetical                       | THEO (left)
+text                                             | Which way?
+cue                                              | MAYA (CONT'D)
+text                                             | That way.
+cue                                              | THEO (SUITE)
+text                                             | Par là ?
+cue                                              | MAYA
+aside                                            | (CONT'D)
+text                                             | Oui.
+blank                                            |
+panel                                            | PANEL 5
+cue                                              | MAYA (whisper; cont'd)
+text                                             | Run!
+cue                                              | THEO (whisper/cont'd)
+text                                             | Where?
+cue + unread-parenthetical                       | MAYA (w/ a smile)
+text                                             | Anywhere.
+caption label + unread-parenthetical             | MAYA (V.O.) (angrily)
+text                                             | I was young.
+blank                                            |
+panel                                            | PANEL 6
+cue                                              | MAYA
+delivery                                         | (OP, left)
+text                                             | I am over here.
+cue                                              | THEO
+text                                             | Where?
+blank                                            |
+panel                                            | PANEL 7
+speech                                           | THEO: Hello?
+cue                                              | THEO
+delivery + unread-parenthetical                  | (OP)
+text                                             | I left.
+blank                                            |
+panel                                            | PANEL 8
+speech + looks-like-emphasis                     | MAYA: I *told* you.
+cue                                              | THEO
+text + looks-like-emphasis                       | You **never** did.
+speech                                           | MAYA: *sigh*
+speech                                           | THEO: I _did_ listen.
+blank                                            |
+panel                                            | PANEL 9
+cue + unread-parenthetical + looks-like-dialogue | MAYA: (beat)
+speech                                           | THEO: What?

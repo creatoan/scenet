@@ -238,6 +238,9 @@ uncommented, makes it an error.
 - [Nearly a heading](https://creatoan.github.io/scenet/playground/#example=nearly-a-heading):
   `looks-like-heading`, [`looks-like-directive`](../reference/diagnostics.md#looks-like-directive)
   and [`pages-as-one-page`](../reference/diagnostics.md#pages-as-one-page).
+- [For the artist](https://creatoan.github.io/scenet/playground/#example=for-the-artist):
+  [`unread-parenthetical`](../reference/diagnostics.md#unread-parenthetical) and
+  [`looks-like-emphasis`](../reference/diagnostics.md#looks-like-emphasis).
 - [A relation left out](https://creatoan.github.io/scenet/playground/#example=a-relation-left-out):
   [`dropped-relation`](../reference/diagnostics.md#dropped-relation).
 - [A tail that bends](https://creatoan.github.io/scenet/playground/#example=a-tail-that-bends):

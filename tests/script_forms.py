@@ -173,6 +173,16 @@ NOT_READ = {
     "PAGE_WORD": "it finds a line that opens no page, for an error to name",
     "PANEL_WORD": "it finds the line a script with no panel is refused at",
     "NUMBERED_ITEM": "a line of a script with no panel, which is refused",
+    "CONTINUES": "words on a cue that ask for nothing, `(CONT'D)`",
+    "BEATS": "a pause, which is never lettered and which a note names",
+    "SILENT_MARKS": "words of a panel's description, which keep a note from it",
+    "OTHER_LABELS": "other words for CAPTION and SFX, whose every form is read of those",
+    "OTHER_LABEL": "a caption or a sound under another word, read as CAPTION_LABEL and SFX_LINE",
+    "ASIDE": "a parenthetical alone on its line, whose words are those of a cue",
+    "SENTENCE_END": "it tells a parenthetical that is said from one that is not",
+    "INNER_ASIDE": "it finds a pause inside a line",
+    "JOINT": "a cue for several speakers, which is no cue, and which a note names",
+    "NAMED_LINE": "a line of prose that may be somebody's, which a note names",
     "EXTENSION_DIRECTIVE": "an extension, `@x-note:`, which writes nothing of the panel",
 }
 
