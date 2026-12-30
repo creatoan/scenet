@@ -237,6 +237,8 @@ class TestAFacePrintMayNotCarry:
         cores = {name: result.core for name, result in book.panels.items()}
         notes = print_notes(cores, live_text=True, resources=book.resources)
         assert any("not embedded" in note and "fsType 0x0002" in note for note in notes)
+        (name,) = cores
+        assert any(f" in panel '{name}' is not embedded: " in note for note in notes)
         assert not print_notes(cores, resources=book.resources)
 
 

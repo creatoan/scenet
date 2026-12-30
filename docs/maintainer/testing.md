@@ -1266,6 +1266,11 @@ Killed since, by what the tests now hold:
   (`resolve_frames` 75, 76, 199-203; `_bled` 28, 31, 34, 35, 86, 87, 89, 92, 96, 99).
 - **A border round three sides** is one line, wherever the open side is listed
   (`border` 17).
+- **Two pictures with alpha**, each naming its own mask, and what a PDF name may hold
+  (`_shared` 22, 23, 50, 51, 52 and `_name` 7-10 of run `52738699577`, where the leg fell to
+  96.9% of 1,436 mutants). Also killed there: a step after a letter with no glyph (`_shown` 21),
+  the panel a note names (`print_notes` 21, 24) and a digest's twelve digits (`_embedded` 7,
+  accepted until then).
 
 Accepted above, under new numbers: in `pdf.py`, `_linear` 5, `ink` 22 (was 7), `_embedded` 6,
 `_page_content` 3, 9, 10, 29, 35 and 36, `_state` 2 and 3, `_path` 23 and `_Document.write` 131
