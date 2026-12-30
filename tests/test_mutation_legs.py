@@ -20,6 +20,7 @@ from types import ModuleType, SimpleNamespace
 from typing import Any, ClassVar
 
 import pytest
+from mutmut.mutation.file_mutation import mutate_file_contents
 
 from tests import under_mutmut
 from tests.under_mutmut import reads_the_source
@@ -51,26 +52,103 @@ def _sources() -> list[str]:
 
 
 def _matching(patterns: list[str] | tuple[str, ...]) -> set[str]:
-    return {path for path in _sources() if any(fnmatch.fnmatch(path, p) for p in patterns)}
+    files = [pattern.partition("::")[0] for pattern in patterns]
+    return {path for path in _sources() if any(fnmatch.fnmatch(path, p) for p in files)}
+
+
+def _mutants(source: str) -> set[str]:
+    """The names mutmut gives the mutants of this source: `x_f…` and `xǁClassǁmethod…`."""
+    return set(mutate_file_contents("src/scenet/solve/text.py", source).mutant_names)
+
+
+def _parts(mutation: ModuleType) -> dict[str, list[str]]:
+    """Each file split between legs, and the part each of its legs takes, in their order."""
+    found: dict[str, list[str]] = {}
+    for leg in mutation.LEGS:
+        for path in leg.paths:
+            file, split, part = path.partition("::")
+            if split:
+                found.setdefault(file, []).append(part)
+    return found
+
+
+#: A file holding everything that could tell one definition from the next wrongly.
+_DEFINITIONS = """\
+from dataclasses import dataclass
+
+LIMIT = 3
+
+
+def plain(a: int) -> int:
+    return a + 1
+
+
+def spread(
+    a: dict[str, int] = {"k": 1},
+    b: int = 2,
+) -> list[int]:  # noqa: B006 -- a comment already on the header
+    return [a["k"] + b]
+
+
+def one_line(a: int) -> int: return a * 2
+
+
+class Base:
+    def method(self, a: int) -> int:
+        return a - 1
+
+
+@dataclass(frozen=True)
+class Kept(Base):  # noqa: D101
+    size: int = 0
+
+    def other(self) -> int:
+        return self.size * 3
+
+
+def last(a: int) -> int:
+    return a - LIMIT
+"""
+
+#: Three parts that make up `_DEFINITIONS`.
+_THREE = ("..spread", "spread..Kept", "Kept..")
 
 
 class TestTheLegs:
     @reads_the_source  # each leg's job narrows `only_mutate` to the leg before it runs
     def test_every_mutated_file_is_in_exactly_one_leg(self, mutation: ModuleType):
         """A new file under a mutated directory is mutated by the pull request's clean run
-        at once, and fails this until it is given a leg, so no file goes unmutated weekly."""
+        at once, and fails this until it is given a leg, so no file goes unmutated weekly.
+        A file split between legs is in one for each of its parts."""
         mutated = _matching(_only_mutate())
-        seen: dict[str, str] = {}
+        seen: dict[str, list[str]] = {}
         for leg in mutation.LEGS:
-            for path in _matching(leg.paths):
-                assert path not in seen, f"{path} is in {seen[path]} and {leg.name}"
-                seen[path] = leg.name
+            for pattern in leg.paths:
+                split = "::" in pattern
+                for path in _matching([pattern]):
+                    assert split or path not in seen, f"{path} is in {seen[path]} and {leg.name}"
+                    assert not split or "" not in seen.get(path, []), f"{path}: whole and split"
+                    seen.setdefault(path, []).append(pattern.partition("::")[2])
         assert set(seen) == mutated
 
     def test_every_path_of_a_leg_names_a_file(self, mutation: ModuleType):
         for leg in mutation.LEGS:
             for path in leg.paths:
-                assert (ROOT / path).is_file(), f"{leg.name}: {path}"
+                assert (ROOT / path.partition("::")[0]).is_file(), f"{leg.name}: {path}"
+
+    def test_each_part_of_a_split_file_starts_where_the_one_before_ends(self, mutation: ModuleType):
+        """So the legs of a file, listed in the order of the file, leave no definition out and
+        take none twice."""
+        split = _parts(mutation)
+        assert split
+        for file, parts in split.items():
+            assert len(parts) > 1, file
+            ends = [part.partition("..") for part in parts]
+            assert all(dots == ".." for _, dots, _ in ends), file
+            assert [first for first, _, _ in ends] == ["", *(after for _, _, after in ends[:-1])], (
+                file
+            )
+            assert ends[-1][2] == "", file
 
     @pytest.mark.parametrize(
         "module",
@@ -92,15 +170,25 @@ class TestTheLegs:
         for leg in holding:
             assert _matching(leg.paths) <= files, leg.name
 
-    def test_text_is_a_leg_of_its_own(self, mutation: ModuleType):
-        """With the staging modules beside it, `solve/text` ran out of time (#485).
+    @pytest.mark.parametrize(("name", "legs"), [("balloons", 6), ("text", 4)])
+    def test_the_balloons_and_the_text_are_split_into_legs_of_their_own(
+        self, mutation: ModuleType, name: str, legs: int
+    ):
+        """With the staging modules beside it, `solve/text` ran out of time (#485), and
+        each of these two files alone ran out of it again (#579).
 
         Every function of the solver runs under most of the suite, the golden outputs
-        above all, so each survivor costs minutes. Its 44 functions are most of the
-        leg's mutants; the camera, the cast and the staging go in a leg of their own.
+        above all, so each mutant costs minutes. Each file is split between legs that
+        mutate nothing else.
         """
-        (text,) = [leg for leg in mutation.LEGS if leg.name == "solve/text"]
-        assert _matching(text.paths) == {"src/scenet/solve/text.py"}
+        parts = [leg for leg in mutation.LEGS if leg.name.startswith(f"solve/{name}")]
+        assert [leg.name for leg in parts] == [f"solve/{name} {n}" for n in range(1, legs + 1)]
+        for leg in parts:
+            (path,) = leg.paths
+            assert path.startswith(f"src/scenet/solve/{name}.py::"), leg.name
+
+    def test_the_staging_is_a_leg_of_its_own(self, mutation: ModuleType):
+        """The camera, the cast and the staging came out of the text's leg (#485)."""
         (staging,) = [leg for leg in mutation.LEGS if leg.name == "solve/staging"]
         assert _matching(staging.paths) == {
             f"src/scenet/solve/{name}.py"
@@ -283,6 +371,65 @@ class TestNarrowing:
     def test_a_file_with_no_only_mutate_is_refused(self, mutation: ModuleType):
         with pytest.raises(SystemExit, match="only_mutate"):
             mutation.narrowed("[tool.mutmut]\n", ["src/scenet/core.py"])
+
+    def test_a_part_of_a_file_is_mutated_by_marking_the_rest(
+        self, mutation: ModuleType, tmp_path: Path
+    ):
+        (tmp_path / "pyproject.toml").write_text(
+            '[tool.mutmut]\nonly_mutate = ["src/*"]\n', encoding="utf-8"
+        )
+        (tmp_path / "some.py").write_text(_DEFINITIONS, encoding="utf-8")
+        mutation.narrow(tmp_path, ["some.py::spread..Kept"])
+        config = tomllib.loads((tmp_path / "pyproject.toml").read_text(encoding="utf-8"))
+        assert config["tool"]["mutmut"]["only_mutate"] == ["some.py"]
+        marked = (tmp_path / "some.py").read_text(encoding="utf-8")
+        assert marked == mutation.left_to(_DEFINITIONS, "spread..Kept")
+
+    def test_every_part_together_is_the_whole_file(self, mutation: ModuleType, tmp_path: Path):
+        (tmp_path / "pyproject.toml").write_text(
+            '[tool.mutmut]\nonly_mutate = ["src/*"]\n', encoding="utf-8"
+        )
+        (tmp_path / "some.py").write_text(_DEFINITIONS, encoding="utf-8")
+        mutation.narrow(tmp_path, [f"some.py::{part}" for part in _THREE])
+        config = tomllib.loads((tmp_path / "pyproject.toml").read_text(encoding="utf-8"))
+        assert config["tool"]["mutmut"]["only_mutate"] == ["some.py"]
+        assert (tmp_path / "some.py").read_text(encoding="utf-8") == _DEFINITIONS
+
+    @pytest.mark.parametrize(
+        ("part", "why"),
+        [
+            ("spread", "first..after"),
+            ("nowhere..", "no top-level definition 'nowhere'"),
+            ("..LIMIT", "no top-level definition 'LIMIT'"),
+            ("Kept..spread", "holds no definition"),
+        ],
+    )
+    def test_a_part_that_names_nothing_is_refused(self, mutation: ModuleType, part: str, why: str):
+        """A definition renamed or moved in a split file fails the job, not the count."""
+        with pytest.raises(SystemExit, match=why):
+            mutation.left_to(_DEFINITIONS, part)
+
+
+class TestAFileSplitByDefinition:
+    """A leg may take part of a file: the top-level definitions from one up to another."""
+
+    def test_the_parts_hold_every_mutant_once(self, mutation: ModuleType):
+        whole = _mutants(_DEFINITIONS)
+        parts = [_mutants(mutation.left_to(_DEFINITIONS, part)) for part in _THREE]
+        assert all(parts)
+        assert sum(map(len, parts)) == len(whole)
+        assert set().union(*parts) == whole
+
+    @reads_the_source  # mutmut has rewritten the file it would split
+    def test_every_split_file_s_mutants_are_in_one_leg(self, mutation: ModuleType):
+        """mutmut's own count: what its legs try is what the whole file holds, each once."""
+        for file, parts in _parts(mutation).items():
+            source = (ROOT / file).read_text(encoding="utf-8")
+            whole = _mutants(source)
+            found = [_mutants(mutation.left_to(source, part)) for part in parts]
+            assert all(found), file
+            assert sum(map(len, found)) == len(whole), file
+            assert set().union(*found) == whole, file
 
 
 def _stats(**changes: int) -> dict[str, Any]:
@@ -711,6 +858,18 @@ class TestWhatLooksAtTheProcess:
         }
 
 
+def _files_cell(path: str) -> str:
+    """A leg's path as the table's Files column writes it."""
+    file, _, part = path.removeprefix("src/scenet/").partition("::")
+    first, _, after = part.partition("..")
+    cell = f"`{file}`"
+    if first:
+        cell += f", from `{first}`"
+    if after:
+        cell += f" up to `{after}`" if first else f", up to `{after}`"
+    return cell
+
+
 class TestTheDocument:
     """`docs/maintainer/testing.md` gives each leg's score and threshold, as the script has
     them, and the run they were measured on."""
@@ -734,7 +893,7 @@ class TestTheDocument:
     ):
         for leg in mutation.LEGS:
             _, files, mutants, survivors, score, threshold, run = rows[leg.name]
-            assert files == ", ".join(f"`{path.removeprefix('src/scenet/')}`" for path in leg.paths)
+            assert files == ", ".join(_files_cell(path) for path in leg.paths)
             assert int(mutants.replace(",", "")) == leg.mutants, leg.name
             assert int(survivors) == leg.survivors, leg.name
             assert score == f"{leg.score:.1f}%", leg.name

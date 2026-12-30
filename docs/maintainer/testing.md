@@ -444,8 +444,18 @@ job's time limit. One job mutating everything stopped finishing -- three weekly 
 cancelled at 120 minutes ([#345](https://github.com/creatoan/scenet/issues/345)). Each leg runs
 from nothing, every time: mutmut can resume from a kept `mutants/`, but it re-tests only the
 functions whose code changed, so a survivor a new test now kills would stay one, and triage
-would be done against a list that is no longer true. A file under a mutated directory belongs to exactly one leg,
-and `tests/test_mutation_legs.py` fails on a new one until it is given one.
+would be done against a list that is no longer true. A file under a mutated directory belongs to
+exactly one leg, or is split between several, and `tests/test_mutation_legs.py` fails on a new one
+until it is given one.
+
+**A file split between legs.** A leg's path may end in `::first..after`: the functions and classes
+written at the module's level from the one named `first` up to, but not including, the one named
+`after`, an empty name standing for the start or the end of the file. The job's `narrow` step marks
+every other one `# pragma: no mutate block` in its own checkout, which is thrown away with the job,
+so mutmut makes no mutant there and numbers the rest as it does in the whole file. The same test
+holds the parts of a file to follow one another from its start to its end, and counts mutmut's
+own mutants: together the legs try what the whole file holds, each once, a new function included.
+A definition renamed or moved past a boundary fails the job or that test, rather than go untried.
 
 Each leg's job summary gives its score and lists its survivors. Its `mutmut-results-<leg>`
 artifact holds the same list, and `survivors.diff`: every survivor's change, as `mutmut show`
@@ -568,7 +578,8 @@ up the cap long before they use the memory. `tracemalloc`'s peak shows what one 
 `limits.py`, `safe_json.py`, `schema.py`, `safe_yaml.py`, `images.py`, `paths.py`, `lettering.py` and
 `assets/contract.py` and `assets/artwork.py`, mutates only lines the tests cover, and runs mutants without the
 coverage floor, doctests or the documentation examples. To run one leg locally, narrow it
-first, as its job does, and restore the file after:
+first, as its job does, and restore `pyproject.toml`, and the source in which it marked
+definitions, after:
 
 ```bash
 uv run python scripts/mutation.py matrix          # every leg, its paths and threshold
@@ -658,9 +669,17 @@ gallery are what guard them.
 
 | Leg | Files | Mutants | Survivors | Score | Threshold | Run |
 |---|---|---|---|---|---|---|
-| `solve/balloons` | `solve/balloons.py` | 1,351 | 16 | 98.8% | 97% | [`49476265604`](https://github.com/creatoan/scenet/actions/runs/49476265604) |
+| `solve/balloons 1` | `solve/balloons.py`, up to `_half_base` | 1,351 | 16 | 98.8% | 97% | [`49476265604`](https://github.com/creatoan/scenet/actions/runs/49476265604) |
+| `solve/balloons 2` | `solve/balloons.py`, from `_half_base` up to `route_tail` | 1,351 | 16 | 98.8% | 97% | [`49476265604`](https://github.com/creatoan/scenet/actions/runs/49476265604) |
+| `solve/balloons 3` | `solve/balloons.py`, from `route_tail` up to `_Laid` | 1,351 | 16 | 98.8% | 97% | [`49476265604`](https://github.com/creatoan/scenet/actions/runs/49476265604) |
+| `solve/balloons 4` | `solve/balloons.py`, from `_Laid` up to `_Look` | 1,351 | 16 | 98.8% | 97% | [`49476265604`](https://github.com/creatoan/scenet/actions/runs/49476265604) |
+| `solve/balloons 5` | `solve/balloons.py`, from `_Look` up to `_gap_between` | 1,351 | 16 | 98.8% | 97% | [`49476265604`](https://github.com/creatoan/scenet/actions/runs/49476265604) |
+| `solve/balloons 6` | `solve/balloons.py`, from `_gap_between` | 1,351 | 16 | 98.8% | 97% | [`49476265604`](https://github.com/creatoan/scenet/actions/runs/49476265604) |
 | `solve/backdrop` | `solve/backdrop.py` | 1,060 | 8 | 99.2% | 99% | [`49476265604`](https://github.com/creatoan/scenet/actions/runs/49476265604) |
-| `solve/text` | `solve/text.py` | 839 | 86 | 89.7% | 89% | [`44108642164`](https://github.com/creatoan/scenet/actions/runs/44108642164) |
+| `solve/text 1` | `solve/text.py`, up to `FontMetrics` | 839 | 86 | 89.7% | 89% | [`44108642164`](https://github.com/creatoan/scenet/actions/runs/44108642164) |
+| `solve/text 2` | `solve/text.py`, from `FontMetrics` up to `_summed` | 839 | 86 | 89.7% | 89% | [`44108642164`](https://github.com/creatoan/scenet/actions/runs/44108642164) |
+| `solve/text 3` | `solve/text.py`, from `_summed` up to `layout_text` | 839 | 86 | 89.7% | 89% | [`44108642164`](https://github.com/creatoan/scenet/actions/runs/44108642164) |
+| `solve/text 4` | `solve/text.py`, from `layout_text` | 839 | 86 | 89.7% | 89% | [`44108642164`](https://github.com/creatoan/scenet/actions/runs/44108642164) |
 | `solve/staging` | `solve/__init__.py`, `solve/camera.py`, `solve/choice.py`, `solve/figures.py`, `solve/speakers.py`, `solve/staging.py` | 448 | 11 | 97.5% | 97% | [`44108642164`](https://github.com/creatoan/scenet/actions/runs/44108642164) |
 | `solve/page` | `solve/describe.py`, `solve/lines.py`, `solve/page.py`, `solve/sfx.py` | 1,414 | 46 | 96.7% | 96% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
 | `emit/pdf` | `emit/pdf.py` | 1,388 | 32 | 97.7% | 97% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
@@ -713,6 +732,14 @@ any function in `solve/` or `emit/` runs both. They compare the outputs only now
 measured on their own by
 [`44108642164`](https://github.com/creatoan/scenet/actions/runs/44108642164), in which no leg
 took more than 90 minutes.
+
+The default lettering's new face and the bounds on fonts then made both files outgrow a leg each:
+run [`52735880973`](https://github.com/creatoan/scenet/actions/runs/52735880973) cut `solve/text`
+and `solve/balloons` at 240 minutes, with 2,065 of 2,389 and 1,235 of 2,932 mutants tried
+([#579](https://github.com/creatoan/scenet/issues/579)). Setting up took up to 45 minutes of
+each, and a mutant of a function most of the suite reaches took a minute or more. So
+`balloons.py` is split into six legs and `text.py` into four, at the definitions that divide
+what that run measured about evenly.
 
 ### Baseline
 

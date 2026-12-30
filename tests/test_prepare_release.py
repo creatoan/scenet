@@ -434,8 +434,8 @@ def _entries(changelog: str) -> Counter[str]:
 
 
 @pytest.mark.skipif(
-    not _has_the_release(),
-    reason="the history is not fetched (a shallow CI checkout)",
+    not (ROOT / ".git").exists() or not _has_the_release(),
+    reason="a copy of the tree without git, as mutmut's is, or a shallow CI checkout",
 )
 def test_it_makes_the_release_that_was_made_by_hand(tmp_path: Path):
     changed = dict(
