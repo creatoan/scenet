@@ -1473,7 +1473,7 @@ The survivors left are accepted below, numbered from run [`52745522086`](https:/
 
 #### `frontends/`
 
-After the diagnostics work of December ([#368](https://github.com/creatoan/scenet/issues/368), [#462](https://github.com/creatoan/scenet/issues/462), [#651](https://github.com/creatoan/scenet/issues/651)) `frontends/yaml` measured 98.4%, under its 99% ([#579](https://github.com/creatoan/scenet/issues/579), run `50801750862`). `tests/test_yaml_leg_mutants.py` kills its survivors: a list form's named items, an index one past the end of a list, a mark with no buffer or no name, a mark past the end of a document that ends in an `X`, a fault a scene's panel writes over a default, a fault in `page:`, and the rule and place of a panel's fault. Run `50900474308` measured it at 736 mutants and 0 survivors; the rows below that name `_as_written` 7, `locate` 5 and `syntax_error_region` 24 and 30 are gone, since a test kills each. `_validate_panels` 93 and 100 (`if defaults` always true) stay accepted. Two more survived a local run and are accepted: `_validate_panels` 120 and 125 (`rule=exc.rule` left out) and 132 (`source` passed as `None`), since a `PanelSyntaxError` takes its rule from its first finding and its file from its own `source`.
+After the diagnostics work of December ([#368](https://github.com/creatoan/scenet/issues/368), [#462](https://github.com/creatoan/scenet/issues/462), [#651](https://github.com/creatoan/scenet/issues/651)) `frontends/yaml` measured 98.4%, under its 99% ([#579](https://github.com/creatoan/scenet/issues/579), run `50801750862`). `tests/test_yaml_leg_mutants.py` kills its survivors: a list form's named items, an index one past the end of a list, a mark with no buffer or no name, a mark past the end of a document that ends in an `X`, a fault a scene's panel writes over a default, a fault in `page:`, and the rule and place of a panel's fault. Run `50900474308` measured it at 736 mutants and 0 survivors; the rows below that name `_as_written` 7, `locate` 5 and `syntax_error_region` 24 and 30 are gone, since a test kills each. `_validate_panels` 93 and 100 (`if defaults` always true) stay accepted. Of three more that survived a local run, a test now kills `_validate_panels` 120 and 125 (`rule=exc.rule` left out), and 132 (`source` passed as `None`) is accepted, since a `PanelSyntaxError` takes its file from its own `source`.
 
 `frontends/common`: 760 mutants and 7 survivors, 99.1% killed. `frontends/yaml`: 539 mutants and 5 survivors, 99.1% killed.
 Both measured by batch B's run `45503879757`, which numbers their rows; batch B's own are in its table.
@@ -1541,15 +1541,19 @@ After the diagnostics work of December ([#368](https://github.com/creatoan/scene
 A finding that names its panel ([#370](https://github.com/creatoan/scenet/issues/370)) took
 `frontends/yaml` to 97.0%, under its 99% ([#579](https://github.com/creatoan/scenet/issues/579),
 run [`51985411191`](https://github.com/creatoan/scenet/actions/runs/51985411191): 24 survivors of
-807). `tests/test_yaml_leg_mutants.py` kills 16. These 8 are accepted, numbered from that run, and
+807), and `tests/test_yaml_leg_mutants.py` killed 16. `positions.as_written`, which came after,
+took it to 98.7% (run [`52777428033`](https://github.com/creatoan/scenet/actions/runs/52777428033):
+11 survivors of 875). The same file kills 6 of them. The one a user could meet is `as_written` 13:
+with it, `scenet check --deep` stops with a `StopIteration` where a note is about a member of the
+shared cast and the panel lists a cast of its own. These 5 are accepted, numbered from that run, and
 `_validate_panels` 93 and 100 above are 95 and 102 in it:
 
 | Mutants | Change | Why it cannot change an output |
 |---|---|---|
 | `_validate_panels` 95, 102 | `if defaults` always true | Merging no defaults into a panel gives the panel. |
-| `_validate_panels` 122, 127 | a scene error's `rule` as `None`, or left out | The error then takes its first finding's rule, which is the one it was given. |
 | `_validate_panels` 136 | a finding's file given as `None` | The error gives a finding that has no file its own, which is the document's. |
-| `_in_the_scene` 17, 21, 27 | the finding's panel given as `None`, or left out | A finding reads its panel from a path that starts `panels.<name>`, and a finding of one panel had none before. |
+| `as_written` 8 | `and` as `or`: an item is looked for by name in what is no list, or by an index | An entry of a mapping is a pair of nodes and a character of a scalar is text, so neither is the item looked for; a name is never equal to an index. The step stays as given. |
+| `as_written` 11 | a name no item answers to becomes `None`, not itself | `_step` finds no item under either, and the path given back is then read from `path`, not from the step. |
 
 #### `safe_yaml.py`
 

@@ -12,6 +12,7 @@ from typing import cast
 import pytest
 import yaml
 
+from scenet.checks import checked
 from scenet.compose import lowered
 from scenet.diagnostics import Diagnostic
 from scenet.errors import CompositionError, PanelSyntaxError
@@ -20,6 +21,7 @@ from scenet.frontends.positions import (
     KEY,
     Position,
     Region,
+    as_written,
     has_path,
     locate,
     syntax_error_region,
@@ -65,6 +67,36 @@ class TestAnItemThatNamesItself:
         region = locate(text, ("cast", "b", "reference"))
         assert region is not None
         assert region.start.line == 4
+
+
+class TestAStepNoItemOfAListAnswersTo:
+    """A path the compiler makes may name what a list does not hold: the panel's cast is a
+    list, and the member is in the cast every panel shares."""
+
+    def test_it_is_given_back_as_it_was_and_what_was_held_is_counted(self) -> None:
+        text = "cast:\n  - {id: a, marks: [plewds]}\n"
+        assert as_written(text, ("cast", "b", "marks")) == (("cast", "b", "marks"), 1)
+        assert as_written(text, ("cast", "a", "marks", "squeans")) == (
+            ("cast", 0, "marks", "squeans"),
+            3,
+        )
+
+    def test_a_note_on_a_shared_member_is_placed_when_a_panel_lists_others(self) -> None:
+        text = (
+            "panel: {size: [600, 400]}\n"
+            "camera: {shot: extreme_close_up}\n"
+            "cast:\n"
+            "  - {id: a, reference: alice, marks: [plewds]}\n"
+            "panels:\n"
+            "  - {id: one, cast: [{id: b, reference: bob}]}\n"
+        )
+        report = checked(text, deep=True)
+        placed = [
+            (path, item.panel, item.region.start.line if item.region else None)
+            for item, path in zip(report.found, report.paths, strict=True)
+            if item.rule == "cropped-marks"
+        ]
+        assert placed == [(("cast", 0, "marks", 0), "one", 4)]
 
 
 class TestTheKeyStepOfAPath:
@@ -119,6 +151,16 @@ class TestAFaultInOnePanelOfAScene:
     def test_a_path_no_default_writes_is_at_the_panel(self) -> None:
         found = _in_the_scene(_finding(("cast", "a")), "p", {}, {"camera": {}}, None)
         assert found.path == ("panels", "p", "cast", "a")
+
+    def test_the_finding_names_the_panel_by_the_name_it_is_given(self) -> None:
+        # Given, and not read again from the path: a path is not read for a name no panel can have.
+        found = _in_the_scene(_finding(("cast",)), "old man", {}, {}, None)
+        assert found.panel == "old man"
+
+    def test_a_fault_in_a_default_is_in_no_panel(self) -> None:
+        found = _in_the_scene(_finding(("camera",)), "p", {}, {"camera": 1}, None)
+        assert found.path == ("camera",)
+        assert found.panel is None
 
     def test_the_finding_names_the_file(self) -> None:
         source = Path("scene.yaml")
@@ -190,6 +232,19 @@ class TestAFaultInAPanelOfAScene:
         assert error.detail.startswith("in panel 'a': ")
         assert [item.path for item in error.findings] == [("panels", "a", "camera", "shot")]
         assert [item.source for item in error.findings] == [Path("scene.yaml")]
+
+    def test_it_keeps_the_error_s_own_rule_and_not_its_first_finding_s(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # No reading of a panel raises such an error today, and an error may be built so.
+        def refuses(*_: object, **__: object) -> None:
+            raise PanelSyntaxError("m", rule="unknown-pose", findings=[_finding(("cast",))])
+
+        monkeypatch.setattr("scenet.frontends.yaml_front._validate_panel", refuses)
+        with pytest.raises(PanelSyntaxError) as caught:
+            parse_scene_document(_HEAD + "panels: {a: {}}\n")
+        assert caught.value.rule == "unknown-pose"
+        assert [item.rule for item in caught.value.findings] == ["invalid-field"]
 
     def test_a_fault_a_panel_writes_over_a_default_is_in_the_panel(self) -> None:
         text = _HEAD + "camera: {shot: zzz}\npanels:\n  a: {camera: {shot: yyy}}\n"
