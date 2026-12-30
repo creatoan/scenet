@@ -25,15 +25,11 @@
 - {rule: letters are inside, picture: 64-a-manga-script.2-3, issue: "#458"}  # b1, a shout
 
 # The generated panels of invariants_sample.yaml that break a rule today.
-- {rule: letters are inside, sample: sample-17, issue: "#458"}  # a shout
-- {rule: letters are inside, sample: sample-18, issue: "#458"}  # a shout
 - {rule: tails cross no balloon, sample: sample-26, issue: "#387"}
 - {rule: tails cross no balloon, sample: sample-27, issue: "#387"}
 - {rule: tails cross no balloon, sample: sample-28, issue: "#387"}
 - {rule: tails cross no balloon, sample: sample-29, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, sample: sample-06, balloon: b0, share: 13.4, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, sample: sample-17, balloon: b0, share: 13.4, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, sample: sample-18, balloon: b0, share: 13.4, issue: "#387"}
+- {rule: no balloon covers a figure needlessly, sample: sample-06, balloon: b0, share: 6.1, issue: "#387"}
 
 # A matter of degree: a balloon over a figure although a place of its size is free, with the
 # share of itself it covers, in percent. No more than this today: a picture that gets worse

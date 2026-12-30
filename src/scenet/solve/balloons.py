@@ -1823,7 +1823,7 @@ class _Look:
         own: The speaker's body, when it is drawn.
         others: Everybody else's.
         speaker: Who speaks.
-        foreign: The balloons of other speakers.
+        foreign: The balloons of other speakers, as drawn.
         score: What a place costs, infinite where the balloon may not go.
         down: The boxes read before it.
         limits: Where it may go, what is drawn past it included.
@@ -1861,9 +1861,13 @@ class _Look:
         mouth = self.aim(candidate)
         rim = _rim_point(candidate, mouth)
         tail = rim.distance_to(_stop_at_face(rim, mouth, self.speaker.face))
-        apart = min((_gap_between(candidate, other) for other in self.foreign), default=self.em)
+        drawn = self.limits.drawn(candidate)
+        apart = min((_gap_between(drawn, other) for other in self.foreign), default=self.em)
+        # Two shouts' spikes may meet where their boxes do not: a blemish, as a cut spike is.
+        met = any(drawn.overlap_area(other) > 0 for other in self.down.drawn)
         return (
             self.score(candidate)
+            + (W_CUT if met else 0.0)
             + W_TAIL_ROOM * max(0.0, 1.0 - tail / (TAIL_ROOM * self.em))
             + W_APART * max(0.0, 1.0 - apart / self.em)
             + W_TOUCH * self.scene.frame.sides_touched(candidate, 2 * self.gap)
@@ -1982,7 +1986,7 @@ def _better_place(
     own = [hull for actor, hull in scene.hulls.items() if actor == speaker_id]
     others = [hull for actor, hull in scene.hulls.items() if actor != speaker_id]
     others += scene.bystanders.bodies
-    voices = zip(down.boxes, down.voices, strict=True)
+    voices = zip(down.drawn, down.voices, strict=True)
     place = usual.box
     look = _Look(
         scene=scene,

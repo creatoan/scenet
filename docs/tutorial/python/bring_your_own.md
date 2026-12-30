@@ -13,7 +13,7 @@ into the SVG.
 
 The examples use the files in the gallery's folders. Save
 [`puppets/pip.puppet.yaml`](https://github.com/creatoan/scenet/tree/main/examples/gallery/puppets),
-[`fonts/ComicNeue-Regular.ttf`](https://github.com/creatoan/scenet/tree/main/examples/gallery/fonts)
+[`fonts/ComicNeue-Bold.ttf`](https://github.com/creatoan/scenet/tree/main/examples/gallery/fonts)
 and [`art/street.png`](https://github.com/creatoan/scenet/tree/main/examples/gallery/art) in
 folders of those names, beside your scripts.
 
@@ -110,25 +110,25 @@ from pathlib import Path
 import scenet
 from scenet import Font, render
 
-neue = Font.from_bytes(Path("fonts/ComicNeue-Regular.ttf").read_bytes())
-print(neue.family, neue.style)
+bold = Font.from_bytes(Path("fonts/ComicNeue-Bold.ttf").read_bytes())
+print(bold.family, bold.style)
 text = "cast: {a: {reference: alice}}\nscript: [{say: {by: a, text: In my own face.}}]"
 
 default = scenet.compile_panel(text).core.balloons[0]
-result = scenet.compile_panel(text, font=neue)
+result = scenet.compile_panel(text, font=bold)
 print(default.box.width, "->", result.core.balloons[0].box.width)
 
 svg = render(result.core, resources=result.resources)
-print(svg.startswith("<?xml"), neue.sha256 in result.resources)
+print(svg.startswith("<?xml"), bold.sha256 in result.resources)
 ```
 
 ```text
-Comic Neue Regular
-189.31 -> 198.06
+Comic Neue Bold
+198.06 -> 199.29
 True True
 ```
 
-A document can name a font itself, `lettering: {font: fonts/neue.ttf}`, as the
+A document can name a font itself, `lettering: {font: fonts/bold.ttf}`, as the
 [first chapter](compile_and_render.md#what-a-renderer-is-handed-back-resources) did:
 its result's `resources` hand it to the renderer. [Letter in your own
 font](../../howto/letter_in_your_own_font.md) has both, and the faces for italic and bold.
@@ -149,18 +149,18 @@ import scenet
 from scenet import render
 
 text = (
-    "lettering: {font: fonts/neue.ttf}\n"
+    "lettering: {font: fonts/bold.ttf}\n"
     "cast: {a: {reference: alice}}\n"
     "script: [{say: {by: a, text: From memory.}}]\n"
 )
-files = {"fonts/neue.ttf": Path("fonts/ComicNeue-Regular.ttf").read_bytes()}
+files = {"fonts/bold.ttf": Path("fonts/ComicNeue-Bold.ttf").read_bytes()}
 
 result = scenet.compile_panel(text, base=files)
 print(len(result.resources), "font, read from", len(files), "file handed over")
 print(render(result.core, resources=result.resources).startswith("<?xml"))
 
 from_folder = scenet.compile_panel(
-    text.replace("neue.ttf", "ComicNeue-Regular.ttf"), base=Path(".")
+    text.replace("bold.ttf", "ComicNeue-Bold.ttf"), base=Path(".")
 )
 print(from_folder.core.balloons[0].box == result.core.balloons[0].box)
 ```

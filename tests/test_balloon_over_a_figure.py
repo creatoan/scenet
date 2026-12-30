@@ -35,6 +35,7 @@ from scenet.solve.balloons import (
     place_script,
 )
 from scenet.solve.speakers import Speaker
+from tests.invariants import assert_drawn_shapes_are_clear
 
 GALLERY = Path(__file__).parent.parent / "examples" / "gallery"
 
@@ -316,6 +317,28 @@ class TestRoomRoundIt:
         ).core
         first, second = (balloon.box.as_bbox() for balloon in core.balloons)
         assert _gap_between(first, second) > 0.9 * core.balloons[0].font_size
+
+    @pytest.mark.parametrize(
+        ("size", "shot"), [("500, 700", "medium_shot"), ("500, 850", "full_shot")]
+    )
+    def test_the_spikes_of_two_shouts_do_not_meet(self, size: str, shot: str):
+        """Their boxes were clear of each other, and one burst was drawn over the other."""
+        lines = (
+            ("I ran the whole way!", "You ran the wrong way!")
+            if shot == "medium_shot"
+            else ("Wait for me!", "Not that way!")
+        )
+        script = "".join(f"  - say: {{by: ren, kind: shout, text: {line}}}\n" for line in lines)
+        core = scenet.compile_panel(
+            f"panel: {{size: [{size}]}}\ncamera: {{shot: {shot}}}\n"
+            f"cast: {{ren: {{reference: alice}}}}\nscript:\n{script}"
+        ).core
+        assert_drawn_shapes_are_clear(core)
+
+    def test_nor_those_of_two_speakers(self):
+        core = scenet.compile(GALLERY / "64-a-manga-script.script").panels["2-3"].core
+        assert [balloon.kind for balloon in core.balloons] == [BalloonKind.SHOUT] * 2
+        assert_drawn_shapes_are_clear(core)
 
     def test_the_frame_is_left_when_there_is_room(self, monkeypatch: pytest.MonkeyPatch):
         """In the corner of a close-up, a balloon stands off the frame and does not sit on it."""

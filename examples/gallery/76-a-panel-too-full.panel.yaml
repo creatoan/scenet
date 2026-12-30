@@ -10,7 +10,7 @@
 # `lettering: {size: 28}` of your own is never made smaller: write one, and a panel with no
 # room for it is refused as `balloon-placement`.
 
-panel: {size: [700, 800]}
+panel: {size: [720, 800]}
 camera: {shot: close_up}
 
 cast:
@@ -18,7 +18,7 @@ cast:
 
 script:
   - say: {by: alice, text: "You told me the last train left at midnight."}
-  - say: {by: alice, text: "It left at ten. We are walking home, all the way, in the rain!", kind: shout}
+  - say: {by: alice, text: "It left at ten. We are walking home, in the rain!", kind: shout}
 
 # Try this: delete the "# " that starts the last line. Nobody called Carol is in the cast,
 # so a line she speaks is the error `unknown-actor`, on that line.

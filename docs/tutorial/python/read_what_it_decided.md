@@ -66,8 +66,8 @@ for balloon in core.balloons:
 1000.0 800.0 medium_shot scale 1.94
 alice pointing at 96.87 depth 0
 mouth (96.87, 225.31)
-b0 alice ('You forgot', 'your umbrella!') x=243.39 y=229.25 width=203.22 height=100.8
-b1 bob ('I know.',) x=496.66 y=170.22 width=113.93 height=65.8
+b0 alice ('You forgot', 'your umbrella!') x=242.8 y=54.62 width=203.11 height=100.8
+b1 bob ('I know.',) x=494.88 y=170.57 width=115.78 height=65.8
 ```
 
 Every length is in panel units, from the top left corner, `y` downwards. `lines` is the
@@ -141,7 +141,7 @@ print(render(edited) == render(core))
 ```
 
 ```text
-229.25 -> 289.25
+54.62 -> 114.62
 False
 ```
 
