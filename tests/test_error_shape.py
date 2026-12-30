@@ -18,7 +18,9 @@ amending them.
 """
 
 import ast
+import copy
 import inspect
+import pickle
 from pathlib import Path
 from typing import Any
 
@@ -46,6 +48,9 @@ from scenet import (
 from scenet.diagnostics import RULES, Diagnostic, diagnose_source
 from scenet.errors import RuleViolationError
 from scenet.findings import Diagnostic as Finding
+from scenet.frontends.script_front import parse_script_ir
+from scenet.frontends.yaml_front import parse_scene_document
+from scenet.ir import DocumentIR
 from scenet.limits import Limits
 from scenet.solve.text import DEFAULT_FONT_PATH, FontMetrics
 from tests.strategies import LIBRARY, MISTAKES, mistakes
@@ -448,3 +453,107 @@ class TestAFontIsAtTheKeyThatNamesIt:
         assert repr(alone) == repr(regular)
         assert alone is not None
         assert type(alone.regular) is str
+
+
+class TestWhereADocumentAsReadPlacesAFault:
+    """`DocumentIR` carries which panel writes which value, whichever way it was made."""
+
+    LISTED = "cast:\n  - {id: B, reference: bob}\n  - {id: A, reference: alice, pose: nosuch}\n"
+
+    @pytest.mark.parametrize(
+        "document",
+        [
+            parse_scene_document("panels: [{id: one}]"),
+            parse_script_ir(f"---\n{LISTED}---\nPANEL 1\nA\nHi.\n"),
+            parse_script_ir("PANEL 1\nCAPTION: Hi.\n"),
+            DocumentIR(panels={}),
+        ],
+        ids=["scene", "listed script", "script", "by hand"],
+    )
+    def test_it_is_pickled_and_copied(self, document: DocumentIR):
+        read = pickle.loads(pickle.dumps(document))  # noqa: S301 -- made on the line above
+        assert read == document
+        assert copy.deepcopy(document) == document
+        path = ("cast", "A", "pose")
+        assert read._origins.as_written(path) == document._origins.as_written(path)
+
+    def _told(
+        self, folder: Path, text: str, *, name: str = "a.script", limits: Limits | None = None
+    ) -> tuple[scenet.ScenetError, list[Finding]]:
+        document = folder / name
+        document.write_text(text, encoding="utf-8")
+        with pytest.raises(scenet.ScenetError) as caught:
+            scenet.compile(document, limits=limits)
+        found = [
+            item
+            for item in scenet.check(document, deep=True, limits=limits)
+            if item.level == "error"
+        ]
+        assert caught.value.loc in [item.path for item in found]
+        return caught.value, found
+
+    def test_a_member_of_a_script_s_list_is_at_its_index(self, tmp_path: Path):
+        error, (found,) = self._told(tmp_path, f"---\n{self.LISTED}---\nPANEL 1\nA\nHi.\n")
+        assert (error.loc, error.panel) == (("cast", 1, "pose"), "1")
+        assert (found.path, found.panel) == (("cast", 1, "pose"), None)
+        assert found.region is not None
+        assert found.region.start.line == 4
+
+    def test_so_is_one_validation_refuses(self, tmp_path: Path):
+        two = "cast:\n  - {id: B, figure: f}\n  - {id: A, figure: f}\n"
+        error, found = self._told(tmp_path, f"---\n{two}---\nPANEL 1\nA\nHi.\n\nB\nHo.\n")
+        assert (error.rule, error.loc) == ("conflicting-cast", ("cast", 1, "figure"))
+        assert error.loc in [item.path for item in found]
+
+    def test_so_is_one_a_directive_lists(self, tmp_path: Path):
+        directive = "@cast: [{id: B, reference: bob}, {id: A, reference: alice, pose: nosuch}]"
+        error, (found,) = self._told(tmp_path, f"PANEL 1\n{directive}\nA\nHi.\n")
+        assert error.loc == found.path == ("panels", "1", "cast", 1, "pose")
+
+    def test_a_limit_asked_for_is_at_the_panel_s_index(self, tmp_path: Path):
+        text = "panels: [{id: one, cast: [{id: a, reference: alice}, {id: b, reference: bob}]}]"
+        error, (found,) = self._told(
+            tmp_path, text, name="a.scene.yaml", limits=Limits(actors_per_panel=1)
+        )
+        assert error.loc == found.path == ("panels", 0, "cast")
+        assert error.findings[0].panel == found.panel == "one"
+
+    def test_pages_without_panels_are_at_one_key(self, tmp_path: Path):
+        text = (
+            "cast: {a: {reference: alice}}\npages: [{tiers: [{panels: [a]}]}]\n"
+            "page: {size: [500, 500]}\n"
+        )
+        error, (found,) = self._told(tmp_path, text, name="a.scene.yaml")
+        assert error.loc == found.path == ("page",)
+
+    @pytest.mark.parametrize(
+        ("panels", "where"),
+        [("5", ("panels",)), ("{one: {}, two: 5}", ("panels", "two"))],
+    )
+    def test_panels_that_are_no_mapping_have_a_place(
+        self, tmp_path: Path, panels: str, where: tuple[str, ...]
+    ):
+        error, (found,) = self._told(tmp_path, f"panels: {panels}\n", name="a.scene.yaml")
+        assert error.loc == found.path == where
+
+    def test_reading_that_stops_below_a_panel_at_fault_hides_nothing_of_it(self, tmp_path: Path):
+        three = "{A: {figure: F}, B: {figure: F}, C: {figure: F}}"
+        text = (
+            f"---\ncast: {three}\n---\nPANEL 1\nA (OP)\nHi.\n\n"
+            "PANEL 2\n@cast: {A: {reference: bob}}\nA (OP)\nHi.\n"
+        )
+        error, found = self._told(tmp_path, text)
+        assert error.rule == "conflicting-cast"
+        assert [item.rule for item in found] == ["conflicting-cast", "off-panel-speaker"]
+
+    @pytest.mark.parametrize("first", ["{A: {reference: bob}}", "{A: {reference: alice, zz: 1}}"])
+    def test_and_says_no_fault_twice(self, tmp_path: Path, first: str):
+        """Read again, a script stops at the panel above, never where it stopped before."""
+        stops = "@cast: {A: {reference: bob}}\nA (OP)\nHi.\n"
+        text = (
+            f"---\ncast: {{A: {{reference: alice}}}}\n---\nPANEL 1\n@cast: {first}\nA\nHi.\n"
+            f"@staging: [A left_of Z]\n\nPANEL 2\n{stops}\nPANEL 3\n{stops}"
+        )
+        _, found = self._told(tmp_path, text)
+        assert [item.rule for item in found].count("off-panel-speaker") == 1
+        assert len(found) == len(set(found)) == 2

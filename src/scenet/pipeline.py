@@ -1711,15 +1711,17 @@ def _hold_to(limits: Limits, document: DocumentIR, text: str, frontend: Frontend
     found = list(exceeded(document.panels, limits, scene=document.form != "panel"))
     if not found:
         return
+    written = document._origins.as_written  # pyright: ignore[reportPrivateUsage]  # carried for the errors raised here
     raise PanelSyntaxError(
         found[0].message,
         rule=LIMIT_RULE,
-        loc=found[0].loc,
+        loc=written(found[0].loc),
         findings=[
             Diagnostic(
                 rule=LIMIT_RULE,
                 message=item.message,
-                path=item.loc,
+                path=written(item.loc),
+                panel=str(item.loc[1]) if item.loc[0] == "panels" and len(item.loc) > 1 else None,
                 # A syntax that cannot place a path -- a comic script -- places it at the
                 # start, as `scenet check` and the MCP server do: a limit is always located.
                 region=(frontend.locate(text, item.loc) if frontend.locate else None)

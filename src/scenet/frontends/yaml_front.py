@@ -437,7 +437,7 @@ def _scene_document(
                 "needs a `panels:` mapping",
                 source=source,
                 rule="page-layout",
-                loc=("pages",) if "pages" in data else ("page",),
+                loc=(next(key for key in LAYOUT_KEYS if key in data),),
             )
         # A document with no `panels:` key is a single panel. Validated from the mapping
         # already in hand rather than by handing the text back to parse_panel, which
@@ -508,11 +508,15 @@ def _validate_panels(
     """
     panels = data["panels"]
     if not isinstance(panels, dict):
-        raise PanelSyntaxError(PANELS_SHAPE, source=source)
+        raise PanelSyntaxError(PANELS_SHAPE, source=source, loc=("panels",))
     _refuse_too_many(panels, source)
     for name, document in panels.items():
         if not isinstance(document, dict):
-            raise PanelSyntaxError(f"panel '{echo(str(name))}' must be a mapping", source=source)
+            raise PanelSyntaxError(
+                f"panel '{echo(str(name))}' must be a mapping",
+                source=source,
+                loc=("panels", name),
+            )
         problem = IDENTIFIERS.problem(str(name))
         if problem is not None:
             # Refused here, where `scenet check` refuses it, rather than when its file is

@@ -42,6 +42,7 @@ import re
 import unicodedata
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -54,6 +55,7 @@ from scenet.compose import (
     NOT_A_DEFAULT,
     OVER_KEY,
     SCRIPT_KEY,
+    Lowered,
     looks_toward,
     lowered,
     merge,
@@ -545,6 +547,8 @@ class _PanelDraft:
     directive_lines: dict[tuple[str, ...], int] = field(default_factory=dict)
     #: The file line each line of `description` was written on, in step with it.
     description_lines: list[int] = field(default_factory=list)
+    #: Where each member of an `@cast:` written as a list was, by its path in the panel.
+    listed: dict[tuple[str | int, ...], tuple[str | int, ...]] = field(default_factory=dict)
     #: The lines that say the panel is silent, `NO COPY`, and whether each looks like a cue.
     silent: list[tuple[str, int, bool]] = field(default_factory=list)
     #: The events an `(OP)` on a line of its own, or joined by a semicolon, put off panel, and
@@ -3086,7 +3090,8 @@ def _apply_directive(line: str, draft: _PanelDraft, number: int, source: Path | 
             line=number,
         ) from exc
     if key == "cast":
-        draft.settings[key] = _directive_cast(draft.settings[key], number, source)
+        found = _directive_cast(draft.settings[key], number, source)
+        draft.settings[key], draft.listed = found.document["cast"], found.written
     unusable = _unusable_name(draft.settings[key]) if key == "cast" else None
     if unusable is not None:
         raise ScriptSyntaxError(
@@ -3098,7 +3103,7 @@ def _apply_directive(line: str, draft: _PanelDraft, number: int, source: Path | 
     return True
 
 
-def _directive_cast(cast: object, number: int, source: Path | None) -> object:
+def _directive_cast(cast: object, number: int, source: Path | None) -> Lowered:
     """An `@cast:` directive's value, its list form as the mapping form it stands for.
 
     Raises:
@@ -3112,7 +3117,7 @@ def _directive_cast(cast: object, number: int, source: Path | None) -> object:
             line=number,
             rule=found.faults[0].rule,
         )
-    return found.document["cast"]
+    return found
 
 
 def _camera_word(key: str, value: str, number: int, source: Path | None, panel: str) -> str:
@@ -3551,7 +3556,7 @@ def parse_script_document(
 
     notes = list(reading.notes)
     layout = _layout(reading, page_format, source)
-    validated, origins = _validate(panels, front_matter, source, notes, refused=refused)
+    validated, origins = _validate(panels, found, source, notes, refused=refused)
     return ScriptDocument(
         panels=validated,
         lines={
@@ -4017,7 +4022,7 @@ def _composed(
 
 def _validate(
     panels: dict[str, _PanelDraft],
-    front_matter: dict[str, Any],
+    declared: Lowered,
     source: Path | None,
     notes: list[ScriptNote],
     *,
@@ -4030,7 +4035,18 @@ def _validate(
     does not validate goes there, as composed, rather than raise. With the panels comes which
     of its values each one writes, which the merged panels no longer say.
     """
+    front_matter = declared.document
     composed, standing = _composed(panels, source)
+    listed = {
+        ("panels", name, *path): ("panels", name, *written)
+        for name, draft in panels.items()
+        for path, written in draft.listed.items()
+    }
+    origins = Origins(
+        shared=front_matter,
+        panels=composed,
+        as_written=Lowered({}, written={**declared.written, **listed}).where,
+    )
     drawn = _drawn(panels)
     meant = _meant_by_case(panels, front_matter)
     result: dict[str, PanelIR] = {}
@@ -4077,7 +4093,7 @@ def _validate(
                 source=source,
                 line=line,
                 rule=exc.rule,
-                loc=_in_the_script(as_staged(exc.loc, written), name, front_matter, composed[name]),
+                loc=origins.where(("panels", name), as_staged(exc.loc, written)),
                 panel=name,
             ) from exc
         except ValidationError as exc:
@@ -4090,11 +4106,9 @@ def _validate(
                 draft,
                 source,
                 written,
-                place=lambda loc, name=name: _in_the_script(
-                    loc, name, front_matter, composed[name]
-                ),
+                place=partial(origins.where, ("panels", name)),
             ) from exc
-    return result, Origins(shared=front_matter, panels=composed)
+    return result, origins
 
 
 def from_front_matter(
@@ -4115,13 +4129,6 @@ def from_front_matter(
         (True, False)
     """
     return from_the_top(path, declared, written)
-
-
-def _in_the_script(
-    loc: tuple[str | int, ...], name: str, declared: Mapping[str, Any], written: Mapping[str, Any]
-) -> tuple[str | int, ...]:
-    """A path in a panel as one in the script: under the panel, or in the front matter."""
-    return loc if from_front_matter(loc, declared, written) else ("panels", name, *loc)
 
 
 def _first_fault(

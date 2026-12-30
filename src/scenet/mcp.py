@@ -2735,11 +2735,13 @@ def _past_the_servers_limits(source: str, syntax: Syntax) -> list[Diagnostic]:
         document = frontend.parse(source)
     except ScenetError:  # pragma: no cover -- the check above found no error
         return []
+    written = document._origins.as_written  # pyright: ignore[reportPrivateUsage]  # as a compile places it
     return [
         Diagnostic(
             rule=LIMIT_RULE,
             message=item.message,
-            path=item.loc,
+            path=written(item.loc),
+            panel=str(item.loc[1]) if item.loc[0] == "panels" and len(item.loc) > 1 else None,
             region=(frontend.locate(source, item.loc) if frontend.locate else None)
             or DOCUMENT_START,
         )

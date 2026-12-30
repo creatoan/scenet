@@ -6,7 +6,7 @@ written, decided for each value: one member's `pose` may be the panel's own and 
 the scene's. The check always said so. The compile named the panel for every fault it found
 once the panels were read: a font, a picture, a puppet, a pose.
 
-Each document here fails to compile, and what the error says of itself must be one of the
+When a document here fails to compile, what the error says of itself must be one of the
 check's own findings: the same rule, path, message and file, and the same line when it knows one.
 """
 
@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from hypothesis import assume, event, given
+from hypothesis import event, given
 from hypothesis import strategies as st
 
 import scenet
@@ -58,6 +58,7 @@ def _agreed(text: str, name: str, files: dict[str, bytes] | None = None) -> Scen
         else:
             return None
         found = [item for item in scenet.check(document, deep=True) if item.level == "error"]
+    assert len(found) == len(set(found)), "one fault, said twice"
     said = error.findings[0]
     if any(item.rule == said.rule and item.source != document for item in found):
         # In a puppet file or a contract, which the check opens and a compile's error only
@@ -167,7 +168,6 @@ def test_a_fault_is_where_its_value_is_written(
 
 def _event(error: ScenetError | None) -> None:
     event(f"compile: {error.rule if error is not None else 'succeeds'}")
-    assume(error is not None)
 
 
 @given(shared_scenes())

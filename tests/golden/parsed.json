@@ -152,7 +152,7 @@
   "tests/finding_corpus/a-panel-of-no-height.panel.yaml": "3706fbce33d34075ce9ce7dd0bc2b6566aeebcc7e5846b8af8cb37b3f06cb5c8",
   "tests/finding_corpus/a-panel-of-one-unit.panel.yaml": "ef7605e640ad24675b2c8dca8475bd40c795cde3591f98725cb4e559e9b081ec",
   "tests/finding_corpus/a-panel-placed-twice.scene.yaml": "454e881856a67fb84954f8bcc57969bf81f09a04dd753d8d01fa5c90c845a4b2",
-  "tests/finding_corpus/a-panel-that-is-not-a-mapping.scene.yaml": "1b9f5dff8bff612e186560b72eed2760060e326e680def72c48d91785ee9b0b1",
+  "tests/finding_corpus/a-panel-that-is-not-a-mapping.scene.yaml": "57f9a630993c8afa137aac118c54b1aeb597224a72f3418cfefcab636bd3af7c",
   "tests/finding_corpus/a-panel-the-ir-refuses.script": "0adba3129a79c4439c82f9b2c5268b86d6ea40777836b1e677e83c6072fe61ce",
   "tests/finding_corpus/a-panel-twice-with-no-pages.script": "e52423e8795e6b51cd55dcff24d7efac687fc6a4d2852aed5c7894a80689fb4a",
   "tests/finding_corpus/a-panel-with-a-bad-field.script": "a2628ee5733a930f3035f32adae0475480dcc67b1ab0624c4172525ca748eefc",

@@ -293,6 +293,14 @@ def has_path(document: object, path: tuple[str | int, ...]) -> bool:
     return True
 
 
+def _as_read(path: tuple[str | int, ...]) -> tuple[str | int, ...]:
+    """The path itself, for a document that writes no collection as a list.
+
+    A function of the module and no lambda, so that a document can be pickled.
+    """
+    return path
+
+
 @dataclass(frozen=True, slots=True)
 class Origins:
     """Which values of a document each panel writes, and which it takes from the top.
@@ -301,6 +309,9 @@ class Origins:
     every panel before it is read, and a panel then no longer says which of its values were its
     own. This does, one value at a time: a member's `pose` may be the panel's and its
     `reference` the scene's.
+
+    It is of the document as it was read. A panel changed by hand afterwards, under the name it
+    had, is still looked up here, so a fault put in by that change may be placed at the top.
 
     Attributes:
         shared: What every panel takes when it does not write it.
@@ -311,7 +322,7 @@ class Origins:
 
     shared: Mapping[str, Any] = field(default_factory=dict[str, Any])
     panels: Mapping[str, Mapping[str, Any]] = field(default_factory=dict[str, Mapping[str, Any]])
-    as_written: Callable[[tuple[str | int, ...]], tuple[str | int, ...]] = lambda path: path
+    as_written: Callable[[tuple[str | int, ...]], tuple[str | int, ...]] = _as_read
 
     def where(
         self, panel: tuple[str | int, ...], path: tuple[str | int, ...]

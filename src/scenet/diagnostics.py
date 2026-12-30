@@ -2963,7 +2963,8 @@ def diagnose_script(
 
     The script frontend is line-oriented and hand-written, so reading the script stops at
     the first fault rather than collecting -- there is no equivalent of pydantic's
-    error list to gather, so at most one finding of that kind is ever returned.
+    error list to gather, so at most one finding of that kind is ever returned, with the
+    first fault of the panels above it when one of them does not validate.
 
     Once it is read, each panel is validated as a YAML panel is, and one that does not
     validate is reduced as one is: every fault reported, each in the words `build` would
@@ -3000,6 +3001,24 @@ def diagnose_script(
         return [_marker_finding(exc)]
 
 
+def _script_fault(exc: ScriptSyntaxError, source: Path | None, lines: list[str]) -> Diagnostic:
+    """The finding for a fault reading a script stops at, at its line."""
+    return Diagnostic(
+        rule=exc.rule,
+        message=exc.detail,
+        path=exc.loc,
+        source=source,
+        region=whole_line(lines, exc.line or 1)
+        if exc.columns is None or exc.line is None
+        else Region(
+            start=Position(line=exc.line, column=exc.columns[0]),
+            end=Position(line=exc.line, column=exc.columns[1]),
+        ),
+        allowed=exc.findings[0].allowed,
+        suggestion=exc.findings[0].suggestion,
+    )
+
+
 def _diagnose_script(
     text: str,
     *,
@@ -3010,26 +3029,19 @@ def _diagnose_script(
 ) -> list[Diagnostic]:
     """The body of :func:`diagnose_script`, inside its root."""
     lines = normalise_text(text).split("\n")
+    refused: dict[str, RefusedPanel] = {}
     try:
-        refused: dict[str, RefusedPanel] = {}
         document = parse_script_document(text, source=source, refused=refused)
     except ScriptSyntaxError as exc:
-        return [
-            Diagnostic(
-                rule=exc.rule,
-                message=exc.detail,
-                path=exc.loc,
-                source=source,
-                region=whole_line(lines, exc.line or 1)
-                if exc.columns is None or exc.line is None
-                else Region(
-                    start=Position(line=exc.line, column=exc.columns[0]),
-                    end=Position(line=exc.line, column=exc.columns[1]),
-                ),
-                allowed=exc.findings[0].allowed,
-                suggestion=exc.findings[0].suggestion,
-            )
-        ]
+        found = [_script_fault(exc, source, lines)]
+        if refused:
+            # A panel above the one where the reading stopped does not validate, and is what
+            # `build` stops at.
+            try:
+                parse_script_document(text, source=source)
+            except ScriptSyntaxError as first:
+                found.append(_script_fault(first, source, lines))
+        return _in_source_order(found)
     except ScenetError as exc:
         return [
             Diagnostic(
@@ -3050,6 +3062,13 @@ def _diagnose_script(
     found += _diagnose_script_letters(text, document, source, lines, reduced, base=base)
     found += _diagnose_script_setting(text, document, source, reduced, base=base)
     found += _diagnose_script_figures(text, document, source, reduced, base=base)
+    # Each at the value as the script writes it, `cast[2].pose` in a list form. A finding in
+    # another file has a path of its own.
+    written_at = document._origins.as_written  # pyright: ignore[reportPrivateUsage]  # the frontend's, for a finding's place
+    found = [
+        dataclasses.replace(item, path=written_at(item.path)) if item.source == source else item
+        for item in found
+    ]
     if _errors(found):
         return _in_source_order(found)
     panels = document.panels
