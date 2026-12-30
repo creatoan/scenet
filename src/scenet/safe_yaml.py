@@ -663,6 +663,34 @@ def _load_fast(text: str) -> tuple[bool, object]:
         return False, None
 
 
+#: Half of a surrogate pair: a Python `str` holds it, no UTF-8 does, and PyYAML's C loader,
+#: which encodes the text, raised `UnicodeEncodeError` over it.
+_HALF_A_PAIR = re.compile(r"[\ud800-\udfff]")
+
+
+def _refuse_half_a_pair(text: str, *, as_json: bool) -> None:
+    """Refuse a surrogate written in the text itself, where it is written.
+
+    Raises:
+        ProfileError: Rule `syntax`, at the first one.
+    """
+    found = _HALF_A_PAIR.search(text)
+    if found is None:
+        return
+    index = found.start()
+    # Lines as the reader of each counts them: JSON ends one at fewer characters than YAML.
+    ends = r"\r\n|\r|\n" if as_json else r"\r\n|[\r\n\x85\u2028\u2029]"
+    before = re.split(ends, text[:index])
+    line, column = len(before) - 1, len(before[-1])
+    raise ProfileError(
+        "syntax",
+        f"the text holds U+{ord(found.group()):04X}, half of a surrogate pair, which no "
+        "UTF-8 file can hold; delete it",
+        yaml.Mark("<unicode string>", index, line, column, None, index),
+        yaml.Mark("<unicode string>", index + 1, line, column + 1, None, index + 1),
+    )
+
+
 def load(text: str, *, as_json: bool = False) -> object:
     r"""Parse a Scenet YAML document, or a Scenet JSON one.
 
@@ -679,9 +707,9 @@ def load(text: str, *, as_json: bool = False) -> object:
         an untrusted document is: every caller checks its shape before using it.
 
     Raises:
-        ProfileError: A tag, an anchor, an alias, a merge key, a key that is not a scalar,
-            or a tab where a token would start; or, as a :class:`DuplicateKeyError`, a key
-            written twice in one mapping.
+        ProfileError: Half of a surrogate pair, a tag, an anchor, an alias, a merge key, a key
+            that is not a scalar, or a tab where a token would start; or, as a
+            :class:`DuplicateKeyError`, a key written twice in one mapping.
         NestingError: The document is nested too deeply to parse.
         yaml.YAMLError: The text is not valid YAML for any other reason.
 
@@ -695,7 +723,9 @@ def load(text: str, *, as_json: bool = False) -> object:
         ...     print(exc.key, exc.first_line, exc.line)
         alice 2 3
     """
-    if as_json or is_json(text):
+    as_json = as_json or is_json(text)
+    _refuse_half_a_pair(text, as_json=as_json)
+    if as_json:
         from scenet.safe_json import load as load_json  # noqa: PLC0415 -- it imports this
 
         return load_json(text)
@@ -1016,11 +1046,12 @@ def echo(text: str) -> str:
     The one cut every message that repeats what an author wrote goes through: a YAML error, an
     unknown key, an entry of `Diagnostic.allowed` over MCP and SARIF.
 
-    A control character, a line or paragraph separator and a bidirectional control are written
-    out (`\n`, `\x1b`, `\u2028`, `\u202e`), so that what an author wrote can never end a
-    line of a message, forge the line of another finding, move a terminal's cursor or reorder
-    how a line reads. Other format characters, such as the joiner of an emoji, are left as
-    they are. What is written out counts for its length, and the cut never falls inside it.
+    A control character, a line or paragraph separator, a bidirectional control and half of a
+    surrogate pair are written out (`\n`, `\x1b`, `\u2028`, `\u202e`, `\ud800`), so that what
+    an author wrote can never end a line of a message, forge the line of another finding, move
+    a terminal's cursor or reorder how a line reads, and always prints. Other format characters,
+    such as the joiner of an emoji, are left as they are. What is written out counts for its
+    length, and the cut never falls inside it.
 
     The cut never falls inside a character that is written as several: it backs up past a
     combining mark, a joiner or a modifier, so `e` and its accent, or a family emoji, are
@@ -1129,7 +1160,7 @@ _BIDI = frozenset("\u200e\u200f\u061c\u202a\u202b\u202c\u202d\u202e\u2066\u2067\
 
 def _written_out(char: str) -> str:
     """The character, or the escape that writes it out if it is not safe to print."""
-    if char in _BIDI or unicodedata.category(char) in {"Cc", "Zl", "Zp"}:
+    if char in _BIDI or unicodedata.category(char) in {"Cc", "Cs", "Zl", "Zp"}:
         return char.encode("unicode_escape").decode("ascii")
     return char
 

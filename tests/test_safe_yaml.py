@@ -9,13 +9,15 @@ silently losing a known one -- a whole panel, a cast member -- is the worst fail
 import gc
 import re
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 import yaml
 
+import scenet
 from scenet.assets.contract import load_puppet
-from scenet.errors import AssetError
+from scenet.errors import AssetError, PanelSyntaxError
 from scenet.safe_yaml import (
     _ECHO_LIMIT,
     DuplicateKeyError,
@@ -811,3 +813,62 @@ class TestAJsonErrorIsOneSentence:
         for never in ("<json>", 'in "', "\n", "^"):
             assert never not in message, message
         assert message.startswith("expected"), message
+
+
+#: Half of a surrogate pair: a Python `str` holds it, and no UTF-8 does.
+LONE = "\ud800"
+
+
+class TestALoneSurrogate:
+    """PyYAML's C loader encodes the text, so half a pair was a `UnicodeEncodeError` (#348)."""
+
+    @pytest.mark.parametrize(
+        ("text", "line", "column"),
+        [
+            (f"cast: {{a: {{reference: '{LONE}'}}}}", 1, 24),
+            (f"cast:\n  a: {{reference: x{LONE}}}", 2, 19),
+            (f"a: 1\r\nb: 2\rc: {LONE}", 3, 4),
+            (f'{{"cast": {{"a": {{"reference": "{LONE}"}}}}}}', 1, 31),
+            (f'{{"a": 1,\n "b": "{LONE}"}}', 2, 8),
+            (f"a: 1\u2028b: {LONE}", 2, 4),
+            (f'{{"a": "\u2028{LONE}"}}', 1, 9),
+        ],
+    )
+    def test_it_is_refused_where_it_is_written(self, text: str, line: int, column: int):
+        with pytest.raises(ProfileError) as caught:
+            load(text)
+        assert (caught.value.rule, caught.value.line, caught.value.column) == (
+            "syntax",
+            line,
+            column,
+        )
+        assert "U+D800" in caught.value.summary
+        str(caught.value).encode("utf-8")
+
+    @pytest.mark.parametrize(
+        "read",
+        [
+            scenet.compile,
+            scenet.compile_panel,
+            scenet.parse_panel,
+            scenet.parse_scene,
+            scenet.parse_scene_document,
+        ],
+    )
+    def test_every_door_refuses_it_as_a_syntax_error(self, read: Callable[[str], object]):
+        with pytest.raises(PanelSyntaxError) as caught:
+            read(f"cast: {{a: {{reference: '{LONE}'}}}}")
+        assert caught.value.rule == "syntax"
+        str(caught.value).encode("utf-8")
+
+    def test_check_reports_it(self):
+        (finding,) = scenet.check(f"cast: {{a: {{reference: '{LONE}'}}}}")
+        assert finding.rule == "syntax"
+        finding.message.encode("utf-8")
+
+    def test_an_escaped_one_is_written_out_in_a_message(self):
+        """A JSON escape makes one too, and a message that repeats it must still be printable."""
+        assert echo(f"a{LONE}b") == "a\\ud800b"
+        (finding,) = scenet.check('{"cast": {"a": {"reference": "\\ud800"}}}')
+        assert finding.rule == "unknown-puppet"
+        finding.message.encode("utf-8")
