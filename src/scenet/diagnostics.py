@@ -113,9 +113,9 @@ from scenet.frontends.common import (
 from scenet.frontends.positions import (
     DOCUMENT_START,
     KEY,
+    Origins,
     Position,
     Region,
-    has_path,
     locate,
     syntax_error_region,
     whole_line,
@@ -126,12 +126,12 @@ from scenet.frontends.script_front import (
     PanelLines,
     RefusedPanel,
     ScriptDocument,
-    from_front_matter,
+    line_written,
     normalise_text,
     note_findings,
     parse_script_document,
 )
-from scenet.frontends.yaml_front import panels_written
+from scenet.frontends.yaml_front import panel_at, panels_written
 from scenet.images import IMAGE_RULE, load_image
 from scenet.ir import (
     CROSS_FIELD_LATER,
@@ -2620,15 +2620,14 @@ def _diagnose_scene(
             # The panel the error names, and the place in it: compiled as a whole document,
             # every error raised compiling one of its panels says which.
             path = exc.loc or ("pages",)
-            found.append(
-                Diagnostic(
-                    rule=exc.rule,
-                    message=exc.detail,
-                    path=path,
-                    source=source,
-                    region=_nearest(text, path),
-                )
+            fault = Diagnostic(
+                rule=exc.rule,
+                message=exc.detail,
+                path=path,
+                source=source,
+                region=_nearest(text, path),
             )
+            found.append(_met_in(fault, exc.panel, names=list(panels)))
     return found
 
 
@@ -2653,6 +2652,7 @@ def _scene_entries(
     then merges what the panels found there.
     """
     entries: list[_Entry] = []
+    origins = Origins(shared=defaults, panels=composed, written=panels)
     for name, document in composed.items():
         merged = merge(defaults, document) if defaults else document
         beneath = merge(defaults, standing[name]) if defaults else standing[name]
@@ -2676,7 +2676,8 @@ def _scene_entries(
             item = _at_the_panels_masses(item, panels, name, text, source) or item  # noqa: PLW2901
             item = _at_the_relation_written(item, panels, name, text, source) or item  # noqa: PLW2901
             rest = item.path[len(prefix) :] if item.source == source else ()
-            if rest and not has_path(document, rest) and has_path(defaults, rest):
+            writer = origins.writer(name, rest) if rest else name
+            if writer is None:
                 if item.rule == "dropped-relation":
                     # A dropped relation is about one panel: another panel may drop the
                     # same shared relation for another actor, so its path keeps the
@@ -2696,6 +2697,11 @@ def _scene_entries(
                         region=locate(text, pointed_at(item.rule, rest)) or DOCUMENT_START,
                     )
                     entries.append((shared, name))
+            elif writer != name and item.path[1] == name and item.rule != "dropped-relation":
+                # Taken from a panel this one is `over:`, and one fault where that one writes it.
+                path = ("panels", writer, *rest)
+                region = locate(text, pointed_at(item.rule, path)) or DOCUMENT_START
+                entries.append((dataclasses.replace(item, path=path, region=region), name))
             else:
                 # A finding inside another file -- an artwork contract -- is at the same
                 # path however many panels read that file.
@@ -2884,7 +2890,7 @@ def _diagnose_source(
     return _in_source_order(
         forms
         + [
-            dataclasses.replace(item, path=path, panel=names.get(path[:2]))
+            dataclasses.replace(item, path=path, panel=panel_at(item, path, names))
             if item.source == source
             else item
             for item in checked
@@ -3113,18 +3119,17 @@ def _diagnose_script(
                 text, syntax="script", source=source, base=base, library=library, font=_FONT.get()
             )
         except ScenetError as exc:
-            found.append(
-                Diagnostic(
-                    rule=exc.rule,
-                    message=exc.detail,
-                    path=exc.loc,
-                    panel=exc.panel,
-                    source=source,
-                    region=whole_line(lines, document.lines[exc.panel].heading)
-                    if exc.panel in document.lines
-                    else DOCUMENT_START,
-                )
+            fault = Diagnostic(
+                rule=exc.rule,
+                message=exc.detail,
+                path=exc.loc,
+                panel=exc.panel,
+                source=source,
+                region=whole_line(lines, document.lines[exc.panel].heading)
+                if exc.panel in document.lines
+                else DOCUMENT_START,
             )
+            found.append(_met_in(fault, exc.panel))
 
     return _in_source_order(found)
 
@@ -3166,13 +3171,12 @@ class _ScriptReduced(_Reduced):
     ) -> None:
         super().__init__((), script.front, source, staged=staged)
         self.name = name
-        self.lines = written
         self.page = script.lines
-        self.declared = script.declared
-        self.through = _written_through(script.document, name)
+        self.origins = script.document._origins  # pyright: ignore[reportPrivateUsage]  # the frontend's, for a finding's place
+        self.panels = script.document.lines
         self.said = said
-        # What this panel says of the front matter, at the front matter's own path.
-        self.shared: list[Diagnostic] = []
+        # What this panel says of a value it does not write, at the path of the one that does.
+        self.taken: list[Diagnostic] = []
 
     def _finding(
         self,
@@ -3185,27 +3189,30 @@ class _ScriptReduced(_Reduced):
     ) -> Diagnostic | None:
         # The path names the panel, as every other finding in a panel's directives does;
         # a fault in the front matter is in no panel: it is at the front matter's own path,
-        # and said once for all of them (see `_once_at_the_default`).
-        shared = from_front_matter(loc, self.declared, self.through)
+        # and said once for all of them (see `_once_at_the_default`), as is one in a panel
+        # that others are over.
+        writer = self.origins.writer(self.name, loc)
+        shared = writer is None
         if shared:
             # By the place itself: two long ones can be shown alike, cut.
             if (rule, loc, message) in self.said:
                 return None
             self.said.add((rule, loc, message))
         where = spelled_place(loc)
-        line = self.lines.line_of(loc)
+        line = line_written(self.panels, self.origins, self.name, loc)
         finding = Diagnostic(
             rule=rule,
             message=f"line {line}: in PANEL {self.name}, at {where}: {message}"
             if at
             else f"line {line}: in PANEL {self.name}: {message}",
-            path=loc if shared else ("panels", self.name, *loc),
+            path=loc if shared else ("panels", writer, *loc),
+            panel=None if shared else self.name,
             source=self.source,
             region=whole_line(self.page, line),
             **(said or {}),
         )
-        if shared:
-            self.shared.append(finding)
+        if writer != self.name:
+            self.taken.append(finding)
         return finding
 
     def _unusable(self, data: dict[str, Any]) -> list[Diagnostic]:
@@ -3248,7 +3255,7 @@ def _salvaged(
         normalised = reduced.normalised(refused[name].document)
         panel = reduced.validated(normalised) if normalised is not None else None
         reduced.count_the_cast()
-        found += [(item, name if item in reduced.shared else None) for item in reduced.found]
+        found += [(item, name if item in reduced.taken else None) for item in reduced.found]
         reductions[name] = reduced
         if panel is not None:
             panels[name] = panel
@@ -3265,6 +3272,26 @@ def _kept(
     """A panel's findings, but for any about a place its reduction deleted."""
     reduced = reductions.get(name)
     return found if reduced is None else reduced.read_back(found)
+
+
+def _placed_in_script(
+    item: Diagnostic, name: str, document: ScriptDocument, lines: list[str], source: Path | None
+) -> _Entry:
+    """What one panel of a script says of a path in it, where the script writes that value.
+
+    A finding in another file, or in the front matter, is there already. One in a panel is at
+    the line that writes it: of this panel, or of the one it is over, which is then one fault
+    however many panels take it.
+    """
+    origins = document._origins  # pyright: ignore[reportPrivateUsage]  # the frontend's, for a finding's place
+    writer = origins.writer(name, item.path)
+    if item.source != source or writer is None:
+        return item, name
+    line = line_written(document.lines, origins, name, item.path)
+    placed = dataclasses.replace(
+        item, path=("panels", writer, *item.path), region=whole_line(lines, line)
+    )
+    return placed, None if writer == name else name
 
 
 def _script_front_matter(text: str) -> tuple[str, dict[str, Any]]:
@@ -3288,28 +3315,26 @@ def _script_front_matter(text: str) -> tuple[str, dict[str, Any]]:
     return padded, lowered(stripped(loaded)).document if isinstance(loaded, dict) else {}
 
 
-def _written_through(document: ScriptDocument, name: str) -> dict[str, Any]:
-    """What a panel's directives set, with those of every panel it is drawn `@over:`.
-
-    A panel over another inherits that one's directives, and the front matter only beneath
-    both: what it inherits is written in the script, not in the front matter.
-    """
-    chain: list[dict[str, Any]] = []
-    over: str | None = name
-    # Each panel by the name the script gives it, `2-1` for `@over: 1` on page two; bounded,
-    # though a loop of `@over:` is refused before this is asked.
-    while over is not None and len(chain) < len(document.lines):
-        chain.append(dict(document.lines[over].written))
-        over = document.lines[over].over
-    inherited: dict[str, Any] = {}
-    for written in reversed(chain):
-        inherited = merge(inherited, written)
-    return inherited
-
-
 def _without_panel(message: str, panel: str) -> str:
     """A script panel's message without the `line N: in PANEL x, at loc:` it begins with."""
     return re.sub(rf"^line \d+: in PANEL {re.escape(panel)}(?:, at [^:]+)?: ", "", message)
+
+
+def _met_in(item: Diagnostic, first: str | None, *, names: Sequence[str] = ()) -> Diagnostic:
+    """A fault at the value of one panel, with `first`, the panel that has it.
+
+    When that is not the panel whose value it is, but one that is over it, the message says
+    which: the value may be right where it is written. `names` are the document's panels, in
+    order, for a path that gives a panel's index in a list.
+    """
+    if first is None or item.path[:1] != ("panels",) or len(item.path) == 1:
+        return item
+    at = item.path[1]
+    if first != (names[at] if isinstance(at, int) else at):
+        said = item.message.startswith(f"in panel {echo(first)}: ")
+        if not said and _without_panel(item.message, first) == item.message:
+            item = dataclasses.replace(item, message=f"in panel {echo(first)}: {item.message}")
+    return dataclasses.replace(item, panel=first)
 
 
 #: How many panels a fault in a default says the messages of, and in how many characters past
@@ -3352,16 +3377,23 @@ def _once_at_the_default(entries: Iterable[_Entry]) -> list[Diagnostic]:
     told: dict[tuple[str, tuple[str | int, ...], Path | None], dict[str, list[str]]] = {}
     # In the order found, each once: a dictionary, whose keys are not gone through to find one.
     found: dict[Diagnostic | tuple[str, tuple[str | int, ...], Path | None], None] = {}
-    for item, panel in entries:
+    entries = list(entries)
+    taken = {(item.rule, item.path, item.source) for item, panel in entries if panel is not None}
+    for item, finder in entries:
+        key = (item.rule, item.path, item.source)
+        panel = finder
+        if panel is None and key in taken and item.path[:1] == ("panels",):
+            # The panel's own, which another that is over it has too.
+            panel = str(item.path[1])
         if panel is None:
             found.setdefault(item)
             continue
-        key = (item.rule, item.path, item.source)
         said_by_all.setdefault(key, set()).add((item.allowed, item.suggestion))
         said = told.setdefault(key, {})
         if not said:
-            first[key] = item
             found[key] = None
+        if not said or item.path[:2] == ("panels", panel):
+            first[key] = item
         message = _without_panel(item.message, panel)
         said.setdefault(message, []).append(panel)
     merged: list[Diagnostic] = []
@@ -3385,7 +3417,9 @@ def _once_at_the_default(entries: Iterable[_Entry]) -> list[Diagnostic]:
             if others:
                 each.append(f"and otherwise in {others} more panel{'' if others == 1 else 's'}")
             item = dataclasses.replace(item, message="; ".join(each))
-        merged.append(item)
+        having = [panel for panels in said.values() for panel in panels]
+        own = next((panel for panel in having if item.path[:2] == ("panels", panel)), None)
+        merged.append(_met_in(item, own or having[0]))
         shared.add(item)
     return merged
 
@@ -3403,30 +3437,16 @@ def _diagnose_script_setting(
     As `_diagnose_script_lettering`, with one difference: a picture a panel names in its
     own `@setting:` directive is reported at that directive's line.
     """
-    front, declared = _script_front_matter(text)
+    front, _ = _script_front_matter(text)
     lines = normalise_text(text).split("\n")
     found: list[_Entry] = []
     for name, panel in document.panels.items():
-        written = document.lines[name]
-        for item in _kept(
-            reduced, name, _diagnose_setting(panel, front, source, prefix=(), base=base)
-        ):
-            if from_front_matter(item.path, declared, _written_through(document, name)):
-                found.append((item, name))
-                continue
-            found.append(
-                (
-                    dataclasses.replace(
-                        item,
-                        path=("panels", name, *item.path),
-                        source=source,
-                        region=whole_line(
-                            lines, written.directives.get(("setting",), written.heading)
-                        ),
-                    ),
-                    None,
-                )
+        found += (
+            _placed_in_script(item, name, document, lines, source)
+            for item in _kept(
+                reduced, name, _diagnose_setting(panel, front, source, prefix=(), base=base)
             )
+        )
     return _once_at_the_default(found)
 
 
@@ -3445,40 +3465,18 @@ def _diagnose_script_figures(
     at the line that gives it, an `@setting:` directive or the line spoken. Not a panel
     whose setting a fault took away, which leaves its figures nothing to be drawn by.
     """
-    front, declared = _script_front_matter(text)
+    front, _ = _script_front_matter(text)
     lines = normalise_text(text).split("\n")
     found: list[_Entry] = []
     for name, panel in document.panels.items():
-        written = document.lines[name]
         if name in reduced and reduced[name].took(("setting",)):
             continue
-        for item in _kept(
-            reduced, name, _diagnose_figures(panel, front, source, prefix=(), base=base)
-        ):
-            if item.source != source:
-                found.append((item, name))
-                continue
-            if from_front_matter(item.path, declared, _written_through(document, name)):
-                found.append((item, name))
-                continue
-            head = item.path[0] if item.path else None
-            if head == "script" and isinstance(item.path[1], int):
-                line = written.events[item.path[1]]
-            elif head == "setting":
-                line = written.directives.get(("setting",), written.heading)
-            else:
-                line = written.directives.get(("cast",), written.heading)
-            found.append(
-                (
-                    dataclasses.replace(
-                        item,
-                        path=("panels", name, *item.path),
-                        source=source,
-                        region=whole_line(lines, line),
-                    ),
-                    None,
-                )
+        found += (
+            _placed_in_script(item, name, document, lines, source)
+            for item in _kept(
+                reduced, name, _diagnose_figures(panel, front, source, prefix=(), base=base)
             )
+        )
     return _once_at_the_default(found)
 
 
@@ -3496,32 +3494,18 @@ def _diagnose_script_lettering(
     into the front matter. A font a panel declares itself in an `@lettering:` directive
     keeps its panel's name and points at that directive.
     """
-    front, declared = _script_front_matter(text)
+    front, _ = _script_front_matter(text)
     lines = normalise_text(text).split("\n")
     found: list[_Entry] = []
     for name, panel in document.panels.items():
-        written = document.lines[name]
-        for item in _kept(
-            reduced,
-            name,
-            _diagnose_lettering(panel, front, source, prefix=(), base=base),
-        ):
-            if from_front_matter(item.path, declared, _written_through(document, name)):
-                found.append((item, name))
-            else:
-                found.append(
-                    (
-                        dataclasses.replace(
-                            item,
-                            path=("panels", name, *item.path),
-                            source=source,
-                            region=whole_line(
-                                lines, written.directives.get(("lettering",), written.heading)
-                            ),
-                        ),
-                        None,
-                    )
-                )
+        found += (
+            _placed_in_script(item, name, document, lines, source)
+            for item in _kept(
+                reduced,
+                name,
+                _diagnose_lettering(panel, front, source, prefix=(), base=base),
+            )
+        )
     return _once_at_the_default(found)
 
 
@@ -3548,32 +3532,14 @@ def _diagnose_script_cast(
     lines = normalise_text(text).split("\n")
     found: list[_Entry] = []
     for name, panel in document.panels.items():
-        written = document.lines[name]
-        for item in _kept(
-            reduced,
-            name,
-            _diagnose_cast(panel, front, source, prefix=(), library=library, base=base),
-        ):
-            if item.source != source:
-                found.append((item, name))
-                continue
-            actor = item.path[1]
-            if actor in shared and not has_path(_written_through(document, name), item.path):
-                found.append((item, name))
-            else:
-                found.append(
-                    (
-                        dataclasses.replace(
-                            item,
-                            path=("panels", name, *item.path),
-                            source=source,
-                            region=whole_line(
-                                lines, written.directives.get(("cast",), written.heading)
-                            ),
-                        ),
-                        None,
-                    )
-                )
+        found += (
+            _placed_in_script(item, name, document, lines, source)
+            for item in _kept(
+                reduced,
+                name,
+                _diagnose_cast(panel, front, source, prefix=(), library=library, base=base),
+            )
+        )
 
     # A member who speaks from off panel wherever they appear is in no panel's cast, so
     # no panel above checked them -- and a typo in their puppet would go unseen. They are

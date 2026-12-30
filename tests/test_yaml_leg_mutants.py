@@ -19,6 +19,7 @@ from scenet.errors import CompositionError, PanelSyntaxError
 from scenet.frontends.positions import (
     DOCUMENT_START,
     KEY,
+    Origins,
     Position,
     Region,
     as_written,
@@ -130,41 +131,49 @@ def _finding(path: tuple[str | int, ...]) -> Diagnostic:
     return Diagnostic(rule="invalid-field", message="m", path=path)
 
 
+def _origins(own: dict[str, object], defaults: dict[str, object]) -> Origins:
+    """A scene of one panel, `p`, over those defaults."""
+    return Origins(shared=defaults, panels={"p": own}, written={"p": own})
+
+
 class TestAFaultInOnePanelOfAScene:
     def test_a_fault_in_the_panel_is_at_the_panel(self) -> None:
-        found = _in_the_scene(_finding(("cast", "a")), "p", {"cast": {"a": 1}}, {}, None)
+        found = _in_the_scene(_finding(("cast", "a")), "p", _origins({"cast": {"a": 1}}, {}), None)
         assert found.path == ("panels", "p", "cast", "a")
 
     def test_a_default_the_panel_does_not_write_is_at_the_default(self) -> None:
-        found = _in_the_scene(_finding(("camera", "shot")), "p", {}, {"camera": {"shot": 1}}, None)
+        found = _in_the_scene(
+            _finding(("camera", "shot")), "p", _origins({}, {"camera": {"shot": 1}}), None
+        )
         assert found.path == ("camera", "shot")
 
     def test_a_default_the_panel_writes_too_is_at_the_panel(self) -> None:
-        document = {"camera": {"shot": 2}}
-        found = _in_the_scene(_finding(("camera", "shot")), "p", document, document, None)
+        document: dict[str, object] = {"camera": {"shot": 2}}
+        found = _in_the_scene(_finding(("camera", "shot")), "p", _origins(document, document), None)
         assert found.path == ("panels", "p", "camera", "shot")
 
     def test_a_fault_of_the_whole_panel_is_at_the_panel(self) -> None:
-        found = _in_the_scene(_finding(()), "p", {}, {}, None)
+        found = _in_the_scene(_finding(()), "p", _origins({}, {}), None)
         assert found.path == ("panels", "p")
 
     def test_a_path_no_default_writes_is_at_the_panel(self) -> None:
-        found = _in_the_scene(_finding(("cast", "a")), "p", {}, {"camera": {}}, None)
+        found = _in_the_scene(_finding(("cast", "a")), "p", _origins({}, {"camera": {}}), None)
         assert found.path == ("panels", "p", "cast", "a")
 
     def test_the_finding_names_the_panel_by_the_name_it_is_given(self) -> None:
         # Given, and not read again from the path: a path is not read for a name no panel can have.
-        found = _in_the_scene(_finding(("cast",)), "old man", {}, {}, None)
+        origins = Origins(shared={}, panels={"old man": {}})
+        found = _in_the_scene(_finding(("cast",)), "old man", origins, None)
         assert found.panel == "old man"
 
     def test_a_fault_in_a_default_is_in_no_panel(self) -> None:
-        found = _in_the_scene(_finding(("camera",)), "p", {}, {"camera": 1}, None)
+        found = _in_the_scene(_finding(("camera",)), "p", _origins({}, {"camera": 1}), None)
         assert found.path == ("camera",)
         assert found.panel is None
 
     def test_the_finding_names_the_file(self) -> None:
         source = Path("scene.yaml")
-        found = _in_the_scene(_finding(("cast",)), "p", {}, {}, source)
+        found = _in_the_scene(_finding(("cast",)), "p", _origins({}, {}), source)
         assert found.source == source
 
 

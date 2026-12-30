@@ -58,12 +58,15 @@ class Diagnostic:
             `allowed` is set and does not hold it, it is not kept.
         panel: The panel of a scene or a comic script it is in, by the name the compiler
             gives it; `None` for anything else, and for a panel written under a name no panel
-            can have, or in a list with none. Said beside the message and never in it. Read
+            can have, or in a list with none. Said beside the message and not in it. Read
             from the path when that holds the name, `("panels", "two", ...)`; a panel
             written in a list is at an index there, which is not a name, so whoever finds a
             fault in one gives it. Read when the finding is built, and stored:
             `dataclasses.replace(found, path=...)` keeps the panel it had, so give
             `panel=None` with the new path to have it read again.
+            A fault in a value a panel takes through `over:` is at the panel that writes it; when
+            only the one that takes it has the fault, `panel` is that one, and the message says
+            so.
 
     Example:
         >>> import scenet

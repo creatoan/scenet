@@ -199,7 +199,10 @@ class ScenetError(Exception):
         panel: The panel of a scene or a comic script being compiled when it was raised;
             `None` for a lone panel, and for an error raised reading the document.
         findings: Every fault it stands for, the first of them its `rule` and `loc`. One,
-            built from the error's own, unless validation found several.
+            built from the error's own, unless validation found several. A compile stops at
+            the first panel that has the fault, so for a value taken through `over:` the
+            finding's `panel` may be the one that takes it where `scenet check` names the one
+            that writes it, at the same path.
     """
 
     #: The rule an error of this class breaks, unless it is built with another.

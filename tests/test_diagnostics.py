@@ -1524,18 +1524,19 @@ class TestWhereAnInheritedFaultIsReported:
         ],
         ids=["a member of its own", "a member of the front matter's", "lettering"],
     )
-    def test_a_script_panel_over_another_reports_at_its_heading(self, directive: str, rule: str):
-        """Never at the front matter, whose own value is sound: what the panel inherits is the
-        overriding panel's."""
+    def test_a_script_panel_over_another_has_its_fault_where_it_is_written(
+        self, directive: str, rule: str
+    ):
+        """Never at the front matter, whose own value is sound: at the directive both read."""
         script = (
             "---\ncast: {ALICE: {reference: alice}}\n---\n"
             f"PANEL 1\n{directive}\nALICE\nHello.\n\nPANEL 2\n@over: 1\nALICE\nAgain.\n"
         )
         found = diagnose_script(script)
-        assert [(item.rule, item.panel) for item in found] == [(rule, "1"), (rule, "2")]
-        assert [item.region.start.line for item in found if item.region] == [5, 9]
+        assert [(item.rule, item.panel) for item in found] == [(rule, "1")]
+        assert [item.region.start.line for item in found if item.region] == [5]
 
-    def test_a_panel_over_another_on_a_later_page_reports_at_its_heading(self):
+    def test_a_panel_over_another_on_a_later_page_has_its_fault_there(self):
         """`@over: 1` on page two is panel `2-1`, as the script reads it, not page one's."""
         script = (
             "---\ncast: {ALICE: {reference: alice}}\n---\nPAGE ONE\n\nPANEL 1\nALICE\nHi.\n\n"
@@ -1543,11 +1544,8 @@ class TestWhereAnInheritedFaultIsReported:
             "PANEL 2\n@over: 1\nALICE\nAgain.\n"
         )
         found = diagnose_script(script)
-        assert [(item.rule, item.panel) for item in found] == [
-            ("unknown-puppet", "2-1"),
-            ("unknown-puppet", "2-2"),
-        ]
-        assert [item.region.start.line for item in found if item.region] == [13, 17]
+        assert [(item.rule, item.panel) for item in found] == [("unknown-puppet", "2-1")]
+        assert [item.region.start.line for item in found if item.region] == [13]
 
 
 RULE_ID = "invalid-identifier"

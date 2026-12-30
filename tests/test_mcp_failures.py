@@ -135,11 +135,9 @@ class TestFailuresAsData:
 
     def test_a_finding_in_a_panel_of_a_scene_names_it(self):
         broken = SCENE.replace("by: alice", "by: bpb")
-        # `second` is drawn over `first`, and says what it says.
-        assert [item["panel"] for item in findings(call("render", {"source": broken}))] == [
-            "first",
-            "second",
-        ]
+        # `second` is drawn over `first`, and says what it says: one fault, where it is written.
+        (finding,) = findings(call("render", {"source": broken}))
+        assert finding["panel"] == "first"
 
     def test_a_server_bounded_in_time_returns_them_too(self):
         result = call("compile", {"source": UNKNOWN_ACTOR}, timeout=60)

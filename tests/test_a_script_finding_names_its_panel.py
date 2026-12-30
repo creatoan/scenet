@@ -15,7 +15,8 @@ import scenet
 from scenet.cli import main
 from scenet.diagnostics import Diagnostic, diagnose_script, to_sarif
 from scenet.errors import ScenetError
-from scenet.frontends.script_front import from_front_matter, parse_script_ir
+from scenet.frontends.positions import Origins
+from scenet.frontends.script_front import parse_script_ir
 
 pytest.importorskip("mcp")
 
@@ -119,19 +120,20 @@ class TestTheFrontMatterIsInNoPanel:
 
 
 @pytest.mark.parametrize(
-    ("declared", "written", "shared"),
+    ("declared", "written", "writer"),
     [
-        ({"cast": {"A": {}}}, {}, True),
-        ({"cast": {"A": {}}}, {"cast": {"A": {}}}, False),
-        ({}, {"cast": {"A": {}}}, False),
+        ({"cast": {"A": {}}}, {}, None),
+        ({"cast": {"A": {}}}, {"cast": {"A": {}}}, "1"),
+        ({}, {"cast": {"A": {}}}, "1"),
         # Written nowhere, as a field that is missing is: not the front matter's.
-        ({}, {}, False),
+        ({}, {}, "1"),
     ],
 )
 def test_the_front_matter_s_own_is_what_it_alone_writes(
-    declared: dict[str, Any], written: dict[str, Any], shared: bool
+    declared: dict[str, Any], written: dict[str, Any], writer: str | None
 ):
-    assert from_front_matter(("cast", "A"), declared, written) is shared
+    origins = Origins(shared=declared, panels={"1": written}, written={"1": written})
+    assert origins.writer("1", ("cast", "A")) == writer
 
 
 @pytest.mark.parametrize(

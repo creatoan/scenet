@@ -7974,26 +7974,6 @@
       ],
       "rule": "invalid-field",
       "source": "tests/finding_corpus/staging-inherited-over-a-panel.scene.yaml"
-    },
-    {
-      "fingerprint": "a2286df5e0bbb13ad326ed6f2912c7d9",
-      "level": "error",
-      "message": "in staging entry 'alice beside bob': unknown predicate 'beside'; known predicates are behind, ground_shared_with, in_front_of, left_of, looking_at, right_of",
-      "panel": "two",
-      "path": [
-        "panels",
-        "two",
-        "staging",
-        0
-      ],
-      "region": [
-        5,
-        8,
-        5,
-        19
-      ],
-      "rule": "invalid-field",
-      "source": "tests/finding_corpus/staging-inherited-over-a-panel.scene.yaml"
     }
   ],
   "tests/finding_corpus/staging-inherited-over-a-panel.scene.yaml --deep": [
@@ -8013,26 +7993,6 @@
         19,
         4,
         35
-      ],
-      "rule": "invalid-field",
-      "source": "tests/finding_corpus/staging-inherited-over-a-panel.scene.yaml"
-    },
-    {
-      "fingerprint": "a2286df5e0bbb13ad326ed6f2912c7d9",
-      "level": "error",
-      "message": "in staging entry 'alice beside bob': unknown predicate 'beside'; known predicates are behind, ground_shared_with, in_front_of, left_of, looking_at, right_of",
-      "panel": "two",
-      "path": [
-        "panels",
-        "two",
-        "staging",
-        0
-      ],
-      "region": [
-        5,
-        8,
-        5,
-        19
       ],
       "rule": "invalid-field",
       "source": "tests/finding_corpus/staging-inherited-over-a-panel.scene.yaml"
@@ -9204,28 +9164,6 @@
       ],
       "rule": "word-limit",
       "source": "tests/finding_corpus/words-inherited-over-a-panel.scene.yaml"
-    },
-    {
-      "fingerprint": "e1c52bc505ddceb7566fd2cd44ad2313",
-      "level": "note",
-      "message": "this balloon holds 26 words; Dark Horse asks for about 25 a balloon or caption at most",
-      "panel": "two",
-      "path": [
-        "panels",
-        "two",
-        "script",
-        0,
-        "say",
-        "text"
-      ],
-      "region": [
-        5,
-        8,
-        5,
-        19
-      ],
-      "rule": "word-limit",
-      "source": "tests/finding_corpus/words-inherited-over-a-panel.scene.yaml"
     }
   ],
   "tests/finding_corpus/words-inherited-over-a-panel.scene.yaml --deep": [
@@ -9247,28 +9185,6 @@
         42,
         4,
         239
-      ],
-      "rule": "word-limit",
-      "source": "tests/finding_corpus/words-inherited-over-a-panel.scene.yaml"
-    },
-    {
-      "fingerprint": "e1c52bc505ddceb7566fd2cd44ad2313",
-      "level": "note",
-      "message": "this balloon holds 26 words; Dark Horse asks for about 25 a balloon or caption at most",
-      "panel": "two",
-      "path": [
-        "panels",
-        "two",
-        "script",
-        0,
-        "say",
-        "text"
-      ],
-      "region": [
-        5,
-        8,
-        5,
-        19
       ],
       "rule": "word-limit",
       "source": "tests/finding_corpus/words-inherited-over-a-panel.scene.yaml"

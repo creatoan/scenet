@@ -377,14 +377,14 @@ class TestScriptPictures:
         source.write_text(script, encoding="utf-8")
         return diagnose_script(script, source=source)
 
-    def test_a_picture_inherited_through_over_is_at_the_heading(self, tmp_path: Path) -> None:
+    def test_a_picture_inherited_through_over_is_where_it_is_written(self, tmp_path: Path) -> None:
         script = (
             HEAD + "PANEL 1\n@setting: {image: nowhere.png}\nA\nHi.\n\nPANEL 2\n@over: 1\nA\nHi.\n"
         )
         found = _of(self._check(tmp_path, script), "image-file")
-        assert [(item.panel, _line(item)) for item in found] == [("1", 5), ("2", 9)]
+        assert [(item.panel, _line(item)) for item in found] == [("1", 5)]
 
-    def test_a_missing_contract_inherited_through_over_is_at_the_heading(
+    def test_a_missing_contract_inherited_through_over_is_where_it_is_written(
         self, tmp_path: Path
     ) -> None:
         self._files(tmp_path, contract_too=False)
@@ -395,10 +395,9 @@ class TestScriptPictures:
         found = _errors(self._check(tmp_path, script))
         assert [(item.path[:3], _line(item)) for item in found] == [
             (("panels", "1", "setting"), 5),
-            (("panels", "2", "setting"), 9),
         ]
 
-    def test_a_figure_with_no_picture_inherited_through_over_is_at_the_heading(
+    def test_a_figure_with_no_picture_inherited_through_over_is_where_it_is_written(
         self, tmp_path: Path
     ) -> None:
         script = (
@@ -406,7 +405,7 @@ class TestScriptPictures:
             "PANEL 1\n@cast: {ANA: {figure: ana}}\nANA\nHi.\n\nPANEL 2\n@over: 1\nANA\nHi.\n"
         )
         found = _of(self._check(tmp_path, script), "unknown-figure")
-        assert [(item.panel, _line(item)) for item in found] == [("1", 5), ("2", 9)]
+        assert [(item.panel, _line(item)) for item in found] == [("1", 5)]
 
     def test_a_panel_whose_picture_was_cut_does_not_end_the_search(self, tmp_path: Path) -> None:
         self._files(tmp_path, contract_too=True)

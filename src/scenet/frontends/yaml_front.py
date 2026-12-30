@@ -5,7 +5,7 @@ same IR. Keeping parsing separate from the IR is what makes that possible withou
 touching anything downstream.
 """
 
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -47,7 +47,6 @@ from scenet.frontends.positions import (
     Origins,
     Position,
     Region,
-    from_the_top,
     locate,
     syntax_error_region,
 )
@@ -197,6 +196,16 @@ def panels_written(found: Lowered) -> dict[Loc, str]:
     }
 
 
+def panel_at(item: Diagnostic, path: Loc, names: Mapping[Loc, str]) -> str | None:
+    """The panel of a finding once its path is the one the document writes, `names` its lists'.
+
+    The one it is in; or the one it was found in, where that is another that is over it.
+    """
+    if item.path[:1] == ("panels",) and item.panel not in (None, *item.path[1:2]):
+        return item.panel
+    return names.get(path[:2])
+
+
 def _as_written(
     found: Lowered, exc: PanelSyntaxError | CompositionError
 ) -> PanelSyntaxError | CompositionError:
@@ -207,7 +216,7 @@ def _as_written(
     """
     names = panels_written(found)
     findings = [
-        replace(item, path=path, panel=names.get(path[:2]))
+        replace(item, path=path, panel=panel_at(item, path, names))
         for item in exc.findings
         for path in (found.where(item.path),)
     ]
@@ -559,6 +568,7 @@ def _validate_panels(
         # survives. Both are SourceError, so a caller that does not care is unaffected.
         raise CompositionError(exc.detail, source=source, loc=exc.loc) from exc
     standing = resolve_beneath(panels)
+    origins = Origins(shared=defaults, panels=composed, written=panels)
 
     result: dict[str, PanelIR] = {}
     for name, document in composed.items():
@@ -582,34 +592,28 @@ def _validate_panels(
                 source=source,
                 rule=exc.rule,
                 panel=name,
-                findings=[
-                    _in_the_scene(item, name, document, defaults, source) for item in exc.findings
-                ],
+                findings=[_in_the_scene(item, name, origins, source) for item in exc.findings],
             ) from exc
     # A default every panel overrides was read by none of them, and is written all the same.
     check_defaults(defaults, source)
-    return result, Origins(shared=defaults, panels=composed)
+    return result, origins
 
 
 def _in_the_scene(
     finding: Diagnostic,
     name: str,
-    document: dict[str, Any],
-    defaults: dict[str, Any],
+    origins: Origins,
     source: Path | None,
 ) -> Diagnostic:
     """A fault in one panel of a scene, at its place in the scene, as `check` places it.
 
-    That is inside the panel; or, for a default the panel inherits and does not write, where
-    the default is written, once for every panel that reads it.
+    That is inside the panel, or the one it is `over:` that writes the value; or, for a default
+    the panel inherits and does not write, where the default is written, once for every panel
+    that reads it.
     """
-    path = finding.path
-    inherited = path and from_the_top(path, defaults, document)
+    path = origins.where(("panels", name), finding.path)
     return replace(
-        finding,
-        path=path if inherited else ("panels", name, *path),
-        source=source,
-        panel=None if inherited else name,
+        finding, path=path, source=source, panel=name if path[:1] == ("panels",) else None
     )
 
 

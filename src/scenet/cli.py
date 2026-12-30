@@ -1231,7 +1231,8 @@ def _located(item: Diagnostic) -> str:
     start = item.region.start if item.region else DOCUMENT_START.start
     place = "" if item.region is None and item.level == "note" else f"{start.line}:{start.column}:"
     level = "note: " if item.level == "note" else ""
-    panel = f"[panel {echo(item.panel)}] " if item.panel is not None else ""
+    named = item.panel is None or item.message.startswith(f"in panel {echo(item.panel)}: ")
+    panel = "" if named else f"[panel {echo(str(item.panel))}] "
     return f"{where}:{place} {level}{item.rule}: {panel}{item.message}"
 
 

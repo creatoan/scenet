@@ -5,6 +5,5 @@
   a `panels` written as a list, it is at the item: `cast.0.pose`, and `scenet check` now
   says the same of a comic script's. The error's `loc` and `findings[0].path` change for these
   faults. So does `findings[0].panel`, which is `None` for a value every panel takes, as it is in
-  no one of them; the error's own `panel` still names the first panel that has it. A value a panel
-  takes from the one it is `over:` is still placed in the panel that takes it. A
+  no one of them; the error's own `panel` still names the first panel that has it. A
   `panels:` that is no mapping, or a panel of it that is none, now has its place in the error too.
