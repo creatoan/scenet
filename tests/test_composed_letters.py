@@ -132,12 +132,13 @@ class TestTheLetterDrawn:
         assert len(letters) == len(text)
         assert letters[0] == "ạ"
 
-    @given(st.text(st.sampled_from("aeoxAE đ" + GRAVE + ACUTE + CIRCUMFLEX + DOT_BELOW + OGONEK)))
-    def test_what_is_drawn_reads_as_what_was_written(self, text: str):
-        for face in (load_metrics(), _Has("aeoxAE đáâạậéêẹệ")):
-            letters = face.letters(text)
-            assert len(letters) == len(text)
-            assert _composed("".join(letters)) == _composed(text)
+
+@given(st.text(st.sampled_from("aeoxAE đ" + GRAVE + ACUTE + CIRCUMFLEX + DOT_BELOW + OGONEK)))
+def test_what_is_drawn_reads_as_what_was_written(text: str):
+    for face in (load_metrics(), _Has("aeoxAE đáâạậéêẹệ")):
+        letters = face.letters(text)
+        assert len(letters) == len(text)
+        assert _composed("".join(letters)) == _composed(text)
 
 
 class TestMeasuredAsDrawn:
