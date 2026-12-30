@@ -775,3 +775,20 @@ class TestTheSchemasSayTheSame:
         for inside, outside in ((low, low - step), (200_000_000, 200_000_001)):
             assert not _faults(schema, _with(_contract(), keys, inside))
             assert _faults(schema, _with(_contract(), keys, outside))
+
+
+@pytest.mark.parametrize(
+    ("keys", "value"),
+    [
+        (("joints", "root2"), {"offset": [5, 5]}),
+        (("joints", "root", "parent"), "head"),
+        (("landmarks", "head_top"), 7),
+    ],
+)
+def test_a_program_that_builds_a_puppet_is_shown_the_value(keys: Keys, value: object):
+    with pytest.raises(ValidationError) as caught:
+        PuppetSpec.model_validate(_with(_puppet(), keys, value))
+    (error,) = caught.value.errors()
+    assert error["loc"] == keys
+    shown = error["input"]
+    assert shown == (JointSpec.model_validate(value) if isinstance(value, dict) else value)

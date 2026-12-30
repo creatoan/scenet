@@ -53,6 +53,7 @@ import tomllib
 from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import BinaryIO, ClassVar
 
@@ -65,6 +66,7 @@ from scenet.errors import (
     PanelSyntaxError,
     RuleViolationError,
     SourceError,
+    apart,
     compiling,
 )
 from scenet.frontends.common import errors_of
@@ -799,6 +801,7 @@ class NamedFileError(PanelSyntaxError):
             as a whole.
         region: The fault's span in the file's text, when it was parsed far enough to find
             it.
+        fault: What is wrong and where in the file, with nothing of the document.
     """
 
     #: What a file of this kind is called in a message, before its path.
@@ -831,26 +834,31 @@ class NamedFileError(PanelSyntaxError):
         super().__init__(
             f"{self.KIND} {echo_quoted(file)}{line}: {message}", rule=self.RULE, loc=loc
         )
-        self._said = message
+        self.fault = FileFault(message, inner, region)
 
 
-def named_at[E: NamedFileError](error: E, loc: tuple[str | int, ...]) -> E:
-    """The same fault, for a document that names the file at another place.
+@dataclass(frozen=True, slots=True)
+class FileFault:
+    """What is wrong in a file a document names, and where in it: nothing of the document.
 
-    Args:
-        error: The fault.
-        loc: Where in the document the file is named.
+    Whoever reads the file makes the error of it, with what it alone knows: the kind of file,
+    the path the document reaches it by, and where the document names it.
 
-    Returns:
-        A new error, alike but for its `loc`, raised from nothing yet.
+    Attributes:
+        message: What is wrong, without the file's name.
+        inner: Where in the file, in pydantic's `loc` form.
+        region: Where in its text.
     """
-    return type(error)(
-        error._said,  # pyright: ignore[reportPrivateUsage]  # its own module's
-        file=error.file,
-        inner=error.inner,
-        region=error.region,
-        loc=loc,
-    )
+
+    message: str
+    inner: tuple[str | int, ...] = ()
+    region: Region | None = None
+
+    def error[E: NamedFileError](
+        self, kind: type[E], *, file: str, loc: tuple[str | int, ...]
+    ) -> E:
+        """The error to raise of it, for the document that names the file `file` at `loc`."""
+        return kind(self.message, file=file, inner=self.inner, region=self.region, loc=loc)
 
 
 def read_model[M: BaseModel](
@@ -974,7 +982,8 @@ def model_of[M: BaseModel](
     # Its extension keys are nobody's, and its own keys -- its language, its schema -- are
     # not the model's: a file of a later language is that, and nothing else (#357).
     head, raw = split_head(stripped(raw), ASSET_KEYS)
-    later = language_fault(head)
+    with apart():
+        later = language_fault(head)
     if later is not None:
         raise error(
             f"scenet: {later}" if quoted else "its `scenet:` is not a language this Scenet reads",
@@ -984,10 +993,13 @@ def model_of[M: BaseModel](
             loc=loc,
         )
     try:
-        AssetHead.model_validate(head)
-        return model.model_validate(raw), text
+        # What a validator says is of this file, whatever is being compiled.
+        with apart():
+            AssetHead.model_validate(head)
+            return model.model_validate(raw), text
     except ValidationError as exc:
-        first = errors_of(exc)[0]
+        with apart():
+            first = errors_of(exc)[0]
         original = (first.get("ctx") or {}).get("error")
         if isinstance(original, RuleViolationError):
             inner, message = original.loc, str(original)

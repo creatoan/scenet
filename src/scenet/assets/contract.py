@@ -206,14 +206,14 @@ def out_of_range(bound: str) -> PydanticCustomError:
     return PydanticCustomError("out_of_range", "{said}", {"said": bound})
 
 
-def _out_of_place(bound: str, *loc: str | int) -> ValidationError:
+def _out_of_place(bound: str, value: object, *loc: str | int) -> ValidationError:
     """An `out_of_range` of one key, found by a validator of the whole puppet.
 
     pydantic would put a plain one at the top of the file. It keeps the place of one that a
     validation error of its own carries.
     """
     return ValidationError.from_exception_data(
-        "PuppetSpec", [InitErrorDetails(type=out_of_range(bound), loc=loc, input=None)]
+        "PuppetSpec", [InitErrorDetails(type=out_of_range(bound), loc=loc, input=value)]
     )
 
 
@@ -895,7 +895,12 @@ class PuppetSpec(Strict):
                 "landmarks",
             )
         if self.landmarks[Landmark.HEAD_TOP] != 0:
-            raise _out_of_place(_NOT_THE_ORIGIN, "landmarks", Landmark.HEAD_TOP.value)
+            raise _out_of_place(
+                _NOT_THE_ORIGIN,
+                self.landmarks[Landmark.HEAD_TOP],
+                "landmarks",
+                Landmark.HEAD_TOP.value,
+            )
 
         declared = [landmark for landmark in Landmark if landmark in self.landmarks]
         for earlier, later in pairwise(declared):
@@ -934,11 +939,13 @@ class PuppetSpec(Strict):
                 f"puppet '{echo(self.name)}': root joint '{echo(self.root)}' is not defined", "root"
             )
         if self.joints[self.root].parent is not None:
-            raise _out_of_place(_ROOT_WITH_A_PARENT, "joints", self.root, "parent")
+            raise _out_of_place(
+                _ROOT_WITH_A_PARENT, self.joints[self.root].parent, "joints", self.root, "parent"
+            )
 
         for name, joint in self.joints.items():
             if joint.parent is None and name != self.root:
-                raise _out_of_place(_NO_PARENT, "joints", name)
+                raise _out_of_place(_NO_PARENT, joint, "joints", name)
             if joint.parent is not None and joint.parent not in self.joints:
                 raise _fault(
                     f"puppet '{echo(self.name)}': joint '{echo(name)}' names unknown "

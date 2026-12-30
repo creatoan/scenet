@@ -157,6 +157,20 @@ def compiling(
         _COMPILING.reset(token)
 
 
+@contextmanager
+def apart() -> Generator[None, None, None]:
+    """Name nothing that is being compiled, for errors built about another file than the document.
+
+    A validator of a file the document names says where in *that* file it is wrong. Placed in the
+    panel being compiled, its path would lead nowhere there, and would name the panel.
+    """
+    token = _COMPILING.set(_Compiling())
+    try:
+        yield
+    finally:
+        _COMPILING.reset(token)
+
+
 class ScenetError(Exception):
     """Root of every error Scenet raises.
 

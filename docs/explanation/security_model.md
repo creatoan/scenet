@@ -57,7 +57,8 @@ vulnerability.
 - **Bounded work in the compiler itself.** Over MCP, each call is stopped after its time; on
   the command line and through the API, a document whose balloons hold hundreds of words can
   take minutes to place, and one that asks for a page of enormous size can take memory to
-  match. Run a compile of documents you do not trust in a process with a time and a memory
+  match. A picture whose artwork contract has the 100,000 corners it may have costs seconds for
+  each panel lettered over it, and a document may hold many panels. Run a compile of documents you do not trust in a process with a time and a memory
   limit of its own.
 - **Authentication, encryption, and rate limits** for `scenet mcp` over HTTP: put them in
   front of it.
