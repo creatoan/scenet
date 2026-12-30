@@ -33,7 +33,14 @@ import pytest
 
 from scenet import __version__
 from scenet.cli import build_parser, main
-from scenet.diagnostics import RULES, Diagnostic, diagnose_script, diagnose_source, to_sarif
+from scenet.diagnostics import (
+    RULES,
+    Diagnostic,
+    diagnose_script,
+    diagnose_source,
+    help_uri,
+    to_sarif,
+)
 from scenet.frontends.registry import SYNTAXES
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -430,7 +437,7 @@ class TestRules:
         """`helpUri` is where code scanning and an editor send a reader, and `help` names it."""
         found = [finding for path in DOCUMENTS for finding in _diagnose(path, deep=True)]
         for emitted in to_sarif(found)["runs"][0]["tool"]["driver"]["rules"]:
-            uri = f"https://creatoan.github.io/scenet/reference/diagnostics.html#{emitted['name']}"
+            uri = help_uri(emitted["name"])
             assert emitted["helpUri"] == uri
             assert uri in emitted["help"]["text"]
             assert f"]({uri})" in emitted["help"]["markdown"]

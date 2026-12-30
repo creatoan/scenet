@@ -595,7 +595,12 @@ so that no console's encoding changes it.
 
 Every finding carries a stable `ruleId`, and each has an entry in
 [the diagnostics reference](diagnostics.md): why it happens, how to fix it, and a document that
-gives it beside the same document fixed. SARIF links it from the rule's `helpUri`. These identifiers **do not change across
+gives it beside the same document fixed. SARIF links it from the rule's `helpUri`, in the
+documentation of the minor version that wrote the report, `/v0.18/` say; a release candidate
+links the latest release's. A checkout of `main` between two releases has the number of the last
+one, so a rule added since opens that version's page, which has no entry for it yet.
+
+These identifiers **do not change across
 releases**: a `ruleId` that moves silently closes every alert that referenced the old one
 and opens a duplicate under the new one, so renaming one is a breaking change even though
 nothing stops compiling.

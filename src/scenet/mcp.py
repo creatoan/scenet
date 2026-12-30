@@ -160,6 +160,7 @@ from scenet.diagnostics import (
     Diagnostic,
     diagnose,
     help_uri,
+    reference_uri,
     rule_named,
 )
 from scenet.emit.export import EXPORTS
@@ -2001,7 +2002,7 @@ def _note(message: str, panel: str, rule: str | None) -> Finding:
         level="note",
         message=message,
         fix=rule_named(rule).help if rule else "",
-        help_uri=help_uri(rule) if rule else f"{WEBSITE}reference/mcp.html#notes",
+        help_uri=help_uri(rule) if rule else reference_uri("mcp.html#notes"),
         where=panel,
         panel=panel or None,
         line=1,
@@ -2996,7 +2997,7 @@ def _refusal(
         level="error",
         message=message,
         fix=fix,
-        help_uri=f"{WEBSITE}reference/mcp.html#{rule}",
+        help_uri=reference_uri(f"mcp.html#{rule}"),
         where="",
         argument=argument,
         allowed=allowed,

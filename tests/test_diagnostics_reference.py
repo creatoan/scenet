@@ -18,7 +18,7 @@ from typing import Any, get_args
 import pytest
 import yaml
 
-from scenet.diagnostics import COMPILE_NOTES, RULES, help_uri
+from scenet.diagnostics import COMPILE_NOTES, RULES, help_uri, reference_uri
 from scenet.pipeline import CompileNoteRule
 from tests import myst
 from tests.doc_examples import fences
@@ -285,6 +285,20 @@ class TestTheGalleryAndTheEntries:
 PUBLISHED = re.compile(r"https://creatoan\.github\.io/scenet/((?:[\w-]+/)*[\w-]+\.html)(#[\w-]+)?")
 #: The same, written after the constant that holds the site's address.
 AFTER_THE_SITE = re.compile(r"\{SITE\}((?:[\w-]+/)*[\w-]+\.html)(#[\w-]+)?")
+#: An entry of the reference, given to the function that puts the version before it.
+OF_THIS_VERSION = re.compile(r"reference_uri\(f?\"([\w-]+\.html)(#[\w-]+)?")
+
+#: A version, and where its documentation is on the site.
+SITES = {
+    "0.18.0": "v0.18/",
+    "0.18.7": "v0.18/",
+    "1.0.0": "v1.0/",
+    "10.12.3": "v10.12/",
+    # The site never serves a candidate's, and there is none for the others.
+    "1.0.0rc1": "",
+    "0.0.0+unknown": "",
+    "1.0": "",
+}
 
 
 class TestARuleNamesItsEntry:
@@ -293,8 +307,18 @@ class TestARuleNamesItsEntry:
     @pytest.mark.parametrize("name", IDS)
     def test_its_help_uri_lands_on_its_entry(self, name: str):
         uri = help_uri(name)
-        assert uri == f"https://creatoan.github.io/scenet/reference/diagnostics.html#{name}"
+        assert uri == reference_uri(f"diagnostics.html#{name}")
         assert uri.rpartition("#")[2] in myst.anchors(PAGE)
+
+    @pytest.mark.parametrize("version", SITES)
+    def test_it_is_in_the_documentation_of_this_version(
+        self, version: str, monkeypatch: pytest.MonkeyPatch
+    ):
+        monkeypatch.setattr("scenet.diagnostics.__version__", version)
+        assert help_uri("unknown-key") == (
+            "https://creatoan.github.io/scenet/"
+            f"{SITES[version]}reference/diagnostics.html#unknown-key"
+        )
 
     @pytest.mark.parametrize("name", IDS)
     def test_its_help_names_no_file_of_the_repository(self, name: str):
@@ -307,12 +331,13 @@ class TestARuleNamesItsEntry:
         found = [
             match
             for path in sorted((ROOT / "src" / "scenet").rglob("*.py"))
-            for pattern in (PUBLISHED, AFTER_THE_SITE)
+            for pattern in (PUBLISHED, AFTER_THE_SITE, OF_THIS_VERSION)
             for match in pattern.finditer(path.read_text(encoding="utf-8"))
         ]
-        assert any(match.re is AFTER_THE_SITE for match in found)
+        assert {match.re for match in found} >= {AFTER_THE_SITE, OF_THIS_VERSION}
         for match in found:
-            page = ROOT / "docs" / match.group(1).removesuffix(".html")
+            folder = "docs/reference" if match.re is OF_THIS_VERSION else "docs"
+            page = ROOT / folder / match.group(1).removesuffix(".html")
             page = page.with_suffix(".md")
             assert page.is_file(), match.group(0)
             if match.group(2):

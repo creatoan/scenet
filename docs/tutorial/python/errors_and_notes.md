@@ -210,19 +210,18 @@ for finding in scenet.check(text):
     start = finding.region.start
     where = ".".join(str(step) for step in finding.path)
     print(f"{start.line}:{start.column}", finding.level, finding.rule, where)
-    print("   ", help_uri(finding.rule))
+    assert help_uri(finding.rule).endswith(f"/reference/diagnostics.html#{finding.rule}")
 ```
 
 ```text
 2:16 error invalid-field camera.shot
-    https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field
 4:33 error invalid-field cast.alice.at
-    https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field
 ```
 
 Lines and columns count from 1. [`help_uri`](../../reference/api/errors.md#scenetdiagnostics)
-gives each rule's entry in [the diagnostics catalogue](../../reference/diagnostics.md), which
-says why it happens and how to fix it: link to it from your program's own report.
+gives the address of each rule's entry in
+[the diagnostics catalogue](../../reference/diagnostics.md), for the version you have installed.
+The entry says why it happens and how to fix it: link to it from your program's own report.
 
 ## Notes, matched by their codes
 

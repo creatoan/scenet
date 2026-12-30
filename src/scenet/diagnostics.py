@@ -186,8 +186,8 @@ __all__ = [
 #: Where the tool describes itself, for the SARIF driver block.
 INFORMATION_URI = "https://github.com/creatoan/scenet"
 
-#: Where every rule and compile note has its entry, under its bare id: `#unknown-key`.
-DIAGNOSTICS_REFERENCE = f"{SITE}reference/diagnostics.html"
+#: A released version, whose documentation stays at an address of its own.
+_RELEASED = re.compile(r"(\d+\.\d+)\.\d+")
 
 #: Prefix on every emitted `ruleId`. Namespacing keeps Scenet's rules distinct from
 #: those of every other tool whose results land in the same code-scanning database.
@@ -1174,6 +1174,21 @@ def rule_named(rule: str) -> Rule:
     return RULES[rule] if rule in RULES else COMPILE_NOTES[cast("CompileNoteRule", rule)]
 
 
+def reference_uri(entry: str) -> str:
+    """The address of an entry of the reference, in the documentation of this version.
+
+    The site keeps each release's documentation under its minor version, `/v0.18/`, so what an
+    old report links to still speaks of the Scenet that wrote it. It never serves a release
+    candidate's, and a source tree has none: those are sent to the latest release's.
+
+    Args:
+        entry: The page, from `reference/`, and the entry on it: `mcp.html#notes`.
+    """
+    released = _RELEASED.fullmatch(__version__)
+    version = f"v{released[1]}/" if released else ""
+    return f"{SITE}{version}reference/{entry}"
+
+
 def help_uri(rule: str) -> str:
     """Where a rule or a compile note is explained: its entry in the diagnostics reference.
 
@@ -1185,14 +1200,15 @@ def help_uri(rule: str) -> str:
             compile note's name.
 
     Returns:
-        The entry's address on the published site, which serves the latest release.
+        The entry's address on the published site, in the documentation of the installed
+        version. A release candidate has none there, and gives the latest release's.
 
     Example:
         >>> from scenet.diagnostics import help_uri
-        >>> help_uri("unknown-key")
-        'https://creatoan.github.io/scenet/reference/diagnostics.html#unknown-key'
+        >>> help_uri("unknown-key").endswith("/reference/diagnostics.html#unknown-key")
+        True
     """
-    return f"{DIAGNOSTICS_REFERENCE}#{rule}"
+    return reference_uri(f"diagnostics.html#{rule}")
 
 
 def _rule_for_pydantic(error: ErrorDetails) -> tuple[str, tuple[str | int, ...]]:

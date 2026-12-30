@@ -98,8 +98,9 @@ class Diagnostic:
     suggestion: str | None = field(default=None, compare=False)
     panel: str | None = field(default=None, compare=False)
     #: Where in `source` the fault is, when that is a file the document names and `path` is
-    #: empty. Its keys are the file's own words, which nothing said repeats: only the
-    #: fingerprint reads them, so that two faults of one file are two.
+    #: empty. Its keys are the file's own words: the fingerprint reads them, so that two faults
+    #: of one file are two, and neither `repr` nor any output of Scenet says them. A program
+    #: that dumps the dataclass itself, as `dataclasses.asdict` does, still gets them.
     _inner: tuple[str | int, ...] = field(default=(), compare=False, repr=False)
 
     def __post_init__(self) -> None:
@@ -170,8 +171,7 @@ def fingerprint_of(item: Diagnostic, file: str) -> str:
     Returns:
         The finding's fingerprint.
     """
-    # Private to this module, which is where a finding is made into a fingerprint.
-    where = item.path or item._inner  # pyright: ignore[reportPrivateUsage]
+    where = item.path or item._inner  # pyright: ignore[reportPrivateUsage]  # its own module's
     place = json.dumps(list(where), ensure_ascii=False, separators=(",", ":"))
     said = f"{item.rule}\n{place}\n".encode("utf-8", "surrogatepass")
     return hashlib.sha256(said + _name_bytes(file)).hexdigest()[:32]

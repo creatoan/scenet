@@ -34,7 +34,7 @@ from scenet import mcp as scenet_mcp
 from scenet import render, render_conditioning
 from scenet.assets.contract import CORE_EXPRESSIONS, CORE_POSES, BodyPlan
 from scenet.cli import main
-from scenet.diagnostics import RULES
+from scenet.diagnostics import RULES, help_uri
 from scenet.limits import Limits, past
 from scenet.mcp import (
     Section,
@@ -250,9 +250,7 @@ class TestValidate:
         assert finding["rule"] == "scenet/unknown-actor"
         assert "bpb" in finding["message"]
         assert finding["fix"] == RULES["unknown-actor"].help
-        assert finding["help_uri"] == (
-            "https://creatoan.github.io/scenet/reference/diagnostics.html#unknown-actor"
-        )
+        assert finding["help_uri"] == help_uri("unknown-actor")
         assert finding["where"] == "script.0.say.by"
         assert (finding["line"], finding["column"]) == (5, 15)
         assert finding["end_line"] >= finding["line"]

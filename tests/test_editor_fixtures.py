@@ -13,6 +13,7 @@ with the sources listed against each name in `captured.json`.
 """
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -26,8 +27,12 @@ CAPTURED: dict[str, list[str]] = json.loads(
 )
 
 
-def _without_version(document: dict[str, Any]) -> dict[str, Any]:
-    """The report minus the tool version, which every release changes and nothing reads."""
+def _without_version(text: str) -> dict[str, Any]:
+    """The report minus the tool version, which every release changes and nothing reads.
+
+    It is in the address of each rule's documentation too, `/v0.18/`.
+    """
+    document = json.loads(re.sub(r"(/scenet/)v\d+\.\d+/(?=reference/)", r"\1", text))
     for run in document["runs"]:
         run["tool"]["driver"].pop("version", None)
     return document
@@ -43,10 +48,8 @@ def test_the_capture_is_what_scenet_check_writes(
     written = tmp_path / f"{name}.sarif"
     main(["check", "--format", "sarif", "-o", str(written), *CAPTURED[name]])
 
-    expected = _without_version(json.loads(written.read_text(encoding="utf-8")))
-    captured = _without_version(
-        json.loads((FIXTURES / f"{name}.sarif").read_text(encoding="utf-8"))
-    )
+    expected = _without_version(written.read_text(encoding="utf-8"))
+    captured = _without_version((FIXTURES / f"{name}.sarif").read_text(encoding="utf-8"))
     assert captured == expected, f"{name}.sarif is stale; see this module's docstring"
 
 

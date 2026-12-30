@@ -164,7 +164,7 @@ shape:
 | `level` | `error`, which stops the document compiling, or `note`, a house limit such as a balloon over the words a publisher asks for, which does not |
 | `message` | What is wrong, naming the offending construct |
 | `fix` | What to do about it |
-| `help_uri` | Where the rule is explained: its [entry](diagnostics.md), with a document that gives it and the same document fixed |
+| `help_uri` | Where the rule is explained: its [entry](diagnostics.md), with a document that gives it and the same document fixed, in the documentation of the server's [version](cli.md#rules) |
 | `where` | Path to the offending value, such as `script.0.say.by`; empty for the whole document |
 | `panel` | The panel it is in, by the name `compile` and `render` give it; `null` for the whole document, or the call |
 | `argument` | The tool's argument at fault, for a finding about the call rather than the document |
