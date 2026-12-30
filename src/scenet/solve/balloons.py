@@ -61,7 +61,7 @@ from scenet.ir import (
     TypeSize,
 )
 from scenet.solve.backdrop import ATMOSPHERE, LADDER, ResolvedBackdrop, contrast_ratio
-from scenet.solve.choice import QUANTUM, cheapest
+from scenet.solve.choice import QUANTUM, beaten, cheapest
 from scenet.solve.page import type_height
 from scenet.solve.sfx import PlacedEffect, place_effects
 from scenet.solve.speakers import NOBODY, Bystanders, Speaker
@@ -1611,20 +1611,27 @@ def _with_the_rest(
         tried.append(
             _put(scene, fit, event, order, before, size=size, caption_size=caption_size, at=at)
         )
-    least = math.inf
-    for start in tried:
-        laid = start
+
+    def whole_cost(laid: _Laid, least: float) -> float:
+        """What the panel costs with the rest placed after this, infinite when it cannot be."""
         try:
             for later, line in rest:
                 # No cost is less than nothing, so what is dearer by now stays dearer.
-                if laid.cost > least:
-                    break
+                if beaten(laid.cost, least):
+                    return math.inf
                 laid = _put(scene, fit, line, later, laid, size=size, caption_size=caption_size)
         except BalloonPlacementError:
-            continue
-        if laid.cost < least - QUANTUM:
-            best, least = start, laid.cost
-    return best
+            return math.inf
+        return laid.cost
+
+    def with_their_costs() -> Iterator[tuple[_Laid, float]]:
+        least = math.inf
+        for start in tried:
+            total = whole_cost(start, least)
+            least = min(least, total)
+            yield start, total
+
+    return cheapest(with_their_costs()) or best
 
 
 @dataclass(frozen=True, slots=True)
@@ -1825,6 +1832,7 @@ class _Look:
         gap: What it keeps clear between it and other lettering.
         usual: The best of the usual places.
         covers: The shares of that place over the speaker and over others.
+        known: What each place looked at costs, worked out once.
     """
 
     scene: _Scene
@@ -1840,9 +1848,16 @@ class _Look:
     gap: float
     usual: _Place
     covers: tuple[float, float]
+    known: dict[BBox, float] = field(default_factory=dict)
 
     def cost(self, candidate: BBox) -> float:
         """What a place costs, and what the ring sees to by itself."""
+        known = self.known.get(candidate)
+        if known is None:
+            known = self.known[candidate] = self._cost(candidate)
+        return known
+
+    def _cost(self, candidate: BBox) -> float:
         mouth = self.aim(candidate)
         rim = _rim_point(candidate, mouth)
         tail = rim.distance_to(_stop_at_face(rim, mouth, self.speaker.face))
@@ -1853,6 +1868,11 @@ class _Look:
             + W_APART * max(0.0, 1.0 - apart / self.em)
             + W_TOUCH * self.scene.frame.sides_touched(candidate, 2 * self.gap)
         )
+
+    def at_cost(self, candidate: BBox, *, more: float, clear: bool = True) -> tuple[_Place, float]:
+        """A place, and what it costs: `more` is for what is wrong with it."""
+        whole = self.cost(candidate) + more
+        return _Place(candidate, clear, whole), whole
 
     def is_free(self, candidate: BBox) -> bool:
         """Whether the balloon may go there, near enough, and strike out no words."""
@@ -1902,21 +1922,22 @@ class _Look:
                 no_worse.append(candidate)
         return off, no_worse
 
-    def nearby(self, best: BBox, *, off_everybody: bool) -> BBox:
+    def nearby(self, best: _Place, *, more: float, off_everybody: bool) -> _Place:
         """The best place round one of the grid's, which is a step away from the best there is."""
         room = self.limits.room(self.scene.panel)
         sides = (1, 0, -1) if self.limits.direction is Direction.RTL else (-1, 0, 1)
         for halving in range(1, LOOK_FINER + 1):
             step = 1.0 / (LOOK_STEPS * 2**halving)
-            across, along = (room.width - best.width) * step, (room.height - best.height) * step
+            box = best.box
+            across, along = (room.width - box.width) * step, (room.height - box.height) * step
             off, no_worse = self.sorted_out(
-                BBox(best.x + side * across, best.y + rise * along, best.width, best.height)
+                BBox(box.x + side * across, box.y + rise * along, box.width, box.height)
                 for rise in (-1, 0, 1)
                 for side in sides
                 if side or rise
             )
             nearer = off if off_everybody else [*off, *no_worse]
-            best = cheapest((near, self.cost(near)) for near in (best, *nearer)) or best
+            best = cheapest(self.at_cost(near, more=more) for near in (box, *nearer)) or best
         return best
 
 
@@ -1980,7 +2001,8 @@ def _better_place(
     )
     covers = sum(look.covers) >= CLEAR_SHARE
     struck = 0.0 if usual.clear else W_STRUCK
-    usual = replace(usual, cost=look.cost(place) + (W_COVERING if covers else 0.0) + struck)
+    wrong = (W_COVERING if covers else 0.0) + struck
+    usual = cheapest([look.at_cost(place, more=wrong, clear=usual.clear)]) or usual
     if usual.clear and not covers:
         return usual
 
@@ -1991,15 +2013,18 @@ def _better_place(
     off, no_worse = look.sorted_out(_look_positions(size, room, down.boxes, gaps, limits.direction))
     # With nowhere clear of everybody, the usual place may still be the best there is.
     candidates = off or ([place, *no_worse] if usual.clear else no_worse)
-    left = [(candidate, look.cost(candidate)) for candidate in candidates]
+    more = 0.0 if off else W_COVERING
     found: list[_Place] = []
-    while len(found) <= options and (best := cheapest(left)) is not None:
-        best = look.nearby(best, off_everybody=bool(off))
-        if best is place:
+    while len(found) <= options:
+        best = cheapest(look.at_cost(candidate, more=more) for candidate in candidates)
+        if best is None:
             break
-        found.append(_Place(best, True, look.cost(best) + (0.0 if off else W_COVERING)))
-        left = [(other, cost) for other, cost in left if not other.overlap_area(best)]
-    if not found or found[0].cost >= usual.cost:
+        best = look.nearby(best, more=more, off_everybody=bool(off))
+        if best.box is place:
+            break
+        found.append(best)
+        candidates = [other for other in candidates if not other.overlap_area(best.box)]
+    if cheapest((each, each.cost) for each in (usual, *found[:1])) is usual:
         return usual
     return replace(found[0], others=(*found[1:], usual)) if options else found[0]
 
@@ -2275,30 +2300,33 @@ def _best_place(
         tail = None if aim is None else (candidate.centre, aim(candidate))
         return down.struck_by(candidate, limits.drawn(candidate), tail)
 
-    def cost(candidate: BBox) -> float:
-        whole = score(candidate)
+    def at_cost(candidate: BBox) -> tuple[tuple[BBox, float], float]:
+        """A place and its own cost, and what it is chosen by."""
+        own = score(candidate)
+        whole = own
         if fit.everywhere and whole < math.inf and struck(candidate):
             whole += W_STRUCK
-        return whole + _packing_cost(candidate, scene, fit)
+        return (candidate, own), whole + _packing_cost(candidate, scene, fit)
 
-    def best(candidates: Iterable[BBox]) -> BBox | None:
+    def best(candidates: Iterable[BBox]) -> tuple[BBox, float] | None:
         return cheapest(
-            (candidate, cost(candidate))
+            at_cost(candidate)
             for candidate in candidates
             if _reading_order_allows(down.boxes, candidate, limits.direction)
         )
 
-    place = None if fit.packed else best(usual)
-    if place is not None and not struck(place):
-        return _Place(place, True, score(place))
+    found = None if fit.packed else best(usual)
+    if found is not None and not struck(found[0]):
+        return _Place(found[0], True, found[1])
     if fit.everywhere:
         size = (usual[0].width, usual[0].height)
         room = limits.room(scene.panel)
-        place = best((*usual, *_spread_positions(size, room, limits.direction)))
-    if place is None:
+        found = best((*usual, *_spread_positions(size, room, limits.direction)))
+    if found is None:
         return None
+    place, own = found
     clear = not struck(place)
-    return _Place(place, clear, score(place) + (0.0 if clear else W_STRUCK))
+    return _Place(place, clear, own + (0.0 if clear else W_STRUCK))
 
 
 def _nearer_side(balloon: BBox, panel: BBox, direction: Direction = Direction.LTR) -> Side:

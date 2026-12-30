@@ -27,7 +27,7 @@ from scenet.core import Box
 from scenet.errors import ScenetError
 from scenet.geom import BBox
 from scenet.solve import balloons, sfx, text
-from scenet.solve.choice import COST_PLACES, QUANTUM, cheapest
+from scenet.solve.choice import COST_PLACES, QUANTUM, beaten, cheapest
 from tests.images import contract, png
 from tests.under_mutmut import reads_the_source
 
@@ -83,6 +83,12 @@ class TestCheapest:
     def test_a_generator_is_read_once(self):
         assert cheapest((name, float(len(name))) for name in ("ccc", "a", "bb")) == "a"
 
+    @pytest.mark.parametrize("more", [0.0, 0.5, QUANTUM / 2])
+    def test_what_is_beaten_would_not_have_been_chosen(self, more: float):
+        assert beaten(1.0 + QUANTUM / 4, best=1.0)
+        assert cheapest([("best", 1.0), ("beaten", 1.0 + QUANTUM / 4 + more)]) == "best"
+        assert not beaten(1.0, best=1.0)
+
 
 # ---------------------------------------------------------------- nothing chooses around it
 
@@ -102,6 +108,8 @@ ALLOWED: dict[tuple[str, str, str], str] = {
     ("describe.py", "describe", "sorted"): "by a face's snapped x, then by name",
     ("staging.py", "horizontal_order", "sorted"): "by a constant anchor fraction, then by name",
     ("staging.py", "horizontal_order", "sort"): "by a constant anchor fraction, then by name",
+    ("text.py", "_composed", "sorted"): "by an integer, the side of its letter a mark sits on",
+    ("text.py", "_composed", "max"): "by how many marks a letter takes, in an order fixed before",
     ("staging.py", "solve_staging", "sorted"): "by integer depth, then by an order already made",
 }
 

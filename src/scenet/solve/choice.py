@@ -27,7 +27,7 @@ not quantised here.
 import math
 from collections.abc import Iterable
 
-__all__ = ["COST_PLACES", "QUANTUM", "cheapest"]
+__all__ = ["COST_PLACES", "QUANTUM", "beaten", "cheapest"]
 
 #: Decimal places a cost is compared at. A cost is a sum of weighted terms of order one; the
 #: noise between platforms sits near the sixteenth significant digit, six orders below. The
@@ -36,6 +36,24 @@ COST_PLACES = 9
 
 #: How much cheaper a candidate must be than the best so far to replace it.
 QUANTUM = 10.0**-COST_PLACES
+
+
+def beaten(so_far: float, best: float) -> bool:
+    """Whether a cost that can only grow has lost already, so that working it out may stop.
+
+    It saves work and settles nothing: `cheapest` would not have chosen what ends up dearer
+    than the best, by however little.
+
+    Args:
+        so_far: What a candidate costs before the rest of it is added.
+        best: The least any candidate before it cost.
+
+    Example:
+        >>> from scenet.solve.choice import beaten
+        >>> beaten(2.0, best=1.5), beaten(1.5, best=1.5)
+        (True, False)
+    """
+    return so_far > best
 
 
 def cheapest[T](scored: Iterable[tuple[T, float]]) -> T | None:
