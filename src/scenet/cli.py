@@ -426,8 +426,8 @@ def _refuse_stdin(sources: Sequence[Path], args: argparse.Namespace) -> bool:
 
 
 @dataclass(frozen=True)
-class _Piped:
-    """A document read from standard input."""
+class _Read:
+    """A document, read once, whatever is then said of it."""
 
     #: Its text.
     text: str
@@ -435,7 +435,20 @@ class _Piped:
     syntax: str
 
 
-def _read_stdin(kind: str | None) -> _Piped:
+def _read(source: Path, stdin_kind: str | None) -> _Read:
+    """A document's text, from its file or from standard input.
+
+    Raises:
+        FileReadError: It cannot be read, or is larger than a document may be.
+        PanelSyntaxError: Rule `syntax`: it is not UTF-8.
+    """
+    if source is STDIN:
+        return _read_stdin(stdin_kind)
+    frontend = frontend_for(source)
+    return _Read(read_document(source, error=frontend.error), frontend.name)
+
+
+def _read_stdin(kind: str | None) -> _Read:
     """The document on standard input, read as a file is: UTF-8, and no larger than one may be.
 
     Raises:
@@ -451,7 +464,7 @@ def _read_stdin(kind: str | None) -> _Piped:
         raise FileReadError(exc.errno, exc.strerror, str(STDIN)) from exc
     if len(data) > limit:
         raise FileReadError.of(FileTooLargeError(STDIN, limit, "a document"))
-    return _Piped(document_text(data, STDIN, error=frontend_named(syntax).error), syntax)
+    return _Read(document_text(data, STDIN, error=frontend_named(syntax).error), syntax)
 
 
 def _seconds(written: str) -> float:
@@ -633,7 +646,8 @@ class _Built:
     pictures: list["_Output"]
     #: What to say, whatever `--quiet` asked, of each file a copy replaces, by that file.
     replaced: list[tuple[Path, str]]
-    #: Each `note:` line to print, empty under `--quiet`.
+    #: Each line of a note, as `check` writes one, or `note: ` and what writing did; empty
+    #: under `--quiet`.
     notes: list[str]
 
 
@@ -648,24 +662,17 @@ def _build_one(
     """Compile one document and check its outputs; or the status it fails with, said.
 
     Among several documents, a message that does not start with the document's name says
-    it first, and so does each note.
+    it first, and each note names it too.
     """
     named = f"{source}: " if several else ""
-    piped: _Piped | None = None
+    read: _Read | None = None
     try:
-        if source is STDIN:
-            piped = _read_stdin(args.stdin_kind)
-            book = pipeline.compile(
-                piped.text,
-                syntax=piped.syntax,
-                path=source,
-                dependencies=dependencies,
-                root=args.root,
-            )
-        else:
-            book = pipeline.compile(source, dependencies=dependencies, root=args.root)
+        read = _read(source, args.stdin_kind)
+        book = pipeline.compile(
+            read.text, syntax=read.syntax, path=source, dependencies=dependencies, root=args.root
+        )
     except ScenetError as exc:
-        said = _compile_failure(exc, source, args.root, piped)
+        said = _compile_failure(exc, source, args.root, read)
         print(f"scenet: {'' if said.startswith(f'{source}:') else named}{said}", file=sys.stderr)
         return 1
 
@@ -691,14 +698,14 @@ def _build_one(
     if refused:
         return refused
 
+    found: list[Diagnostic] = []
     notes: list[str] = []
     if not args.quiet:
-        # What reading the document noticed, each naming its line, then what the compiler
-        # decided in each panel, then what print leaves out.
-        notes = [*(note.message for note in book.notes), *copies.notes]
-        for name, result in book.panels.items():
-            said = [note.message for note in result.notes]
-            notes += said if single else [f"{name}: {message}" for message in said]
+        from scenet.checks import notes_on  # noqa: PLC0415 -- loaded only once there is a build to speak of
+
+        # What `check --deep` says of the document, then what writing it here did.
+        found = notes_on(book, read.text, syntax=read.syntax, path=source, root=args.root)
+        notes = [*copies.notes]
         if args.pdf:
             from scenet.emit.pdf import print_notes  # noqa: PLC0415 -- loaded only by the command that needs it
 
@@ -711,7 +718,7 @@ def _build_one(
         outputs,
         copies.outputs,
         copies.replaced,
-        [f"{named}{note}" for note in notes],
+        [*map(_located, found), *(f"note: {named}{note}" for note in notes)],
     )
 
 
@@ -802,7 +809,7 @@ def _finish(built: _Built, outputs: list["_Output"], *, quiet: bool) -> None:
         for path, _ in outputs:
             print(f"wrote {path}")
         for note in built.notes:
-            print(f"note: {note}")
+            print(note, file=sys.stderr)
 
 
 #: Rules `build` finds without a line, and `check` places at the key that is wrong.
@@ -813,7 +820,7 @@ def _compile_failure(
     exc: ScenetError,
     source: Path | None = None,
     root: Path | None = None,
-    piped: _Piped | None = None,
+    read: _Read | None = None,
 ) -> str:
     """What `build` says of a document it could not compile, in one line.
 
@@ -821,7 +828,7 @@ def _compile_failure(
     they all get a plain message instead of a traceback.
     """
     # Read only on a failure, which is rare, and not at every start.
-    from scenet.diagnostics import diagnose, diagnose_file, named_file_finding  # noqa: PLC0415 -- loaded only by the command that needs it
+    from scenet.diagnostics import diagnose, named_file_finding  # noqa: PLC0415 -- loaded only by the command that needs it
 
     # A file that cannot be read is an `OSError` too, and says which and why as any other
     # file the system refuses does.
@@ -842,44 +849,31 @@ def _compile_failure(
     # reads the text and so can: at the key that is wrong, in the panel that wrote it. Only
     # for the rules that need it, so that a solver failure is not compiled twice; and when a
     # document has two faults of the rule, the first is the one said.
-    if source is not None and exc.rule in _PLACED_BY_CHECK:
-        try:
-            checked = (
-                diagnose_file(source, deep=True, root=root)
-                if piped is None
-                else diagnose(piped.text, syntax=piped.syntax, source=source, deep=True, root=root)
-            )
-        except OSError:
-            checked = []
+    if read is not None and exc.rule in _PLACED_BY_CHECK:
+        checked = diagnose(read.text, syntax=read.syntax, source=source, deep=True, root=root)
         for item in checked:
             if item.rule == exc.rule and item.level == "error":
                 return _located(item)
     # A fault validation found in the document has its path but no line: it is placed
     # where its frontend says the path is written, as `check` places the same fault.
-    placed = _placed(first, source, piped) if first is not None else None
+    placed = _placed(first, source, read) if first is not None else None
     if placed is not None:
         return _located(placed)
     return str(exc)
 
 
-def _placed(
-    finding: Diagnostic, source: Path | None, piped: _Piped | None = None
-) -> Diagnostic | None:
+def _placed(finding: Diagnostic, source: Path | None, read: _Read | None) -> Diagnostic | None:
     """A finding in `source` with a path and no line, at the line its path is written on.
 
     `None` for one in another file, one with no path, or a document whose frontend cannot
     place a path.
     """
-    if source is None or finding.source != source or not finding.path:
+    if read is None or finding.source != source or not finding.path:
         return None
-    try:
-        frontend = frontend_for(source) if piped is None else frontend_named(piped.syntax)
-        if frontend.locate is None:
-            return None
-        text = read_document(source) if piped is None else piped.text
-        region = frontend.locate(text, pointed_at(finding.rule, finding.path))
-    except (OSError, ScenetError):
+    frontend = frontend_named(read.syntax)
+    if frontend.locate is None:
         return None
+    region = frontend.locate(read.text, pointed_at(finding.rule, finding.path))
     return replace(finding, region=region or DOCUMENT_START)
 
 
@@ -1142,10 +1136,10 @@ def _checked(source: Path, args: argparse.Namespace) -> "Checked":
     try:
         if source is not STDIN:
             return checked(source, deep=args.deep, root=args.root)
-        piped = _read_stdin(args.stdin_kind)
+        read = _read_stdin(args.stdin_kind)
     except (PanelSyntaxError, FileReadError) as exc:
         return Checked(list(exc.findings), [item.path for item in exc.findings])
-    return checked(piped.text, syntax=piped.syntax, path=source, deep=args.deep, root=args.root)
+    return checked(read.text, syntax=read.syntax, path=source, deep=args.deep, root=args.root)
 
 
 def run_check(args: argparse.Namespace) -> int:

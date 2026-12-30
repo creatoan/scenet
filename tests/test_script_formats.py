@@ -318,7 +318,7 @@ class TestNotesReachTheBuild:
         path = tmp_path / "x.script"
         path.write_text(FRONT + "PAGE ONE (two panels)\nPANEL 1\n", encoding="utf-8")
         assert main(["build", str(path)]) == 0
-        assert "note: line 4:" in capsys.readouterr().out
+        assert f"{path}:4:1: note: panel-count: line 4:" in capsys.readouterr().err
 
 
 def test_every_note_has_a_rule_the_catalogue_knows():

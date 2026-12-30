@@ -5,6 +5,7 @@ user's problem to fix, so it must produce a readable message and a non-zero exit
 never a traceback, which tells them nothing actionable.
 """
 
+import os
 from pathlib import Path, PureWindowsPath
 from typing import cast
 
@@ -162,7 +163,7 @@ class TestBuild:
 
     def test_quiet_suppresses_output(self, panel_file: Path, capsys):
         main(["build", str(panel_file), "--quiet"])
-        assert capsys.readouterr().out == ""
+        assert capsys.readouterr() == ("", "")
 
     def test_notes_are_reported(self, tmp_path: Path, capsys):
         """A retreating camera changes the requested framing, so the user is told."""
@@ -173,12 +174,14 @@ class TestBuild:
             encoding="utf-8",
         )
         main(["build", str(crowded)])
-        assert "note:" in capsys.readouterr().out
+        said = capsys.readouterr()
+        assert f"{crowded}: note: camera-retreated: " in said.err
+        assert "note:" not in said.out
 
-    def test_a_compile_note_is_printed_as_its_sentence(
+    def test_a_compile_note_is_printed_as_check_prints_it(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ):
-        """The whole line: the message, after its panel's name in a document of several."""
+        """The whole line: at the line that names its panel, which a panel alone has not."""
         crowded = (
             "{panel: {size: [600, 400]}, camera: {shot: close_up},"
             " cast: {a: {reference: alice}, b: {reference: bob}}, staging: [a left_of b]}"
@@ -191,12 +194,38 @@ class TestBuild:
             "fit across the panel"
         )
         for document, expected in (
-            (panel, [f"note: {sentence}"]),
-            (scene, [f"note: one: {sentence}", f"note: two: {sentence}"]),
+            (panel, [f"{panel}: note: camera-retreated: {sentence}"]),
+            (
+                scene,
+                [
+                    f"{scene}:{line}:3: note: camera-retreated: [panel {name}] {sentence}"
+                    for line, name in ((2, "one"), (3, "two"))
+                ],
+            ),
         ):
             assert main(["build", str(document)]) == 0
-            printed = capsys.readouterr().out.splitlines()
-            assert [line for line in printed if line.startswith("note: ")] == expected
+            said = capsys.readouterr()
+            assert said.err.splitlines() == expected
+            assert all(line.startswith("wrote ") for line in said.out.splitlines())
+
+    def test_a_script_over_the_word_limit_is_built_and_says_so(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ):
+        """A house limit, which only the check knows: `build` says it too, and builds (#449)."""
+        script = tmp_path / "long.script"
+        speech = " ".join(["word"] * 82)
+        script.write_text(
+            f"---\ncast: {{ALICE: {{reference: alice}}}}\n---\nPANEL 1\nALICE\n{speech}\n",
+            encoding="utf-8",
+        )
+        assert main(["build", str(script), "-o", f"{tmp_path / 'out'}{os.sep}"]) == 0
+        said = capsys.readouterr()
+        notes = [line for line in said.err.splitlines() if ": note: word-limit: " in line]
+        assert any("82 words" in note for note in notes)
+        assert all(note.startswith(f"{script}:") for note in notes)
+        assert "note" not in said.out
+        assert main(["build", str(script), "-o", f"{tmp_path / 'out'}{os.sep}", "--quiet"]) == 0
+        assert capsys.readouterr() == ("", "")
 
 
 class TestErrors:

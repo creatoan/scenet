@@ -3,7 +3,7 @@
 Each source is built as it is when given alone, in the order given, in one process, so the
 fonts, the kerning and the puppet library load once instead of once a document. What only
 several sources raise is stated here: `-o` must be a folder, two sources may not write the
-same file, a source that fails does not stop the others, and each `note:` names its source.
+same file, a source that fails does not stop the others, and each note names its source.
 """
 
 import shutil
@@ -85,31 +85,31 @@ class TestEachSourceIsBuiltAsItIsAlone:
     def test_what_is_said_is_each_one_s_in_the_order_given(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ):
-        """Each source's `wrote` lines, then its notes, each note naming its source."""
+        """Each source's `wrote` lines on stdout and its notes on stderr, naming their source."""
         sources = [Path("docs") / path.name for path in _documents(tmp_path / "docs")]
         sources.reverse()
-        expected = ""
+        out = err = ""
         for source in sources:
             assert main(["build", str(source), "--strip"]) == 0
             said = capsys.readouterr()
-            assert said.err == ""
-            expected += "".join(
+            out += said.out
+            err += "".join(
                 f"note: {source}: {line.removeprefix('note: ')}\n"
                 if line.startswith("note: ")
                 else f"{line}\n"
-                for line in said.out.splitlines()
+                for line in said.err.splitlines()
             )
         assert main(["build", *map(str, sources), "--strip"]) == 0
         said = capsys.readouterr()
-        assert (said.out, said.err) == (expected, "")
-        assert f"note: {Path('docs/crowd.panel.yaml')}: camera retreated" in said.out
+        assert (said.out, said.err) == (out, err)
+        assert f"{Path('docs/crowd.panel.yaml')}: note: camera-retreated: camera" in said.err
 
-    def test_one_source_says_its_notes_as_it_always_has(
+    def test_one_source_names_itself_in_its_notes_too(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ):
         (tmp_path / "crowd.panel.yaml").write_text(CROWD, encoding="utf-8")
         assert main(["build", "crowd.panel.yaml"]) == 0
-        assert "\nnote: camera retreated" in capsys.readouterr().out
+        assert capsys.readouterr().err.startswith("crowd.panel.yaml: note: camera-retreated: ")
 
     def test_the_same_source_twice_is_a_clash(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
@@ -278,12 +278,14 @@ class TestAFileIsOneFileHoweverItIsSpelled:
         alone = capsys.readouterr()
         assert main(["build", "two.scene.yaml", "duel.panel.yaml", "-o", "out"]) == 0
         together = capsys.readouterr()
-        assert together.err == alone.err == ""
-        said = [
-            line.replace("note: ", "note: two.scene.yaml: ", 1).replace("first", "out")
-            for line in alone.out.splitlines()
-        ]
+        said = alone.out.replace("first", "out").splitlines()
         assert together.out.splitlines()[: len(said)] == said
+        noted = [
+            line.replace("note: ", "note: two.scene.yaml: ", 1).replace("first", "out")
+            for line in alone.err.splitlines()
+        ]
+        assert noted
+        assert together.err.splitlines()[: len(noted)] == noted
         assert sum(line.startswith("wrote") for line in said) == 4
         assert _files(tmp_path / "out") == {**_files(tmp_path / "first"), "duel.svg": ANY}
 

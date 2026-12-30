@@ -605,7 +605,7 @@ class TestBehaviour:
         )
         main(["build", str(_source(tmp_path, crowded)), "--quiet"])
         main(["check", "--quiet", str(_source(tmp_path, PANEL, "fine.panel.yaml"))])
-        assert capsys.readouterr().out == ""
+        assert capsys.readouterr() == ("", "")
         assert main(["check", "--quiet", str(_source(tmp_path, BROKEN, "bad.panel.yaml"))]) == 1
         assert "unknown-actor" in capsys.readouterr().err
 

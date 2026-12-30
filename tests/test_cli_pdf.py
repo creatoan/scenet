@@ -120,18 +120,18 @@ class TestNotes:
     def test_the_fog_is_printed_and_so_not_said(self, tmp_path: Path, capsys):
         source = _write(tmp_path, "fog.panel.yaml", FOGGY)
         assert cli.main(["build", str(source), "--pdf"]) == 0
-        notes = [line for line in capsys.readouterr().out.splitlines() if line.startswith("note:")]
+        notes = [line for line in capsys.readouterr().err.splitlines() if "note:" in line]
         assert not [note for note in notes if "fog" in note or "cloud" in note]
 
     def test_quiet_says_nothing(self, tmp_path: Path, capsys):
         source = _write(tmp_path, "fog.panel.yaml", FOGGY)
         assert cli.main(["build", str(source), "--pdf", "--quiet"]) == 0
-        assert capsys.readouterr().out == ""
+        assert capsys.readouterr() == ("", "")
 
     def test_without_the_flag_print_says_nothing(self, tmp_path: Path, capsys):
         source = _write(tmp_path, "fog.panel.yaml", FOGGY)
         assert cli.main(["build", str(source)]) == 0
-        assert "note:" not in capsys.readouterr().out
+        assert "note:" not in capsys.readouterr().err
 
 
 def test_a_picture_print_cannot_carry_fails_before_anything_is_written(tmp_path: Path, capsys):

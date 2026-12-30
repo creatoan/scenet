@@ -75,8 +75,8 @@ wrote talk.establishing.svg
 wrote talk.reaction.svg
 wrote talk.closer.svg
 wrote talk.strip.svg
-note: reaction: camera retreated to 54% of the requested 'medium_close_up' framing so the cast would fit across the panel
-note: closer: camera retreated to 35% of the requested 'close_up' framing so the cast would fit across the panel
+talk.scene.yaml:28:3: note: camera-retreated: [panel reaction] camera retreated to 54% of the requested 'medium_close_up' framing so the cast would fit across the panel
+talk.scene.yaml:34:3: note: camera-retreated: [panel closer] camera retreated to 35% of the requested 'close_up' framing so the cast would fit across the panel
 ```
 
 Each panel is an SVG of its own, named after the document and the panel. `--strip` adds

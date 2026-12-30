@@ -116,7 +116,7 @@ scenet build crowd.panel.yaml
 
 ```text
 wrote crowd.svg
-note: camera retreated to 34% of the requested 'close_up' framing so the cast would fit across the panel
+crowd.panel.yaml: note: camera-retreated: camera retreated to 34% of the requested 'close_up' framing so the cast would fit across the panel
 ```
 
 A shot is the tightest the camera may go. Four people side by side do not fit across this
@@ -158,7 +158,7 @@ scenet build crowd.panel.yaml --core --debug
 wrote crowd.svg
 wrote crowd.core.json
 wrote crowd.debug.svg
-note: camera retreated to 34% of the requested 'close_up' framing so the cast would fit across the panel
+crowd.panel.yaml: note: camera-retreated: camera retreated to 34% of the requested 'close_up' framing so the cast would fit across the panel
 ```
 
 In the core, the camera's `pullback` is the factor it stepped back by. [Debug a
@@ -190,7 +190,7 @@ wrote crowd.boxes.json
 wrote crowd.depth.svg
 wrote crowd.mask.svg
 wrote crowd.semantics.json
-note: camera retreated to 34% of the requested 'close_up' framing so the cast would fit across the panel
+crowd.panel.yaml: note: camera-retreated: camera retreated to 34% of the requested 'close_up' framing so the cast would fit across the panel
 ```
 
 The pose as OpenPose JSON, boxes with phrases, a depth map, a mask with each figure and mass

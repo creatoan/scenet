@@ -141,7 +141,7 @@ without it `build` writes nothing and exits 2. In a folder, as `-o out/`, its fi
   document wrote, which a viewer reads from beside the SVG: that finds it when the SVG is
   written beside the document, as it is by default. Written anywhere else, the picture is
   copied beside the SVG, at that path — `-o out/` writes `out/art/p01.png` for a document
-  that names `art/p01.png` — and a `note:` says so, so the SVG shows it wherever it was
+  that names `art/p01.png` — and a `note:` line on stderr says so, so the SVG shows it wherever it was
   written. A file already there that is the picture is left alone; one that is not is
   replaced, and the build says so on stderr even with `--quiet`. A picture the document
   reaches with `..` is not copied, since its copy would land outside the folder written to,
@@ -174,7 +174,7 @@ without it `build` writes nothing and exits 2. In a folder, as `-o out/`, its fi
   *Since 0.13.*
 
 `--quiet`
-: Suppress the `wrote` and `note:` lines. You do not normally want this: the notes are
+: Suppress the `wrote` lines and every note. You do not normally want this: the notes are
   where the compiler tells you it did something you did not ask for. Each kind has a name,
   listed with what to do about it in
   [Work out why a panel looks wrong](../howto/debug_a_layout.md#1-read-the-notes) — all but
@@ -267,6 +267,20 @@ Scenet refuses everywhere else. Names are compared ignoring case, as Windows and
 writes the same set of files everywhere. A panel name holding `/` or `\` cannot be part of
 a file name and is refused the same way.
 
+### Notes
+
+`build` prints on stderr every note [`check --deep`](#scenet-check) prints of the same document,
+in the same words and at the same place: a house limit, as `duel.panel.yaml:9:13: note:
+word-limit: this balloon holds 34 words ...`, and what the compiler decided, as
+`duel.panel.yaml: note: camera-retreated: camera retreated ...`. A note never changes the exit
+status: a comic script over the word limit is built, says so, and exits 0. After them comes what
+the build has to say of the files it wrote, which is about no line of the document and no rule:
+`note: MESSAGE`, for a linked picture copied beside the SVG, one that could not be, and what
+`--pdf` leaves out. `--quiet` hides both kinds. Stdout holds the `wrote` lines alone.
+
+*On stderr since 0.18; before it, `note: MESSAGE` on stdout, for the compiler's notes and a comic
+script's alone.*
+
 ### Several sources
 
 *Since 0.17.*
@@ -296,8 +310,9 @@ only several sources raise:
   when one could not be compiled, as `check` exits for one with an error, and 2 when one's
   outputs clash.
 - A message about one document that does not start with its file names it first, as
-  `scenet: duel.panel.yaml: unknown character ...`, and so does each note: `note:
-  duel.panel.yaml: camera retreated ...`. With one source they read as they always have.
+  `scenet: duel.panel.yaml: unknown character ...`, and so does what
+  the build says of its files: `note: duel.panel.yaml: art/p01.png is linked ...`. A
+  [note on the document](#notes) names its file with one source or several.
 - `--root` holds for every document; without it, each has its own root, as it does alone.
   `--core`, `--debug`, `--conditioning`, `--strip`, `--pdf` and the other options apply to each
   document. `--watch` watches every document and every file each one names, and rebuilds them

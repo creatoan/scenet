@@ -202,7 +202,7 @@ scenet build depth.panel.yaml
 
 ```text
 wrote depth.svg
-note: camera retreated to 78% of the requested 'medium_shot' framing so the cast would fit across the panel
+depth.panel.yaml: note: camera-retreated: camera retreated to 78% of the requested 'medium_shot' framing so the cast would fit across the panel
 ```
 
 A sentence may also be written out as a mapping, the

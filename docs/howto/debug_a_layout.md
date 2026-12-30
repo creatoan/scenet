@@ -48,8 +48,9 @@ why it happens, what to do about it, and a panel that gives it beside the same p
 | [`italic-stand-in`](../reference/diagnostics.md#italic-stand-in) | No italic face is named, so the regular face stands in for it |
 | [`bold-italic-stand-in`](../reference/diagnostics.md#bold-italic-stand-in) | No bold italic face is named, so another face stands in for it |
 
-On the command line these print as `note:` lines. `--quiet` suppresses them, which you
-should not normally want. The playground lists them under the picture, after what
+On the command line `scenet build` prints them on stderr, as `FILE: note: NAME: message`, beside
+every note [`scenet check`](../reference/cli.md#notes) gives. `--quiet` suppresses them, which
+you should not normally want. The playground lists them under the picture, after what
 `scenet check` notes, and its gallery shows each in an example of its own, under *What
 Scenet tells you*.
 

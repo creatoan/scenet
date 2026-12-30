@@ -249,7 +249,7 @@ class TestTheCommandLine:
     def test_beside_the_document_it_links_with_no_note(self, comic: Path, capsys):
         assert main(["build", str(comic / "p1.panel.yaml")]) == 0
         assert 'xlink:href="art/street.png"' in (comic / "p1.svg").read_text(encoding="utf-8")
-        assert "linked" not in capsys.readouterr().out
+        assert "linked" not in capsys.readouterr().err
 
     def test_elsewhere_it_is_copied_beside_the_svg_and_a_note_says_so(
         self, comic: Path, tmp_path: Path, capsys
@@ -257,22 +257,22 @@ class TestTheCommandLine:
         """The link would not resolve there, so the picture goes where it points (#460)."""
         out = tmp_path / "out"
         assert main(["build", str(comic / "p1.panel.yaml"), "-o", f"{out}{os.sep}"]) == 0
-        written = capsys.readouterr().out
+        said = capsys.readouterr().err
         assert (out / "art" / "street.png").read_bytes() == PICTURE
-        assert "art/street.png is linked, so it was copied beside the SVG" in written
-        assert "--embed-images" in written
+        assert "art/street.png is linked, so it was copied beside the SVG" in said
+        assert "--embed-images" in said
 
     def test_quiet_says_nothing(self, comic: Path, tmp_path: Path, capsys):
         out = tmp_path / "out"
         main(["build", str(comic / "p1.panel.yaml"), "-o", f"{out}{os.sep}", "--quiet"])
-        assert capsys.readouterr().out == ""
+        assert capsys.readouterr() == ("", "")
 
     def test_embed_images_writes_the_bytes_in(self, comic: Path, tmp_path: Path, capsys):
         out = tmp_path / "out"
         main(["build", str(comic / "p1.panel.yaml"), "-o", f"{out}{os.sep}", "--embed-images"])
         svg = (out / "p1.svg").read_text(encoding="utf-8")
         assert base64.b64encode(PICTURE).decode("ascii") in svg
-        assert "--embed-images" not in capsys.readouterr().out
+        assert "--embed-images" not in capsys.readouterr().err
 
     @pytest.mark.parametrize("flags", [[], ["--embed-images"]])
     def test_the_same_bytes_from_any_working_directory(

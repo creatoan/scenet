@@ -223,7 +223,7 @@ panels:
 `scenet check composition.scene.yaml` says:
 
 ```text
-composition.scene.yaml:5:15: composition: panel 'two' is over 'ghost', which does not exist; declared panels are ['one', 'two']
+composition.scene.yaml:5:15: composition: [panel two] panel 'two' is over 'ghost', which does not exist; declared panels are ['one', 'two']
 ```
 
 Fixed:
@@ -1092,7 +1092,7 @@ panels:
 `scenet check panel-direction.scene.yaml` says:
 
 ```text
-panel-direction.scene.yaml:7:23: panel-direction: 'direction' says which way the whole comic is read, so a panel cannot have one of its own: a page read one way holding a panel read the other has no order a reader could follow. Write it once, beside `panels:`
+panel-direction.scene.yaml:7:23: panel-direction: [panel second] 'direction' says which way the whole comic is read, so a panel cannot have one of its own: a page read one way holding a panel read the other has no order a reader could follow. Write it once, beside `panels:`
 ```
 
 Fixed:
@@ -1705,7 +1705,7 @@ script:
 
 ## Notes from `scenet check`
 
-A house limit, or something a comic script seems to mean and does not say. The document still compiles, and a note alone never fails the check.
+A house limit, or something a comic script seems to mean and does not say. The document still compiles, and a note alone never fails the check. `scenet build` prints each too.
 
 ### `dropped-relation`
 
@@ -1740,7 +1740,7 @@ Is anybody there?
 `scenet check dropped-relation.script` says:
 
 ```text
-dropped-relation.script:10:1: note: dropped-relation: line 10: 'ALICE left_of BOB' does not apply in PANEL 1, where ALICE speaks from off panel and is not drawn
+dropped-relation.script:10:1: note: dropped-relation: [panel 1] line 10: 'ALICE left_of BOB' does not apply in PANEL 1, where ALICE speaks from off panel and is not drawn
 ```
 
 Fixed:
@@ -1792,7 +1792,7 @@ Nobody comes.
 `scenet check looks-like-dialogue.script` says:
 
 ```text
-looks-like-dialogue.script:9:1: note: looks-like-dialogue: line 9: ALICE is a cue with nothing said under it: the line after it is blank, or is not a line of dialogue. Write the line under the cue, or delete it
+looks-like-dialogue.script:9:1: note: looks-like-dialogue: [panel 1] line 9: ALICE is a cue with nothing said under it: the line after it is blank, or is not a line of dialogue. Write the line under the cue, or delete it
 ```
 
 Fixed:
@@ -1915,7 +1915,7 @@ script:
 
 ## Notes from the compiler
 
-The document is valid, and compiling it decided something it did not literally ask for. `scenet build` prints each as a `note:` line, and `CompileResult.notes` gives each with its name.
+The document is valid, and compiling it decided something it did not literally ask for. `scenet build` and `scenet check --deep` print each, and `CompileResult.notes` gives each with its name.
 
 ### `bold-italic-stand-in`
 
@@ -1947,7 +1947,7 @@ script:
 `scenet build bold-italic-stand-in.panel.yaml` says:
 
 ```text
-note: no bold italic face is named in lettering.font, so emphasis is set in Comic Neue Italic; name one as `bold_italic:`
+bold-italic-stand-in.panel.yaml: note: bold-italic-stand-in: no bold italic face is named in lettering.font, so emphasis is set in Comic Neue Italic; name one as `bold_italic:`
 ```
 
 Fixed:
@@ -1991,7 +1991,7 @@ staging: [alice left_of bob]
 `scenet build camera-retreated.panel.yaml` says:
 
 ```text
-note: camera retreated to 94% of the requested 'close_up' framing so the cast would fit across the panel
+camera-retreated.panel.yaml: note: camera-retreated: camera retreated to 94% of the requested 'close_up' framing so the cast would fit across the panel
 ```
 
 Fixed:
@@ -2032,7 +2032,7 @@ cast:
 `scenet build cropped-feet.panel.yaml` says:
 
 ```text
-note: the feet of alice are below the frame: the full_shot is composed on pip, and a taller figure that shares no ground with pip runs off the bottom; stand them on one ground with `ground_shared_with` under `staging:`, or ask for a tighter shot
+cropped-feet.panel.yaml: note: cropped-feet: the feet of alice are below the frame: the full_shot is composed on pip, and a taller figure that shares no ground with pip runs off the bottom; stand them on one ground with `ground_shared_with` under `staging:`, or ask for a tighter shot
 ```
 
 Fixed:
@@ -2078,7 +2078,7 @@ staging:
 `scenet build cropped-marks.panel.yaml` says:
 
 ```text
-note: bob's plewds run off the panel at this framing; the camera makes no room for marks, so a looser shot shows more
+cropped-marks.panel.yaml:6:84: note: cropped-marks: bob's plewds run off the panel at this framing; the camera makes no room for marks, so a looser shot shows more
 ```
 
 Fixed:
@@ -2124,7 +2124,7 @@ script:
 `scenet build cropped-mouth.panel.yaml` says:
 
 ```text
-note: ana's mouth is outside the panel, cropped by the picture's fit, so balloon b0's tail stops on the frame; `fit: contain` shows the whole picture
+cropped-mouth.panel.yaml:7:5: note: cropped-mouth: ana's mouth is outside the panel, cropped by the picture's fit, so balloon b0's tail stops on the frame; `fit: contain` shows the whole picture
 ```
 
 Fixed:
@@ -2168,7 +2168,7 @@ script:
 `scenet build curved-tail.panel.yaml` says:
 
 ```text
-note: balloon b0 needed a curved tail to clear a face
+curved-tail.panel.yaml:7:5: note: curved-tail: balloon b0 needed a curved tail to clear a face
 ```
 
 Fixed:
@@ -2223,7 +2223,7 @@ pages:
 `scenet build inset-covers-face.scene.yaml` says:
 
 ```text
-note: street: an inset covers bob's face; it is drawn over the art, which does not move for it, so put the inset in another corner or reframe the panel
+inset-covers-face.scene.yaml:5:8: note: inset-covers-face: [panel street] an inset covers bob's face; it is drawn over the art, which does not move for it, so put the inset in another corner or reframe the panel
 ```
 
 Fixed:
@@ -2277,7 +2277,7 @@ script:
 `scenet build italic-stand-in.panel.yaml` says:
 
 ```text
-note: no italic face is named in lettering.font, so italic captions are set in Comic Neue Regular; name one as `italic:`
+italic-stand-in.panel.yaml: note: italic-stand-in: no italic face is named in lettering.font, so italic captions are set in Comic Neue Regular; name one as `italic:`
 ```
 
 Fixed:
@@ -2327,7 +2327,7 @@ pages:
 `scenet build slant-cuts-face.scene.yaml` says:
 
 ```text
-note: hit: the slanted edge of this panel cuts across bob's face; lean the tier less, or frame the shot so the face is clear of it
+slant-cuts-face.scene.yaml:9:17: note: slant-cuts-face: [panel hit] the slanted edge of this panel cuts across bob's face; lean the tier less, or frame the shot so the face is clear of it
 ```
 
 Fixed:

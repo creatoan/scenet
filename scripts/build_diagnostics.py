@@ -41,6 +41,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
 
+from scenet.checks import check
 from scenet.diagnostics import COMPILE_NOTES, RULES, Rule
 
 sys.path.append(str(Path(__file__).resolve().parent))  # loaded by path too, by docs and tests
@@ -109,13 +110,14 @@ GROUPS = (
     (
         "Notes from `scenet check`",
         "A house limit, or something a comic script seems to mean and does not say. The "
-        "document still compiles, and a note alone never fails the check.",
+        "document still compiles, and a note alone never fails the check. `scenet build` prints "
+        "each too.",
         lambda name: name in RULES and RULES[name].level == "note",
     ),
     (
         "Notes from the compiler",
         "The document is valid, and compiling it decided something it did not literally ask "
-        "for. `scenet build` prints each as a `note:` line, and "
+        "for. `scenet build` and `scenet check --deep` print each, and "
         "{attr}`CompileResult.notes <scenet.pipeline.CompileResult.notes>` "
         "gives each with its name.",
         lambda name: name in COMPILE_NOTES,
@@ -191,24 +193,27 @@ def told(path: Path) -> list[str]:
 def said(path: Path) -> list[str]:
     """What the command line prints of a document that gives something, line by line.
 
-    `scenet check` for a rule, as `file:line:column: rule: message`; `scenet build` for a
-    compile note, as `note: message`, the panel's name first in a document of several.
+    `scenet check` for a rule, and `scenet build` for a compile note, both as
+    `file:line:column: rule: message`, with no place for a note on a panel written alone.
     """
     text = path.read_text(encoding="utf-8")
     kind = kind_of(path)
-    found = examples().findings(text, kind, GALLERY, name=path.name)
-    if found:
-        lines = []
-        for item in found:
-            line = item.region.start.line if item.region else 1
-            column = item.region.start.column if item.region else 1
-            level = "note: " if item.level == "note" else ""
-            lines.append(f"{path.name}:{line}:{column}: {level}{item.rule}: {item.message}")
-        return lines
-    return [
-        f"note: {message}" if panel is None else f"note: {panel}: {message}"
-        for panel, _, message in examples().compile_notes(text, kind, GALLERY)
-    ]
+    syntax = "script" if kind == "script" else "yaml"
+    found = examples().findings(text, kind, GALLERY, name=path.name) or check(
+        text, syntax=syntax, path=path.name, base=GALLERY, deep=True
+    )
+    lines = []
+    for item in found:
+        start = item.region.start if item.region else None
+        # What the compiler decided in a panel written alone has no place in the text.
+        if start is None and item.level == "note":
+            place = ""
+        else:
+            place = f"{start.line if start else 1}:{start.column if start else 1}:"
+        level = "note: " if item.level == "note" else ""
+        panel = "" if item.panel is None else f"[panel {item.panel}] "
+        lines.append(f"{path.name}:{place} {level}{item.rule}: {panel}{item.message}")
+    return lines
 
 
 def command(name: str, path: Path) -> str:

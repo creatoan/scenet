@@ -194,12 +194,12 @@ class TestALinkedPicture:
         (link,) = _links(svg)
         assert (svg.parent / link).read_bytes() == PICTURE
         assert _written(tmp_path / "out") == ["art/street.png", "p1.svg"]
-        out = capsys.readouterr().out
-        assert f"wrote {Path('out/art/street.png')}" in out
+        said = capsys.readouterr()
+        assert f"wrote {Path('out/art/street.png')}" in said.out
         assert (
             f"note: ./art/street.png is linked, so it was copied beside the SVG, to "
             f"{Path('out/art/street.png')}; build with --embed-images for an SVG that stands alone"
-        ) in out.splitlines()
+        ) in said.err.splitlines()
 
     def test_a_page_and_a_strip_find_it_too(self, comic: Path, tmp_path: Path):
         (comic / "s.scene.yaml").write_text(
@@ -217,9 +217,9 @@ class TestALinkedPicture:
     ):
         assert main(["build", str(comic / "p1.panel.yaml")]) == 0
         assert _written(comic) == ["art/street.png", "p1.panel.yaml", "p1.svg"]
-        out = capsys.readouterr().out
-        assert "copied" not in out
-        assert "street.png" not in out
+        said = "".join(capsys.readouterr())
+        assert "copied" not in said
+        assert "street.png" not in said
 
     def test_embedded_nothing_is_copied(self, comic: Path, tmp_path: Path):
         argv = ["build", str(comic / "p1.panel.yaml"), "-o", "out/", "--embed-images", "--quiet"]
@@ -269,7 +269,7 @@ class TestALinkedPicture:
             "note: ../shared/sky.png is linked, and is outside the document's folder, so it was "
             f"not copied beside the SVG, in {Path('out/sub')}; build with --embed-images, or "
             "beside the document"
-        ) in capsys.readouterr().out.splitlines()
+        ) in capsys.readouterr().err.splitlines()
 
     def test_a_copy_that_would_be_an_output_is_refused(
         self, comic: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
@@ -327,7 +327,7 @@ class TestEveryLinkedPicture:
             ]
         )
         assert "../shared.png is linked, and is outside the document's folder" in (
-            capsys.readouterr().out
+            capsys.readouterr().err
         )
 
     def test_one_already_there_does_not_stop_the_next(self, scene: Path, tmp_path: Path):

@@ -26,6 +26,7 @@ import * as vscode from "vscode";
 import { Checker } from "./diagnostics";
 import { ownIds } from "./figures";
 import { buildInvocation } from "./invocation";
+import { notesOf } from "./notes";
 
 const run = promisify(execFile);
 
@@ -133,17 +134,13 @@ async function compile(sourcePath: string): Promise<Compiled> {
       output: join(scratch, "preview.svg"),
       workspaceFolder: vscode.workspace.getWorkspaceFolder(vscode.Uri.file(sourcePath))?.uri.fsPath,
     });
-    const { stdout } = await run(command, [...args], { cwd });
+    const { stdout, stderr } = await run(command, [...args], { cwd });
 
     const written = (await fs.readdir(scratch)).filter((name) => name.endsWith(".svg")).sort();
     const panels = await Promise.all(
       written.map((name) => fs.readFile(join(scratch, name), "utf8")),
     );
-    const notes = stdout
-      .split(/\r?\n/)
-      .filter((line) => line.startsWith("note: "))
-      .map((line) => line.slice("note: ".length));
-    return { panels, notes };
+    return { panels, notes: notesOf(sourcePath, stdout, stderr) };
   } finally {
     await fs.rm(scratch, { recursive: true, force: true });
   }

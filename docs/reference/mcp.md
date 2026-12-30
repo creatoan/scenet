@@ -404,7 +404,7 @@ findings.
 ## Keeping stdout clean
 
 On the stdio transport, stdout *is* the protocol stream, and one stray line corrupts it. Nothing
-in the server goes through the code `scenet build` uses to print `wrote` and `note:` lines; the
+in the server goes through the code `scenet build` uses to print its `wrote` lines and its notes; the
 compiler's notes travel inside tool results instead. The SDK additionally points file descriptor
 1 at stderr while it serves, which catches a stray `print` from a dependency. The test suite
 drives a real stdio session against the installed command, so neither can regress quietly.

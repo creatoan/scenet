@@ -2662,6 +2662,10 @@ def diagnose_source(
     `smirking`, so without this a document with a nonsense pose reports clean here and
     then fails `build` with no rule and no location. The library is read once per call.
 
+    What the compiler decides is not here, `deep` or not: a camera that stepped back, a tail
+    that bent. :func:`scenet.check <scenet.checks.check>` with `deep` gives those too, and is
+    what `scenet check` and `scenet build` print.
+
     Args:
         text: The document source, in the YAML surface syntax.
         source: Path it came from, used for the reported file and the fingerprint, and

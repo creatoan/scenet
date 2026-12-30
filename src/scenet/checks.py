@@ -211,6 +211,24 @@ def checked(
     return Checked([*found, *notes.found], [*(item.path for item in found), *notes.paths])
 
 
+def notes_on(
+    book: Book, text: str, *, syntax: str, path: Path | None, root: Path | None
+) -> list[Diagnostic]:
+    """Every note on a document that compiled: what :func:`check` with `deep` finds in it.
+
+    For `scenet build`, which has the document compiled already and compiles it no more.
+
+    Args:
+        book: What it compiled to.
+        text: The document.
+        syntax: What it is written in.
+        path: Where it came from.
+        root: The folder every file it names must be inside.
+    """
+    found = diagnose(text, syntax=syntax, source=path, root=root)
+    return [*found, *_compile_notes(book, text, frontend_named(syntax)).found]
+
+
 def _as_found(found: Sequence[Diagnostic]) -> Checked:
     """Findings of the check itself, which are at the path the document writes."""
     return Checked(list(found), [item.path for item in found])

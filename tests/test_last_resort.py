@@ -294,13 +294,13 @@ class TestAFileTheSystemWillNotTouch:
     def test_a_source_that_vanishes_before_build_reads_it(
         self, panel: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ):
-        compile_ = scenet.pipeline.compile
+        read = scenet.cli.read_document
 
-        def vanish_then_compile(source: Path, **options: Any) -> Any:
+        def vanish_then_read(source: Path, **options: Any) -> Any:
             source.unlink()
-            return compile_(source, **options)
+            return read(source, **options)
 
-        monkeypatch.setattr(scenet.pipeline, "compile", vanish_then_compile)
+        monkeypatch.setattr("scenet.cli.read_document", vanish_then_read)
         assert main(["build", str(panel)]) == 1
         err = capsys.readouterr().err
         assert "Traceback" not in err
