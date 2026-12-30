@@ -578,6 +578,7 @@ class TestUnquoted:
             ("int_type", ("x",), "a value it does not allow here"),
             ("puppet_value", ("x",), "a value it does not allow here"),
             ("out_of_range", ("x",), "SAID"),
+            ("core_missing", ("poses",), "SAID"),
         ],
     )
     def test_what_each_kind_says(self, kind: str, inner: tuple[str | int, ...], said: str):

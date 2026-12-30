@@ -218,15 +218,41 @@ def out_of_range(bound: str) -> PydanticCustomError:
     return PydanticCustomError("out_of_range", "{said}", {"said": bound})
 
 
-def _out_of_place(bound: str, value: object, *loc: str | int) -> ValidationError:
-    """An `out_of_range` of one key, found by a validator of the whole puppet.
+def _core_missing(names: Iterable[str], core: tuple[str, ...], what: str, whose: str) -> str:
+    """What is said of a puppet without some of its core poses or expressions, and what to do.
+
+    The one place a `core_missing` gets its words. They are said of a file read from disk too, as
+    an `out_of_range` is, so nothing the file declares goes in: not the puppet's name, nor a pose
+    of its own. Every argument is a constant of this module, or made of its constants alone.
+
+    Args:
+        names: Those of `core` that the puppet leaves out.
+        core: The poses of its plan, or the expressions of a face, all of them.
+        what: The key they are declared under, `poses` or `expressions`.
+        whose: The puppets that declare them.
+    """
+    listed = [f"'{name}'" for name in core if name in names]
+    return (
+        f"the puppet declares no {', '.join(listed)} of the {what} {whose} declares: "
+        f"{', '.join(core)}. Add {'it' if len(listed) == 1 else 'them'} under `{what}`; a puppet "
+        f"may declare more {what} of its own"
+    )
+
+
+def _placed(error: PydanticCustomError, value: object, *loc: str | int) -> ValidationError:
+    """An error of one key, found by a validator of the whole puppet.
 
     pydantic would put a plain one at the top of the file. It keeps the place of one that a
     validation error of its own carries.
     """
     return ValidationError.from_exception_data(
-        "PuppetSpec", [InitErrorDetails(type=out_of_range(bound), loc=loc, input=value)]
+        "PuppetSpec", [InitErrorDetails(type=error, loc=loc, input=value)]
     )
+
+
+def _out_of_place(bound: str, value: object, *loc: str | int) -> ValidationError:
+    """An `out_of_range` of one key, found by a validator of the whole puppet."""
+    return _placed(out_of_range(bound), value, *loc)
 
 
 def at_most(limit: int, bound: str) -> BeforeValidator:
@@ -1086,7 +1112,7 @@ class PuppetSpec(Strict):
             The validated puppet.
 
         Raises:
-            ValueError: The puppet leaves out a core pose or a core expression.
+            ValidationError: The puppet leaves out a core pose or a core expression.
 
         A document that names only core poses and expressions is then valid with any
         puppet, so a model that keeps to them cannot name one the puppet lacks -- the
@@ -1111,12 +1137,9 @@ class PuppetSpec(Strict):
         ):
             missing = [name for name in core if name not in declared]
             if missing:
-                listed = ", ".join(f"'{name}'" for name in missing)
-                raise _fault(
-                    f"puppet '{echo(self.name)}' declares no {listed} of the {what} {whose} "
-                    f"declares: {', '.join(core)}. Add {'it' if len(missing) == 1 else 'them'}; "
-                    f"a puppet may declare more {what} of its own",
-                    what,
+                said = _core_missing(missing, core, what, whose)
+                raise _placed(
+                    PydanticCustomError("core_missing", "{said}", {"said": said}), missing, what
                 )
         return self
 

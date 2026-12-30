@@ -1053,9 +1053,10 @@ def _unquoted(kind: str, unknown_key: str, inner: tuple[str | int, ...], said: s
     broke is pydantic's `value_error`, and a value it does not allow. What a number or a count
     is held to is said, and what the root joint and `head_top` are: the whole message of an
     `out_of_range` is a constant of Scenet's, made by `scenet.assets.contract.out_of_range`
-    alone, and never of anything in the file.
+    alone, and never of anything in the file. So is that of a `core_missing`, which names the core
+    poses or expressions a puppet leaves out.
     """
-    if kind == "out_of_range":
+    if kind in {"out_of_range", "core_missing"}:
         return said
     if kind == "extra_forbidden":
         return unknown_key

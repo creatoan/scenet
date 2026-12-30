@@ -140,9 +140,9 @@ class CameraSolution:
     def was_pulled_back(self) -> bool:
         """Whether the camera had to retreat from the requested framing.
 
-        Surfaced to the user through
-        :attr:`CompileResult.notes <scenet.pipeline.CompileResult.notes>`. Retreating
-        silently would leave a panel that quietly is not the shot that was asked for.
+        Any retreat counts, however small.
+        :attr:`CompileResult.notes <scenet.pipeline.CompileResult.notes>` tells the author of one
+        that shows, which is one that does not round to 100% of the framing.
         """
         return self.pullback < 1.0
 
@@ -347,9 +347,10 @@ def _whole_limit(
 
     The figure is framed by its body, and more of it is drawn: raised arms above, and the round
     caps of its legs below the floor. The arms go into the headroom, clear of the top edge, and the
-    caps into the footroom of a full shot, at a long shot too, or a long shot could draw the
-    figure larger than a full one. It never makes a figure smaller than it is standing at a
-    full shot, so it limits nobody who stands.
+    caps into the footroom of a full shot, clear of the bottom edge, at a long shot too, or a long
+    shot could draw the figure larger than a full one. So the caps never hold the floor up, which
+    would take from the room above. It never makes a figure smaller than it is standing at a full
+    shot, so it limits nobody who stands.
 
     Returns:
         The scale, infinite at a shot that crops the figure higher, or with nothing below.
@@ -360,7 +361,7 @@ def _whole_limit(
     limit = panel_height * (1.0 - footroom - CLEAR) / above
     below = SHOT_TABLE[ShotType.FULL_SHOT].footroom
     if reference.overhang > 0:
-        limit = min(limit, panel_height * below / reference.overhang)
+        limit = min(limit, panel_height * (below - CLEAR) / reference.overhang)
     # Computed as `solve_camera` computes a scale, so that one who stands is exactly at it.
     available = panel_height * (1.0 - headroom_for(ShotType.FULL_SHOT, angle) - below)
     return max(available / reference.standing, limit)

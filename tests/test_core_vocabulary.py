@@ -15,6 +15,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from jsonschema import Draft202012Validator
+from pydantic import ValidationError
 
 import scenet
 from scenet.assets.contract import (
@@ -25,6 +26,7 @@ from scenet.assets.contract import (
     PuppetSpec,
     default_library,
 )
+from scenet.cli import main
 from scenet.diagnostics import diagnose_source
 from scenet.safe_yaml import load
 from scenet.schema import panel_schema, puppet_schema, scene_schema, strict_schema
@@ -89,6 +91,50 @@ class TestEveryPuppet:
         assert found.path == ("cast", "a", "reference")
         assert missing in found.message
         assert whose in found.message
+
+    @pytest.mark.parametrize("command", ["check", "build"])
+    @pytest.mark.parametrize(
+        ("what", "whose"),
+        [("poses", "every person"), ("expressions", "every puppet with a face")],
+    )
+    def test_a_file_on_disk_is_told_what_to_add_and_not_quoted(
+        self,
+        command: str,
+        what: str,
+        whose: str,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+    ):
+        """What it leaves out are Scenet's names. What it holds may be any file's."""
+        core = HUMAN if what == "poses" else CORE_EXPRESSIONS
+        kid = _kid()
+        kid["name"] = "hushed"
+        left_out = core[-2:]
+        for name in left_out:
+            del kid[what][name]
+        kid[what]["whispered"] = {}
+        (tmp_path / "kid.puppet.yaml").write_text(dump(kid), encoding="utf-8")
+        document = tmp_path / "p.panel.yaml"
+        document.write_text("cast: {a: {reference: kid.puppet.yaml}}\n", encoding="utf-8")
+        output = ["-o", str(tmp_path / "p.svg")] if command == "build" else []
+        assert main([command, str(document), *output]) == 1
+        printed = capsys.readouterr()
+        said = printed.out + printed.err
+        assert (
+            f": the puppet declares no '{left_out[0]}', '{left_out[1]}' of the {what} {whose} "
+            f"declares: {', '.join(core)}. Add them under `{what}`; a puppet may declare more "
+            f"{what} of its own"
+        ) in said
+        assert "hushed" not in said
+        assert "whispered" not in said
+
+    def test_one_left_out_is_it_and_not_them(self):
+        kid = _kid()
+        del kid["poses"]["pointing"]
+        with pytest.raises(
+            ValidationError, match=r"no 'pointing' of the .*\. Add it under `poses`"
+        ):
+            PuppetSpec.model_validate(kid)
 
     def test_a_puppet_may_declare_more(self):
         assert "cartwheel" in KID

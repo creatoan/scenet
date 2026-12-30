@@ -447,6 +447,50 @@ def test_the_body_is_in_the_panel_in_any_pose(
     assert (drawn.y >= -1e-3 and drawn.bottom <= HEIGHT + 1e-3) or (camera.scale <= standing.scale)
 
 
+def _armed(shins: int, blade: int, pose: dict[str, float]) -> PuppetSpec:
+    """Alice with shins this wide and a blade this long, in a pose called `any`."""
+    data = _shipped("alice")
+    for part in data["parts"]:
+        if str(part.get("to", "")).startswith("ankle"):
+            part["width"] = shins
+    data["joints"]["tip"] = {"parent": "wrist_r", "offset": [0, blade]}
+    data["parts"].append({"from": "wrist_r", "to": "tip", "width": 8})
+    data["poses"]["any"] = pose
+    return _spec(data)
+
+
+@settings(max_examples=150, deadline=None)
+@given(
+    shins=st.integers(8, 100),
+    blade=st.integers(1, 480),
+    pose=_ANY_POSE,
+    angle=st.sampled_from(ANGLES),
+    shot=st.sampled_from(WHOLE),
+)
+def test_a_figure_larger_than_standing_is_clear_of_the_frame(
+    shins: int, blade: int, pose: dict[str, float], angle: CameraAngle, shot: ShotType
+):
+    """Rule 3: all that is drawn is 0.01 of the panel from its top and bottom."""
+    armed = _armed(shins, blade, pose)
+    posed = stature(armed, "any")
+    camera = _camera(posed, shot, angle)
+    drawn = _span(armed, "any", camera, camera.root_y_framed(posed))
+    standing = _camera(stature(armed, "standing_neutral"), ShotType.FULL_SHOT, angle)
+    clear = HEIGHT * 0.01 - 1e-3
+    assert (drawn.y >= clear and drawn.bottom <= HEIGHT - clear) or (camera.scale <= standing.scale)
+
+
+@pytest.mark.parametrize(("shins", "blade", "pose"), [(40, 1, "sitting"), (48, 300, "running")])
+def test_thick_legs_and_a_long_blade_are_clear_of_the_frame(shins: int, blade: int, pose: str):
+    """Both were once within 2 units of the frame."""
+    armed = _armed(shins, blade, dict(ALICE.poses[pose]))
+    posed = stature(armed, "any")
+    camera = _camera(posed, ShotType.FULL_SHOT)
+    drawn = _span(armed, "any", camera, camera.root_y_framed(posed))
+    assert drawn.y >= HEIGHT * 0.01 - 1e-6
+    assert drawn.bottom <= HEIGHT * 0.99 + 1e-6
+
+
 class TestAShotOfTheWholeFigure:
     """Rule 3: it measures the body, not from the head to the floor."""
 
@@ -479,7 +523,7 @@ class TestAShotOfTheWholeFigure:
     def test_arms_raised_from_a_crouch_make_it_smaller(self):
         """There is room to spare: the hands are kept in, and she is still larger than standing."""
         data = _shipped("alice")
-        crouch = {"knee_l": -130, "ankle_l": 150, "knee_r": -130, "ankle_r": 150}
+        crouch = {"knee_l": -120, "ankle_l": 120, "knee_r": -120, "ankle_r": 120}
         data["poses"] |= {"low": crouch, "reaching": {**crouch, "elbow_l": 180, "elbow_r": 180}}
         spec = _spec(data)
         low, reaching, standing = (
