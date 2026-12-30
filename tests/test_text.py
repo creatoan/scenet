@@ -725,21 +725,21 @@ class TestAFreshFontMetrics:
         assert fresh.advance("\u6f22") == notdef / 1000
 
     def test_an_unmapped_default_ignorable_takes_no_room(self, fresh: FontMetrics):
-        """U+200B, a zero-width space, has no glyph in the font either: it draws nothing,
+        """U+200D, a zero-width joiner, has no glyph in the font either: it draws nothing,
         so it measures as nothing (#457), where it once took `.notdef`'s width."""
-        assert not fresh.has("\u200b")
-        assert fresh.advance("\u200b") == 0
+        assert not fresh.has("\u200d")
+        assert fresh.advance("\u200d") == 0
 
     def test_outlines_come_from_its_own_glyphs(self, fresh: FontMetrics):
-        drawn, missing = fresh.glyph_outlines("A\u200b")
+        drawn, missing = fresh.glyph_outlines("A\u200d")
         assert drawn[0].startswith("M")
-        assert missing == ("", fresh.advance("\u200b"))
+        assert missing == ("", fresh.advance("\u200d"))
 
     def test_a_missing_glyph_does_not_end_the_outlines(self, fresh: FontMetrics):
         """A character the font lacks is drawn as nothing and passed over; the letters
         after it are still drawn."""
-        missing, drawn = fresh.glyph_outlines("\u200bA")
-        assert missing == ("", fresh.advance("\u200b"))
+        missing, drawn = fresh.glyph_outlines("\u200dA")
+        assert missing == ("", fresh.advance("\u200d"))
         assert drawn[0].startswith("M")
 
 

@@ -270,7 +270,7 @@ class TestTheMetrics:
         metrics = Typeface().face(Face.REGULAR)
         source = _source(metrics)
         assert metrics.glyph_id("A") == source.getGlyphID(_cmap(source)[ord("A")])
-        assert metrics.glyph_id(chr(0x200B)) is None
+        assert metrics.glyph_id(chr(0x200D)) is None
 
 
 class TestALineReadsBack:
