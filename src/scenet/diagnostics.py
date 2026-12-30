@@ -2455,6 +2455,7 @@ def _diagnose_scene(
     *,
     library: PuppetLibrary | None,
     deep: bool,
+    whole: bool,
     base: Folder | None = None,
 ) -> list[Diagnostic]:
     """Validate a `panels:` sequence, one panel at a time.
@@ -2463,6 +2464,10 @@ def _diagnose_scene(
     and `over:` chains are resolved before validation. Every panel is checked rather than
     stopping at the first bad one -- a scene with three broken panels should report three
     findings, not one and two more runs.
+
+    A paged scene is compiled whole by the deep pass, which reads the document as written.
+    `whole` is whether nothing found before this keeps it from compiling: else the compile would
+    stop there, and say it again.
     """
     panels = data["panels"]
 
@@ -2606,7 +2611,7 @@ def _diagnose_scene(
             found.append(item)
     found.extend(_unread_defaults(defaults, found, text, source))
 
-    if deep and paged and not _errors(found):
+    if deep and paged and whole and not _errors(found):
         try:
             compile_text(
                 text, syntax="yaml", source=source, base=base, library=library, font=_FONT.get()
@@ -2864,7 +2869,14 @@ def _diagnose_source(
         for fault in lowering.faults
     ]
     checked = _diagnose_lowered(
-        head, lowering.document, text, source, base=base, library=library, deep=deep
+        head,
+        lowering.document,
+        text,
+        source,
+        base=base,
+        library=library,
+        deep=deep,
+        formed=not forms,
     )
     # Each finding at the value as the document writes it: `cast[2].at` in a list form, whose
     # panel is named by the item it is in. A finding in another file -- an artwork contract --
@@ -2890,8 +2902,9 @@ def _diagnose_lowered(
     base: Folder | None,
     library: PuppetLibrary | None,
     deep: bool,
+    formed: bool,
 ) -> list[Diagnostic]:
-    """`diagnose_source`, once the document's keyed collections are lowered."""
+    """`diagnose_source`, once its keyed collections are lowered: `formed` if with no fault."""
     base = _folder(source, base)
     # Once per document, not once per panel: every panel resolves its cast against it.
     library = library or default_library()
@@ -2901,8 +2914,10 @@ def _diagnose_lowered(
     # every valid scene file in the repository. The frontend has always made this
     # distinction; the checker has to make it too.
     if "panels" in data:
-        return _diagnose_head(head, text, source, shape=Kind.SCENE) + _diagnose_scene(
-            data, text, source, library=library, deep=deep, base=base
+        found = _diagnose_head(head, text, source, shape=Kind.SCENE)
+        whole = formed and not _errors(found)
+        return found + _diagnose_scene(
+            data, text, source, library=library, deep=deep, whole=whole, base=base
         )
     found = _diagnose_head(head, text, source, shape=Kind.PANEL)
 

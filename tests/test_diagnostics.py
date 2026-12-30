@@ -1551,3 +1551,31 @@ class TestWhereAnInheritedFaultIsReported:
 
 
 RULE_ID = "invalid-identifier"
+
+
+class TestAPagedSceneIsCompiledOnlyWhenItCanBe:
+    """The deep pass compiles it whole, from its text: a fault already found would stop it there."""
+
+    PAGES = "page: {size: [1600, 2400]}\npages: [{tiers: [{panels: [one]}]}]\n"
+
+    @pytest.mark.parametrize(
+        ("text", "path"),
+        [
+            ("cast: [1600]\npanels: {one: {}}\n", ("cast", 0)),
+            ("panels: {one: {cast: [1600]}}\n", ("panels", "one", "cast", 0)),
+            ("meta: 3\npanels: {one: {}}\n", ("meta",)),
+        ],
+        ids=["a list at the top", "a list in a panel", "the document's own key"],
+    )
+    def test_a_fault_outside_its_panels_is_said_once(
+        self, text: str, path: tuple[str | int, ...]
+    ) -> None:
+        source = Path("x.scene.yaml")
+        found = diagnose_source(text + self.PAGES, source=source, deep=True)
+        assert [item.path for item in found] == [path]
+        assert found == diagnose_source(text + self.PAGES, source=source)
+
+    def test_and_one_only_a_compile_finds_still_is(self) -> None:
+        text = f"panels: {{one: {{lettering: {{font: no.ttf}}}}}}\n{self.PAGES}"
+        (found,) = diagnose_source(text, source=Path("x.scene.yaml"), deep=True)
+        assert found.rule == "font-file"
