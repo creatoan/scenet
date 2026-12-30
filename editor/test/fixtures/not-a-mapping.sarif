@@ -6,7 +6,7 @@
       "tool": {
         "driver": {
           "name": "scenet",
-          "version": "0.12.0",
+          "version": "0.17.0",
           "informationUri": "https://github.com/creatoan/scenet",
           "rules": [
             {
@@ -37,7 +37,7 @@
           "ruleIndex": 0,
           "level": "error",
           "message": {
-            "text": "expected a mapping at the top level, found list"
+            "text": "expected a mapping at the top level, found a list"
           },
           "locations": [
             {
