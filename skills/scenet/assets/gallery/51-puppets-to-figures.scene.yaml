@@ -10,6 +10,8 @@
 #
 # The picture's artwork contract, art/figures.art.yaml, says where each face and mouth is.
 
+palette: tinted
+
 panels:
   waiting:
     panel: {size: [1200, 600]}

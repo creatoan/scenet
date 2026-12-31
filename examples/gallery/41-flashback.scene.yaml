@@ -35,6 +35,9 @@ pages:
 
 panels:
   now:
+    cast:
+      alice: {expression: happy}
+      bob: {expression: surprise}
     script:
       - caption: {text: "The same street, years on.", kind: locale, tone: warm, prefer: top_left}
       - say: {by: alice, text: "You haven't changed."}
@@ -42,10 +45,16 @@ panels:
   then:
     palette: mono
     setting: {time: day}
+    cast:
+      alice: {expression: sad}
+      bob: {expression: neutral}
     script:
       - caption: {text: "Ten years earlier.", kind: locale, prefer: top_left}
       - say: {by: bob, text: "Promise you'll come back."}
 
   again:
+    cast:
+      alice: {expression: laughing}
+      bob: {expression: happy}
     script:
       - say: {by: bob, text: "Neither have you."}

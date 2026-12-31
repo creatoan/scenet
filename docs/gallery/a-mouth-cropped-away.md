@@ -6,7 +6,7 @@ orphan: true
 
 # A mouth cropped away
 
-A picture fitted to cover a tall panel crops Ana's mouth away, so her tail stops on the frame, and a note says so.
+An image file drawn outside Scenet covers a tall panel, which crops Ana's mouth away: Scenet stops her tail on the frame, and a note says so.
 
 ![Ana, left; Ben, centre. Ana: Is it always this late? Ben: Only when it rains.](../images/gallery/58-a-mouth-cropped-away.svg)
 

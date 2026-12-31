@@ -61,7 +61,7 @@ panels:
     camera: {shot: full_shot}
     cast:
       alice: {expression: surprise}
-      bob:   {pose: pointing, expression: shouting, marks: [briffits], facing: right}
+      bob:   {pose: running, expression: shouting, marks: [briffits], facing: right}
     staging:
       - alice left_of bob
       - alice ground_shared_with bob

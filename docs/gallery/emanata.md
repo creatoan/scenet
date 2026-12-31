@@ -8,7 +8,7 @@ orphan: true
 
 Sweat, dizziness, oaths and dust drawn round a character, and the balloons that make room for them.
 
-![A strip of 4 panels. Medium shot. Alice, left, scared, sweating, looking at Bob; Bob, right, arms crossed, angry, looking at Alice. Bob: Where is my umbrella? Medium shot. Alice, left, angry, swearing, looking at Bob; Bob, right, arms crossed, angry, looking at Alice. Alice: It was hideous! Medium shot. Alice, left, sad, dizzy, looking at Bob; Bob, right, arms crossed, bored, looking at Alice. Alice: I spun it round. Very fast. Then it was gone. Full shot. Alice, left, surprised; Bob, centre, pointing, shouting, dashing off. Alice: Bob?](../images/gallery/23-emanata.strip.svg)
+![A strip of 4 panels. Medium shot. Alice, left, scared, sweating, looking at Bob; Bob, right, arms crossed, angry, looking at Alice. Bob: Where is my umbrella? Medium shot. Alice, left, angry, swearing, looking at Bob; Bob, right, arms crossed, angry, looking at Alice. Alice: It was hideous! Medium shot. Alice, left, sad, dizzy, looking at Bob; Bob, right, arms crossed, bored, looking at Alice. Alice: I spun it round. Very fast. Then it was gone. Full shot. Alice, left, surprised; Bob, right, running, shouting, dashing off. Alice: Bob?](../images/gallery/23-emanata.strip.svg)
 
 [Open in the playground](https://creatoan.github.io/scenet/playground/#example=emanata) · [Read about it](../reference/language/cast.md#castidmarks) · [All examples](../gallery.md#emanata)
 
@@ -78,7 +78,7 @@ panels:
     camera: {shot: full_shot}
     cast:
       alice: {expression: surprise}
-      bob:   {pose: pointing, expression: shouting, marks: [briffits], facing: right}
+      bob:   {pose: running, expression: shouting, marks: [briffits], facing: right}
     staging:
       - alice left_of bob
       - alice ground_shared_with bob

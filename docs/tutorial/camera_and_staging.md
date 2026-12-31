@@ -40,23 +40,39 @@ This file draws the same person at each of the nine shots, from the widest to th
 # clipped the feet off.
 
 panel: {size: [420, 560]}
+lettering: {size: 26}
 
 cast:
-  alice: {reference: alice, pose: pointing}
+  alice: {reference: alice, pose: standing_neutral}
 
 panels:
-  long_shot:        {camera: {shot: long_shot}}
-  full_shot:        {camera: {shot: full_shot}}
-  medium_full_shot: {camera: {shot: medium_full_shot}}   # knees
-  cowboy_shot:      {camera: {shot: cowboy_shot}}        # mid-thigh
-  medium_shot:      {camera: {shot: medium_shot}}
-  medium_close_up:  {camera: {shot: medium_close_up}}
-  close_up:         {camera: {shot: close_up}}
-  big_close_up:     {camera: {shot: big_close_up}}
+  long_shot:
+    camera: {shot: long_shot}
+    script: [{caption: {text: long shot}}]
+  full_shot:
+    camera: {shot: full_shot}
+    script: [{caption: {text: full shot}}]
+  medium_full_shot:   # knees
+    camera: {shot: medium_full_shot}
+    script: [{caption: {text: medium full shot}}]
+  cowboy_shot:        # mid-thigh
+    camera: {shot: cowboy_shot}
+    script: [{caption: {text: cowboy shot}}]
+  medium_shot:
+    camera: {shot: medium_shot}
+    script: [{caption: {text: medium shot}}]
+  medium_close_up:
+    camera: {shot: medium_close_up}
+    script: [{caption: {text: medium close up}}]
+  close_up:
+    camera: {shot: close_up}
+    script: [{caption: {text: close up}}]
+  # A face this near leaves no room for a caption, and lettering never covers a face.
+  big_close_up: {camera: {shot: big_close_up}}
   extreme_close_up: {camera: {shot: extreme_close_up}}
 ```
 
-![A strip of 9 panels. Long shot. Alice, centre, pointing. Full shot. Alice, centre, pointing. Medium full shot. Alice, left, pointing. Cowboy shot. Alice, left, pointing. Medium shot. Alice, left, pointing. Medium close-up. Alice, left, pointing. Close-up. Alice, left, pointing. Big close-up. Alice, left, pointing. Extreme close-up. Alice, left, pointing.](../images/gallery/02-shot-ladder.strip.svg)
+![A strip of 9 panels. Long shot. Alice, centre. Caption: long shot. Full shot. Alice, centre. Caption: full shot. Medium full shot. Alice, centre. Caption: medium full shot. Cowboy shot. Alice, centre. Caption: cowboy shot. Medium shot. Alice, centre. Caption: medium shot. Medium close-up. Alice, centre. Caption: medium close up. Close-up. Alice, centre. Caption: close up. Big close-up. Alice, centre. Extreme close-up. Alice, centre.](../images/gallery/02-shot-ladder.strip.svg)
 
 A file with several panels is called a **scene**. Everything written beside `panels:`, at the same
 level, is shared by all the panels. Each panel then adds what is different about it, which here is
@@ -90,19 +106,26 @@ the person seems to tower over you. With a high camera there is more.
 # A low camera looks up and the subject looms, so headroom tightens. A high camera
 # looks down and it opens out.
 
-panel: {size: [500, 620]}
+panel: {size: [600, 620]}
+lettering: {size: 34}
 camera: {shot: medium_close_up}
 
 cast:
   bob: {reference: bob, pose: hands_on_hips}
 
 panels:
-  low:       {camera: {angle: low}}
-  eye_level: {camera: {angle: eye_level}}
-  high:      {camera: {angle: high}}
+  low:
+    camera: {angle: low}
+    script: [{caption: {text: low}}]
+  eye_level:
+    camera: {angle: eye_level}
+    script: [{caption: {text: eye level}}]
+  high:
+    camera: {angle: high}
+    script: [{caption: {text: high}}]
 ```
 
-![A strip of 3 panels. Medium close-up, from a low angle. Bob, centre, hands on hips. Medium close-up. Bob, centre, hands on hips. Medium close-up, from a high angle. Bob, centre, hands on hips.](../images/gallery/03-camera-angles.strip.svg)
+![A strip of 3 panels. Medium close-up, from a low angle. Bob, centre, hands on hips. Caption: low. Medium close-up. Bob, centre, hands on hips. Caption: eye level. Medium close-up, from a high angle. Bob, centre, hands on hips. Caption: high.](../images/gallery/03-camera-angles.strip.svg)
 
 ## Where each one stands, and how
 
@@ -135,18 +158,20 @@ puppet that draws them. So the same puppet can play two different people.
 # A shot frames a figure in its pose: somebody seated has their feet on the floor and their
 # head near the top of the panel, on a chair that is not drawn.
 
-page: {size: [1500, 2100], margin: 50, gutter: 24}
+page: {size: [1500, 2600], margin: 50, gutter: 24}
+lettering: {size: 24}
 
 camera: {shot: full_shot}
 cast:
-  alice: {reference: alice, at: center}
-  bob: {reference: bob, at: right_edge, facing: left}
+  alice: {reference: alice, at: left_third}
+  bob: {reference: bob, at: right_third, facing: left}
 staging: [alice left_of bob, alice ground_shared_with bob]
 
 pages:
   - tiers:
-      - {height: 1.1, panels: [stand, cross, hips]}
-      - {height: 1.1, panels: [point, wave, think]}
+      - panels: [stand, cross]
+      - panels: [hips, point]
+      - panels: [wave, think]
       - panels: [shrug, walk]
       - panels: [run, sit]
 
@@ -183,7 +208,7 @@ panels:
     script: [{caption: {text: sitting}}]
 ```
 
-![A page of 10 panels. Full shot. Alice, centre; Bob, right. Caption: standing_neutral. Full shot. Alice, centre, arms crossed; Bob, right, arms crossed. Caption: arms_crossed. Full shot. Alice, centre, hands on hips; Bob, right, hands on hips. Caption: hands_on_hips. Full shot. Alice, left, pointing; Bob, right, pointing. Caption: pointing. Full shot. Alice, centre, waving; Bob, right, waving. Caption: waving. Full shot. Alice, centre, thinking; Bob, right, thinking. Caption: thinking. Full shot. Alice, centre, shrugging; Bob, right, shrugging. Caption: shrugging. Full shot. Alice, centre, walking; Bob, right, walking. Caption: walking. Full shot. Alice, centre, running; Bob, right, running. Caption: running. Full shot. Alice, left, sitting; Bob, right, sitting. Caption: sitting.](../images/gallery/11-poses.page-1.svg)
+![A page of 10 panels. Full shot. Alice, left; Bob, right. Caption: standing_neutral. Full shot. Alice, left, arms crossed; Bob, right, arms crossed. Caption: arms_crossed. Full shot. Alice, left, hands on hips; Bob, right, hands on hips. Caption: hands_on_hips. Full shot. Alice, left, pointing; Bob, right, pointing. Caption: pointing. Full shot. Alice, left, waving; Bob, right, waving. Caption: waving. Full shot. Alice, left, thinking; Bob, right, thinking. Caption: thinking. Full shot. Alice, centre left, shrugging; Bob, centre right, shrugging. Caption: shrugging. Full shot. Alice, centre left, walking; Bob, centre right, walking. Caption: walking. Full shot. Alice, left, running; Bob, centre, running. Caption: running. Full shot. Alice, left, sitting; Bob, right, sitting. Caption: sitting.](../images/gallery/11-poses.page-1.svg)
 
 ## Staging
 

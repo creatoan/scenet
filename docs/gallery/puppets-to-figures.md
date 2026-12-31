@@ -6,7 +6,7 @@ orphan: true
 
 # From puppets to figures
 
-Two puppets in a street, then the same two people drawn by a picture, the place, camera and puppets taken away with null.
+Two puppets that Scenet draws, then the same two people in an image file drawn outside Scenet, where it adds only the lettering.
 
 ![A strip of 2 panels. Full shot. A street at night. Ana, centre left; Ben, centre right. Ana: Is it always this late? Ben: Only when it rains somewhere else. Ana, left; Ben, centre. Ana: Is that ours? Ben: No.](../images/gallery/51-puppets-to-figures.strip.svg)
 
@@ -26,6 +26,8 @@ Two puppets in a street, then the same two people drawn by a picture, the place,
 #   `facing` -- since a member is a puppet or a figure, never both.
 #
 # The picture's artwork contract, art/figures.art.yaml, says where each face and mouth is.
+
+palette: tinted
 
 panels:
   waiting:

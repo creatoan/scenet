@@ -28,6 +28,7 @@ Tiers whose gutters lean, and the panels cut to fit them.
 # compiler says so.
 
 page: {size: [1500, 2250], margin: 75, gutter: 30, tier_gutter: 45}
+palette: tinted
 setting: {place: street, time: night}
 
 pages:

@@ -29,7 +29,7 @@ blank        |
 page         | PAGE ONE (splash)
 blank        |
 panel        | PANEL 1
-directive    | @cast: {REN: {}}
+directive    | @cast: {REN: {pose: running}}
 directive    | @shot: long_shot
 directive    | @palette: tinted
 description  | The field behind the school at dusk. Hana waits by the fence; Ren is running toward her.
@@ -42,7 +42,7 @@ blank        |
 page         | PAGE TWO
 blank        |
 panel        | PANEL 1
-directive    | @cast: {HANA: {}}
+directive    | @cast: {HANA: {}, REN: {pose: running}}
 directive    | @shot: full_shot
 description  | Ren skids to a stop in front of her, out of breath.
 blank        |
@@ -53,6 +53,7 @@ sound        | SFX (medium): ZZAK
 blank        |
 panel        | PANEL 2
 directive    | @over: 1
+directive    | @cast: {REN: {pose: standing_neutral}}
 directive    | @shot: cowboy_shot
 description  | Closer. Hana does not turn round.
 blank        |
@@ -74,6 +75,7 @@ cue          | HANA (yelling)
 text         | You ran the wrong way!
 blank        |
 panel        | PANEL 4
+directive    | @cast: {HANA: {pose: walking, facing: left}, REN: {pose: walking, facing: left, at: left_edge}}
 directive    | @shot: long_shot
 description  | They walk off along the fence together.
 blank        |

@@ -4,78 +4,78 @@
   "format_version": "2.1",
   "frames": [
     {
-      "height": 476.67,
+      "height": 452.0,
       "panel": "stand",
-      "width": 450.67,
+      "width": 688.0,
       "x": 50.0,
       "y": 50.0
     },
     {
-      "height": 476.67,
+      "height": 452.0,
       "panel": "cross",
-      "width": 450.67,
-      "x": 524.67,
+      "width": 688.0,
+      "x": 762.0,
       "y": 50.0
     },
     {
-      "height": 476.67,
+      "height": 452.0,
       "panel": "hips",
-      "width": 450.67,
-      "x": 999.33,
-      "y": 50.0
-    },
-    {
-      "height": 476.67,
-      "panel": "point",
-      "width": 450.67,
+      "width": 688.0,
       "x": 50.0,
-      "y": 586.67
+      "y": 562.0
     },
     {
-      "height": 476.67,
+      "height": 452.0,
+      "panel": "point",
+      "width": 688.0,
+      "x": 762.0,
+      "y": 562.0
+    },
+    {
+      "height": 452.0,
       "panel": "wave",
-      "width": 450.67,
-      "x": 524.67,
-      "y": 586.67
+      "width": 688.0,
+      "x": 50.0,
+      "y": 1074.0
     },
     {
-      "height": 476.67,
+      "height": 452.0,
       "panel": "think",
-      "width": 450.67,
-      "x": 999.33,
-      "y": 586.67
+      "width": 688.0,
+      "x": 762.0,
+      "y": 1074.0
     },
     {
-      "height": 433.33,
+      "height": 452.0,
       "panel": "shrug",
       "width": 688.0,
       "x": 50.0,
-      "y": 1123.33
+      "y": 1586.0
     },
     {
-      "height": 433.33,
+      "height": 452.0,
       "panel": "walk",
       "width": 688.0,
       "x": 762.0,
-      "y": 1123.33
+      "y": 1586.0
     },
     {
-      "height": 433.33,
+      "height": 452.0,
       "panel": "run",
       "width": 688.0,
       "x": 50.0,
-      "y": 1616.67
+      "y": 2098.0
     },
     {
-      "height": 433.33,
+      "height": 452.0,
       "panel": "sit",
       "width": 688.0,
       "x": 762.0,
-      "y": 1616.67
+      "y": 2098.0
     }
   ],
-  "height": 2100.0,
-  "lettering_height": 666.67,
+  "height": 2600.0,
+  "lettering_height": 833.33,
   "units": "0.1mm",
   "width": 1500.0
 }

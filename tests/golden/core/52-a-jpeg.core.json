@@ -889,11 +889,11 @@
       "href": "art/harbour.jpg",
       "media_type": "image/jpeg",
       "pixels": [
-        720,
-        480
+        1440,
+        960
       ],
       "preserve_aspect_ratio": "xMidYMid slice",
-      "sha256": "1a5d6c89f5a9378713d0126d965d992c6efedd3d03571c70af44dc5f4757f023"
+      "sha256": "a5596860b997cbb0506ea22ab9b1662328796c0eab21f3921b99288d9d82d3ec"
     },
     "seed": 377943656
   },

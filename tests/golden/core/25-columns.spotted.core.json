@@ -898,6 +898,7 @@
     "horizon": 276.38,
     "masses": [
       {
+        "colour": "#b07750",
         "depth": -3,
         "id": "m0",
         "kind": "sky",
@@ -923,6 +924,7 @@
         "tone": "#868686"
       },
       {
+        "colour": "#88514b",
         "depth": -3,
         "id": "m1",
         "kind": "building",
@@ -1012,6 +1014,7 @@
         "tone": "#626262"
       },
       {
+        "colour": "#5a3240",
         "depth": -2,
         "id": "m2",
         "kind": "building",
@@ -1069,6 +1072,7 @@
         "tone": "#404040"
       },
       {
+        "colour": "#5a3240",
         "depth": -2,
         "id": "m3",
         "kind": "building",
@@ -1126,6 +1130,7 @@
         "tone": "#404040"
       },
       {
+        "colour": "#2c182b",
         "depth": -1,
         "id": "m4",
         "kind": "ground",
@@ -1244,6 +1249,7 @@
   "format": "scenet.panel",
   "format_version": "2.1",
   "height": 502.5,
+  "palette": "tinted",
   "units": "0.1mm",
   "width": 1350.0
 }

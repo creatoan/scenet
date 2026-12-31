@@ -6,7 +6,7 @@ orphan: true
 
 # A JPEG behind the cast
 
-A painted harbour, supplied as a JPEG file, behind Alice and Bob.
+The harbour is a JPEG file drawn outside Scenet, which adds Alice, Bob and their balloons in front of it.
 
 ![Full shot. Alice, left, pointing, looking at Bob; Bob, centre. Alice: The first boat leaves at six. Bob: Then we have time for coffee.](../images/gallery/52-a-jpeg.svg)
 

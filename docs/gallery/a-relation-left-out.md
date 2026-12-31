@@ -8,7 +8,7 @@ orphan: true
 
 A panel that leaves Bob out with null leaves out the relation naming him too, and the checker notes it.
 
-![A strip of 3 panels. Medium shot. An office by day. Alice, centre left; Bob, centre right. Bob: Back in a minute. Medium shot. An office by day. Alice, centre. Alice, whispering: Take your time. Medium shot. An office by day. Alice, centre left; Bob, centre right. Bob: Did I miss anything?](../images/gallery/56-a-relation-left-out.strip.svg)
+![A strip of 3 panels. Medium shot. A forest at dusk. Alice, left, arms crossed; Bob, right, waving. Bob: Back in a minute. Medium shot. A forest at dusk. Alice, centre, arms crossed. Alice, whispering: Take your time. Medium shot. A forest at dusk. Alice, centre left, arms crossed; Bob, centre right. Bob: Did I miss anything?](../images/gallery/56-a-relation-left-out.strip.svg)
 
 [Open in the playground](https://creatoan.github.io/scenet/playground/#example=a-relation-left-out) · [Read about it](../reference/diagnostics.md#dropped-relation) · [All examples](../gallery.md#a-relation-left-out)
 
@@ -34,10 +34,10 @@ A panel that leaves Bob out with null leaves out the relation naming him too, an
 
 panel: {size: [900, 600]}
 camera: {shot: medium_shot}
-setting: {place: office, time: day}
+setting: {place: forest, time: dusk}
 
 cast:
-  - {id: alice, reference: alice, at: left_third}
+  - {id: alice, reference: alice, pose: arms_crossed, at: left_third}
   - {id: bob,   reference: bob,   at: right_third, facing: left}
 
 staging:
@@ -45,6 +45,8 @@ staging:
 
 panels:
   - id: meeting
+    cast:
+      - {id: bob, pose: waving}
     script:
       - say: {by: bob, text: "Back in a minute."}
 

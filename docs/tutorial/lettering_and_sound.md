@@ -122,6 +122,7 @@ If you do not set it, Scenet chooses the size:
 
 lettering: {size: 26}
 
+palette: tinted
 page: {size: [1500, 2250], margin: 75, gutter: 30, tier_gutter: 45}
 
 cast:
@@ -138,19 +139,22 @@ pages:
 
 panels:
   door:
+    setting: {place: street, time: night, weather: rain}
+    cast: {bob: {at: right_edge}}
     camera: {shot: long_shot}
     script:
       - caption: {text: "The same evening.", kind: locale}
       - say: {by: alice, text: "Can I come in?"}
 
   inside:
+    setting: {place: room, time: night}
     camera: {shot: medium_shot}
     script:
       - say: {by: bob, text: "You're letting the rain in."}
       - say: {by: alice, text: "Then let me in faster."}
 ```
 
-![A page of 2 panels. Long shot. Alice, centre left; Bob, centre right. Caption: The same evening. Alice: Can I come in? Medium shot. Alice, centre left; Bob, centre right. Bob: You're letting the rain in. Alice: Then let me in faster.](../images/gallery/29-type-size.page-1.svg)
+![A page of 2 panels. Long shot. A street at night, in the rain. Alice, centre; Bob, right. Caption: The same evening. Alice: Can I come in? Medium shot. A room at night. Alice, centre left; Bob, centre right. Bob: You're letting the rain in. Alice: Then let me in faster.](../images/gallery/29-type-size.page-1.svg)
 
 Here the size is written beside `panels:`, so every panel uses it. If you write it inside one
 panel, only that panel uses it. You can still make a single line smaller with `size: small`, as in

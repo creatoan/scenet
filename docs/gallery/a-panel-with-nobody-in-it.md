@@ -8,7 +8,7 @@ orphan: true
 
 An establishing shot and an insert with nobody in them, their setting drawn and their lettering placed, before the cast arrives.
 
-![A page of 3 panels. Long shot. A street at night, in the rain. Caption: Rue des Martyrs, two in the morning. Sound effect: shhhhh. Close-up. A street at night, in the rain. Voice, off panel: Is anybody out there? Medium shot. A street at night, in the rain. Alice, left, pointing. Alice: Only me, and the rain.](../images/gallery/74-a-panel-with-nobody-in-it.page-1.svg)
+![A page of 3 panels. Long shot. A street at night, in the rain. Caption: Rue des Martyrs, two in the morning. Sound effect: shhhhh. Close-up. A street at night, in the rain. Voice, off panel: Is anybody out there? Medium shot. A street at night, in the rain. Alice, centre, shrugging. Alice: Only me, and the rain.](../images/gallery/74-a-panel-with-nobody-in-it.page-1.svg)
 
 [Open in the playground](https://creatoan.github.io/scenet/playground/#example=a-panel-with-nobody-in-it) · [Read about it](../reference/language/cast.md#cast) · [All examples](../gallery.md#a-panel-with-nobody-in-it)
 
@@ -39,7 +39,7 @@ panels:
       - say: {by: voice, text: 'Is anybody out there?', off_panel: right}
   - id: answer
     cast:
-      - {id: alice, reference: alice, at: left_third, pose: pointing}
+      - {id: alice, reference: alice, at: left_third, pose: shrugging}
     script:
       - say: {by: alice, text: 'Only me, and the rain.'}
 

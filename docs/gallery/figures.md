@@ -6,7 +6,7 @@ orphan: true
 
 # Figures a picture draws
 
-People the picture draws, lettered from its artwork contract: balloons keep off their faces and tails find their mouths.
+The people are in an image file drawn outside Scenet, which adds only the lettering: balloons keep off their faces, and tails point at their mouths.
 
 ![A strip of 2 panels. Ana, left; Ben, centre. Caption: The last train. Again. Ana: Is it always this late? Ben: Only when it rains somewhere else. Ana, left; Ben, centre. Ana: Is that ours? Ben: No.](../images/gallery/35-figures.strip.svg)
 

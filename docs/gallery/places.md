@@ -8,7 +8,7 @@ orphan: true
 
 The ten named places, one panel each, each a backdrop composed from masses.
 
-![A strip of 10 panels. Long shot. The docks at night. Alice, centre. Long shot. A street by day. Alice, centre. Long shot. An alley at dusk. Alice, centre. Long shot. A room by day. Alice, centre. Long shot. An office by day. Alice, centre. Long shot. A forest at dawn. Alice, centre. Long shot. A field by day. Alice, centre. Long shot. A shore at dusk. Alice, centre. Long shot. A desert by day. Alice, centre. Long shot. A mountainside at dawn. Alice, centre.](../images/gallery/20-places.strip.svg)
+![A strip of 10 panels. Long shot. The docks at night. Alice, centre. Caption: docks. Long shot. A street by day. Alice, centre. Caption: street. Long shot. An alley at dusk. Alice, centre. Caption: alley. Long shot. A room by day. Alice, centre. Caption: room. Long shot. An office by day. Alice, centre. Caption: office. Long shot. A forest at dawn. Alice, centre. Caption: forest. Long shot. A field by day. Alice, centre. Caption: field. Long shot. A shore at dusk. Alice, centre. Caption: shore. Long shot. A desert by day. Alice, centre. Caption: desert. Long shot. A mountainside at dawn. Alice, centre. Caption: mountain.](../images/gallery/20-places.strip.svg)
 
 [Open in the playground](https://creatoan.github.io/scenet/playground/#example=places) · [Read about it](../reference/language/setting.md#settingplace) · [All examples](../gallery.md#ten-places)
 
@@ -27,6 +27,9 @@ The ten named places, one panel each, each a backdrop composed from masses.
 # A named place is the honest middle: it reads like a description and resolves
 # deterministically.
 
+palette: tinted
+lettering: {size: 40}
+
 panel:
   size: [900, 560]
 
@@ -37,14 +40,34 @@ cast:
   alice: {reference: alice, at: center}
 
 panels:
-  docks:    {setting: {place: docks,    time: night}}
-  street:   {setting: {place: street}}
-  alley:    {setting: {place: alley,    time: dusk}}
-  room:     {setting: {place: room}}
-  office:   {setting: {place: office,   horizon: high}}
-  forest:   {setting: {place: forest,   time: dawn}}
-  field:    {setting: {place: field,    horizon: low}}
-  shore:    {setting: {place: shore,    time: dusk}}
-  desert:   {setting: {place: desert}}
-  mountain: {setting: {place: mountain, time: dawn}}
+  docks:
+    setting: {place: docks, time: night}
+    script: [{caption: {text: docks}}]
+  street:
+    setting: {place: street}
+    script: [{caption: {text: street}}]
+  alley:
+    setting: {place: alley, time: dusk}
+    script: [{caption: {text: alley}}]
+  room:
+    setting: {place: room}
+    script: [{caption: {text: room}}]
+  office:
+    setting: {place: office, horizon: high}
+    script: [{caption: {text: office}}]
+  forest:
+    setting: {place: forest, time: dawn}
+    script: [{caption: {text: forest}}]
+  field:
+    setting: {place: field, horizon: low}
+    script: [{caption: {text: field}}]
+  shore:
+    setting: {place: shore, time: dusk}
+    script: [{caption: {text: shore}}]
+  desert:
+    setting: {place: desert}
+    script: [{caption: {text: desert}}]
+  mountain:
+    setting: {place: mountain, time: dawn}
+    script: [{caption: {text: mountain}}]
 ```

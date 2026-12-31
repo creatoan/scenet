@@ -8,7 +8,7 @@ orphan: true
 
 A page in colour whose middle panel writes palette: mono for itself, the way a comic drops into grey for a memory.
 
-![A page of 3 panels. Medium shot. A street at dusk. Alice, centre left, looking at Bob; Bob, centre right, looking at Alice. Caption: The same street, years on. Alice: You haven't changed. Medium shot. A street by day. Alice, centre left, looking at Bob; Bob, centre right, looking at Alice. Caption: Ten years earlier. Bob: Promise you'll come back. Medium shot. A street at dusk. Alice, centre left, looking at Bob; Bob, centre right, looking at Alice. Bob: Neither have you.](../images/gallery/41-flashback.page-1.svg)
+![A page of 3 panels. Medium shot. A street at dusk. Alice, centre left, happy, looking at Bob; Bob, centre right, surprised, looking at Alice. Caption: The same street, years on. Alice: You haven't changed. Medium shot. A street by day. Alice, centre left, sad, looking at Bob; Bob, centre right, looking at Alice. Caption: Ten years earlier. Bob: Promise you'll come back. Medium shot. A street at dusk. Alice, centre left, laughing, looking at Bob; Bob, centre right, happy, looking at Alice. Bob: Neither have you.](../images/gallery/41-flashback.page-1.svg)
 
 [Open in the playground](https://creatoan.github.io/scenet/playground/#example=flashback) · [Read about it](../reference/language/palette.md#palette) · [All examples](../gallery.md#a-flashback-in-grey)
 
@@ -52,6 +52,9 @@ pages:
 
 panels:
   now:
+    cast:
+      alice: {expression: happy}
+      bob: {expression: surprise}
     script:
       - caption: {text: "The same street, years on.", kind: locale, tone: warm, prefer: top_left}
       - say: {by: alice, text: "You haven't changed."}
@@ -59,11 +62,17 @@ panels:
   then:
     palette: mono
     setting: {time: day}
+    cast:
+      alice: {expression: sad}
+      bob: {expression: neutral}
     script:
       - caption: {text: "Ten years earlier.", kind: locale, prefer: top_left}
       - say: {by: bob, text: "Promise you'll come back."}
 
   again:
+    cast:
+      alice: {expression: laughing}
+      bob: {expression: happy}
     script:
       - say: {by: bob, text: "Neither have you."}
 ```

@@ -445,6 +445,7 @@
     "horizon": 341.0,
     "masses": [
       {
+        "colour": "#88514b",
         "depth": -3,
         "id": "m0",
         "kind": "wall",
@@ -470,6 +471,7 @@
         "tone": "#626262"
       },
       {
+        "colour": "#b07750",
         "depth": -3,
         "id": "m1",
         "kind": "window",
@@ -495,6 +497,7 @@
         "tone": "#868686"
       },
       {
+        "colour": "#b07750",
         "depth": -3,
         "id": "m2",
         "kind": "window",
@@ -520,6 +523,7 @@
         "tone": "#868686"
       },
       {
+        "colour": "#b07750",
         "depth": -3,
         "id": "m3",
         "kind": "window",
@@ -545,6 +549,7 @@
         "tone": "#868686"
       },
       {
+        "colour": "#5a3240",
         "depth": -2,
         "id": "m4",
         "kind": "ceiling",
@@ -570,6 +575,7 @@
         "tone": "#404040"
       },
       {
+        "colour": "#2c182b",
         "depth": -1,
         "id": "m5",
         "kind": "floor",
@@ -595,6 +601,7 @@
         "tone": "#202020"
       },
       {
+        "colour": "#2c182b",
         "depth": -1,
         "id": "m6",
         "kind": "furniture",
@@ -620,6 +627,7 @@
         "tone": "#202020"
       },
       {
+        "colour": "#2c182b",
         "depth": -1,
         "id": "m7",
         "kind": "furniture",
@@ -645,6 +653,7 @@
         "tone": "#202020"
       },
       {
+        "colour": "#2c182b",
         "depth": -1,
         "id": "m8",
         "kind": "furniture",
@@ -754,6 +763,7 @@
   "format": "scenet.panel",
   "format_version": "2.1",
   "height": 620.0,
+  "palette": "tinted",
   "units": "0.1mm",
   "width": 1000.0
 }

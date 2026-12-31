@@ -157,6 +157,7 @@ Who's up there?
 
 Panel 2. Closer. Maya points back down the path, furious.
 @shot: medium_shot
+@setting: {place: shore, time: dusk}
 
 1. MAYA (burst):
 Somebody!
@@ -165,7 +166,8 @@ Somebody!
 
 Panel 3. Inside, the lamp blazes again. Both of them squint into the light.
 @cast: {MAYA: {}}
-@shot: medium_close_up
+@shot: medium_shot
+@setting: {place: room, time: night}
 
 SFX (THEO, large): FWOOMP
 
@@ -173,7 +175,7 @@ CAP/MAYA
 “-- and that was how the harbour got its light back.”
 ```
 
-![A page of 3 panels. Dusk on the cliff path. Maya has climbed the last of the steps; Theo waits by the door. Caption: Port Ellis. The night the lamp went out. MAYA: Theo? The lamp is out -- THEO: -- because somebody forgot the oil. KEEPER, off panel: Who's up there? Closer. Maya points back down the path, furious. MAYA, shouting: Somebody! THEO, whispering: I was going to fetch it. Inside, the lamp blazes again. Both of them squint into the light. Sound effect, from THEO: FWOOMP. MAYA, off panel: -- and that was how the harbour got its light back.](../images/gallery/31-dark-horse.page-1.svg)
+![A page of 3 panels. Dusk on the cliff path. Maya has climbed the last of the steps; Theo waits by the door. Caption: Port Ellis. The night the lamp went out. MAYA: Theo? The lamp is out -- THEO: -- because somebody forgot the oil. KEEPER, off panel: Who's up there? Closer. Maya points back down the path, furious. MAYA, shouting: Somebody! THEO, whispering: I was going to fetch it. Inside, the lamp blazes again. Both of them squint into the light. Sound effect, from THEO: FWOOMP. MAYA, caption: -- and that was how the harbour got its light back.](../images/gallery/31-dark-horse.page-1.svg)
 
 The lines before the first PAGE heading are the title page, with the name of the writer and the
 title. Scenet keeps them, but does nothing with them. `KEEPER (OP)` speaks from off panel. `CAP:`

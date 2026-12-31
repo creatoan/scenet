@@ -1,4 +1,4 @@
-"""Paint the photograph the gallery's JPEG example is lettered over.
+"""Paint the picture the gallery's JPEG example is lettered over.
 
 `examples/gallery/art/harbour.jpg` is a harbour at dawn: a sky going from night blue to
 peach, a low sun, a line of hills, the sea with the sun's path on it, and a quay in the
@@ -25,7 +25,10 @@ from numpy.typing import NDArray
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "examples" / "gallery" / "art" / "harbour.jpg"
 
-WIDTH, HEIGHT = 720, 480
+WIDTH, HEIGHT = 1440, 960
+
+#: How many points of a pixel are painted across and down, then averaged: smooth edges.
+SAMPLES = 3
 HORIZON = 0.56
 SUN = (0.68, 0.46)
 QUALITY = 90
@@ -92,8 +95,9 @@ def colour(red: float, green: float, blue: float) -> Image:
 
 def paint() -> Image:
     """The harbour, as rows of RGB values from 0 to 255."""
-    fy, fx = np.mgrid[0:HEIGHT, 0:WIDTH].astype(np.float64)
-    fx, fy = (fx + 0.5) / WIDTH, (fy + 0.5) / HEIGHT
+    down_by, across_by = HEIGHT * SAMPLES, WIDTH * SAMPLES
+    fy, fx = np.mgrid[0:down_by, 0:across_by].astype(np.float64)
+    fx, fy = (fx + 0.5) / across_by, (fy + 0.5) / down_by
     sun_x, sun_y = SUN
 
     # The sky, night blue at the top to peach at the horizon, warmer round the sun.
@@ -120,13 +124,13 @@ def paint() -> Image:
     picture = np.where(below[..., None], sea, picture)
 
     # The quay across the bottom left, and three bollards on it.
-    edge = 0.80 + 0.12 * fx
+    edge = 0.78 + 0.05 * fx
     quay = (fy > edge) & (fx < 0.75)
     picture = mix(picture, colour(46, 40, 50), quay * 1.0)
     for x in (0.12, 0.30, 0.48):
-        post = (np.abs(fx - x) < 0.008) & (fy > 0.80 + 0.12 * x - 0.035) & (fy <= 0.80 + 0.12 * x)
+        post = (np.abs(fx - x) < 0.008) & (fy > 0.78 + 0.05 * x - 0.035) & (fy <= 0.78 + 0.05 * x)
         picture = mix(picture, colour(30, 26, 34), post * 1.0)
-    return picture
+    return picture.reshape(HEIGHT, SAMPLES, WIDTH, SAMPLES, 3).mean(axis=(1, 3))
 
 
 def scaled(table: list[int]) -> list[int]:

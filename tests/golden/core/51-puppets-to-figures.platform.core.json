@@ -32,11 +32,11 @@
       ],
       "media_type": "image/png",
       "pixels": [
-        900,
-        600
+        1800,
+        1200
       ],
       "preserve_aspect_ratio": "xMidYMid slice",
-      "sha256": "72878ded74f6d9fd6a1b7d50da7e24c68017cb39b64035265169465ac86d85cd"
+      "sha256": "541c733dbcf22f37f00886c6f630165d9c63e384574c4ab354cdb44fb2be517b"
     },
     "seed": 2275449072
   },
@@ -45,8 +45,8 @@
       "box": {
         "height": 75.6,
         "width": 81.19,
-        "x": 127.81,
-        "y": 252.8
+        "x": 128.52,
+        "y": 252.51
       },
       "font_size": 21.0,
       "id": "b0",
@@ -72,8 +72,8 @@
             ]
           ],
           "origin": [
-            139.36,
-            279.89
+            140.07,
+            279.6
           ],
           "width": 58.09
         },
@@ -88,8 +88,8 @@
             ]
           ],
           "origin": [
-            143.69,
-            306.14
+            144.4,
+            305.85
           ],
           "width": 49.43
         }
@@ -97,12 +97,12 @@
       "speaker": "ana",
       "tail": {
         "end": [
-          245.26,
-          275.81
+          245.94,
+          275.62
         ],
         "start": [
-          209.0,
-          282.79
+          209.71,
+          282.55
         ]
       }
     },
@@ -176,7 +176,7 @@
       "face_exclusion": {
         "cx": 306.67,
         "cy": 233.33,
-        "r": 74.67
+        "r": 74.0
       },
       "figure": "ana",
       "mouth": [
@@ -256,6 +256,7 @@
   "format": "scenet.panel",
   "format_version": "2.1",
   "height": 600.0,
+  "palette": "tinted",
   "units": "0.1mm",
   "width": 1200.0
 }

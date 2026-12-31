@@ -2099,7 +2099,7 @@ Emanata drawn around the character -- `plewds`, `squeans`, `grawlixes`, `briffit
 Emanata are what a comic draws *around* a character rather than on them. The vocabulary is
 Mort Walker's, from *The Lexicon of Comicana*, and it is closed:
 
-![Alice and Bob in four panels with marks drawn round them: sweat, an oath, dizziness, and dust at Bob's feet](https://creatoan.github.io/scenet/images/gallery/23-emanata.strip.svg)
+![Alice and Bob in four panels with marks drawn round them: sweat, an oath, dizziness, and dust behind Bob as he runs off](https://creatoan.github.io/scenet/images/gallery/23-emanata.strip.svg)
 
 | Mark | What is drawn | What it says |
 |---|---|---|
@@ -5736,23 +5736,23 @@ night with three people on it, and a panel that casts two of them.
 ```yaml
 # The artwork contract for figures.png, written by scripts/make_gallery_figures.py
 # from the same constants the picture is painted from. Pixels, from the top left.
-size: [900, 600]
+size: [1800, 1200]
 figures:
   ana:
-    face: {center: [230, 250], radius: 56}
-    mouth: [230, 273]
-    body: [[168, 296], [292, 296], [316, 600], [144, 600]]
+    face: {center: [460, 500], radius: 111}
+    mouth: [460, 546]
+    body: [[336, 592], [584, 592], [632, 1200], [288, 1200]]
   ben:
-    face: {center: [410, 236], radius: 60}
-    mouth: [410, 261]
-    body: [[340, 286], [480, 286], [502, 600], [318, 600]]
+    face: {center: [820, 472], radius: 120}
+    mouth: [820, 522]
+    body: [[680, 572], [960, 572], [1004, 1200], [636, 1200]]
   carl:
-    face: {center: [720, 300], radius: 46}
-    mouth: [720, 319]
-    body: [[668, 338], [772, 338], [786, 600], [654, 600]]
+    face: {center: [1440, 600], radius: 92}
+    mouth: [1440, 638]
+    body: [[1336, 676], [1544, 676], [1572, 1200], [1308, 1200]]
 keep_out:
   # The timetable board.
-  - [[560, 60], [860, 60], [860, 200], [560, 200]]
+  - [[1120, 120], [1720, 120], [1720, 400], [1120, 400]]
 ```
 
 ```yaml
@@ -9206,7 +9206,7 @@ script:
 | Says | The camera stepped back so the cast would fit in the frame |
 | Keys | [`camera.shot`](https://creatoan.github.io/scenet/reference/language/camera.html#camerashot), [`cast`](https://creatoan.github.io/scenet/reference/language/cast.html#cast), [`panel.size`](https://creatoan.github.io/scenet/reference/language/panel.html#panelsize) |
 | Since | 0.1 |
-| In the gallery | [Two characters](https://creatoan.github.io/scenet/gallery.html#two-characters), [Who is drawn in front](https://creatoan.github.io/scenet/gallery.html#who-is-drawn-in-front), [The camera retreats](https://creatoan.github.io/scenet/gallery.html#the-camera-retreats), [Poses and facing](https://creatoan.github.io/scenet/gallery.html#poses-and-facing), [A sequence](https://creatoan.github.io/scenet/gallery.html#a-sequence), [A comic script](https://creatoan.github.io/scenet/gallery.html#a-comic-script), [Ten expressions](https://creatoan.github.io/scenet/gallery.html#ten-expressions), [Insets](https://creatoan.github.io/scenet/gallery.html#insets), [A Dark Horse script](https://creatoan.github.io/scenet/gallery.html#a-dark-horse-script), [A French script](https://creatoan.github.io/scenet/gallery.html#a-french-script), [A manga, right to left](https://creatoan.github.io/scenet/gallery.html#a-manga-right-to-left), [A complete panel](https://creatoan.github.io/scenet/gallery.html#a-complete-panel) |
+| In the gallery | [Two characters](https://creatoan.github.io/scenet/gallery.html#two-characters), [Who is drawn in front](https://creatoan.github.io/scenet/gallery.html#who-is-drawn-in-front), [The camera retreats](https://creatoan.github.io/scenet/gallery.html#the-camera-retreats), [Poses and facing](https://creatoan.github.io/scenet/gallery.html#poses-and-facing), [A sequence](https://creatoan.github.io/scenet/gallery.html#a-sequence), [A comic script](https://creatoan.github.io/scenet/gallery.html#a-comic-script), [Ten expressions](https://creatoan.github.io/scenet/gallery.html#ten-expressions), [Insets](https://creatoan.github.io/scenet/gallery.html#insets), [A French script](https://creatoan.github.io/scenet/gallery.html#a-french-script), [A manga, right to left](https://creatoan.github.io/scenet/gallery.html#a-manga-right-to-left), [A complete panel](https://creatoan.github.io/scenet/gallery.html#a-complete-panel) |
 
 **Why it happens.** A shot type is a crop landmark and a headroom, in head-heights, so a close-up of one person is a fixed scale. Two people side by side at that scale can be wider than the panel. So can one figure at a shot that crops it at its feet -- a person pointing in a narrow panel, a dog -- which a close-up would let run off the edges. And figures on one ground line have their feet level, so a short one beside a tall one, or somebody seated beside somebody standing, can drop below the frame at a shot composed on the tall head, or lose its feet at a long or full shot. Everyone shorter than the tallest is shown at least down to the line of the next closer shot: at a medium shot, to the chest. Rather than crop somebody out, the camera retreats -- keeps the shot's headroom, at a smaller scale -- and the note says by how much, as a share of the framing that was asked for, and what it retreated for.
 
@@ -12127,19 +12127,35 @@ Every shot type from long shot to extreme close-up, each defined by where it cro
 # clipped the feet off.
 
 panel: {size: [420, 560]}
+lettering: {size: 26}
 
 cast:
-  alice: {reference: alice, pose: pointing}
+  alice: {reference: alice, pose: standing_neutral}
 
 panels:
-  long_shot:        {camera: {shot: long_shot}}
-  full_shot:        {camera: {shot: full_shot}}
-  medium_full_shot: {camera: {shot: medium_full_shot}}   # knees
-  cowboy_shot:      {camera: {shot: cowboy_shot}}        # mid-thigh
-  medium_shot:      {camera: {shot: medium_shot}}
-  medium_close_up:  {camera: {shot: medium_close_up}}
-  close_up:         {camera: {shot: close_up}}
-  big_close_up:     {camera: {shot: big_close_up}}
+  long_shot:
+    camera: {shot: long_shot}
+    script: [{caption: {text: long shot}}]
+  full_shot:
+    camera: {shot: full_shot}
+    script: [{caption: {text: full shot}}]
+  medium_full_shot:   # knees
+    camera: {shot: medium_full_shot}
+    script: [{caption: {text: medium full shot}}]
+  cowboy_shot:        # mid-thigh
+    camera: {shot: cowboy_shot}
+    script: [{caption: {text: cowboy shot}}]
+  medium_shot:
+    camera: {shot: medium_shot}
+    script: [{caption: {text: medium shot}}]
+  medium_close_up:
+    camera: {shot: medium_close_up}
+    script: [{caption: {text: medium close up}}]
+  close_up:
+    camera: {shot: close_up}
+    script: [{caption: {text: close up}}]
+  # A face this near leaves no room for a caption, and lettering never covers a face.
+  big_close_up: {camera: {shot: big_close_up}}
   extreme_close_up: {camera: {shot: extreme_close_up}}
 ```
 
@@ -12159,16 +12175,23 @@ The three camera heights at one shot type, told apart by the air they leave abov
 # A low camera looks up and the subject looms, so headroom tightens. A high camera
 # looks down and it opens out.
 
-panel: {size: [500, 620]}
+panel: {size: [600, 620]}
+lettering: {size: 34}
 camera: {shot: medium_close_up}
 
 cast:
   bob: {reference: bob, pose: hands_on_hips}
 
 panels:
-  low:       {camera: {angle: low}}
-  eye_level: {camera: {angle: eye_level}}
-  high:      {camera: {angle: high}}
+  low:
+    camera: {angle: low}
+    script: [{caption: {text: low}}]
+  eye_level:
+    camera: {angle: eye_level}
+    script: [{caption: {text: eye level}}]
+  high:
+    camera: {angle: high}
+    script: [{caption: {text: high}}]
 ```
 
 ## Every balloon kind
@@ -12402,10 +12425,12 @@ It gives the note `camera-retreated`: no fault, since a note never stops a docum
 # not: the last line shows one.
 
 panel:
-  size: [1400, 700]
+  size: [1400, 900]
+  margin: 24
 
 camera:
   shot: close_up
+  angle: high
 
 cast:
   alice: {reference: alice}
@@ -12414,7 +12439,7 @@ cast:
   dave:  {reference: bob,   pose: pointing}
 
 script:
-  - say: {by: alice, text: "Is everyone here?"}
+  - say: {by: alice, text: "All here?", prefer: top_left}
   - say: {by: dave,  text: "Looks like it."}
 
 staging:
@@ -12448,18 +12473,20 @@ It gives the note `camera-retreated`: no fault, since a note never stops a docum
 # A shot frames a figure in its pose: somebody seated has their feet on the floor and their
 # head near the top of the panel, on a chair that is not drawn.
 
-page: {size: [1500, 2100], margin: 50, gutter: 24}
+page: {size: [1500, 2600], margin: 50, gutter: 24}
+lettering: {size: 24}
 
 camera: {shot: full_shot}
 cast:
-  alice: {reference: alice, at: center}
-  bob: {reference: bob, at: right_edge, facing: left}
+  alice: {reference: alice, at: left_third}
+  bob: {reference: bob, at: right_third, facing: left}
 staging: [alice left_of bob, alice ground_shared_with bob]
 
 pages:
   - tiers:
-      - {height: 1.1, panels: [stand, cross, hips]}
-      - {height: 1.1, panels: [point, wave, think]}
+      - panels: [stand, cross]
+      - panels: [hips, point]
+      - panels: [wave, think]
       - panels: [shrug, walk]
       - panels: [run, sit]
 
@@ -12701,6 +12728,10 @@ panel:
 camera:
   shot: medium_full_shot
 
+setting:
+  place: docks
+  time: night
+
 cast:
   alice: {reference: alice, pose: arms_crossed, at: left_third}
   bob:   {reference: bob,   pose: pointing,     at: right_third, facing: left}
@@ -12824,6 +12855,8 @@ The masses a place is made of, written by hand, on planes whose value reads as d
 # gets darker, which is aerial perspective as a parametric rule -- and it is why two
 # masses at one distance read as one mass, which is the whole notan argument.
 
+palette: tinted
+
 panel:
   size: [1000, 620]
 
@@ -12846,7 +12879,7 @@ panels:
     cast:
       alice: {reference: alice, at: center}
     script:
-      - caption: {text: "Seven kinds of stuff, four planes deep.", kind: editorial}
+      - caption: {text: "Every shape here is one line of the document.", kind: editorial}
 
   # Indoors: the five interior kinds. A `window` is toned one plane *farther* than the
   # wall it is cut into, because a window is a hole showing a more distant plane.
@@ -12885,6 +12918,9 @@ The ten named places, one panel each, each a backdrop composed from masses.
 # A named place is the honest middle: it reads like a description and resolves
 # deterministically.
 
+palette: tinted
+lettering: {size: 40}
+
 panel:
   size: [900, 560]
 
@@ -12895,16 +12931,36 @@ cast:
   alice: {reference: alice, at: center}
 
 panels:
-  docks:    {setting: {place: docks,    time: night}}
-  street:   {setting: {place: street}}
-  alley:    {setting: {place: alley,    time: dusk}}
-  room:     {setting: {place: room}}
-  office:   {setting: {place: office,   horizon: high}}
-  forest:   {setting: {place: forest,   time: dawn}}
-  field:    {setting: {place: field,    horizon: low}}
-  shore:    {setting: {place: shore,    time: dusk}}
-  desert:   {setting: {place: desert}}
-  mountain: {setting: {place: mountain, time: dawn}}
+  docks:
+    setting: {place: docks, time: night}
+    script: [{caption: {text: docks}}]
+  street:
+    setting: {place: street}
+    script: [{caption: {text: street}}]
+  alley:
+    setting: {place: alley, time: dusk}
+    script: [{caption: {text: alley}}]
+  room:
+    setting: {place: room}
+    script: [{caption: {text: room}}]
+  office:
+    setting: {place: office, horizon: high}
+    script: [{caption: {text: office}}]
+  forest:
+    setting: {place: forest, time: dawn}
+    script: [{caption: {text: forest}}]
+  field:
+    setting: {place: field, horizon: low}
+    script: [{caption: {text: field}}]
+  shore:
+    setting: {place: shore, time: dusk}
+    script: [{caption: {text: shore}}]
+  desert:
+    setting: {place: desert}
+    script: [{caption: {text: desert}}]
+  mountain:
+    setting: {place: mountain, time: dawn}
+    script: [{caption: {text: mountain}}]
 ```
 
 ## Time and weather
@@ -12931,6 +12987,8 @@ One place at different times of day and in different weather.
 # It has never been on pixels: `feTurbulence` is reproducible by specification -- the
 # spec ships reference code and the seed is fixed -- and browsers still agree only
 # approximately on what to paint from it. See docs/reference/language/index.md.
+
+palette: tinted
 
 panel:
   size: [1100, 620]
@@ -13083,7 +13141,7 @@ panels:
     camera: {shot: full_shot}
     cast:
       alice: {expression: surprise}
-      bob:   {pose: pointing, expression: shouting, marks: [briffits], facing: right}
+      bob:   {pose: running, expression: shouting, marks: [briffits], facing: right}
     staging:
       - alice left_of bob
       - alice ground_shared_with bob
@@ -13109,6 +13167,7 @@ Panels laid out on a page in tiers, each panel compiled at the size of its frame
 # letters at one type size, as a letterer would.
 
 page: {size: [1500, 2250], margin: 75, gutter: 30, tier_gutter: 45}
+palette: tinted
 setting: {place: street, time: night, weather: rain}
 
 pages:
@@ -13179,6 +13238,7 @@ A tall panel beside a stack of smaller ones.
 # nothing, readers go across them, and they are refused.
 
 page: {size: [1500, 2250], margin: 75, gutter: 30, tier_gutter: 45}
+palette: tinted
 setting: {place: street, time: dusk}
 
 pages:
@@ -13339,6 +13399,7 @@ Tiers whose gutters lean, and the panels cut to fit them.
 # compiler says so.
 
 page: {size: [1500, 2250], margin: 75, gutter: 30, tier_gutter: 45}
+palette: tinted
 setting: {place: street, time: night}
 
 pages:
@@ -13444,6 +13505,7 @@ One type size set for the whole page, so a short tier and a tall one letter alik
 
 lettering: {size: 26}
 
+palette: tinted
 page: {size: [1500, 2250], margin: 75, gutter: 30, tier_gutter: 45}
 
 cast:
@@ -13460,12 +13522,15 @@ pages:
 
 panels:
   door:
+    setting: {place: street, time: night, weather: rain}
+    cast: {bob: {at: right_edge}}
     camera: {shot: long_shot}
     script:
       - caption: {text: "The same evening.", kind: locale}
       - say: {by: alice, text: "Can I come in?"}
 
   inside:
+    setting: {place: room, time: night}
     camera: {shot: medium_shot}
     script:
       - say: {by: bob, text: "You're letting the rain in."}
@@ -13516,8 +13581,6 @@ script:
 
 A script in the format Dark Horse asks for: a title page, counts, and captions written CAP and CAP/NAME.
 
-It gives the note `camera-retreated`: no fault, since a note never stops a document.
-
 `31-dark-horse.script`
 
 ```text
@@ -13557,6 +13620,7 @@ Who's up there?
 
 Panel 2. Closer. Maya points back down the path, furious.
 @shot: medium_shot
+@setting: {place: shore, time: dusk}
 
 1. MAYA (burst):
 Somebody!
@@ -13565,7 +13629,8 @@ Somebody!
 
 Panel 3. Inside, the lamp blazes again. Both of them squint into the light.
 @cast: {MAYA: {}}
-@shot: medium_close_up
+@shot: medium_shot
+@setting: {place: room, time: night}
 
 SFX (THEO, large): FWOOMP
 
@@ -13655,6 +13720,7 @@ CASE 2 : Plus près. Tom hausse les épaules.
 @cast: {LÉA: {}}
 @shot: plan américain
 @angle: contre-plongée
+@setting: {place: shore, time: dusk}
 
 TOM :
 « Quelqu'un a oublié l'huile. »
@@ -13662,6 +13728,7 @@ TOM :
 CASE 3
 @cast: {LÉA: {}}
 @shot: plan rapproché poitrine
+@setting: {place: shore, time: dusk}
 
 TOM (pensée)
 Ce n'était pas moi.
@@ -13671,7 +13738,7 @@ ONOMATOPÉE : FLOP
 
 ## A picture behind the cast
 
-A picture painted elsewhere behind the puppets, fitted to cover the panel or contained in it.
+The street is an image file drawn outside Scenet, made to cover the panel or to fit inside it; Scenet adds Alice, Bob and the lettering.
 
 `34-supplied-art.scene.yaml`
 
@@ -13726,7 +13793,7 @@ panels:
 
 ## Figures a picture draws
 
-People the picture draws, lettered from its artwork contract: balloons keep off their faces and tails find their mouths.
+The people are in an image file drawn outside Scenet, which adds only the lettering: balloons keep off their faces, and tails point at their mouths.
 
 `35-figures.scene.yaml`
 
@@ -13775,23 +13842,23 @@ Its picture's artwork contract, `art/figures.art.yaml`, beside the picture:
 ```yaml
 # The artwork contract for figures.png, written by scripts/make_gallery_figures.py
 # from the same constants the picture is painted from. Pixels, from the top left.
-size: [900, 600]
+size: [1800, 1200]
 figures:
   ana:
-    face: {center: [230, 250], radius: 56}
-    mouth: [230, 273]
-    body: [[168, 296], [292, 296], [316, 600], [144, 600]]
+    face: {center: [460, 500], radius: 111}
+    mouth: [460, 546]
+    body: [[336, 592], [584, 592], [632, 1200], [288, 1200]]
   ben:
-    face: {center: [410, 236], radius: 60}
-    mouth: [410, 261]
-    body: [[340, 286], [480, 286], [502, 600], [318, 600]]
+    face: {center: [820, 472], radius: 120}
+    mouth: [820, 522]
+    body: [[680, 572], [960, 572], [1004, 1200], [636, 1200]]
   carl:
-    face: {center: [720, 300], radius: 46}
-    mouth: [720, 319]
-    body: [[668, 338], [772, 338], [786, 600], [654, 600]]
+    face: {center: [1440, 600], radius: 92}
+    mouth: [1440, 638]
+    body: [[1336, 676], [1544, 676], [1572, 1200], [1308, 1200]]
 keep_out:
   # The timetable board.
-  - [[560, 60], [860, 60], [860, 200], [560, 200]]
+  - [[1120, 120], [1720, 120], [1720, 400], [1120, 400]]
 ```
 
 ## A manga page, right to left
@@ -14147,6 +14214,9 @@ pages:
 
 panels:
   now:
+    cast:
+      alice: {expression: happy}
+      bob: {expression: surprise}
     script:
       - caption: {text: "The same street, years on.", kind: locale, tone: warm, prefer: top_left}
       - say: {by: alice, text: "You haven't changed."}
@@ -14154,11 +14224,17 @@ panels:
   then:
     palette: mono
     setting: {time: day}
+    cast:
+      alice: {expression: sad}
+      bob: {expression: neutral}
     script:
       - caption: {text: "Ten years earlier.", kind: locale, prefer: top_left}
       - say: {by: bob, text: "Promise you'll come back."}
 
   again:
+    cast:
+      alice: {expression: laughing}
+      bob: {expression: happy}
     script:
       - say: {by: bob, text: "Neither have you."}
 ```
@@ -14569,7 +14645,7 @@ panels:
 
 ## From puppets to figures
 
-Two puppets in a street, then the same two people drawn by a picture, the place, camera and puppets taken away with null.
+Two puppets that Scenet draws, then the same two people in an image file drawn outside Scenet, where it adds only the lettering.
 
 `51-puppets-to-figures.scene.yaml`
 
@@ -14587,6 +14663,8 @@ It names `art/figures.png`, which is beside it in the gallery: a picture, not pr
 #   `facing` -- since a member is a puppet or a figure, never both.
 #
 # The picture's artwork contract, art/figures.art.yaml, says where each face and mouth is.
+
+palette: tinted
 
 panels:
   waiting:
@@ -14617,28 +14695,28 @@ Its picture's artwork contract, `art/figures.art.yaml`, beside the picture:
 ```yaml
 # The artwork contract for figures.png, written by scripts/make_gallery_figures.py
 # from the same constants the picture is painted from. Pixels, from the top left.
-size: [900, 600]
+size: [1800, 1200]
 figures:
   ana:
-    face: {center: [230, 250], radius: 56}
-    mouth: [230, 273]
-    body: [[168, 296], [292, 296], [316, 600], [144, 600]]
+    face: {center: [460, 500], radius: 111}
+    mouth: [460, 546]
+    body: [[336, 592], [584, 592], [632, 1200], [288, 1200]]
   ben:
-    face: {center: [410, 236], radius: 60}
-    mouth: [410, 261]
-    body: [[340, 286], [480, 286], [502, 600], [318, 600]]
+    face: {center: [820, 472], radius: 120}
+    mouth: [820, 522]
+    body: [[680, 572], [960, 572], [1004, 1200], [636, 1200]]
   carl:
-    face: {center: [720, 300], radius: 46}
-    mouth: [720, 319]
-    body: [[668, 338], [772, 338], [786, 600], [654, 600]]
+    face: {center: [1440, 600], radius: 92}
+    mouth: [1440, 638]
+    body: [[1336, 676], [1544, 676], [1572, 1200], [1308, 1200]]
 keep_out:
   # The timetable board.
-  - [[560, 60], [860, 60], [860, 200], [560, 200]]
+  - [[1120, 120], [1720, 120], [1720, 400], [1120, 400]]
 ```
 
 ## A JPEG behind the cast
 
-A painted harbour, supplied as a JPEG file, behind Alice and Bob.
+The harbour is a JPEG file drawn outside Scenet, which adds Alice, Bob and their balloons in front of it.
 
 `52-a-jpeg.panel.yaml`
 
@@ -14848,10 +14926,10 @@ It gives the note `dropped-relation`: no fault, since a note never stops a docum
 
 panel: {size: [900, 600]}
 camera: {shot: medium_shot}
-setting: {place: office, time: day}
+setting: {place: forest, time: dusk}
 
 cast:
-  - {id: alice, reference: alice, at: left_third}
+  - {id: alice, reference: alice, pose: arms_crossed, at: left_third}
   - {id: bob,   reference: bob,   at: right_third, facing: left}
 
 staging:
@@ -14859,6 +14937,8 @@ staging:
 
 panels:
   - id: meeting
+    cast:
+      - {id: bob, pose: waving}
     script:
       - say: {by: bob, text: "Back in a minute."}
 
@@ -14949,7 +15029,7 @@ script:
 
 ## A mouth cropped away
 
-A picture fitted to cover a tall panel crops Ana's mouth away, so her tail stops on the frame, and a note says so.
+An image file drawn outside Scenet covers a tall panel, which crops Ana's mouth away: Scenet stops her tail on the frame, and a note says so.
 
 It gives the note `cropped-mouth`: no fault, since a note never stops a document.
 
@@ -14990,23 +15070,23 @@ Its picture's artwork contract, `art/figures.art.yaml`, beside the picture:
 ```yaml
 # The artwork contract for figures.png, written by scripts/make_gallery_figures.py
 # from the same constants the picture is painted from. Pixels, from the top left.
-size: [900, 600]
+size: [1800, 1200]
 figures:
   ana:
-    face: {center: [230, 250], radius: 56}
-    mouth: [230, 273]
-    body: [[168, 296], [292, 296], [316, 600], [144, 600]]
+    face: {center: [460, 500], radius: 111}
+    mouth: [460, 546]
+    body: [[336, 592], [584, 592], [632, 1200], [288, 1200]]
   ben:
-    face: {center: [410, 236], radius: 60}
-    mouth: [410, 261]
-    body: [[340, 286], [480, 286], [502, 600], [318, 600]]
+    face: {center: [820, 472], radius: 120}
+    mouth: [820, 522]
+    body: [[680, 572], [960, 572], [1004, 1200], [636, 1200]]
   carl:
-    face: {center: [720, 300], radius: 46}
-    mouth: [720, 319]
-    body: [[668, 338], [772, 338], [786, 600], [654, 600]]
+    face: {center: [1440, 600], radius: 92}
+    mouth: [1440, 638]
+    body: [[1336, 676], [1544, 676], [1572, 1200], [1308, 1200]]
 keep_out:
   # The timetable board.
-  - [[560, 60], [860, 60], [860, 200], [560, 200]]
+  - [[1120, 120], [1720, 120], [1720, 400], [1120, 400]]
 ```
 
 ## Marks cut off
@@ -15535,7 +15615,7 @@ setting: {place: field, time: dusk}
 PAGE ONE (splash)
 
 PANEL 1
-@cast: {REN: {}}
+@cast: {REN: {pose: running}}
 @shot: long_shot
 @palette: tinted
 The field behind the school at dusk. Hana waits by the fence; Ren is running toward her.
@@ -15548,7 +15628,7 @@ SFX: ZAAAA
 PAGE TWO
 
 PANEL 1
-@cast: {HANA: {}}
+@cast: {HANA: {}, REN: {pose: running}}
 @shot: full_shot
 Ren skids to a stop in front of her, out of breath.
 
@@ -15559,6 +15639,7 @@ SFX (medium): ZZAK
 
 PANEL 2
 @over: 1
+@cast: {REN: {pose: standing_neutral}}
 @shot: cowboy_shot
 Closer. Hana does not turn round.
 
@@ -15580,6 +15661,7 @@ HANA (yelling)
 You ran the wrong way!
 
 PANEL 4
+@cast: {HANA: {pose: walking, facing: left}, REN: {pose: walking, facing: left, at: left_edge}}
 @shot: long_shot
 They walk off along the fence together.
 
@@ -15903,6 +15985,7 @@ Pip, a child five heads tall, is drawn from a puppet file beside the gallery, wh
 # panel, and pip would float.
 
 page: {size: [1500, 2100], margin: 60, gutter: 30, tier_gutter: 40}
+palette: tinted
 setting: {place: docks, time: dusk}
 
 cast:
@@ -16211,7 +16294,7 @@ expressions:
 
 ## A page made for print
 
-A US comic page with its bleed, printed as a PDF: lettering on the black plate, rich black at night, the picture's pixels unchanged.
+A US comic page with its bleed, for a PDF: the street is an image file drawn outside Scenet, which adds the people and prints the words in black.
 
 `70-a-page-for-print.scene.yaml`
 
@@ -16384,6 +16467,7 @@ Frames that run past the trim to the bleed line, with no border there: every edg
 # border on every side.
 
 page: {size: [1600, 2400], margin: 80, gutter: 30, tier_gutter: 45, bleed: 30}
+palette: tinted
 setting: {place: docks, time: dawn}
 
 cast:
@@ -16401,6 +16485,9 @@ pages:
 panels:
   wide:
     camera: {shot: long_shot}
+    cast:
+      alice: {pose: walking}
+      bob: {pose: thinking}
     staging: [alice left_of bob]
     script:
       - caption: {text: "The docks, before the first ferry.", kind: locale}
@@ -16429,6 +16516,9 @@ panels:
   far:
     camera: {shot: long_shot}
     setting: {place: docks, time: day}
+    cast:
+      alice: {pose: hands_on_hips}
+      bob: {pose: waving}
     staging: [alice left_of bob]
     script:
       - caption: {text: "This one keeps its border.", kind: editorial}
@@ -16465,7 +16555,7 @@ panels:
       - say: {by: voice, text: 'Is anybody out there?', off_panel: right}
   - id: answer
     cast:
-      - {id: alice, reference: alice, at: left_third, pose: pointing}
+      - {id: alice, reference: alice, at: left_third, pose: shrugging}
     script:
       - say: {by: alice, text: 'Only me, and the rain.'}
 
@@ -16614,10 +16704,15 @@ cast:
 staging:
   - alice left_of bob
 
-page: {size: [1600, 1200]}
+page: {size: [1600, 1000]}
+palette: tinted
+setting: {place: street, time: night}
 
 panels:
   quai:
+    cast:
+      alice: {pose: hands_on_hips}
+      bob: {pose: shrugging}
     description: Alice et Bob, face à face, se demandent où est leur train.
     script:
       - say: {by: alice, text: "Où est passé le train ?"}

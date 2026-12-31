@@ -8,7 +8,7 @@ orphan: true
 
 Every shot type from long shot to extreme close-up, each defined by where it crops the body and how much headroom it leaves.
 
-![A strip of 9 panels. Long shot. Alice, centre, pointing. Full shot. Alice, centre, pointing. Medium full shot. Alice, left, pointing. Cowboy shot. Alice, left, pointing. Medium shot. Alice, left, pointing. Medium close-up. Alice, left, pointing. Close-up. Alice, centre, pointing. Big close-up. Alice, centre, pointing. Extreme close-up. Alice, centre, pointing.](../images/gallery/02-shot-ladder.strip.svg)
+![A strip of 9 panels. Long shot. Alice, centre. Caption: long shot. Full shot. Alice, centre. Caption: full shot. Medium full shot. Alice, centre. Caption: medium full shot. Cowboy shot. Alice, centre. Caption: cowboy shot. Medium shot. Alice, centre. Caption: medium shot. Medium close-up. Alice, centre. Caption: medium close up. Close-up. Alice, centre. Caption: close up. Big close-up. Alice, centre. Extreme close-up. Alice, centre.](../images/gallery/02-shot-ladder.strip.svg)
 
 [Open in the playground](https://creatoan.github.io/scenet/playground/#example=shot-ladder) · [Read about it](../reference/shot_types.md) · [All examples](../gallery.md#the-shot-ladder)
 
@@ -31,18 +31,34 @@ Every shot type from long shot to extreme close-up, each defined by where it cro
 # clipped the feet off.
 
 panel: {size: [420, 560]}
+lettering: {size: 26}
 
 cast:
-  alice: {reference: alice, pose: pointing}
+  alice: {reference: alice, pose: standing_neutral}
 
 panels:
-  long_shot:        {camera: {shot: long_shot}}
-  full_shot:        {camera: {shot: full_shot}}
-  medium_full_shot: {camera: {shot: medium_full_shot}}   # knees
-  cowboy_shot:      {camera: {shot: cowboy_shot}}        # mid-thigh
-  medium_shot:      {camera: {shot: medium_shot}}
-  medium_close_up:  {camera: {shot: medium_close_up}}
-  close_up:         {camera: {shot: close_up}}
-  big_close_up:     {camera: {shot: big_close_up}}
+  long_shot:
+    camera: {shot: long_shot}
+    script: [{caption: {text: long shot}}]
+  full_shot:
+    camera: {shot: full_shot}
+    script: [{caption: {text: full shot}}]
+  medium_full_shot:   # knees
+    camera: {shot: medium_full_shot}
+    script: [{caption: {text: medium full shot}}]
+  cowboy_shot:        # mid-thigh
+    camera: {shot: cowboy_shot}
+    script: [{caption: {text: cowboy shot}}]
+  medium_shot:
+    camera: {shot: medium_shot}
+    script: [{caption: {text: medium shot}}]
+  medium_close_up:
+    camera: {shot: medium_close_up}
+    script: [{caption: {text: medium close up}}]
+  close_up:
+    camera: {shot: close_up}
+    script: [{caption: {text: close up}}]
+  # A face this near leaves no room for a caption, and lettering never covers a face.
+  big_close_up: {camera: {shot: big_close_up}}
   extreme_close_up: {camera: {shot: extreme_close_up}}
 ```

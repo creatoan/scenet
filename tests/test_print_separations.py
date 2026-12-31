@@ -200,11 +200,11 @@ class TestThePlates:
             assert {0, 255} <= {k for *_, k in inside}
 
     def test_a_page_with_no_picture_prints_on_black_alone(self, tmp_path: Path):
-        book = _book("24-page.scene.yaml")
+        book = _book("26-insets.scene.yaml")
         cores = {name: result.core for name, result in book.panels.items()}
         plates = _separate(
             render_pdf(book_of(book.pages, cores), resources=book.resources),
-            _folder(tmp_path, "24-page"),
+            _folder(tmp_path, "26-insets"),
         )
         assert all(c == m == y == 0 for c, m, y, _ in plates.pixels())
 
@@ -390,7 +390,8 @@ def test_every_gallery_pdf_lettered_as_text_is_sound(entry: dict[str, str], tmp_
 def test_the_fog_varies_the_black_plate(tmp_path: Path):
     """The veil prints as noise (#282): under the fog the black plate shades as the SVG's
     does, where a panel without its veil is flat greys."""
-    book = _book("21-atmosphere.scene.yaml")
+    written = (GALLERY / "21-atmosphere.scene.yaml").read_text(encoding="utf-8")
+    book = scenet.compile(written.replace("palette: tinted", "palette: mono"))
     core = book.panels["morning"].core
     assert core.backdrop is not None
     assert core.backdrop.atmosphere is not None

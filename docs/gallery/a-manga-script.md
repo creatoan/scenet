@@ -47,7 +47,7 @@ setting: {place: field, time: dusk}
 PAGE ONE (splash)
 
 PANEL 1
-@cast: {REN: {}}
+@cast: {REN: {pose: running}}
 @shot: long_shot
 @palette: tinted
 The field behind the school at dusk. Hana waits by the fence; Ren is running toward her.
@@ -60,7 +60,7 @@ SFX: ZAAAA
 PAGE TWO
 
 PANEL 1
-@cast: {HANA: {}}
+@cast: {HANA: {}, REN: {pose: running}}
 @shot: full_shot
 Ren skids to a stop in front of her, out of breath.
 
@@ -71,6 +71,7 @@ SFX (medium): ZZAK
 
 PANEL 2
 @over: 1
+@cast: {REN: {pose: standing_neutral}}
 @shot: cowboy_shot
 Closer. Hana does not turn round.
 
@@ -92,6 +93,7 @@ HANA (yelling)
 You ran the wrong way!
 
 PANEL 4
+@cast: {HANA: {pose: walking, facing: left}, REN: {pose: walking, facing: left, at: left_edge}}
 @shot: long_shot
 They walk off along the fence together.
 

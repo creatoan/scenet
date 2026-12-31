@@ -8,7 +8,7 @@ orphan: true
 
 A script written in French: planche, cases, récitatif, pensée, hors champ and the échelle des plans.
 
-![A page of 3 panels. La falaise, le soir. Léa arrive en haut des marches ; Tom l'attend près de la porte. Caption: Port-Ellis, le soir où la lampe s'est éteinte. LÉA: Tom ? La lampe est éteinte ! GARDIEN, off panel: Qui est là-haut ? Plus près. Tom hausse les épaules. TOM: Quelqu'un a oublié l'huile. Medium close-up. LÉA, left, pointing, looking at TOM; TOM, right, arms crossed. TOM, thinking: Ce n'était pas moi. Sound effect: FLOP.](../images/gallery/33-planche.page-1.svg)
+![A page of 3 panels. La falaise, le soir. Léa arrive en haut des marches ; Tom l'attend près de la porte. Caption: Port-Ellis, le soir où la lampe s'est éteinte. LÉA: Tom ? La lampe est éteinte ! GARDIEN, off panel: Qui est là-haut ? Plus près. Tom hausse les épaules. TOM: Quelqu'un a oublié l'huile. Medium close-up. A shore at dusk. LÉA, left, pointing, looking at TOM; TOM, right, arms crossed. TOM, thinking: Ce n'était pas moi. Sound effect: FLOP.](../images/gallery/33-planche.page-1.svg)
 
 [Open in the playground](https://creatoan.github.io/scenet/playground/#example=planche) · [Read about it](../howto/write_a_comic_script.md#french-scripts) · [All examples](../gallery.md#a-french-script)
 
@@ -49,6 +49,7 @@ CASE 2 : Plus près. Tom hausse les épaules.
 @cast: {LÉA: {}}
 @shot: plan américain
 @angle: contre-plongée
+@setting: {place: shore, time: dusk}
 
 TOM :
 « Quelqu'un a oublié l'huile. »
@@ -56,6 +57,7 @@ TOM :
 CASE 3
 @cast: {LÉA: {}}
 @shot: plan rapproché poitrine
+@setting: {place: shore, time: dusk}
 
 TOM (pensée)
 Ce n'était pas moi.

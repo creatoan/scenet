@@ -8,7 +8,7 @@ orphan: true
 
 Four characters too wide for a close-up make the camera step back, and a note says by how much.
 
-![Close-up. Alice, far left; Bob, left of centre, arms crossed; Carol, centre, hands on hips; Dave, right, pointing. Alice: Is everyone here? Dave: Looks like it.](../images/gallery/10-crowd-pullback.svg)
+![Close-up, from a high angle. Alice, far left; Bob, left of centre, arms crossed; Carol, centre, hands on hips; Dave, right, pointing. Alice: All here? Dave: Looks like it.](../images/gallery/10-crowd-pullback.svg)
 
 [Open in the playground](https://creatoan.github.io/scenet/playground/#example=crowd-pullback) · [Read about it](../reference/language/camera.md#camerashot) · [All examples](../gallery.md#the-camera-retreats)
 
@@ -28,10 +28,12 @@ Four characters too wide for a close-up make the camera step back, and a note sa
 # not: the last line shows one.
 
 panel:
-  size: [1400, 700]
+  size: [1400, 900]
+  margin: 24
 
 camera:
   shot: close_up
+  angle: high
 
 cast:
   alice: {reference: alice}
@@ -40,7 +42,7 @@ cast:
   dave:  {reference: bob,   pose: pointing}
 
 script:
-  - say: {by: alice, text: "Is everyone here?"}
+  - say: {by: alice, text: "All here?", prefer: top_left}
   - say: {by: dave,  text: "Looks like it."}
 
 staging:

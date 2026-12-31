@@ -14,6 +14,7 @@
 # border on every side.
 
 page: {size: [1600, 2400], margin: 80, gutter: 30, tier_gutter: 45, bleed: 30}
+palette: tinted
 setting: {place: docks, time: dawn}
 
 cast:
@@ -31,6 +32,9 @@ pages:
 panels:
   wide:
     camera: {shot: long_shot}
+    cast:
+      alice: {pose: walking}
+      bob: {pose: thinking}
     staging: [alice left_of bob]
     script:
       - caption: {text: "The docks, before the first ferry.", kind: locale}
@@ -59,6 +63,9 @@ panels:
   far:
     camera: {shot: long_shot}
     setting: {place: docks, time: day}
+    cast:
+      alice: {pose: hands_on_hips}
+      bob: {pose: waving}
     staging: [alice left_of bob]
     script:
       - caption: {text: "This one keeps its border.", kind: editorial}

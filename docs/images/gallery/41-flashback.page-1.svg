@@ -3,7 +3,7 @@
   <title>A page of 3 panels.</title>
   <rect x="0" y="0" width="2000" height="3000" fill="#ffffff" aria-hidden="true"/>
   <g id="panel-now" transform="translate(100 100)" role="img">
-  <title>Medium shot. A street at dusk. Alice, centre left, looking at Bob; Bob, centre right, looking at Alice. Caption: The same street, years on. Alice: You haven't changed.</title>
+  <title>Medium shot. A street at dusk. Alice, centre left, happy, looking at Bob; Bob, centre right, surprised, looking at Alice. Caption: The same street, years on. Alice: You haven't changed.</title>
   <clipPath id="p1-frame"><rect x="0" y="0" width="1800" height="893.33"/></clipPath>
   <g clip-path="url(#p1-frame)">
   <rect x="0" y="0" width="1800" height="893.33" fill="#ffffff"/>
@@ -40,7 +40,7 @@
       <circle id="p1-face-alice-eye_r" cx="648.73" cy="181.91" r="21.93" fill="#ffffff" stroke="#111111" stroke-width="8.31"/>
       <circle id="p1-face-alice-pupil_r" cx="659.57" cy="182.44" r="7.46" fill="#111111" stroke="none" stroke-width="0"/>
       <polyline id="p1-face-alice-nose" points="600,209.93 600,228.21 607.31,231.86" fill="none" stroke="#111111" stroke-width="8.31"/>
-      <polyline id="p1-face-alice-mouth" points="580.51,272.06 584.41,272.9 588.31,273.56 592.2,274.02 596.1,274.3 600,274.4 603.9,274.3 607.8,274.02 611.69,273.56 615.59,272.9 619.49,272.06" fill="none" stroke="#111111" stroke-width="8.31"/>
+      <polyline id="p1-face-alice-mouth" points="566.87,268.16 573.49,274.13 580.12,278.76 586.75,282.08 593.37,284.07 600,284.73 606.63,284.07 613.25,282.08 619.88,278.76 626.51,274.13 633.13,268.16" fill="none" stroke="#111111" stroke-width="8.31"/>
     </g>
     <g id="p1-actor-bob" fill="#e8e6e1" stroke-width="3">
       <path d="M1200 425.55 L1200 927.44" fill="none" stroke="#111111" stroke-width="204.65"/>
@@ -62,14 +62,14 @@
       <path d="M1122.04 1512.16 L1122.04 1994.56" fill="none" stroke="#111111" stroke-width="75.53"/>
       <path d="M1122.04 1512.16 L1122.04 1994.56" fill="none" stroke="#e8e6e1" stroke-width="69.53"/>
       <circle cx="1200" cy="216.02" r="126.69" fill="#e8e6e1" stroke="#111111" stroke-width="3"/>
-      <polyline id="p1-face-bob-brow_l" points="1219.49,147.81 1251.16,142.1 1282.84,147.81" fill="none" stroke="#111111" stroke-width="8.71"/>
-      <polyline id="p1-face-bob-brow_r" points="1180.51,147.81 1148.84,142.1 1117.16,147.81" fill="none" stroke="#111111" stroke-width="8.71"/>
-      <circle id="p1-face-bob-eye_l" cx="1251.16" cy="186.79" r="21.93" fill="#ffffff" stroke="#111111" stroke-width="8.71"/>
-      <circle id="p1-face-bob-pupil_l" cx="1240.32" cy="187.14" r="7.46" fill="#111111" stroke="none" stroke-width="0"/>
-      <circle id="p1-face-bob-eye_r" cx="1148.84" cy="186.79" r="21.93" fill="#ffffff" stroke="#111111" stroke-width="8.71"/>
-      <circle id="p1-face-bob-pupil_r" cx="1137.99" cy="187.14" r="7.46" fill="#111111" stroke="none" stroke-width="0"/>
+      <polyline id="p1-face-bob-brow_l" points="1219.49,133.55 1251.16,122.47 1282.84,133.55" fill="none" stroke="#111111" stroke-width="8.71"/>
+      <polyline id="p1-face-bob-brow_r" points="1180.51,133.55 1148.84,122.47 1117.16,133.55" fill="none" stroke="#111111" stroke-width="8.71"/>
+      <circle id="p1-face-bob-eye_l" cx="1251.16" cy="186.79" r="27.41" fill="#ffffff" stroke="#111111" stroke-width="8.71"/>
+      <circle id="p1-face-bob-pupil_l" cx="1237.6" cy="187.23" r="9.32" fill="#111111" stroke="none" stroke-width="0"/>
+      <circle id="p1-face-bob-eye_r" cx="1148.84" cy="186.79" r="27.41" fill="#ffffff" stroke="#111111" stroke-width="8.71"/>
+      <circle id="p1-face-bob-pupil_r" cx="1135.28" cy="187.23" r="9.32" fill="#111111" stroke="none" stroke-width="0"/>
       <polyline id="p1-face-bob-nose" points="1200,213.71 1200,233.81 1191.96,237.83" fill="none" stroke="#111111" stroke-width="8.71"/>
-      <polyline id="p1-face-bob-mouth" points="1179.29,279.37 1183.43,280.26 1187.57,280.96 1191.72,281.46 1195.86,281.75 1200,281.85 1204.14,281.75 1208.28,281.46 1212.43,280.96 1216.57,280.26 1220.71,279.37" fill="none" stroke="#111111" stroke-width="8.71"/>
+      <polygon id="p1-face-bob-mouth" points="1225.68,279.37 1223.72,290.78 1218.16,300.46 1209.83,306.92 1200,309.19 1190.17,306.92 1181.84,300.46 1176.28,290.78 1174.32,279.37 1176.28,267.96 1181.84,258.28 1190.17,251.82 1200,249.55 1209.83,251.82 1218.16,258.28 1223.72,267.96" fill="none" stroke="#111111" stroke-width="8.71"/>
     </g>
     <g id="p1-caption-c0">
       <rect x="17.87" y="17.87" width="212.55" height="93.52" fill="#fef0a1" stroke="#111111" stroke-width="2.5"/>
@@ -123,7 +123,7 @@
   </g>
   </g>
   <g id="panel-then" transform="translate(100 1053.33)" role="img">
-  <title>Medium shot. A street by day. Alice, centre left, looking at Bob; Bob, centre right, looking at Alice. Caption: Ten years earlier. Bob: Promise you'll come back.</title>
+  <title>Medium shot. A street by day. Alice, centre left, sad, looking at Bob; Bob, centre right, looking at Alice. Caption: Ten years earlier. Bob: Promise you'll come back.</title>
   <clipPath id="p2-frame"><rect x="0" y="0" width="1800" height="893.33"/></clipPath>
   <g clip-path="url(#p2-frame)">
   <rect x="0" y="0" width="1800" height="893.33" fill="#ffffff"/>
@@ -153,14 +153,14 @@
       <path d="M673.09 1453.69 L673.09 1916.6" fill="none" stroke="#111111" stroke-width="68.22"/>
       <path d="M673.09 1453.69 L673.09 1916.6" fill="none" stroke="#e8e6e1" stroke-width="62.22"/>
       <circle cx="600" cy="211.15" r="121.82" fill="#e8e6e1" stroke="#111111" stroke-width="3"/>
-      <polyline id="p2-face-alice-brow_l" points="580.51,145.37 551.27,140.11 522.04,145.37" fill="none" stroke="#111111" stroke-width="8.31"/>
-      <polyline id="p2-face-alice-brow_r" points="619.49,145.37 648.73,140.11 677.96,145.37" fill="none" stroke="#111111" stroke-width="8.31"/>
-      <circle id="p2-face-alice-eye_l" cx="551.27" cy="181.91" r="21.93" fill="#ffffff" stroke="#111111" stroke-width="8.31"/>
-      <circle id="p2-face-alice-pupil_l" cx="562.11" cy="182.44" r="7.46" fill="#111111" stroke="none" stroke-width="0"/>
-      <circle id="p2-face-alice-eye_r" cx="648.73" cy="181.91" r="21.93" fill="#ffffff" stroke="#111111" stroke-width="8.31"/>
-      <circle id="p2-face-alice-pupil_r" cx="659.57" cy="182.44" r="7.46" fill="#111111" stroke="none" stroke-width="0"/>
+      <polyline id="p2-face-alice-brow_l" points="580.51,132.21 551.27,140.98 522.04,149.75" fill="none" stroke="#111111" stroke-width="8.31"/>
+      <polyline id="p2-face-alice-brow_r" points="619.49,132.21 648.73,140.98 677.96,149.75" fill="none" stroke="#111111" stroke-width="8.31"/>
+      <polygon id="p2-face-alice-eye_l" points="573.2,181.91 571.53,186.95 566.78,191.22 559.66,194.07 551.27,195.07 542.88,194.07 535.77,191.22 531.01,186.95 529.35,181.91 531.01,176.88 535.77,172.61 542.88,169.76 551.27,168.76 559.66,169.76 566.78,172.61 571.53,176.88" fill="none" stroke="#111111" stroke-width="8.31"/>
+      <circle id="p2-face-alice-pupil_l" cx="555.54" cy="186.07" r="7.46" fill="#111111" stroke="none" stroke-width="0"/>
+      <polygon id="p2-face-alice-eye_r" points="670.65,181.91 668.99,186.95 664.23,191.22 657.12,194.07 648.73,195.07 640.34,194.07 633.22,191.22 628.47,186.95 626.8,181.91 628.47,176.88 633.22,172.61 640.34,169.76 648.73,168.76 657.12,169.76 664.23,172.61 668.99,176.88" fill="none" stroke="#111111" stroke-width="8.31"/>
+      <circle id="p2-face-alice-pupil_r" cx="653" cy="186.07" r="7.46" fill="#111111" stroke="none" stroke-width="0"/>
       <polyline id="p2-face-alice-nose" points="600,209.93 600,228.21 607.31,231.86" fill="none" stroke="#111111" stroke-width="8.31"/>
-      <polyline id="p2-face-alice-mouth" points="580.51,272.06 584.41,272.9 588.31,273.56 592.2,274.02 596.1,274.3 600,274.4 603.9,274.3 607.8,274.02 611.69,273.56 615.59,272.9 619.49,272.06" fill="none" stroke="#111111" stroke-width="8.31"/>
+      <polyline id="p2-face-alice-mouth" points="566.87,277.91 573.49,271.94 580.12,267.3 586.75,263.99 593.37,262 600,261.34 606.63,262 613.25,263.99 619.88,267.3 626.51,271.94 633.13,277.91" fill="none" stroke="#111111" stroke-width="8.31"/>
     </g>
     <g id="p2-actor-bob" fill="#e8e6e1" stroke-width="3">
       <path d="M1200 425.55 L1200 927.44" fill="none" stroke="#111111" stroke-width="204.65"/>
@@ -241,7 +241,7 @@
   </g>
   </g>
   <g id="panel-again" transform="translate(100 2006.67)" role="img">
-  <title>Medium shot. A street at dusk. Alice, centre left, looking at Bob; Bob, centre right, looking at Alice. Bob: Neither have you.</title>
+  <title>Medium shot. A street at dusk. Alice, centre left, laughing, looking at Bob; Bob, centre right, happy, looking at Alice. Bob: Neither have you.</title>
   <clipPath id="p3-frame"><rect x="0" y="0" width="1800" height="893.33"/></clipPath>
   <g clip-path="url(#p3-frame)">
   <rect x="0" y="0" width="1800" height="893.33" fill="#ffffff"/>
@@ -271,14 +271,12 @@
       <path d="M673.09 1453.69 L673.09 1916.6" fill="none" stroke="#111111" stroke-width="68.22"/>
       <path d="M673.09 1453.69 L673.09 1916.6" fill="none" stroke="#e8e6e1" stroke-width="62.22"/>
       <circle cx="600" cy="211.15" r="121.82" fill="#e8e6e1" stroke="#111111" stroke-width="3"/>
-      <polyline id="p3-face-alice-brow_l" points="580.51,145.37 551.27,140.11 522.04,145.37" fill="none" stroke="#111111" stroke-width="8.31"/>
-      <polyline id="p3-face-alice-brow_r" points="619.49,145.37 648.73,140.11 677.96,145.37" fill="none" stroke="#111111" stroke-width="8.31"/>
-      <circle id="p3-face-alice-eye_l" cx="551.27" cy="181.91" r="21.93" fill="#ffffff" stroke="#111111" stroke-width="8.31"/>
-      <circle id="p3-face-alice-pupil_l" cx="562.11" cy="182.44" r="7.46" fill="#111111" stroke="none" stroke-width="0"/>
-      <circle id="p3-face-alice-eye_r" cx="648.73" cy="181.91" r="21.93" fill="#ffffff" stroke="#111111" stroke-width="8.31"/>
-      <circle id="p3-face-alice-pupil_r" cx="659.57" cy="182.44" r="7.46" fill="#111111" stroke="none" stroke-width="0"/>
+      <polyline id="p3-face-alice-brow_l" points="580.51,132.21 551.27,121.98 522.04,132.21" fill="none" stroke="#111111" stroke-width="8.31"/>
+      <polyline id="p3-face-alice-brow_r" points="619.49,132.21 648.73,121.98 677.96,132.21" fill="none" stroke="#111111" stroke-width="8.31"/>
+      <polyline id="p3-face-alice-eye_l" points="529.35,181.91 533.73,185.27 538.12,187.88 542.5,189.74 546.89,190.86 551.27,191.23 555.66,190.86 560.04,189.74 564.43,187.88 568.81,185.27 573.2,181.91" fill="none" stroke="#111111" stroke-width="8.31"/>
+      <polyline id="p3-face-alice-eye_r" points="626.8,181.91 631.19,185.27 635.57,187.88 639.96,189.74 644.34,190.86 648.73,191.23 653.11,190.86 657.5,189.74 661.88,187.88 666.27,185.27 670.65,181.91" fill="none" stroke="#111111" stroke-width="8.31"/>
       <polyline id="p3-face-alice-nose" points="600,209.93 600,228.21 607.31,231.86" fill="none" stroke="#111111" stroke-width="8.31"/>
-      <polyline id="p3-face-alice-mouth" points="580.51,272.06 584.41,272.9 588.31,273.56 592.2,274.02 596.1,274.3 600,274.4 603.9,274.3 607.8,274.02 611.69,273.56 615.59,272.9 619.49,272.06" fill="none" stroke="#111111" stroke-width="8.31"/>
+      <polygon id="p3-face-alice-mouth" points="566.87,272.06 566.87,272.06 573.49,279.43 580.12,285.16 586.75,289.25 593.37,291.71 600,292.52 606.63,291.71 613.25,289.25 619.88,285.16 626.51,279.43 633.13,272.06" fill="none" stroke="#111111" stroke-width="8.31"/>
     </g>
     <g id="p3-actor-bob" fill="#e8e6e1" stroke-width="3">
       <path d="M1200 425.55 L1200 927.44" fill="none" stroke="#111111" stroke-width="204.65"/>
@@ -307,7 +305,7 @@
       <circle id="p3-face-bob-eye_r" cx="1148.84" cy="186.79" r="21.93" fill="#ffffff" stroke="#111111" stroke-width="8.71"/>
       <circle id="p3-face-bob-pupil_r" cx="1137.99" cy="187.14" r="7.46" fill="#111111" stroke="none" stroke-width="0"/>
       <polyline id="p3-face-bob-nose" points="1200,213.71 1200,233.81 1191.96,237.83" fill="none" stroke="#111111" stroke-width="8.71"/>
-      <polyline id="p3-face-bob-mouth" points="1179.29,279.37 1183.43,280.26 1187.57,280.96 1191.72,281.46 1195.86,281.75 1200,281.85 1204.14,281.75 1208.28,281.46 1212.43,280.96 1216.57,280.26 1220.71,279.37" fill="none" stroke="#111111" stroke-width="8.71"/>
+      <polyline id="p3-face-bob-mouth" points="1164.79,275.23 1171.84,281.56 1178.88,286.49 1185.92,290.01 1192.96,292.13 1200,292.83 1207.04,292.13 1214.08,290.01 1221.12,286.49 1228.16,281.56 1235.21,275.23" fill="none" stroke="#111111" stroke-width="8.71"/>
     </g>
     <g id="p3-balloon-b0">
       <path d="M1413.47 226.53 L1354.92 248.85 L1417.57 247.29 Z" fill="#ffffff" stroke="#111111" stroke-width="3"/>

@@ -437,6 +437,7 @@
     "horizon": 308.0,
     "masses": [
       {
+        "colour": "#b07750",
         "depth": -3,
         "id": "m0",
         "kind": "sky",
@@ -462,6 +463,7 @@
         "tone": "#868686"
       },
       {
+        "colour": "#2c182b",
         "depth": -1,
         "id": "m1",
         "kind": "building",
@@ -519,6 +521,7 @@
         "tone": "#202020"
       },
       {
+        "colour": "#2c182b",
         "depth": -1,
         "id": "m2",
         "kind": "building",
@@ -576,6 +579,7 @@
         "tone": "#202020"
       },
       {
+        "colour": "#2c182b",
         "depth": -1,
         "id": "m3",
         "kind": "ground",
@@ -601,6 +605,7 @@
         "tone": "#202020"
       },
       {
+        "colour": "#080410",
         "depth": 1,
         "id": "m4",
         "kind": "building",
@@ -654,10 +659,56 @@
     "scale": 0.46,
     "shot": "long_shot"
   },
+  "captions": [
+    {
+      "box": {
+        "height": 71.66,
+        "width": 93.94,
+        "x": 403.03,
+        "y": 11.2
+      },
+      "font_size": 34.29,
+      "id": "c0",
+      "italic": true,
+      "kind": "locale",
+      "label": "Caption: alley.",
+      "line_height": 42.86,
+      "lines": [
+        "alley"
+      ],
+      "order": 0,
+      "setting": [
+        {
+          "offsets": [
+            [
+              0.0,
+              17.59,
+              25.1,
+              32.61,
+              49.86
+            ]
+          ],
+          "origin": [
+            417.43,
+            50.97
+          ],
+          "width": 65.15
+        }
+      ]
+    }
+  ],
   "description": "Long shot. An alley at dusk. Alice, centre.",
+  "fonts": {
+    "italic": {
+      "family": "Comic Neue",
+      "sha256": "0d367cd952a47c60a3a7276c59a0fb43edbe7e04afec2a3b307b9b790cd5635e",
+      "style": "Italic"
+    }
+  },
   "format": "scenet.panel",
   "format_version": "2.1",
   "height": 560.0,
+  "palette": "tinted",
   "units": "0.1mm",
   "width": 900.0
 }

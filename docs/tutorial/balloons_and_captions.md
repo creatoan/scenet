@@ -8,7 +8,7 @@ the panel, for readers who cannot see the picture.
 
 ## What you will make
 
-![Medium full shot. Alice, centre, arms crossed; Bob, right, pointing. Caption: Midnight. The docks. Alice: You said he would be here. Caption, inner voice: He had said a great many things. Harbourmaster, off panel: Put that down! Editor's note: Continued next issue.](../images/gallery/16-captions.svg)
+![Medium full shot. The docks at night. Alice, centre, arms crossed; Bob, right, pointing. Caption: Midnight. The docks. Alice: You said he would be here. Caption, inner voice: He had said a great many things. Harbourmaster, off panel: Put that down! Editor's note: Continued next issue.](../images/gallery/16-captions.svg)
 
 This panel has five pieces of text: the place and time in the top corner, a line of dialogue, a
 thought that nobody says aloud, the voice of somebody outside the panel, and a note from the
@@ -248,6 +248,10 @@ panel:
 
 camera:
   shot: medium_full_shot
+
+setting:
+  place: docks
+  time: night
 
 cast:
   alice: {reference: alice, pose: arms_crossed, at: left_third}

@@ -8,7 +8,7 @@ orphan: true
 
 The masses a place is made of, written by hand, on planes whose value reads as distance.
 
-![A strip of 2 panels. Long shot. Outdoors by day. Alice, centre. Editor's note: Seven kinds of stuff, four planes deep. Long shot. A room at dusk. Bob, right. Caption: Indoors, at dusk.](../images/gallery/19-setting.strip.svg)
+![A strip of 2 panels. Long shot. Outdoors by day. Alice, centre. Editor's note: Every shape here is one line of the document. Long shot. A room at dusk. Bob, right. Caption: Indoors, at dusk.](../images/gallery/19-setting.strip.svg)
 
 [Open in the playground](https://creatoan.github.io/scenet/playground/#example=setting) · [Read about it](../reference/language/setting.md#settingmasses) · [All examples](../gallery.md#masses-and-planes)
 
@@ -24,6 +24,8 @@ The masses a place is made of, written by hand, on planes whose value reads as d
 # Value comes from the *plane*, never from the kind. Reading front to back a mass never
 # gets darker, which is aerial perspective as a parametric rule -- and it is why two
 # masses at one distance read as one mass, which is the whole notan argument.
+
+palette: tinted
 
 panel:
   size: [1000, 620]
@@ -47,7 +49,7 @@ panels:
     cast:
       alice: {reference: alice, at: center}
     script:
-      - caption: {text: "Seven kinds of stuff, four planes deep.", kind: editorial}
+      - caption: {text: "Every shape here is one line of the document.", kind: editorial}
 
   # Indoors: the five interior kinds. A `window` is toned one plane *farther* than the
   # wall it is cut into, because a window is a hole showing a more distant plane.

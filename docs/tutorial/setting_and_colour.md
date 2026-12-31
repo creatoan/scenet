@@ -33,6 +33,9 @@ You choose a [`place`](../reference/language/setting.md#settingplace) by name. T
 # A named place is the honest middle: it reads like a description and resolves
 # deterministically.
 
+palette: tinted
+lettering: {size: 40}
+
 panel:
   size: [900, 560]
 
@@ -43,19 +46,39 @@ cast:
   alice: {reference: alice, at: center}
 
 panels:
-  docks:    {setting: {place: docks,    time: night}}
-  street:   {setting: {place: street}}
-  alley:    {setting: {place: alley,    time: dusk}}
-  room:     {setting: {place: room}}
-  office:   {setting: {place: office,   horizon: high}}
-  forest:   {setting: {place: forest,   time: dawn}}
-  field:    {setting: {place: field,    horizon: low}}
-  shore:    {setting: {place: shore,    time: dusk}}
-  desert:   {setting: {place: desert}}
-  mountain: {setting: {place: mountain, time: dawn}}
+  docks:
+    setting: {place: docks, time: night}
+    script: [{caption: {text: docks}}]
+  street:
+    setting: {place: street}
+    script: [{caption: {text: street}}]
+  alley:
+    setting: {place: alley, time: dusk}
+    script: [{caption: {text: alley}}]
+  room:
+    setting: {place: room}
+    script: [{caption: {text: room}}]
+  office:
+    setting: {place: office, horizon: high}
+    script: [{caption: {text: office}}]
+  forest:
+    setting: {place: forest, time: dawn}
+    script: [{caption: {text: forest}}]
+  field:
+    setting: {place: field, horizon: low}
+    script: [{caption: {text: field}}]
+  shore:
+    setting: {place: shore, time: dusk}
+    script: [{caption: {text: shore}}]
+  desert:
+    setting: {place: desert}
+    script: [{caption: {text: desert}}]
+  mountain:
+    setting: {place: mountain, time: dawn}
+    script: [{caption: {text: mountain}}]
 ```
 
-![A strip of 10 panels. Long shot. The docks at night. Alice, centre. Long shot. A street by day. Alice, centre. Long shot. An alley at dusk. Alice, centre. Long shot. A room by day. Alice, centre. Long shot. An office by day. Alice, centre. Long shot. A forest at dawn. Alice, centre. Long shot. A field by day. Alice, centre. Long shot. A shore at dusk. Alice, centre. Long shot. A desert by day. Alice, centre. Long shot. A mountainside at dawn. Alice, centre.](../images/gallery/20-places.strip.svg)
+![A strip of 10 panels. Long shot. The docks at night. Alice, centre. Caption: docks. Long shot. A street by day. Alice, centre. Caption: street. Long shot. An alley at dusk. Alice, centre. Caption: alley. Long shot. A room by day. Alice, centre. Caption: room. Long shot. An office by day. Alice, centre. Caption: office. Long shot. A forest at dawn. Alice, centre. Caption: forest. Long shot. A field by day. Alice, centre. Caption: field. Long shot. A shore at dusk. Alice, centre. Caption: shore. Long shot. A desert by day. Alice, centre. Caption: desert. Long shot. A mountainside at dawn. Alice, centre. Caption: mountain.](../images/gallery/20-places.strip.svg)
 
 You cannot describe a place in your own words, such as "a rainy street corner at midnight". To
 draw that, a program would have to guess what you mean, and it would sometimes guess wrong. With a
@@ -135,6 +158,8 @@ The [`weather`](../reference/language/setting.md#settingweather) is `clear`, `ra
 # spec ships reference code and the seed is fixed -- and browsers still agree only
 # approximately on what to paint from it. See docs/reference/language/index.md.
 
+palette: tinted
+
 panel:
   size: [1100, 620]
 
@@ -213,6 +238,8 @@ When no place on the list suits you, you can write the masses yourself. Each mas
 # gets darker, which is aerial perspective as a parametric rule -- and it is why two
 # masses at one distance read as one mass, which is the whole notan argument.
 
+palette: tinted
+
 panel:
   size: [1000, 620]
 
@@ -235,7 +262,7 @@ panels:
     cast:
       alice: {reference: alice, at: center}
     script:
-      - caption: {text: "Seven kinds of stuff, four planes deep.", kind: editorial}
+      - caption: {text: "Every shape here is one line of the document.", kind: editorial}
 
   # Indoors: the five interior kinds. A `window` is toned one plane *farther* than the
   # wall it is cut into, because a window is a hole showing a more distant plane.
@@ -255,13 +282,13 @@ panels:
       - caption: {text: "Indoors, at dusk.", kind: locale}
 ```
 
-![A strip of 2 panels. Long shot. Outdoors by day. Alice, centre. Editor's note: Seven kinds of stuff, four planes deep. Long shot. A room at dusk. Bob, right. Caption: Indoors, at dusk.](../images/gallery/19-setting.strip.svg)
+![A strip of 2 panels. Long shot. Outdoors by day. Alice, centre. Editor's note: Every shape here is one line of the document. Long shot. A room at dusk. Bob, right. Caption: Indoors, at dusk.](../images/gallery/19-setting.strip.svg)
 
 A mass on the `foreground` plane is drawn over the characters. In this example, it is a
 dark building, and Alice's arm goes behind it:
 
 ```{code-block} yaml
-:caption: doorway.panel.yaml
+:caption: in-front.panel.yaml
 
 # In front of the cast: a mass on the `foreground` plane.
 #
@@ -413,6 +440,9 @@ pages:
 
 panels:
   now:
+    cast:
+      alice: {expression: happy}
+      bob: {expression: surprise}
     script:
       - caption: {text: "The same street, years on.", kind: locale, tone: warm, prefer: top_left}
       - say: {by: alice, text: "You haven't changed."}
@@ -420,16 +450,22 @@ panels:
   then:
     palette: mono
     setting: {time: day}
+    cast:
+      alice: {expression: sad}
+      bob: {expression: neutral}
     script:
       - caption: {text: "Ten years earlier.", kind: locale, prefer: top_left}
       - say: {by: bob, text: "Promise you'll come back."}
 
   again:
+    cast:
+      alice: {expression: laughing}
+      bob: {expression: happy}
     script:
       - say: {by: bob, text: "Neither have you."}
 ```
 
-![A page of 3 panels. Medium shot. A street at dusk. Alice, centre left, looking at Bob; Bob, centre right, looking at Alice. Caption: The same street, years on. Alice: You haven't changed. Medium shot. A street by day. Alice, centre left, looking at Bob; Bob, centre right, looking at Alice. Caption: Ten years earlier. Bob: Promise you'll come back. Medium shot. A street at dusk. Alice, centre left, looking at Bob; Bob, centre right, looking at Alice. Bob: Neither have you.](../images/gallery/41-flashback.page-1.svg)
+![A page of 3 panels. Medium shot. A street at dusk. Alice, centre left, happy, looking at Bob; Bob, centre right, surprised, looking at Alice. Caption: The same street, years on. Alice: You haven't changed. Medium shot. A street by day. Alice, centre left, sad, looking at Bob; Bob, centre right, looking at Alice. Caption: Ten years earlier. Bob: Promise you'll come back. Medium shot. A street at dusk. Alice, centre left, laughing, looking at Bob; Bob, centre right, happy, looking at Alice. Bob: Neither have you.](../images/gallery/41-flashback.page-1.svg)
 
 ## What the compiler decided
 
@@ -476,7 +512,7 @@ cast: {alice: {reference: alice}}
   `palette: mono` to the last panel.
 - [In front of the
   cast](https://creatoan.github.io/scenet/playground/#example=in-front-of-the-cast): for the
-  doorway, change `spans: left` to `spans: right`.
+  building, change `spans: left` to `spans: right`.
 - [Three horizons](https://creatoan.github.io/scenet/playground/#example=three-horizons): change
   the place to `desert`.
 - [A panel with nobody in

@@ -6,7 +6,7 @@ orphan: true
 
 # A picture behind the cast
 
-A picture painted elsewhere behind the puppets, fitted to cover the panel or contained in it.
+The street is an image file drawn outside Scenet, made to cover the panel or to fit inside it; Scenet adds Alice, Bob and the lettering.
 
 ![A strip of 2 panels. Long shot. In the rain. Alice, left, pointing, looking at Bob; Bob, centre. Caption: Eight o'clock. Still raining. Alice: You painted every one of those windows? Bob: Every one. Twice. Full shot. Alice, left, pointing, looking at Bob; Bob, right. Alice: It looks smaller from here.](../images/gallery/34-supplied-art.strip.svg)
 

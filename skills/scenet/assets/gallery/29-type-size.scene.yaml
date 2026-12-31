@@ -11,6 +11,7 @@
 
 lettering: {size: 26}
 
+palette: tinted
 page: {size: [1500, 2250], margin: 75, gutter: 30, tier_gutter: 45}
 
 cast:
@@ -27,12 +28,15 @@ pages:
 
 panels:
   door:
+    setting: {place: street, time: night, weather: rain}
+    cast: {bob: {at: right_edge}}
     camera: {shot: long_shot}
     script:
       - caption: {text: "The same evening.", kind: locale}
       - say: {by: alice, text: "Can I come in?"}
 
   inside:
+    setting: {place: room, time: night}
     camera: {shot: medium_shot}
     script:
       - say: {by: bob, text: "You're letting the rain in."}

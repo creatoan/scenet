@@ -33,6 +33,8 @@ One place at different times of day and in different weather.
 # spec ships reference code and the seed is fixed -- and browsers still agree only
 # approximately on what to paint from it. See docs/reference/language/index.md.
 
+palette: tinted
+
 panel:
   size: [1100, 620]
 

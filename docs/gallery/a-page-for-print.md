@@ -6,7 +6,7 @@ orphan: true
 
 # A page made for print
 
-A US comic page with its bleed, printed as a PDF: lettering on the black plate, rich black at night, the picture's pixels unchanged.
+A US comic page with its bleed, for a PDF: the street is an image file drawn outside Scenet, which adds the people and prints the words in black.
 
 ![A page of 3 panels. Long shot. Alice, left, pointing, looking at Bob; Bob, centre, arms crossed. Sound effect: HONK. Alice: Is that the press? Medium close-up. A street at dusk. Bob, centre, happy. Editor's note: Printed in black, every word. Bob: The last one tonight. Full shot. An alley at night. Alice, centre left; Bob, centre right, arms crossed. Sound effect: CLANG. Bob: Then it goes to the binders. Alice: And the plates?](../images/gallery/70-a-page-for-print.page-1.svg)
 

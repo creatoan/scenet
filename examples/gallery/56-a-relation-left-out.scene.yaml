@@ -17,10 +17,10 @@
 
 panel: {size: [900, 600]}
 camera: {shot: medium_shot}
-setting: {place: office, time: day}
+setting: {place: forest, time: dusk}
 
 cast:
-  - {id: alice, reference: alice, at: left_third}
+  - {id: alice, reference: alice, pose: arms_crossed, at: left_third}
   - {id: bob,   reference: bob,   at: right_third, facing: left}
 
 staging:
@@ -28,6 +28,8 @@ staging:
 
 panels:
   - id: meeting
+    cast:
+      - {id: bob, pose: waving}
     script:
       - say: {by: bob, text: "Back in a minute."}
 

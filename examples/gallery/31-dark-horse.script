@@ -34,6 +34,7 @@ Who's up there?
 
 Panel 2. Closer. Maya points back down the path, furious.
 @shot: medium_shot
+@setting: {place: shore, time: dusk}
 
 1. MAYA (burst):
 Somebody!
@@ -42,7 +43,8 @@ Somebody!
 
 Panel 3. Inside, the lamp blazes again. Both of them squint into the light.
 @cast: {MAYA: {}}
-@shot: medium_close_up
+@shot: medium_shot
+@setting: {place: room, time: night}
 
 SFX (THEO, large): FWOOMP
 

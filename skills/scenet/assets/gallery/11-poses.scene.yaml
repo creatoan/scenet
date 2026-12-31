@@ -7,18 +7,20 @@
 # A shot frames a figure in its pose: somebody seated has their feet on the floor and their
 # head near the top of the panel, on a chair that is not drawn.
 
-page: {size: [1500, 2100], margin: 50, gutter: 24}
+page: {size: [1500, 2600], margin: 50, gutter: 24}
+lettering: {size: 24}
 
 camera: {shot: full_shot}
 cast:
-  alice: {reference: alice, at: center}
-  bob: {reference: bob, at: right_edge, facing: left}
+  alice: {reference: alice, at: left_third}
+  bob: {reference: bob, at: right_third, facing: left}
 staging: [alice left_of bob, alice ground_shared_with bob]
 
 pages:
   - tiers:
-      - {height: 1.1, panels: [stand, cross, hips]}
-      - {height: 1.1, panels: [point, wave, think]}
+      - panels: [stand, cross]
+      - panels: [hips, point]
+      - panels: [wave, think]
       - panels: [shrug, walk]
       - panels: [run, sit]
 

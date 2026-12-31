@@ -49,6 +49,7 @@ width, write [`use`](../reference/language/page.md#panelsuse) before its name, a
 # letters at one type size, as a letterer would.
 
 page: {size: [1500, 2250], margin: 75, gutter: 30, tier_gutter: 45}
+palette: tinted
 setting: {place: street, time: night, weather: rain}
 
 pages:
@@ -197,6 +198,7 @@ the other panels of the column.
 # nothing, readers go across them, and they are refused.
 
 page: {size: [1500, 2250], margin: 75, gutter: 30, tier_gutter: 45}
+palette: tinted
 setting: {place: street, time: dusk}
 
 pages:
@@ -369,6 +371,7 @@ tier a [`slant`](../reference/language/page.md#tiersslant), from -30 to 30 degre
 # compiler says so.
 
 page: {size: [1500, 2250], margin: 75, gutter: 30, tier_gutter: 45}
+palette: tinted
 setting: {place: street, time: night}
 
 pages:
@@ -533,6 +536,7 @@ the sides you want. The panel has no border on those sides.
 # border on every side.
 
 page: {size: [1600, 2400], margin: 80, gutter: 30, tier_gutter: 45, bleed: 30}
+palette: tinted
 setting: {place: docks, time: dawn}
 
 cast:
@@ -550,6 +554,9 @@ pages:
 panels:
   wide:
     camera: {shot: long_shot}
+    cast:
+      alice: {pose: walking}
+      bob: {pose: thinking}
     staging: [alice left_of bob]
     script:
       - caption: {text: "The docks, before the first ferry.", kind: locale}
@@ -578,12 +585,15 @@ panels:
   far:
     camera: {shot: long_shot}
     setting: {place: docks, time: day}
+    cast:
+      alice: {pose: hands_on_hips}
+      bob: {pose: waving}
     staging: [alice left_of bob]
     script:
       - caption: {text: "This one keeps its border.", kind: editorial}
 ```
 
-![A page of 5 panels. Long shot. The docks at dawn. Alice, centre; Bob, right. Caption: The docks, before the first ferry. Alice: Nobody here yet. Medium close-up. The docks at dawn. Bob, centre. Bob: Give it a minute. Full shot. The docks at dawn. Alice, centre, pointing. Alice: There! Medium shot. A shore at dawn. Bob, centre, happy. Sound effect: SKREE. Long shot. The docks by day. Alice, left; Bob, right. Editor's note: This one keeps its border.](../images/gallery/73-panels-that-bleed.page-1.svg)
+![A page of 5 panels. Long shot. The docks at dawn. Alice, centre, walking; Bob, right, thinking. Caption: The docks, before the first ferry. Alice: Nobody here yet. Medium close-up. The docks at dawn. Bob, centre. Bob: Give it a minute. Full shot. The docks at dawn. Alice, centre, pointing. Alice: There! Medium shot. A shore at dawn. Bob, centre, happy. Sound effect: SKREE. Long shot. The docks by day. Alice, left, hands on hips; Bob, right, waving. Editor's note: This one keeps its border.](../images/gallery/73-panels-that-bleed.page-1.svg)
 
 ## A PDF for print
 
@@ -666,14 +676,14 @@ wrote for-print.cold.svg
 wrote for-print.alley.svg
 wrote for-print.page-1.svg
 wrote for-print.pdf
-note: the picture 'art/street.png' in panel 'arrival' prints at 112 dpi at its size; printers ask for 300
+note: the picture 'art/street.png' in panel 'arrival' prints at 253 dpi at its size; printers ask for 300
 ```
 
 `for-print.pdf` has one page for each page of the document. Each page has its bleed around it, and
 the colours are given as amounts of the four inks that a printing press uses.
 
-The note is only about printing. The picture of the street was made for a screen. A printer asks
-for 300 pixels in each inch of paper, and this picture has 112. [Print a
+The note is only about printing. A printer asks for 300 pixels in each inch of paper, and this
+picture has 253. [Print a
 comic](../howto/print_a_comic.md) explains what the PDF contains, and what else a printer may ask
 for.
 
@@ -714,10 +724,15 @@ cast:
 staging:
   - alice left_of bob
 
-page: {size: [1600, 1200]}
+page: {size: [1600, 1000]}
+palette: tinted
+setting: {place: street, time: night}
 
 panels:
   quai:
+    cast:
+      alice: {pose: hands_on_hips}
+      bob: {pose: shrugging}
     description: Alice et Bob, face à face, se demandent où est leur train.
     script:
       - say: {by: alice, text: "Où est passé le train ?"}

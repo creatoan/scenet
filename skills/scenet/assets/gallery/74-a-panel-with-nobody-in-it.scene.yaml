@@ -22,7 +22,7 @@ panels:
       - say: {by: voice, text: 'Is anybody out there?', off_panel: right}
   - id: answer
     cast:
-      - {id: alice, reference: alice, at: left_third, pose: pointing}
+      - {id: alice, reference: alice, at: left_third, pose: shrugging}
     script:
       - say: {by: alice, text: 'Only me, and the rain.'}
 

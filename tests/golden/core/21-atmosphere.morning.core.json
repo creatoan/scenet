@@ -883,9 +883,11 @@
   ],
   "backdrop": {
     "atmosphere": {
+      "colour": "#d2af9c",
       "time": "dawn",
       "tone": "#b7b7b7",
       "veil": {
+        "colour": "#d2af9c",
         "frequency": 0.0042,
         "octaves": 4,
         "opacity": 0.55,
@@ -897,6 +899,7 @@
     "horizon": 341.0,
     "masses": [
       {
+        "colour": "#d2af9c",
         "depth": -3,
         "id": "m0",
         "kind": "sky",
@@ -922,6 +925,7 @@
         "tone": "#b7b7b7"
       },
       {
+        "colour": "#a27f7f",
         "depth": -3,
         "id": "m1",
         "kind": "building",
@@ -979,6 +983,7 @@
         "tone": "#898989"
       },
       {
+        "colour": "#6d5561",
         "depth": -2,
         "id": "m2",
         "kind": "water",
@@ -1096,6 +1101,7 @@
         "tone": "#5d5d5d"
       },
       {
+        "colour": "#6d5561",
         "depth": -2,
         "id": "m3",
         "kind": "structural",
@@ -1281,6 +1287,7 @@
         "tone": "#5d5d5d"
       },
       {
+        "colour": "#3b313f",
         "depth": -1,
         "id": "m4",
         "kind": "ground",
@@ -1389,6 +1396,7 @@
   "format": "scenet.panel",
   "format_version": "2.1",
   "height": 620.0,
+  "palette": "tinted",
   "units": "0.1mm",
   "width": 1100.0
 }

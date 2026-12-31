@@ -34,6 +34,7 @@ Pip, a child five heads tall, is drawn from a puppet file beside the gallery, wh
 # panel, and pip would float.
 
 page: {size: [1500, 2100], margin: 60, gutter: 30, tier_gutter: 40}
+palette: tinted
 setting: {place: docks, time: dusk}
 
 cast:

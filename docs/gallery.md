@@ -38,13 +38,13 @@ Learn it in the tour: [Camera and staging](tutorial/camera_and_staging.md).
 
 ### The shot ladder
 
-[![A strip of 9 panels. Long shot. Alice, centre, pointing. Full shot. Alice, centre, pointing. Medium full shot. Alice, left, pointing. Cowboy shot. Alice, left, pointing. Medium shot. Alice, left, pointing. Medium close-up. Alice, left, pointing. Close-up. Alice, centre, pointing. Big close-up. Alice, centre, pointing. Extreme close-up. Alice, centre, pointing.](images/gallery/02-shot-ladder.strip.svg)](gallery/shot-ladder.md)
+[![A strip of 9 panels. Long shot. Alice, centre. Caption: long shot. Full shot. Alice, centre. Caption: full shot. Medium full shot. Alice, centre. Caption: medium full shot. Cowboy shot. Alice, centre. Caption: cowboy shot. Medium shot. Alice, centre. Caption: medium shot. Medium close-up. Alice, centre. Caption: medium close up. Close-up. Alice, centre. Caption: close up. Big close-up. Alice, centre. Extreme close-up. Alice, centre.](images/gallery/02-shot-ladder.strip.svg)](gallery/shot-ladder.md)
 
 Every shot type from long shot to extreme close-up, each defined by where it crops the body and how much headroom it leaves.
 
 ### Camera angles
 
-[![A strip of 3 panels. Medium close-up, from a low angle. Bob, centre, hands on hips. Medium close-up. Bob, centre, hands on hips. Medium close-up, from a high angle. Bob, centre, hands on hips.](images/gallery/03-camera-angles.strip.svg)](gallery/camera-angles.md)
+[![A strip of 3 panels. Medium close-up, from a low angle. Bob, centre, hands on hips. Caption: low. Medium close-up. Bob, centre, hands on hips. Caption: eye level. Medium close-up, from a high angle. Bob, centre, hands on hips. Caption: high.](images/gallery/03-camera-angles.strip.svg)](gallery/camera-angles.md)
 
 The three camera heights at one shot type, told apart by the air they leave above the head.
 
@@ -68,7 +68,7 @@ Who is drawn in front of whom, and in which order people stand from left to righ
 
 ### Poses and facing
 
-[![A page of 10 panels. Full shot. Alice, centre; Bob, right. Caption: standing\_neutral. Full shot. Alice, centre, arms crossed; Bob, right, arms crossed. Caption: arms\_crossed. Full shot. Alice, centre, hands on hips; Bob, right, hands on hips. Caption: hands\_on\_hips. Full shot. Alice, left, pointing; Bob, right, pointing. Caption: pointing. Full shot. Alice, centre, waving; Bob, right, waving. Caption: waving. Full shot. Alice, centre, thinking; Bob, right, thinking. Caption: thinking. Full shot. Alice, centre, shrugging; Bob, right, shrugging. Caption: shrugging. Full shot. Alice, centre, walking; Bob, right, walking. Caption: walking. Full shot. Alice, centre, running; Bob, right, running. Caption: running. Full shot. Alice, left, sitting; Bob, right, sitting. Caption: sitting.](images/gallery/11-poses.page-1.svg)](gallery/poses.md)
+[![A page of 10 panels. Full shot. Alice, left; Bob, right. Caption: standing\_neutral. Full shot. Alice, left, arms crossed; Bob, right, arms crossed. Caption: arms\_crossed. Full shot. Alice, left, hands on hips; Bob, right, hands on hips. Caption: hands\_on\_hips. Full shot. Alice, left, pointing; Bob, right, pointing. Caption: pointing. Full shot. Alice, left, waving; Bob, right, waving. Caption: waving. Full shot. Alice, left, thinking; Bob, right, thinking. Caption: thinking. Full shot. Alice, centre left, shrugging; Bob, centre right, shrugging. Caption: shrugging. Full shot. Alice, centre left, walking; Bob, centre right, walking. Caption: walking. Full shot. Alice, left, running; Bob, centre, running. Caption: running. Full shot. Alice, left, sitting; Bob, right, sitting. Caption: sitting.](images/gallery/11-poses.page-1.svg)](gallery/poses.md)
 
 The ten core poses, which every puppet of a person has, facing either way.
 
@@ -102,7 +102,7 @@ Balloons are placed so the page reads in script order, as a hard rule rather tha
 
 ### Captions
 
-[![Medium full shot. Alice, centre, arms crossed; Bob, right, pointing. Caption: Midnight. The docks. Alice: You said he would be here. Caption, inner voice: He had said a great many things. Harbourmaster, off panel: Put that down! Editor's note: Continued next issue.](images/gallery/16-captions.svg)](gallery/captions.md)
+[![Medium full shot. The docks at night. Alice, centre, arms crossed; Bob, right, pointing. Caption: Midnight. The docks. Alice: You said he would be here. Caption, inner voice: He had said a great many things. Harbourmaster, off panel: Put that down! Editor's note: Continued next issue.](images/gallery/16-captions.svg)](gallery/captions.md)
 
 Locale, monologue, spoken and editorial captions, placed like balloons but drawn to the corners.
 
@@ -160,7 +160,7 @@ A stressed word lettered in bold italic, as letterers mark it.
 
 ### Type size
 
-[![A page of 2 panels. Long shot. Alice, centre left; Bob, centre right. Caption: The same evening. Alice: Can I come in? Medium shot. Alice, centre left; Bob, centre right. Bob: You're letting the rain in. Alice: Then let me in faster.](images/gallery/29-type-size.page-1.svg)](gallery/type-size.md)
+[![A page of 2 panels. Long shot. A street at night, in the rain. Alice, centre; Bob, right. Caption: The same evening. Alice: Can I come in? Medium shot. A room at night. Alice, centre left; Bob, centre right. Bob: You're letting the rain in. Alice: Then let me in faster.](images/gallery/29-type-size.page-1.svg)](gallery/type-size.md)
 
 One type size set for the whole page, so a short tier and a tall one letter alike.
 
@@ -200,7 +200,7 @@ A big close-up, where the head fills the panel and the face is drawn in full.
 
 ### Emanata
 
-[![A strip of 4 panels. Medium shot. Alice, left, scared, sweating, looking at Bob; Bob, right, arms crossed, angry, looking at Alice. Bob: Where is my umbrella? Medium shot. Alice, left, angry, swearing, looking at Bob; Bob, right, arms crossed, angry, looking at Alice. Alice: It was hideous! Medium shot. Alice, left, sad, dizzy, looking at Bob; Bob, right, arms crossed, bored, looking at Alice. Alice: I spun it round. Very fast. Then it was gone. Full shot. Alice, left, surprised; Bob, centre, pointing, shouting, dashing off. Alice: Bob?](images/gallery/23-emanata.strip.svg)](gallery/emanata.md)
+[![A strip of 4 panels. Medium shot. Alice, left, scared, sweating, looking at Bob; Bob, right, arms crossed, angry, looking at Alice. Bob: Where is my umbrella? Medium shot. Alice, left, angry, swearing, looking at Bob; Bob, right, arms crossed, angry, looking at Alice. Alice: It was hideous! Medium shot. Alice, left, sad, dizzy, looking at Bob; Bob, right, arms crossed, bored, looking at Alice. Alice: I spun it round. Very fast. Then it was gone. Full shot. Alice, left, surprised; Bob, right, running, shouting, dashing off. Alice: Bob?](images/gallery/23-emanata.strip.svg)](gallery/emanata.md)
 
 Sweat, dizziness, oaths and dust drawn round a character, and the balloons that make room for them.
 
@@ -210,13 +210,13 @@ Learn it in the tour: [Setting and colour](tutorial/setting_and_colour.md).
 
 ### Masses and planes
 
-[![A strip of 2 panels. Long shot. Outdoors by day. Alice, centre. Editor's note: Seven kinds of stuff, four planes deep. Long shot. A room at dusk. Bob, right. Caption: Indoors, at dusk.](images/gallery/19-setting.strip.svg)](gallery/setting.md)
+[![A strip of 2 panels. Long shot. Outdoors by day. Alice, centre. Editor's note: Every shape here is one line of the document. Long shot. A room at dusk. Bob, right. Caption: Indoors, at dusk.](images/gallery/19-setting.strip.svg)](gallery/setting.md)
 
 The masses a place is made of, written by hand, on planes whose value reads as distance.
 
 ### Ten places
 
-[![A strip of 10 panels. Long shot. The docks at night. Alice, centre. Long shot. A street by day. Alice, centre. Long shot. An alley at dusk. Alice, centre. Long shot. A room by day. Alice, centre. Long shot. An office by day. Alice, centre. Long shot. A forest at dawn. Alice, centre. Long shot. A field by day. Alice, centre. Long shot. A shore at dusk. Alice, centre. Long shot. A desert by day. Alice, centre. Long shot. A mountainside at dawn. Alice, centre.](images/gallery/20-places.strip.svg)](gallery/places.md)
+[![A strip of 10 panels. Long shot. The docks at night. Alice, centre. Caption: docks. Long shot. A street by day. Alice, centre. Caption: street. Long shot. An alley at dusk. Alice, centre. Caption: alley. Long shot. A room by day. Alice, centre. Caption: room. Long shot. An office by day. Alice, centre. Caption: office. Long shot. A forest at dawn. Alice, centre. Caption: forest. Long shot. A field by day. Alice, centre. Caption: field. Long shot. A shore at dusk. Alice, centre. Caption: shore. Long shot. A desert by day. Alice, centre. Caption: desert. Long shot. A mountainside at dawn. Alice, centre. Caption: mountain.](images/gallery/20-places.strip.svg)](gallery/places.md)
 
 The ten named places, one panel each, each a backdrop composed from masses.
 
@@ -234,7 +234,7 @@ palette: tinted draws each value of the ladder in a colour with the same lightne
 
 ### A flashback in grey
 
-[![A page of 3 panels. Medium shot. A street at dusk. Alice, centre left, looking at Bob; Bob, centre right, looking at Alice. Caption: The same street, years on. Alice: You haven't changed. Medium shot. A street by day. Alice, centre left, looking at Bob; Bob, centre right, looking at Alice. Caption: Ten years earlier. Bob: Promise you'll come back. Medium shot. A street at dusk. Alice, centre left, looking at Bob; Bob, centre right, looking at Alice. Bob: Neither have you.](images/gallery/41-flashback.page-1.svg)](gallery/flashback.md)
+[![A page of 3 panels. Medium shot. A street at dusk. Alice, centre left, happy, looking at Bob; Bob, centre right, surprised, looking at Alice. Caption: The same street, years on. Alice: You haven't changed. Medium shot. A street by day. Alice, centre left, sad, looking at Bob; Bob, centre right, looking at Alice. Caption: Ten years earlier. Bob: Promise you'll come back. Medium shot. A street at dusk. Alice, centre left, laughing, looking at Bob; Bob, centre right, happy, looking at Alice. Bob: Neither have you.](images/gallery/41-flashback.page-1.svg)](gallery/flashback.md)
 
 A page in colour whose middle panel writes palette: mono for itself, the way a comic drops into grey for a memory.
 
@@ -252,7 +252,7 @@ The same shore with its horizon high, in the middle and low: the one line every 
 
 ### A panel with nobody in it
 
-[![A page of 3 panels. Long shot. A street at night, in the rain. Caption: Rue des Martyrs, two in the morning. Sound effect: shhhhh. Close-up. A street at night, in the rain. Voice, off panel: Is anybody out there? Medium shot. A street at night, in the rain. Alice, left, pointing. Alice: Only me, and the rain.](images/gallery/74-a-panel-with-nobody-in-it.page-1.svg)](gallery/a-panel-with-nobody-in-it.md)
+[![A page of 3 panels. Long shot. A street at night, in the rain. Caption: Rue des Martyrs, two in the morning. Sound effect: shhhhh. Close-up. A street at night, in the rain. Voice, off panel: Is anybody out there? Medium shot. A street at night, in the rain. Alice, centre, shrugging. Alice: Only me, and the rain.](images/gallery/74-a-panel-with-nobody-in-it.page-1.svg)](gallery/a-panel-with-nobody-in-it.md)
 
 An establishing shot and an insert with nobody in them, their setting drawn and their lettering placed, before the cast arrives.
 
@@ -316,11 +316,11 @@ A document of two pages, laid side by side, its panels named by page and number,
 
 [![A page of 3 panels. Long shot. Alice, left, pointing, looking at Bob; Bob, centre, arms crossed. Sound effect: HONK. Alice: Is that the press? Medium close-up. A street at dusk. Bob, centre, happy. Editor's note: Printed in black, every word. Bob: The last one tonight. Full shot. An alley at night. Alice, centre left; Bob, centre right, arms crossed. Sound effect: CLANG. Bob: Then it goes to the binders. Alice: And the plates?](images/gallery/70-a-page-for-print.page-1.svg)](gallery/a-page-for-print.md)
 
-A US comic page with its bleed, printed as a PDF: lettering on the black plate, rich black at night, the picture's pixels unchanged.
+A US comic page with its bleed, for a PDF: the street is an image file drawn outside Scenet, which adds the people and prints the words in black.
 
 ### Panels that bleed
 
-[![A page of 5 panels. Long shot. The docks at dawn. Alice, centre; Bob, right. Caption: The docks, before the first ferry. Alice: Nobody here yet. Medium close-up. The docks at dawn. Bob, centre. Bob: Give it a minute. Full shot. The docks at dawn. Alice, centre, pointing. Alice: There! Medium shot. A shore at dawn. Bob, centre, happy. Sound effect: SKREE. Long shot. The docks by day. Alice, left; Bob, right. Editor's note: This one keeps its border.](images/gallery/73-panels-that-bleed.page-1.svg)](gallery/panels-that-bleed.md)
+[![A page of 5 panels. Long shot. The docks at dawn. Alice, centre, walking; Bob, right, thinking. Caption: The docks, before the first ferry. Alice: Nobody here yet. Medium close-up. The docks at dawn. Bob, centre. Bob: Give it a minute. Full shot. The docks at dawn. Alice, centre, pointing. Alice: There! Medium shot. A shore at dawn. Bob, centre, happy. Sound effect: SKREE. Long shot. The docks by day. Alice, left, hands on hips; Bob, right, waving. Editor's note: This one keeps its border.](images/gallery/73-panels-that-bleed.page-1.svg)](gallery/panels-that-bleed.md)
 
 Frames that run past the trim to the bleed line, with no border there: every edge they reach, or the sides they list, in tiers and in columns.
 
@@ -348,7 +348,7 @@ A script in the format Dark Horse asks for: a title page, counts, and captions w
 
 ### A French script
 
-[![A page of 3 panels. La falaise, le soir. Léa arrive en haut des marches ; Tom l'attend près de la porte. Caption: Port-Ellis, le soir où la lampe s'est éteinte. LÉA: Tom ? La lampe est éteinte ! GARDIEN, off panel: Qui est là-haut ? Plus près. Tom hausse les épaules. TOM: Quelqu'un a oublié l'huile. Medium close-up. LÉA, left, pointing, looking at TOM; TOM, right, arms crossed. TOM, thinking: Ce n'était pas moi. Sound effect: FLOP.](images/gallery/33-planche.page-1.svg)](gallery/planche.md)
+[![A page of 3 panels. La falaise, le soir. Léa arrive en haut des marches ; Tom l'attend près de la porte. Caption: Port-Ellis, le soir où la lampe s'est éteinte. LÉA: Tom ? La lampe est éteinte ! GARDIEN, off panel: Qui est là-haut ? Plus près. Tom hausse les épaules. TOM: Quelqu'un a oublié l'huile. Medium close-up. A shore at dusk. LÉA, left, pointing, looking at TOM; TOM, right, arms crossed. TOM, thinking: Ce n'était pas moi. Sound effect: FLOP.](images/gallery/33-planche.page-1.svg)](gallery/planche.md)
 
 A script written in French: planche, cases, récitatif, pensée, hors champ and the échelle des plans.
 
@@ -396,25 +396,25 @@ Learn it in the tour: [Your own art and characters](tutorial/your_own_art.md).
 
 [![A strip of 2 panels. Long shot. In the rain. Alice, left, pointing, looking at Bob; Bob, centre. Caption: Eight o'clock. Still raining. Alice: You painted every one of those windows? Bob: Every one. Twice. Full shot. Alice, left, pointing, looking at Bob; Bob, right. Alice: It looks smaller from here.](images/gallery/34-supplied-art.strip.svg)](gallery/supplied-art.md)
 
-A picture painted elsewhere behind the puppets, fitted to cover the panel or contained in it.
+The street is an image file drawn outside Scenet, made to cover the panel or to fit inside it; Scenet adds Alice, Bob and the lettering.
 
 ### Figures a picture draws
 
 [![A strip of 2 panels. Ana, left; Ben, centre. Caption: The last train. Again. Ana: Is it always this late? Ben: Only when it rains somewhere else. Ana, left; Ben, centre. Ana: Is that ours? Ben: No.](images/gallery/35-figures.strip.svg)](gallery/figures.md)
 
-People the picture draws, lettered from its artwork contract: balloons keep off their faces and tails find their mouths.
+The people are in an image file drawn outside Scenet, which adds only the lettering: balloons keep off their faces, and tails point at their mouths.
 
 ### From puppets to figures
 
 [![A strip of 2 panels. Full shot. A street at night. Ana, centre left; Ben, centre right. Ana: Is it always this late? Ben: Only when it rains somewhere else. Ana, left; Ben, centre. Ana: Is that ours? Ben: No.](images/gallery/51-puppets-to-figures.strip.svg)](gallery/puppets-to-figures.md)
 
-Two puppets in a street, then the same two people drawn by a picture, the place, camera and puppets taken away with null.
+Two puppets that Scenet draws, then the same two people in an image file drawn outside Scenet, where it adds only the lettering.
 
 ### A JPEG behind the cast
 
 [![Full shot. Alice, left, pointing, looking at Bob; Bob, centre. Alice: The first boat leaves at six. Bob: Then we have time for coffee.](images/gallery/52-a-jpeg.svg)](gallery/a-jpeg.md)
 
-A painted harbour, supplied as a JPEG file, behind Alice and Bob.
+The harbour is a JPEG file drawn outside Scenet, which adds Alice, Bob and their balloons in front of it.
 
 ### A puppet of your own
 
@@ -450,7 +450,7 @@ Learn it in the tour: [What Scenet tells you, and publishing](tutorial/what_scen
 
 ### The camera retreats
 
-[![Close-up. Alice, far left; Bob, left of centre, arms crossed; Carol, centre, hands on hips; Dave, right, pointing. Alice: Is everyone here? Dave: Looks like it.](images/gallery/10-crowd-pullback.svg)](gallery/crowd-pullback.md)
+[![Close-up, from a high angle. Alice, far left; Bob, left of centre, arms crossed; Carol, centre, hands on hips; Dave, right, pointing. Alice: All here? Dave: Looks like it.](images/gallery/10-crowd-pullback.svg)](gallery/crowd-pullback.md)
 
 Four characters too wide for a close-up make the camera step back, and a note says by how much.
 
@@ -474,7 +474,7 @@ A speaker's name misspelled in a script makes the line prose, not dialogue, and 
 
 ### A relation left out
 
-[![A strip of 3 panels. Medium shot. An office by day. Alice, centre left; Bob, centre right. Bob: Back in a minute. Medium shot. An office by day. Alice, centre. Alice, whispering: Take your time. Medium shot. An office by day. Alice, centre left; Bob, centre right. Bob: Did I miss anything?](images/gallery/56-a-relation-left-out.strip.svg)](gallery/a-relation-left-out.md)
+[![A strip of 3 panels. Medium shot. A forest at dusk. Alice, left, arms crossed; Bob, right, waving. Bob: Back in a minute. Medium shot. A forest at dusk. Alice, centre, arms crossed. Alice, whispering: Take your time. Medium shot. A forest at dusk. Alice, centre left, arms crossed; Bob, centre right. Bob: Did I miss anything?](images/gallery/56-a-relation-left-out.strip.svg)](gallery/a-relation-left-out.md)
 
 A panel that leaves Bob out with null leaves out the relation naming him too, and the checker notes it.
 
@@ -494,7 +494,7 @@ A voice from the left with its balloon on the right: the tail bends around Bob's
 
 [![Ana, left; Ben, centre. Ana: Is it always this late? Ben: Only when it rains.](images/gallery/58-a-mouth-cropped-away.svg)](gallery/a-mouth-cropped-away.md)
 
-A picture fitted to cover a tall panel crops Ana's mouth away, so her tail stops on the frame, and a note says so.
+An image file drawn outside Scenet covers a tall panel, which crops Ana's mouth away: Scenet stops her tail on the frame, and a note says so.
 
 ### Marks cut off
 

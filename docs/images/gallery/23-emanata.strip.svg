@@ -307,7 +307,7 @@
   </g>
   </g>
   <g id="panel-gone" transform="translate(3105 21)" role="img">
-  <title>Full shot. Alice, left, surprised; Bob, centre, pointing, shouting, dashing off. Alice: Bob?</title>
+  <title>Full shot. Alice, left, surprised; Bob, right, running, shouting, dashing off. Alice: Bob?</title>
   <clipPath id="p4-frame"><rect x="0" y="0" width="1000" height="700"/></clipPath>
   <g clip-path="url(#p4-frame)">
   <rect x="0" y="0" width="1000" height="700" fill="#ffffff"/>
@@ -342,37 +342,37 @@
       <polygon id="p4-face-alice-mouth" points="341.76,98.7 341.12,102.44 339.29,105.62 336.56,107.74 333.33,108.48 330.11,107.74 327.38,105.62 325.55,102.44 324.91,98.7 325.55,94.96 327.38,91.78 330.11,89.66 333.33,88.92 336.56,89.66 339.29,91.78 341.12,94.96" fill="none" stroke="#111111" stroke-width="2.9"/>
     </g>
     <g id="p4-actor-bob" fill="#e8e6e1" stroke-width="3">
-      <path d="M587.31 125.03 L587.31 299.99" fill="none" stroke="#111111" stroke-width="71.34"/>
-      <path d="M587.31 125.03 L587.31 299.99" fill="none" stroke="#e8e6e1" stroke-width="65.34"/>
-      <path d="M551.64 130.13 L563.34 213.39" fill="none" stroke="#111111" stroke-width="25.48"/>
-      <path d="M551.64 130.13 L563.34 213.39" fill="none" stroke="#e8e6e1" stroke-width="19.48"/>
-      <path d="M563.34 213.39 L574.21 290.77" fill="none" stroke="#111111" stroke-width="21.23"/>
-      <path d="M563.34 213.39 L574.21 290.77" fill="none" stroke="#e8e6e1" stroke-width="15.23"/>
-      <path d="M622.98 130.13 L706.74 137.45" fill="none" stroke="#111111" stroke-width="25.48"/>
-      <path d="M622.98 130.13 L706.74 137.45" fill="none" stroke="#e8e6e1" stroke-width="19.48"/>
-      <path d="M706.74 137.45 L784.59 144.26" fill="none" stroke="#111111" stroke-width="21.23"/>
-      <path d="M706.74 137.45 L784.59 144.26" fill="none" stroke="#e8e6e1" stroke-width="15.23"/>
-      <path d="M560.13 308.49 L560.13 503.83" fill="none" stroke="#111111" stroke-width="32.27"/>
-      <path d="M560.13 308.49 L560.13 503.83" fill="none" stroke="#e8e6e1" stroke-width="26.27"/>
-      <path d="M560.13 503.83 L560.13 672" fill="none" stroke="#111111" stroke-width="26.33"/>
-      <path d="M560.13 503.83 L560.13 672" fill="none" stroke="#e8e6e1" stroke-width="20.33"/>
-      <path d="M614.49 308.49 L614.49 503.83" fill="none" stroke="#111111" stroke-width="32.27"/>
-      <path d="M614.49 308.49 L614.49 503.83" fill="none" stroke="#e8e6e1" stroke-width="26.27"/>
-      <path d="M614.49 503.83 L614.49 672" fill="none" stroke="#111111" stroke-width="26.33"/>
-      <path d="M614.49 503.83 L614.49 672" fill="none" stroke="#e8e6e1" stroke-width="20.33"/>
-      <circle cx="587.31" cy="51.99" r="44.17" fill="#e8e6e1" stroke="#111111" stroke-width="3"/>
-      <polyline id="p4-face-bob-brow_l" points="580.51,33.17 569.47,29.86 558.43,26.55" fill="none" stroke="#111111" stroke-width="3.04"/>
-      <polyline id="p4-face-bob-brow_r" points="594.1,33.17 605.14,29.86 616.19,26.55" fill="none" stroke="#111111" stroke-width="3.04"/>
-      <circle id="p4-face-bob-eye_l" cx="569.47" cy="41.79" r="9.55" fill="#ffffff" stroke="#111111" stroke-width="3.04"/>
-      <circle id="p4-face-bob-pupil_l" cx="569.47" cy="41.79" r="3.25" fill="#111111" stroke="none" stroke-width="0"/>
-      <circle id="p4-face-bob-eye_r" cx="605.14" cy="41.79" r="9.55" fill="#ffffff" stroke="#111111" stroke-width="3.04"/>
-      <circle id="p4-face-bob-pupil_r" cx="605.14" cy="41.79" r="3.25" fill="#111111" stroke="none" stroke-width="0"/>
-      <polyline id="p4-face-bob-nose" points="587.31,51.18 587.31,58.19 590.11,59.59" fill="none" stroke="#111111" stroke-width="3.04"/>
-      <polygon id="p4-face-bob-mouth" points="596.26,74.07 595.58,78.05 593.64,81.42 590.73,83.67 587.31,84.47 583.88,83.67 580.98,81.42 579.04,78.05 578.36,74.07 579.04,70.09 580.98,66.72 583.88,64.46 587.31,63.67 590.73,64.46 593.64,66.72 595.58,70.09" fill="none" stroke="#111111" stroke-width="3.04"/>
-      <circle id="p4-emanata-bob-briffit_0" cx="537.62" cy="649.92" r="22.08" fill="#ffffff" stroke="#111111" stroke-width="1.93"/>
-      <circle id="p4-emanata-bob-briffit_1" cx="510.02" cy="643.29" r="28.71" fill="#ffffff" stroke="#111111" stroke-width="1.93"/>
-      <circle id="p4-emanata-bob-briffit_2" cx="479.65" cy="647.71" r="24.29" fill="#ffffff" stroke="#111111" stroke-width="1.93"/>
-      <circle id="p4-emanata-bob-briffit_3" cx="454.81" cy="654.33" r="17.67" fill="#ffffff" stroke="#111111" stroke-width="1.93"/>
+      <path d="M726.2 246.38 L689.83 417.52" fill="none" stroke="#111111" stroke-width="71.34"/>
+      <path d="M726.2 246.38 L689.83 417.52" fill="none" stroke="#e8e6e1" stroke-width="65.34"/>
+      <path d="M690.25 243.95 L620.54 290.97" fill="none" stroke="#111111" stroke-width="25.48"/>
+      <path d="M690.25 243.95 L620.54 290.97" fill="none" stroke="#e8e6e1" stroke-width="19.48"/>
+      <path d="M620.54 290.97 L657.23 359.96" fill="none" stroke="#111111" stroke-width="21.23"/>
+      <path d="M620.54 290.97 L657.23 359.96" fill="none" stroke="#e8e6e1" stroke-width="15.23"/>
+      <path d="M760.04 258.78 L820.52 317.19" fill="none" stroke="#111111" stroke-width="25.48"/>
+      <path d="M760.04 258.78 L820.52 317.19" fill="none" stroke="#e8e6e1" stroke-width="19.48"/>
+      <path d="M820.52 317.19 L880.38 266.97" fill="none" stroke="#111111" stroke-width="21.23"/>
+      <path d="M820.52 317.19 L880.38 266.97" fill="none" stroke="#e8e6e1" stroke-width="15.23"/>
+      <path d="M662.65 426.01 L841.1 505.47" fill="none" stroke="#111111" stroke-width="32.27"/>
+      <path d="M662.65 426.01 L841.1 505.47" fill="none" stroke="#e8e6e1" stroke-width="26.27"/>
+      <path d="M841.1 505.47 L817.7 672" fill="none" stroke="#111111" stroke-width="26.33"/>
+      <path d="M841.1 505.47 L817.7 672" fill="none" stroke="#e8e6e1" stroke-width="20.33"/>
+      <path d="M717 426.01 L619.33 595.19" fill="none" stroke="#111111" stroke-width="32.27"/>
+      <path d="M717 426.01 L619.33 595.19" fill="none" stroke="#e8e6e1" stroke-width="26.27"/>
+      <path d="M619.33 595.19 L451.16 595.19" fill="none" stroke="#111111" stroke-width="26.33"/>
+      <path d="M619.33 595.19 L451.16 595.19" fill="none" stroke="#e8e6e1" stroke-width="20.33"/>
+      <circle cx="733.84" cy="173.74" r="44.17" fill="#e8e6e1" stroke="#111111" stroke-width="3"/>
+      <polyline id="p4-face-bob-brow_l" points="729.63,153.19 718.58,149.88 707.54,146.57" fill="none" stroke="#111111" stroke-width="3.04"/>
+      <polyline id="p4-face-bob-brow_r" points="743.02,156.92 754.06,153.61 765.1,150.3" fill="none" stroke="#111111" stroke-width="3.04"/>
+      <circle id="p4-face-bob-eye_l" cx="717.16" cy="161.74" r="9.55" fill="#ffffff" stroke="#111111" stroke-width="3.04"/>
+      <circle id="p4-face-bob-pupil_l" cx="717.16" cy="161.74" r="3.25" fill="#111111" stroke="none" stroke-width="0"/>
+      <circle id="p4-face-bob-eye_r" cx="752.64" cy="165.47" r="9.55" fill="#ffffff" stroke="#111111" stroke-width="3.04"/>
+      <circle id="p4-face-bob-pupil_r" cx="752.64" cy="165.47" r="3.25" fill="#111111" stroke="none" stroke-width="0"/>
+      <polyline id="p4-face-bob-nose" points="733.48,172.91 733.48,179.92 736.29,181.32" fill="none" stroke="#111111" stroke-width="3.04"/>
+      <polygon id="p4-face-bob-mouth" points="740.48,195.7 739.8,199.68 737.86,203.05 734.95,205.3 731.53,206.1 728.1,205.3 725.2,203.05 723.26,199.68 722.58,195.7 723.26,191.72 725.2,188.35 728.1,186.1 731.53,185.3 734.95,186.1 737.86,188.35 739.8,191.72" fill="none" stroke="#111111" stroke-width="3.04"/>
+      <circle id="p4-emanata-bob-briffit_0" cx="684.15" cy="649.92" r="22.08" fill="#ffffff" stroke="#111111" stroke-width="1.93"/>
+      <circle id="p4-emanata-bob-briffit_1" cx="656.55" cy="643.29" r="28.71" fill="#ffffff" stroke="#111111" stroke-width="1.93"/>
+      <circle id="p4-emanata-bob-briffit_2" cx="626.18" cy="647.71" r="24.29" fill="#ffffff" stroke="#111111" stroke-width="1.93"/>
+      <circle id="p4-emanata-bob-briffit_3" cx="601.34" cy="654.33" r="17.67" fill="#ffffff" stroke="#111111" stroke-width="1.93"/>
     </g>
     <g id="p4-balloon-b0">
       <path d="M292.04 135.89 L303.53 120.88 L285.86 127.57 Z" fill="#ffffff" stroke="#111111" stroke-width="3"/>

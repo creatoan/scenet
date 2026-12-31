@@ -164,6 +164,9 @@
   <clipPath id="p2-frame"><rect x="0" y="0" width="880" height="1370"/></clipPath>
   <g clip-path="url(#p2-frame)">
   <rect x="0" y="0" width="880" height="1370" fill="#ffffff"/>
+    <polygon id="p2-mass-m0" points="0,0 880,0 880,753.5 0,753.5" fill="#868686" stroke="none"/>
+    <polygon id="p2-mass-m1" points="0,735.05 36.67,735.41 73.33,737.12 110,739.91 146.67,743.37 183.33,746.96 220,750.14 256.67,752.42 293.33,753.46 330,753.1 366.67,751.39 403.33,748.59 440,745.14 476.67,741.55 513.33,738.37 550,736.09 586.67,735.05 623.33,735.41 660,737.12 696.67,739.91 733.33,743.37 770,746.96 806.67,750.14 843.33,752.42 880,753.46 880,1370 0,1370" fill="#404040" stroke="none"/>
+    <polygon id="p2-mass-m2" points="0,1000.1 880,1000.1 880,1370 0,1370" fill="#202020" stroke="none"/>
   <g stroke="#111111" stroke-linecap="round" stroke-linejoin="round">
     <g id="p2-actor-LÉA" fill="#e8e6e1" stroke-width="3">
       <path d="M88.83 291.36 L88.83 643.12" fill="none" stroke="#111111" stroke-width="127.91"/>
@@ -256,10 +259,13 @@
   </g>
   </g>
   <g id="panel-3" transform="translate(100 1530)" role="img">
-  <title>Medium close-up. LÉA, left, pointing, looking at TOM; TOM, right, arms crossed. TOM, thinking: Ce n'était pas moi. Sound effect: FLOP.</title>
+  <title>Medium close-up. A shore at dusk. LÉA, left, pointing, looking at TOM; TOM, right, arms crossed. TOM, thinking: Ce n'était pas moi. Sound effect: FLOP.</title>
   <clipPath id="p3-frame"><rect x="0" y="0" width="1800" height="1370"/></clipPath>
   <g clip-path="url(#p3-frame)">
   <rect x="0" y="0" width="1800" height="1370" fill="#ffffff"/>
+    <polygon id="p3-mass-m0" points="0,0 1800,0 1800,753.5 0,753.5" fill="#868686" stroke="none"/>
+    <polygon id="p3-mass-m1" points="0,748.93 75,751.63 150,753.2 225,753.41 300,752.23 375,749.83 450,746.58 525,742.98 600,739.57 675,736.88 750,735.3 825,735.09 900,736.28 975,738.67 1050,741.92 1125,745.52 1200,748.93 1275,751.63 1350,753.2 1425,753.41 1500,752.23 1575,749.83 1650,746.58 1725,742.98 1800,739.57 1800,1370 0,1370" fill="#404040" stroke="none"/>
+    <polygon id="p3-mass-m2" points="0,1000.1 1800,1000.1 1800,1370 0,1370" fill="#202020" stroke="none"/>
   <g stroke="#111111" stroke-linecap="round" stroke-linejoin="round">
     <g id="p3-actor-LÉA" fill="#e8e6e1" stroke-width="3">
       <path d="M181.69 616.67 L181.69 1336.18" fill="none" stroke="#111111" stroke-width="261.64"/>

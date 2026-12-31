@@ -8,7 +8,7 @@ orphan: true
 
 Frames that run past the trim to the bleed line, with no border there: every edge they reach, or the sides they list, in tiers and in columns.
 
-![A page of 5 panels. Long shot. The docks at dawn. Alice, centre; Bob, right. Caption: The docks, before the first ferry. Alice: Nobody here yet. Medium close-up. The docks at dawn. Bob, centre. Bob: Give it a minute. Full shot. The docks at dawn. Alice, centre, pointing. Alice: There! Medium shot. A shore at dawn. Bob, centre, happy. Sound effect: SKREE. Long shot. The docks by day. Alice, left; Bob, right. Editor's note: This one keeps its border.](../images/gallery/73-panels-that-bleed.page-1.svg)
+![A page of 5 panels. Long shot. The docks at dawn. Alice, centre, walking; Bob, right, thinking. Caption: The docks, before the first ferry. Alice: Nobody here yet. Medium close-up. The docks at dawn. Bob, centre. Bob: Give it a minute. Full shot. The docks at dawn. Alice, centre, pointing. Alice: There! Medium shot. A shore at dawn. Bob, centre, happy. Sound effect: SKREE. Long shot. The docks by day. Alice, left, hands on hips; Bob, right, waving. Editor's note: This one keeps its border.](../images/gallery/73-panels-that-bleed.page-1.svg)
 
 [Open in the playground](https://creatoan.github.io/scenet/playground/#example=panels-that-bleed) · [Read about it](../reference/language/page.md#panelsbleed) · [All examples](../gallery.md#panels-that-bleed)
 
@@ -31,6 +31,7 @@ Frames that run past the trim to the bleed line, with no border there: every edg
 # border on every side.
 
 page: {size: [1600, 2400], margin: 80, gutter: 30, tier_gutter: 45, bleed: 30}
+palette: tinted
 setting: {place: docks, time: dawn}
 
 cast:
@@ -48,6 +49,9 @@ pages:
 panels:
   wide:
     camera: {shot: long_shot}
+    cast:
+      alice: {pose: walking}
+      bob: {pose: thinking}
     staging: [alice left_of bob]
     script:
       - caption: {text: "The docks, before the first ferry.", kind: locale}
@@ -76,6 +80,9 @@ panels:
   far:
     camera: {shot: long_shot}
     setting: {place: docks, time: day}
+    cast:
+      alice: {pose: hands_on_hips}
+      bob: {pose: waving}
     staging: [alice left_of bob]
     script:
       - caption: {text: "This one keeps its border.", kind: editorial}

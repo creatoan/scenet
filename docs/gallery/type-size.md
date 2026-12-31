@@ -8,7 +8,7 @@ orphan: true
 
 One type size set for the whole page, so a short tier and a tall one letter alike.
 
-![A page of 2 panels. Long shot. Alice, centre left; Bob, centre right. Caption: The same evening. Alice: Can I come in? Medium shot. Alice, centre left; Bob, centre right. Bob: You're letting the rain in. Alice: Then let me in faster.](../images/gallery/29-type-size.page-1.svg)
+![A page of 2 panels. Long shot. A street at night, in the rain. Alice, centre; Bob, right. Caption: The same evening. Alice: Can I come in? Medium shot. A room at night. Alice, centre left; Bob, centre right. Bob: You're letting the rain in. Alice: Then let me in faster.](../images/gallery/29-type-size.page-1.svg)
 
 [Open in the playground](https://creatoan.github.io/scenet/playground/#example=type-size) · [Read about it](../reference/language/lettering.md#letteringsize) · [All examples](../gallery.md#type-size)
 
@@ -28,6 +28,7 @@ One type size set for the whole page, so a short tier and a tall one letter alik
 
 lettering: {size: 26}
 
+palette: tinted
 page: {size: [1500, 2250], margin: 75, gutter: 30, tier_gutter: 45}
 
 cast:
@@ -44,12 +45,15 @@ pages:
 
 panels:
   door:
+    setting: {place: street, time: night, weather: rain}
+    cast: {bob: {at: right_edge}}
     camera: {shot: long_shot}
     script:
       - caption: {text: "The same evening.", kind: locale}
       - say: {by: alice, text: "Can I come in?"}
 
   inside:
+    setting: {place: room, time: night}
     camera: {shot: medium_shot}
     script:
       - say: {by: bob, text: "You're letting the rain in."}

@@ -27,6 +27,7 @@ A tall panel beside a stack of smaller ones.
 # nothing, readers go across them, and they are refused.
 
 page: {size: [1500, 2250], margin: 75, gutter: 30, tier_gutter: 45}
+palette: tinted
 setting: {place: street, time: dusk}
 
 pages:

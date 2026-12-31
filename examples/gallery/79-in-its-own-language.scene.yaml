@@ -22,10 +22,15 @@ cast:
 staging:
   - alice left_of bob
 
-page: {size: [1600, 1200]}
+page: {size: [1600, 1000]}
+palette: tinted
+setting: {place: street, time: night}
 
 panels:
   quai:
+    cast:
+      alice: {pose: hands_on_hips}
+      bob: {pose: shrugging}
     description: Alice et Bob, face à face, se demandent où est leur train.
     script:
       - say: {by: alice, text: "Où est passé le train ?"}

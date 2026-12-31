@@ -8,7 +8,7 @@ rebuild a picture each time you save.
 
 ## What you will make
 
-![Close-up. Alice, far left; Bob, left of centre, arms crossed; Carol, centre, hands on hips; Dave, right, pointing. Alice: Is everyone here? Dave: Looks like it.](../images/gallery/10-crowd-pullback.svg)
+![Close-up, from a high angle. Alice, far left; Bob, left of centre, arms crossed; Carol, centre, hands on hips; Dave, right, pointing. Alice: All here? Dave: Looks like it.](../images/gallery/10-crowd-pullback.svg)
 
 This panel asks for a close-up of four people. They do not fit side by side in a close-up, so
 Scenet moves the camera back until they do, and tells you.
@@ -43,10 +43,12 @@ Save the panel from the top of this chapter, and a second one in which Bob talks
 # not: the last line shows one.
 
 panel:
-  size: [1400, 700]
+  size: [1400, 900]
+  margin: 24
 
 camera:
   shot: close_up
+  angle: high
 
 cast:
   alice: {reference: alice}
@@ -55,7 +57,7 @@ cast:
   dave:  {reference: bob,   pose: pointing}
 
 script:
-  - say: {by: alice, text: "Is everyone here?"}
+  - say: {by: alice, text: "All here?", prefer: top_left}
   - say: {by: dave,  text: "Looks like it."}
 
 staging:
@@ -117,7 +119,7 @@ scenet build crowd.panel.yaml
 
 ```text
 wrote crowd.svg
-crowd.panel.yaml: note: camera-retreated: camera retreated to 33% of the requested 'close_up' framing so the cast would fit across the panel
+crowd.panel.yaml: note: camera-retreated: camera retreated to 26% of the requested 'close_up' framing so the cast would fit across the panel
 ```
 
 The shot you ask for is the closest that the camera can be. Four people do not fit in this panel
@@ -171,7 +173,7 @@ scenet build crowd.panel.yaml --core --debug
 wrote crowd.svg
 wrote crowd.core.json
 wrote crowd.debug.svg
-crowd.panel.yaml: note: camera-retreated: camera retreated to 33% of the requested 'close_up' framing so the cast would fit across the panel
+crowd.panel.yaml: note: camera-retreated: camera retreated to 26% of the requested 'close_up' framing so the cast would fit across the panel
 ```
 
 In the Panel Core, look for `pullback` under the camera. It says how far the camera stepped back.
@@ -207,7 +209,7 @@ wrote crowd.boxes.json
 wrote crowd.depth.svg
 wrote crowd.mask.svg
 wrote crowd.semantics.json
-crowd.panel.yaml: note: camera-retreated: camera retreated to 33% of the requested 'close_up' framing so the cast would fit across the panel
+crowd.panel.yaml: note: camera-retreated: camera retreated to 26% of the requested 'close_up' framing so the cast would fit across the panel
 ```
 
 These files hold:

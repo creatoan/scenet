@@ -437,6 +437,7 @@
     "horizon": 308.0,
     "masses": [
       {
+        "colour": "#d2af9c",
         "depth": -3,
         "id": "m0",
         "kind": "sky",
@@ -462,6 +463,7 @@
         "tone": "#b7b7b7"
       },
       {
+        "colour": "#a27f7f",
         "depth": -3,
         "id": "m1",
         "kind": "solid",
@@ -499,6 +501,7 @@
         "tone": "#898989"
       },
       {
+        "colour": "#6d5561",
         "depth": -2,
         "id": "m2",
         "kind": "solid",
@@ -528,6 +531,7 @@
         "tone": "#5d5d5d"
       },
       {
+        "colour": "#6d5561",
         "depth": -2,
         "id": "m3",
         "kind": "plant",
@@ -797,6 +801,7 @@
         "tone": "#5d5d5d"
       },
       {
+        "colour": "#3b313f",
         "depth": -1,
         "id": "m4",
         "kind": "ground",
@@ -834,10 +839,59 @@
     "scale": 0.46,
     "shot": "long_shot"
   },
+  "captions": [
+    {
+      "box": {
+        "height": 71.66,
+        "width": 166.63,
+        "x": 11.2,
+        "y": 11.2
+      },
+      "font_size": 34.29,
+      "id": "c0",
+      "italic": true,
+      "kind": "locale",
+      "label": "Caption: mountain.",
+      "line_height": 42.86,
+      "lines": [
+        "mountain"
+      ],
+      "order": 0,
+      "setting": [
+        {
+          "offsets": [
+            [
+              0.0,
+              28.43,
+              46.57,
+              64.53,
+              83.22,
+              93.44,
+              111.07,
+              118.81
+            ]
+          ],
+          "origin": [
+            25.6,
+            50.97
+          ],
+          "width": 137.85
+        }
+      ]
+    }
+  ],
   "description": "Long shot. A mountainside at dawn. Alice, centre.",
+  "fonts": {
+    "italic": {
+      "family": "Comic Neue",
+      "sha256": "0d367cd952a47c60a3a7276c59a0fb43edbe7e04afec2a3b307b9b790cd5635e",
+      "style": "Italic"
+    }
+  },
   "format": "scenet.panel",
   "format_version": "2.1",
   "height": 560.0,
+  "palette": "tinted",
   "units": "0.1mm",
   "width": 900.0
 }

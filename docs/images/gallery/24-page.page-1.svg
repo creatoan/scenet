@@ -8,15 +8,15 @@
   <g clip-path="url(#p1-frame)">
   <filter id="p1-scenet-veil-60738" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
     <feTurbulence type="fractalNoise" baseFrequency="0.0016" numOctaves="3" seed="60738" result="noise"/>
-    <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0.13 0 0 0 0 0.13 0 0 0 0 0.13 0.3 0.15 0 0 0"/>
+    <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0.09 0 0 0 0 0.14 0 0 0 0 0.19 0.3 0.15 0 0 0"/>
   </filter>
   <rect x="0" y="0" width="880" height="628.12" fill="#ffffff"/>
-    <polygon id="p1-mass-m0" points="0,0 880,0 880,345.47 0,345.47" fill="#4d4d4d" stroke="none"/>
-    <polygon id="p1-mass-m1" points="0,345.47 0,258.06 97.78,258.06 97.78,258.06 195.56,258.06 195.56,280.86 293.33,280.86 293.33,182.06 391.11,182.06 391.11,235.26 488.89,235.26 488.89,235.26 586.67,235.26 586.67,235.26 684.44,235.26 684.44,212.46 782.22,212.46 782.22,182.06 880,182.06 880,345.47" fill="#373737" stroke="none"/>
-    <polygon id="p1-mass-m2" points="0,345.47 0,107.79 98.56,107.79 98.56,218.33 197.12,218.33 197.12,107.79 295.68,107.79 295.68,185.17 394.24,185.17 394.24,152.01 492.8,152.01 492.8,345.47" fill="#222222" stroke="none"/>
-    <polygon id="p1-mass-m3" points="387.2,345.47 387.2,107.79 485.76,107.79 485.76,107.79 584.32,107.79 584.32,251.5 682.88,251.5 682.88,218.33 781.44,218.33 781.44,251.5 880,251.5 880,345.47" fill="#222222" stroke="none"/>
-    <polygon id="p1-mass-m4" points="0,345.47 880,345.47 880,628.12 0,628.12" fill="#0e0e0e" stroke="none"/>
-  <rect x="0" y="0" width="880" height="628.12" fill="#222222" filter="url(#p1-scenet-veil-60738)"/>
+    <polygon id="p1-mass-m0" points="0,0 880,0 880,345.47 0,345.47" fill="#3d4f62" stroke="none"/>
+    <polygon id="p1-mass-m1" points="0,345.47 0,258.06 97.78,258.06 97.78,258.06 195.56,258.06 195.56,280.86 293.33,280.86 293.33,182.06 391.11,182.06 391.11,235.26 488.89,235.26 488.89,235.26 586.67,235.26 586.67,235.26 684.44,235.26 684.44,212.46 782.22,212.46 782.22,182.06 880,182.06 880,345.47" fill="#2a3849" stroke="none"/>
+    <polygon id="p1-mass-m2" points="0,345.47 0,107.79 98.56,107.79 98.56,218.33 197.12,218.33 197.12,107.79 295.68,107.79 295.68,185.17 394.24,185.17 394.24,152.01 492.8,152.01 492.8,345.47" fill="#182331" stroke="none"/>
+    <polygon id="p1-mass-m3" points="387.2,345.47 387.2,107.79 485.76,107.79 485.76,107.79 584.32,107.79 584.32,251.5 682.88,251.5 682.88,218.33 781.44,218.33 781.44,251.5 880,251.5 880,345.47" fill="#182331" stroke="none"/>
+    <polygon id="p1-mass-m4" points="0,345.47 880,345.47 880,628.12 0,628.12" fill="#070e19" stroke="none"/>
+  <rect x="0" y="0" width="880" height="628.12" fill="#182331" filter="url(#p1-scenet-veil-60738)"/>
   <g stroke="#111111" stroke-linecap="round" stroke-linejoin="round">
     <g id="p1-actor-alice" fill="#e8e6e1" stroke-width="3">
       <path d="M247.06 244.41 L247.06 347.22" fill="none" stroke="#111111" stroke-width="37.39"/>
@@ -76,7 +76,7 @@
       <polyline id="p1-face-bob-nose" points="586.67,185.77 586.67,190.05 584.95,190.91" fill="none" stroke="#111111" stroke-width="1.86"/>
       <polyline id="p1-face-bob-mouth" points="582.25,199.76 583.14,199.95 584.02,200.1 584.9,200.2 585.78,200.27 586.67,200.29 587.55,200.27 588.43,200.2 589.31,200.1 590.2,199.95 591.08,199.76" fill="none" stroke="#111111" stroke-width="1.86"/>
     </g>
-  <g id="p1-weather" fill="#4d4d4d" stroke="#4d4d4d" fill-opacity="0.5" stroke-opacity="0.5">
+  <g id="p1-weather" fill="#3d4f62" stroke="#3d4f62" fill-opacity="0.5" stroke-opacity="0.5">
     <line x1="295.91" y1="204.4" x2="307.34" y2="248.37" stroke-width="0.88" stroke-linecap="round"/>
     <line x1="745.81" y1="463.32" x2="757.24" y2="507.29" stroke-width="0.88" stroke-linecap="round"/>
     <line x1="386.3" y1="37.87" x2="397.73" y2="81.84" stroke-width="0.88" stroke-linecap="round"/>
@@ -204,15 +204,15 @@
   <g clip-path="url(#p2-frame)">
   <filter id="p2-scenet-veil-39435" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
     <feTurbulence type="fractalNoise" baseFrequency="0.0016" numOctaves="3" seed="39435" result="noise"/>
-    <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0.13 0 0 0 0 0.13 0 0 0 0 0.13 0.3 0.15 0 0 0"/>
+    <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0.09 0 0 0 0 0.14 0 0 0 0 0.19 0.3 0.15 0 0 0"/>
   </filter>
   <rect x="0" y="0" width="440" height="628.12" fill="#ffffff"/>
-    <polygon id="p2-mass-m0" points="0,0 440,0 440,345.47 0,345.47" fill="#4d4d4d" stroke="none"/>
-    <polygon id="p2-mass-m1" points="0,345.47 0,235.26 48.89,235.26 48.89,212.46 97.78,212.46 97.78,280.86 146.67,280.86 146.67,280.86 195.56,280.86 195.56,182.06 244.44,182.06 244.44,258.06 293.33,258.06 293.33,258.06 342.22,258.06 342.22,280.86 391.11,280.86 391.11,212.46 440,212.46 440,345.47" fill="#373737" stroke="none"/>
-    <polygon id="p2-mass-m2" points="0,345.47 0,251.5 49.28,251.5 49.28,107.79 98.56,107.79 98.56,107.79 147.84,107.79 147.84,218.33 197.12,218.33 197.12,185.17 246.4,185.17 246.4,345.47" fill="#222222" stroke="none"/>
-    <polygon id="p2-mass-m3" points="193.6,345.47 193.6,107.79 242.88,107.79 242.88,107.79 292.16,107.79 292.16,251.5 341.44,251.5 341.44,218.33 390.72,218.33 390.72,218.33 440,218.33 440,345.47" fill="#222222" stroke="none"/>
-    <polygon id="p2-mass-m4" points="0,345.47 440,345.47 440,628.12 0,628.12" fill="#0e0e0e" stroke="none"/>
-  <rect x="0" y="0" width="440" height="628.12" fill="#222222" filter="url(#p2-scenet-veil-39435)"/>
+    <polygon id="p2-mass-m0" points="0,0 440,0 440,345.47 0,345.47" fill="#3d4f62" stroke="none"/>
+    <polygon id="p2-mass-m1" points="0,345.47 0,235.26 48.89,235.26 48.89,212.46 97.78,212.46 97.78,280.86 146.67,280.86 146.67,280.86 195.56,280.86 195.56,182.06 244.44,182.06 244.44,258.06 293.33,258.06 293.33,258.06 342.22,258.06 342.22,280.86 391.11,280.86 391.11,212.46 440,212.46 440,345.47" fill="#2a3849" stroke="none"/>
+    <polygon id="p2-mass-m2" points="0,345.47 0,251.5 49.28,251.5 49.28,107.79 98.56,107.79 98.56,107.79 147.84,107.79 147.84,218.33 197.12,218.33 197.12,185.17 246.4,185.17 246.4,345.47" fill="#182331" stroke="none"/>
+    <polygon id="p2-mass-m3" points="193.6,345.47 193.6,107.79 242.88,107.79 242.88,107.79 292.16,107.79 292.16,251.5 341.44,251.5 341.44,218.33 390.72,218.33 390.72,218.33 440,218.33 440,345.47" fill="#182331" stroke="none"/>
+    <polygon id="p2-mass-m4" points="0,345.47 440,345.47 440,628.12 0,628.12" fill="#070e19" stroke="none"/>
+  <rect x="0" y="0" width="440" height="628.12" fill="#182331" filter="url(#p2-scenet-veil-39435)"/>
   <g stroke="#111111" stroke-linecap="round" stroke-linejoin="round">
     <g id="p2-actor-bob" fill="#e8e6e1" stroke-width="3">
       <path d="M220 437.87 L220 997.74" fill="none" stroke="#111111" stroke-width="228.3"/>
@@ -243,7 +243,7 @@
       <polyline id="p2-face-bob-nose" points="220,201.56 220,223.98 211.03,228.46" fill="none" stroke="#111111" stroke-width="9.72"/>
       <polyline id="p2-face-bob-mouth" points="196.9,274.8 201.52,275.8 206.14,276.58 210.76,277.13 215.38,277.46 220,277.57 224.62,277.46 229.24,277.13 233.86,276.58 238.48,275.8 243.1,274.8" fill="none" stroke="#111111" stroke-width="9.72"/>
     </g>
-  <g id="p2-weather" fill="#4d4d4d" stroke="#4d4d4d" fill-opacity="0.5" stroke-opacity="0.5">
+  <g id="p2-weather" fill="#3d4f62" stroke="#3d4f62" fill-opacity="0.5" stroke-opacity="0.5">
     <line x1="80.68" y1="324.14" x2="92.11" y2="368.11" stroke-width="0.88" stroke-linecap="round"/>
     <line x1="75.62" y1="424.02" x2="87.05" y2="467.99" stroke-width="0.88" stroke-linecap="round"/>
     <line x1="175.53" y1="54.03" x2="186.97" y2="98" stroke-width="0.88" stroke-linecap="round"/>
@@ -295,15 +295,15 @@
   <g clip-path="url(#p3-frame)">
   <filter id="p3-scenet-veil-40730" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
     <feTurbulence type="fractalNoise" baseFrequency="0.0016" numOctaves="3" seed="40730" result="noise"/>
-    <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0.13 0 0 0 0 0.13 0 0 0 0 0.13 0.3 0.15 0 0 0"/>
+    <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0.09 0 0 0 0 0.14 0 0 0 0 0.19 0.3 0.15 0 0 0"/>
   </filter>
   <rect x="0" y="0" width="1350" height="753.75" fill="#ffffff"/>
-    <polygon id="p3-mass-m0" points="0,0 1350,0 1350,414.56 0,414.56" fill="#4d4d4d" stroke="none"/>
-    <polygon id="p3-mass-m1" points="0,414.56 0,254.96 150,254.96 150,337.04 300,337.04 300,309.68 450,309.68 450,337.04 600,337.04 600,218.47 750,218.47 750,282.32 900,282.32 900,309.68 1050,309.68 1050,254.96 1200,254.96 1200,282.32 1350,282.32 1350,414.56" fill="#373737" stroke="none"/>
-    <polygon id="p3-mass-m2" points="0,414.56 0,182.41 151.2,182.41 151.2,262 302.4,262 302.4,301.8 453.6,301.8 453.6,129.34 604.8,129.34 604.8,129.34 756,129.34 756,414.56" fill="#222222" stroke="none"/>
-    <polygon id="p3-mass-m3" points="594,414.56 594,129.34 745.2,129.34 745.2,182.41 896.4,182.41 896.4,301.8 1047.6,301.8 1047.6,301.8 1198.8,301.8 1198.8,129.34 1350,129.34 1350,414.56" fill="#222222" stroke="none"/>
-    <polygon id="p3-mass-m4" points="0,414.56 1350,414.56 1350,753.75 0,753.75" fill="#0e0e0e" stroke="none"/>
-  <rect x="0" y="0" width="1350" height="753.75" fill="#222222" filter="url(#p3-scenet-veil-40730)"/>
+    <polygon id="p3-mass-m0" points="0,0 1350,0 1350,414.56 0,414.56" fill="#3d4f62" stroke="none"/>
+    <polygon id="p3-mass-m1" points="0,414.56 0,254.96 150,254.96 150,337.04 300,337.04 300,309.68 450,309.68 450,337.04 600,337.04 600,218.47 750,218.47 750,282.32 900,282.32 900,309.68 1050,309.68 1050,254.96 1200,254.96 1200,282.32 1350,282.32 1350,414.56" fill="#2a3849" stroke="none"/>
+    <polygon id="p3-mass-m2" points="0,414.56 0,182.41 151.2,182.41 151.2,262 302.4,262 302.4,301.8 453.6,301.8 453.6,129.34 604.8,129.34 604.8,129.34 756,129.34 756,414.56" fill="#182331" stroke="none"/>
+    <polygon id="p3-mass-m3" points="594,414.56 594,129.34 745.2,129.34 745.2,182.41 896.4,182.41 896.4,301.8 1047.6,301.8 1047.6,301.8 1198.8,301.8 1198.8,129.34 1350,129.34 1350,414.56" fill="#182331" stroke="none"/>
+    <polygon id="p3-mass-m4" points="0,414.56 1350,414.56 1350,753.75 0,753.75" fill="#070e19" stroke="none"/>
+  <rect x="0" y="0" width="1350" height="753.75" fill="#182331" filter="url(#p3-scenet-veil-40730)"/>
   <g stroke="#111111" stroke-linecap="round" stroke-linejoin="round">
     <g id="p3-actor-alice" fill="#e8e6e1" stroke-width="3">
       <path d="M368.5 158.41 L368.5 339.49" fill="none" stroke="#111111" stroke-width="65.85"/>
@@ -363,7 +363,7 @@
       <polyline id="p3-face-bob-nose" points="900,55.11 900,62.65 896.98,64.16" fill="none" stroke="#111111" stroke-width="3.27"/>
       <polyline id="p3-face-bob-mouth" points="892.23,79.76 893.78,80.09 895.34,80.35 896.89,80.54 898.45,80.65 900,80.69 901.55,80.65 903.11,80.54 904.66,80.35 906.22,80.09 907.77,79.76" fill="none" stroke="#111111" stroke-width="3.27"/>
     </g>
-  <g id="p3-weather" fill="#4d4d4d" stroke="#4d4d4d" fill-opacity="0.5" stroke-opacity="0.5">
+  <g id="p3-weather" fill="#3d4f62" stroke="#3d4f62" fill-opacity="0.5" stroke-opacity="0.5">
     <line x1="366.68" y1="72.38" x2="380.4" y2="125.14" stroke-width="1.06" stroke-linecap="round"/>
     <line x1="1202.05" y1="298.96" x2="1215.77" y2="351.72" stroke-width="1.06" stroke-linecap="round"/>
     <line x1="876.61" y1="308.07" x2="890.33" y2="360.84" stroke-width="1.06" stroke-linecap="round"/>
@@ -547,15 +547,15 @@
   <g clip-path="url(#p4-frame)">
   <filter id="p4-scenet-veil-28400" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
     <feTurbulence type="fractalNoise" baseFrequency="0.0016" numOctaves="3" seed="28400" result="noise"/>
-    <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0.13 0 0 0 0 0.13 0 0 0 0 0.13 0.3 0.15 0 0 0"/>
+    <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0.09 0 0 0 0 0.14 0 0 0 0 0.19 0.3 0.15 0 0 0"/>
   </filter>
   <rect x="0" y="0" width="660" height="628.12" fill="#ffffff"/>
-    <polygon id="p4-mass-m0" points="0,0 660,0 660,345.47 0,345.47" fill="#4d4d4d" stroke="none"/>
-    <polygon id="p4-mass-m1" points="0,345.47 0,212.46 73.33,212.46 73.33,280.86 146.67,280.86 146.67,235.26 220,235.26 220,182.06 293.33,182.06 293.33,182.06 366.67,182.06 366.67,212.46 440,212.46 440,258.06 513.33,258.06 513.33,280.86 586.67,280.86 586.67,182.06 660,182.06 660,345.47" fill="#373737" stroke="none"/>
-    <polygon id="p4-mass-m2" points="0,345.47 0,251.5 73.92,251.5 73.92,152.01 147.84,152.01 147.84,107.79 221.76,107.79 221.76,218.33 295.68,218.33 295.68,107.79 369.6,107.79 369.6,345.47" fill="#222222" stroke="none"/>
-    <polygon id="p4-mass-m3" points="290.4,345.47 290.4,107.79 364.32,107.79 364.32,218.33 438.24,218.33 438.24,152.01 512.16,152.01 512.16,152.01 586.08,152.01 586.08,107.79 660,107.79 660,345.47" fill="#222222" stroke="none"/>
-    <polygon id="p4-mass-m4" points="0,345.47 660,345.47 660,628.12 0,628.12" fill="#0e0e0e" stroke="none"/>
-  <rect x="0" y="0" width="660" height="628.12" fill="#222222" filter="url(#p4-scenet-veil-28400)"/>
+    <polygon id="p4-mass-m0" points="0,0 660,0 660,345.47 0,345.47" fill="#3d4f62" stroke="none"/>
+    <polygon id="p4-mass-m1" points="0,345.47 0,212.46 73.33,212.46 73.33,280.86 146.67,280.86 146.67,235.26 220,235.26 220,182.06 293.33,182.06 293.33,182.06 366.67,182.06 366.67,212.46 440,212.46 440,258.06 513.33,258.06 513.33,280.86 586.67,280.86 586.67,182.06 660,182.06 660,345.47" fill="#2a3849" stroke="none"/>
+    <polygon id="p4-mass-m2" points="0,345.47 0,251.5 73.92,251.5 73.92,152.01 147.84,152.01 147.84,107.79 221.76,107.79 221.76,218.33 295.68,218.33 295.68,107.79 369.6,107.79 369.6,345.47" fill="#182331" stroke="none"/>
+    <polygon id="p4-mass-m3" points="290.4,345.47 290.4,107.79 364.32,107.79 364.32,218.33 438.24,218.33 438.24,152.01 512.16,152.01 512.16,152.01 586.08,152.01 586.08,107.79 660,107.79 660,345.47" fill="#182331" stroke="none"/>
+    <polygon id="p4-mass-m4" points="0,345.47 660,345.47 660,628.12 0,628.12" fill="#070e19" stroke="none"/>
+  <rect x="0" y="0" width="660" height="628.12" fill="#182331" filter="url(#p4-scenet-veil-28400)"/>
   <g stroke="#111111" stroke-linecap="round" stroke-linejoin="round">
     <g id="p4-actor-alice" fill="#e8e6e1" stroke-width="3">
       <path d="M330 628.12 L330 1494.93" fill="none" stroke="#111111" stroke-width="315.2"/>
@@ -586,7 +586,7 @@
       <polyline id="p4-face-alice-nose" points="330,266.95 330,299.78 343.13,306.35" fill="none" stroke="#111111" stroke-width="14.93"/>
       <polygon id="p4-face-alice-mouth" points="373.43,378.59 370.12,397.88 360.71,414.25 346.62,425.18 330,429.02 313.38,425.18 299.29,414.25 289.88,397.88 286.57,378.59 289.88,359.29 299.29,342.92 313.38,331.99 330,328.15 346.62,331.99 360.71,342.92 370.12,359.29" fill="none" stroke="#111111" stroke-width="14.93"/>
     </g>
-  <g id="p4-weather" fill="#4d4d4d" stroke="#4d4d4d" fill-opacity="0.5" stroke-opacity="0.5">
+  <g id="p4-weather" fill="#3d4f62" stroke="#3d4f62" fill-opacity="0.5" stroke-opacity="0.5">
     <line x1="393.44" y1="156.91" x2="404.88" y2="200.87" stroke-width="0.88" stroke-linecap="round"/>
     <line x1="354.09" y1="201.41" x2="365.52" y2="245.37" stroke-width="0.88" stroke-linecap="round"/>
     <line x1="488.84" y1="455.49" x2="500.27" y2="499.46" stroke-width="0.88" stroke-linecap="round"/>
@@ -651,15 +651,15 @@
   <g clip-path="url(#p5-frame)">
   <filter id="p5-scenet-veil-28400" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
     <feTurbulence type="fractalNoise" baseFrequency="0.0016" numOctaves="3" seed="28400" result="noise"/>
-    <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0.13 0 0 0 0 0.13 0 0 0 0 0.13 0.3 0.15 0 0 0"/>
+    <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0.09 0 0 0 0 0.14 0 0 0 0 0.19 0.3 0.15 0 0 0"/>
   </filter>
   <rect x="0" y="0" width="660" height="628.12" fill="#ffffff"/>
-    <polygon id="p5-mass-m0" points="0,0 660,0 660,345.47 0,345.47" fill="#4d4d4d" stroke="none"/>
-    <polygon id="p5-mass-m1" points="0,345.47 0,212.46 73.33,212.46 73.33,280.86 146.67,280.86 146.67,235.26 220,235.26 220,182.06 293.33,182.06 293.33,182.06 366.67,182.06 366.67,212.46 440,212.46 440,258.06 513.33,258.06 513.33,280.86 586.67,280.86 586.67,182.06 660,182.06 660,345.47" fill="#373737" stroke="none"/>
-    <polygon id="p5-mass-m2" points="0,345.47 0,251.5 73.92,251.5 73.92,152.01 147.84,152.01 147.84,107.79 221.76,107.79 221.76,218.33 295.68,218.33 295.68,107.79 369.6,107.79 369.6,345.47" fill="#222222" stroke="none"/>
-    <polygon id="p5-mass-m3" points="290.4,345.47 290.4,107.79 364.32,107.79 364.32,218.33 438.24,218.33 438.24,152.01 512.16,152.01 512.16,152.01 586.08,152.01 586.08,107.79 660,107.79 660,345.47" fill="#222222" stroke="none"/>
-    <polygon id="p5-mass-m4" points="0,345.47 660,345.47 660,628.12 0,628.12" fill="#0e0e0e" stroke="none"/>
-  <rect x="0" y="0" width="660" height="628.12" fill="#222222" filter="url(#p5-scenet-veil-28400)"/>
+    <polygon id="p5-mass-m0" points="0,0 660,0 660,345.47 0,345.47" fill="#3d4f62" stroke="none"/>
+    <polygon id="p5-mass-m1" points="0,345.47 0,212.46 73.33,212.46 73.33,280.86 146.67,280.86 146.67,235.26 220,235.26 220,182.06 293.33,182.06 293.33,182.06 366.67,182.06 366.67,212.46 440,212.46 440,258.06 513.33,258.06 513.33,280.86 586.67,280.86 586.67,182.06 660,182.06 660,345.47" fill="#2a3849" stroke="none"/>
+    <polygon id="p5-mass-m2" points="0,345.47 0,251.5 73.92,251.5 73.92,152.01 147.84,152.01 147.84,107.79 221.76,107.79 221.76,218.33 295.68,218.33 295.68,107.79 369.6,107.79 369.6,345.47" fill="#182331" stroke="none"/>
+    <polygon id="p5-mass-m3" points="290.4,345.47 290.4,107.79 364.32,107.79 364.32,218.33 438.24,218.33 438.24,152.01 512.16,152.01 512.16,152.01 586.08,152.01 586.08,107.79 660,107.79 660,345.47" fill="#182331" stroke="none"/>
+    <polygon id="p5-mass-m4" points="0,345.47 660,345.47 660,628.12 0,628.12" fill="#070e19" stroke="none"/>
+  <rect x="0" y="0" width="660" height="628.12" fill="#182331" filter="url(#p5-scenet-veil-28400)"/>
   <g stroke="#111111" stroke-linecap="round" stroke-linejoin="round">
     <g id="p5-actor-bob" fill="#e8e6e1" stroke-width="3">
       <path d="M330 628.12 L330 1490.74" fill="none" stroke="#111111" stroke-width="351.75"/>
@@ -690,7 +690,7 @@
       <polyline id="p5-face-bob-nose" points="330,264.02 330,298.57 316.18,305.48" fill="none" stroke="#111111" stroke-width="14.97"/>
       <polyline id="p5-face-bob-mouth" points="269.49,369.75 281.59,380.64 293.69,389.12 305.8,395.17 317.9,398.8 330,400.01 342.1,398.8 354.2,395.17 366.31,389.12 378.41,380.64 390.51,369.75" fill="none" stroke="#111111" stroke-width="14.97"/>
     </g>
-  <g id="p5-weather" fill="#4d4d4d" stroke="#4d4d4d" fill-opacity="0.5" stroke-opacity="0.5">
+  <g id="p5-weather" fill="#3d4f62" stroke="#3d4f62" fill-opacity="0.5" stroke-opacity="0.5">
     <line x1="393.44" y1="156.91" x2="404.88" y2="200.87" stroke-width="0.88" stroke-linecap="round"/>
     <line x1="354.09" y1="201.41" x2="365.52" y2="245.37" stroke-width="0.88" stroke-linecap="round"/>
     <line x1="488.84" y1="455.49" x2="500.27" y2="499.46" stroke-width="0.88" stroke-linecap="round"/>

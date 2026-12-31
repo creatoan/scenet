@@ -18,12 +18,16 @@ Run it with `uv run python scripts/make_gallery_art.py`.
 import math
 import struct
 import zlib
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "examples" / "gallery" / "art" / "street.png"
 
-WIDTH, HEIGHT = 720, 480
+WIDTH, HEIGHT = 1620, 1080
+
+#: How many points of a pixel are painted across and down, then averaged: smooth edges.
+SAMPLES = 2
 HORIZON = 0.58
 VANISHING_X = 0.56
 
@@ -54,6 +58,8 @@ FAR_ROW = [
 ]
 NEAR_ROW = [(0.00, 0.13, 0.12), (0.86, 1.00, 0.18)]
 LAMPS = [(0.30, 0.40), (0.80, 0.36)]
+# Steps too fine to see keep the file small enough for the MCP server to embed it twice.
+GLOW_STEPS = 40
 
 
 def mix(one: Colour, other: Colour, t: float) -> Colour:
@@ -75,9 +81,8 @@ def _windowed(fx: float, fy: float, left: float, right: float, top: float) -> bo
     return inside and lit and fy < HORIZON - 0.02
 
 
-def pixel(x: int, y: int) -> Colour:
-    """The colour of one pixel of the street."""
-    fx, fy = (x + 0.5) / WIDTH, (y + 0.5) / HEIGHT
+def point(fx: float, fy: float) -> Colour:
+    """The colour of one point of the street, as fractions of the picture."""
     colour = mix(SKY_TOP, SKY_LOW, (fy / HORIZON) ** 1.6)
 
     for left, right, top in FAR_ROW:
@@ -102,10 +107,24 @@ def pixel(x: int, y: int) -> Colour:
 
     for lamp_x, lamp_y in LAMPS:
         distance = math.hypot((fx - lamp_x) * WIDTH / HEIGHT, fy - lamp_y)
-        colour = mix(colour, LAMP, max(0.0, 1 - distance / 0.12) ** 2 * 0.8)
+        glow = max(0.0, 1 - distance / 0.12) ** 2
+        colour = mix(colour, LAMP, math.ceil(glow * GLOW_STEPS) / GLOW_STEPS * 0.8)
         if abs(fx - lamp_x) < 0.003 and lamp_y < fy < HORIZON + 0.18:
             colour = BUILDING_NEAR
     return colour
+
+
+def pixel(x: int, y: int) -> Colour:
+    """The colour of one pixel of the street: the mean of the points painted in it."""
+    steps = [(step + 0.5) / SAMPLES for step in range(SAMPLES)]
+    points = [point((x + i) / WIDTH, (y + j) / HEIGHT) for j in steps for i in steps]
+    red, green, blue = (sum(channel) / len(points) for channel in zip(*points, strict=True))
+    return red, green, blue
+
+
+def row(y: int) -> bytes:
+    """One row of the picture, as RGB bytes."""
+    return bytes(round(channel) for x in range(WIDTH) for channel in pixel(x, y))
 
 
 def _chunk(kind: bytes, payload: bytes) -> bytes:
@@ -118,10 +137,10 @@ def encode(rows: list[bytes]) -> bytes:
     stride = WIDTH * 3
     previous = bytes(stride)
     filtered = bytearray()
-    for row in rows:
+    for line in rows:
         filtered.append(2)
-        filtered.extend((value - above) & 0xFF for value, above in zip(row, previous, strict=True))
-        previous = row
+        filtered.extend((value - above) & 0xFF for value, above in zip(line, previous, strict=True))
+        previous = line
     header = struct.pack(">IIBBBBB", WIDTH, HEIGHT, 8, 2, 0, 0, 0)
     return (
         bytes.fromhex("89504e470d0a1a0a")
@@ -133,10 +152,8 @@ def encode(rows: list[bytes]) -> bytes:
 
 def main() -> None:
     """Paint the street and write it beside the gallery's documents."""
-    rows = [
-        bytes(round(channel) for x in range(WIDTH) for channel in pixel(x, y))
-        for y in range(HEIGHT)
-    ]
+    with ProcessPoolExecutor() as pool:
+        rows = list(pool.map(row, range(HEIGHT), chunksize=16))
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_bytes(encode(rows))
     print(f"wrote {OUTPUT.relative_to(ROOT).as_posix()}, {OUTPUT.stat().st_size} bytes")

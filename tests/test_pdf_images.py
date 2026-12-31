@@ -376,7 +376,7 @@ def test_a_picture_not_handed_over_is_refused():
 
 
 def test_a_picture_printing_below_300_dpi_is_said():
-    book = scenet.compile(GALLERY / "34-supplied-art.scene.yaml")
+    book = scenet.compile(GALLERY / "70-a-page-for-print.scene.yaml")
     cores = {key: result.core for key, result in book.panels.items()}
     notes = print_notes(cores)
     assert any("dpi" in note and "300" in note for note in notes)

@@ -7,13 +7,20 @@
 # A low camera looks up and the subject looms, so headroom tightens. A high camera
 # looks down and it opens out.
 
-panel: {size: [500, 620]}
+panel: {size: [600, 620]}
+lettering: {size: 34}
 camera: {shot: medium_close_up}
 
 cast:
   bob: {reference: bob, pose: hands_on_hips}
 
 panels:
-  low:       {camera: {angle: low}}
-  eye_level: {camera: {angle: eye_level}}
-  high:      {camera: {angle: high}}
+  low:
+    camera: {angle: low}
+    script: [{caption: {text: low}}]
+  eye_level:
+    camera: {angle: eye_level}
+    script: [{caption: {text: eye level}}]
+  high:
+    camera: {angle: high}
+    script: [{caption: {text: high}}]

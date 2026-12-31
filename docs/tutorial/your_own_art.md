@@ -143,23 +143,23 @@ of `figures.png` is `figures.art.yaml`.
 
 # The artwork contract for figures.png, written by scripts/make_gallery_figures.py
 # from the same constants the picture is painted from. Pixels, from the top left.
-size: [900, 600]
+size: [1800, 1200]
 figures:
   ana:
-    face: {center: [230, 250], radius: 56}
-    mouth: [230, 273]
-    body: [[168, 296], [292, 296], [316, 600], [144, 600]]
+    face: {center: [460, 500], radius: 111}
+    mouth: [460, 546]
+    body: [[336, 592], [584, 592], [632, 1200], [288, 1200]]
   ben:
-    face: {center: [410, 236], radius: 60}
-    mouth: [410, 261]
-    body: [[340, 286], [480, 286], [502, 600], [318, 600]]
+    face: {center: [820, 472], radius: 120}
+    mouth: [820, 522]
+    body: [[680, 572], [960, 572], [1004, 1200], [636, 1200]]
   carl:
-    face: {center: [720, 300], radius: 46}
-    mouth: [720, 319]
-    body: [[668, 338], [772, 338], [786, 600], [654, 600]]
+    face: {center: [1440, 600], radius: 92}
+    mouth: [1440, 638]
+    body: [[1336, 676], [1544, 676], [1572, 1200], [1308, 1200]]
 keep_out:
   # The timetable board.
-  - [[560, 60], [860, 60], [860, 200], [560, 200]]
+  - [[1120, 120], [1720, 120], [1720, 400], [1120, 400]]
 ```
 
 This is what the contract contains:
@@ -237,6 +237,8 @@ keys with `null`:
 #   `facing` -- since a member is a puppet or a figure, never both.
 #
 # The picture's artwork contract, art/figures.art.yaml, says where each face and mouth is.
+
+palette: tinted
 
 panels:
   waiting:
@@ -523,6 +525,7 @@ Now use Pip in a scene:
 # panel, and pip would float.
 
 page: {size: [1500, 2100], margin: 60, gutter: 30, tier_gutter: 40}
+palette: tinted
 setting: {place: docks, time: dusk}
 
 cast:

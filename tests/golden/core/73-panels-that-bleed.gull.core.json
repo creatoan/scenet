@@ -446,6 +446,7 @@
     "horizon": 419.58,
     "masses": [
       {
+        "colour": "#d2af9c",
         "depth": -3,
         "id": "m0",
         "kind": "sky",
@@ -471,6 +472,7 @@
         "tone": "#b7b7b7"
       },
       {
+        "colour": "#6d5561",
         "depth": -2,
         "id": "m1",
         "kind": "water",
@@ -588,6 +590,7 @@
         "tone": "#5d5d5d"
       },
       {
+        "colour": "#3b313f",
         "depth": -1,
         "id": "m2",
         "kind": "ground",
@@ -646,6 +649,7 @@
     "left",
     "bottom"
   ],
+  "palette": "tinted",
   "sfx": [
     {
       "fill": "#111111",

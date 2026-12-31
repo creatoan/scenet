@@ -8,7 +8,7 @@ orphan: true
 
 Locale, monologue, spoken and editorial captions, placed like balloons but drawn to the corners.
 
-![Medium full shot. Alice, centre, arms crossed; Bob, right, pointing. Caption: Midnight. The docks. Alice: You said he would be here. Caption, inner voice: He had said a great many things. Harbourmaster, off panel: Put that down! Editor's note: Continued next issue.](../images/gallery/16-captions.svg)
+![Medium full shot. The docks at night. Alice, centre, arms crossed; Bob, right, pointing. Caption: Midnight. The docks. Alice: You said he would be here. Caption, inner voice: He had said a great many things. Harbourmaster, off panel: Put that down! Editor's note: Continued next issue.](../images/gallery/16-captions.svg)
 
 [Open in the playground](https://creatoan.github.io/scenet/playground/#example=captions) · [Read about it](../reference/language/script.md#captionkind) · [All examples](../gallery.md#captions)
 
@@ -31,6 +31,10 @@ panel:
 
 camera:
   shot: medium_full_shot
+
+setting:
+  place: docks
+  time: night
 
 cast:
   alice: {reference: alice, pose: arms_crossed, at: left_third}

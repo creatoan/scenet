@@ -14,17 +14,33 @@
 # clipped the feet off.
 
 panel: {size: [420, 560]}
+lettering: {size: 26}
 
 cast:
-  alice: {reference: alice, pose: pointing}
+  alice: {reference: alice, pose: standing_neutral}
 
 panels:
-  long_shot:        {camera: {shot: long_shot}}
-  full_shot:        {camera: {shot: full_shot}}
-  medium_full_shot: {camera: {shot: medium_full_shot}}   # knees
-  cowboy_shot:      {camera: {shot: cowboy_shot}}        # mid-thigh
-  medium_shot:      {camera: {shot: medium_shot}}
-  medium_close_up:  {camera: {shot: medium_close_up}}
-  close_up:         {camera: {shot: close_up}}
-  big_close_up:     {camera: {shot: big_close_up}}
+  long_shot:
+    camera: {shot: long_shot}
+    script: [{caption: {text: long shot}}]
+  full_shot:
+    camera: {shot: full_shot}
+    script: [{caption: {text: full shot}}]
+  medium_full_shot:   # knees
+    camera: {shot: medium_full_shot}
+    script: [{caption: {text: medium full shot}}]
+  cowboy_shot:        # mid-thigh
+    camera: {shot: cowboy_shot}
+    script: [{caption: {text: cowboy shot}}]
+  medium_shot:
+    camera: {shot: medium_shot}
+    script: [{caption: {text: medium shot}}]
+  medium_close_up:
+    camera: {shot: medium_close_up}
+    script: [{caption: {text: medium close up}}]
+  close_up:
+    camera: {shot: close_up}
+    script: [{caption: {text: close up}}]
+  # A face this near leaves no room for a caption, and lettering never covers a face.
+  big_close_up: {camera: {shot: big_close_up}}
   extreme_close_up: {camera: {shot: extreme_close_up}}

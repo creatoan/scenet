@@ -16,4 +16,3 @@
 # share of itself it covers, in percent. No more than this today: a picture that gets worse
 # fails, and one that gets better must be updated here.
 - {rule: no balloon covers a figure needlessly, picture: 34-supplied-art.framed, balloon: b0, share: 39.3, issue: "#387"}
-- {rule: no balloon covers a figure needlessly, picture: 64-a-manga-script.2-2, balloon: b0, share: 59.9, issue: "#387"}

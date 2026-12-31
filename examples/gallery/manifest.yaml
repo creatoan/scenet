@@ -349,7 +349,6 @@ examples:
     group: Comic scripts
     summary: "A script in the format Dark Horse asks for: a title page, counts, and captions written CAP and CAP/NAME."
     doc: howto/write_a_comic_script.md#a-script-as-publishers-ask-for-it
-    notes: [camera-retreated]
   - id: off-panel
     file: 32-off-panel.scene.yaml
     title: "Off-panel speech"
@@ -370,7 +369,7 @@ examples:
     title: "A picture behind the cast"
     kind: scene
     group: Your own art and characters
-    summary: "A picture painted elsewhere behind the puppets, fitted to cover the panel or contained in it."
+    summary: "The street is an image file drawn outside Scenet, made to cover the panel or to fit inside it; Scenet adds Alice, Bob and the lettering."
     doc: howto/letter_over_your_own_art.md
     files: [art/street.png]
   - id: figures
@@ -378,7 +377,7 @@ examples:
     title: "Figures a picture draws"
     kind: scene
     group: Your own art and characters
-    summary: "People the picture draws, lettered from its artwork contract: balloons keep off their faces and tails find their mouths."
+    summary: "The people are in an image file drawn outside Scenet, which adds only the lettering: balloons keep off their faces, and tails point at their mouths."
     doc: howto/letter_the_figures_in_your_art.md
     files: [art/figures.png, art/figures.art.yaml]
   - id: right-to-left
@@ -485,7 +484,7 @@ examples:
     title: "From puppets to figures"
     kind: scene
     group: Your own art and characters
-    summary: "Two puppets in a street, then the same two people drawn by a picture, the place, camera and puppets taken away with null."
+    summary: "Two puppets that Scenet draws, then the same two people in an image file drawn outside Scenet, where it adds only the lettering."
     doc: reference/language/cast.md#castidfigure
     files: [art/figures.png, art/figures.art.yaml]
   - id: a-jpeg
@@ -493,7 +492,7 @@ examples:
     title: "A JPEG behind the cast"
     kind: panel
     group: Your own art and characters
-    summary: "A painted harbour, supplied as a JPEG file, behind Alice and Bob."
+    summary: "The harbour is a JPEG file drawn outside Scenet, which adds Alice, Bob and their balloons in front of it."
     doc: reference/language/setting.md#settingimage
     files: [art/harbour.jpg]
   - id: too-many-words
@@ -549,7 +548,7 @@ examples:
     title: "A mouth cropped away"
     kind: panel
     group: What Scenet tells you
-    summary: "A picture fitted to cover a tall panel crops Ana's mouth away, so her tail stops on the frame, and a note says so."
+    summary: "An image file drawn outside Scenet covers a tall panel, which crops Ana's mouth away: Scenet stops her tail on the frame, and a note says so."
     doc: reference/diagnostics.md#cropped-mouth
     notes: [cropped-mouth]
     files: [art/figures.png, art/figures.art.yaml]
@@ -651,7 +650,7 @@ examples:
     title: "A page made for print"
     kind: scene
     group: Pages and print
-    summary: "A US comic page with its bleed, printed as a PDF: lettering on the black plate, rich black at night, the picture's pixels unchanged."
+    summary: "A US comic page with its bleed, for a PDF: the street is an image file drawn outside Scenet, which adds the people and prints the words in black."
     doc: reference/language/page.md#pagesize
     files: [art/street.png]
   - id: a-complete-panel

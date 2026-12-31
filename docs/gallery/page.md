@@ -26,6 +26,7 @@ Panels laid out on a page in tiers, each panel compiled at the size of its frame
 # letters at one type size, as a letterer would.
 
 page: {size: [1500, 2250], margin: 75, gutter: 30, tier_gutter: 45}
+palette: tinted
 setting: {place: street, time: night, weather: rain}
 
 pages:

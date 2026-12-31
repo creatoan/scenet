@@ -889,11 +889,11 @@
       "href": "art/street.png",
       "media_type": "image/png",
       "pixels": [
-        720,
-        480
+        1620,
+        1080
       ],
       "preserve_aspect_ratio": "xMidYMid meet",
-      "sha256": "ed788ebc79d0a0d9db690fd854ba4d4283b4561de362d8fc4941dd7b686ac43f"
+      "sha256": "32179507452603714af68789801c7f1de7fcce3b98a4603314a1b740cdb2e4e0"
     },
     "seed": 1828438263
   },

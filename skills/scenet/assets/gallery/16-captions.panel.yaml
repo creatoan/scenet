@@ -15,6 +15,10 @@ panel:
 camera:
   shot: medium_full_shot
 
+setting:
+  place: docks
+  time: night
+
 cast:
   alice: {reference: alice, pose: arms_crossed, at: left_third}
   bob:   {reference: bob,   pose: pointing,     at: right_third, facing: left}

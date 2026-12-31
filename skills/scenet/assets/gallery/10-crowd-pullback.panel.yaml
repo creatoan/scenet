@@ -11,10 +11,12 @@
 # not: the last line shows one.
 
 panel:
-  size: [1400, 700]
+  size: [1400, 900]
+  margin: 24
 
 camera:
   shot: close_up
+  angle: high
 
 cast:
   alice: {reference: alice}
@@ -23,7 +25,7 @@ cast:
   dave:  {reference: bob,   pose: pointing}
 
 script:
-  - say: {by: alice, text: "Is everyone here?"}
+  - say: {by: alice, text: "All here?", prefer: top_left}
   - say: {by: dave,  text: "Looks like it."}
 
 staging:

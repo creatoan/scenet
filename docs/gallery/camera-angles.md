@@ -8,7 +8,7 @@ orphan: true
 
 The three camera heights at one shot type, told apart by the air they leave above the head.
 
-![A strip of 3 panels. Medium close-up, from a low angle. Bob, centre, hands on hips. Medium close-up. Bob, centre, hands on hips. Medium close-up, from a high angle. Bob, centre, hands on hips.](../images/gallery/03-camera-angles.strip.svg)
+![A strip of 3 panels. Medium close-up, from a low angle. Bob, centre, hands on hips. Caption: low. Medium close-up. Bob, centre, hands on hips. Caption: eye level. Medium close-up, from a high angle. Bob, centre, hands on hips. Caption: high.](../images/gallery/03-camera-angles.strip.svg)
 
 [Open in the playground](https://creatoan.github.io/scenet/playground/#example=camera-angles) · [Read about it](../reference/language/camera.md#cameraangle) · [All examples](../gallery.md#camera-angles)
 
@@ -24,14 +24,21 @@ The three camera heights at one shot type, told apart by the air they leave abov
 # A low camera looks up and the subject looms, so headroom tightens. A high camera
 # looks down and it opens out.
 
-panel: {size: [500, 620]}
+panel: {size: [600, 620]}
+lettering: {size: 34}
 camera: {shot: medium_close_up}
 
 cast:
   bob: {reference: bob, pose: hands_on_hips}
 
 panels:
-  low:       {camera: {angle: low}}
-  eye_level: {camera: {angle: eye_level}}
-  high:      {camera: {angle: high}}
+  low:
+    camera: {angle: low}
+    script: [{caption: {text: low}}]
+  eye_level:
+    camera: {angle: eye_level}
+    script: [{caption: {text: eye level}}]
+  high:
+    camera: {angle: high}
+    script: [{caption: {text: high}}]
 ```
