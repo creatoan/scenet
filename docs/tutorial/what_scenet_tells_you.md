@@ -1,30 +1,31 @@
 # What Scenet tells you, and publishing
 
-You have met findings and notes in every chapter. This last one takes them together: the
-three kinds of thing Scenet tells you, where each is reported, and how to read the panel
-behind them. Then it turns to publishing: a picture a screen reader can read, files for an
-image model, a check in CI, and a build that follows every save.
+In every chapter, you have seen Scenet report errors and notes. This last chapter explains the
+three kinds of message, when you get each of them, and how to look inside a panel to understand
+it. The second half is about publishing. You will see what a screen reader says about your
+picture, how to make files for an image model, how to check your comics automatically, and how to
+rebuild a picture each time you save.
 
 ## What you will make
 
 ![Close-up. Alice, far left; Bob, left of centre, arms crossed; Carol, centre, hands on hips; Dave, right, pointing. Alice: Is everyone here? Dave: Looks like it.](../images/gallery/10-crowd-pullback.svg)
 
-Four people asked for in a close-up, across a panel that cannot hold them side by side. The
-compiler steps the camera back until it can, and says so.
+This panel asks for a close-up of four people. They do not fit side by side in a close-up, so
+Scenet moves the camera back until they do, and tells you.
 
 ## Three kinds of thing Scenet tells you
 
-| Kind | Reported by | Stops the build? | Example |
+| Kind | Which command reports it | Does it stop the build? | Example |
 |---|---|---|---|
-| An **error** | `scenet check`, and `scenet build`, which stops on the first | yes | [`ordering-cycle`](../reference/diagnostics.md#ordering-cycle) |
-| A **note** from the checker: a house limit run past | `scenet check` | no | [`word-limit`](../reference/diagnostics.md#word-limit) |
-| A **compile note**: a decision the compiler made | `scenet build` | no | [`camera-retreated`](../reference/diagnostics.md#camera-retreated) |
+| An **error**: something in the file is wrong | `scenet check`, which lists them all, and `scenet build`, which stops at the first one | yes | [`ordering-cycle`](../reference/diagnostics.md#ordering-cycle) |
+| A **note** from `check`: the file goes past a limit that comics publishers recommend | `scenet check` | no | [`word-limit`](../reference/diagnostics.md#word-limit) |
+| A **compile note**: Scenet made a decision that you should know about | `scenet build` | no | [`camera-retreated`](../reference/diagnostics.md#camera-retreated) |
 
-Every one has a name that never changes, and an entry in the [diagnostics
-catalogue](../reference/diagnostics.md): why it happens, how to fix it, and a document that
-gives it beside the same document fixed.
+Each message has a name, which never changes. You can look it up in the [list of
+messages](../reference/diagnostics.md). There you find why it happens and how to fix it, with an
+example of the problem and the same example corrected.
 
-Save the panel at the top of this chapter, and a second one, whose Bob talks too long:
+Save the panel from the top of this chapter, and a second one in which Bob talks too much:
 
 ```{code-block} yaml
 :caption: crowd.panel.yaml
@@ -108,7 +109,7 @@ script:
 
 ## What the compiler decided
 
-**The camera retreated, and said so.** Build the crowd:
+**The camera stepped back.** Build the panel with four people:
 
 ```bash
 scenet build crowd.panel.yaml
@@ -119,37 +120,48 @@ wrote crowd.svg
 crowd.panel.yaml: note: camera-retreated: camera retreated to 33% of the requested 'close_up' framing so the cast would fit across the panel
 ```
 
-A shot is the tightest the camera may go. Four people side by side do not fit across this
-panel at a close-up, so the camera steps back to a third of it. A retreat is reported, not
-done silently, because a panel that is quietly not the shot you asked for is a panel you
-cannot debug. To make the note go away, widen the panel or ask for a looser shot.
+The shot you ask for is the closest that the camera can be. Four people do not fit in this panel
+at that size, so Scenet draws them at a third of it. It always tells you when it does this.
+Otherwise you would see a picture that is not the shot you asked for, and you would not know why.
+To make the note go away, make the panel wider or ask for a wider shot.
 
-**A retreat is a compromise; a contradiction is not.** The crowd's last line, commented out,
-is `dave left_of alice`. Uncomment it and the four orders go round in a circle, which no
-camera can fix: it is the error `ordering-cycle`, on that line.
+**Scenet can step back, but it cannot solve a contradiction.** The last line of the file is
+`dave left_of alice`, and it is commented out: the `#` in front of it tells Scenet to ignore it.
+Delete the `#` and the space after it. Now each of the four people has to be to the left of the
+next one, all the way round in a circle. No camera can show that, so you get the error
+`ordering-cycle` on that line.
 
-**A house limit is a note, not a fault.** Bob's answer holds 34 words; Dark Horse asks for
-about 25 a balloon. The panel compiles all the same. Split the balloon in two, as a letterer
-would, and the note goes away.
+**Too many words is only a note.** Bob's answer has 34 words, and the publisher Dark Horse asks
+for about 25 in a balloon at most. Scenet draws the panel anyway. To make the note go away, do
+what a letterer would do and split the text into two balloons.
 
-The other compile notes are decisions of the same kind, each shown by an example of its own:
-a tail that had to bend round a balloon,
-[`curved-tail`](../reference/diagnostics.md#curved-tail); a mouth the frame cuts away,
-[`cropped-mouth`](../reference/diagnostics.md#cropped-mouth); marks run off the panel,
-[`cropped-marks`](../reference/diagnostics.md#cropped-marks); a tall figure a full shot cuts at the
-feet, [`cropped-feet`](../reference/diagnostics.md#cropped-feet); an inset over a face,
-[`inset-covers-face`](../reference/diagnostics.md#inset-covers-face); a slant through one,
-[`slant-cuts-face`](../reference/diagnostics.md#slant-cuts-face); lettering set more closely in a
-panel too full for it, [`crowded-lettering`](../reference/diagnostics.md#crowded-lettering); and a
-face that stands in for one you did not name,
-[`italic-stand-in`](../reference/diagnostics.md#italic-stand-in).
+There are other compile notes. Each has its own example under [Try it](#try-it):
+
+- [`curved-tail`](../reference/diagnostics.md#curved-tail): the tail of a balloon had to bend to
+  go around another balloon.
+- [`cropped-mouth`](../reference/diagnostics.md#cropped-mouth): the edge of the panel cuts off the
+  mouth of somebody who speaks.
+- [`cropped-marks`](../reference/diagnostics.md#cropped-marks): some marks go past the edge of the
+  panel.
+- [`cropped-feet`](../reference/diagnostics.md#cropped-feet): in a full shot, the edge of the
+  panel cuts off the feet of a tall character.
+- [`inset-covers-face`](../reference/diagnostics.md#inset-covers-face): an inset covers a face.
+- [`slant-cuts-face`](../reference/diagnostics.md#slant-cuts-face): a slanted edge cuts through a
+  face.
+- [`crowded-lettering`](../reference/diagnostics.md#crowded-lettering): the panel is very full, so
+  Scenet broke the lines in another way, moved the text closer together, or made it smaller.
+- [`italic-stand-in`](../reference/diagnostics.md#italic-stand-in): you named a regular font but
+  no italic one, so Scenet used the regular one for the captions.
 
 ## Reading the panel behind them
 
-`--debug` writes an overlay of the geometry the compiler worked against: every figure's
-outline, the disc of each face, the named anchors, each gaze and each tail. `--core` writes
-Panel Core, every number it chose, under the names you wrote. When a panel looks wrong, read
-those two before anything else.
+When a panel looks wrong, start with these two options:
+
+- `--debug` makes a second picture, with lines drawn over the panel. They show the outline of each
+  person, the circle around each face, important points such as the mouth, the direction each
+  person looks, and the tail of each balloon.
+- `--core` writes the **Panel Core**, a text file with every number that Scenet calculated, next
+  to the names you used.
 
 ```bash
 scenet build crowd.panel.yaml --core --debug
@@ -162,23 +174,27 @@ wrote crowd.debug.svg
 crowd.panel.yaml: note: camera-retreated: camera retreated to 33% of the requested 'close_up' framing so the cast would fit across the panel
 ```
 
-In the core, the camera's `pullback` is the factor it stepped back by. [Debug a
-layout](../howto/debug_a_layout.md) reads an overlay piece by piece.
+In the Panel Core, look for `pullback` under the camera. It says how far the camera stepped back.
+[Debug a layout](../howto/debug_a_layout.md) explains the picture that `--debug` makes, one part
+at a time.
 
 ## A picture a screen reader can read
 
-Every SVG Scenet writes is an image with a name: a screen reader says the panel's
-[`description`](../reference/language/description.md), or the one Scenet writes from the
-shot, the setting and who is where, then every balloon, caption and sound, in reading
-order. The pictures in this tour carry exactly that as their alternative text.
-[Make accessible output](../howto/make_accessible_output.md) shows how to embed it so the
-words reach the reader. `--no-aria` leaves it out, for a pipeline that post-processes the
-SVG.
+Somebody who cannot see your comic can still follow it. A screen reader says the
+[`description`](../reference/language/description.md) of the panel first. If you did not write
+one, it says the one that Scenet wrote, with the shot, the setting and where each person is. Then
+it says every balloon, caption and sound, in reading order. The pictures in this tour have exactly
+this text as their alternative text.
+
+When you put a picture in a web page, you have to do it in a way that keeps this text. [Make
+accessible output](../howto/make_accessible_output.md) shows how. If another program processes the
+SVG afterwards and you do not want the text in it, use `--no-aria`.
 
 ## Files for an image model
 
-Scenet draws no finished art, and does not pretend to. What it does is stage a panel exactly,
-and `--conditioning` exports that staging for an image model to draw over:
+Scenet's drawings are simple, and they are not finished art. But Scenet knows exactly where
+everybody stands and how they are posed. With `--conditioning`, it writes this down in files that
+an image model can follow when it paints the panel:
 
 ```bash
 scenet build crowd.panel.yaml --conditioning
@@ -194,23 +210,34 @@ wrote crowd.semantics.json
 crowd.panel.yaml: note: camera-retreated: camera retreated to 33% of the requested 'close_up' framing so the cast would fit across the panel
 ```
 
-The pose as OpenPose JSON, boxes with phrases, a depth map, a mask with each figure and mass
-in a flat colour of its own, and the semantics. No model runs: [Export for image
-models](../howto/export_for_image_models.md) says what each is for.
+These files hold:
+
+- the poses, in the OpenPose JSON format;
+- a box around each thing in the panel, with a few words that describe it;
+- a depth map, which shows what is near and what is far;
+- a mask, in which each person and each mass has its own flat colour;
+- a description of the panel for programs, the semantics.
+
+Scenet does not run any model. [Export for image models](../howto/export_for_image_models.md)
+explains how to use each file.
 
 ## A check in CI
 
-`scenet check` exits 1 when anything is an error, and 0 otherwise, notes or not, so a CI job
-can run it as it is. `--format sarif` writes the findings in SARIF, which GitHub code
-scanning reads, so each finding is an annotation on the line of the pull request that
-caused it:
+If you keep your comic on a site such as GitHub, it can check your files each time you change
+them. This is called continuous integration, or CI. `scenet check` works there without any special
+setting. When there is an error, it exits with the code 1, and the CI job fails. When there are
+only notes, or nothing at all, it exits with 0.
+
+With `--format sarif`, Scenet writes its messages in SARIF, a format that GitHub can read. GitHub
+then shows each message in the pull request, on the line that caused it:
 
 ```bash
 scenet check --format sarif -o findings.sarif words.panel.yaml crowd.panel.yaml
 ```
 
-[Build and check a comic in CI](../howto/build_in_ci.md) has the whole workflow. [Editor
-support](../howto/editor_support.md) shows the same findings in VS Code as you type.
+[Build and check a comic in CI](../howto/build_in_ci.md) shows how to set this up from start to
+finish. You can also see the same messages in VS Code while you type, as [Editor
+support](../howto/editor_support.md) explains.
 
 ## A build that follows every save
 
@@ -218,47 +245,56 @@ support](../howto/editor_support.md) shows the same findings in VS Code as you t
 scenet build crowd.panel.yaml --watch
 ```
 
-builds once, then again every time the document, or a file it names, changes, until you
-press Ctrl-C. Keep the SVG open in a browser beside your editor and reload it. Install the
-[`watch` extra](../howto/install.md#extras) for a watcher that does not poll.
+With `--watch`, Scenet builds the picture once and then keeps running. It builds the picture again
+each time you save the document or a file that the document names. Open the SVG in a browser next
+to your editor, and reload it to see the change. To stop, press Ctrl-C. If you install the
+[`watch` extra](../howto/install.md#extras), your computer tells Scenet when a file changes, so
+Scenet does not have to look at the files again and again.
 
 ## Try it
 
-Each of these examples gives a note on purpose, and ends on a commented line that,
-uncommented, makes it an error.
+Each of these examples gives a note on purpose. In each one, a comment that starts with "Try this"
+shows a line that is commented out. If you delete the `#` and the space after it, the file has an
+error.
 
 - [The camera retreats](https://creatoan.github.io/scenet/playground/#example=crowd-pullback):
-  the panel you built. Uncomment the last line.
-- [Too many words](https://creatoan.github.io/scenet/playground/#example=too-many-words):
-  split Bob's answer into two `say` lines.
+  this is the panel you built. Delete the `#` and the space after it on the last line.
+- [Too many words](https://creatoan.github.io/scenet/playground/#example=too-many-words): split
+  Bob's answer into two `say` lines.
 - [A page miscounted](https://creatoan.github.io/scenet/playground/#example=a-page-miscounted):
-  `panel-count`.
-- [Not read as dialogue](https://creatoan.github.io/scenet/playground/#example=not-read-as-dialogue):
-  `looks-like-dialogue`.
-- [Nearly a heading](https://creatoan.github.io/scenet/playground/#example=nearly-a-heading):
-  `looks-like-heading`, [`looks-like-directive`](../reference/diagnostics.md#looks-like-directive)
-  and [`pages-as-one-page`](../reference/diagnostics.md#pages-as-one-page).
-- [For the artist](https://creatoan.github.io/scenet/playground/#example=for-the-artist):
-  [`unread-parenthetical`](../reference/diagnostics.md#unread-parenthetical) and
+  the heading gives the wrong number of panels. The note is `panel-count`.
+- [Not read as
+  dialogue](https://creatoan.github.io/scenet/playground/#example=not-read-as-dialogue): a line
+  looks like dialogue, but the name is not in the cast. The note is `looks-like-dialogue`.
+- [Nearly a heading](https://creatoan.github.io/scenet/playground/#example=nearly-a-heading): some
+  lines of this script are almost right. The notes are `looks-like-heading`,
+  [`looks-like-directive`](../reference/diagnostics.md#looks-like-directive) and
+  [`pages-as-one-page`](../reference/diagnostics.md#pages-as-one-page).
+- [For the artist](https://creatoan.github.io/scenet/playground/#example=for-the-artist): the
+  notes are [`unread-parenthetical`](../reference/diagnostics.md#unread-parenthetical) and
   [`looks-like-emphasis`](../reference/diagnostics.md#looks-like-emphasis).
-- [A relation left out](https://creatoan.github.io/scenet/playground/#example=a-relation-left-out):
+- [A relation left
+  out](https://creatoan.github.io/scenet/playground/#example=a-relation-left-out): the note is
   [`dropped-relation`](../reference/diagnostics.md#dropped-relation).
 - [A tail that bends](https://creatoan.github.io/scenet/playground/#example=a-tail-that-bends):
-  `curved-tail`.
-- [A mouth cropped away](https://creatoan.github.io/scenet/playground/#example=a-mouth-cropped-away):
+  the note is `curved-tail`.
+- [A mouth cropped
+  away](https://creatoan.github.io/scenet/playground/#example=a-mouth-cropped-away): the note is
   `cropped-mouth`.
-- [Marks cut off](https://creatoan.github.io/scenet/playground/#example=marks-cut-off):
-  `cropped-marks`.
-- [Feet cut off](https://creatoan.github.io/scenet/playground/#example=feet-cut-off):
+- [Marks cut off](https://creatoan.github.io/scenet/playground/#example=marks-cut-off): the note
+  is `cropped-marks`.
+- [Feet cut off](https://creatoan.github.io/scenet/playground/#example=feet-cut-off): the note is
   `cropped-feet`.
-- [An inset over a face](https://creatoan.github.io/scenet/playground/#example=an-inset-over-a-face):
+- [An inset over a
+  face](https://creatoan.github.io/scenet/playground/#example=an-inset-over-a-face): the note is
   `inset-covers-face`.
-- [A slant through a face](https://creatoan.github.io/scenet/playground/#example=a-slant-through-a-face):
+- [A slant through a
+  face](https://creatoan.github.io/scenet/playground/#example=a-slant-through-a-face): the note is
   `slant-cuts-face`.
-- [A panel too full](https://creatoan.github.io/scenet/playground/#example=a-panel-too-full):
-  `crowded-lettering`.
+- [A panel too full](https://creatoan.github.io/scenet/playground/#example=a-panel-too-full): the
+  note is `crowded-lettering`.
 - [A face standing in](https://creatoan.github.io/scenet/playground/#example=a-face-standing-in):
-  `italic-stand-in` and
+  the notes are `italic-stand-in` and
   [`bold-italic-stand-in`](../reference/diagnostics.md#bold-italic-stand-in).
 
 ## Check it
@@ -273,29 +309,31 @@ words.panel.yaml: ok
 crowd.panel.yaml: ok
 ```
 
-A note is printed with the word `note:` where an error would have none, and the document is
-still `ok`. `scenet check --deep` also runs the whole compiler on each document that passes,
-to find the two errors only placement can find,
+You can recognise a note by the word `note:` before its name. The file is still `ok`.
+
+`scenet check --deep` checks more. If a file has no errors, Scenet also compiles it completely,
+without writing a picture. This finds two errors that `check` alone cannot find,
 [`layout`](../reference/diagnostics.md#layout) and
-[`balloon-placement`](../reference/diagnostics.md#balloon-placement), and to report what the
-compiler decided, as notes.
+[`balloon-placement`](../reference/diagnostics.md#balloon-placement). It also shows you the
+compile notes.
 
 ## What you learned
 
-- Scenet tells you three kinds of thing: errors, which stop a build; notes, house limits run
-  past; and compile notes, decisions it made. Each has a name and an entry.
-- `--debug` and `--core` show the geometry and the numbers behind a panel.
-- Every SVG carries what a screen reader says of it.
-- `--conditioning` stages a panel for an image model; `--format sarif` puts findings into CI;
-  `--watch` rebuilds on every save.
+- Scenet gives you three kinds of message. An error stops the build. A note from `check` says that
+  you went past a recommended limit. A compile note tells you about a decision. Every message has
+  a name and an entry in the list of messages.
+- `--debug` shows how Scenet placed things, and `--core` shows the numbers.
+- Every SVG contains the text that a screen reader says.
+- `--conditioning` writes files for an image model. `--format sarif` shows the messages in a pull
+  request. `--watch` builds the picture again each time you save.
 
-You have toured the whole language. Every example in the [gallery](../gallery.md) is
-written with what these twelve chapters taught.
+You have now seen the whole language. The twelve chapters taught you everything you need to write
+any example in the [gallery](../gallery.md).
 
 ## Where to go next
 
-- [The diagnostics catalogue](../reference/diagnostics.md) and [the command
-  line](../reference/cli.md), in full.
-- [The language reference](../reference/language/index.md), and
-  [All keys, A to Z](../reference/language/keys.md).
-- [The how-to guides](../howto/index.md), for a job at a time.
+- [The list of messages](../reference/diagnostics.md) and [the command line](../reference/cli.md)
+  give all the details.
+- [The language reference](../reference/language/index.md) describes every part of a file, and
+  [All keys, A to Z](../reference/language/keys.md) lists every key.
+- [The how-to guides](../howto/index.md) each explain one task.

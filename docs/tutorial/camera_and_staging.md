@@ -1,23 +1,26 @@
 # Camera and staging
 
-The first chapter used a camera and three staging sentences without taking them apart. This
-one does: the ten shots and the three angles, the poses and facings a cast takes, and every
-relation `staging` can state. It ends on what happens when two of them disagree.
+In the first chapter you used a camera and three staging sentences. This chapter explains them in
+full. You will see the nine shots and the three camera angles, the poses, the direction each
+person faces, and every relation that `staging` can describe. At the end, you will see what
+happens when two of your instructions disagree.
 
 ## What you will make
 
 ![Medium shot. Back, left, hands on hips, behind Near; Near, centre, arms crossed, in front of Far; Far, right, pointing. Far: Move.](../images/gallery/09-depth.svg)
 
-Three figures, two of them overlapping on purpose: the one in the middle stands in front of
-the one on the right, and the one on the left behind him. Nothing in the document says
-where anybody is drawn.
+The panel has three people. The one in the middle stands in front of the one on the right, and the
+one on the left stands behind the one in the middle. You do not give any coordinates: you say who
+is in front of whom, and Scenet places them.
 
 ## The shot
 
-A shot is named by where the frame cuts the body, measured in head heights, not by how much
-of the panel a figure fills: `full_shot` shows the feet, `medium_shot` cuts at the waist,
-`close_up` at the shoulders. This document draws one figure at every shot there is, widest
-first:
+A shot says how much of the body you see. `full_shot` shows the whole body, down to the feet.
+`medium_shot` cuts the body at the waist, and `close_up` cuts it at the shoulders. So the name of
+a shot tells you where the bottom of the frame cuts the body. It does not tell you what share of
+the panel the person fills.
+
+This file draws the same person at each of the nine shots, from the widest to the closest:
 
 ```{code-block} yaml
 :caption: shots.scene.yaml
@@ -56,23 +59,25 @@ panels:
 
 ![A strip of 9 panels. Long shot. Alice, centre, pointing. Full shot. Alice, centre, pointing. Medium full shot. Alice, left, pointing. Cowboy shot. Alice, left, pointing. Medium shot. Alice, left, pointing. Medium close-up. Alice, left, pointing. Close-up. Alice, left, pointing. Big close-up. Alice, left, pointing. Extreme close-up. Alice, left, pointing.](../images/gallery/02-shot-ladder.strip.svg)
 
-It is a document of several panels, a **scene**: what is written beside `panels:` is shared
-by each of them, and each panel adds what is its own, here only its camera. [Chapter
-7](sequences.md) is about scenes; for now, read each line under `panels:` as one panel.
+A file with several panels is called a **scene**. Everything written beside `panels:`, at the same
+level, is shared by all the panels. Each panel then adds what is different about it, which here is
+only its camera. [Chapter 7](sequences.md) explains scenes. For now, read each line under
+`panels:` as one panel.
 
 ```bash
 scenet build shots.scene.yaml --strip
 ```
 
-That writes an SVG per panel, `shots.long_shot.svg` to `shots.extreme_close_up.svg`, and,
-with `--strip`, `shots.strip.svg`: every panel side by side, as above.
+This command writes one SVG for each panel, from `shots.long_shot.svg` to
+`shots.extreme_close_up.svg`. Because of `--strip`, it also writes `shots.strip.svg`, which shows
+all the panels side by side, as above.
 
 ## The angle
 
-[`camera.angle`](../reference/language/camera.md#cameraangle) is the camera's height:
-`low`, `eye_level` or `high`. Scenet draws flat, so an angle cannot foreshorten anybody.
-What it changes is the air above the head: a low camera looks up, and the figure looms
-under the top of the frame; a high camera looks down, and leaves more room above.
+[`camera.angle`](../reference/language/camera.md#cameraangle) says how high the camera is: `low`,
+`eye_level` or `high`. Scenet's drawings are flat, so the angle does not change the shape of a
+person. It changes the empty space above their head. With a low camera there is less space, and
+the person seems to tower over you. With a high camera there is more.
 
 ```{code-block} yaml
 :caption: angles.scene.yaml
@@ -102,19 +107,22 @@ panels:
 
 ## Where each one stands, and how
 
-A cast member says three things about itself, all optional:
+For each person in the cast, you can set three things. All of them are optional:
 
-- [`at`](../reference/language/cast.md#castidat), where along the panel's width it would like
-  to stand: `left_edge`, `left_third`, `center`, `right_third` or `right_edge`;
-- [`facing`](../reference/language/cast.md#castidfacing), `left` or `right`, gaze and all;
-- [`pose`](../reference/language/cast.md#castidpose), a pose its puppet declares, by name.
-  A pose is a set of joint angles, not a drawing, which is why one puppet can take every
-  pose facing either way.
+- [`at`](../reference/language/cast.md#castidat) is where you would like the person to stand
+  across the panel: `left_edge`, `left_third`, `center`, `right_third` or `right_edge`.
+- [`facing`](../reference/language/cast.md#castidfacing) is the direction the person faces, `left`
+  or `right`. Their eyes look that way too.
+- [`pose`](../reference/language/cast.md#castidpose) is the name of one of the poses of their
+  puppet. A **puppet** is a character that Scenet can draw. A pose is a list of angles for its
+  joints, not a separate drawing, so every pose works in both directions.
 
-Every puppet of a person has the same ten
-[core poses](../reference/language/puppet.md#the-core-vocabulary), and may add its own. This page
-shows the ten, with `bob` facing left in each. The key in `cast` is who somebody is in the document,
-and `reference` is the puppet that draws them, so one puppet can play two parts.
+Every puppet of a person has the same ten [core
+poses](../reference/language/puppet.md#the-core-vocabulary), and a puppet may have more of its
+own. The page below shows the ten, with `bob` facing left in each.
+
+In `cast`, the name before the colon is who the person is in your file, and `reference` is the
+puppet that draws them. So the same puppet can play two different people.
 
 ```{code-block} yaml
 :caption: poses.scene.yaml
@@ -180,17 +188,19 @@ panels:
 
 ## Staging
 
-[`staging`](../reference/language/staging.md) is a list of sentences, each a subject, a
-[predicate](../reference/language/staging.md#stagingpredicate) and an object:
+[`staging`](../reference/language/staging.md) is a list of short sentences, such as
+`alice left_of bob`. Each sentence has a subject, a
+[predicate](../reference/language/staging.md#stagingpredicate) and an object. The predicate is the
+word in the middle, which says how the two people are related. There are six:
 
-| Predicate | What it says | What it moves |
+| Predicate | What it says | What it changes |
 |---|---|---|
-| `left_of`, `right_of` | the order across the panel | positions: required |
-| `in_front_of`, `behind` | who is drawn over whom | draw order, and lets two overlap |
-| `looking_at` | where the eyes point | nothing: balloons keep out of the look |
-| `ground_shared_with` | the feet stand on one line | heights |
+| `left_of`, `right_of` | who stands to the left of whom | where they stand; Scenet always respects it |
+| `in_front_of`, `behind` | who is drawn over whom | the drawing order; it also lets the two overlap |
+| `looking_at` | where the eyes look | nobody moves, but Scenet tries to keep balloons out of the way of the look |
+| `ground_shared_with` | both people's feet are on the same line | how high they stand |
 
-Now the panel at the top of this chapter. Save it:
+Now save the panel from the top of this chapter:
 
 ```{code-block} yaml
 :caption: depth.panel.yaml
@@ -236,12 +246,11 @@ wrote depth.svg
 depth.panel.yaml: note: camera-retreated: camera retreated to 75% of the requested 'medium_shot' framing so the cast would fit across the panel
 ```
 
-A sentence may also be written out as a mapping, the
-[`subject`](../reference/language/staging.md#stagingsubject), the
-[`predicate`](../reference/language/staging.md#stagingpredicate) and the
-[`object`](../reference/language/staging.md#stagingobject). The two forms mix freely and
-mean the same; the mapping is the one a program that writes Scenet finds easiest to
-produce.
+You can also write a sentence in a longer form, with its
+[`subject`](../reference/language/staging.md#stagingsubject), its
+[`predicate`](../reference/language/staging.md#stagingpredicate) and its
+[`object`](../reference/language/staging.md#stagingobject) each under its own name. Both forms
+mean the same, and you can use both in one list. The longer form is easier to write for a program.
 
 ```{code-block} yaml
 :caption: spelled-out.panel.yaml
@@ -274,19 +283,20 @@ script:
 
 ## What the compiler decided
 
-**The camera stepped back**, as in the first chapter: three people at a medium shot do not
-fit across the panel, so every one of them is drawn at 75% of that framing.
+**The camera stepped back**, as in the first chapter. At a medium shot, three people do not fit
+side by side in this panel, so Scenet drew all three at 75% of the size that shot asks for.
 
-**Overlap is allowed only when you say who is in front.** Actors never overlap: that is
-required, and the compiler pushes them apart to keep it. `near in_front_of far` is what
-lets those two share space, with `near` drawn over `far`.
+**People overlap only when you say who is in front.** Normally Scenet moves people apart so that
+they never overlap. When you write `near in_front_of far`, you allow those two to share the same
+space, and Scenet draws `near` over `far`.
 
-**`far right_of near` is `near left_of far`.** Every order is turned into one line,
-left to right, before anything is placed. That is why an order can never be ambiguous, and
-why it must be stated: Scenet never guesses who stands left of whom.
+**`far right_of near` means the same as `near left_of far`.** Before Scenet places anybody, it
+puts all these sentences together into one order, from left to right. Scenet never guesses who
+stands to the left of whom. If the order matters to you, write it.
 
-**When an order and a place disagree, the order wins.** `at` is a wish. Put Alice at the
-right and order her left of Bob, and she stands on the left:
+**When the order and the place disagree, the order wins.** `at` is only a wish. In this example,
+Alice asks for the right side, but the staging says that she is to the left of Bob. She is drawn
+on the left:
 
 ```{scenet-example}
 camera: {shot: full_shot}
@@ -296,8 +306,8 @@ cast:
 staging: [alice left_of bob]
 ```
 
-**An order that goes round in a circle is an error**, since no line could honour it.
-Nothing is drawn; `scenet check` names the
+**An order that goes round in a circle is an error.** Alice cannot be to the left of Bob while Bob
+is to the left of Alice. Scenet draws nothing, and `scenet check` reports an
 [`ordering-cycle`](../reference/diagnostics.md#ordering-cycle):
 
 ```{scenet-example}
@@ -311,26 +321,28 @@ staging:
   - bob left_of alice
 ```
 
-A relation of somebody to themselves, `alice left_of alice`, is
-[`reflexive-relation`](../reference/diagnostics.md#reflexive-relation), and a name the cast
-does not have is [`unknown-actor`](../reference/diagnostics.md#unknown-actor).
+Two other mistakes are reported in the same way. A sentence about one person only, such as
+`alice left_of alice`, is a
+[`reflexive-relation`](../reference/diagnostics.md#reflexive-relation). A name that is not in the
+cast is an [`unknown-actor`](../reference/diagnostics.md#unknown-actor).
 
 ## Try it
 
-- [The shot ladder](https://creatoan.github.io/scenet/playground/#example=shot-ladder):
-  give the cast `pose: hands_on_hips`, and watch the same crop lines cut a different body.
-- [Camera angles](https://creatoan.github.io/scenet/playground/#example=camera-angles):
-  set `shot: full_shot`, and see the air above the head change at each angle.
-- [Gaze steers balloons](https://creatoan.github.io/scenet/playground/#example=gaze):
-  delete the two `looking_at` lines. Nobody moves; the balloons do.
+- [The shot ladder](https://creatoan.github.io/scenet/playground/#example=shot-ladder): give the
+  cast `pose: hands_on_hips`. Each shot still cuts the body at the same place.
+- [Camera angles](https://creatoan.github.io/scenet/playground/#example=camera-angles): set
+  `shot: full_shot`, and see how the space above the head changes with each angle.
+- [Gaze steers balloons](https://creatoan.github.io/scenet/playground/#example=gaze): delete the
+  two `looking_at` lines. The people stay where they are, but the balloons move.
 - [Ground and height](https://creatoan.github.io/scenet/playground/#example=ground-and-height):
-  delete `ground_shared_with`, and each figure is framed on its own.
-- [Depth and overlap](https://creatoan.github.io/scenet/playground/#example=depth):
-  the panel you built. Change `near in_front_of far` to `near behind far`.
-- [Poses and facing](https://creatoan.github.io/scenet/playground/#example=poses):
-  turn everyone `facing: left`.
-- [Staging, spelled out](https://creatoan.github.io/scenet/playground/#example=staging-spelled-out):
-  write the last sentence as a mapping too.
+  delete `ground_shared_with`. Scenet then frames each person separately.
+- [Depth and overlap](https://creatoan.github.io/scenet/playground/#example=depth): this is the
+  panel you built. Change `near in_front_of far` to `near behind far`.
+- [Poses and facing](https://creatoan.github.io/scenet/playground/#example=poses): make everybody
+  face left, with `facing: left`.
+- [Staging, spelled
+  out](https://creatoan.github.io/scenet/playground/#example=staging-spelled-out): write the last
+  sentence in the longer form too.
 
 ## Check it
 
@@ -343,24 +355,26 @@ depth.panel.yaml: ok
 spelled-out.panel.yaml: ok
 ```
 
-`scenet check` takes several files at once. Misspell a predicate, `left_off`, and it reports
-an [`invalid-field`](../reference/diagnostics.md#invalid-field), naming the six it accepts.
+You can give `scenet check` several files at once. If you misspell a predicate, for example
+`left_off`, it reports an [`invalid-field`](../reference/diagnostics.md#invalid-field) and lists
+the six predicates that exist.
 
 ## What you learned
 
-- A shot is named by where the frame cuts the body; there are ten, and one camera per
-  panel. An angle changes the air above the head.
-- `at` and `facing` say where a figure would like to stand and which way it turns; a
-  `pose` is a set of joint angles the puppet declares.
-- `staging` states orders, depth, looks and a shared ground, as sentences or as mappings.
-  Orders are required; places are wishes.
-- A circle of orders, a relation to oneself and a name nobody was cast as are errors, each
-  with a rule.
+- A shot is named after the place where the frame cuts the body. There are nine shots, and each
+  panel has one camera. The angle changes the space above the head.
+- `at` is where you would like a person to stand, and `facing` is the direction they face. A
+  `pose` is one of the poses of their puppet.
+- `staging` says who is to the left of whom, who is in front, who looks at whom, and who stands on
+  the same ground. You can write short sentences or the longer form.
+- Scenet always respects an order. A place is only a wish.
+- It is an error to write orders that go round in a circle, to relate a person to themselves, or
+  to name somebody who is not in the cast.
 
 ## Where to go next
 
-- The next chapter, [Balloons and captions](balloons_and_captions.md).
-- [Shot types](../reference/shot_types.md), which defines each shot exactly.
-- The cards for [`camera`](../reference/language/camera.md),
-  [`camera.shot`](../reference/language/camera.md#camerashot), [`cast`](../reference/language/cast.md)
-  and [`staging`](../reference/language/staging.md).
+- The next chapter is [Balloons and captions](balloons_and_captions.md).
+- [Shot types](../reference/shot_types.md) defines each shot exactly.
+- The language reference has a page for [`camera`](../reference/language/camera.md) and its
+  [`camera.shot`](../reference/language/camera.md#camerashot), for
+  [`cast`](../reference/language/cast.md), and for [`staging`](../reference/language/staging.md).

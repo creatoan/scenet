@@ -1,32 +1,39 @@
 # Pages and print
 
-A strip lays panels side by side. A comic lays them out on a page: in tiers, top to bottom,
-each a row of panels; some stacked in columns, some set into a corner of another, some
-slanted, some running off the edge of the paper. Then it prints. This chapter does all of
-that, and ends on a PDF ready for a printer.
+In the last chapter, the panels stood side by side in a strip. In a comic book, they are arranged
+on pages. In this chapter, you put panels in rows and in columns, place a small panel in the
+corner of a large one, and lean the space between two panels. You also let a picture run off the
+edge of the paper. At the end, you make a PDF for a printer.
 
 ## What you will make
 
 ![A page of 5 panels. Long shot. A street at night, in the rain. Alice, left, pointing, looking at Bob; Bob, right, arms crossed. Caption: Midnight. The corner of Fifth. Alice: You forgot your umbrella! Medium close-up. A street at night, in the rain. Bob, centre, arms crossed. Bob, whispering: I know. Full shot. A street at night, in the rain. Alice, left, pointing, looking at Bob; Bob, centre, arms crossed. Alice: You know? Then why did you leave it? Bob: So you would come after me. Close-up. A street at night, in the rain. Alice, centre, surprised. Alice: Oh. Close-up. A street at night, in the rain. Bob, centre, happy. Bob, whispering: Shall we?](../images/gallery/24-page.page-1.svg)
 
-A page of five panels in three tiers: a wide establishing shot beside Bob's reply, a tall
-tier in which Alice catches up with him, and two close-ups side by side.
+This page has five panels in three rows. In the first row, a wide panel shows the street, and Bob
+answers in the panel beside it. In the second row, which is taller, Alice has caught up with him.
+The last row has two close-ups.
 
 ## A page
 
-A scene with [`pages`](../reference/language/page.md#pages) is laid out as a comic page.
-[`page`](../reference/language/page.md#page) gives the format every page shares: its
-[`size`](../reference/language/page.md#pagesize), the
-[`margin`](../reference/language/page.md#pagemargin) inside its edge, the
-[`gutter`](../reference/language/page.md#pagegutter) between panels side by side, and the
-[`tier_gutter`](../reference/language/page.md#pagetier_gutter) between tiers.
+To make pages, add two keys to a scene. [`page`](../reference/language/page.md#page) describes the
+paper, and all the pages share it:
 
-Each page is a list of [`tiers`](../reference/language/page.md#pagestiers), top to bottom.
-Each tier holds its [`panels`](../reference/language/page.md#tierspanels) in reading order,
-each named from `panels:`, and may take a [`height`](../reference/language/page.md#tiersheight)
-relative to the others. A panel placed by name alone, `reply`, may also be written as a
-mapping, [`use`](../reference/language/page.md#panelsuse), to give it a
-[`width`](../reference/language/page.md#panelswidth) relative to its neighbours.
+- [`size`](../reference/language/page.md#pagesize) is the width and the height of the page.
+- [`margin`](../reference/language/page.md#pagemargin) is the empty space along its edges.
+- [`gutter`](../reference/language/page.md#pagegutter) is the space between two panels side by
+  side.
+- [`tier_gutter`](../reference/language/page.md#pagetier_gutter) is the space between two rows.
+
+[`pages`](../reference/language/page.md#pages) says which panels go on each page. A row of panels
+is called a **tier**, and each page is a list of
+[`tiers`](../reference/language/page.md#pagestiers), from top to bottom. A tier lists the names of
+its [`panels`](../reference/language/page.md#tierspanels), in reading order.
+
+A tier can have a [`height`](../reference/language/page.md#tiersheight), and a panel can have a
+[`width`](../reference/language/page.md#panelswidth). These numbers compare it with its
+neighbours: a panel with `width: 2` is twice as wide as the panel beside it. To give a panel a
+width, write [`use`](../reference/language/page.md#panelsuse) before its name, as in
+`{use: establishing, width: 2}`. Otherwise, the name alone is enough.
 
 ```{code-block} yaml
 :caption: page.scene.yaml
@@ -106,21 +113,22 @@ wrote page.him.svg
 wrote page.page-1.svg
 ```
 
-A document with pages is drawn as pages, `page.page-1.svg` and on, one file per page, and
-each of its panels as a file of its own too.
+Scenet writes one file for each page, starting with `page.page-1.svg`. It also writes one file for
+each panel.
 
 ## A page's panel size is the layout's
 
-No panel on a page writes a `panel: {size: ...}`: the page decides it. Each panel's size is
-what its tier's height and its own width make of the page, and the panel is then framed and
-lettered like any other. On a page, the default type size is set by one tier of a
-three-tier page, so every panel letters alike.
+In this file, no panel has a `panel: {size: ...}`. On a page, you do not set the size of a panel.
+Scenet calculates it from the size of the page, the height of the tier and the width of the panel.
+Then it draws the panel like any other. The letters have the same size in all the panels of the
+page, as explained in [chapter 4](lettering_and_sound.md).
 
 ## Margins
 
-A panel standing alone may have a [`margin`](../reference/language/panel.md#panelmargin) of
-its own. It keeps the balloons, captions and sound effects in; the figures may still run off
-the edge, as figures do in comics.
+A panel that is not on a page can have its own
+[`margin`](../reference/language/panel.md#panelmargin). Scenet keeps the balloons, the captions
+and the sounds inside this margin. The characters can still go past it, up to the edge of the
+panel and beyond, as they often do in comics.
 
 ```{code-block} yaml
 :caption: margin.panel.yaml
@@ -170,11 +178,12 @@ script:
 
 ## Columns
 
-A tier may hold [`columns`](../reference/language/page.md#tierscolumns) in place of panels:
-each column a stack of [`panels`](../reference/language/page.md#columnspanels) read top to
-bottom before the next column, with a [`width`](../reference/language/page.md#columnswidth)
-relative to the other columns, and each panel a
-[`height`](../reference/language/page.md#columnspanelsheight) relative to the others in it.
+Instead of panels, a tier can have [`columns`](../reference/language/page.md#tierscolumns). Each
+column holds [`panels`](../reference/language/page.md#columnspanels), one above the other. You
+read a column from top to bottom, and then go to the next one. A column can have a
+[`width`](../reference/language/page.md#columnswidth), compared with the other columns. A panel in
+a column can have a [`height`](../reference/language/page.md#columnspanelsheight), compared with
+the other panels of the column.
 
 ```{code-block} yaml
 :caption: columns.scene.yaml
@@ -254,13 +263,16 @@ panels:
 
 ## Insets
 
-A panel on a page may have [`insets`](../reference/language/page.md#panelsinsets): smaller
-panels set into its corners and drawn over it. An inset names a panel to
-[`use`](../reference/language/page.md#insetsuse), the corner it sits
-[`at`](../reference/language/page.md#insetsat), its
-[`scale`](../reference/language/page.md#insetsscale) as a fraction of its parent, and when it
-is [`read`](../reference/language/page.md#insetsread): `after` its parent, the default, or
-`before`.
+An inset is a small panel in the corner of a larger one, and it is drawn over the larger one. On a
+page, you add insets to a panel with [`insets`](../reference/language/page.md#panelsinsets). Each
+inset has these keys:
+
+- [`use`](../reference/language/page.md#insetsuse) is the name of the small panel.
+- [`at`](../reference/language/page.md#insetsat) is the corner where it goes.
+- [`scale`](../reference/language/page.md#insetsscale) is its size, as a fraction of the large
+  panel.
+- [`read`](../reference/language/page.md#insetsread) says whether you read it `before` or `after`
+  the large panel. If you leave it out, you read it after.
 
 ```{code-block} yaml
 :caption: insets.scene.yaml
@@ -341,8 +353,8 @@ panels:
 
 ## Slanted tiers
 
-A tier's [`slant`](../reference/language/page.md#tiersslant) leans the gutters between its
-panels, in degrees from -30 to 30, the way an action page leans.
+In an action scene, the space between two panels is often drawn at an angle. To do this, give the
+tier a [`slant`](../reference/language/page.md#tiersslant), from -30 to 30 degrees:
 
 ```{code-block} yaml
 :caption: slant.scene.yaml
@@ -415,8 +427,8 @@ panels:
 
 ## Several pages
 
-`pages` is a list. A document of two pages is drawn as two files, its panels read page by
-page:
+`pages` is a list, so you can add as many pages as you like. The file below has two pages, and
+Scenet draws each of them in its own file:
 
 ```{code-block} yaml
 :caption: two-pages.scene.yaml
@@ -496,11 +508,14 @@ panels:
 
 ## Bleed
 
-Printed art that should reach the edge of the page is drawn past it, onto a strip of paper
-the printer trims away. [`page.bleed`](../reference/language/page.md#pagebleed) is how far the
-sheet runs past the trim, and a panel's
-[`bleed`](../reference/language/page.md#panelsbleed) runs its frame out to that line, with no
-border there: `true` on every side that reaches the page's edge, or the sides you name.
+Sometimes a picture must go right to the edge of the paper. A printer cannot cut the paper
+perfectly, so the picture is printed a little too large, and the extra strip is cut off. This
+strip is called the **bleed**, and the line where the paper is cut is called the **trim**.
+
+[`page.bleed`](../reference/language/page.md#pagebleed) sets the width of the strip. Then, for
+each panel that goes to the edge, write [`bleed`](../reference/language/page.md#panelsbleed).
+`bleed: true` works on every side where the panel touches the edge of the page. You can also list
+the sides you want. The panel has no border on those sides.
 
 ```{code-block} yaml
 :caption: bleed.scene.yaml
@@ -575,11 +590,12 @@ panels:
 
 ## A PDF for print
 
-Here is a page made for a printer: a US comic's trim, with the bleed US printers ask for, in
-colour. It is lettered over a picture of a street, `art/street.png`, which is in
-[`examples/gallery/art/`](https://github.com/creatoan/scenet/tree/main/examples/gallery/art);
-save it in a folder `art/` beside the document. [Chapter 10](your_own_art.md) is about
-pictures of your own.
+This page is ready for a printer. It has the size of an American comic book, with the bleed that
+American printers ask for, and it is in colour. The first panel uses a painted picture of a
+street, `art/street.png`. You can find it in
+[`examples/gallery/art/`](https://github.com/creatoan/scenet/tree/main/examples/gallery/art). Save
+it in a folder named `art/`, next to your document. [Chapter 10](your_own_art.md) explains how to
+use your own pictures.
 
 ```{code-block} yaml
 :caption: for-print.scene.yaml
@@ -656,18 +672,23 @@ wrote for-print.pdf
 note: the picture 'art/street.png' in panel 'arrival' prints at 112 dpi at its size; printers ask for 300
 ```
 
-`for-print.pdf` has a page per page of the document, cut to the trim with the bleed around
-it, in the inks a press prints with. The note is about print alone: the street was painted
-for a screen, and a printer asks for three times as many pixels to the inch. [Print a
-comic](../howto/print_a_comic.md) says what the PDF holds, and what a printer may still ask
-of it.
+`for-print.pdf` has one page for each page of the document. Each page has its bleed around it, and
+the colours are given as amounts of the four inks that a printing press uses.
+
+The note is only about printing. The picture of the street was made for a screen. A printer asks
+for 300 pixels in each inch of paper, and this picture has 112. [Print a
+comic](../howto/print_a_comic.md) explains what the PDF contains, and what else a printer may ask
+for.
 
 ## Whose it is, and in which language
 
-A finished comic goes to people who have not read it: a reader who hears it, a shop, a library.
-[`language`](../reference/language/document.md#language) says which language your words are in, so a
-screen reader pronounces them right, and [`meta`](../reference/language/document.md#meta) says what
-the work is called, who made it and who holds its rights.
+Your comic will be read by people who know nothing about it, listed by shops and libraries, and
+read aloud by screen readers. Two keys help them:
+
+- [`language`](../reference/language/document.md#language) is the language of your text. With it,
+  a screen reader can pronounce the words correctly.
+- [`meta`](../reference/language/document.md#meta) gives the title, the people who made the comic,
+  and who holds the rights.
 
 ```{code-block} yaml
 :caption: in-its-own-language.scene.yaml
@@ -717,31 +738,33 @@ pages:
 
 ![A French page: Alice and Bob look for their train. Alice: Où est passé le train ? Bob: Déjà parti. Désolé !](../images/gallery/79-in-its-own-language.page-1.svg)
 
-Nothing of it is drawn. It is in the SVG of each page and in the PDF, whose reader shows
-*Le dernier train* at the top of its window, not the name of the file. Each panel has a
-`description` of its own, in French: the ones Scenet writes are in English.
+None of this is drawn in the picture. Scenet writes it inside the SVG of each page and inside the
+PDF. When you open the PDF, the window shows the title, *Le dernier train*, and not the name of
+the file. Each panel here has its own `description` in French, because the descriptions that
+Scenet writes are in English.
 
 ## What the compiler decided
 
-**The page first, then each panel.** The page is laid out first: tiers, columns, widths,
-gutters. Then each panel is compiled at the size that left it, exactly as a `.panel.yaml` of
-that size would be.
+**Scenet arranges the page first, and then draws the panels.** It calculates the place and the
+size of every panel. Then it compiles each one exactly like a file with a single panel of that
+size.
 
-**Reading order runs across the page.** A page is read tier by tier, each tier left to right,
-and a column top to bottom before the next. An inset is read after its parent unless it says
-`before`.
+**The page has a reading order.** You read the tiers from top to bottom, and each tier from left
+to right. In a tier with columns, you read each column from top to bottom before the next one. You
+read an inset after its large panel, unless you wrote `before`.
 
-**An inset never covers a face for nothing.** An inset sits over its parent. If it lands on
-a face in the panel below, `scenet build` says so in an
-[`inset-covers-face`](../reference/diagnostics.md#inset-covers-face) note; a slanted gutter
-through a face gives [`slant-cuts-face`](../reference/diagnostics.md#slant-cuts-face).
+**Scenet tells you when a face is hidden or cut.** If an inset covers a face in the large panel,
+`scenet build` gives you an [`inset-covers-face`](../reference/diagnostics.md#inset-covers-face)
+note. If a slanted edge cuts through a face, it gives you a
+[`slant-cuts-face`](../reference/diagnostics.md#slant-cuts-face) note.
 
-**Print speaks in inks.** Lettering and every line print in 100% black, so type stays sharp
-when the colour plates drift; greys are black tints; a tinted palette prints in colour, each
-colour as its CMYK twin. The picture goes in with its pixels unchanged.
+**The PDF is made for printing inks.** The letters and all the lines use only black ink. If the
+press prints the other inks slightly out of place, the letters are still sharp. Greys are also
+printed with black ink only. If the palette is tinted, each colour is changed into the matching
+mix of inks. Scenet does not change the pixels of your own pictures.
 
-**A page names only the panels there are.** A tier naming a panel `panels:` does not define
-is [`page-layout`](../reference/diagnostics.md#page-layout):
+**A page can only use panels that exist.** If a tier names a panel that is not under `panels:`,
+you get the error [`page-layout`](../reference/diagnostics.md#page-layout):
 
 ```{scenet-example}
 :gives: page-layout
@@ -755,22 +778,23 @@ panels:
 
 ## Try it
 
-- [Margins and bleed](https://creatoan.github.io/scenet/playground/#example=margin):
-  set `margin: 0`.
-- [A page](https://creatoan.github.io/scenet/playground/#example=page):
-  the page you built. Give the last tier `height: 2`.
-- [Columns](https://creatoan.github.io/scenet/playground/#example=columns):
-  swap the two columns' widths.
-- [Insets](https://creatoan.github.io/scenet/playground/#example=insets):
-  move the clock to `at: top_right`.
-- [Slanted tiers](https://creatoan.github.io/scenet/playground/#example=slant):
-  set every `slant` to 25.
-- [In its own language](https://creatoan.github.io/scenet/playground/#example=in-its-own-language):
-  change the `title`, and open the Print tab: the PDF has it.
-- [Two pages](https://creatoan.github.io/scenet/playground/#example=two-pages):
-  move panel `'1-3'` to the second page.
-- [A page for print](https://creatoan.github.io/scenet/playground/#example=a-page-for-print):
-  open the Print tab, and download the PDF.
+- [Margins and bleed](https://creatoan.github.io/scenet/playground/#example=margin): set
+  `margin: 0`.
+- [A page](https://creatoan.github.io/scenet/playground/#example=page): this is the page you
+  built. Give the last tier `height: 2`.
+- [Columns](https://creatoan.github.io/scenet/playground/#example=columns): exchange the widths of
+  the two columns.
+- [Insets](https://creatoan.github.io/scenet/playground/#example=insets): move the clock with
+  `at: top_right`.
+- [Slanted tiers](https://creatoan.github.io/scenet/playground/#example=slant): set every `slant`
+  to 25.
+- [In its own
+  language](https://creatoan.github.io/scenet/playground/#example=in-its-own-language): change the
+  `title` and open the Print tab. The PDF has the new title.
+- [Two pages](https://creatoan.github.io/scenet/playground/#example=two-pages): move the panel
+  `'1-3'` to the second page.
+- [A page for print](https://creatoan.github.io/scenet/playground/#example=a-page-for-print): open
+  the Print tab, and download the PDF.
 - [Panels that bleed](https://creatoan.github.io/scenet/playground/#example=panels-that-bleed):
   give the last panel `bleed: true`.
 - [An umbrella for two](https://creatoan.github.io/scenet/playground/#example=umbrella-for-two):
@@ -790,17 +814,21 @@ for-print.scene.yaml: ok
 
 ## What you learned
 
-- `page` sets the format; `pages` lists the pages, each of `tiers`, each of `panels` or
-  `columns`, with relative `height` and `width`.
-- A panel on a page takes its size from the layout.
-- `insets` set panels into a parent's corners; `slant` leans a tier's gutters.
-- `page.bleed` and a panel's `bleed` run art past the trim.
-- `scenet build --pdf` writes a PDF for print.
-- `language` says which language your words are in, and `meta` whose work it is.
+- `page` describes the paper, and `pages` lists the pages. A page has `tiers`, and a tier has
+  `panels` or `columns`. You set their `height` and `width` compared with their neighbours.
+- On a page, Scenet calculates the size of each panel.
+- `insets` puts small panels in the corners of a large one. `slant` leans the space between the
+  panels of a tier.
+- `page.bleed` and the `bleed` of a panel let a picture go right to the edge of the paper.
+- `scenet build --pdf` makes a PDF for a printer.
+- `language` says which language your text is in. `meta` gives the title, the authors and the
+  rights.
 
 ## Where to go next
 
-- The next chapter, [Comic scripts](comic_scripts.md): the same pages, written as a writer
-  writes them.
-- [Compose a page](../howto/compose_a_page.md) and [Print a comic](../howto/print_a_comic.md).
-- The [page](../reference/language/page.md) page, every key of the layout.
+- In the next chapter, [Comic scripts](comic_scripts.md), you make the same kind of page from a
+  script.
+- [Compose a page](../howto/compose_a_page.md) and [Print a comic](../howto/print_a_comic.md) are
+  practical guides.
+- The language reference has a page about [pages](../reference/language/page.md), which describes
+  every key you can use for the layout.

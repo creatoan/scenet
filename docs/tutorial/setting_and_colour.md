@@ -1,22 +1,22 @@
 # Setting and colour
 
-So far every panel has been drawn on white. A [`setting`](../reference/language/setting.md)
-says where and when a panel happens: a named place, its horizon, the hour and the weather,
-or the tonal masses a place is made of, written out by hand. A
-[`palette`](../reference/language/palette.md) then says whether it is drawn in grey or in
-colour.
+Until now, most panels had a white background. In this chapter, you add a
+[`setting`](../reference/language/setting.md): the place, the time of day and the weather. You can
+use one of the places that Scenet knows, or build a background yourself from simple shapes. Then
+you choose a [`palette`](../reference/language/palette.md), which says whether the panel is drawn
+in grey or in colour.
 
 ## What you will make
 
 ![A strip of 4 panels. Long shot. The docks at night, in the rain. Alice, centre left, arms crossed, looking at Bob; Bob, centre right. Caption: Midnight. The docks. Alice: You said you would be here at ten. Bob, whispering: I was. Long shot. The docks at dawn, in fog. Alice, centre left, arms crossed, looking at Bob; Bob, centre right. Caption: Six hours later. Long shot. The docks by day. Alice, centre left, arms crossed, looking at Bob; Bob, centre right. Editor's note: It never rains at noon. Long shot. The docks at dusk, in the snow. Alice, centre left, arms crossed, looking at Bob; Bob, centre right. Caption: December.](../images/gallery/21-atmosphere.strip.svg)
 
-One place, the docks, at four hours and in four kinds of weather: rain at midnight, fog at
-dawn, clear at noon, snow at dusk. Nothing else changes from panel to panel.
+All four panels show the same place, the docks. It rains at midnight, there is fog at dawn, the
+sky is clear at noon, and it snows at dusk. The place and the two people do not change.
 
 ## A place
 
-[`place`](../reference/language/setting.md#settingplace) names one of ten places: `alley`,
-`desert`, `docks`, `field`, `forest`, `mountain`, `office`, `room`, `shore` and `street`.
+You choose a [`place`](../reference/language/setting.md#settingplace) by name. There are ten:
+`alley`, `desert`, `docks`, `field`, `forest`, `mountain`, `office`, `room`, `shore` and `street`.
 
 ```{code-block} yaml
 :caption: places.scene.yaml
@@ -57,21 +57,20 @@ panels:
 
 ![A strip of 10 panels. Long shot. The docks at night. Alice, centre. Long shot. A street by day. Alice, centre. Long shot. An alley at dusk. Alice, centre. Long shot. A room by day. Alice, centre. Long shot. An office by day. Alice, centre. Long shot. A forest at dawn. Alice, centre. Long shot. A field by day. Alice, centre. Long shot. A shore at dusk. Alice, centre. Long shot. A desert by day. Alice, centre. Long shot. A mountainside at dawn. Alice, centre.](../images/gallery/20-places.strip.svg)
 
-Free prose is deliberately not offered. "A rainy street corner at midnight" needs language
-understanding, and guessing produces panels that are confidently wrong. A named place reads
-like a description and resolves the same way every time.
+You cannot describe a place in your own words, such as "a rainy street corner at midnight". To
+draw that, a program would have to guess what you mean, and it would sometimes guess wrong. With a
+name from the list, you always know what you get.
 
-A panel needs nobody in it. Leave the cast out and it is an establishing shot: the place is drawn
-whole, a caption and a sound are lettered over it, and its description says
-`Long shot. A street at night, in the rain.` -- see
-[A panel with nobody in it](https://creatoan.github.io/scenet/playground/#example=a-panel-with-nobody-in-it)
-in the playground.
+A panel can also show a place with nobody in it. Leave the cast out, and Scenet draws the whole
+place. You can still add captions and sounds. The description that Scenet writes then says, for
+example, `Long shot. A street at night, in the rain.` The playground has an example: [A panel with
+nobody in it](https://creatoan.github.io/scenet/playground/#example=a-panel-with-nobody-in-it).
 
 ## The horizon
 
-[`horizon`](../reference/language/setting.md#settinghorizon) is where the ground meets what
-is behind it, `high`, `mid` or `low`, and every mass is composed against it. A high horizon
-puts more ground in view; a low one gives the panel to the sky.
+The [`horizon`](../reference/language/setting.md#settinghorizon) is the line where the ground ends
+and what is behind it begins. It can be `high`, `mid` or `low`. With a high horizon, you see more
+ground. With a low horizon, you see more sky.
 
 ```{code-block} yaml
 :caption: horizons.scene.yaml
@@ -111,9 +110,9 @@ panels:
 
 ## The hour and the weather
 
-[`time`](../reference/language/setting.md#settingtime) is `dawn`, `day`, `dusk` or `night`,
-and [`weather`](../reference/language/setting.md#settingweather) is `clear`, `rain`, `fog` or
-`snow`. Save the scene at the top of this chapter:
+The [`time`](../reference/language/setting.md#settingtime) is `dawn`, `day`, `dusk` or `night`.
+The [`weather`](../reference/language/setting.md#settingweather) is `clear`, `rain`, `fog` or
+`snow`. Save the scene from the top of this chapter:
 
 ```{code-block} yaml
 :caption: hours.scene.yaml
@@ -189,14 +188,17 @@ wrote hours.strip.svg
 
 ## Masses and planes
 
-A place stands for a list of
-[`masses`](../reference/language/setting.md#settingmasses): the shapes of tone a backdrop is
-made of. Write the list yourself when you want control. Each mass has a
-[`kind`](../reference/language/setting.md#settingmasseskind), which decides its silhouette;
-a [`plane`](../reference/language/setting.md#settingmassesplane), `foreground`, `near`,
-`mid` or `far`, which decides its value and its draw order; and what it
-[`spans`](../reference/language/setting.md#settingmassesspans) of the width, `full`, `left`,
-`center` or `right`.
+Scenet draws every place from large simple shapes, called
+[`masses`](../reference/language/setting.md#settingmasses). A wall is a mass, and so is the sky.
+When no place on the list suits you, you can write the masses yourself. Each mass has three keys:
+
+- [`kind`](../reference/language/setting.md#settingmasseskind) is what the mass is, such as
+  `water` or `building`. It decides the shape of its outline.
+- [`plane`](../reference/language/setting.md#settingmassesplane) is how far away the mass is:
+  `foreground`, `near`, `mid` or `far`. It decides how dark the mass is, and what is drawn over
+  what.
+- [`spans`](../reference/language/setting.md#settingmassesspans) is the part of the width that the
+  mass takes: `full`, `left`, `center` or `right`.
 
 ```{code-block} yaml
 :caption: masses.scene.yaml
@@ -255,8 +257,8 @@ panels:
 
 ![A strip of 2 panels. Long shot. Outdoors by day. Alice, centre. Editor's note: Seven kinds of stuff, four planes deep. Long shot. A room at dusk. Bob, right. Caption: Indoors, at dusk.](../images/gallery/19-setting.strip.svg)
 
-A mass on the `foreground` plane is drawn over the cast, like the edge of a doorway in
-silhouette:
+A mass on the `foreground` plane is drawn over the characters. In this example, it is the dark
+edge of a doorway:
 
 ```{code-block} yaml
 :caption: doorway.panel.yaml
@@ -302,10 +304,10 @@ script:
 
 ## Colour
 
-Scenet draws in values: every tone is a rung of one ladder from paper to ink, set by the
-hour. [`palette`](../reference/language/palette.md) says what the rungs are drawn in:
-`mono`, the default, in grey, or `tinted`, each in a colour with the same lightness.
-Written beside `panels:`, it colours every panel.
+By default, Scenet draws in shades of grey, from the white of the paper to the black of the ink.
+The [`palette`](../reference/language/palette.md) says what to draw with. `mono` gives you the
+greys. `tinted` replaces each grey with a colour that is exactly as light or as dark. If you write
+the palette beside `panels:`, all the panels use it.
 
 ```{code-block} yaml
 :caption: tinted.scene.yaml
@@ -368,8 +370,8 @@ panels:
 
 ![A page of 4 panels. Long shot. The docks at dawn, in fog. Alice, left, arms crossed, looking at Bob; Bob, right. Caption: Dawn. Long shot. The docks by day. Alice, left, arms crossed, looking at Bob; Bob, right. Caption: Noon. Long shot. The docks at dusk. Alice, left, arms crossed, looking at Bob; Bob, right. Caption: Dusk. Long shot. The docks at night, in the rain. Alice, left, arms crossed, looking at Bob; Bob, right. Caption: Midnight.](../images/gallery/40-tinted-hours.page-1.svg)
 
-A palette may also be a panel's own. Here the middle panel writes `palette: mono` for
-itself, the way a comic drops into grey for a memory:
+One panel can also have its own palette. Here the middle panel has `palette: mono`. Comics often
+use grey in this way to show a memory:
 
 ```{code-block} yaml
 :caption: flashback.scene.yaml
@@ -431,25 +433,27 @@ panels:
 
 ## What the compiler decided
 
-**Value comes from the plane, never from the kind.** Reading front to back, a mass never
-gets darker: the nearer, the darker. Two masses at one distance read as one mass, which is
-how a cartoonist plans a panel's darks and lights.
+**The nearer a mass is, the darker it is.** Only its plane decides this, not its kind. A mass is
+never darker than one that is nearer to you. Two masses on the same plane have the same shade, so
+they look like one large shape. Cartoonists plan the dark and light parts of a panel in the same
+way.
 
-**The hour sets the ends of the ladder.** `time` does not tint a daytime panel. It sets the
-value of the foreground and of the air, and the planes are spaced between them, so night is
-a darker, narrower ladder.
+**The time of day changes all the shades.** `time` sets how dark the nearest shapes are and how
+light the air is. Scenet spaces the other planes between these two. At night, everything is
+darker, and the shades are closer to each other.
 
-**Lettering stays above weather.** Fog veils the backdrop behind the cast. Rain and snow
-add cloud and pass between the figures and the lettering.
+**Weather never covers the text.** Fog is drawn over the background but behind the characters.
+Rain and snow add clouds to the background, and fall in front of the characters. The balloons,
+captions and sounds are drawn over all of it.
 
-**Colour never changes a value.** Every decision, including the lettering's contrast
-against its box, is made on the grey. A tinted panel is the grey one with each rung in its
-twin, so `scenet build --mono` draws the same panel in grey, and nothing moves.
+**Colour never makes anything lighter or darker.** Scenet decides everything in grey first,
+including whether you can read the text on its box. Then it replaces each grey with its colour. So
+you can draw a tinted panel in grey with `scenet build --mono`, and nothing moves.
 
-**One way to say where.** A setting is a place, masses or a picture, and only one of them.
-`place` and `masses` together are
-[`conflicting-setting`](../reference/diagnostics.md#conflicting-setting), and a place that
-does not exist is [`unknown-place`](../reference/diagnostics.md#unknown-place):
+**A setting says where in only one way.** You can use a place, a list of masses, or a picture of
+your own, but only one of the three. If you write both `place` and `masses`, you get the error
+[`conflicting-setting`](../reference/diagnostics.md#conflicting-setting). If the place does not
+exist, you get the error [`unknown-place`](../reference/diagnostics.md#unknown-place):
 
 ```{scenet-example}
 :gives: unknown-place
@@ -460,22 +464,24 @@ cast: {alice: {reference: alice}}
 
 ## Try it
 
-- [Masses and planes](https://creatoan.github.io/scenet/playground/#example=setting):
-  move the `water` to the `near` plane.
-- [Ten places](https://creatoan.github.io/scenet/playground/#example=places):
-  give every panel `time: night`.
-- [Time and weather](https://creatoan.github.io/scenet/playground/#example=atmosphere):
+- [Masses and planes](https://creatoan.github.io/scenet/playground/#example=setting): move the
+  `water` to the `near` plane.
+- [Ten places](https://creatoan.github.io/scenet/playground/#example=places): give every panel
+  `time: night`.
+- [Time and weather](https://creatoan.github.io/scenet/playground/#example=atmosphere): this is
   the scene you built. Make it snow at midnight.
-- [Tinted hours](https://creatoan.github.io/scenet/playground/#example=tinted-hours):
-  write `palette: mono` and compare.
-- [A flashback](https://creatoan.github.io/scenet/playground/#example=flashback):
-  move `palette: mono` to the last panel.
-- [In front of the cast](https://creatoan.github.io/scenet/playground/#example=in-front-of-the-cast):
-  change the doorway's `spans: left` to `spans: right`.
-- [Three horizons](https://creatoan.github.io/scenet/playground/#example=three-horizons):
-  change the place to `desert`.
-- [A panel with nobody in it](https://creatoan.github.io/scenet/playground/#example=a-panel-with-nobody-in-it):
-  give the establishing shot a cast of its own.
+- [Tinted hours](https://creatoan.github.io/scenet/playground/#example=tinted-hours): write
+  `palette: mono`, and compare the two.
+- [A flashback](https://creatoan.github.io/scenet/playground/#example=flashback): move
+  `palette: mono` to the last panel.
+- [In front of the
+  cast](https://creatoan.github.io/scenet/playground/#example=in-front-of-the-cast): for the
+  doorway, change `spans: left` to `spans: right`.
+- [Three horizons](https://creatoan.github.io/scenet/playground/#example=three-horizons): change
+  the place to `desert`.
+- [A panel with nobody in
+  it](https://creatoan.github.io/scenet/playground/#example=a-panel-with-nobody-in-it): add a cast
+  to this panel.
 
 ## Check it
 
@@ -491,17 +497,20 @@ flashback.scene.yaml: ok
 
 ## What you learned
 
-- `place` names one of ten places; `horizon`, `time` and `weather` say how it looks.
-- `masses` writes a backdrop out by hand: a `kind`, a `plane` and what it `spans`.
-- Value comes from the plane and the hour; weather is drawn in front of the cast.
-- `palette: tinted` draws each value in a colour of the same lightness, for a document or
-  a panel; `mono` is the default.
+- `place` is one of ten places. `horizon`, `time` and `weather` change how it looks.
+- `masses` lets you build a background yourself. Each mass has a `kind` and a `plane`, and says
+  which part of the width it `spans`.
+- The plane and the time of day decide how dark a mass is. Rain and snow fall in front of the
+  characters, and fog stays behind them.
+- `palette: tinted` replaces each grey with a colour that is just as light or dark. You can set it
+  for the whole file or for one panel. If you do not choose, you get `mono`.
 
 ## Where to go next
 
-- The next chapter, [Sequences](sequences.md): panels that follow one another.
-- The [`setting`](../reference/language/setting.md) page, and
-  [`setting.masses[].kind`](../reference/language/setting.md#settingmasseskind) for all
-  twelve kinds.
-- [`palette`](../reference/language/palette.md#palette), and [Export for image
-  models](../howto/export_for_image_models.md) for what the values are for beyond print.
+- The next chapter, [Sequences](sequences.md), is about panels that follow one another.
+- The language reference has a page for [`setting`](../reference/language/setting.md). It lists
+  all twelve kinds of mass under
+  [`setting.masses[].kind`](../reference/language/setting.md#settingmasseskind).
+- It also has a page for [`palette`](../reference/language/palette.md#palette).
+- [Export for image models](../howto/export_for_image_models.md) shows another use of the light
+  and dark shades.

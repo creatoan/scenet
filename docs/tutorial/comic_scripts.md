@@ -1,22 +1,22 @@
 # Comic scripts
 
-Comics are written as scripts before anyone draws them: a page heading, a panel heading, a
-line describing the panel for the artist, then who says what. Scenet reads a script written
-that way and compiles it as it compiles a scene. This chapter writes the same kind of story
-as the last two, as a writer would.
+Before anybody draws a comic, a writer usually writes a script. It has a heading for each page and
+each panel, a few words that tell the artist what the panel shows, and then the dialogue. Scenet
+can read a script written in this way and make the panels and pages from it. In this chapter, you
+write a story like the ones in the last two chapters, but as a script.
 
 ## What you will make
 
 ![A page of 2 panels. Alice and Bob face each other on a rainy street corner. She is exasperated. ALICE: You forgot your umbrella! BOB: I know. Closer now. Bob will not meet her eye. BOB, whispering: I left it on purpose. ALICE, shouting: You what?!](../images/gallery/13-comic-script.page-1.svg)
 
-One page, two panels: Alice and Bob on a rainy corner at a full shot, then closer, as Bob
-whispers that he left his umbrella on purpose and Alice shouts back.
+This page has two panels. Alice and Bob stand on a street corner. In the second panel the camera
+is closer: Bob whispers that he left his umbrella on purpose, and Alice shouts at him.
 
 ## A script
 
-Save this as a `.script` file. The part between the two `---` lines is the **front
-matter**: YAML, holding what every panel shares, exactly as beside `panels:` in a scene.
-Everything after it is the script.
+Save this in a file whose name ends in `.script`. The part between the two `---` lines is called
+the **front matter**. It is written in YAML, and it holds what all the panels share, like the part
+beside `panels:` in a scene. The script itself comes after it.
 
 ```{code-block} scenet-script
 :caption: umbrella.script
@@ -67,45 +67,55 @@ wrote umbrella.page-1.svg
 umbrella.script:25:1: note: camera-retreated: [panel 2] camera retreated to 59% of the requested 'medium_close_up' framing so the cast would fit across the panel
 ```
 
-The panels are named by their numbers, `1` and `2`, and so are their files and notes.
+The panels are named after their numbers, `1` and `2`. You see these names in the files and in the
+notes.
 
-Read it line by line:
+This is what each line means:
 
-| Line | Means |
+| Line | What it means |
 |---|---|
-| `PAGE ONE` | a page: the panels under it are laid out on it |
-| `PANEL 1` | a panel, named by its number |
-| `@shot: full_shot` | a **directive**: a key of the panel, here its [`camera.shot`](../reference/language/camera.md#camerashot) |
-| `Alice and Bob face each other...` | prose, for the artist: never interpreted, and kept as the panel's [`description`](../reference/language/description.md) |
-| `ALICE` | a cue, a cast id in capitals alone on its line: the lines under it are what Alice says |
-| `BOB (whisper)` | a cue with a parenthetical: the balloon's [`kind`](../reference/language/script.md#saykind) |
+| `PAGE ONE` | A new page starts. The panels that follow are on this page. |
+| `PANEL 1` | A new panel starts. Its name is its number. |
+| `@shot: full_shot` | This is a **directive**: it sets a key of the panel. This one sets the [`camera.shot`](../reference/language/camera.md#camerashot). |
+| `Alice and Bob face each other...` | This text is for the artist. Scenet draws nothing from it, and keeps it as the [`description`](../reference/language/description.md) of the panel. |
+| `ALICE` | This is a **cue**: the name of somebody in the cast, alone on its line. Alice says the lines that follow. |
+| `BOB (whisper)` | This cue has a word in brackets, which gives the [`kind`](../reference/language/script.md#saykind) of the balloon. |
 
-A cue is a name in capitals because the cast's ids are, `ALICE` and `BOB`, in the front
-matter. That is how Scenet tells a speech from prose without guessing.
+A cue must be in capitals, so the names in the front matter are in capitals too: `ALICE` and
+`BOB`. This is how Scenet knows which lines are dialogue and which are for the artist.
 
 ## Directives
 
-A line starting with `@` sets a key of the panel it is in. `@shot` and `@angle` set the
-camera, as `camera: {shot: ...}` and `camera: {angle: ...}` would. Any other directive sets
-the top-level key it names, in YAML: `@setting: {place: shore, time: dusk}`, `@lettering:
-{size: 30}`, `@palette: tinted`. A few belong to the script itself:
+A line that starts with `@` sets one key of the panel it is in. `@shot` and `@angle` set the
+camera, like `camera: {shot: ...}` and `camera: {angle: ...}` in a scene. For any other key at the
+top level of a panel, write `@`, the name of the key, and its value in YAML. For example:
+`@setting: {place: shore, time: dusk}`, `@lettering: {size: 30}` or `@palette: tinted`.
 
-| Directive | Does |
+Three directives have a special meaning in a script:
+
+| Directive | What it does |
 |---|---|
-| `@tiers: 2 1` | right after a PAGE heading: how many panels each tier holds, from the top |
-| `@over: 1` | this panel inherits panel 1, as `over:` does in a scene |
-| `@cast: {BOB: null}` | change the cast for this panel only: here, take Bob out |
+| `@tiers: 2 1` | Write it just after a PAGE heading. It says how many panels each row of the page has, from the top. |
+| `@over: 1` | This panel inherits from panel 1, like `over:` in a scene. |
+| `@cast: {BOB: null}` | This changes the cast for this panel only. Here, it removes Bob. |
 
-Each key card in [the language reference](../reference/language/index.md) gives its
-directive in its "Where" row. The cue forms, captions and sounds are under the rules of
-[Write a comic script](../howto/write_a_comic_script.md#the-rules): `CAPTION: Midnight.`
-for a caption, `SFX: KRAK` for a sound, `ALICE (OP)` for a voice from off panel, `BOB
-(small)` for a muttered line.
+In [the language reference](../reference/language/index.md), the description of each key has a row
+named "Where", which gives its directive.
+
+A script can also have captions, sounds and other kinds of line:
+
+- `CAPTION: Midnight.` is a caption.
+- `SFX: KRAK` is a sound.
+- `ALICE (OP)` is a voice from off panel.
+- `BOB (small)` is a line that Bob mutters.
+
+[Write a comic script](../howto/write_a_comic_script.md#the-rules) gives all the rules.
 
 ## A script as publishers ask for it
 
-Dark Horse's script format numbers each lettered item, puts the panel's description on the
-heading's line, and the page's panel count in its heading:
+Some publishers ask for a particular format. In the format of Dark Horse, every piece of text has
+a number. The description of a panel is on the same line as its heading, and the heading of a page
+says how many panels the page has:
 
 ```{code-block} scenet-script
 :caption: lighthouse.script
@@ -164,27 +174,28 @@ CAP/MAYA
 
 ![A page of 3 panels. Dusk on the cliff path. Maya has climbed the last of the steps; Theo waits by the door. Caption: Port Ellis. The night the lamp went out. MAYA: Theo? The lamp is out -- THEO: -- because somebody forgot the oil. KEEPER, off panel: Who's up there? Closer. Maya points back down the path, furious. MAYA, shouting: Somebody! THEO, whispering: I was going to fetch it. Inside, the lamp blazes again. Both of them squint into the light. Sound effect, from THEO: FWOOMP. MAYA, off panel: -- and that was how the harbour got its light back.](../images/gallery/31-dark-horse.page-1.svg)
 
-The writer's name and the title, before the first PAGE heading, are the title page: kept,
-never interpreted. `KEEPER (OP)` speaks from off panel, and `CAP:` is a caption whose text
-is on the line under it.
+The lines before the first PAGE heading are the title page, with the name of the writer and the
+title. Scenet keeps them, but does nothing with them. `KEEPER (OP)` speaks from off panel. `CAP:`
+starts a caption, whose text is on the next line.
 
 ## What the compiler decided
 
-**A script compiles to a scene.** The front matter is what is beside `panels:`; each panel
-heading is a panel, named by its number; each page heading is a page. From there, it is the
-compiler of the last two chapters, word for word: the same layout, the same lettering.
+**A script becomes a scene.** The front matter is the part that all the panels share. Each panel
+heading makes a panel, and each page heading makes a page. After that, Scenet does exactly what it
+did in the last two chapters, with the same layout and the same lettering.
 
-**Prose is never interpreted.** "She is exasperated" draws nothing. Alice is exasperated
-only if you give her an `expression`, with `@cast: {ALICE: {expression: angry}}`. The prose
-becomes the panel's description, which a screen reader says.
+**Scenet does not interpret the text for the artist.** The script says "She is exasperated", but
+that draws nothing. To make Alice look angry, give her an expression:
+`@cast: {ALICE: {expression: angry}}`. The text for the artist becomes the description of the
+panel, which a screen reader says aloud.
 
-**A cue must be somebody in the cast.** A name in capitals that the panel does not cast, and
-that has no `(OP)`, is set like dialogue but is not read as dialogue:
-[`looks-like-dialogue`](../reference/diagnostics.md#looks-like-dialogue) says so, as a note,
-and the line is kept as prose.
+**A cue must name somebody in the cast.** Suppose a line has a name in capitals that is not in the
+cast of the panel, and there is no `(OP)` after it. Scenet keeps it as text for the artist. It
+also gives you a [`looks-like-dialogue`](../reference/diagnostics.md#looks-like-dialogue) note,
+because you may have meant it as dialogue.
 
-**A page's count is checked.** `PAGE ONE (three panels)` over two panels is a
-[`panel-count`](../reference/diagnostics.md#panel-count) note:
+**Scenet counts the panels of a page.** If the heading says `PAGE ONE (three panels)` but the page
+has two, you get a [`panel-count`](../reference/diagnostics.md#panel-count) note:
 
 ```{scenet-example}
 :kind: script
@@ -207,24 +218,27 @@ Two.
 
 ## Try it
 
-- [A comic script](https://creatoan.github.io/scenet/playground/#example=comic-script):
+- [A comic script](https://creatoan.github.io/scenet/playground/#example=comic-script): this is
   the script you wrote. Add `@angle: low` under `PANEL 2`.
-- [Dark Horse format](https://creatoan.github.io/scenet/playground/#example=dark-horse):
-  change a cue's `(burst)` to `(whisper)`.
-- [Une planche](https://creatoan.github.io/scenet/playground/#example=planche):
-  the same story as a French *planche*, with `CASE` panels and French shot names.
+- [Dark Horse format](https://creatoan.github.io/scenet/playground/#example=dark-horse): in one of
+  the cues, change `(burst)` to `(whisper)`.
+- [Une planche](https://creatoan.github.io/scenet/playground/#example=planche): this is the same
+  story as a French script. The panels are called `CASE`, and the shots have French names.
 - [A script in Markdown](https://creatoan.github.io/scenet/playground/#example=a-markdown-script):
-  headings with `#`, labels in bold, as a notes app keeps a script.
-- [A manga script](https://creatoan.github.io/scenet/playground/#example=a-manga-script):
-  read right to left, the subject of [chapter 11](right_to_left.md).
-- [French shots, abbreviated](https://creatoan.github.io/scenet/playground/#example=french-shots-abbreviated):
-  PE, PM, PA, and the rest of a French découpage.
-- [French shots in full](https://creatoan.github.io/scenet/playground/#example=french-shots-in-full):
-  `VIGNETTE` panels, `CARTOUCHE` captions.
-- [Written like a screenplay](https://creatoan.github.io/scenet/playground/#example=written-like-a-screenplay):
-  sluglines, `(V.O.)` and `(O.S.)`.
+  the headings start with `#` and the labels are in bold, as in many note-taking apps.
+- [A manga script](https://creatoan.github.io/scenet/playground/#example=a-manga-script): this one
+  is read from right to left, which is the subject of [chapter 11](right_to_left.md).
+- [French shots,
+  abbreviated](https://creatoan.github.io/scenet/playground/#example=french-shots-abbreviated):
+  this script uses the short French names of the shots, such as PE, PM and PA.
+- [French shots in
+  full](https://creatoan.github.io/scenet/playground/#example=french-shots-in-full): the panels
+  are called `VIGNETTE`, and the captions `CARTOUCHE`.
+- [Written like a
+  screenplay](https://creatoan.github.io/scenet/playground/#example=written-like-a-screenplay):
+  this script has scene headings, `(V.O.)` and `(O.S.)`, as in a film script.
 - [A letterer's script](https://creatoan.github.io/scenet/playground/#example=a-letterers-script):
-  every item numbered in reading order, captions saying what they do.
+  every piece of text has a number, in reading order, and every caption says what kind it is.
 
 ## Check it
 
@@ -237,21 +251,24 @@ umbrella.script: ok
 lighthouse.script: ok
 ```
 
-A finding in a script points at the line of the script that caused it, a cue or a
-directive, not at a line of YAML you never wrote.
+When something is wrong in a script, the message gives the line of the script that caused it.
 
 ## What you learned
 
-- A comic script is front matter, in YAML, then pages, panels, prose and cues.
-- A cue is a cast id in capitals; a parenthetical gives the balloon's kind, `(small)` or
-  `(OP)`.
-- `@` directives set any key of a panel; `@tiers`, `@over` and `@cast` belong to the script.
-- Prose is the panel's description, never interpreted.
-- Dark Horse, Markdown, French, manga, screenplay and letterer's scripts are all read.
+- A comic script starts with the front matter, in YAML. Then come the pages, the panels, the text
+  for the artist and the dialogue.
+- A cue is the name of somebody in the cast, in capitals. After it, you can give the kind of the
+  balloon in brackets, or write `(small)` or `(OP)`.
+- A directive starts with `@` and sets a key of the panel. `@tiers`, `@over` and `@cast` have a
+  special meaning in scripts.
+- The text for the artist becomes the description of the panel. Scenet draws nothing from it.
+- Scenet also reads scripts in the Dark Horse format, in Markdown, in French, for manga, in the
+  style of a screenplay, and with numbered text for a letterer.
 
 ## Where to go next
 
-- The next chapter, [Your own art and characters](your_own_art.md).
-- [Write a comic script](../howto/write_a_comic_script.md), every form a script may take.
-- The [`script`](../reference/language/script.md) page, whose cards give each line's script
-  form.
+- The next chapter is [Your own art and characters](your_own_art.md).
+- [Write a comic script](../howto/write_a_comic_script.md) shows every form that a script can
+  take.
+- The language reference has a page about the [`script`](../reference/language/script.md). For
+  each kind of line, it shows how to write it in a comic script.

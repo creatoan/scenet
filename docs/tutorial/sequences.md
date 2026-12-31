@@ -1,25 +1,29 @@
 # Sequences
 
-A comic is panels that follow one another, and consecutive panels share nearly everything:
-the same people, the same place, the same staging. A **scene** document writes what they
-share once and each panel's difference on its own. You have read several scenes already;
-this chapter takes one apart.
+A comic is made of panels that follow one another. From one panel to the next, most things stay
+the same: the people, the place, and who stands where. In a **scene** file, you write the shared
+parts once, and then only what is different in each panel. You have already used several scenes in
+this tour. This chapter explains how they work.
 
 ## What you will make
 
 ![A strip of 3 panels. Full shot. Alice, left, pointing; Bob, right, arms crossed. Alice: We need to talk. Medium close-up. Alice, left, pointing; Bob, right, arms crossed. Bob, whispering: Do we. Close-up, from a low angle. Alice, left, pointing; Bob, right, hands on hips. Bob, shouting: Fine. Talk.](../images/gallery/12-sequence.strip.svg)
 
-Three panels, each closer than the one before. Alice says they need to talk; Bob, in a
-medium close-up, whispers "Do we."; then, at a close-up from a low angle, his hands on his
-hips, he shouts "Fine. Talk."
+In each of the three panels, the camera is closer than in the one before. Alice says that they
+need to talk. In a medium close-up, Bob whispers "Do we." Then, in a close-up from a low angle, he
+puts his hands on his hips and shouts "Fine. Talk."
 
 ## A scene, panel by panel
 
-A scene's [`panels`](../reference/language/scene.md#panels) maps a name to each panel, in
-reading order. Nearly every key a panel can hold may also be written beside `panels:`, as a
-default every panel inherits: all but a `description` and a `script`, which say what one panel
-shows and says. A panel may also inherit from another one, by naming it in
-[`over`](../reference/language/scene.md#over), and state only what differs.
+A scene has a key named [`panels`](../reference/language/scene.md#panels). Under it, you give each
+panel a name, in reading order.
+
+You can write almost any key beside `panels:` instead of inside a panel. Every panel then uses it.
+We say that the panels **inherit** it. Only two keys cannot be shared, `description` and `script`,
+because they say what one panel shows and what is said in it.
+
+A panel can also inherit from another panel. Name that panel in
+[`over`](../reference/language/scene.md#over), and write only what is different.
 
 ```{code-block} yaml
 :caption: talk.scene.yaml
@@ -79,32 +83,38 @@ talk.scene.yaml:28:3: note: camera-retreated: [panel reaction] camera retreated 
 talk.scene.yaml:34:3: note: camera-retreated: [panel closer] camera retreated to 31% of the requested 'close_up' framing so the cast would fit across the panel
 ```
 
-Each panel is an SVG of its own, named after the document and the panel. `--strip` adds
-`talk.strip.svg`, every panel side by side in reading order, as above: a strip.
+Scenet writes one SVG for each panel. The name of the SVG is the name of the file, followed by the
+name of the panel. Because of `--strip`, Scenet also writes `talk.strip.svg`: a **strip**, with
+all the panels side by side in reading order, as above.
 
 ## What a panel inherits
 
-A panel is built in layers, and the later layer wins:
+Scenet builds each panel in three steps. When the same key appears twice, the later step wins:
 
-1. what is written beside `panels:`;
-2. the panel it is `over`, which was itself built the same way;
-3. what the panel writes itself.
+1. Scenet takes what you wrote beside `panels:`.
+2. If the panel has an `over`, Scenet adds everything from the panel it names. That panel was
+   built in the same three steps.
+3. Scenet adds what you wrote in the panel itself.
 
-Within that, **mappings merge and lists replace**. `closer` writes `cast: {bob: {pose:
-hands_on_hips}}`: Bob keeps his puppet, his place and his facing from `reaction`, and only
-his pose changes; Alice is untouched. But a list is replaced whole: a panel that writes
-`staging:` or `script:` writes all of it. That is why `reaction` has only Bob's line, not
-Alice's as well.
+Look at the panel `closer`, which writes `cast: {bob: {pose: hands_on_hips}}`. Bob keeps his
+puppet, his place and his direction from the panel `reaction`. Only his pose changes, and nothing
+changes for Alice.
 
-What a document says of itself is no layer at all: `scenet: 1`, the language it is written
-in, and [`kind: scene`](../reference/language/document.md#kind), which says it is a scene, are
-written at its top and are nobody's default. See
-[a document's own keys](../reference/language/document.md).
+Lists work differently. When a panel writes a list, such as `staging:` or `script:`, the new list
+replaces the old one completely. This is why `reaction` has only Bob's line, and not Alice's line
+as well. In short, **mappings merge and lists replace**. (A mapping is a group of keys with their
+values, like `cast`.)
+
+Two keys describe the file itself, so panels do not inherit them. `scenet: 1` is the version of
+the language, and [`kind: scene`](../reference/language/document.md#kind) says that the file is a
+scene. You write them at the top of the file. The language reference lists [a document's own
+keys](../reference/language/document.md).
 
 ## Leaving something out
 
-`null` takes away something a panel would inherit. Here Bob leaves, and the second panel is
-`over` the first with `bob: null`:
+Sometimes a panel must not have something that it would inherit. Write `null` as its value, and it
+is gone. In this example, Bob leaves the room. The second panel is `over` the first, and says
+`bob: null`:
 
 ```{code-block} yaml
 :caption: alone.scene.yaml
@@ -143,17 +153,20 @@ panels:
 
 ![A strip of 2 panels. Medium shot. An office by day. Alice, centre left; Bob, centre right. Bob: I'll leave you to it. Alice: Thanks, Bob. Medium shot. An office by day. Alice, centre. Alice, whispering: Finally.](../images/gallery/49-leaving-someone-out.strip.svg)
 
-`null` works on any key: `camera: null` drops an inherited camera, `place: null` an
-inherited place. [Chapter 10](your_own_art.md) uses both.
+You can use `null` with any key. `camera: null` removes an inherited camera, and `place: null`
+removes an inherited place. [Chapter 10](your_own_art.md) uses both.
 
 ## The same scene, as lists
 
-The order of `panels` is the order they are read, and the first of the cast is the one the camera
-frames; a tool that sorts the keys of a mapping reorders both without a word. So both may be
-written as lists instead, each item saying its [`id`](../reference/language/scene.md#panelsid),
-which nothing reorders. A member a panel leaves out is
-[`remove: true`](../reference/language/cast.md#castremove), the list's `bob: null`, and a cast
-member's id is [`cast[].id`](../reference/language/cast.md#castid):
+Order matters in two places in a scene. The panels are read in the order you write them, and the
+camera is set for the first person in the cast. But some programs sort the keys of a file, and
+would change both orders without telling you. The items of a list keep their order, so you can
+write the panels and the cast as lists. Each item then gives its name as its
+[`id`](../reference/language/scene.md#panelsid).
+
+In a list, you cannot write `bob: null`. Write
+[`remove: true`](../reference/language/cast.md#castremove) next to the person's
+[`id`](../reference/language/cast.md#castid) instead:
 
 ```{code-block} yaml
 :caption: alone-as-lists.scene.yaml
@@ -179,26 +192,23 @@ panels:
       - say: {by: alice, text: "Finally.", kind: whisper}
 ```
 
-It is the scene above, and builds the same panels: a list is read as the mapping it stands for
-before anything is merged.
+This is the same scene as above, and Scenet draws the same panels.
 
 ## What the compiler decided
 
-**Each panel has its own camera.** The three panels are framed separately, each at its own
-shot. Each asks for a tighter one, but both characters are still in the frame, and two people
-do not fit side by side in a close-up: the camera steps back, further each time. A note in
-a scene names its panel, so you can tell which camera moved and by how much. Take Alice out
-of `reaction`, as the next section shows how, and its camera no longer needs to.
+**Each panel has its own camera.** Each of the three panels asks for a closer shot than the one
+before. But both people are still in the picture, and they do not fit side by side in a close-up.
+So the camera steps back, and in the last panel it steps back the most. The notes give the name of
+the panel, so you know which camera moved and by how much. If you remove Alice from `reaction`, as
+shown in [Leaving something out](#leaving-something-out), the camera of that panel does not need
+to step back.
 
-**Inheritance happens before anything is placed.** The compiler first writes out each panel
-in full, as if you had typed every key, then compiles each one like a `.panel.yaml`. A
-panel cannot tell whether a key was written or inherited.
+**Scenet completes each panel before it places anything.** First, it writes out every panel in
+full, with everything the panel inherits. Then it compiles each one like a file with a single
+panel. The result is the same as if you had typed every key in every panel.
 
-**A panel can only be over one that exists.** `over: reacton`, misspelled, is
-[`composition`](../reference/diagnostics.md#composition), with the panels there are. A panel
-that inherits a relation about somebody it took away gives a
-[`dropped-relation`](../reference/diagnostics.md#dropped-relation) note, and the relation is
-dropped with them:
+**`over` must name a panel that exists.** If you misspell the name, you get the error
+[`composition`](../reference/diagnostics.md#composition), which lists the panels that exist:
 
 ```{scenet-example}
 :gives: composition
@@ -210,12 +220,17 @@ panels:
   second: {over: frist}
 ```
 
+**A sentence about somebody who is gone is left out.** Suppose a panel removes Bob but inherits
+`alice left_of bob`. Scenet drops that sentence, and tells you with a
+[`dropped-relation`](../reference/diagnostics.md#dropped-relation) note.
+
 ## Try it
 
-- [A sequence](https://creatoan.github.io/scenet/playground/#example=sequence):
-  the scene you built. Add a fourth panel, `over: closer`, at an extreme close-up.
-- [Leaving someone out](https://creatoan.github.io/scenet/playground/#example=leaving-someone-out):
-  give the second panel `camera: {shot: close_up}` too.
+- [A sequence](https://creatoan.github.io/scenet/playground/#example=sequence): this is the scene
+  you built. Add a fourth panel with `over: closer` and an extreme close-up.
+- [Leaving someone
+  out](https://creatoan.github.io/scenet/playground/#example=leaving-someone-out): give the second
+  panel its own shot, with `camera: {shot: close_up}`.
 
 ## Check it
 
@@ -228,21 +243,22 @@ talk.scene.yaml: ok
 alone.scene.yaml: ok
 ```
 
-`check` resolves every `over` and every inherited key, so a mistake in what a panel inherits
-is found there, without building anything.
+`check` works out everything that each panel inherits. So it also finds the mistakes in inherited
+parts, without drawing anything.
 
 ## What you learned
 
-- A scene's `panels` holds its panels in reading order; what is beside `panels:` is shared.
-- `over` makes a panel inherit another: mappings merge, lists replace.
-- `null` takes an inherited key away.
-- `scenet build` writes a file per panel; `--strip` lays them side by side.
+- The `panels` of a scene are written in reading order. What you write beside `panels:` is shared
+  by all of them.
+- With `over`, a panel inherits from another panel. Mappings merge, and lists replace.
+- `null` removes something that a panel would inherit.
+- `scenet build` writes one file for each panel. `--strip` also puts them side by side in one
+  picture.
 
 ## Where to go next
 
-- The next chapter, [Pages and print](pages_and_print.md): the same panels, laid out on a
-  page.
-- [Compile a sequence](../howto/compile_a_sequence.md).
-- The [scene](../reference/language/scene.md) page, with
-  [`panels`](../reference/language/scene.md#panels) and
+- The next chapter, [Pages and print](pages_and_print.md), puts panels on a page.
+- [Compile a sequence](../howto/compile_a_sequence.md) is a short guide to the same subject.
+- The language reference has a page about [scenes](../reference/language/scene.md), which
+  describes [`panels`](../reference/language/scene.md#panels) and
   [`over`](../reference/language/scene.md#over).

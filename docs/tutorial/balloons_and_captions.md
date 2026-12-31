@@ -1,23 +1,26 @@
 # Balloons and captions
 
-Everything a panel says is in its [`script`](../reference/language/script.md), in the order it
-is read. This chapter covers the two kinds of thing a script holds that are lettered in a
-box: balloons, which a character speaks, and captions, in which the panel speaks for
-itself. It ends on the words a reader who cannot see the picture hears.
+All the words of a panel are in its [`script`](../reference/language/script.md), in the order they
+are read. This chapter is about the two kinds of text that Scenet puts in a shape of its own. A
+**balloon** holds what a character says or thinks. A **caption** is a box of text that is not
+attached to a character, such as "Midnight. The docks." The chapter ends with the description of
+the panel, for readers who cannot see the picture.
 
 ## What you will make
 
 ![Medium full shot. Alice, centre, arms crossed; Bob, right, pointing. Caption: Midnight. The docks. Alice: You said he would be here. Caption, inner voice: He had said a great many things. Harbourmaster, off panel: Put that down! Editor's note: Continued next issue.](../images/gallery/16-captions.svg)
 
-A place and a time in the top corner, a line of dialogue, a thought nobody speaks aloud, a
-voice from somebody nobody draws, and an editor's note. Five things lettered, and you will
-not say where any of them goes.
+This panel has five pieces of text: the place and time in the top corner, a line of dialogue, a
+thought that nobody says aloud, the voice of somebody outside the panel, and a note from the
+editor. You will not give a position for any of them. At most, you say which part of the panel you
+would like.
 
 ## Balloon kinds
 
-A [`say`](../reference/language/script.md#say) line has a
-[`kind`](../reference/language/script.md#saykind): `speech`, the default, `whisper`, `shout`
-or `thought`. The kind changes the outline and the tail, never where the balloon is put.
+Each [`say`](../reference/language/script.md#say) line makes one balloon. Its
+[`kind`](../reference/language/script.md#saykind) can be `speech`, `whisper`, `shout` or
+`thought`. If you do not write a kind, you get `speech`. The kind changes the outline and the tail
+of the balloon. It never changes where the balloon goes.
 
 ```{code-block} yaml
 :caption: kinds.panel.yaml
@@ -52,10 +55,13 @@ script:
 
 ## Zones, and reading order
 
-[`prefer`](../reference/language/script.md#sayprefer) names one of nine zones, top, middle or
-bottom crossed with left, center or right. It is the weakest wish there is: a balloon never
-covers a face, never overlaps another balloon and never breaks reading order, and only then
-does it get as close to its zone as it can.
+With [`prefer`](../reference/language/script.md#sayprefer), you say in which part of the panel you
+would like the balloon. There are nine zones: top, middle or bottom, each at the left, in the
+center or at the right.
+
+This is the weakest wish in the language. A balloon never covers a face, never overlaps another
+balloon, and never breaks the reading order. Once those three rules are respected, Scenet puts the
+balloon as close to its zone as it can.
 
 ```{code-block} yaml
 :caption: zones.panel.yaml
@@ -86,7 +92,7 @@ script:
 
 ![Full shot. Alice, centre. Alice: Top left. Alice: Top right. Alice: Bottom left. Alice: Bottom right.](../images/gallery/05-placement-zones.svg)
 
-The four corners above; the five between them are `top_center`, `middle_left`,
+This example uses the four corners. The other five zones are `top_center`, `middle_left`,
 `middle_center`, `middle_right` and `bottom_center`:
 
 ```{code-block} yaml
@@ -118,10 +124,10 @@ script:
   - say: {by: alice, text: "Bottom center.", prefer: bottom_center}
 ```
 
-Leave `prefer` out and the compiler chooses. What it never does is break **reading order**:
-a balloon may not sit above and to the left of any balloon that comes before it in the
-script. Reorder these four lines and the layout changes, but never asks you to read up and
-to the left.
+If you leave `prefer` out, Scenet chooses the place. It always keeps the **reading order**: a
+balloon is never both above and to the left of a balloon that comes before it in the script. In
+the next example, change the order of the four lines and build again. The balloons move, but you
+never have to read up and to the left.
 
 ```{code-block} yaml
 :caption: order.panel.yaml
@@ -157,12 +163,15 @@ script:
 
 ## A voice from off panel
 
-A line may be spoken by somebody the panel does not draw.
-[`off_panel`](../reference/language/script.md#sayoff_panel) names the side of the frame they
-are on, `left`, `right`, `top` or `bottom`, and the tail ends on the frame there; `true`
-lets the compiler take the nearer side. The speaker in
-[`by`](../reference/language/script.md#sayby) is then anybody at all, cast or not, named by an
-[identifier](../reference/language/identifiers.md) as every actor is.
+Sometimes the person who speaks is not in the picture. In that case, use
+[`off_panel`](../reference/language/script.md#sayoff_panel) to say on which side of the panel they
+are: `left`, `right`, `top` or `bottom`. The tail of the balloon then ends at that edge of the
+panel. If you write `true` instead of a side, Scenet chooses the left or the right, whichever is
+nearer to the balloon.
+
+The speaker you name in [`by`](../reference/language/script.md#sayby) does not have to be in the
+cast. Any name works, as long as it follows [the rules for
+names](../reference/language/identifiers.md).
 
 ```{code-block} yaml
 :caption: knock.scene.yaml
@@ -201,22 +210,24 @@ panels:
 
 ![A strip of 2 panels. Medium shot. A room at night. Bob, centre, arms crossed. Caller, off panel, shouting: Open up! Bob: Who is it? Neighbour, off panel: Keep it down in there. Close-up. A room at night. Bob, centre, arms crossed. Upstairs, off panel: Is everything all right? Bob, quietly: Fine. Go back to sleep. Caller, off panel: Then open the door. Caller, off panel: I know you're there.](../images/gallery/32-off-panel.strip.svg)
 
-Bob's answer is muttered: [`size: small`](../reference/language/script.md#saysize) letters
-a line smaller, in a balloon that keeps its room. `normal` is the default.
+In the second panel, Bob mutters his answer.
+[`size: small`](../reference/language/script.md#saysize) makes the letters of a line smaller, but
+the balloon stays as large as it would be with letters of the usual size. The line then looks
+quieter. The usual size is `normal`.
 
 ## Captions
 
-A [`caption`](../reference/language/script.md#caption) is a box with no tail. Its
-[`kind`](../reference/language/script.md#captionkind) says what it is doing:
+A [`caption`](../reference/language/script.md#caption) is a box without a tail. Its
+[`kind`](../reference/language/script.md#captionkind) says what the text is for:
 
-| Kind | What it is | Lettered |
+| Kind | What it is | How it is lettered |
 |---|---|---|
-| `locale` | where and when | italic |
-| `monologue` | an inner voice | italic |
-| `spoken` | somebody talking from off panel, named in [`by`](../reference/language/script.md#captionby) | upright, in quotation marks |
-| `editorial` | the editor's voice: "Continued next issue." | italic |
+| `locale` | where and when the panel happens | italic |
+| `monologue` | what somebody thinks | italic |
+| `spoken` | what somebody outside the panel says; [`by`](../reference/language/script.md#captionby) gives their name | upright, in quotation marks |
+| `editorial` | a note from the editor, such as "Continued next issue." | italic |
 
-Save the panel at the top of this chapter:
+Save the panel from the top of this chapter:
 
 ```{code-block} yaml
 :caption: captions.panel.yaml
@@ -262,10 +273,17 @@ scenet build captions.panel.yaml
 wrote captions.svg
 ```
 
-A caption's [`tone`](../reference/language/script.md#captiontone) is what its box is filled
-with: `paper`, the default; `pale`; `ink`, lettered in paper; or `warm`, the classic yellow
-locale caption, which [chapter 6](setting_and_colour.md) draws in colour. Over a pale noon
-sky, a paper box all but vanishes, and that is what `pale` and `ink` are for:
+The [`tone`](../reference/language/script.md#captiontone) of a caption is the colour of its box.
+There are four tones:
+
+- `paper` is the colour of the page. It is the one you get if you do not choose.
+- `pale` is a light grey.
+- `ink` is almost black, with light letters.
+- `warm` is the classic yellow of comics. You see the yellow only in a panel drawn in colour,
+  which [chapter 6](setting_and_colour.md) explains.
+
+Against a pale sky at noon, you can hardly see a `paper` box. That is when `pale` and `ink` are
+useful:
 
 ```{code-block} yaml
 :caption: tones.panel.yaml
@@ -309,11 +327,13 @@ script:
 
 ## What the panel shows, in words
 
-[`description`](../reference/language/description.md) says what the panel shows, for a reader
-who cannot see it. A screen reader says it first, then what is said in the panel, in order.
-Nothing is drawn from it: Alice looks bored because of her
-[`expression`](../reference/language/cast.md#castidexpression), the subject of [chapter
-5](faces_and_marks.md), not because the description says so.
+The [`description`](../reference/language/description.md) says what the panel shows, for a reader
+who cannot see it. A screen reader, a program that reads the screen aloud, says the description
+first. Then it says the words of the panel, in order.
+
+Scenet draws nothing from the description. In the next example, Alice looks bored because of her
+[`expression`](../reference/language/cast.md#castidexpression), which is the subject of [chapter
+5](faces_and_marks.md). The description only says so in words.
 
 ```{code-block} yaml
 :caption: described.panel.yaml
@@ -357,26 +377,27 @@ script:
 
 ![Late at night in a living room, Bob points at something off to the side, beaming. Alice watches him, bored stiff. Bob: And that is the branch line to the harbour. Alice, quietly: Fascinating.](../images/gallery/45-a-description.svg)
 
-Leave the description out and Scenet writes one itself: the shot, the setting, and who is
-where. The picture's alternative text on this page is exactly that, for every panel but this
-one.
+If you leave the description out, Scenet writes one. It gives the shot, the setting, and where
+each person is. All the other pictures on this page have a description that Scenet wrote, as their
+alternative text.
 
 ## What the compiler decided
 
-**A caption looks for a corner.** Captions are placed by the same machinery as balloons, so
-they keep off faces and take their turn in reading order. What differs is the pull: a
-balloon mildly dislikes the panel's edge, and a caption is looking for exactly that: with
-no `prefer`, it goes to the corner where reading starts.
+**A caption goes to a corner.** Scenet places captions in the same way as balloons, so they do not
+cover faces and they follow the reading order. There is one difference: Scenet tries to keep
+balloons a little away from the edge of the panel, but it puts captions right in a corner. A
+caption without `prefer` goes to the corner where reading starts.
 
-**Quotation marks are added for you.** You write the `spoken` caption's words bare, and the
-compiler letters the quotation marks.
+**Scenet adds the quotation marks.** For a `spoken` caption, you write only the words. Scenet puts
+the quotation marks around them.
 
-**Every tail points at a mouth.** Each balloon's tail is routed to its speaker's mouth,
-around the other balloons, and an off-panel tail to the frame.
+**Every tail points to a mouth.** Scenet draws the tail of each balloon to the mouth of the person
+who speaks, and goes around the other balloons. When the speaker is off panel, the tail goes to
+the edge of the panel.
 
-**Only a `spoken` caption has a speaker.** `by` on any other kind of caption is an error,
-[`caption-speaker`](../reference/diagnostics.md#caption-speaker), since the panel itself is
-speaking:
+**Only a `spoken` caption has a speaker.** The other kinds of caption are not spoken by a
+character. If you write `by` on one of them, you get the error
+[`caption-speaker`](../reference/diagnostics.md#caption-speaker):
 
 ```{scenet-example}
 :gives: caption-speaker
@@ -387,33 +408,32 @@ script:
   - caption: {text: "Midnight.", kind: locale, by: alice}
 ```
 
-A `say` by somebody the cast does not have, with no `off_panel`, is
-[`unknown-actor`](../reference/diagnostics.md#unknown-actor): the compiler would not know whose
-mouth to point at.
+If the speaker of a `say` line is not in the cast, and you did not write `off_panel`, you get the
+error [`unknown-actor`](../reference/diagnostics.md#unknown-actor). Scenet would not know where to
+point the tail.
 
 ## Try it
 
-- [Every balloon kind](https://creatoan.github.io/scenet/playground/#example=balloon-kinds):
-  give every line `kind: shout`. The outlines change; the places do not.
-- [Placement zones](https://creatoan.github.io/scenet/playground/#example=placement-zones):
-  ask for `top_left` four times, and see where the other three go.
+- [Every balloon kind](https://creatoan.github.io/scenet/playground/#example=balloon-kinds): give
+  every line `kind: shout`. The outlines change, but the balloons stay where they are.
+- [Placement zones](https://creatoan.github.io/scenet/playground/#example=placement-zones): ask
+  for `top_left` four times, and see where the other three balloons go.
 - [The other five zones](https://creatoan.github.io/scenet/playground/#example=the-other-zones):
   delete every `prefer`.
-- [Reading order](https://creatoan.github.io/scenet/playground/#example=reading-order):
-  move "Fourth." to the top of the script.
-- [Captions](https://creatoan.github.io/scenet/playground/#example=captions):
-  the panel you built. Delete each `prefer` in turn.
-- [Caption tones](https://creatoan.github.io/scenet/playground/#example=caption-tones):
-  set `time: night`, and see which tone reads now.
-- [A warm caption](https://creatoan.github.io/scenet/playground/#example=warm-caption):
-  the yellow box; delete `palette: tinted` to see its grey.
-- [Off-panel speech](https://creatoan.github.io/scenet/playground/#example=off-panel):
-  change `off_panel: left` to `off_panel: right`.
+- [Reading order](https://creatoan.github.io/scenet/playground/#example=reading-order): move
+  "Fourth." to the top of the script.
+- [Captions](https://creatoan.github.io/scenet/playground/#example=captions): this is the panel
+  you built. Delete the `prefer` lines, one at a time.
+- [Caption tones](https://creatoan.github.io/scenet/playground/#example=caption-tones): set
+  `time: night`, and see which box is now the easiest to see.
+- [A warm caption](https://creatoan.github.io/scenet/playground/#example=warm-caption): this one
+  has the yellow box. Delete `palette: tinted` to see the same box in grey.
+- [Off-panel speech](https://creatoan.github.io/scenet/playground/#example=off-panel): change
+  `off_panel: left` to `off_panel: right`.
 - [Looking off panel](https://creatoan.github.io/scenet/playground/#example=looking-off-panel):
-  a look aimed at a voice nobody draws, `bob looking_at carol`.
-- [A description](https://creatoan.github.io/scenet/playground/#example=a-description):
-  delete the description, and read the one Scenet writes in its place, in the picture's
-  `<title>`.
+  Bob looks toward somebody who is not in the picture, with `bob looking_at carol`.
+- [A description](https://creatoan.github.io/scenet/playground/#example=a-description): delete the
+  description. Scenet writes another one, which you can read in the `<title>` of the picture.
 
 ## Check it
 
@@ -427,24 +447,29 @@ knock.scene.yaml: ok
 described.panel.yaml: ok
 ```
 
-A note can come from `check` too. Write a line of more than the words a balloon is asked to
-hold, and `check` says so with a [`word-limit`](../reference/diagnostics.md#word-limit) note:
-the document is still `ok`, as the [last chapter](what_scenet_tells_you.md) shows.
+`check` can also give you a note. For example, if you put too many words in one balloon, you get a
+[`word-limit`](../reference/diagnostics.md#word-limit) note. The file is still `ok`. The [last
+chapter](what_scenet_tells_you.md) shows an example.
 
 ## What you learned
 
-- A `say` is a balloon of one of four kinds, which change its outline, never its place.
-- `prefer` names one of nine zones, the weakest wish there is; reading order is a rule.
-- `off_panel` gives a voice to somebody nobody draws; `size: small` mutters.
-- A `caption` is the panel's own voice: `locale`, `monologue`, `spoken` or `editorial`,
-  on a `tone` of `paper`, `pale`, `ink` or `warm`.
-- `description` is what a screen reader says of the panel; without one, Scenet writes it.
+- Each `say` line makes a balloon. There are four kinds. The kind changes the outline and the
+  tail, not the place.
+- `prefer` says which of the nine zones you would like. It is only a wish, but the reading order
+  is a rule.
+- `off_panel` is for a speaker who is not in the picture. `size: small` is for a line that
+  somebody mutters.
+- A `caption` is a box of text without a tail. Its kind is `locale`, `monologue`, `spoken` or
+  `editorial`. Its `tone` is `paper`, `pale`, `ink` or `warm`.
+- `description` is what a screen reader says about the panel. If you do not write one, Scenet
+  does.
 
 ## Where to go next
 
-- The next chapter, [Lettering and sound](lettering_and_sound.md): the type itself.
-- [Make accessible output](../howto/make_accessible_output.md), on what a screen reader hears.
-- The cards for [`say`](../reference/language/script.md#say),
+- The next chapter, [Lettering and sound](lettering_and_sound.md), is about the letters
+  themselves.
+- [Make accessible output](../howto/make_accessible_output.md) explains what a screen reader says.
+- The language reference describes each key: [`say`](../reference/language/script.md#say),
   [`caption`](../reference/language/script.md#caption),
   [`caption.prefer`](../reference/language/script.md#captionprefer),
   [`caption.text`](../reference/language/script.md#captiontext) and

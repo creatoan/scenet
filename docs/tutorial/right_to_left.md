@@ -1,20 +1,22 @@
 # Right to left
 
-Manga, and comics in Arabic, Hebrew and Persian, are read from the top right. One key says
-so, and it changes what reading decides, and nothing else.
+Manga are read from right to left, starting at the top right. Comics in Arabic, Hebrew and Persian
+are too. In Scenet, one key sets this. It changes the order in which things are read, and it
+changes nothing else in the picture.
 
 ## What you will make
 
 ![A page of 8 panels. Long shot. A street at night, in the rain. Hana, right, pointing, looking at Ken; Ken, left. Caption: Shinjuku. Ten past midnight. Hana: You came. Ken: You called. Medium close-up. A street at night, in the rain. Ken, centre. Ken, whispering: Is anybody else coming? Close-up. A street at night, in the rain. Hana, centre. Hana: Only us. Close-up. A street at night, in the rain. Ken, centre, surprised. Ken: Then why the umbrella? Full shot. A street at night, in the rain. Hana, centre right; Ken, centre left. Sound effect: KRAK. Hana: Because it is raining. Ken: It always is, here. Long shot. A street at night, in the rain. Ken, centre, sad. Caption: 00:10. Medium shot. A street at night, in the rain. Hana, centre. Mother, off panel: Hana? Where are you? Hana: Nearly home. Medium shot. A street at night, in the rain. Ken, centre, arms crossed. Ken: Go. I will wait.](../images/gallery/36-right-to-left.page-1.svg)
 
-A manga page at night in the rain, read from the top right: Hana and Ken meet, a stack of
-two close-ups beside a tall street panel with a clock set into its corner, and a last tier
-that ends at the bottom left.
+This is a page of manga, at night, in the rain. You start reading at the top right, where Hana and
+Ken meet. The second row has two close-ups, one above the other, next to a tall panel of the
+street. The tall panel has a clock in its corner. The page ends at the bottom left.
 
 ## One key for the whole document
 
-[`direction`](../reference/language/direction.md) is `ltr`, the default, or `rtl`. It is the
-whole document's, written once, beside `panels:`:
+The key is [`direction`](../reference/language/direction.md). `rtl` means right to left, and `ltr`
+means left to right. If you do not write it, you get `ltr`. You write it once, beside `panels:`,
+and it is true for the whole document:
 
 ```{code-block} yaml
 :caption: manga.scene.yaml
@@ -118,7 +120,7 @@ panels:
 scenet build manga.scene.yaml
 ```
 
-Here is the same page with `direction: ltr`, figure for figure:
+To compare, here is the same page with `direction: ltr`. Everything else in the file is the same:
 
 ```{code-block} yaml
 :caption: western.scene.yaml
@@ -217,24 +219,26 @@ panels:
 
 ## What the compiler decided
 
-**Reading moves; the picture does not.** Under `rtl`:
+**The reading order changes, but the drawings do not.** With `rtl`:
 
-- a page's tiers are read from the right: `arrival` is at the top right, and the last tier
-  ends at the bottom left;
-- a stack of columns is read down, then right to left;
-- in each panel, balloons are read from the right: a balloon may never sit above and to the
-  *right* of one before it;
-- a caption given no zone sits where reading starts, the top right;
-- a voice from off panel with `off_panel: true` and no side is put high on the side reading
-  starts from, and its tail takes the nearer side of the frame.
+- You read each tier from the right. The panel `arrival` is at the top right, and the last tier
+  ends at the bottom left.
+- You read each column from top to bottom, and then go to the column on its left.
+- Inside a panel, you read the balloons from the right. A balloon is never both above and to the
+  *right* of a balloon that comes before it.
+- A caption without `prefer` goes to the top right, where reading starts.
+- Suppose somebody speaks with `off_panel: true`, so you did not choose a side. Scenet places the
+  balloon high up, on the side where reading starts. The tail goes to the nearer side of the
+  panel.
 
-Nothing in the picture is mirrored. Hana stands where `at` puts her and faces the way
-`facing` says; the clock is in the corner its `at` names; the sound sits where the sound
-is. A side you name, `top_left` or `off_panel: left`, is a side of the panel, whichever way
-it is read.
+Scenet does not mirror anything in the picture. Hana stands where her `at` says, and looks the way
+her `facing` says. The clock is in the corner that you named, and each sound stays near the place
+it comes from. Left always means the left of the panel, in `top_left` and in `off_panel: left`,
+whatever the reading direction.
 
-**A document is read one way.** A page read two ways has no order a reader could follow, so
-`direction` may not be a panel's own: a panel under `panels:` that writes one is
+**The whole document is read in one direction.** If two panels of a page were read in different
+directions, nobody would know which panel comes next. So you cannot write `direction` inside a
+single panel. If you do, you get the error
 [`panel-direction`](../reference/diagnostics.md#panel-direction):
 
 ```{scenet-example}
@@ -247,18 +251,18 @@ panels:
   second: {direction: rtl}
 ```
 
-A comic script writes `direction: rtl` in its front matter, as [the manga
-script](https://creatoan.github.io/scenet/playground/#example=a-manga-script) of
-chapter 9 does.
+In a comic script, write `direction: rtl` in the front matter. Chapter 9 has an example, [the
+manga script](https://creatoan.github.io/scenet/playground/#example=a-manga-script).
 
 ## Try it
 
-- [Right to left](https://creatoan.github.io/scenet/playground/#example=right-to-left):
-  the page you built. Change `direction: rtl` to `direction: ltr`, and compare it with the
-  next one.
-- [The same page, left to right](https://creatoan.github.io/scenet/playground/#example=left-to-right):
-  give the street's caption `prefer: top_left`, and see it stay there whichever way the page
-  is read.
+- [Right to left](https://creatoan.github.io/scenet/playground/#example=right-to-left): this is
+  the page you built. Change `direction: rtl` to `direction: ltr`, and compare the result with the
+  next example.
+- [The same page, left to
+  right](https://creatoan.github.io/scenet/playground/#example=left-to-right): give the caption of
+  the first panel `prefer: top_left`. Then change the direction. The caption stays at the top
+  left.
 
 ## Check it
 
@@ -273,13 +277,15 @@ western.scene.yaml: ok
 
 ## What you learned
 
-- `direction: rtl` reads a whole document from the top right: pages, columns and balloons.
-- It decides reading and nothing else: no figure, side or corner is mirrored.
-- It is the document's, never one panel's.
+- With `direction: rtl`, the whole document is read from the top right: the pages, the columns and
+  the balloons.
+- Only the reading order changes. The people, the sides and the corners you named stay where they
+  are.
+- You set the direction for the whole document, never for one panel.
 
 ## Where to go next
 
-- The last chapter, [What Scenet tells you, and publishing](what_scenet_tells_you.md).
-- The [`direction`](../reference/language/direction.md#direction) card, and [A manga,
-  right to left](../howto/write_a_comic_script.md#a-manga-right-to-left) in the comic script
-  guide.
+- The last chapter is [What Scenet tells you, and publishing](what_scenet_tells_you.md).
+- The language reference describes [`direction`](../reference/language/direction.md#direction).
+- The guide to comic scripts has a section about [a manga, right to
+  left](../howto/write_a_comic_script.md#a-manga-right-to-left).

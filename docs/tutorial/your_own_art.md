@@ -1,27 +1,32 @@
 # Your own art and characters
 
-Everything so far was drawn by Scenet: its puppets, its places. This chapter brings in work
-of your own. A picture you painted, behind the cast; people your picture already draws,
-lettered over; and a character of your own, as a puppet file.
+Until now, Scenet has drawn everything: the characters and the places. In this chapter, you use
+your own work. First, you put your own picture behind the characters. Then you add balloons to a
+picture that already has people in it. At the end, you make a character of your own.
 
 ## What you will make
 
 ![A strip of 2 panels. Long shot. In the rain. Alice, left, pointing, looking at Bob; Bob, centre. Caption: Eight o'clock. Still raining. Alice: You painted every one of those windows? Bob: Every one. Twice. Full shot. Alice, left, pointing, looking at Bob; Bob, right. Alice: It looks smaller from here.](../images/gallery/34-supplied-art.strip.svg)
 
-A street at dusk, painted elsewhere, with Alice and Bob in front of it in the rain; then the
-same picture framed whole, in a square panel, on a clear evening.
+The first panel shows a painting of a street at dusk. Alice and Bob stand in front of it, in the
+rain. The second panel is square. It shows the whole painting, and the rain has stopped.
 
 ## A picture behind the cast
 
-[`setting.image`](../reference/language/setting.md#settingimage) names a PNG or JPEG file,
-relative to the document, and draws it behind the cast in place of a place.
-[`fit`](../reference/language/setting.md#settingfit) says how it fills the panel, keeping its
-proportions: `cover` fills it and crops what overhangs; `contain` shows the whole picture,
-with the panel showing round it.
+With [`setting.image`](../reference/language/setting.md#settingimage), you put a PNG or JPEG
+picture behind the characters. It replaces the `place`. Write the path of the picture starting
+from the folder of your document.
 
-The picture here is `art/street.png`, in
-[`examples/gallery/art/`](https://github.com/creatoan/scenet/tree/main/examples/gallery/art).
-Save it in a folder `art/` beside the document, or use a picture of your own.
+[`fit`](../reference/language/setting.md#settingfit) says how the picture fills the panel. Scenet
+never stretches it:
+
+- `cover` fills the whole panel, and cuts off the parts of the picture that do not fit.
+- `contain` shows the whole picture, and leaves an empty space around it if the shapes are
+  different.
+
+This example uses `art/street.png`, which is in
+[`examples/gallery/art/`](https://github.com/creatoan/scenet/tree/main/examples/gallery/art). Save
+it in a folder named `art/`, next to your document. You can also use a picture of your own.
 
 ```{code-block} yaml
 :caption: street.scene.yaml
@@ -81,9 +86,11 @@ wrote street.arrival.svg
 wrote street.framed.svg
 ```
 
-By default the SVG links the picture by the path you wrote, so it shows only beside it.
-`--embed-images` writes the picture's bytes into the SVG, which can then go anywhere. A JPEG
-works the same way:
+Normally, the SVG only contains the path of the picture. If you move the SVG somewhere else
+without the picture, the picture is missing. With `--embed-images`, Scenet puts the whole picture
+inside the SVG, so you can move the SVG anywhere.
+
+A JPEG picture works in the same way:
 
 ```{code-block} yaml
 :caption: harbour.panel.yaml
@@ -124,11 +131,12 @@ script:
 
 ## Figures the picture draws
 
-When the people are in the picture already, nobody needs posing. A cast member names a
-[`figure`](../reference/language/cast.md#castidfigure) the picture draws, instead of a puppet,
-and the picture's **artwork contract** says where each figure's face, mouth and body are, in
-the picture's pixels. The contract is a YAML file beside the picture, named after it:
-`figures.png` has `figures.art.yaml`.
+Perhaps the people are already in your picture. Then Scenet does not have to draw them, but it has
+to know where they are. You tell it in a second file, the **artwork contract**. For each person in
+the picture, it gives the position of the face, the mouth and the body, in pixels.
+
+The contract is a YAML file. Put it next to the picture, and give it the same name: the contract
+of `figures.png` is `figures.art.yaml`.
 
 ```{code-block} yaml
 :caption: art/figures.art.yaml
@@ -154,11 +162,17 @@ keep_out:
   - [[560, 60], [860, 60], [860, 200], [560, 200]]
 ```
 
-Its [`size`](../reference/language/artwork.md#size) is the picture's, in pixels. Each of its
-[`figures`](../reference/language/artwork.md#figures) has a face, a disc no lettering may
-cover; a mouth, where a tail ends; and a body, which a balloon pays to cover.
-[`keep_out`](../reference/language/artwork.md#keep_out) lists what else the lettering should
-stay off: here, a timetable board.
+This is what the contract contains:
+
+- [`size`](../reference/language/artwork.md#size) is the size of the picture, in pixels.
+- [`figures`](../reference/language/artwork.md#figures) lists the people. The face is a circle,
+  and Scenet never puts text on it. The mouth is the point where the tail of a balloon ends. The
+  body is an outline, and Scenet avoids putting balloons over it.
+- [`keep_out`](../reference/language/artwork.md#keep_out) lists other parts of the picture that
+  the text should not cover. Here, it is a board with the train times.
+
+In the cast, write [`figure`](../reference/language/cast.md#castidfigure) and the name of the
+person in the contract. You use it instead of `reference`:
 
 ```{code-block} yaml
 :caption: platform.scene.yaml
@@ -202,11 +216,12 @@ panels:
 
 ![A strip of 2 panels. Ana, left; Ben, centre. Caption: The last train. Again. Ana: Is it always this late? Ben: Only when it rains somewhere else. Ana, left; Ben, centre. Ana: Is that ours? Ben: No.](../images/gallery/35-figures.strip.svg)
 
-Carl is in the contract and not in the cast: nobody speaks for him, but his face is still
-kept clear.
+Carl is in the contract but not in the cast. He says nothing, but Scenet still keeps the text off
+his face.
 
-A panel `over` one of puppets can turn them into figures, taking away with `null` what only
-a puppet has:
+You can also start with puppets in one panel, and use the people in the picture in the next one.
+Puppets have keys that people in a picture do not have, such as `at` and `facing`. Remove those
+keys with `null`:
 
 ```{code-block} yaml
 :caption: to-figures.scene.yaml
@@ -251,9 +266,9 @@ panels:
 
 ## A puppet of your own
 
-Scenet ships two puppets, `alice` and `bob`. A character of your own is a **puppet file**,
-`*.puppet.yaml`, which a cast names by its path:
-`reference: puppets/pip.puppet.yaml`. This is pip, a child five heads tall:
+Scenet comes with two puppets, `alice` and `bob`. You can describe a character of your own in a
+**puppet file**, whose name ends in `.puppet.yaml`. To use it, write its path in the cast:
+`reference: puppets/pip.puppet.yaml`. Here is Pip, a child who is five heads tall:
 
 ```{code-block} yaml
 :caption: puppets/pip.puppet.yaml
@@ -447,35 +462,44 @@ expressions:
   shouting: {brow: angled_in,  eyes: wide, mouth: open}
 ```
 
-A puppet file is the character's geometric contract, nothing more:
+A puppet file describes the shape of a character and how it moves:
 
-- its [`name`](../reference/language/puppet.md#name), and
-  [`units_per_head`](../reference/language/puppet.md#units_per_head), the size of a head in
-  its own units;
-- its [`landmarks`](../reference/language/puppet.md#landmarks), the crop lines a shot frames
-  by, measured down from the top of the head;
-- its skeleton: a [`root`](../reference/language/puppet.md#root) joint at a
-  [`root_landmark`](../reference/language/puppet.md#root_landmark), and the
-  [`joints`](../reference/language/puppet.md#joints) that hang from it;
-- the [`parts`](../reference/language/puppet.md#parts) its body is drawn from, back to front;
-- its [`face`](../reference/language/puppet.md#face), named
-  [`anchors`](../reference/language/puppet.md#anchors) such as its mouth, and where its
-  [`gaze`](../reference/language/puppet.md#gaze) starts;
-- the [`poses`](../reference/language/puppet.md#poses) and
-  [`expressions`](../reference/language/puppet.md#expressions) it can take, by name.
+- [`name`](../reference/language/puppet.md#name) is the name of the character.
+  [`units_per_head`](../reference/language/puppet.md#units_per_head) is the height of the head.
+  All the other measurements use the same units.
+- [`landmarks`](../reference/language/puppet.md#landmarks) says how far the eyes, the waist, the
+  knees and other places are from the top of the head. Each shot uses them to decide where to cut
+  the body.
+- [`joints`](../reference/language/puppet.md#joints) are the points where the body bends. Each
+  joint is attached to another one, and they all start from the
+  [`root`](../reference/language/puppet.md#root).
+  [`root_landmark`](../reference/language/puppet.md#root_landmark) says which landmark the root is
+  at.
+- [`parts`](../reference/language/puppet.md#parts) are the shapes that make the body. The first
+  one is drawn first, and the others are drawn over it.
+- [`face`](../reference/language/puppet.md#face) describes the face.
+  [`anchors`](../reference/language/puppet.md#anchors) gives the position of important points,
+  such as the mouth. [`gaze`](../reference/language/puppet.md#gaze) says from where the character
+  looks.
+- [`poses`](../reference/language/puppet.md#poses) and
+  [`expressions`](../reference/language/puppet.md#expressions) are the poses and the expressions
+  that the character can have, each with its name.
 
-Pip has the ten poses every person has, and one of its own: it throws its arms up.
+Pip has the ten poses that every person has. There is also one more, in which Pip throws both arms
+up.
 
-A character that is not a person says so with its
-[`body_plan`](../reference/language/puppet.md#body_plan). A dog declares four landmarks where a
-person declares nine, and sits, lies and runs where a person crosses its arms and points; the
-[asset contract](../reference/asset_contract.md#body-plans) has one whole.
+A character does not have to be a person. For an animal, write its
+[`body_plan`](../reference/language/puppet.md#body_plan). A dog has four landmarks, and a person
+has nine. A dog cannot cross its arms or point, but it can sit, lie down and run. The [asset
+contract](../reference/asset_contract.md#body-plans) shows a complete dog.
 
 ```{code-block} yaml
 :caption: Part of rex.puppet.yaml
 
 body_plan: quadruped
 ```
+
+Now use Pip in a scene:
 
 ```{code-block} yaml
 :caption: docks.scene.yaml
@@ -621,25 +645,34 @@ scenet build docks.scene.yaml
 
 ## What the compiler decided
 
-**Only the picture's size reaches the layout.** The compiler does not know there is
-a road in the street, so a balloon pays nothing to sit on it. What it knows of a picture is
-what a contract tells it: faces, mouths, bodies and what to keep out of.
+**Scenet does not look at what is in your picture.** It only knows the size of the picture. It
+does not see that there is a road in the street, so it may put a balloon over the road. If your
+picture has a contract, Scenet also knows what the contract says: the faces, the mouths, the
+bodies and the parts to keep free.
 
-**A figure is already framed.** The artist posed, placed and framed the people, so a cast of
-figures has no camera and no staging. A `camera` beside figures is
-[`figure-staging`](../reference/diagnostics.md#figure-staging); a cast member that is a
-puppet and a figure at once is
+**People in a picture need no camera.** The artist has already decided where they stand, how they
+are posed and how much of them you see. So when the cast uses `figure`, there is no camera and no
+staging. If you write a `camera` anyway, you get the error
+[`figure-staging`](../reference/diagnostics.md#figure-staging). If you write both `reference` and
+`figure` for the same person, you get the error
 [`conflicting-cast`](../reference/diagnostics.md#conflicting-cast).
 
-**Pip is framed in heads, like anyone.** A shot is a crop landmark in head heights, so the
-camera frames pip by the landmarks its file declares. Beside Alice, `ground_shared_with`
-stands them on one ground, and pip comes up to her chest.
+**Shots work for Pip as for anybody else.** Each shot cuts the body at one of the landmarks in the
+puppet file. With `ground_shared_with`, Pip and Alice stand on the same ground, and the top of
+Pip's head is at the height of her chest.
 
-**A file the document names must be there and be right.** A missing picture is
-[`image-file`](../reference/diagnostics.md#image-file), a contract that does not fit its
-picture [`artwork-contract`](../reference/diagnostics.md#artwork-contract), a figure the
-contract lacks [`unknown-figure`](../reference/diagnostics.md#unknown-figure), and a puppet
-file with a mistake in it [`puppet-file`](../reference/diagnostics.md#puppet-file):
+**Scenet checks every file you name.** Each problem has its own error:
+
+- The picture is missing: [`image-file`](../reference/diagnostics.md#image-file).
+- The contract does not match its picture:
+  [`artwork-contract`](../reference/diagnostics.md#artwork-contract).
+- The contract has no person with that name:
+  [`unknown-figure`](../reference/diagnostics.md#unknown-figure).
+- There is a mistake in the puppet file: [`puppet-file`](../reference/diagnostics.md#puppet-file).
+- The `reference` is neither a puppet that comes with Scenet nor a file:
+  [`unknown-puppet`](../reference/diagnostics.md#unknown-puppet).
+
+This example gives the last one:
 
 ```{scenet-example}
 :gives: unknown-puppet
@@ -648,21 +681,18 @@ cast:
   carol: {reference: carol}
 ```
 
-A `reference` that is no shipped puppet and no file is
-[`unknown-puppet`](../reference/diagnostics.md#unknown-puppet).
-
 ## Try it
 
-- [Supplied art](https://creatoan.github.io/scenet/playground/#example=supplied-art):
-  the scene you built. Swap `cover` and `contain`.
-- [Figures in a picture](https://creatoan.github.io/scenet/playground/#example=figures):
-  give Carl a line, `{figure: carl}` in the cast.
+- [Supplied art](https://creatoan.github.io/scenet/playground/#example=supplied-art): this is the
+  scene you built. Exchange `cover` and `contain`.
+- [Figures in a picture](https://creatoan.github.io/scenet/playground/#example=figures): add Carl
+  to the cast with `{figure: carl}`, and give him a line.
 - [Puppets to figures](https://creatoan.github.io/scenet/playground/#example=puppets-to-figures):
-  delete `camera: null`, and read the finding.
-- [A JPEG](https://creatoan.github.io/scenet/playground/#example=a-jpeg):
-  set `fit: contain`.
-- [A puppet of your own](https://creatoan.github.io/scenet/playground/#example=a-puppet-of-your-own):
-  the Puppet… button adds a puppet file of your own, as pip was.
+  delete `camera: null`, and read the error.
+- [A JPEG](https://creatoan.github.io/scenet/playground/#example=a-jpeg): set `fit: contain`.
+- [A puppet of your
+  own](https://creatoan.github.io/scenet/playground/#example=a-puppet-of-your-own): use the
+  Puppet… button to add your own puppet file. Pip was added in the same way.
 - [Two dressed puppets](https://creatoan.github.io/scenet/playground/#example=dressed-puppets):
   write `palette: mono`, and see that you can still tell Alice from Bob.
 
@@ -678,24 +708,27 @@ platform.scene.yaml: ok
 docks.scene.yaml: ok
 ```
 
-`check` reads every file a document names: the picture's size, its contract, the puppet
-file, and every pose and expression the cast asks of it.
+`check` also reads the files that your document names. It looks at the size of the picture, the
+contract and the puppet file, and it makes sure that the puppet has every pose and expression you
+use.
 
 ## What you learned
 
-- `setting.image` draws a PNG or JPEG behind the cast; `fit` is `cover` or `contain`.
-- `figure` casts somebody the picture draws, from its artwork contract: faces, mouths,
-  bodies, and what to keep out of.
-- A puppet file is a character of your own: landmarks, a skeleton, parts, a face, and the
-  poses and expressions it can take.
-- Pictures, contracts and puppets are files beside the document, named by relative paths.
+- `setting.image` puts your own PNG or JPEG picture behind the characters. `fit` is `cover` or
+  `contain`.
+- `figure` uses a person who is already in the picture. The artwork contract says where the faces,
+  the mouths and the bodies are, and which parts to keep free.
+- A puppet file describes a character of your own: its landmarks, its joints, its shapes, its
+  face, its poses and its expressions.
+- Pictures, contracts and puppets are separate files. You write their paths starting from the
+  folder of the document.
 
 ## Where to go next
 
-- The next chapter, [Right to left](right_to_left.md).
-- [Letter over your own art](../howto/letter_over_your_own_art.md), [Letter the figures in
-  your art](../howto/letter_the_figures_in_your_art.md) and [Add your own
+- The next chapter is [Right to left](right_to_left.md).
+- Three guides go further: [Letter over your own art](../howto/letter_over_your_own_art.md),
+  [Letter the figures in your art](../howto/letter_the_figures_in_your_art.md) and [Add your own
   character](../howto/add_your_own_character.md).
-- The [artwork contract](../reference/language/artwork.md) and
-  [puppet file](../reference/language/puppet.md) pages, and the normative
-  [asset contract](../reference/asset_contract.md).
+- The language reference has a page about the [artwork contract](../reference/language/artwork.md)
+  and one about the [puppet file](../reference/language/puppet.md). The [asset
+  contract](../reference/asset_contract.md) gives the exact rules for both.
