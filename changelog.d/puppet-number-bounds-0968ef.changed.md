@@ -1,4 +1,3 @@
-- **No message quotes a file the document names and Scenet reads from disk**, a good file included:
-  a pose, an expression or a figure that a puppet file or an artwork contract does not have is now
-  answered with where to look in it, not with the names it holds. The shipped puppets, and files
-  sent with a document, are still answered with the names.
+- **Error messages no longer repeat what is inside a file your document names.** If a puppet file or
+  picture contract has no such pose, expression or figure, the message tells you where to look. For
+  the built-in puppets, and files you send with a document, the message still lists the names.

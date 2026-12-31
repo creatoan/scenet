@@ -1,9 +1,6 @@
-- **An error `scenet.compile` raises is where the wrong value is written, as `scenet check` says**
-  ([#372](https://github.com/creatoan/scenet/issues/372)). A font, a picture, a puppet, a figure,
-  a pose or an expression that every panel takes from the top of a scene, or from a script's front
-  matter, is at that place: `cast.a.pose`, and no longer `panels.one.cast.a.pose`. In a `cast` or
-  a `panels` written as a list, it is at the item: `cast.0.pose`, and `scenet check` now
-  says the same of a comic script's. The error's `loc` and `findings[0].path` change for these
-  faults. So does `findings[0].panel`, which is `None` for a value every panel takes, as it is in
-  no one of them; the error's own `panel` still names the first panel that has it. A
-  `panels:` that is no mapping, or a panel of it that is none, now has its place in the error too.
+- **An error points at the line where you wrote the wrong value**
+  ([#372](https://github.com/creatoan/scenet/issues/372)). For example, if every panel uses a pose
+  written once at the top of the scene, `scenet.compile` now points at `cast.a.pose`, not at the
+  first panel. In a list, it points at the item, as `cast.0.pose`. A program that reads the error's
+  `loc` or `findings[0].path` will see new values, and `findings[0].panel` is `None` for a value
+  every panel uses.

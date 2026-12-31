@@ -1,11 +1,7 @@
-- **Panel Core is format 2.1: a figure can be drawn from parts of its own** (#462). An actor's
-  `drawing` may be of a second kind, `parts`: an ordered list of capsules, discs and polygons,
-  each with its grey `fill`, the fill's `colour` in the panel's palette and the width of its
-  `line`. SVG, print and the debug overlay draw it, and `--mono` draws its greys. An actor may
-  also carry `body_plan`, left out for a human; the OpenPose export writes a body that is not
-  human as all points missing. Only a puppet with shapes, fills or lines of its own uses `parts`,
-  and only a quadruped carries `body_plan`. A Core of
-  format 2.0 still reads, and is written back as 2.1; a Scenet that reads 2.0 reads a 2.1 Core,
-  leaves out `parts` and `body_plan`, and says so. The schemas of 2.0 stay published at their
-  addresses, beside 2.1's. New in `scenet.core`: `CoreParts`, `PartCapsule`, `PartDisc`,
-  `PartPolygon`.
+- **Panel Core is now format 2.1** (#462). It can describe a figure made of shapes: capsules, discs
+  and polygons, each with a fill, a colour and a line width. It can also say that a character is an
+  animal (`body_plan`), and the OpenPose export then leaves all its points empty. Only a puppet that
+  draws its own shapes, fills or lines uses the new drawing, and only an animal puppet has
+  `body_plan`. A 2.0 Core can still be read and is saved as 2.1. An older Scenet can read a 2.1
+  Core, ignores the new parts and says so. The 2.0 schemas stay online. New Python types in
+  `scenet.core`: `CoreParts`, `PartCapsule`, `PartDisc`, `PartPolygon`.
