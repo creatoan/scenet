@@ -360,7 +360,10 @@ def test_a_release_leaves_no_generated_file_stale(tmp_path: Path):
         (tmp_path / name).write_bytes(text.encode("utf-8"))
     (tmp_path / "changelog.d" / "a.added.md").write_bytes(b"- **A novelty.**\n")
 
-    assert prepare.main([f"{previous.major + 2}.0.0"], root=tmp_path) == 0
+    # Dated as the newest release is, which a release pull request may date after today.
+    dated = re.search(r"(?m)^## \[[^]]+\] - (\S+)$", _read(tmp_path, "CHANGELOG.md"))
+    assert dated is not None
+    assert prepare.main([f"{previous.major + 2}.0.0", dated[1]], root=tmp_path) == 0
 
     assert current - _current(tmp_path) == set()
 
