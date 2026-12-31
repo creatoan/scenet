@@ -69,7 +69,7 @@ way.
 
 - a bone: a rounded bar between two joints;
 - a blob: a round shape at one joint, or beside it with an `offset`, like pip's knot of hair;
-- a shape, for hair, an ear or the hem of a coat: `at` a joint, with the `points` of its outline.
+- a shape, for hair, an ear or clothes such as the hem of a coat: `at` a joint, with the `points` of its outline.
   Add `smooth: true` to round it.
 
 Any part can have a `fill`, from `paper` to `ink`, and a `line`, from `none` to `bold`:
@@ -283,9 +283,12 @@ both heads at the same height.
 
 ## What is not modelled
 
-A puppet has no fingers: an arm ends where its last bone ends. It has no separate clothes and holds
-no objects. Hair is a blob or a shape you add as a part. The face is a circle with brows, eyes, a
-nose and a mouth, and its expressions use a fixed list of states.
+You can draw hair and clothes as shapes, each attached to a joint, with a fill, a line and a hue.
+But a shape is rigid. It turns with its joint, and does not bend or fold as cloth does. A long coat
+attached at the waist, for example, still hangs straight when the character sits.
+
+A puppet has no fingers: an arm ends where its last bone ends. It holds no objects. The face is a
+circle with brows, eyes, a nose and a mouth, and its expressions use a fixed list of states.
 
 This is enough for Scenet to place the characters and draw figures that are easy to read. The part
 of Scenet that places things uses only outlines and points, and never the drawing. So more detailed
