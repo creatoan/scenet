@@ -51,7 +51,7 @@ are not released yet.
 The comment works with the YAML language server, a program used by VS Code, Neovim, Helix, Emacs
 (lsp-mode), IntelliJ, Zed and others. You get:
 
-- Suggestions for every key, and for every value that comes from a fixed list: the ten shot types,
+- Suggestions for every key, and for every value that comes from a fixed list: the nine shot types,
   the four balloon kinds, the nine placement zones and so on.
 - **An explanation of every key** when you point at it. For `shot:`, it says that this is the
   tightest the camera may go, and that the camera steps back when the cast does not fit. The
