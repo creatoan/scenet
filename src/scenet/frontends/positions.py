@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import yaml
+from yaml.scanner import ScannerError
 
 from scenet.safe_json import JSON_LINE_END
 from scenet.safe_json import compose as compose_json
@@ -488,6 +489,20 @@ def locate(text: str, path: tuple[str | int, ...]) -> Region | None:
 #: times faster than PyYAML's own: a line of a megabyte took most of a second.
 _FAST_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
+#: What libyaml says of an escape for half a surrogate pair, which PyYAML's own reader takes:
+#: a document that holds one has been read by that reader already, and compiled or checked.
+_REFUSED_BY_LIBYAML = "found invalid Unicode character escape code"
+
+
+def _compose_yaml(text: str) -> yaml.Node | None:
+    """The node tree of a YAML document: libyaml's, but for what only libyaml refuses."""
+    try:
+        return yaml.compose(text, Loader=_FAST_LOADER)
+    except ScannerError as exc:
+        if exc.problem != _REFUSED_BY_LIBYAML:
+            raise
+    return yaml.compose(text, Loader=yaml.SafeLoader)
+
 
 @functools.lru_cache(maxsize=TEXTS_KEPT)
 def _composed(text: str) -> _Tree | None:
@@ -498,8 +513,10 @@ def _composed(text: str) -> _Tree | None:
     """
     try:
         # A JSON document is composed into the same node tree, marked the same way (#354).
-        node = compose_json(text) if is_json(text) else yaml.compose(text, Loader=_FAST_LOADER)
-    except yaml.YAMLError:
+        node = compose_json(text) if is_json(text) else _compose_yaml(text)
+    # PyYAML's own reader, which only an escape libyaml refuses brings here, has no bound on
+    # how deep it goes, and asks `chr` for any eight digits.
+    except (yaml.YAMLError, RecursionError, ValueError):
         return None
     return None if node is None else _Tree(node)
 

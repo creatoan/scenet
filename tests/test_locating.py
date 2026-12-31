@@ -6,9 +6,12 @@ reached. Each test kills a mutant the mutation run left alive in `positions.py`.
 """
 
 import json
+from typing import Any
 
 import pytest
+import yaml
 
+import scenet
 from scenet.cli import main
 from scenet.frontends.positions import Position, Region, locate, whole_line
 
@@ -90,3 +93,44 @@ class TestAFileWithNoFinalLineEnd:
             for result in run["results"]:
                 region = result["locations"][0]["physicalLocation"]["region"]
                 assert region["endLine"] <= text.count("\n") + 1
+
+
+class TestAnEscapeLibyamlRefuses:
+    """libyaml refuses an escape for half a surrogate pair, which PyYAML's own reader takes:
+    every place in the document that held one was lost, the other faults' with it (#348)."""
+
+    def test_every_fault_is_placed(self):
+        document = 'cast: {a: {reference: alice}}\ndescription: "x \\ud800"\nwrong: 1\n'
+        assert [(found.path, found.region) for found in scenet.check(document)] == [
+            (("description",), Region(Position(2, 14), Position(2, 24))),
+            (("wrong",), Region(Position(3, 1), Position(3, 6))),
+        ]
+
+    @pytest.fixture
+    def loaders(self, monkeypatch: pytest.MonkeyPatch) -> list[object]:
+        """The loaders `positions` composes with, in turn."""
+        used: list[object] = []
+        compose = yaml.compose
+
+        def spy(stream: str, **how: Any) -> object:
+            used.append(how["Loader"])
+            return compose(stream, **how)
+
+        monkeypatch.setattr(yaml, "compose", spy)
+        return used
+
+    def test_it_is_read_again_by_pyyamls_own_loader(self, loaders: list[object]):
+        assert locate('read_again: "\\ud800"\n', ("read_again",)) is not None
+        assert loaders == [getattr(yaml, "CSafeLoader", yaml.SafeLoader), yaml.SafeLoader]
+
+    def test_no_other_refusal_is(self, loaders: list[object]):
+        assert locate("once: [\n", ("once",)) is None
+        assert loaders == [getattr(yaml, "CSafeLoader", yaml.SafeLoader)]
+
+    @pytest.mark.parametrize(
+        "rest",
+        ['b: "\\U00110000"\n', "b: " + "[" * 100_000 + "]" * 100_000 + "\n"],
+        ids=["past-the-last-character", "nested-past-the-stack"],
+    )
+    def test_what_the_second_reader_cannot_compose_either_has_no_places(self, rest: str):
+        assert locate('a: "\\ud800"\n' + rest, ("a",)) is None
