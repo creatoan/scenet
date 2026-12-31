@@ -25,3 +25,38 @@ export function notesOf(file: string, stdout: string, stderr: string): readonly 
     return said === undefined ? [] : [said];
   });
 }
+
+/** What the CLI starts each message about a failure with. */
+const PROGRAM = "scenet: ";
+
+/** A place in the document, once its file's name is taken off: `:LINE:COLUMN: MESSAGE`. */
+const PLACED = /^:(\d+):(\d+): (.*)$/;
+
+/**
+ * Why a build failed, in Scenet's words: not the command that was run, which names a
+ * temporary folder, and a line and column of the document where Scenet gave them.
+ *
+ * `error` is what `execFile` rejected with: it holds the process's `stderr`, and `code`
+ * is a string, such as `ENOENT`, when the process never ran.
+ */
+export function saidOnFailure(file: string, scratch: string, executable: string, error: unknown): string {
+  const { stderr, code, message } = error as { stderr?: string; code?: unknown; message?: string };
+  const said = (stderr ?? "").trim();
+  if (said === "") {
+    if (typeof code === "string") {
+      return `Could not run '${executable}' (${code}). Install scenet, or set scenet.executable.`;
+    }
+    return message ?? String(error);
+  }
+  return said
+    .split(/\r?\n/)
+    .map((line) => {
+      let text = line.startsWith(PROGRAM) ? line.slice(PROGRAM.length) : line;
+      text = text.replaceAll(`${scratch}/`, "").replaceAll(`${scratch}\\`, "");
+      if (!text.startsWith(`${file}:`)) return text;
+      const rest = text.slice(file.length);
+      const placed = PLACED.exec(rest);
+      return placed === null ? rest.slice(1).trim() : `line ${placed[1]}, column ${placed[2]}: ${placed[3]}`;
+    })
+    .join("\n");
+}

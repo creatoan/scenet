@@ -26,7 +26,7 @@ import * as vscode from "vscode";
 import { Checker } from "./diagnostics";
 import { ownIds } from "./figures";
 import { buildInvocation } from "./invocation";
-import { notesOf } from "./notes";
+import { notesOf, saidOnFailure } from "./notes";
 
 const run = promisify(execFile);
 
@@ -128,13 +128,16 @@ async function compile(sourcePath: string): Promise<Compiled> {
 
   const scratch = await fs.mkdtemp(join(tmpdir(), "scenet-preview-"));
   try {
+    const executable = config.get<string>("executable", "scenet");
     const { command, args, cwd } = buildInvocation({
-      executable: config.get<string>("executable", "scenet"),
+      executable,
       file: sourcePath,
       output: join(scratch, "preview.svg"),
       workspaceFolder: vscode.workspace.getWorkspaceFolder(vscode.Uri.file(sourcePath))?.uri.fsPath,
     });
-    const { stdout, stderr } = await run(command, [...args], { cwd });
+    const { stdout, stderr } = await run(command, [...args], { cwd }).catch((error: unknown) => {
+      throw new Error(saidOnFailure(sourcePath, scratch, executable, error));
+    });
 
     const written = (await fs.readdir(scratch)).filter((name) => name.endsWith(".svg")).sort();
     const panels = await Promise.all(
