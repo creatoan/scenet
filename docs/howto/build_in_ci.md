@@ -1,8 +1,11 @@
 # Build and check a comic in CI
 
-Keep the source comic in your repository, then have GitHub Actions check it, upload
-findings as pull-request annotations, build SVGs and retain them as an artifact. This
-example assumes the source is `comics/issue-01.scene.yaml`; replace that path with yours.
+This guide makes GitHub Actions, GitHub's service for running commands on each change, look after
+your comic. At every push and pull request, it checks the source file, shows what Scenet found as
+annotations on the pull request, builds the SVGs and keeps them for you to download.
+
+Your source file must be in the repository. The example assumes it is `comics/issue-01.scene.yaml`.
+Replace that path with yours, and save this as a workflow:
 
 ```{code-block} yaml
 :caption: .github/workflows/comic.yml
@@ -68,28 +71,33 @@ jobs:
         run: exit 1
 ```
 
-The check step uses `continue-on-error` so its SARIF report can be uploaded even when it
-finds problems. The final step restores the failing status after the report and build
-steps have run. The upload runs with `if: always()`; it is skipped for pull requests
-from forks because their token cannot write code-scanning results. The SVGs are available
-from the workflow run's **Artifacts** section.
+The check step has `continue-on-error`, so the job goes on when Scenet finds a problem. That way the
+report is still uploaded and the SVGs are still built. The last step then makes the job fail.
 
-Code scanning tracks an alert across runs by its rule, its file and a hash of the text at its
-line, which the upload step adds to the report. For the first two to stay the same, run
-`scenet check` from the top of the repository, as above: each file is then named by its path
-in the repository, and a file outside the folder the check runs in
-[is not](../reference/cli.md#files). The fingerprint Scenet writes beside them is for
-[other tools that read the report](../reference/cli.md#fingerprints).
+The report is written in SARIF, the format GitHub's code scanning reads. The upload step has `if:
+always()`, so it also runs after a failure. It is skipped for a pull request from a fork, because
+the token of a fork cannot write code-scanning results.
+
+You can download the SVGs from the **Artifacts** section of the workflow run.
+
+Run `scenet check` from the top of the repository, as above. Code scanning recognises an alert from
+one run to the next by its rule, its file, and a hash of the text at its line, which the upload step
+adds to the report. When you run the check from the top, Scenet names each file by its path in the
+repository, so the name stays the same. A file outside the folder the check runs in [is not named
+that way](../reference/cli.md#files). Scenet also writes a fingerprint in the report, which is for
+[other tools that read it](../reference/cli.md#fingerprints).
 
 ## Code scanning availability
 
-Code scanning is free for public repositories. Private and internal repositories need
-[GitHub Code Security enabled](https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/integrate-with-existing-tools/upload-sarif-file).
-The workflow grants `security-events: write`, which the SARIF upload requires.
+Code scanning is free for public repositories. For a private or internal repository, you need
+[GitHub Code Security
+enabled](https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/integrate-with-existing-tools/upload-sarif-file).
+The upload also needs the permission `security-events: write`, which the workflow above grants.
 
-If Code Security is not available, use `--format text` instead. It prints one
-`file:line:column: rule: message` finding per line; a [GitHub Actions problem matcher](https://github.com/actions/toolkit/blob/main/docs/problem-matchers.md)
-can turn those lines into annotations. Save this as
+If you do not have Code Security, use `--format text` instead. Scenet then prints each finding on
+one line, as `file:line:column: rule: message`. A [GitHub Actions problem
+matcher](https://github.com/actions/toolkit/blob/main/docs/problem-matchers.md), a file of patterns
+that GitHub looks for in the output, turns those lines into annotations. Save this one as
 `.github/scenet-problem-matcher.json`:
 
 ```json
@@ -126,11 +134,11 @@ can turn those lines into annotations. Save this as
 }
 ```
 
-The first matcher reports `note` diagnostics as warnings; the second handles other
-findings without interpreting `note` as a rule name.
+The first matcher shows Scenet's notes as warnings. The second shows every other finding, and leaves
+out the lines that start with `note`, so that `note` is not taken for the name of a rule.
 
-Replace the SARIF check and upload steps with these steps; keep the final failure step
-above unchanged:
+Then replace the check step and the SARIF upload step of the workflow with these two. Keep the final
+step, which makes the job fail:
 
 ```{code-block} yaml
 :caption: Part of .github/workflows/comic.yml
@@ -146,12 +154,15 @@ above unchanged:
 
 ## Inspect findings locally
 
-Run `scenet check --format sarif -o scenet.sarif comics/issue-01.scene.yaml`, then
-open `scenet.sarif` with Microsoft's [SARIF Viewer for VS Code](https://github.com/microsoft/sarif-vscode-extension).
+To read the same report on your computer, run `scenet check --format sarif -o scenet.sarif
+comics/issue-01.scene.yaml`. Then open `scenet.sarif` with Microsoft's [SARIF Viewer for VS
+Code](https://github.com/microsoft/sarif-vscode-extension).
 
-Pin the package version in CI: releases below `1.0.0` may make breaking changes in a
-minor release. Update the pin deliberately when upgrading. To check documents from a Python
-pipeline of your own, see [Outputs, batch and CI](../tutorial/python/outputs_batch_and_ci.md).
+Always give an exact version of Scenet in CI, as the workflow does. Before `1.0.0`, a minor release
+may contain breaking changes, so change the version only when you decide to upgrade.
 
-*Last checked with Scenet 0.17.0. The documentation test suite runs Python and bash examples,
-but does not execute this GitHub Actions workflow.*
+If you check documents from a Python program of your own, see [Outputs, batch and
+CI](../tutorial/python/outputs_batch_and_ci.md).
+
+*Last checked with Scenet 0.17.0. The documentation test suite runs Python and bash examples, but
+does not execute this GitHub Actions workflow.*

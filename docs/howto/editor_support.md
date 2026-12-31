@@ -1,16 +1,13 @@
 # Get completion and validation in your editor
 
-Panel documents are YAML, and Scenet publishes a JSON Schema for them. Any editor with a
-YAML language server can therefore offer completion, hover documentation and inline
-validation — with no Scenet-specific plugin at all.
-
-The schema is **generated from the compiler's own pydantic models**, so what your editor
-suggests cannot drift from what actually compiles. A test fails if the shipped copy goes
-stale.
+Your editor can suggest what to write in a Scenet document, explain each key when you point at it,
+and underline mistakes as you type. It needs a description of the language that it can read, called
+a JSON Schema, and Scenet publishes one. Any editor that supports YAML schemas can use it, without a
+special extension.
 
 ## Any editor, via a schema comment
 
-Put this on the first line of a panel document:
+Put this comment on the first line of a panel document:
 
 ```yaml
 # yaml-language-server: $schema=https://creatoan.github.io/scenet/schemas/panel.schema.json
@@ -20,25 +17,27 @@ cast:
   alice: {reference: alice}
 ```
 
-The schema URLs under `https://azias.github.io/scenet/schemas/` are retired. If a panel
-document starts with this old directive, replace it with the first line of the example above.
+The schema addresses that start with `https://azias.github.io/scenet/schemas/` no longer work. If
+your document starts with this old line, replace it with the first line of the example above:
 
 ```text
 # yaml-language-server: $schema=https://azias.github.io/scenet/schemas/panel.schema.json
 ```
 
-For other schema directives on the old host, replace `azias.github.io` with
-`creatoan.github.io` and keep the path.
+For the other schemas, replace `azias.github.io` with `creatoan.github.io` and keep the rest of the
+address.
 
-For a multi-panel document use `scene.schema.json` instead, for an
-[artwork contract](../reference/asset_contract.md#artwork-contracts) — the `*.art.yaml` beside a
-picture, declaring the figures it draws — `artwork.schema.json`, and for a
-[puppet of your own](add_your_own_character.md) — the `*.puppet.yaml` a cast member names by its
-path — `puppet.schema.json`.
+The example uses the schema for a single panel. Other files have their own, at the same address:
 
-That URL always serves the schema of the **latest release**. To validate against the release
-you have installed instead, put its minor version in the path — each release's schemas stay
-online under it:
+- `scene.schema.json`, for a document with several panels;
+- `artwork.schema.json`, for an [artwork
+  contract](../reference/asset_contract.md#artwork-contracts), the `*.art.yaml` file beside a
+  picture that says who is in it;
+- `puppet.schema.json`, for a [character of your own](add_your_own_character.md), described in a
+  `*.puppet.yaml` file.
+
+This address always gives the schema of the **latest release**. If you have an older release
+installed, put its version in the address. The schemas of every release stay available:
 
 ```{code-block} yaml
 :caption: Part of a panel document
@@ -46,76 +45,83 @@ online under it:
 # yaml-language-server: $schema=https://creatoan.github.io/scenet/v0.11/schemas/panel.schema.json
 ```
 
-`dev/` in place of the version gives `main`'s, for language not released yet.
+Write `dev/` in place of the version to get the schema of the `main` branch, which has features that
+are not released yet.
 
-That comment is understood by the YAML language server used by VS Code, Neovim, Helix,
-Emacs (lsp-mode), IntelliJ and Zed, among others. You get:
+The comment works with the YAML language server, a program used by VS Code, Neovim, Helix, Emacs
+(lsp-mode), IntelliJ, Zed and others. You get:
 
-- Completion on every key, and on every enum value — all ten shot types, all four balloon
-  kinds, all nine placement zones.
-- **Hover documentation** on every key: the line under each field of the models becomes its
-  `description` in the schema, and the language reference's card for the key opens with it.
-  Hovering `shot:` says it is the tightest the camera may go, and that it steps back when
-  the cast does not fit.
-- Inline errors for unknown keys, wrong types and out-of-range values, as you type.
+- Suggestions for every key, and for every value that comes from a fixed list: the ten shot types,
+  the four balloon kinds, the nine placement zones and so on.
+- **An explanation of every key** when you point at it. For `shot:`, it says that this is the
+  tightest the camera may go, and that the camera steps back when the cast does not fit. The
+  language reference starts its card for the key with the same text.
+- Errors underlined as you type: unknown keys, wrong types and values that are out of range.
 
 ## The VS Code extension
 
-A small extension bundles the same schemas plus a side-by-side preview:
+Scenet has a small extension for VS Code. It includes the same schemas, and shows the picture beside
+the document.
 
-1. Download `scenet.vsix` from the
-   [latest release](https://github.com/creatoan/scenet/releases/latest).
+1. Download `scenet.vsix` from the [latest
+   release](https://github.com/creatoan/scenet/releases/latest).
 2. In VS Code: **Extensions** → **⋯** → **Install from VSIX…**
 
-It contributes:
+VS Code offers to install the Red Hat YAML extension, which this one needs. You must also have
+Scenet itself installed, because the extension runs the `scenet` command. If the command is not on
+your PATH, write where it is in the setting `scenet.executable`: an absolute path works, and so does
+`uv run scenet`. If the extension cannot run the command, or the command fails, a notification tells
+you once.
 
-- Schema association for `*.panel.yaml`, `*.scene.yaml`, `*.art.yaml` and `*.puppet.yaml`, so
-  no `$schema` comment is needed.
-- **Highlighting for `.script` comic scripts**, the same as the playground's: page and
-  panel headings in Dark Horse's layout and in French, `@` directives, captions and
-  `CAP/NAME`, sound effects, cues and their parentheticals, balloon numbers, dialogue
-  apart from prose, and the front matter coloured as the YAML it is. It follows the compiler's
-  reading line for line, so a line coloured as dialogue is a line that compiles as
-  dialogue.
-- **The findings of `scenet check`**, when a panel, scene or comic script is opened or
-  saved: an actor not in the cast, an ordering cycle, a pose the puppet lacks, and every
-  other rule in the [catalogue](../reference/diagnostics.md), underlined where they are and
-  listed under **Problems** with their rule, which opens the rule's entry: why it happens, how
-  to fix it, and an example. A comic-script finding underlines its line. With no
-  workspace folder open, a finding in a file outside the document's own folder, such as a puppet
-  in a folder beside it, is on the document's first line and names the file.
-  A note, such as a balloon over the words a publisher asks for, is shown as information
-  rather than as an error, since the document still compiles; the playground does the same.
-  Set `scenet.checkDeep` to check with `--deep` as well, which costs a real compile on
-  every save, and `scenet.checkOnSave` to turn checking off.
-- **Scenet: Preview panel**, which compiles the current document and shows the SVG beside
-  it.
+The extension gives you:
 
-Both shell out to the `scenet` command, so they need the compiler installed. If it is not
-on your PATH, set `scenet.executable` — `uv run scenet` works, as does an absolute path.
-If it cannot be run, or fails, a notification says so once, rather than the Problems list
-staying quietly empty.
+- **Schemas without the comment.** It applies the right schema to `*.panel.yaml`, `*.scene.yaml`,
+  `*.art.yaml` and `*.puppet.yaml`.
+- **Colours in `.script` comic scripts**, the same as in the playground. It colours page and panel
+  headings, in Dark Horse's layout and in French; `@` directives; captions and `CAP/NAME`; sound
+  effects; the names of speakers and the words in parentheses after them; balloon numbers; dialogue,
+  in a different colour from prose; and the front matter as YAML. It reads each line as Scenet does,
+  so a line coloured as dialogue is compiled as dialogue.
+- **The findings of `scenet check`**, when you open or save a panel, a scene or a comic script. It
+  underlines each one and lists it under **Problems**. Examples are a character who is not in the
+  cast, an order that contradicts itself, or a pose the character does not have. Click the name of
+  the rule to open its entry in [the catalogue](../reference/diagnostics.md), which says why it
+  happens and how to fix it, with an example.
+- **Scenet: Preview panel**, a command that compiles the document and shows the SVG beside it.
 
-It depends on the Red Hat YAML extension, which VS Code will offer to install for you.
+A few details about the findings:
+
+- In a comic script, the whole line is underlined.
+- A note is shown as information and not as an error, because the document still compiles. The
+  playground does the same. One such note says that a balloon has more words than a publisher asks
+  for.
+- If you have no workspace folder open, and a finding is in a file outside the document's own
+  folder, such as a puppet in a folder beside it, the finding is shown on the first line of the
+  document and names the file.
+- Turn on `scenet.checkDeep` to check with `--deep` as well. This compiles the document at every
+  save, so it is slower.
+- Use `scenet.checkOnSave` to turn checking off.
 
 ## Findings the schema cannot see
 
-The schema catches typos and wrong types. It cannot catch an actor id in `staging` that is
-not in `cast`, an ordering cycle, or a pose the puppet does not have: those are what
-[`scenet check`](../reference/cli.md#scenet-check) is for. Its SARIF output can be read by
-Microsoft's [SARIF Viewer](https://marketplace.visualstudio.com/items?itemName=MS-SarifVSCode.sarif-viewer)
-extension, so you can see them in VS Code without the Scenet extension, or open a report
-CI wrote:
+The schema finds misspelt keys and wrong types. It cannot see that `staging` names a character who
+is not in `cast`, that an order contradicts itself, or that a character does not have the pose you
+wrote. For those, use [`scenet check`](../reference/cli.md#scenet-check).
+
+You can see its findings in VS Code without Scenet's extension. Install Microsoft's [SARIF
+Viewer](https://marketplace.visualstudio.com/items?itemName=MS-SarifVSCode.sarif-viewer), and write
+the findings to a file:
 
 ```bash
 scenet check --format sarif -o scenet.sarif examples/gallery/01-two-characters.panel.yaml
 ```
 
-Then open `scenet.sarif` in VS Code. The viewer opens its results panel, underlines each
-finding in its document, and lists it under **Problems** with its rule.
+Then open `scenet.sarif` in VS Code. The viewer opens its results panel, underlines each finding in
+its document, and lists it under **Problems** with its rule. You can open a report written by CI in
+the same way.
 
-The viewer reads a file, so it shows the findings as they were when you ran the command.
-Run it again after a fix to see them go.
+The viewer shows the findings as they were when you ran the command. After you correct something,
+run the command again.
 
 ## Generating the schema yourself
 
@@ -130,8 +136,8 @@ scenet schema --book-core -o book-core.schema.json
 scenet schema --findings -o findings.schema.json
 ```
 
-Each goes to stdout without `-o`. This is the same command CI runs, and the same one that
-produces the copies shipped in the extension.
+Without `-o`, the command prints the schema. The copies in the extension are made with this same
+command, and CI runs it too.
 
 From Python:
 
@@ -150,25 +156,24 @@ assert "steps back" in schema["$defs"]["CameraSpec"]["properties"]["shot"]["desc
 document = json.dumps(schema, indent=2, sort_keys=True)
 ```
 
-Not `PanelIR.model_json_schema()`. That describes the IR, which is the language *after*
-the frontend has rewritten its conveniences away, and it rejects nearly every document
-anyone actually writes: to the IR, `alice left_of bob` should have been an object, and
-`- say:` is a wrapper it has never heard of.
+Use these functions and not `PanelIR.model_json_schema()`. `PanelIR` is the form Scenet gives a
+document after reading it, and a schema made from it would reject nearly every document people
+write. For example, it does not accept the sentence `alice left_of bob`, which by then has become an
+object, and it does not know `- say:`.
 
 ## Why it is generated and not written
 
-A hand-written schema is a second definition of the language, and second definitions
-drift. Within a release or two the editor is suggesting a key the compiler rejects, or
-failing to suggest one it accepts, and nobody notices because nothing checks.
+Scenet generates the schema from the Python classes that it uses to read documents, its pydantic
+models. So your editor suggests what Scenet really accepts. If we wrote the schema by hand, we would
+have two descriptions of the language, and sooner or later they would disagree. When we add
+something to the language, your editor gets the new key, its explanation and its list of values from
+the same place.
 
-Here there is one definition — the pydantic models — and the schema is a projection of it.
-The prose in the models is the prose in your editor's hover. The enum in the models is the
-enum in your completion list. Adding a construct to the language updates both by
-construction.
+The models do not contain everything you can write. Some forms are shortcuts that Scenet rewrites as
+it reads: staging sentences, script entries such as `- say:`, `place:`, and panels that say only
+what they change. `scenet.schema` adds these to the schema, and beside each a comment names the code
+that reads it.
 
-The one thing a projection of the models cannot know is the surface syntax: staging
-sentences, verb-tagged script entries, `place:`, and scene panels that state only what
-they change. Those are put back by `scenet.schema`, each beside a note of the frontend
-code it mirrors, and a test validates every document in `examples/` against the shipped
-copy. Checking the schema against itself was not enough: it agreed with itself
-perfectly while rejecting 21 of the 22 gallery documents.
+Two tests keep the schema right. One fails if the published copy is out of date. The other checks
+every document in `examples/` against that copy. We added the second because an early schema was
+consistent with itself and still rejected 21 of the 22 gallery documents.

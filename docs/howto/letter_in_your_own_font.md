@@ -1,7 +1,7 @@
 # Letter in your own font
 
-Scenet letters in Comic Neue, which ships with it. To letter in a face of your own, put the
-font files beside your document and name them in `lettering`.
+Scenet writes the text of your comic in Comic Neue, a font that comes with it. To use another font,
+put its files beside your document and name them under `lettering`.
 
 ## Keep the fonts beside the document
 
@@ -14,13 +14,14 @@ comic/
     └── Comic-BoldItalic.ttf
 ```
 
-Paths are read relative to the folder the document is in, so `fonts/Comic-Regular.ttf` is found
-wherever you run `scenet` from, and the folder can move as a whole. An absolute path is refused,
-and so is a backslash: write `/` between folders, on Windows too.
+Scenet reads the path from the folder the document is in, so it finds `fonts/Comic-Regular.ttf`
+wherever you run `scenet` from. You can also move the whole folder. Scenet refuses an absolute path,
+and a path with a backslash: write `/` between folders, on Windows too.
 
 ## Name the faces
 
-One file for every face:
+A face is one style of a font, such as its regular or its italic. You can use one file for
+everything:
 
 ```{code-block} yaml
 :caption: Part of comic/chapter-one.scene.yaml
@@ -28,8 +29,8 @@ One file for every face:
 lettering: {font: fonts/Comic-Regular.ttf}
 ```
 
-Or a file per face — `regular` for dialogue, `italic` for captions, `bold_italic` for
-[emphasis](../reference/language/script.md#saytext):
+Or you can give a file for each face. Scenet uses `regular` for dialogue, `italic` for captions, and
+`bold_italic` for [stressed words](../reference/language/script.md#saytext):
 
 ```{code-block} yaml
 :caption: Part of comic/chapter-one.scene.yaml
@@ -41,9 +42,9 @@ lettering:
     bold_italic: fonts/Comic-BoldItalic.ttf
 ```
 
-Put `lettering:` beside `panels:` and every panel inherits it. In a comic script, put it in the
-front matter. A face you leave out is set in one you named, and `scenet build` says so when that
-happens:
+Put `lettering:` beside `panels:` and every panel uses it. In a comic script, put it in the front
+matter, the settings at the top of the script. If you leave out a face, Scenet uses one of those you
+named, and `scenet build` tells you:
 
 ```text
 note (one): no italic face is named in lettering.font, so italic captions are set in Comic Regular; name one as `italic:`
@@ -51,7 +52,7 @@ note (one): no italic face is named in lettering.font, so italic captions are se
 
 ## Build and check
 
-Nothing else changes:
+You check and build the document as before:
 
 <!--- skip: next -->
 
@@ -60,14 +61,15 @@ scenet check comic/chapter-one.scene.yaml
 scenet build comic/chapter-one.scene.yaml -o out/
 ```
 
-`scenet check` reports a font that is missing, absolute, or not a TrueType or OpenType file as
-`font-file`, on the line that names it. The SVG it writes is self-contained, as it always is: the
-lettering is glyph outlines, so whoever opens the file needs no font installed.
+If a font file is missing, has an absolute path, or is not a TrueType or OpenType font, `scenet
+check` reports `font-file` on the line that names it.
+
+Whoever opens the SVG does not need the font. Scenet draws the letters as shapes in the file.
 
 ## From Python
 
-Compile from a file, or give text the folder its fonts are in, and hand the fonts the compile
-returns to the renderer:
+Compile the document from its file. If you have only its text, also give the folder its fonts are
+in, as `base`. The compile returns the fonts it read, in `resources`. Give them to `render`:
 
 <!--- skip: next -->
 
@@ -82,20 +84,23 @@ for name, result in book.panels.items():
     Path(f"{name}.svg").write_text(render(result.core, resources=book.resources))
 ```
 
-The Panel Core records each face by family, style and a digest of the file — never where it was —
-and `render` refuses a Core whose fonts it was not given, rather than draw its lettering in a face
-it was not measured in.
+The compiled panel, called the Panel Core, records each face by its family, its style and a digest
+of the file, which is a short code calculated from its contents. It does not record where the file
+was. If you do not give `render` the fonts, it raises an error. In another font, the text would no
+longer fit the balloons that were measured for it.
 
 ## In the playground
 
-**Font…**, above the editor, adds `.ttf` and `.otf` files to the document's `fonts/` folder; name
-them as above. They last as long as the tab: a reload, or a share link, does not keep them.
+**Font…**, above the editor, adds `.ttf` and `.otf` files to the document's `fonts/` folder. Name
+them in the document as shown above. The playground keeps them only while the tab is open: they are
+lost when you reload the page, and a share link does not contain them.
 
 ## Keep Source Sans Pro
 
-Up to Scenet 0.17 the default was Source Sans Pro. It still ships, so that a Panel Core compiled then
-is drawn in the face it names. To letter in it, copy its folder out of the package, in the folder your
-document is in:
+Up to version 0.17, Scenet used Source Sans Pro by default. Scenet still includes it, so that a
+Panel Core compiled with those versions is drawn in the font it names.
+
+To go on using it, copy its folder out of the package. Run this in the folder your document is in:
 
 <!--- skip: next -->
 
@@ -103,8 +108,9 @@ document is in:
 python -c "import pathlib, shutil, scenet; shutil.copytree(pathlib.Path(scenet.__file__).parent / 'fonts/source-sans-pro', 'fonts', dirs_exist_ok=True)"
 ```
 
-or take [the three files from the repository](https://github.com/creatoan/scenet/tree/main/src/scenet/fonts/source-sans-pro).
-Then name them:
+You can also take [the three files from the
+repository](https://github.com/creatoan/scenet/tree/main/src/scenet/fonts/source-sans-pro). Then
+name them:
 
 ```{code-block} yaml
 :caption: Part of comic/chapter-one.scene.yaml
@@ -118,7 +124,9 @@ lettering:
 
 ## Which fonts
 
-Any TrueType or OpenType font you are licensed to use. The faces letterers use are mostly
-commercial or free only on their own terms, which is why Scenet cannot ship one and lets you name
-yours. Check that your licence allows what you do with the output: lettering drawn as outlines is
-a rendering of the font, which most licences allow and some restrict.
+You can use any TrueType or OpenType font that you have a licence for. Most fonts made for comics
+are sold, or are free only under their own conditions. That is why Scenet does not include them and
+lets you name yours.
+
+Check that your licence allows what you do with the pictures. Scenet draws the letters as outlines,
+which most licences allow and some restrict.

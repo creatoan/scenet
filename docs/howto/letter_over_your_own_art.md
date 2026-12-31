@@ -1,9 +1,9 @@
 # Letter over your own art
 
-Scenet draws its own backdrops, as tonal masses. When you already have a picture — a painted
-background, pencils from an artist, a render from another tool — name it as the setting, and
-Scenet draws the cast in front of it and letters the panel by its usual rules: balloons in
-reading order, never over a face, tails to the mouth.
+You may already have a picture for a panel: a painted background, an artist's pencils, or an image
+from another program. Name it in the panel's setting. Scenet then uses it instead of the simple
+backdrop it would draw, puts its characters in front, and adds the balloons by its usual rules: in
+reading order, never over a face, with their tails pointing at the mouth.
 
 ## Keep the picture beside the document
 
@@ -14,9 +14,9 @@ comic/
     └── p01-street.png
 ```
 
-A PNG or a JPEG. The path is read relative to the folder the document is in, as a
-[font's](letter_in_your_own_font.md) is: `art/p01-street.png` is found wherever you run `scenet`
-from. An absolute path is refused, and so is a backslash.
+The picture must be a PNG or a JPEG. As for a [font](letter_in_your_own_font.md), Scenet reads the
+path from the folder the document is in, so it finds `art/p01-street.png` wherever you run `scenet`
+from. It refuses an absolute path, and a path with a backslash.
 
 ## Name it
 
@@ -29,55 +29,64 @@ setting:
   weather: rain     # optional: drawn over the picture
 ```
 
-`cover` fills the panel and crops what overhangs, equally on both sides; `contain` shows the whole
-picture, and the panel shows round it. Either way the picture is centred and never stretched.
-`image` stands instead of a `place` or `masses`, never beside them; a panel that inherits a place
-from a scene's defaults leaves it out with `place: null` beside its image.
+`fit` says how the picture fills the panel:
 
-The compiler lays out from the picture's size alone. It does not know there is a doorway in
-it, so it will happily put a balloon there — the panel's own figures are what balloons avoid.
-When the people are in the picture, see
-[Letter the people in your own art](letter_the_figures_in_your_art.md): a contract beside the
-picture says where each face and mouth is, and keep-out regions mark what lettering should stay
-off.
+- `cover` fills the whole panel. Whatever is too wide or too tall is cropped, equally on both sides.
+- `contain` shows the whole picture, with the panel visible around it.
+
+Both centre the picture, and neither stretches it.
+
+Use `image` instead of `place` or `masses`, never with them. If the panel inherits a place from the
+scene's defaults, write `place: null` beside `image` to remove it.
+
+Scenet uses only the size of the picture. It does not know that there is a doorway in it, for
+example, and may put a balloon over it. It keeps balloons off its own characters only. If there are
+people in your picture, see [Letter the people in your own art](letter_the_figures_in_your_art.md).
+There you write a file that says where each face and mouth is, and which areas the balloons should
+avoid.
 
 ## Build it
-
-Linked, the SVG names the picture by the path you wrote, so it finds it when the SVG is beside
-the document — where `scenet build` writes by default:
 
 ```bash
 scenet check examples/gallery/34-supplied-art.scene.yaml
 scenet build examples/gallery/34-supplied-art.scene.yaml
 ```
 
-Written anywhere else, the picture is copied beside the SVG, at the path it is linked by, and
-the build says so: `-o out/` writes `out/art/…` beside `out/…svg`. Put on the web as an `<img>`,
-or turned into a PNG, a linked picture is not found — an SVG shown as an image loads no file it
-links to. `--embed-images` writes the picture's bytes into the SVG instead, so the file stands
-alone:
+By default, the SVG does not contain the picture. It links to it by the path you wrote. This works
+when the SVG is beside the document, which is where `scenet build` writes it. If you write the SVG
+somewhere else, Scenet copies the picture too and tells you: with `-o out/`, the picture goes to
+`out/art/…` and the SVG to `out/…svg`.
+
+A linked picture does not show when the SVG is in the `<img>` of a web page, or when a program turns
+the SVG into a PNG. An SVG shown as an image cannot load other files. For these uses, add
+`--embed-images`, which puts the picture inside the SVG:
 
 ```bash
 scenet build examples/gallery/34-supplied-art.scene.yaml -o out/ --embed-images
 ```
 
-`scenet check` reports a picture that is missing, absolute, not a PNG or JPEG, or turned by its
-EXIF orientation as `image-file`, on the line that names it. That last one is refused because
-viewers disagree on obeying the tag: save the picture with its pixels turned instead.
+`scenet check` reports `image-file`, on the line that names the picture, when the picture:
+
+- is missing;
+- has an absolute path;
+- is not a PNG or a JPEG;
+- is turned by its EXIF orientation, a tag that cameras write to say which way up a photo is. Some
+  programs obey the tag and others ignore it, so Scenet refuses it. Open the picture in an image
+  editor, turn it, and save it again.
 
 ## In the playground
 
-**Image…**, above the editor, adds `.png` and `.jpg` files to the document's `art/` folder; name
-them as above, `setting: {image: art/Name.png}`. They last as long as the tab: a reload, or a share
-link, does not keep them. The preview and every download embed the picture, so a downloaded SVG
-or PNG stands alone.
+**Image…**, above the editor, adds `.png` and `.jpg` files to the document's `art/` folder. Name
+them as above: `setting: {image: art/Name.png}`. The playground keeps them only while the tab is
+open: they are lost when you reload the page, and a share link does not contain them. The preview
+and the downloads have the picture inside them, so an SVG or a PNG you download needs no other file.
 
 ## Say what it shows
 
-A screen reader reads each panel as one image, named by its description and then its lettering
-(see [Make a panel a screen reader can read](make_accessible_output.md)). Scenet cannot see your
-picture, so a generated description says nothing about it — not the place, not the hour, only the
-weather it drew on top. Write the description yourself:
+A screen reader reads each panel as one image: first its description, then its text (see [Make a
+panel a screen reader can read](make_accessible_output.md)). Scenet cannot see your picture. The
+description it generates does not say what the picture shows, neither the place nor the time of day.
+It mentions only the weather that Scenet drew on top. So write the description yourself:
 
 ```{code-block} yaml
 :caption: Part of a panel in comic/chapter-one.scene.yaml
@@ -87,8 +96,9 @@ description: A brick street at dusk, every window lit. Alice points up at them; 
 
 ## From Python
 
-Give text the folder its files are in — or, with no folder at all, the files themselves by the
-path the document writes — and hand the pictures the compile returns to the renderer to embed:
+When you compile from text, use `base` to give either the folder the files are in, or the files
+themselves, each under the path the document writes. The compile returns the pictures in
+`resources`. Give them to `render` to embed them:
 
 ```python
 import scenet

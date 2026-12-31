@@ -1,10 +1,12 @@
 # Letter the people in your own art
 
-[Letter over your own art](letter_over_your_own_art.md) puts a picture behind Scenet's own cast.
-When the people are already in the picture — pencils from an artist, a painted scene, a still from
-a film — cast *them* instead, and Scenet letters around them by its usual rules: balloons in
-reading order, never over a face, tails to the mouth. It never looks at the picture to do it. You
-tell it, once, where each face and mouth is, in a file beside the picture.
+Use this guide when the people are already in your picture: an artist's pencils, a painted scene, a
+still from a film. Scenet adds the balloons around them by its usual rules: in reading order, never
+over a face, with their tails pointing at the mouth.
+
+Scenet never looks at the picture. You tell it once where each face and mouth is, in a small file
+beside the picture. If you want Scenet's own characters in front of your picture instead, see
+[Letter over your own art](letter_over_your_own_art.md).
 
 ## Keep the picture and its contract together
 
@@ -16,14 +18,15 @@ comic/
     └── p01-street.art.yaml
 ```
 
-The contract is named after its picture, its extension replaced: `p01-street.png` has
-`p01-street.art.yaml`. Nothing in the panel names it, so the two cannot be paired wrongly, and
-they move together.
+The small file is called an artwork contract. Give it the name of the picture, with `.art.yaml` in
+place of the extension: the contract of `p01-street.png` is `p01-street.art.yaml`. Scenet finds it
+by that name, so you do not name it in the panel. When you move the picture, move the contract with
+it.
 
 ## Measure the picture
 
-Open the picture in any image editor that shows pixel coordinates, `x` rightward and `y` downward
-from the top left, and write down what it draws:
+Open the picture in an image editor that shows coordinates in pixels. `x` is the distance from the
+left edge, and `y` the distance from the top. Write down where things are:
 
 ```{code-block} yaml
 :caption: comic/art/p01-street.art.yaml
@@ -42,22 +45,25 @@ keep_out:
   - [[400, 1200], [900, 1200], [900, 1700], [400, 1700]]   # the shop sign
 ```
 
-- **`face`** is a disc no balloon, caption or sound effect may cover. Make it generous: the whole
-  head and a little air. A tail stops on its edge.
-- **`mouth`** is where a tail aims — or wherever the sound comes from: a radio, a hand over a
-  mouth. Without one, a tail aims at the face's centre.
-- **`body`** is optional: the silhouette a balloon pays to cover. A balloon may rest on its own
-  speaker's shoulder for half the price.
-- **`keep_out`** is optional: what the panel is about, which lettering should stay off — a sign, a
-  hand, a clue. It is a cost, not a rule; a crowded panel covers one before it fails.
+- **`face`** is a circle that no balloon, caption or sound effect may cover. Make it generous: the
+  whole head and a little space around it. A balloon's tail stops at its edge.
+- **`mouth`** is the point the tail aims at. It can be any place the sound comes from, such as a
+  radio or a hand over a mouth. If you leave it out, the tail aims at the centre of the face.
+- **`body`** is optional. It is the outline of the person, which Scenet tries not to cover with
+  balloons. Covering part of the speaker's own body counts half as much, so a balloon may rest on
+  its speaker's shoulder.
+- **`keep_out`** is optional. It marks what the reader must see, such as a sign, a hand or a clue.
+  Scenet tries to keep balloons off these areas, but in a crowded panel it may cover one.
 
-Declare everybody the picture draws, not only those who speak. A face nobody casts is still a face,
-and still kept clear.
+Describe everybody in the picture, including people who do not speak. Scenet keeps the balloons off
+their faces too.
 
-`size` must be the picture's own. A contract measured on another export of the picture is refused:
-measure again on this one, or scale every coordinate by the same factor and change `size` with
-them. The [schema](editor_support.md) completes and checks the keys as you type, and the full
-format is in the [asset contract](../reference/asset_contract.md#artwork-contracts).
+`size` must be the exact size of the picture. If you export the picture again at another size,
+Scenet refuses the old contract. Either measure again, or multiply every coordinate by the same
+factor and change `size` to match.
+
+Your editor can complete and check this file as you type, with [its schema](editor_support.md). The
+full format is in the [asset contract](../reference/asset_contract.md#artwork-contracts).
 
 ## Cast them
 
@@ -73,14 +79,16 @@ script:
   - say: {by: ben, text: "Somewhere they won't look."}
 ```
 
-`figure:` takes the place of `reference:`. The cast id is yours; the figure's name is the
-contract's. Nothing else a puppet takes applies — no `pose`, no `at`, no `facing`, no `camera`, no
-`staging` — because the artist already framed and posed everyone; `scenet check` says so if one is
-written. See [what does not apply](../reference/language/cast.md#castidfigure).
+Write `figure:` where you would write `reference:` for one of Scenet's own characters. You choose
+the name on the left. The name after `figure:` is the one in the contract.
 
-In a scene or a comic script, the defaults or the front matter can cast every figure of a chapter.
-Each panel holds those its own picture draws; a line spoken in a panel by somebody its picture does
-not draw is the finding, and lists who it does.
+Do not write `pose`, `at`, `facing`, `camera` or `staging`. The artist has already posed and framed
+everybody, so they have no use here, and `scenet check` reports them. See [what does not
+apply](../reference/language/cast.md#castidfigure).
+
+In a scene or a comic script, you can cast everybody in the chapter once, in the defaults or the
+front matter. Each panel then keeps only the people its own picture contains. If somebody speaks in
+a panel whose picture does not contain them, `scenet check` reports it and lists who is there.
 
 ## Check it against the picture
 
@@ -89,39 +97,47 @@ scenet check examples/gallery/35-figures.scene.yaml
 scenet build examples/gallery/35-figures.scene.yaml -o out/ --debug --embed-images
 ```
 
-`scenet check` reads the contract without the solver. A contract that cannot be read is reported in
-the contract itself, at the line at fault (`artwork-contract`), and a figure the picture does not
-draw at the line that names it (`unknown-figure`).
+`scenet check` reads the contract without working out the layout. It reports two kinds of mistake:
 
-The debug overlay, `out/35-figures.platform.debug.svg`, draws every face, mouth, body and keep-out
-the contract declares, in the panel's units. Lay it over the panel's SVG — a page with one image on
-top of the other, at half opacity, will do — and every disc should ring a face and every mouth sit
-on one. That is the whole check, and the gallery's `35-figures` example passes it by construction:
-`scripts/make_gallery_figures.py` paints its picture and writes its contract from the same numbers.
+- `artwork-contract`: the contract cannot be read. The finding is at the wrong line of the contract.
+- `unknown-figure`: the panel names somebody the contract does not have. The finding is at the line
+  that names them.
+
+To check your measurements, use the overlay that `--debug` writes,
+`out/35-figures.platform.debug.svg`. It draws every face, mouth, body and keep-out area of the
+contract, in the panel's units. Lay it over the panel's SVG, for example in a web page with one
+image on top of the other at half opacity. Every circle should surround a face, and every mouth
+should be on a mouth.
+
+In the gallery's `35-figures` example they always match, because the script
+`scripts/make_gallery_figures.py` paints the picture and writes the contract from the same numbers.
 
 ## Fit and crop
 
-The contract's coordinates go through the same `fit` as the picture, so a face is kept clear exactly
-where the picture draws it under `cover` and `contain` alike. `cover` crops what overhangs: a face
-partly cropped is kept clear for the part in view, and a tail to a mouth cropped away ends on the
-frame, aimed at it — `scenet build` notes it. `fit: contain` shows the whole picture.
+Scenet applies the panel's `fit` to the contract as well as to the picture. So with `cover` and with
+`contain`, the protected circle is exactly where the face is drawn.
+
+`cover` crops what does not fit in the panel. If a face is partly cropped, Scenet protects the part
+you can see. If a mouth is cropped away, the tail ends at the frame, pointing towards the mouth, and
+`scenet build` tells you. To show the whole picture, use `fit: contain`.
 
 ## In the playground
 
-**Image…** adds the contract the same way as the picture: pick `p01-street.png` and
-`p01-street.art.yaml` together, and both land in the document's `art/` folder, where the panel finds
-them. They last as long as the tab.
+**Image…** adds the contract too. Select `p01-street.png` and `p01-street.art.yaml` together, and
+both go into the document's `art/` folder, where the panel finds them. The playground keeps them
+only while the tab is open.
 
 ## Over MCP
 
-Send the contract in `files` beside the picture, by the path the document would find it at:
-`{"art/p01-street.png": "<base64>", "art/p01-street.art.yaml": "<base64>"}`. A finding in the
-contract is then reported at the line naming the picture, with the contract's own line in its
-message.
+A program that calls Scenet's [MCP server](../reference/mcp.md) sends the contract in `files`,
+beside the picture, each under the path the document would use: `{"art/p01-street.png": "<base64>",
+"art/p01-street.art.yaml": "<base64>"}`. If there is a mistake in the contract, the finding is at
+the line of the document that names the picture, and its message gives the line of the contract.
 
 ## From Python
 
-Give the text the files it names — the picture and its contract — or the folder they are in:
+When you compile from text, use `base` to give the picture and its contract, or the folder they are
+in:
 
 ```python
 import scenet

@@ -1,10 +1,10 @@
 # Compile a sequence of panels
 
-Consecutive panels in a scene are mostly identical — the same cast, the same staging, the
-same camera — with one thing changed. Restating all of it per panel is tedious, and it is
-where continuity errors come from: the ones readers notice.
+Panels that follow each other are often almost the same: the same characters, in the same places,
+with one thing changed. If you write everything again for each panel, it takes time, and sooner or
+later a detail differs where it should not. Readers notice those mistakes.
 
-So a panel can state only what differs from another one.
+Instead, write one panel in full, and in the next one write only what changes.
 
 ## `over:` — sparse override
 
@@ -23,10 +23,12 @@ panels:
     camera: {shot: close_up}  # move in
 ```
 
-The keyword is borrowed from [OpenUSD's composition arcs](../explanation/prior_art.md),
-where `over` means exactly this: name a parent, then state the difference. A comic script
-writes the same thing as an `@over:` directive; see
-[Write a panel as a comic script](write_a_comic_script.md#one-panel-over-another).
+`reaction` is drawn over `establishing`: it has the same cast and the same staging, and only the
+camera is different.
+
+Scenet took the word `over` from [OpenUSD](../explanation/prior_art.md), a format for 3D scenes,
+where it means the same: name a parent, then write the difference. In a comic script, you write
+`@over:`; see [Write a panel as a comic script](write_a_comic_script.md#one-panel-over-another).
 
 ```python
 import scenet
@@ -55,13 +57,13 @@ assert reaction > establishing
 
 ## Merge rules
 
-Two rules, and they are worth knowing precisely:
+Scenet combines a panel with its parent by two rules:
 
-- **Mappings merge recursively.** Overriding one actor's pose leaves the rest of that
-  actor, and every other actor, alone.
-- **Lists replace wholesale.** Give a panel its own `staging:` and you replace the
-  parent's entirely — there is no appending. A list has no keys to merge on, and guessing
-  at identity by position would be worse than a clear rule.
+- **Settings with names are combined one by one.** If you change the pose of one character, the rest
+  of that character stays as it was, and so do the other characters.
+- **A list is replaced as a whole.** If you write a `staging:` in a panel, it replaces the parent's
+  entire list. You cannot add to the parent's list, because its items have no names by which Scenet
+  could tell which one you mean.
 
 ```python
 import scenet
@@ -88,11 +90,13 @@ assert alice.reference == "alice"
 
 ### Leaving something out
 
-A third rule takes something away: **`null` removes what it would have inherited**, as JSON Merge
-Patch ([RFC 7396](https://www.rfc-editor.org/rfc/rfc7396.html)) has it — "If the value is null,
-remove". It reaches whatever lies beneath, the panel it is `over:` and the scene's defaults alike.
-A cast member who goes takes every staging relation that names them along, since none can hold in
-a panel they are not in; `scenet check` notes each one as `dropped-relation`.
+A third rule removes something: **write `null` to leave out what the panel would inherit**. It works
+for what comes from the panel it is `over:`, and for what comes from the scene's defaults. The rule
+is the one of JSON Merge Patch ([RFC 7396](https://www.rfc-editor.org/rfc/rfc7396.html)).
+
+When you leave out a character, Scenet also leaves out the staging lines that name them, since those
+lines mean nothing without them. `scenet check` tells you about each one, with a `dropped-relation`
+note.
 
 ```python
 import scenet
@@ -111,9 +115,10 @@ panels:
 assert [actor.id for actor in panels["alone"].core.actors] == ["alice"]
 ```
 
-All but one, while the member left out is heard from off panel: `bob looking_at carol` still holds
-when Carol speaks `off_panel` in that panel, and Bob turns toward her side of the frame. Her line
-ends on the side she was written to stand on, as a comic script's `CAROL (OP)` does.
+There is one exception: a character who is left out but still heard. In the next example, Carol is
+not drawn but speaks `off_panel`. The line `bob looking_at carol` still applies, and Bob turns
+toward her side of the panel. The tail of her balloon also points to that side, the side where she
+would have stood. In a comic script, `CAROL (OP)` does the same.
 
 ```python
 import scenet
@@ -135,13 +140,12 @@ panels:
 assert bob.gaze_aim[0] < 0  # toward the left, where she stood
 ```
 
-A `null` inside a list is left as it is: a list is replaced whole, never merged into.
+A `null` inside a list has no special meaning, because Scenet replaces a list as a whole.
 
 ## Shared defaults
 
-Anything alongside `panels:` is a default every panel inherits, which saves restating the
-panel size on each one -- except a `description` and a `script`, which say what one panel shows
-and says, and the [document's own keys](../reference/language/document.md), such as `scenet: 1`:
+Whatever you write beside `panels:` is a default that every panel inherits. You can give the size of
+the panels once, for example:
 
 ```python
 import scenet
@@ -158,10 +162,16 @@ panels:
 assert all(result.core.width == 1200.0 for result in panels.values())
 ```
 
-One key is never inherited: a [`description`](../reference/language/description.md#description) says what
-one picture shows, to a reader who cannot see it. Beside `panels:` it is refused, and a panel
-drawn `over:` another does not take its parent's, since it is a different picture — it writes
-its own, or has one generated:
+Three things are not inherited this way:
+
+- **A `script`.** It is what one panel says, so Scenet refuses it beside `panels:`.
+- **A [`description`](../reference/language/description.md#description).** It tells a reader who
+  cannot see the picture what one panel shows. Scenet refuses it beside `panels:` too.
+- **The [document's own keys](../reference/language/document.md)**, such as `scenet: 1`. They are
+  about the file, not about a panel.
+
+A panel drawn `over:` another does not take its parent's description either, because it is a
+different picture. Write one for it, or Scenet generates one:
 
 ```python
 from scenet import parse_scene
@@ -177,9 +187,10 @@ assert panels["first"].description == "Alice waits in the rain."
 assert panels["second"].description is None
 ```
 
-And one key is only ever the document's: [`direction`](../reference/language/direction.md#direction), which
-way the comic is read. Written beside `panels:`, every panel reads that way; written on a panel,
-it is refused as `panel-direction`, since a sequence is read one way throughout:
+[`direction`](../reference/language/direction.md#direction), which says which way the comic is read,
+is for the whole document. Write it beside `panels:`, and every panel is read that way. If you write
+it in a panel, Scenet refuses it as `panel-direction`, since a sequence is read in one direction
+throughout:
 
 ```python
 from scenet import Direction, parse_scene
@@ -197,7 +208,8 @@ assert {panel.direction for panel in panels.values()} == {Direction.RTL}
 
 ## Chains and cycles
 
-`over:` chains as deep as you like. A cycle is a compile error rather than a hang:
+A panel can be over a panel that is itself over another, as many times as you like. If the panels go
+round in a circle, Scenet reports an error:
 
 ```python
 import scenet
@@ -211,9 +223,8 @@ except CompositionError as exc:
 
 ## Panels are compiled independently
 
-Each panel is compiled on its own, and nothing about its composition depends on what sits
-beside it. That is deliberate: if a panel laid out differently in a sequence than it did
-alone, panels would not be reusable and golden-file tests would mean nothing.
+Scenet compiles each panel on its own. The panels beside it do not change how it is laid out. So you
+can use the same panel in another sequence and get the same picture.
 
 ## Rendering the whole thing
 
@@ -221,9 +232,9 @@ alone, panels would not be reusable and golden-file tests would mean nothing.
 scenet build examples/gallery/12-sequence.scene.yaml --strip
 ```
 
-`--strip` writes one extra file laying every panel out side by side in reading order, on
-top of the individual SVGs — from the right, for a sequence read right to left. From Python that is
-{func}`render_strip <scenet.emit.strip.render_strip>`:
+This writes an SVG for each panel. With `--strip`, it also writes one more file with all the panels
+side by side in reading order. If the sequence is read right to left, the first panel is on the
+right. From Python, use {func}`render_strip <scenet.emit.strip.render_strip>`:
 
 ```python
 import scenet
@@ -239,13 +250,14 @@ strip = render_strip([(name, result.core) for name, result in panels.items()])
 assert strip.lstrip().startswith("<?xml")
 ```
 
-Panel order in the output follows declaration order in the source, which is reading order.
-Each panel in the strip looks exactly as it does on its own: it is clipped to its frame, so a
-figure cropped by the shot stops at the panel's edge rather than running into the gutter.
+The panels come in the order you wrote them, which is the order they are read in. Each one looks the
+same in the strip as on its own. A character cropped by the edge of a panel does not run into the
+space between the panels.
 
 ## What this is not
 
-`over:` is composition, not animation. There is no interpolation between panels and no
-notion of time — a sequence is a set of independent panels that happen to share most of
-their description. To lay the same panels out on a page, in tiers and at varying sizes, see
-[compose a page](compose_a_page.md).
+`over:` does not make an animation. There is nothing between two panels, and Scenet has no notion of
+time. A sequence is a set of separate panels that share most of their description.
+
+To arrange the same panels on a page, in rows and at different sizes, see [Compose a
+page](compose_a_page.md).

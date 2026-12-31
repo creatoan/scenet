@@ -1,8 +1,7 @@
 # Compose a page
 
-A comic is designed a page at a time: how many tiers, which panel gets the width, where
-the page turns. A scene can say that. Its panels stay exactly as you write them, and
-`pages:` lays them out.
+This guide shows how to arrange panels on a page: how many rows, which panel is wider, and where the
+next page starts. You write the panels as usual, under `panels:`, and arrange them under `pages:`.
 
 ## Tiers, by weight
 
@@ -25,19 +24,22 @@ panels:
   him: {...}
 ```
 
-A page is a list of tiers, top to bottom; a tier is a list of panels, in reading order. Write a
-panel by its name, or as `{use: name, width: 2}` to give it a bigger share. A tier's
-`height` is its share of the page the same way. The margin and the gutters come off first,
-and what is left is shared out by weight, the way CSS Grid shares a row between `fr` tracks.
+A row of panels is called a tier. You write a page as a list of tiers, from top to bottom, and a
+tier as a list of panels, in the order they are read.
 
-The order you write panels in is the order they are read in: tier by tier, left to right.
-That is the reading path readers follow on a grid, so a page built from tiers cannot be read
-in the wrong order.
+Write a panel by its name. To make it wider, write `{use: name, width: 2}`: it then gets twice the
+share of a panel with no `width`. In the same way, `height` gives a tier a larger or smaller share
+of the page. Scenet first takes away the margin around the page and the gutters, which are the
+spaces between the panels. Then it divides the rest by these shares. This is how CSS Grid divides a
+row with `fr` units.
+
+The panels are read in the order you write them: tier by tier, and from left to right in each.
+Readers follow a grid in the same order, so they cannot read a page of tiers in the wrong order.
 
 ## A page read right to left
 
-A manga is read from the top right. Say so once, beside `panels:`, and write the page exactly as
-before, in reading order:
+A manga is read from the top right. Write `direction: rtl` once, beside `panels:`, and go on writing
+the panels in the order they are read:
 
 ```{code-block} yaml
 :caption: Part of story.scene.yaml
@@ -49,12 +51,17 @@ pages:
       - panels: [phone, wait]
 ```
 
-`arrival` now takes the right two thirds of the first tier and `door` the left third; `phone` is
-bottom right. Columns go the same way, and each column is still read top to bottom. Nothing in a
-panel is mirrored: every panel is compiled at the size it had, its figures stand where their `at:`
-puts them, an inset sits in the corner its `at:` names, and a slanted gutter leans the way its
-`slant` says. Only the lettering in each panel follows the direction too, read from the top right.
-The gallery's *Read right to left* page and its left-to-right twin show the difference side by side.
+`arrival` is now on the right, across two thirds of the first tier, and `door` is on the left.
+`phone` is at the bottom right. Columns, described below, also go from right to left, and each is
+still read from top to bottom.
+
+Scenet does not mirror anything inside a panel. Each panel keeps its size, and its characters stand
+where their `at:` puts them. An inset stays in the corner you named, and a slanted border leans the
+way its `slant` says. Only the balloons and captions in each panel change: they are read from the
+top right too.
+
+To see the difference, compare the gallery's *Read right to left* page with the same page read left
+to right.
 
 ## A tall panel beside a stack
 
@@ -70,15 +77,16 @@ pages:
           - {width: 1, panels: [the_fall]}
 ```
 
-A tier can hold `columns:` in place of `panels:`. The tier is split across into columns by
-their `width`, and each column down into its panels by their `height`, with the tier gutter
-between them. A column of one panel spans the tier's whole height.
+A tier can hold `columns:` in place of `panels:`. `width` gives each column its share of the tier,
+and `height` gives each panel its share of the column. The gutter between tiers is also used between
+the panels of a column. A column with one panel takes the full height of the tier.
 
-Columns are read one after another, top to bottom in each: `look_up`, `horror`, `the_fall`.
-That is what readers do when a tall panel stands beside a stack. It blocks the way across, and
-about nine readers in ten go down the stack first. Two stacks side by side have nothing
-blocking the way, so readers go across them, and `scenet check` refuses them; write them as
-tiers instead.
+Readers read one column after another, each from top to bottom: here `look_up`, `horror`,
+`the_fall`. When a tall panel stands beside a stack of panels, it blocks the way across, and about
+nine readers in ten go down the stack first.
+
+Do not put two stacks side by side. Nothing blocks the way between them, so readers would go across
+and not down. `scenet check` refuses this. Write those panels as tiers instead.
 
 `examples/gallery/25-columns.scene.yaml` is a page built this way.
 
@@ -98,18 +106,23 @@ pages:
       - panels: [arrive, shrug]
 ```
 
-Any panel in a tier or a column can carry `insets:`, small panels set into its corners. `at`
-names the corner, and `size` is the inset's width and height as a fraction of its parent's, at
-most a half. An inset sits a gutter in from both edges of its corner, with a ring of white a
-gutter wide around it, and is drawn over its parent.
+An inset is a small panel in the corner of a larger one. Any panel in a tier or a column can have
+some, under `insets:`.
 
-**Say when it is read.** Readers split about evenly over whether an inset comes before the panel
-it sits in or after it, so Scenet does not guess. An inset is read right after its parent; write
-`read: before` for one that sets the scene, like the clock here.
+- `at` names the corner.
+- `scale` is the size of the inset: its width and height as a fraction of the larger panel's, at
+  most a half.
 
-**The parent's art does not move.** The figures and the setting are drawn as if the inset were
-not there, and only the parent's lettering moves out from under it. So choose a corner that
-covers nothing that matters: when an inset covers a face, the compiler says so in its notes.
+Scenet draws the inset over the larger panel, one gutter away from both edges of the corner, with a
+white border one gutter wide around it.
+
+**Say when it is read.** About half of readers read an inset before the panel it is in, and half
+after, so Scenet does not guess. By default, the inset is read just after the larger panel. Write
+`read: before` when the inset sets the scene, like the clock here.
+
+**Choose a corner with nothing important in it.** Scenet draws the characters and the setting of the
+larger panel as if the inset were not there, and moves only its balloons and captions out of the
+way. If an inset covers a face, Scenet tells you in a note.
 
 `examples/gallery/26-insets.scene.yaml` is the page above in full.
 
@@ -125,23 +138,26 @@ pages:
       - {slant: -8, panels: [miss, {use: splash, width: 1.4}, look]}
 ```
 
-`slant` leans every gutter in a tier of panels, by up to 30 degrees either way: positive leans the
-top to the right. The weights share the width out exactly as they would upright, measured at the
-tier's mid-height, and a gutter stays a gutter wide across the cut. Lean a fight, a fall or a
-shock; leave a conversation square.
+`slant` tilts the borders between the panels of a tier, by up to 30 degrees. A positive number moves
+the top of the border to the right, and a negative one to the left. Slanted borders suit a fight, a
+fall or a shock. Keep them straight for a conversation.
 
-A slanted panel is framed in its bounding box and cropped to its outline, so a figure near the
-cut loses what falls outside it, as it would at a margin. Keep faces clear of the cut: a close-up
-in a narrow slanted panel is the usual way to lose one, and the compiler says when it happens.
+Panels share the width as in a straight tier, measured at half the tier's height, and the gutter
+keeps the same width.
+
+Scenet composes a slanted panel in the smallest rectangle that contains it, then crops it to its
+real shape. Whatever is outside that shape is lost, so keep faces away from the slanted border. This
+happens most often with a close-up in a narrow panel. Scenet tells you when a border cuts across a
+face.
 
 `examples/gallery/27-slant.scene.yaml` is the page above in full.
 
-`examples/gallery/24-page.scene.yaml` is a whole page, and the playground offers it as
-"A page: panels in tiers".
+`examples/gallery/24-page.scene.yaml` is a whole page, and the playground offers it as "A page:
+panels in tiers".
 
-A comic script lays out its pages too: each `PAGE` heading is a page, its panels in tiers
-by a fixed rule or by `@tiers:`. See
-[Write a panel as a comic script](write_a_comic_script.md#pages).
+You can lay out pages in a comic script too. Each `PAGE` heading is a page. Scenet arranges its
+panels in tiers by a fixed rule, or as you say with `@tiers:`. See [Write a panel as a comic
+script](write_a_comic_script.md#pages).
 
 ## What the page decides, and what it does not
 
@@ -176,14 +192,12 @@ last = book.panels["last"].core.balloons[0].font_size
 assert wide == last
 ```
 
-The page decides two things about a panel: the size of its frame, and its type size. Nothing
-else. A panel on a page is exactly that panel compiled on its own at that size, so it never
-changes because of what sits beside it.
+The page decides two things about a panel: its size, and the size of its letters. Scenet compiles
+the panel at that size as if it were alone, so the panels beside it never change it.
 
-Type size is the one deliberate exception to "a panel letters at a fixed fraction of its own
-height". On a page, every panel takes its type size from the same height, as if each were one
-tier of a three-tier page. A short wide panel and a tall one then letter alike, as a letterer
-would set them.
+The size of the letters is the one exception. Normally it is a fixed fraction of the panel's height,
+and on a page a small panel would have smaller letters than a tall one. So all the panels of a page
+use the same size of letters: the one that suits a page of three tiers.
 
 ## Building it
 
@@ -193,7 +207,7 @@ would set them.
 scenet build story.scene.yaml --core
 ```
 
-writes each panel, as before, and each page beside them:
+This writes an SVG for each panel, as before, and one for each page beside them:
 
 ```
 story.wide.svg  story.tall.svg  story.last.svg
@@ -201,32 +215,34 @@ story.page-1.svg               the page, every panel at its frame
 story.page-1.core.json         where each frame is (with --core)
 ```
 
-A panel named `page-1` would be written to the same file as the first page. Rather than one
-replacing the other, `scenet build` stops and asks you to rename the panel.
+If a panel is named `page-1`, its file would have the same name as the first page's. `scenet build`
+then stops and asks you to rename the panel.
 
 ## Mistakes it catches
 
-`scenet check` reports these as `page-layout`, on the line at fault:
+`scenet check` reports these mistakes as `page-layout`, on the line where they are:
 
-- a tier that places a panel `panels:` does not define;
-- a panel placed twice, on one page or two;
-- a tier with both `panels:` and `columns:`, or with neither;
-- two stacks side by side, which readers would read across rather than down;
-- two insets in one panel that come within a gutter of each other;
-- a slant on a tier of columns, on a tier of one panel, or on panels with insets, or one so
-  steep that a panel would have no width left at its top or bottom;
-- a `bleed` on a side of a frame that does not reach the page's margin, or `bleed: true` on a
+- a tier names a panel that `panels:` does not define;
+- a panel is placed twice, on one page or on two;
+- a tier has both `panels:` and `columns:`, or neither;
+- two stacks are side by side, so readers would go across them and not down;
+- two insets in one panel are less than a gutter apart;
+- a slant is on a tier of columns, on a tier of one panel, or on panels with insets;
+- a slant is so steep that a panel would have no width left at its top or bottom;
+- `bleed` names a side of the panel that does not reach the page's margin, or `bleed: true` is on a
   panel that reaches no edge;
-- a margin and gutters that leave no room for the panels;
-- `pages:` in a document that has no `panels:` to lay out.
+- the margin and the gutters leave no room for the panels;
+- the document has `pages:` but no `panels:`.
 
-A panel that is on no page is not a mistake: it compiles as it always did, and may exist only
-to be inherited from with `over:`.
+A panel that is on no page is not a mistake. Scenet still compiles it. You may have written it only
+for others to be drawn `over:` it.
 
 ## Frame shapes and bleed
 
-Not yet supported: [round, borderless and other frame shapes](https://github.com/creatoan/scenet/issues/417).
-A page's printed size and its bleed are written in `page:`, and a panel
-that runs past the trim says `bleed:` on its placement; see
-[the language reference](../reference/language/page.md#page-and-pages) and
+You cannot yet make [round, borderless and other frame
+shapes](https://github.com/creatoan/scenet/issues/417).
+
+For a printed comic, write the page's size and its bleed in `page:`. The bleed is the strip around
+the page that the printer cuts off. A panel whose picture should reach the cut edge has `bleed:`
+where you place it. See [the language reference](../reference/language/page.md#page-and-pages) and
 [Print a comic](print_a_comic.md).

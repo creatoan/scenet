@@ -1,11 +1,11 @@
 # Work out why a panel looks wrong
 
-A panel that compiles but looks wrong is the common case, and the SVG is the worst place
-to investigate it. Three tools, roughly in the order you should reach for them.
+Sometimes a panel compiles but does not look as you expected. Looking at the SVG will not tell you
+why. Try these three things, in this order.
 
 ## 1. Read the notes
 
-The compiler tells you when it did something you did not ask for:
+When Scenet does something you did not ask for, it tells you in a note:
 
 ```python
 import scenet
@@ -28,13 +28,13 @@ assert note.level == "note"
 assert note.message.startswith("camera retreated")
 ```
 
-Each note is a sentence, and each has a name that says what kind it is:
-{attr}`result.notes <scenet.pipeline.CompileResult.notes>` gives both. The
-name stays when the sentence is reworded, so it is the thing to match on, and it is how a
-gallery example that shows a note declares it.
+{attr}`result.notes <scenet.pipeline.CompileResult.notes>` holds the notes. Each has a sentence,
+`message`, and a name for the kind of note, `rule`. We may reword the sentence in a later version,
+but the name stays. If your program looks for a note, look for its name.
 
-Each has an entry in [the diagnostics reference](../reference/diagnostics.md#notes-from-the-compiler):
-why it happens, what to do about it, and a panel that gives it beside the same panel fixed.
+[The diagnostics reference](../reference/diagnostics.md#notes-from-the-compiler) has an entry for
+each. It says why the note appears and what to do about it, and shows a panel that causes it beside
+the same panel corrected.
 
 | Name | What happened |
 |---|---|
@@ -49,11 +49,10 @@ why it happens, what to do about it, and a panel that gives it beside the same p
 | [`italic-stand-in`](../reference/diagnostics.md#italic-stand-in) | No italic face is named, so the regular face stands in for it |
 | [`bold-italic-stand-in`](../reference/diagnostics.md#bold-italic-stand-in) | No bold italic face is named, so another face stands in for it |
 
-On the command line `scenet build` prints them on stderr, as `FILE: note: NAME: message`, beside
-every note [`scenet check`](../reference/cli.md#notes) gives. `--quiet` suppresses them, which
-you should not normally want. The playground lists them under the picture, after what
-`scenet check` notes, and its gallery shows each in an example of its own, under *What
-Scenet tells you*.
+On the command line, `scenet build` prints the notes to stderr as `FILE: note: NAME: message`, with
+those [`scenet check`](../reference/cli.md#notes) gives. You can hide them with `--quiet`, but
+normally you should not. The playground lists them under the picture, after those of `scenet check`.
+Its gallery has an example for each, under *What Scenet tells you*.
 
 ## 2. Look at the debug overlay
 
@@ -61,7 +60,8 @@ Scenet tells you*.
 scenet build examples/gallery/01-two-characters.panel.yaml --debug
 ```
 
-That writes `01-two-characters.debug.svg`, drawing what the solver was actually working against:
+This also writes `01-two-characters.debug.svg`, which draws the shapes Scenet used to work out the
+layout:
 
 | Overlay | What it shows |
 |---|---|
@@ -73,16 +73,16 @@ That writes `01-two-characters.debug.svg`, drawing what the solver was actually 
 | Figures a picture draws | Each figure's face disc, mouth and body, from its [artwork contract](../reference/asset_contract.md#artwork-contracts), labelled with the part it plays or `(not cast)` |
 | Keep-out regions | Dashed: what the picture's contract asks lettering to stay off, at a cost |
 
-Most "why is the balloon *there*?" questions answer themselves the moment you see the face
-discs and the gaze vectors drawn.
+If you wonder why a balloon is where it is, look at the circles around the faces and at the lines
+that show where people look. They are usually the answer.
 
-The overlay never draws a supplied picture, only the rectangle it was placed in. To check an
-artwork contract against its picture, lay the overlay over the panel's SVG: every face disc
-should ring a face, and every mouth sit on one. `examples/gallery/35-figures.scene.yaml` is
-lettered that way, over a contract written from the same numbers its picture was painted
-from.
+If the panel uses a picture of yours, the overlay shows only the rectangle it was placed in. To
+check an artwork contract, lay the overlay over the panel's SVG: every face circle should surround a
+face, and every mouth should be on a mouth. You can try it with
+`examples/gallery/35-figures.scene.yaml`, where the contract and the picture were made from the same
+numbers.
 
-From Python it is {func}`render_debug <scenet.emit.debug_svg.render_debug>`:
+From Python, use {func}`render_debug <scenet.emit.debug_svg.render_debug>`:
 
 ```python
 import scenet
@@ -99,10 +99,12 @@ assert overlay.lstrip().startswith("<?xml")
 scenet build examples/gallery/01-two-characters.panel.yaml --core
 ```
 
-`01-two-characters.core.json` is every decision the compiler made, in a format you can read and diff.
-When a layout changes unexpectedly between two versions of your source, diffing two Core
-documents tells you exactly what moved. Diffing two SVGs does not — a reordered attribute
-or a different path-rounding produces an enormous diff that means nothing.
+This also writes `01-two-characters.core.json`, called the Panel Core. It is a text file with
+everything Scenet decided: every position and every size.
+
+It is most useful when the layout changes and you do not know why. Compare the Panel Core from
+before with the one from after, and you see exactly what moved. Comparing two SVGs does not work as
+well: a small change in how the file is written can make many lines differ without meaning anything.
 
 ```python
 import scenet
@@ -130,33 +132,35 @@ assert balloon.tail.is_curved in (True, False)
 
 ## Common causes
 
-**"The balloon is nowhere near the speaker."** Check the face discs in the overlay. Every
-position near the mouth was probably illegal — covering a face is a hard rule, not a cost
-— so the search fell back to a panel corner, which is an ordinary comics solution and
-looks deliberate on the page.
+**"The balloon is nowhere near the speaker."** Look at the face circles in the overlay. A balloon
+may never cover a face, and probably every place near the mouth would have covered one. Scenet then
+puts the balloon in a corner of the panel. Comics often do this, and it looks natural on the page.
 
-**"My `at:` anchor was ignored."** Anchors are *weak*. Non-overlap and declared ordering
-are required and will override them without comment. Two actors both asking for `center`
-get pushed apart around it.
+**"My `at:` anchor was ignored."** `at:` is a wish. Scenet follows it only as far as the characters
+do not overlap and stay in the order you gave, and does not tell you when it has to move somebody.
+If two characters both ask for `center`, they end up on either side of it.
 
-**"My `prefer:` zone was ignored."** `prefer` is the weakest term in the whole system. It
-loses to occlusion, to gaze blocking, and to reading order.
+**"My `prefer:` zone was ignored."** `prefer` is the weakest wish of all. Scenet follows it only
+after it has kept the balloon off the characters, out of the way of their looks, and in reading
+order.
 
-**"The figures are smaller than I asked for."** The camera retreated. Check `result.notes`
-— it says so explicitly.
+**"The figures are smaller than I asked for."** The camera stepped back so that everybody fits. A
+note in `result.notes` says so.
 
-**"A figure is half off the edge."** Panel bounds are *strong*, not required. Letting a
-figure bleed past the edge is ordinary comics practice and much better than refusing to
-compile a crowded panel. Widen the panel or loosen the shot.
+**"A figure is half off the edge."** Scenet tries to keep everybody inside the panel, but does not
+insist. Comics often crop a character at the edge, and this is better than refusing to compile a
+crowded panel. Make the panel wider, or choose a wider shot.
 
-**"Reading order looks wrong."** It cannot be, in the sense the compiler means: a balloon
-is never allowed above *and* left of one that precedes it — above and *right*, in a panel
-written `direction: rtl`, whose overlay says "read right to left". If it reads wrong anyway, the
-script order is probably not what you intended — script order *is* reading order.
+**"Reading order looks wrong."** The balloons are read in the order you wrote the lines in the
+script, so first check that order. Scenet never puts a balloon above and to the left of one that
+comes before it. In a panel with `direction: rtl`, it never puts one above and to the right, and the
+overlay says "read right to left".
 
 ## When it will not compile at all
 
-Two error types, and which one you get tells you where to look:
+There are two kinds of error, and each tells you where to look.
+
+`SourceError` means there is a mistake in the document. Correct the file:
 
 ```python
 import scenet
@@ -169,6 +173,6 @@ except SourceError as exc:
     assert "unknown actor" in str(exc)
 ```
 
-`SolverError` is the other branch — the document is valid but no layout satisfies it. In
-practice that means either a genuinely contradictory ordering, or far too much dialogue
-for the panel size. Widen the panel, shorten the line, or split it across two panels.
+`SolverError` means the document is correct, but Scenet cannot find a layout for it. Either the
+order you ask for contradicts itself, or there is far too much dialogue for the size of the panel.
+Make the panel larger, shorten the text, or divide it between two panels.
