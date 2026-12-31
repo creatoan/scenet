@@ -4,9 +4,10 @@
 
 Write what is in a comic panel. Scenet works out where everything goes, and draws it.
 
-![A comic page of three panels lettered over painted pictures: Alice and Bob in the rain on a street at dusk, with Alice worrying in an inset, then Ana and Ben, whom the picture draws, waiting on a station platform](images/gallery/38-tour.page-1.svg)
+![A comic page of four panels. In the rain, Alice shouts at Bob: You forgot your umbrella! Bob smiles: We can share yours. Alice, sweating, thinks: Mine? Thunder: KRAKOOM. They run off together, laughing, and Bob shouts: RUN!](images/gallery/80-umbrella-for-two.page-1.svg)
 
-*The gallery's [tour](gallery.md#a-tour-of-scenet), exactly as `scenet build` draws it from one YAML file.*
+*[An umbrella for two](gallery.md#an-umbrella-for-two), exactly as `scenet build` draws it from one YAML file.
+[Open it in the playground](https://creatoan.github.io/scenet/playground/#example=umbrella-for-two).*
 
 - **Comics from text**, for developers and models: describe a panel, a sequence or a page in
   YAML or JSON, and Scenet lays it out and letters it, the same way every time.

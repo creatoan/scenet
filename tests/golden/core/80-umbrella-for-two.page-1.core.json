@@ -1,0 +1,75 @@
+{
+  "$schema": "https://creatoan.github.io/scenet/schemas/core/2.1/page.schema.json",
+  "format": "scenet.page",
+  "format_version": "2.1",
+  "frames": [
+    {
+      "height": 659.62,
+      "panel": "forgot",
+      "width": 897.43,
+      "x": 40.0,
+      "y": 40.0
+    },
+    {
+      "height": 659.62,
+      "panel": "share",
+      "width": 498.57,
+      "x": 961.43,
+      "y": 40.0
+    },
+    {
+      "height": 712.38,
+      "outline": [
+        [
+          40.0,
+          727.62
+        ],
+        [
+          613.44,
+          727.62
+        ],
+        [
+          513.32,
+          1440.0
+        ],
+        [
+          40.0,
+          1440.0
+        ]
+      ],
+      "panel": "mine",
+      "width": 573.44,
+      "x": 40.0,
+      "y": 727.62
+    },
+    {
+      "height": 712.38,
+      "outline": [
+        [
+          637.68,
+          727.62
+        ],
+        [
+          1460.0,
+          727.62
+        ],
+        [
+          1460.0,
+          1440.0
+        ],
+        [
+          537.56,
+          1440.0
+        ]
+      ],
+      "panel": "dash",
+      "width": 922.44,
+      "x": 537.56,
+      "y": 727.62
+    }
+  ],
+  "height": 1480.0,
+  "lettering_height": 600.0,
+  "units": "0.1mm",
+  "width": 1500.0
+}

@@ -519,6 +519,8 @@
   ],
   "examples/gallery/79-in-its-own-language.scene.yaml": [],
   "examples/gallery/79-in-its-own-language.scene.yaml --deep": [],
+  "examples/gallery/80-umbrella-for-two.scene.yaml": [],
+  "examples/gallery/80-umbrella-for-two.scene.yaml --deep": [],
   "tests/finding_corpus/a-book.scene.yaml": [
     {
       "fingerprint": "fc1e7187840f928216ec7fd255af5054",

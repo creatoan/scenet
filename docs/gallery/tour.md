@@ -6,7 +6,7 @@ orphan: true
 
 # A tour of Scenet
 
-One page lettered over pictures in colour: posed puppets, figures a picture draws, a caption, a thought, a sound and an inset.
+One page lettered over pictures somebody painted, which are small, so its backgrounds look soft when you enlarge the page.
 
 ![A page of 3 panels. Long shot. In the rain. Alice, left, pointing, sweating, looking at Bob; Bob, centre, arms crossed. Caption: Eight o'clock. Still raining. Sound effect: VROOM. Alice: That was our bus! Bob: Then we take the train. Medium close-up. Alice, centre, scared. Alice, thinking: We'll never make it. Ana, left; Ben, centre. Caption: Platform 4. Ten past nine. Ana: Is it always this late? Ben: Only when it rains somewhere else.](../images/gallery/38-tour.page-1.svg)
 

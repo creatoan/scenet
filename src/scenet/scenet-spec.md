@@ -370,9 +370,9 @@ with `x-`.
 A panel is written in blocks, each saying one kind of thing about it. What the compiler
 makes of them — every coordinate, then the picture — is computed and emitted, never written.
 
-![A page of three panels lettered over painted pictures: Alice and Bob in the rain on a street at dusk, Alice worrying in an inset, and Ana and Ben, whom the picture draws, on a station platform](https://creatoan.github.io/scenet/images/gallery/38-tour.page-1.svg)
+![A comic page of four panels. In the rain, Alice shouts at Bob: You forgot your umbrella! Bob smiles: We can share yours. Alice, sweating, thinks: Mine? Thunder: KRAKOOM. They run off together, laughing, and Bob shouts: RUN!](https://creatoan.github.io/scenet/images/gallery/80-umbrella-for-two.page-1.svg)
 
-**In the gallery:** [A tour of Scenet](https://creatoan.github.io/scenet/gallery.html#a-tour-of-scenet).
+**In the gallery:** [An umbrella for two](https://creatoan.github.io/scenet/gallery.html#an-umbrella-for-two).
 
 | Block | What it says |
 |---|---|
@@ -13959,7 +13959,7 @@ panels:
 
 ## A tour of Scenet
 
-One page lettered over pictures in colour: posed puppets, figures a picture draws, a caption, a thought, a sound and an inset.
+One page lettered over pictures somebody painted, which are small, so its backgrounds look soft when you enlarge the page.
 
 `38-tour.scene.yaml`
 
@@ -16696,4 +16696,75 @@ panels:
 pages:
   - tiers: [{panels: [quai]}]
   - tiers: [{panels: [nuit]}]
+```
+
+## An umbrella for two
+
+A story of four panels with no picture file: Scenet draws the street, the rain, the people, the balloons and the thunder.
+
+`80-umbrella-for-two.scene.yaml`
+
+```yaml
+# An umbrella for two: a whole story on one page, with no picture file.
+#
+# Scenet draws everything here: the street, the rain, the people, the balloons and the
+# sound. The file says who is in each panel, how they stand and what they say. Scenet works
+# out where each of them goes, so there is not one position in numbers.
+#
+# `setting:` beside `panels:` gives every panel the same rainy street at dusk. The last
+# panel changes only the time, and the page turns from orange to blue. The gutter of the
+# second tier leans, because the story speeds up there.
+#
+# Try it: change what Alice thinks in `mine`, or give `dash` another `weather`.
+
+page: {size: [1500, 1480], margin: 40, gutter: 24, tier_gutter: 28}
+palette: tinted
+lettering: {size: 44}
+setting: {place: street, time: dusk, weather: rain}
+
+pages:
+  - tiers:
+      - panels: [{use: forgot, width: 1.8}, share]
+      - {height: 1.08, slant: 8, panels: [{use: mine, width: 1.2}, {use: dash, width: 2}]}
+
+panels:
+  forgot:
+    camera: {shot: long_shot}
+    cast:
+      alice: {reference: alice, pose: pointing, expression: shouting, at: left_third}
+      bob:   {reference: bob, pose: shrugging, expression: happy, at: right_third, facing: left}
+    staging:
+      - alice left_of bob
+      - alice looking_at bob
+      - alice ground_shared_with bob
+    script:
+      - caption: {text: "8 p.m.", kind: locale, prefer: top_left}
+      - say: {by: alice, text: "You forgot your umbrella!", prefer: top_center}
+
+  share:
+    camera: {shot: medium_close_up}
+    cast:
+      bob: {reference: bob, expression: coy, facing: left}
+    script:
+      - say: {by: bob, text: "We can share yours."}
+
+  mine:
+    camera: {shot: medium_close_up}
+    cast:
+      alice: {reference: alice, expression: scared, marks: [plewds], facing: right}
+    script:
+      - say: {by: alice, text: "Mine?", kind: thought}
+
+  dash:
+    setting: {time: night}
+    camera: {shot: long_shot}
+    cast:
+      alice: {reference: alice, pose: running, expression: laughing, at: left_third}
+      bob:   {reference: bob, pose: running, expression: laughing, at: right_third}
+    staging:
+      - alice left_of bob
+      - alice ground_shared_with bob
+    script:
+      - sfx: {text: KRAKOOM, prefer: top_left, size: medium, rotate: -6}
+      - say: {by: bob, text: "RUN!", kind: shout, prefer: top_right}
 ```

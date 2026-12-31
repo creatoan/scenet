@@ -38,9 +38,9 @@ with `x-`.
 A panel is written in blocks, each saying one kind of thing about it. What the compiler
 makes of them — every coordinate, then the picture — is computed and emitted, never written.
 
-![A page of three panels lettered over painted pictures: Alice and Bob in the rain on a street at dusk, Alice worrying in an inset, and Ana and Ben, whom the picture draws, on a station platform](https://creatoan.github.io/scenet/images/gallery/38-tour.page-1.svg)
+![A comic page of four panels. In the rain, Alice shouts at Bob: You forgot your umbrella! Bob smiles: We can share yours. Alice, sweating, thinks: Mine? Thunder: KRAKOOM. They run off together, laughing, and Bob shouts: RUN!](https://creatoan.github.io/scenet/images/gallery/80-umbrella-for-two.page-1.svg)
 
-**In the gallery:** [A tour of Scenet](https://creatoan.github.io/scenet/gallery.html#a-tour-of-scenet).
+**In the gallery:** [An umbrella for two](https://creatoan.github.io/scenet/gallery.html#an-umbrella-for-two).
 
 | Block | What it says |
 |---|---|

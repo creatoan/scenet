@@ -161,7 +161,7 @@ class TestTheStylesheetNeverRecolours:
         assert float(height.group(1)) >= 15  # 240 px
 
     def test_the_hero_takes_the_columns_width(self):
-        hero = [body for head, body in _blocks() if "38-tour.page-1.svg" in head]
+        hero = [body for head, body in _blocks() if "80-umbrella-for-two.page-1.svg" in head]
         assert hero
         assert "max-height" not in hero[0]
         assert "width: 100%" in hero[0]

@@ -78,6 +78,7 @@
   "examples/gallery/77-a-panel-too-full.panel.yaml": "87ecc62f9aac3cae6dd68935b5364c47ea984c4e2ba38ed2780a4d3aa48ff23c",
   "examples/gallery/78-for-the-artist.script": "83da719f97c87f7df248259d1684bee78c41df9f381be4f5a3f8f6b4b6565549",
   "examples/gallery/79-in-its-own-language.scene.yaml": "3ad4a201b146bdb71d7452ff54b2ccd5d21a20241460145e51dfb2e3110f4135",
+  "examples/gallery/80-umbrella-for-two.scene.yaml": "7ed16e4761fd22337f8045c54697b4d41fe8b1dd31aad93ad7908062f604b518",
   "tests/finding_corpus/a-book.scene.yaml": "795a6f2a49f82373722b5ec06a9e5a683666b46d05f6a27f25728971bfffaaa3",
   "tests/finding_corpus/a-broken-puppet-file-then-an-unknown-puppet.script": "5e926ad777e19d0e84f38bd61d6458c622ab2f4e53b772f6f5d0e1185ef27688",
   "tests/finding_corpus/a-broken-puppet-file.panel.yaml": "46023a1533e84a18a74df20dbf488caf056e06c8557438295c7a9a2e2f399985",

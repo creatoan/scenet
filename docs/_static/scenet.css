@@ -125,8 +125,8 @@ html[data-theme=dark] .bd-article img.scenet-output {
   margin: 0;
 }
 
-/* The tour's page, the hero: the width of the column, so the balloons' text can be read (#393). */
-.bd-article img[src*="_images/"][src$="38-tour.page-1.svg"] {
+/* The first picture of the home page: the width of the column, so the balloons' text can be read (#393). */
+.bd-article img[src*="_images/"][src$="80-umbrella-for-two.page-1.svg"] {
   display: block;
   width: 100%;
   max-width: 46rem;

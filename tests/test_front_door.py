@@ -2,7 +2,7 @@
 
 The README is also the package's page on PyPI, where a relative link leads nowhere, so every
 link in it is absolute and the page stays short. It and `docs/index.md` open the same way: the
-two lines of the pitch, the gallery tour's picture, the three strong uses, buttons to the
+two lines of the pitch, a comic page from the gallery, the three strong uses, buttons to the
 playground, the gallery and the install guide, the AI-generated notice word for word, and a
 door for each reader. PyPI's summary and the playground's header say the same two lines.
 
@@ -46,6 +46,9 @@ NOTICE = DISCLOSURE
 HEADING = "The comic compiler. Script in, lettered pages out."
 SUBLINE = "Write what is in a comic panel. Scenet works out where everything goes, and draws it."
 PITCH = f"{HEADING} {SUBLINE}"
+
+#: The first picture on both pages: a page of the gallery that Scenet draws entirely by itself.
+HERO = "80-umbrella-for-two.page-1.svg"
 
 #: The three strong uses, in order, by how each begins.
 USES = ("Comics from text", "Lettering for art you already have", "Storyboards from scripts")
@@ -176,7 +179,7 @@ class TestTheOpening:
     def test_it_opens_on_the_pitch(self, page: Path):
         flat = _flat(_read(page))
         assert PITCH in flat
-        assert flat.index(PITCH) < flat.index("38-tour.page-1.svg")
+        assert flat.index(PITCH) < flat.index(HERO)
 
     def test_the_heading_and_the_subline_are_two_lines(self, page: Path):
         lines = [_flat(line) for line in _read(page).splitlines()]
@@ -184,12 +187,12 @@ class TestTheOpening:
         assert SUBLINE in lines
         assert lines.index(HEADING) < lines.index(SUBLINE)
 
-    def test_it_leads_with_the_tour_and_three_uses(self, page: Path):
+    def test_it_leads_with_the_page_and_three_uses(self, page: Path):
         text = _read(page)
         uses = _uses(text)
         positions = [uses.index(use) for use in USES]
         assert positions == sorted(positions)
-        assert text.index("38-tour.page-1.svg") < text.index(USES[0]) < text.index("\n## ")
+        assert text.index(HERO) < text.index(USES[0]) < text.index("\n## ")
 
     def test_the_uses_are_word_for_word(self, page: Path):
         assert _uses(_read(page)) == APPROVED_USES
@@ -314,6 +317,80 @@ class TestNothingIsComparedWithMusic:
     )
     def test_the_ordinary_words_are_not(self, text: str):
         assert not _MUSIC.search(text)
+
+
+# ---------------------------------------------------------------- its pictures
+
+
+#: The pages that present Scenet, which a visitor reads before any other.
+PRESENTATION = (
+    README,
+    HOME,
+    DOCS / "explanation" / "why.md",
+    DOCS / "tutorial" / "index.md",
+    DOCS / "howto" / "index.md",
+)
+
+#: A Markdown picture, with or without a title, and an HTML one.
+_PICTURES = (
+    re.compile(r"!\[[^\]]*\]\(\s*<?([^)\s>]+)"),
+    re.compile(r"""<img\b[^>]*?\bsrc\s*=\s*["']([^"']+)""", re.IGNORECASE),
+    re.compile(r"^:*`*\{(?:image|figure)\}\s*(\S+)", re.MULTILINE),
+)
+
+#: What brings pixels into an SVG file: an `<image>`, or raster data written anywhere in it.
+_RASTER = re.compile(r"<(?:\w+:)?(?:image|feImage)\b|data:image/(?!svg)", re.IGNORECASE)
+
+#: The status badges, which other sites draw. Each one is an SVG file.
+_BADGES = ("https://img.shields.io/", "https://github.com/creatoan/scenet/actions/")
+
+
+def _pictures(text: str) -> list[str]:
+    return [target for pattern in _PICTURES for target in pattern.findall(text)]
+
+
+def _raster_pictures(page: Path, text: str) -> list[str]:
+    """The pictures in the text of this page that are pixels, or that contain some."""
+    found: list[str] = []
+    for picture in _pictures(text):
+        if picture.startswith(_BADGES):
+            continue
+        path = (
+            ROOT / picture.removeprefix(RAW) if picture.startswith(RAW) else page.parent / picture
+        )
+        if path.suffix != ".svg" or _RASTER.search(_read(path)):
+            found.append(picture)
+    return found
+
+
+class TestItsPicturesAreSharp:
+    """Scenet draws every picture on these pages itself, so each one is sharp at any size.
+
+    GitHub also refuses to show a picture that is embedded in an SVG file opened by itself.
+    """
+
+    @pytest.mark.parametrize(
+        "page", PRESENTATION, ids=lambda page: page.relative_to(ROOT).as_posix()
+    )
+    def test_no_picture_has_pixels(self, page: Path):
+        assert _raster_pictures(page, _read(page)) == []
+
+    @pytest.mark.parametrize("page", [README, HOME], ids=["README", "index"])
+    def test_the_pictures_are_found(self, page: Path):
+        assert any(HERO in picture for picture in _pictures(_read(page)))
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "![The tour](images/gallery/38-tour.page-1.svg)",
+            f"![The tour]({RAW}docs/images/gallery/38-tour.page-1.svg)",
+            '<img alt="The tour" src="images/gallery/38-tour.page-1.svg">',
+            "```{image} images/gallery/38-tour.page-1.svg",
+            "![A painting](../examples/gallery/art/street.png)",
+        ],
+    )
+    def test_pixels_are_found(self, text: str):
+        assert len(_raster_pictures(HOME, text)) == 1
 
 
 # ---------------------------------------------------------------- the umbrella panel
