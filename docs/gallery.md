@@ -60,7 +60,7 @@ Who looks at whom moves nobody, only the balloons: the space in front of the eye
 
 Characters of different heights share a ground line, so their feet line up and their heads do not.
 
-### Depth and overlap
+### Who is drawn in front
 
 [![Medium shot. Back, left, hands on hips, behind Near; Near, centre left, arms crossed, in front of Far; Far, centre right, pointing. Far: Move.](images/gallery/09-depth.svg)](gallery/depth.md)
 

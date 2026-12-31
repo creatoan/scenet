@@ -257,8 +257,8 @@ panels:
 
 ![A strip of 2 panels. Long shot. Outdoors by day. Alice, centre. Editor's note: Seven kinds of stuff, four planes deep. Long shot. A room at dusk. Bob, right. Caption: Indoors, at dusk.](../images/gallery/19-setting.strip.svg)
 
-A mass on the `foreground` plane is drawn over the characters. In this example, it is the dark
-edge of a doorway:
+A mass on the `foreground` plane is drawn over the characters. In this example, it is a
+dark building, and Alice's arm goes behind it:
 
 ```{code-block} yaml
 :caption: doorway.panel.yaml

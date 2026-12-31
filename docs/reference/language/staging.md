@@ -10,7 +10,7 @@ How the cast stand to each other, as sentences: `alice left_of bob`. One relatio
 | Default | none |
 | Since | 0.1 |
 | Diagnostics | [`invalid-field`](../diagnostics.md#invalid-field), [`unknown-actor`](../diagnostics.md#unknown-actor), [`ordering-cycle`](../diagnostics.md#ordering-cycle), [`reflexive-relation`](../diagnostics.md#reflexive-relation), [`figure-staging`](../diagnostics.md#figure-staging), [`dropped-relation`](../diagnostics.md#dropped-relation), [`layout`](../diagnostics.md#layout) |
-| In the gallery | [Gaze steers balloons](../../gallery.md#gaze-steers-balloons), [Feet align, heads do not](../../gallery.md#feet-align-heads-do-not), [Depth and overlap](../../gallery.md#depth-and-overlap) |
+| In the gallery | [Gaze steers balloons](../../gallery.md#gaze-steers-balloons), [Feet align, heads do not](../../gallery.md#feet-align-heads-do-not), [Who is drawn in front](../../gallery.md#who-is-drawn-in-front) |
 <!-- /facts -->
 
 A list of relations between {term}`actors <actor>`, each written as a sentence, `subject predicate
@@ -24,9 +24,13 @@ elsewhere in computer vision.
 | Predicate | Effect | Strength |
 |---|---|---|
 | `left_of`, `right_of` | Fixes the order across the panel | Required |
-| `in_front_of`, `behind` | Fixes the draw order, so the nearer figure covers the other | Required |
+| `in_front_of`, `behind` | Fixes who is drawn over whom, and moves nobody | Required |
 | `looking_at` | Turns the subject's {term}`gaze` toward the object -- who may be somebody heard [from off panel](script.md#sayoff_panel) | Required |
 | `ground_shared_with` | Stands both on one ground line, so a short figure and a tall one stand on the same floor | Required |
+
+Scenet always keeps actors apart, whatever the staging says. So `in_front_of` and `behind` show only
+where the [marks](cast.md#castidmarks) around one head reach another actor. An actor in front covers
+the marks of the actor behind.
 
 A shared ground line hangs under the head of its group's first member in cast order, and the
 camera steps back where somebody on it would be out of the frame: see

@@ -307,8 +307,8 @@ scenet build sounds.panel.yaml
 wrote sounds.svg
 ```
 
-You can use `from` and `prefer` together. The sound then stays near the person, on the side you
-asked for:
+You can use `from` and `prefer` together. The sound then stays near the person, and leans a
+little toward the zone:
 
 ```{code-block} yaml
 :caption: ringing.panel.yaml

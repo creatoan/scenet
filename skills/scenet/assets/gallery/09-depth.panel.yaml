@@ -1,8 +1,8 @@
-# Depth, and the two ways to say every ordering.
+# Who is drawn in front, and the two ways to say every order.
 #
-# `in_front_of` and `behind` set painter order, so one figure is drawn over another.
-# Non-overlap is a REQUIRED constraint and the solver normally pushes actors apart;
-# depth is what lets them share space on purpose.
+# `in_front_of` and `behind` say who is drawn over whom. They move nobody: Scenet always
+# keeps people apart. So the order shows only where the marks around one head, such as
+# drops of sweat, reach another person. Here nobody has marks.
 #
 # `left_of` and `right_of` are the same relation written from either end. Both are
 # resolved into a single linear ordering at parse time, because Cassowary is a linear

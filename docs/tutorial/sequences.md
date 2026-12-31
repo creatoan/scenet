@@ -100,14 +100,14 @@ Scenet builds each panel in three steps. When the same key appears twice, the la
    built in the same three steps.
 3. Scenet adds what you wrote in the panel itself.
 
-Look at the panel `closer`, which writes `cast: {bob: {pose: hands_on_hips}}`. Bob keeps his
-puppet, his place and his direction from the panel `reaction`. Only his pose changes, and nothing
-changes for Alice.
+Look at the panel `closer`, which writes `cast: {alice: null, bob: {pose: hands_on_hips, at:
+center}}`. Bob keeps his puppet and his direction from the panel `reaction`. Only his pose and his
+place change. `alice: null` takes Alice out of this panel.
 
 Lists work differently. When a panel writes a list, such as `staging:` or `script:`, the new list
 replaces the old one completely. This is why `reaction` has only Bob's line, and not Alice's line
-as well. In short, **mappings merge and lists replace**. (A mapping is a group of keys with their
-values, like `cast`.)
+as well. It is also why `staging: []` in `closer` leaves no relation at all. In short, **mappings
+merge and lists replace**. (A mapping is a group of keys with their values, like `cast`.)
 
 Two keys describe the file itself, so panels do not inherit them. `scenet: 1` is the version of
 the language, and [`kind: scene`](../reference/language/document.md#kind) says that the file is a
@@ -201,11 +201,11 @@ This is the same scene as above, and Scenet draws the same panels.
 ## What the compiler decided
 
 **Each panel has its own camera.** Each of the three panels asks for a closer shot than the one
-before. But both people are still in the picture, and they do not fit side by side in a close-up.
-So the camera steps back, and in the last panel it steps back the most. The notes give the name of
-the panel, so you know which camera moved and by how much. If you remove Alice from `reaction`, as
-shown in [Leaving something out](#leaving-something-out), the camera of that panel does not need
-to step back.
+before. In `reaction`, both people are still in the picture, and they do not fit side by side in a
+medium close-up. So the camera steps back. In `closer`, Bob is alone, and the camera stays as
+close as the shot asks. The note gives the name of the panel, so you know which camera moved and
+by how much. If you remove Alice from `reaction`, as shown in [Leaving something
+out](#leaving-something-out), the camera of that panel does not need to step back.
 
 **Scenet completes each panel before it places anything.** First, it writes out every panel in
 full, with everything the panel inherits. Then it compiles each one like a file with a single

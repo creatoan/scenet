@@ -60,8 +60,8 @@ would like the balloon. There are nine zones: top, middle or bottom, each at the
 center or at the right.
 
 This is the weakest wish in the language. A balloon never covers a face, never overlaps another
-balloon, and never breaks the reading order. Once those three rules are respected, Scenet puts the
-balloon as close to its zone as it can.
+balloon, and never breaks the reading order. It also stays near the person who speaks. So a
+balloon leans toward its zone, but it often does not reach it.
 
 ```{code-block} yaml
 :caption: zones.panel.yaml

@@ -290,7 +290,7 @@ A sentence, `subject predicate object`, or `{subject: alice, predicate: left_of,
 |---|---|
 | `left_of` | subject stands left of object: fixes the order across the panel |
 | `right_of` | the same, said the other way round |
-| `in_front_of` | subject is drawn nearer, covering object where they overlap |
+| `in_front_of` | subject is drawn over object; nobody moves, and actors never overlap |
 | `behind` | the same, said the other way round |
 | `looking_at` | subject's gaze turns to object, who may be a voice from off panel |
 | `ground_shared_with` | both stand on one ground line, so short and tall share a floor |
@@ -2266,7 +2266,7 @@ How the cast stand to each other, as sentences: `alice left_of bob`. One relatio
 | Default | none |
 | Since | 0.1 |
 | Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`unknown-actor`](https://creatoan.github.io/scenet/reference/diagnostics.html#unknown-actor), [`ordering-cycle`](https://creatoan.github.io/scenet/reference/diagnostics.html#ordering-cycle), [`reflexive-relation`](https://creatoan.github.io/scenet/reference/diagnostics.html#reflexive-relation), [`figure-staging`](https://creatoan.github.io/scenet/reference/diagnostics.html#figure-staging), [`dropped-relation`](https://creatoan.github.io/scenet/reference/diagnostics.html#dropped-relation), [`layout`](https://creatoan.github.io/scenet/reference/diagnostics.html#layout) |
-| In the gallery | [Gaze steers balloons](https://creatoan.github.io/scenet/gallery.html#gaze-steers-balloons), [Feet align, heads do not](https://creatoan.github.io/scenet/gallery.html#feet-align-heads-do-not), [Depth and overlap](https://creatoan.github.io/scenet/gallery.html#depth-and-overlap) |
+| In the gallery | [Gaze steers balloons](https://creatoan.github.io/scenet/gallery.html#gaze-steers-balloons), [Feet align, heads do not](https://creatoan.github.io/scenet/gallery.html#feet-align-heads-do-not), [Who is drawn in front](https://creatoan.github.io/scenet/gallery.html#who-is-drawn-in-front) |
 <!-- /facts -->
 
 A list of relations between actors, each written as a sentence, `subject predicate
@@ -2280,9 +2280,13 @@ elsewhere in computer vision.
 | Predicate | Effect | Strength |
 |---|---|---|
 | `left_of`, `right_of` | Fixes the order across the panel | Required |
-| `in_front_of`, `behind` | Fixes the draw order, so the nearer figure covers the other | Required |
+| `in_front_of`, `behind` | Fixes who is drawn over whom, and moves nobody | Required |
 | `looking_at` | Turns the subject's gaze toward the object -- who may be somebody heard [from off panel](#sayoff_panel) | Required |
 | `ground_shared_with` | Stands both on one ground line, so a short figure and a tall one stand on the same floor | Required |
+
+Scenet always keeps actors apart, whatever the staging says. So `in_front_of` and `behind` show only
+where the [marks](#castidmarks) around one head reach another actor. An actor in front covers
+the marks of the actor behind.
 
 A shared ground line hangs under the head of its group's first member in cast order, and the
 camera steps back where somebody on it would be out of the frame: see
@@ -9202,7 +9206,7 @@ script:
 | Says | The camera stepped back so the cast would fit in the frame |
 | Keys | [`camera.shot`](https://creatoan.github.io/scenet/reference/language/camera.html#camerashot), [`cast`](https://creatoan.github.io/scenet/reference/language/cast.html#cast), [`panel.size`](https://creatoan.github.io/scenet/reference/language/panel.html#panelsize) |
 | Since | 0.1 |
-| In the gallery | [Two characters](https://creatoan.github.io/scenet/gallery.html#two-characters), [Depth and overlap](https://creatoan.github.io/scenet/gallery.html#depth-and-overlap), [The camera retreats](https://creatoan.github.io/scenet/gallery.html#the-camera-retreats), [Poses and facing](https://creatoan.github.io/scenet/gallery.html#poses-and-facing), [A sequence](https://creatoan.github.io/scenet/gallery.html#a-sequence), [A comic script](https://creatoan.github.io/scenet/gallery.html#a-comic-script), [Ten expressions](https://creatoan.github.io/scenet/gallery.html#ten-expressions), [Insets](https://creatoan.github.io/scenet/gallery.html#insets), [A Dark Horse script](https://creatoan.github.io/scenet/gallery.html#a-dark-horse-script), [A French script](https://creatoan.github.io/scenet/gallery.html#a-french-script), [A manga, right to left](https://creatoan.github.io/scenet/gallery.html#a-manga-right-to-left), [A complete panel](https://creatoan.github.io/scenet/gallery.html#a-complete-panel) |
+| In the gallery | [Two characters](https://creatoan.github.io/scenet/gallery.html#two-characters), [Who is drawn in front](https://creatoan.github.io/scenet/gallery.html#who-is-drawn-in-front), [The camera retreats](https://creatoan.github.io/scenet/gallery.html#the-camera-retreats), [Poses and facing](https://creatoan.github.io/scenet/gallery.html#poses-and-facing), [A sequence](https://creatoan.github.io/scenet/gallery.html#a-sequence), [A comic script](https://creatoan.github.io/scenet/gallery.html#a-comic-script), [Ten expressions](https://creatoan.github.io/scenet/gallery.html#ten-expressions), [Insets](https://creatoan.github.io/scenet/gallery.html#insets), [A Dark Horse script](https://creatoan.github.io/scenet/gallery.html#a-dark-horse-script), [A French script](https://creatoan.github.io/scenet/gallery.html#a-french-script), [A manga, right to left](https://creatoan.github.io/scenet/gallery.html#a-manga-right-to-left), [A complete panel](https://creatoan.github.io/scenet/gallery.html#a-complete-panel) |
 
 **Why it happens.** A shot type is a crop landmark and a headroom, in head-heights, so a close-up of one person is a fixed scale. Two people side by side at that scale can be wider than the panel. So can one figure at a shot that crops it at its feet -- a person pointing in a narrow panel, a dog -- which a close-up would let run off the edges. And figures on one ground line have their feet level, so a short one beside a tall one, or somebody seated beside somebody standing, can drop below the frame at a shot composed on the tall head, or lose its feet at a long or full shot. Everyone shorter than the tallest is shown at least down to the line of the next closer shot: at a medium shot, to the chest. Rather than crop somebody out, the camera retreats -- keeps the shot's headroom, at a smaller scale -- and the note says by how much, as a share of the framing that was asked for, and what it retreated for.
 
@@ -12335,7 +12339,7 @@ script:
   - say: {by: alice, text: "You have grown."}
 ```
 
-## Depth and overlap
+## Who is drawn in front
 
 Who is drawn in front of whom, and in which order people stand from left to right.
 
@@ -12344,11 +12348,11 @@ It gives the note `camera-retreated`: no fault, since a note never stops a docum
 `09-depth.panel.yaml`
 
 ```yaml
-# Depth, and the two ways to say every ordering.
+# Who is drawn in front, and the two ways to say every order.
 #
-# `in_front_of` and `behind` set painter order, so one figure is drawn over another.
-# Non-overlap is a REQUIRED constraint and the solver normally pushes actors apart;
-# depth is what lets them share space on purpose.
+# `in_front_of` and `behind` say who is drawn over whom. They move nobody: Scenet always
+# keeps people apart. So the order shows only where the marks around one head, such as
+# drops of sweat, reach another person. Here nobody has marks.
 #
 # `left_of` and `right_of` are the same relation written from either end. Both are
 # resolved into a single linear ordering at parse time, because Cassowary is a linear

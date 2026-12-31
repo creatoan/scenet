@@ -182,7 +182,7 @@ examples:
     doc: reference/language/staging.md#staging
   - id: depth
     file: 09-depth.panel.yaml
-    title: "Depth and overlap"
+    title: "Who is drawn in front"
     kind: panel
     group: Camera and staging
     summary: "Who is drawn in front of whom, and in which order people stand from left to right."

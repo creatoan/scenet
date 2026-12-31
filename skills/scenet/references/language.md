@@ -1934,7 +1934,7 @@ How the cast stand to each other, as sentences: `alice left_of bob`. One relatio
 | Default | none |
 | Since | 0.1 |
 | Diagnostics | [`invalid-field`](https://creatoan.github.io/scenet/reference/diagnostics.html#invalid-field), [`unknown-actor`](https://creatoan.github.io/scenet/reference/diagnostics.html#unknown-actor), [`ordering-cycle`](https://creatoan.github.io/scenet/reference/diagnostics.html#ordering-cycle), [`reflexive-relation`](https://creatoan.github.io/scenet/reference/diagnostics.html#reflexive-relation), [`figure-staging`](https://creatoan.github.io/scenet/reference/diagnostics.html#figure-staging), [`dropped-relation`](https://creatoan.github.io/scenet/reference/diagnostics.html#dropped-relation), [`layout`](https://creatoan.github.io/scenet/reference/diagnostics.html#layout) |
-| In the gallery | [Gaze steers balloons](https://creatoan.github.io/scenet/gallery.html#gaze-steers-balloons), [Feet align, heads do not](https://creatoan.github.io/scenet/gallery.html#feet-align-heads-do-not), [Depth and overlap](https://creatoan.github.io/scenet/gallery.html#depth-and-overlap) |
+| In the gallery | [Gaze steers balloons](https://creatoan.github.io/scenet/gallery.html#gaze-steers-balloons), [Feet align, heads do not](https://creatoan.github.io/scenet/gallery.html#feet-align-heads-do-not), [Who is drawn in front](https://creatoan.github.io/scenet/gallery.html#who-is-drawn-in-front) |
 <!-- /facts -->
 
 A list of relations between actors, each written as a sentence, `subject predicate
@@ -1948,9 +1948,13 @@ elsewhere in computer vision.
 | Predicate | Effect | Strength |
 |---|---|---|
 | `left_of`, `right_of` | Fixes the order across the panel | Required |
-| `in_front_of`, `behind` | Fixes the draw order, so the nearer figure covers the other | Required |
+| `in_front_of`, `behind` | Fixes who is drawn over whom, and moves nobody | Required |
 | `looking_at` | Turns the subject's gaze toward the object -- who may be somebody heard [from off panel](#sayoff_panel) | Required |
 | `ground_shared_with` | Stands both on one ground line, so a short figure and a tall one stand on the same floor | Required |
+
+Scenet always keeps actors apart, whatever the staging says. So `in_front_of` and `behind` show only
+where the [marks](#castidmarks) around one head reach another actor. An actor in front covers
+the marks of the actor behind.
 
 A shared ground line hangs under the head of its group's first member in cast order, and the
 camera steps back where somebody on it would be out of the frame: see

@@ -31,7 +31,7 @@ or [the Python API](../reference/api/index.md) describes in full.
 |---|---|---|
 | Shots framed by where they cut the body | `camera.shot` | 0.1 |
 | Camera angles | `camera.angle` | 0.1 |
-| Figures ordered, overlapped, grounded and looking at each other | `staging` | 0.1 |
+| Figures put in order, drawn one over another, grounded and looking at each other | `staging` | 0.1 |
 | Balloons sized for their words, placed in reading order, with tails | `say` | 0.1 |
 | Captions | `caption` | 0.4 |
 | Faces and expressions | `cast.<id>.expression` | 0.5 |

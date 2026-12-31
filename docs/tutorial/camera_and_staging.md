@@ -9,9 +9,8 @@ happens when two of your instructions disagree.
 
 ![Medium shot. Back, left, hands on hips, behind Near; Near, centre left, arms crossed, in front of Far; Far, centre right, pointing. Far: Move.](../images/gallery/09-depth.svg)
 
-The panel has three people. The one in the middle stands in front of the one on the right, and the
-one on the left stands behind the one in the middle. You do not give any coordinates: you say who
-is in front of whom, and Scenet places them.
+The panel has three people, side by side. You do not give any coordinates. You say who stands to
+the left of whom and who is drawn in front of whom, and Scenet places them.
 
 ## The shot
 
@@ -196,7 +195,7 @@ word in the middle, which says how the two people are related. There are six:
 | Predicate | What it says | What it changes |
 |---|---|---|
 | `left_of`, `right_of` | who stands to the left of whom | where they stand; Scenet always respects it |
-| `in_front_of`, `behind` | who is drawn over whom | the drawing order; it also lets the two overlap |
+| `in_front_of`, `behind` | who is drawn over whom | the drawing order; nobody moves |
 | `looking_at` | where the eyes look | nobody moves, but Scenet tries to keep balloons out of the way of the look |
 | `ground_shared_with` | both people's feet are on the same line | how high they stand |
 
@@ -205,11 +204,11 @@ Now save the panel from the top of this chapter:
 ```{code-block} yaml
 :caption: depth.panel.yaml
 
-# Depth, and the two ways to say every ordering.
+# Who is drawn in front, and the two ways to say every order.
 #
-# `in_front_of` and `behind` set painter order, so one figure is drawn over another.
-# Non-overlap is a REQUIRED constraint and the solver normally pushes actors apart;
-# depth is what lets them share space on purpose.
+# `in_front_of` and `behind` say who is drawn over whom. They move nobody: Scenet always
+# keeps people apart. So the order shows only where the marks around one head, such as
+# drops of sweat, reach another person. Here nobody has marks.
 #
 # `left_of` and `right_of` are the same relation written from either end. Both are
 # resolved into a single linear ordering at parse time, because Cassowary is a linear
@@ -286,9 +285,10 @@ script:
 **The camera stepped back**, as in the first chapter. At a medium shot, three people do not fit
 side by side in this panel, so Scenet drew all three at 75% of the size that shot asks for.
 
-**People overlap only when you say who is in front.** Normally Scenet moves people apart so that
-they never overlap. When you write `near in_front_of far`, you allow those two to share the same
-space, and Scenet draws `near` over `far`.
+**People never overlap.** Scenet always keeps them apart. When you write `near in_front_of far`,
+Scenet draws `near` after `far`, but it moves neither of them. You see the difference only when
+the [marks](faces_and_marks.md) around one head, such as drops of sweat, reach the other person.
+The person in front then covers those marks.
 
 **`far right_of near` means the same as `near left_of far`.** Before Scenet places anybody, it
 puts all these sentences together into one order, from left to right. Scenet never guesses who
@@ -336,8 +336,8 @@ cast is an [`unknown-actor`](../reference/diagnostics.md#unknown-actor).
   two `looking_at` lines. The people stay where they are, but the balloons move.
 - [Ground and height](https://creatoan.github.io/scenet/playground/#example=ground-and-height):
   delete `ground_shared_with`. Scenet then frames each person separately.
-- [Depth and overlap](https://creatoan.github.io/scenet/playground/#example=depth): this is the
-  panel you built. Change `near in_front_of far` to `near behind far`.
+- [Who is drawn in front](https://creatoan.github.io/scenet/playground/#example=depth): this is
+  the panel you built. Change `near in_front_of far` to `near behind far`. Nobody moves.
 - [Poses and facing](https://creatoan.github.io/scenet/playground/#example=poses): make everybody
   face left, with `facing: left`.
 - [Staging, spelled
@@ -365,8 +365,8 @@ the six predicates that exist.
   panel has one camera. The angle changes the space above the head.
 - `at` is where you would like a person to stand, and `facing` is the direction they face. A
   `pose` is one of the poses of their puppet.
-- `staging` says who is to the left of whom, who is in front, who looks at whom, and who stands on
-  the same ground. You can write short sentences or the longer form.
+- `staging` says who is to the left of whom, who is drawn in front, who looks at whom, and who
+  stands on the same ground. You can write short sentences or the longer form.
 - Scenet always respects an order. A place is only a wish.
 - It is an error to write orders that go round in a circle, to relate a person to themselves, or
   to name somebody who is not in the cast.

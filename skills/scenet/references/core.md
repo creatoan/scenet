@@ -289,7 +289,7 @@ A sentence, `subject predicate object`, or `{subject: alice, predicate: left_of,
 |---|---|
 | `left_of` | subject stands left of object: fixes the order across the panel |
 | `right_of` | the same, said the other way round |
-| `in_front_of` | subject is drawn nearer, covering object where they overlap |
+| `in_front_of` | subject is drawn over object; nobody moves, and actors never overlap |
 | `behind` | the same, said the other way round |
 | `looking_at` | subject's gaze turns to object, who may be a voice from off panel |
 | `ground_shared_with` | both stand on one ground line, so short and tall share a floor |
