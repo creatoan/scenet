@@ -9,6 +9,7 @@ a set of joint angles and not a drawing. That avoids the combinatorial explosion
 one image per pose per expression per facing direction.
 """
 
+import errno
 import os
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
@@ -56,7 +57,13 @@ from scenet.limits import (
     SHAPE_POINTS_PER_PUPPET,
 )
 from scenet.namespace import ASSET_KEYS, AssetHead, language_fault, split_head, stripped
-from scenet.paths import Folder, NamedFileError, read_model, record_dependency
+from scenet.paths import (
+    UNSPELLABLE,
+    Folder,
+    NamedFileError,
+    read_model,
+    record_dependency,
+)
 from scenet.safe_yaml import echo, echo_names, echo_quoted, is_json_file, load
 
 __all__ = [
@@ -1300,6 +1307,8 @@ class PuppetLibrary:
                 pass
         except OSError as exc:
             raise FileReadError.of(exc) from exc
+        except ValueError as exc:
+            raise FileReadError(errno.EINVAL, UNSPELLABLE, str(directory)) from exc
         puppets: dict[str, PuppetSpec] = {}
         # Sorted so that a duplicate-name collision reports the same offender on
         # every platform, whatever order the filesystem hands files back in.
@@ -1396,6 +1405,9 @@ def load_puppet(path: Path) -> PuppetSpec:
         raise MalformedAssetError("not UTF-8 text", source=path) from exc
     except OSError as exc:
         raise FileReadError.of(exc) from exc
+    # After the clause for UTF-8, which is one too: what is left is the name.
+    except ValueError as exc:
+        raise FileReadError(errno.EINVAL, UNSPELLABLE, str(path)) from exc
     try:
         # A second `pointing:` used to replace the first without a word.
         data = load(text, as_json=is_json_file(path))

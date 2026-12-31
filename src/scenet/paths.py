@@ -106,6 +106,18 @@ _ROOT: ContextVar[Path | None] = ContextVar("scenet_root", default=None)
 #: document below it that names no root of its own. It holds nothing yet.
 MARKER = "scenet.toml"
 
+#: What a file is, when no system can be asked for it: its name holds a NUL, or a character
+#: the system has no bytes for.
+UNSPELLABLE = "not a name a file system can hold"
+
+
+def _spellable(path: Path) -> bool:
+    """Whether the system can be asked for this name, there or not; nothing is opened."""
+    try:
+        return b"\0" not in os.fsencode(path)
+    except UnicodeEncodeError:
+        return False
+
 
 @contextmanager
 def contained(root: Path) -> Generator[None, None, None]:
@@ -287,6 +299,9 @@ def _within_root(
 ) -> Generator[None, None, None]:
     """Choose the root a compile reads within, and read within it.
 
+    A document whose name no system can hold is inside nothing and outside nothing: the
+    read that follows says so.
+
     The root is `root` when given; else, for a document on disk with no `base`, the nearest
     folder at or above its own that holds a `scenet.toml`, or else its own folder; else the
     `base` folder. Files sent as a mapping are their own root. Inside a compile that has
@@ -311,7 +326,7 @@ def _within_root(
         fault = marker_fault(marker)
         if fault is not None:
             raise fault
-    if root is not None and source is not None and not within(source, root):
+    if root is not None and source is not None and _spellable(source) and not within(source, root):
         raise OutsideRootError(
             "the document is outside its root folder, which must hold it", source=source
         )
@@ -339,7 +354,8 @@ def within(path: Path, root: Path) -> bool:
         root: The folder.
 
     Returns:
-        Whether it is inside, and its links lead nowhere out.
+        Whether it is inside, and its links lead nowhere out. A path or a folder whose name
+        no system can hold is inside nothing.
 
     Example:
         >>> from pathlib import Path
@@ -352,10 +368,11 @@ def within(path: Path, root: Path) -> bool:
     """
     if not _lexical(path).is_relative_to(_lexical(root)):
         return False
-    # A loop of links is `RuntimeError` on 3.12 and `OSError` later; either is no way in.
+    # A loop of links is `RuntimeError` on 3.12 and `OSError` later, and a name no system can
+    # hold is `ValueError`: none is a way in.
     try:
         return path.resolve().is_relative_to(root.resolve())
-    except (OSError, RuntimeError):
+    except (OSError, RuntimeError, ValueError):
         return False
 
 
@@ -374,7 +391,8 @@ def track_dependencies(
 def record_dependency(path: Path) -> None:
     """Report a filesystem path to the active compilation, including missing paths."""
     dependencies = _DEPENDENCIES.get()
-    if dependencies is not None:
+    # A name no system can hold is no file anybody could watch.
+    if dependencies is not None and _spellable(path):
         dependencies.add(path.resolve())
 
 
@@ -387,6 +405,9 @@ Folder = Path | Mapping[str, bytes]
 #: one opened a file on some systems and crashed the compiler on others. Nobody types one
 #: on purpose: it is a slip, reported as one.
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+
+#: Half of a surrogate pair, which a JSON or YAML escape can write alone.
+_HALF_A_PAIR = re.compile(r"[\ud800-\udfff]")
 
 
 def resolve_relative(
@@ -410,8 +431,9 @@ def resolve_relative(
         The file's path. Not checked to exist -- whoever opens it says what it found.
 
     Raises:
-        PanelSyntaxError: The path is empty or absolute, has a backslash or a control
-            character in it, or there is no folder to read it from.
+        PanelSyntaxError: The path is empty or absolute, has a backslash, a control
+            character or half of a surrogate pair in it, or there is no folder to read it
+            from.
 
     Example:
         >>> from pathlib import Path
@@ -485,7 +507,7 @@ def read_bounded(path: Path, limit: int | None, *, what: str = "a file") -> byte
     Raises:
         NotRegularFileError: It is not a regular file. An `OSError`.
         FileTooLargeError: It is larger than `limit`. An `OSError`.
-        OSError: The system will not read it.
+        OSError: The system will not read it, or its name is one no system can hold.
 
     Example:
         >>> from pathlib import Path
@@ -495,6 +517,9 @@ def read_bounded(path: Path, limit: int | None, *, what: str = "a file") -> byte
           ...
         scenet.paths.NotRegularFileError: [Errno 22] not a regular file: '.'
     """
+    # Asked first: the system's own word for it is a `ValueError`.
+    if not _spellable(path):
+        raise OSError(errno.EINVAL, UNSPELLABLE, str(path))
     try:
         status = path.stat()
     except OSError as exc:
@@ -668,7 +693,8 @@ def read_relative(
     if base is None or isinstance(base, Path):
         path = resolve_relative(declared, base, what=what, rule=rule, loc=loc)
         inside = root or _ROOT.get() or base
-        if inside is not None and not within(path, inside):
+        # A folder whose name no system can hold has no outside: the read says what it is.
+        if inside is not None and _spellable(path) and not within(path, inside):
             # Not recorded: a file outside the root is no input of this compile.
             raise _outside(declared, what=what, rule=rule, loc=loc)
         record_dependency(path)
@@ -769,14 +795,22 @@ def check_relative(declared: str, *, what: str, rule: str, loc: tuple[str | int,
     is kept rather than opened, as Panel Core keeps a picture's.
 
     Raises:
-        PanelSyntaxError: The path is empty or absolute, or has a backslash or a control
-            character in it.
+        PanelSyntaxError: The path is empty or absolute, or has a backslash, a control
+            character or half of a surrogate pair in it.
     """
     control = _CONTROL.search(declared)
     if control is not None:
         raise PanelSyntaxError(
             f"the {what} path {echo_quoted(declared)} contains U+{ord(control.group()):04X}, a "
             "control character a file name cannot hold on every system; delete it",
+            rule=rule,
+            loc=loc,
+        )
+    half = _HALF_A_PAIR.search(declared)
+    if half is not None:
+        raise PanelSyntaxError(
+            f"the {what} path {echo_quoted(declared)} contains U+{ord(half.group()):04X}, half of "
+            "a surrogate pair, which is no character; delete it",
             rule=rule,
             loc=loc,
         )

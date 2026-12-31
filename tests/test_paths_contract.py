@@ -13,12 +13,19 @@ import os
 import stat
 import tomllib
 import tracemalloc
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
+import scenet
 import scenet.limits
-from scenet.assets.contract import PuppetFileError, PuppetSpec, load_puppet_file
+from scenet.assets.contract import (
+    PuppetFileError,
+    PuppetLibrary,
+    PuppetSpec,
+    load_puppet_file,
+)
 from scenet.errors import FileReadError, PanelSyntaxError, ScriptSyntaxError
 from scenet.frontends.positions import Position, Region
 from scenet.paths import (
@@ -40,6 +47,7 @@ from scenet.paths import (
     read_model,
     read_relative,
     resolve_relative,
+    within,
 )
 from tests.puppets import KID
 
@@ -679,3 +687,82 @@ class TestTheRestOfEachReader:
     def test_a_file_sent_at_its_bound_is_read(self, monkeypatch: pytest.MonkeyPatch):
         monkeypatch.setattr(scenet.limits, "DOCUMENT_BYTES", 3)
         assert read_relative("a", {"a": b"xyz"}, what="image", rule="r") == b"xyz"
+
+
+#: Names no file system can hold: a NUL anywhere, and, off Windows, half of a surrogate
+#: pair. Windows keeps that half in a name, and only finds no such file.
+UNSPELLABLE = ["a\0b.panel.yaml", "a\ud800b.panel.yaml"]
+NUL = UNSPELLABLE[0]
+NO_NAME = "not a name a file system can hold"
+
+READERS: list[Callable[[Path], object]] = [
+    scenet.compile,
+    scenet.compile_panel,
+    scenet.load_panel,
+    scenet.load_scene,
+    scenet.load_scene_document,
+    scenet.load_script,
+    scenet.load_puppet,
+    scenet.check,
+    PuppetLibrary.from_directory,
+]
+
+
+class TestANameNoSystemCanHold:
+    """It is a file that cannot be read, and not Python's own `ValueError` (#348)."""
+
+    @pytest.mark.parametrize("read", READERS)
+    @pytest.mark.parametrize("name", UNSPELLABLE)
+    def test_every_reader_says_the_file_cannot_be_read(
+        self, tmp_path: Path, read: Callable[[Path], object], name: str
+    ):
+        with pytest.raises(FileReadError) as raised:
+            read(tmp_path / name)
+        assert raised.value.filename == str(tmp_path / name)
+
+    @pytest.mark.parametrize("read", READERS)
+    def test_it_says_why(self, tmp_path: Path, read: Callable[[Path], object]):
+        with pytest.raises(FileReadError) as raised:
+            read(tmp_path / NUL)
+        assert (raised.value.errno, raised.value.strerror) == (errno.EINVAL, NO_NAME)
+
+    @pytest.mark.parametrize("name", UNSPELLABLE)
+    def test_inside_the_root_too(self, tmp_path: Path, name: str):
+        with pytest.raises(FileReadError):
+            scenet.compile(tmp_path / name, root=tmp_path)
+        with pytest.raises(FileReadError):
+            scenet.check(tmp_path / name, root=tmp_path)
+
+    def test_and_it_is_no_dependency_to_watch(self, tmp_path: Path):
+        read: set[Path] = set()
+        with pytest.raises(FileReadError):
+            scenet.compile(tmp_path / NUL, dependencies=read)
+        assert read == set()
+
+    def test_it_is_inside_no_folder(self, tmp_path: Path):
+        assert not within(tmp_path / NUL, tmp_path)
+        assert not within(tmp_path / "a", tmp_path / NUL)
+
+    def test_a_folder_of_the_documents_files_by_such_a_name(self, tmp_path: Path):
+        document = "lettering: {font: a.ttf}\ncast: {a: {reference: alice}}\n"
+        said = f"font file 'a.ttf' cannot be read: {NO_NAME}"
+        with pytest.raises(PanelSyntaxError) as raised:
+            scenet.compile(document, base=tmp_path / NUL)
+        assert raised.value.args[0] == said
+        assert raised.value.rule == "font-file"
+        with pytest.raises(PanelSyntaxError):
+            scenet.compile_ir(scenet.parse_panel(document), base=tmp_path / UNSPELLABLE[1])
+        assert [found.message for found in scenet.check(document, base=tmp_path / NUL)] == [said]
+
+    @pytest.mark.parametrize("half", ["\\ud800", "\\udc80", "\\udfff"])
+    def test_half_a_pair_in_a_path_a_document_writes(self, tmp_path: Path, half: str):
+        """Written as an escape, so it reaches the path: it was a `UnicodeEncodeError`."""
+        document = f'cast: {{a: {{reference: "p{half}.puppet.yaml"}}}}\n'
+        with pytest.raises(PanelSyntaxError) as raised:
+            scenet.compile(document, base=tmp_path)
+        assert raised.value.rule == "puppet-file"
+        assert raised.value.loc == ("cast", "a", "reference")
+        assert raised.value.args[0] == (
+            f"the puppet path 'p{half}.puppet.yaml' contains U+{half[2:].upper()}, half of a "
+            "surrogate pair, which is no character; delete it"
+        )
