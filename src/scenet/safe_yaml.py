@@ -406,6 +406,21 @@ class _ProfileScanner(Reader, Scanner):
         )
         raise ProfileError("yaml-tag", summary, token.start_mark, token.end_mark)
 
+    def scan_flow_scalar_non_spaces(self, double: bool, start_mark: Mark) -> list[str]:
+        """Read a run of a quoted scalar, refusing an escape past the last character.
+
+        PyYAML asks `chr` for whatever eight hexadecimal digits say, without looking.
+        """
+        try:
+            return super().scan_flow_scalar_non_spaces(double, start_mark)
+        except ValueError as exc:
+            raise ScannerError(
+                "while scanning a double-quoted scalar",
+                start_mark,
+                "found an escape past U+10FFFF, which names no character",
+                self.get_mark(),
+            ) from exc
+
     def scan_to_next_token(self) -> None:
         """Skip to the next token, and refuse a tab found where one would start.
 

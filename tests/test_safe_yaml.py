@@ -15,7 +15,8 @@ import yaml
 
 import scenet
 from scenet.assets.contract import load_puppet
-from scenet.errors import AssetError, PanelSyntaxError
+from scenet.errors import AssetError, PanelSyntaxError, ScriptSyntaxError
+from scenet.frontends.positions import Position, Region
 from scenet.safe_yaml import (
     _ECHO_LIMIT,
     DuplicateKeyError,
@@ -858,3 +859,19 @@ class TestALoneSurrogate:
         (finding,) = scenet.check('{"cast": {"a": {"reference": "\\ud800"}}}')
         assert finding.rule == "unknown-puppet"
         finding.message.encode("utf-8")
+
+
+@pytest.mark.parametrize("digits", ["00110000", "FFFFFFFF"])
+def test_an_escape_past_the_last_character_is_a_syntax_error_where_it_is(digits: str):
+    """PyYAML asks `chr` for it without looking, and that was a `ValueError` (#348)."""
+    document = f'cast: {{a: {{reference: alice}}}}\ndescription: "x \\U{digits}"\n'
+    [found] = scenet.check(document)
+    assert (found.rule, found.region) == ("syntax", Region(Position(2, 19), Position(2, 20)))
+    assert "starts an escape, and this one is not a valid one" in found.message
+    with pytest.raises(yaml.MarkedYAMLError) as raised:
+        load(document)
+    assert raised.value.problem == "found an escape past U+10FFFF, which names no character"
+    with pytest.raises(PanelSyntaxError):
+        scenet.compile(document)
+    with pytest.raises(ScriptSyntaxError):
+        scenet.parse_script(f"---\n{document}---\nPANEL 1\nA\n")
