@@ -287,6 +287,10 @@ You can draw hair and clothes as shapes, each attached to a joint, with a fill, 
 But a shape is rigid. It turns with its joint, and does not bend or fold as cloth does. A long coat
 attached at the waist, for example, still hangs straight when the character sits.
 
+The gallery's `80-umbrella-for-two.scene.yaml` has two dressed puppets, Alice in a raincoat and Bob
+in a pullover:
+[open it in the playground](https://creatoan.github.io/scenet/playground/#example=umbrella-for-two).
+
 A puppet has no fingers: an arm ends where its last bone ends. It holds no objects. The face is a
 circle with brows, eyes, a nose and a mouth, and its expressions use a fixed list of states.
 
