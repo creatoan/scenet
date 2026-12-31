@@ -1,23 +1,30 @@
 # Errors and notes
 
-A compile ends in one of three ways. The document compiles; it compiles, and the compiler
-says what it did that the document did not ask for, in a note; or it cannot compile, and
-it raises. This chapter handles all three the way a program should: by kind and by code,
-never by matching the words of a message, which a release may reword.
+When you compile a document, one of three things happens:
+
+- The document compiles.
+- The document compiles, but the compiler had to do something that the document did not ask for.
+  It tells you in a **note**.
+- The document cannot be compiled, and Scenet raises an exception.
+
+In this chapter, your program handles all three. It recognises errors by their class and by the
+name of the rule. It never looks at the words of a message, because a later release may change
+them.
 
 ## What you will build
 
-A function that tells your program's user whose fault a failure is: their document's, or
-the layout's, or a missing file's. Then a report that says where in the document a fault
-is, by line and column. Then a check that reads a compile's notes by their codes and
-decides which of them your program will refuse.
+First, you write a function that tells the user where a problem comes from: the document, the
+layout or a missing character. Then you find the line and the column of each mistake in a
+document. At the end, you read the notes of a panel, and decide which ones your program does not
+accept.
 
 ## The `ScenetError` tree
 
-Everything Scenet raises on purpose is a
-[`ScenetError`](../../reference/api/public/errors.md). `except ScenetError` catches every
-fault in a document, a layout, a file or a call to a renderer, and nothing else: a bug in
-your own program is not swallowed with them. This script prints the tree:
+Every error that Scenet raises on purpose is a
+[`ScenetError`](../../reference/api/public/errors.md). So `except ScenetError` catches every
+problem with a document, a layout, a file or a call to a renderer. It does not hide the bugs of
+your own program. `ScenetError` has more precise classes under it, and this script prints them
+all:
 
 ```python
 import scenet
@@ -58,19 +65,20 @@ ScenetError
   UnknownActorError
 ```
 
-The middle of the tree answers the question you have when a compile fails, which is whose
-fault it is:
+The classes in the middle tell you where the problem comes from:
 
-- a [`SourceError`](../../reference/api/public/errors.md) is the document's: misspelled,
-  missing or malformed. Whoever wrote it fixes it;
-- a [`SolverError`](../../reference/api/public/errors.md) is a document that is valid and has
-  no layout: a balloon with nowhere legal to sit, a cast with nowhere to stand. The fix is
-  an editorial change;
-- an [`AssetError`](../../reference/api/public/errors.md) is a puppet, a pose or an expression
-  the library does not have, or a puppet or font file that is not one;
-- a [`FileReadError`](../../reference/api/public/errors.md) is a file your program named that
-  cannot be read, and a [`RenderError`](../../reference/api/public/errors.md) a renderer called
-  without what it needs.
+- A [`SourceError`](../../reference/api/public/errors.md) means that the document has a mistake:
+  something is misspelled, missing or badly formed. The person who wrote the document has to
+  correct it.
+- A [`SolverError`](../../reference/api/public/errors.md) means that the document is correct, but
+  there is no room for everything. For example, a balloon has nowhere to go. The author has to
+  change the panel, perhaps with less text.
+- An [`AssetError`](../../reference/api/public/errors.md) means that a character, a pose or an
+  expression does not exist, or that a character file or a font file is not valid.
+- A [`FileReadError`](../../reference/api/public/errors.md) means that Scenet cannot read a file
+  that your program named.
+- A [`RenderError`](../../reference/api/public/errors.md) means that you called a renderer without
+  something it needs.
 
 ```python
 import scenet
@@ -111,9 +119,9 @@ the layout's: BalloonPlacementError
 nobody's: it compiled
 ```
 
-Each error is also the built-in exception you would have reached for without the tree: a
-`SourceError` is a `ValueError`, an `UnknownPuppetError` a `KeyError`, and a
-`MissingFileError` a `FileNotFoundError`. A handler written for those keeps working:
+Each of these errors is also one of Python's own exceptions. A `SourceError` is a `ValueError`, an
+`UnknownPuppetError` is a `KeyError`, and a `MissingFileError` is a `FileNotFoundError`. So code
+that already catches those exceptions still works:
 
 ```python
 from pathlib import Path
@@ -137,16 +145,21 @@ UnknownPuppetError is a KeyError
 True no-such.panel.yaml
 ```
 
-A model you build yourself, a `PanelIR(...)`, raises pydantic's `ValidationError` instead,
-as pydantic does. Each function's page in [the reference](../../reference/api/index.md) lists
-exactly what it raises.
+There is one exception to this. If you build a `PanelIR(...)` yourself and a value is wrong, you
+get a `ValidationError` from pydantic, not a `ScenetError`. In [the
+reference](../../reference/api/index.md), the page of each function lists the errors it can raise.
 
 ## Where the fault is
 
-A [`PanelSyntaxError`](../../reference/api/public/errors.md) carries its fault as data as well
-as prose. `rule` names the rule broken, the id `scenet check` reports; `loc` is the path to
-the value at fault; `detail` is the message without the file's name. A comic script's
-[`ScriptSyntaxError`](../../reference/api/public/errors.md) has the `line` too:
+A [`PanelSyntaxError`](../../reference/api/public/errors.md) does not only have a message. It also
+has attributes that your program can use:
+
+- `rule` is the name of the rule that was broken, the same name that `scenet check` reports.
+- `loc` is the path to the wrong value in the document.
+- `detail` is the message without the name of the file.
+
+For a comic script, the error is a [`ScriptSyntaxError`](../../reference/api/public/errors.md),
+which also has the `line`:
 
 ```python
 import scenet
@@ -168,9 +181,9 @@ unknown-actor ('script', 0, 'say', 'by')
 line 2 invalid-field
 ```
 
-One exception can carry several faults: those that one check finds, such as the values of a
-panel that the language does not take, are all in `exc.findings`, and `exc.rule` and
-`exc.loc` are those of the first.
+One exception can report several mistakes. The compiler checks a document in several steps. All
+the mistakes found in one step are in `exc.findings`, and `exc.rule` and `exc.loc` describe the
+first of them:
 
 ```python
 import scenet
@@ -188,12 +201,13 @@ invalid-field camera.shot
 invalid-field cast.alice.at
 ```
 
-The compiler does not go on past the check that failed, though: a fault of a later check, or
-of a later panel, waits for the next run. To find every fault at once, with the line and
-column of each, call [`scenet.check`](../../reference/api/public/check.md) rather than the
-compiler: it checks a document the way `scenet check` does, and returns a
-[`Diagnostic`](../../reference/api/public/Diagnostic.md) for each finding, without raising. It
-takes a text, or a `Path` to a file, as `scenet.compile` does:
+But the compiler stops at the first step that fails. You will not see the mistakes of a later
+step, or of a later panel, until you correct these and compile again.
+
+To find all the mistakes at once, call [`scenet.check`](../../reference/api/public/check.md). It
+checks the document as the command `scenet check` does. It does not raise an error for a mistake.
+It returns a list with one [`Diagnostic`](../../reference/api/public/Diagnostic.md) for each, with
+the line and the column. Like `scenet.compile`, it accepts text or a `Path`:
 
 ```python
 import scenet
@@ -218,19 +232,22 @@ for finding in scenet.check(text):
 4:33 error invalid-field cast.alice.at
 ```
 
-Lines and columns count from 1. [`help_uri`](../../reference/api/errors.md#scenetdiagnostics)
-gives the address of each rule's entry in
-[the diagnostics catalogue](../../reference/diagnostics.md), for the version you have installed.
-The entry says why it happens and how to fix it: link to it from your program's own report.
+Lines and columns are counted from 1.
+[`help_uri`](../../reference/api/errors.md#scenetdiagnostics) gives the web address of a rule in
+[the list of messages](../../reference/diagnostics.md), for the version of Scenet that you have
+installed. That page explains why the problem happens and how to fix it. You can show this link to
+the users of your program.
 
 ## Notes, matched by their codes
 
-A note is not an error. The compile succeeded, and did something the document did not
-literally ask for: a camera that retreated so the cast would fit, a tail bent around a
-face. A result's [`notes`](../../reference/api/public/CompileResult.md) hold a
-[`Diagnostic`](../../reference/api/public/Diagnostic.md) for each, the type of a fault's
-finding too: its `level` is `note`, its `rule` is a code that does not change between
-releases, and its `message` a sentence that may. Save this as `behind.panel.yaml`:
+A note is not an error: the panel was compiled. The note tells you that the compiler did something
+that the document did not ask for. For example, the camera stepped back so that everybody fits, or
+a tail had to bend to go around a face.
+
+The notes are in the [`notes`](../../reference/api/public/CompileResult.md) of the result. Each
+one is a [`Diagnostic`](../../reference/api/public/Diagnostic.md), like the results of
+`scenet.check`, and its `level` is `note`. Use its `rule` to recognise it, because this name never
+changes from one release to the next. Its `message` may change. Save this as `behind.panel.yaml`:
 
 ```{code-block} yaml
 :caption: behind.panel.yaml
@@ -261,9 +278,9 @@ curved-tail -- balloon b0 needed a curved tail to clear a face
 a tail bends: worth a second look
 ```
 
-Your program decides what a note means to it. One that publishes may refuse a panel whose
-mouth the camera cropped away and accept a bent tail; one that lays out a draft accepts
-both. Decide by code, from the set the catalogue lists:
+You decide which notes matter to your program. If it publishes comics, it could refuse a panel in
+which the mouth of a speaker is cut off, but accept a tail that bends. If it only makes drafts, it
+could accept both. `COMPILE_NOTES` contains the names of all the notes that the compiler can give:
 
 ```python
 from pathlib import Path
@@ -283,26 +300,28 @@ print("refused" if refused else "accepted", sorted(COMPILE_NOTES))
 accepted ['bold-italic-stand-in', 'camera-retreated', 'cropped-feet', 'cropped-marks', 'cropped-mouth', 'crowded-lettering', 'curved-tail', 'inset-covers-face', 'italic-stand-in', 'slant-cuts-face']
 ```
 
-A [`Book`](../../reference/api/public/Book.md) has the notes of each of its panels, on each
-panel's result, and `book.notes` for what reading the document noticed. All are the same type,
-so one function prints them all, and each says where it is from: `note.panel` is the panel's
-name, or `None` in a document of one panel written alone, and `note.source` the file, or `None`
-for a text you gave no `path=`.
+In a [`Book`](../../reference/api/public/Book.md), the result of each panel has its own notes.
+`book.notes` has the notes about reading the document itself. They are all of the same type, so
+one function can print them all. Each note says where it comes from:
+
+- `note.panel` is the name of the panel. It is `None` if the document is a single panel.
+- `note.source` is the file. It is `None` if you compiled text and gave no `path=`.
 
 ## What you learned
 
-- **Catch `ScenetError`** for everything a document, a layout, a file or a renderer can go
-  wrong with; catch `SourceError`, `SolverError` or `AssetError` to tell your user whose
-  fault it is. The built-in bases still work.
-- **A fault carries its place as data**: `rule`, `loc` and `detail`, and a script's `line`.
-  `scenet.check` finds every fault at once, with lines and columns.
-- **A note is a success with something to say.** Read `notes` and match each by its
-  `rule`, never by its message.
+- **Catch `ScenetError`** to handle every problem with a document, a layout, a file or a renderer.
+  Catch `SourceError`, `SolverError` or `AssetError` to tell your user where the problem comes
+  from. Python's own exceptions, such as `ValueError`, also work.
+- **An error says where the mistake is**, with `rule`, `loc` and `detail`, and with `line` for a
+  comic script. `scenet.check` finds all the mistakes at once, with their lines and columns.
+- **A note means that the panel was compiled**, but that you should know something about it.
+  Recognise a note by its `rule`, never by its message.
 
 ## Where to go next
 
-- [Bring your own](bring_your_own.md): your own characters, fonts, pictures and files.
-- [The diagnostics catalogue](../../reference/diagnostics.md) has an entry for every rule and
-  note, with a document that gives it and the same document fixed.
-- [The errors page](../../reference/api/public/errors.md) of the reference has every error, and
-  [What Scenet tells you](../what_scenet_tells_you.md) is the same story, told to an author.
+- [Bring your own](bring_your_own.md) shows how to use your own characters, fonts, pictures and
+  files.
+- [The list of messages](../../reference/diagnostics.md) has an entry for every rule and every
+  note, with an example of the problem and the same example corrected.
+- [The errors page](../../reference/api/public/errors.md) of the reference describes every error.
+  [What Scenet tells you](../what_scenet_tells_you.md) explains the same messages for authors.

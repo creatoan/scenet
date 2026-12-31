@@ -1,19 +1,19 @@
 # Read what it decided
 
-An SVG is a picture: to find out where Bob's mouth is, you would have to parse it back.
-The compiler's decisions are in the Panel Core, where every name you wrote survives
-beside the numbers it resolved to. This chapter reads it, as objects and as JSON, edits
-it, and draws it again.
+Suppose your program needs to know where Bob's mouth is. The SVG is only a picture, so it would be
+hard to find out from there. The Panel Core gives you the answer directly. It holds every number
+that the compiler chose, next to the names you used in the document. In this chapter, you read a
+Core as Python objects and as JSON. Then you change it and draw it again.
 
 ## What you will build
 
-A script that asks a compiled panel questions: how large the camera drew each figure,
-where a speaker's mouth is, where each balloon sits and how its text was broken. It writes
-the Core to a file, moves a balloon in the file, reads it back and draws it, and then
-shows that compiling the same document twice gives the same bytes.
+You will write scripts that ask questions about a compiled panel: how large the camera drew the
+people, where a mouth is, where each balloon is, and how its text was broken into lines. Then you
+write the Core to a file, move a balloon in it, read it back and draw it. At the end, you check
+that compiling a document twice gives exactly the same bytes.
 
-Save the umbrella panel, the [gallery's first example](../../gallery.md#two-characters), as
-`talk.panel.yaml`, beside the scripts:
+Save this panel as `talk.panel.yaml`, in the same folder as your scripts. It is the [first example
+of the gallery](../../gallery.md#two-characters):
 
 ```{code-block} yaml
 :caption: talk.panel.yaml
@@ -40,11 +40,13 @@ script:
 
 ## The Core, as objects
 
-A [`PanelCore`](../../reference/api/public/PanelCore.md) is a tree of frozen models. Its
-`actors` are the cast, its `balloons` the lettering, its `camera` the shot as the compiler
-resolved it; [the Panel Core types](../../reference/api/public/core-types.md) page has each
-of them. [`actor`](../../reference/api/public/PanelCore.md) and `speaker` look a cast member up
-by the id you gave it:
+A [`PanelCore`](../../reference/api/public/PanelCore.md) is made of Python objects that you can
+read but not change. `actors` are the people in the cast, `balloons` are the balloons, and
+`camera` is the shot. The page on [the Panel Core types](../../reference/api/public/core-types.md)
+describes each kind of object.
+
+People keep the names you gave them. [`actor`](../../reference/api/public/PanelCore.md) finds a
+person by that name, and the `speaker` of a balloon is the name of the person who speaks:
 
 ```python
 from pathlib import Path
@@ -70,17 +72,18 @@ b0 alice ('You forgot', 'your umbrella!') x=252.14 y=57.36 width=203.11 height=1
 b1 bob ('I know.',) x=500.58 y=174.53 width=115.78 height=65.8
 ```
 
-Every length is in panel units, from the top left corner, `y` downwards. `lines` is the
-text as the compiler broke it, measured in the font it is lettered in: a balloon's box is
-the size its lines need.
+All the positions are in the units of the panel. They are measured from the top left corner, and
+`y` grows downwards. `lines` is the text of the balloon, broken into lines by the compiler. The
+compiler measured these lines in the font it draws them in, and made the box as large as they
+need.
 
 ## The Core, as JSON
 
-[`to_json`](../../reference/api/public/PanelCore.md) writes the Core as JSON, with its keys
-sorted, so that two Cores can be compared with `diff`;
-[`from_json`](../../reference/api/public/PanelCore.md) reads it back, and checks it.
-`scenet build --core` writes the same file beside the SVG. Its every field is in
-[the Panel Core reference](../../reference/panel_core.md):
+[`to_json`](../../reference/api/public/PanelCore.md) turns the Core into JSON. The keys are
+sorted, so you can compare two Cores with `diff`.
+[`from_json`](../../reference/api/public/PanelCore.md) reads the JSON back and checks it.
+`scenet build --core` writes the same JSON next to the SVG. [The Panel Core
+reference](../../reference/panel_core.md) describes every field.
 
 ```python
 import json
@@ -106,17 +109,24 @@ print(restored == core)
 True
 ```
 
-`format_version` is the Core format's own version, `major.minor`. `from_json` upgrades a Core
-of format 1, reads a newer minor of format 2 and says what it left out, and refuses another major
-rather than draw it wrong: [the format](../../reference/panel_core.md#reading-which-versions-and-what-to-do-with-what-it-does-not-know)
-says how.
+`format_version` is the version of the Core format itself, not the version of Scenet. It has two
+numbers, a major one and a minor one. What `from_json` does depends on them:
+
+- If the file is in format 1, it converts it.
+- If the file is in format 2 with a higher minor number than it knows, it reads the file and tells
+  you what it left out.
+- If the file has any other major number, it raises an error, because the picture could be wrong.
+
+[The
+reference](../../reference/panel_core.md#reading-which-versions-and-what-to-do-with-what-it-does-not-know)
+gives the details.
 
 ## Edit a Core, and draw it again
 
-A renderer draws what the Core says, and makes no decision of its own. So a layout can
-leave the compiler, be changed by hand or by another tool, and come back to be drawn
-without going near its document. Here a script lowers Alice's balloon by 60 units, and
-the root of its tail with it, in the JSON file:
+`render` draws exactly what the Core says, and decides nothing itself. So you can save a Core,
+change it by hand or with another tool, and draw the changed version. You do not need the original
+document for that. This script changes the JSON. It moves Alice's balloon down by 60 units,
+together with the start of its tail:
 
 ```python
 import json
@@ -145,7 +155,8 @@ print(render(edited) == render(core))
 False
 ```
 
-The models are frozen, so an edit in Python makes a new one with `model_copy`:
+You can also make a change in Python. You cannot modify the objects of a Core, so use `model_copy`
+to make a changed copy:
 
 ```python
 from pathlib import Path
@@ -163,15 +174,16 @@ print(bob.font_size, "->", edited.balloons[1].font_size)
 28.0 -> 35.0
 ```
 
-Nothing checks an edit against the rules the compiler keeps: a balloon moved over a face
-is drawn over it. Reading order, the clear face zones, a tail that reaches its mouth hold
-for what the compiler decided, and for an edit only if you keep them.
+Scenet does not check your changes against the rules of the compiler. If you move a balloon over a
+face, it is drawn over the face. After a change, it is up to you to keep the reading order, to
+leave the faces free, and to make each tail reach its mouth.
 
 ## A page's Core
 
-A page has a Core of its own, a [`PageCore`](../../reference/api/public/PageCore.md): the page's
-size and where each panel's frame is on it. A panel on a page is compiled at its frame's
-shape, so its Panel Core is the size of its frame. Save this as `page.scene.yaml`:
+A page has its own Core, a [`PageCore`](../../reference/api/public/PageCore.md). It gives the size
+of the page and the place of each panel on it. The place of a panel is called its **frame**. Each
+panel is compiled at the size of its frame, so the two sizes are the same. Save this as
+`page.scene.yaml`:
 
 ```{code-block} yaml
 :caption: page.scene.yaml
@@ -223,9 +235,10 @@ True
 
 ## Determinism
 
-The same document always compiles to the same Core, and the same Core always draws the
-same bytes: no clock, no randomness, no order that depends on the machine, no absolute
-path. A compile on your laptop and one in CI agree to the byte:
+If you compile the same document twice, you get the same Core, and drawing the same Core twice
+gives the same bytes. Nothing in the result depends on the time, on chance, on the computer or on
+the folder you work in. So your laptop and a CI server get exactly the same file. This is called
+**determinism**:
 
 ```python
 import hashlib
@@ -247,25 +260,27 @@ True
 64 True
 ```
 
-That is what makes a golden file a test: keep the SVG a document should draw, and compare
-each build with it. [Outputs, batch and CI](outputs_batch_and_ci.md) does that.
+This lets you test your comics. You keep the SVG that a document should give, and compare each new
+result with it. The saved SVG is called a golden file. You will do this in [Outputs, batch and
+CI](outputs_batch_and_ci.md).
 
 ## What you learned
 
-- **The Core is the compiler's answer**, as plain frozen models: actors, balloons, captions,
-  the camera, each under the names your document gave.
-- **It round-trips through JSON**: `to_json` and `from_json`, sorted and checked, the file
-  `scenet build --core` writes.
-- **A renderer draws whatever Core it is given**, so an edited Core is drawn as edited, and
-  keeping the compiler's rules is then yours to do.
-- **A page has a Core too**: where each frame is, each panel compiled at its frame's shape.
-- **Everything is deterministic**: the same input, the same bytes.
+- **The Core holds everything that the compiler decided**: the people, the balloons, the captions
+  and the camera, under the names from your document.
+- **You can save a Core as JSON and read it back**, with `to_json` and `from_json`.
+  `scenet build --core` writes the same file.
+- **`render` draws any Core you give it.** You can change a Core and draw it, but then it is up to
+  you to keep the rules of the compiler.
+- **A page has a Core too.** It says where each frame is, and each panel is compiled at the size
+  of its frame.
+- **The same document always gives the same bytes.**
 
 ## Where to go next
 
-- [Errors and notes](errors_and_notes.md): what the compiler says when it cannot do what a
-  document asks, or does something it did not ask.
-- [The Panel Core reference](../../reference/panel_core.md) has every field, and
-  [the Core types](../../reference/api/public/core-types.md) every model.
-- [The Guarantees page](../../reference/api/guarantees.md) says what determinism promises,
+- [Errors and notes](errors_and_notes.md) explains what the compiler tells you when it cannot do
+  what a document asks, or when it does something slightly different.
+- [The Panel Core reference](../../reference/panel_core.md) describes every field, and [the Core
+  types](../../reference/api/public/core-types.md) describes every kind of object.
+- [The Guarantees page](../../reference/api/guarantees.md) says exactly what determinism promises,
   and what it does not.

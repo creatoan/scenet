@@ -1,18 +1,19 @@
 # Outputs, batch and CI
 
-The last chapter puts Scenet to work on more than one document at a time: a build of a whole
-folder that reports every failure and stops on none, golden files that catch a change in
-what a document draws, a check in CI, and the MCP server's tools inside a program of your
-own.
+In this last chapter, you work with many documents at once. You build a whole folder, and one bad
+document does not stop the others. You use golden files to notice when a picture changes. You
+check your documents automatically in CI, the service that tests a project each time you change
+it. At the end, you use the tools of Scenet's MCP server in your own program.
 
 ## What you will build
 
-A build script for a folder of comics, which writes an SVG for every panel and says which
-documents failed and why; a golden-file check that fails when a document draws anything
-other than what it drew before; a CI step, run with `scenet check` and from Python as
-SARIF; and a program that calls the tools a model calls, in process.
+- A script that builds every document in a folder. It writes an SVG for each panel, and says which
+  documents failed and why.
+- A check that compares the picture of a document with the one you saved before.
+- A check for CI, first with the command `scenet check`, and then from Python.
+- A program that calls the tools that Scenet offers to language models.
 
-Save these three documents in a folder `comics/`. The third has a mistake on purpose:
+Save these three documents in a folder named `comics/`. The third one has a mistake on purpose:
 
 ```{code-block} yaml
 :caption: comics/corner.panel.yaml
@@ -65,11 +66,11 @@ script:
 
 ## Many documents
 
-A build of a folder compiles each document on its own, so that one broken document does
-not stop the rest, and reports the failures at the end.
-[`scenet.compile`](../../reference/api/public/compile.md) reads any document, choosing by
-its name, as `scenet build` does. One puppet library, read once, serves every
-compile:
+This script compiles the documents one by one. If one fails, the script remembers the error and
+goes on to the next. It prints all the failures at the end.
+[`scenet.compile`](../../reference/api/public/compile.md) recognises the kind of each document by
+its file name, as `scenet build` does. The script loads the puppets only once, and uses them for
+every document:
 
 ```python
 from pathlib import Path
@@ -102,13 +103,15 @@ print("failed:", failed)
 failed: {'typo.panel.yaml': 'unknown-actor'}
 ```
 
-A build for CI ends with `sys.exit(1)` when anything failed. The rule an error names,
-`unknown-actor` here, is the one `scenet check` reports, and has
-an entry in [the diagnostics catalogue](../../reference/diagnostics.md#unknown-actor).
+In CI, end the script with `sys.exit(1)` if a document failed, so that the CI job fails too. The
+script prints the name of the rule that was broken, here `unknown-actor`. `scenet check` uses the
+same name, and you can look it up in [the list of
+messages](../../reference/diagnostics.md#unknown-actor).
 
-Compiles may run in parallel threads, sharing only caches of parsed fonts and checked
-contracts: hand the same library to each. The results are the same whatever order the threads
-finish in, so sort what you report:
+You can also compile several documents at the same time, in threads. All the threads can use the
+same puppet library. The only other things they share are caches: fonts that were already read,
+and contracts that were already checked. Each document gives the same result, whichever thread
+finishes first. Only the order in which they finish can change, so sort what you print:
 
 ```python
 from concurrent.futures import ThreadPoolExecutor
@@ -139,9 +142,9 @@ rain.scene.yaml ['wide', 'close']
 
 ## Golden files
 
-Scenet is deterministic: the same document draws the same bytes, on every machine and
-every run. So the SVG a document drew when you last looked at it is a test of every
-build after. Keep it beside the document, a golden file, and compare:
+The same document always gives the same bytes, on every computer. You can use this to test your
+comics. When you are happy with a picture, save its SVG next to the document. This is a **golden
+file**. Later, compare each new SVG with it. If they are different, something changed:
 
 ```python
 from pathlib import Path
@@ -174,29 +177,32 @@ an unchanged document matches: True
 a changed one does not: False
 ```
 
-In a test suite, the function is the body of a test, one per document, with an `--update`
-option to write the goldens again after a change you meant. Write them with `newline="\n"`,
-as here, so that a golden written on Windows is the same file as one written anywhere else.
-A golden is a picture you can open: review a changed one by looking at it, then commit it.
+In your test suite, write one test for each document and call this function in it. When you change
+a document on purpose, you need to write its golden file again, so add an option such as
+`--update` to your tests. Keep `newline="\n"` when you write the file. Without it, Windows would
+write different line endings, and the files would not match.
+
+A golden file is a picture. When one changes, open it and look at it before you commit it.
 
 ## `scenet check` in CI
 
-`scenet check` checks documents without drawing them, and exits 1 if any has an error.
-That is a CI step in itself:
+`scenet check` looks for mistakes in documents without drawing them. If it finds an error, it
+exits with the code 1, and the CI step fails. So these commands are all you need:
 
 ```bash
 scenet check comics/corner.panel.yaml comics/rain.scene.yaml
 scenet check comics/typo.panel.yaml  # exits 1
 ```
 
-The first line prints `ok` for each document. The second prints the fault as
-`file:line:column: rule: message`, `comics/typo.panel.yaml:4:15: unknown-actor: ...`, the
-form an editor or a CI problem matcher reads, and exits 1, which fails the step.
+The first command prints `ok` for each document. The second one prints
+`comics/typo.panel.yaml:4:15: unknown-actor: ...` and exits with 1. The format is
+`file:line:column: rule: message`, which editors and CI services can read.
 
-[Build and check a comic in CI](../../howto/build_in_ci.md) is a complete GitHub Actions
-workflow, which uploads every finding to code scanning as SARIF. The same SARIF is there
-from Python, for a pipeline of your own: [`diagnose_file`](../../reference/api/errors.md#scenetdiagnostics)
-finds every fault in a document without raising, and `to_sarif` reports them:
+[Build and check a comic in CI](../../howto/build_in_ci.md) gives a complete workflow for GitHub
+Actions. It sends the mistakes to GitHub in SARIF, a standard format for the results of such
+checks. You can also make a SARIF file from Python.
+[`diagnose_file`](../../reference/api/errors.md#scenetdiagnostics) finds all the mistakes in a
+document without raising an error, and `to_sarif` puts them in the SARIF format:
 
 ```python
 import json
@@ -220,10 +226,11 @@ scenet/unknown-actor comics/typo.panel.yaml 4
 
 ## The MCP server, inside your own tool
 
-`scenet mcp` serves five tools to a model: `get_spec`, `list_puppets`, `validate`,
-`compile` and `render`. Each is a plain function in [`scenet.mcp`](../../reference/api/mcp.md#scenetmcp),
-which a program can call without a server, and which returns what a model would read. It
-needs the extra:
+MCP is a standard way for a language model to use tools. `scenet mcp` starts a server that offers
+five tools to a model: `get_spec`, `list_puppets`, `validate`, `compile` and `render`. In Python,
+each tool is an ordinary function in [`scenet.mcp`](../../reference/api/mcp.md#scenetmcp). You can
+call these functions without a server, and they return what a model would receive. You need to
+install one more part of Scenet:
 
 ```bash
 pip install 'scenet[mcp]'
@@ -247,9 +254,10 @@ False [('scenet/unknown-actor', 2, 21)]
 ['alice', 'bob']
 ```
 
-To serve them yourself, inside a server or an agent of your own,
-[`build_server`](../../reference/api/mcp.md#scenetmcp) returns the server, configured and not
-running. A client connects to it in process, as a model's would over stdio:
+You can also run the server inside your own server or agent.
+[`build_server`](../../reference/api/mcp.md#scenetmcp) returns a server that is ready to use but
+not started. In this example, a client connects to it inside the same program. It uses the tools
+as a model would:
 
 ```python
 import anyio
@@ -274,24 +282,24 @@ anyio.run(main)
 False
 ```
 
-[The MCP reference](../../reference/mcp.md) says what each tool takes and returns, and
-[Drive Scenet from a model](../../howto/drive_from_a_model.md) connects a model to it.
+[The MCP reference](../../reference/mcp.md) says what each tool accepts and returns. [Drive Scenet
+from a model](../../howto/drive_from_a_model.md) shows how to connect a model to the server.
 
 ## What you learned
 
-- **A batch compiles each document on its own**, catches `ScenetError` for each, and
-  reports the rules at the end. Compiles may run in threads, sharing one library.
-- **A golden file is a test**, because the same document always draws the same bytes.
-- **`scenet check` is a CI step**, and `diagnose_file` with `to_sarif` is the same check
-  from Python.
-- **The MCP tools are plain functions**, and `build_server` is the server, for a tool of
-  your own.
+- **To build many documents, compile them one by one.** Catch `ScenetError` for each, and print
+  the failures at the end. You can use threads, and they can share one puppet library.
+- **A golden file is a test.** It works because the same document always gives the same bytes.
+- **`scenet check` is all you need for a CI step.** From Python, use `diagnose_file` and
+  `to_sarif`.
+- **The MCP tools are ordinary functions.** To run the server inside your own program, use
+  `build_server`.
 
 ## Where to go next
 
-- [The Python reference](../../reference/api/index.md): every public name, what it raises,
-  and the release it appeared in; and [the Guarantees page](../../reference/api/guarantees.md),
-  for threads, files and timings.
-- [Use Scenet as a library](../../howto/use_as_a_library.md), the same ground as a quick
-  reference, and [Build and check a comic in CI](../../howto/build_in_ci.md).
-- [The author's tour](../index.md), to write the documents your program compiles.
+- [The Python reference](../../reference/api/index.md) lists every public name, the errors it can
+  raise, and the release in which it appeared. [The Guarantees
+  page](../../reference/api/guarantees.md) covers threads, files and speed.
+- [Use Scenet as a library](../../howto/use_as_a_library.md) is a short guide to the same
+  subjects. [Build and check a comic in CI](../../howto/build_in_ci.md) covers CI in full.
+- [The author's tour](../index.md) teaches you to write the documents that your program compiles.
