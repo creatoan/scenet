@@ -8,7 +8,7 @@
   figure, so a fill, a hue or a line moves nothing. **A puppet has at most 200 parts, a shape
   at most 200 points, and a puppet's shapes 2 000 in all: a puppet of more than 200 parts, which
   loaded before, is now refused.** A figure that uses any of this is written in Panel Core as a
-  drawing of `parts`, which a Scenet before 0.18 leaves out. A puppet file that uses none of it
-  draws as it did, and a person's compiles to the same Core. **A `body_plan: quadruped` puppet's
+  drawing of `parts`, which a Scenet before 0.18 leaves out.
+  **A `body_plan: quadruped` puppet's
   Core now says so, and its OpenPose export, which was a person's skeleton, has every point
   missing.**

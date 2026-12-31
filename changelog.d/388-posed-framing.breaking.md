@@ -5,8 +5,9 @@
   rests to its highest point, and somebody lying down by their length. A closer shot is composed on
   the head, at the size it has standing, and nobody floats above the bottom of the panel.
   - A pose of your own that moves the head or the feet is drawn at another size or height.
-    A pose that moves only the arms is drawn as before, and so is every pose of the puppets that
-    come with Scenet, but for the next two.
+    Framing by the pose leaves a pose that moves only the arms as it was, but for the next two; the
+    ten core poses also redraw two poses of the puppets that come with Scenet, and keep raised
+    hands clear of the frame.
   - On a shared ground, everyone shorter than the tallest is now shown at least down to the line of
     the next closer shot, where it was the chin: a `medium_shot` of a grown-up and a child or a dog
     is a little looser, and shows them to the chest. The `camera-retreated` note says so in new

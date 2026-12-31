@@ -11,7 +11,8 @@
     has the command that copies them. Comic Neue is completed, so a document in Greek, Cyrillic or
     Vietnamese needs nothing changed; of the characters Source Sans Pro's regular has, 24 are not in
     it, most of them phonetic letters with a hook or a curl, and are refused as `missing-glyph`. A
-    Panel Core compiled by an earlier release still renders, in Source Sans Pro.
+    Panel Core compiled by an earlier release still renders, in Source Sans Pro, its speech
+    balloons' corners squarer than before.
   - *Accents.* A letter and an accent written as two characters, as macOS writes file names, are
     lettered as the one letter they make when the face has it. The accent used to be set beside
     its letter, or refused as `missing-glyph` in a face that has the letter and not the accent.
