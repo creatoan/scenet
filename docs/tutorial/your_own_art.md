@@ -663,6 +663,8 @@ A `reference` that is no shipped puppet and no file is
   set `fit: contain`.
 - [A puppet of your own](https://creatoan.github.io/scenet/playground/#example=a-puppet-of-your-own):
   the Puppet… button adds a puppet file of your own, as pip was.
+- [Two dressed puppets](https://creatoan.github.io/scenet/playground/#example=dressed-puppets):
+  write `palette: mono`, and see that you can still tell Alice from Bob.
 
 ## Check it
 

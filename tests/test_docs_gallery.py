@@ -414,14 +414,17 @@ GALLERY_PAGE = "https://creatoan.github.io/scenet/gallery.html"
 
 
 class TestTheReadme:
-    """The README shows the tour, the example the playground opens on, and links the Gallery
-    page. The umbrella panel follows, drawn (`tests/test_front_door.py`)."""
+    """The README shows one page of the gallery first, and links the Gallery page. The umbrella
+    panel follows, drawn (`tests/test_front_door.py`)."""
 
-    def test_it_shows_the_tours_pictures(self):
-        (start,) = [entry for entry in ENTRIES if entry["id"] == MANIFEST["start"]]
+    #: The example it shows, which Scenet draws with no picture file.
+    FIRST = "umbrella-for-two"
+
+    def test_it_shows_the_examples_pictures(self):
+        (first,) = [entry for entry in ENTRIES if entry["id"] == self.FIRST]
         shown = [source for source, _ in _images(README.read_text(encoding="utf-8"))]
         expected = [
-            f"{RAW}{picture.relative_to(ROOT).as_posix()}" for picture in _pictures_of(start)
+            f"{RAW}{picture.relative_to(ROOT).as_posix()}" for picture in _pictures_of(first)
         ]
         assert expected
         drawn = [source for source in shown if source.startswith(RAW)]
@@ -434,6 +437,6 @@ class TestTheReadme:
         readme = README.read_text(encoding="utf-8")
         assert f"]({GALLERY_PAGE})" in readme
 
-    def test_it_opens_the_tour_in_the_playground(self):
+    def test_it_opens_the_example_in_the_playground(self):
         readme = README.read_text(encoding="utf-8")
-        assert f"]({PLAYGROUND}#example={MANIFEST['start']})" in readme
+        assert f"]({PLAYGROUND}#example={self.FIRST})" in readme

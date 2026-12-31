@@ -57,6 +57,7 @@ parts:
   - {from: knee_r, to: ankle_r, width: 26, fill: mid, hue: purple}
   - {at: ankle_r, points: [[-19, -84], [19, -84], [18, -16], [42, -8], [44, 15], [-19, 15]], fill: mid, hue: red}
   # The coat: its skirt hangs from the waist, and its top leans with the back.
+  # The skirt always hangs straight down. When Alice sits, it does not fold over the legs.
   - {at: root, points: [[-38, -10], [38, -10], [47, 30], [58, 88], [-58, 88], [-47, 30]], fill: light, hue: yellow}
   - {at: neck, points: [[-16, -18], [16, -18], [46, -4], [44, 40], [35, 120], [40, 204], [-40, 204], [-35, 120], [-44, 40], [-46, -4]], fill: light, hue: yellow}
   # Each hand, then the sleeve over its wrist.

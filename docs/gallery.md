@@ -428,6 +428,12 @@ A photograph supplied as a JPEG, told from a PNG by its first bytes; its size al
 
 Pip, a child five heads tall, is drawn from a puppet file beside the gallery, which the cast names by its path.
 
+### Two dressed puppets
+
+[![A page of 10 panels. Long shot. Alice, left; Bob, right. Caption: standing\_neutral, neutral. Long shot. Alice, left, arms crossed, angry; Bob, right, arms crossed, angry. Caption: arms\_crossed, angry. Long shot. Alice, left, hands on hips, bored; Bob, right, hands on hips, bored. Caption: hands\_on\_hips, bored. Long shot. Alice, left, pointing, shouting; Bob, right, pointing, shouting. Caption: pointing, shouting. Long shot. Alice, left, waving, happy; Bob, right, waving, happy. Caption: waving, happy. Long shot. Alice, left, thinking, coy; Bob, right, thinking, coy. Caption: thinking, coy. Long shot. Alice, centre left, shrugging, surprised; Bob, centre right, shrugging, surprised. Caption: shrugging, surprise. Long shot. Alice, centre left, walking, sad; Bob, centre right, walking, sad. Caption: walking, sad. Long shot. Alice, centre left, running, scared; Bob, centre right, running, scared. Caption: running, scared. Long shot. Alice, left, sitting, laughing; Bob, right, sitting, laughing. Caption: sitting, laughing.](images/gallery/81-dressed-puppets.page-1.svg)](gallery/dressed-puppets.md)
+
+Alice and Bob with hair and clothes, each drawn from a puppet file whose parts are shapes with a fill and a colour, in every pose and expression.
+
 ## Right to left
 
 Learn it in the tour: [Right to left](tutorial/right_to_left.md).

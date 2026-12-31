@@ -721,3 +721,11 @@ examples:
     summary: "A story of four panels with no picture file: Scenet draws the street, the rain, the people, the balloons and the thunder."
     doc: reference/language/index.md#the-layers
     files: [puppets/alice-in-a-raincoat.puppet.yaml, puppets/bob-in-a-pullover.puppet.yaml]
+  - id: dressed-puppets
+    file: 81-dressed-puppets.scene.yaml
+    title: "Two dressed puppets"
+    kind: scene
+    group: Your own art and characters
+    summary: "Alice and Bob with hair and clothes, each drawn from a puppet file whose parts are shapes with a fill and a colour, in every pose and expression."
+    doc: reference/language/puppet.md#partspoints
+    files: [puppets/alice-in-a-raincoat.puppet.yaml, puppets/bob-in-a-pullover.puppet.yaml]

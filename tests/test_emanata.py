@@ -312,7 +312,8 @@ class TestTheHullDecision:
             if any(member.marks for member in panel.cast.values()):
                 continue
             for actor in compile_ir(panel, base=path.parent).core.actors:
-                assert drawn(actor).emanata == ()
+                assert actor.drawing is not None, actor.id
+                assert actor.drawing.emanata == ()
                 assert actor.emanata_zones == ()
 
 

@@ -4900,6 +4900,7 @@ Its corners, in order, each from that joint in the puppet's own units. The last 
 | Default | none: required |
 | Since | 0.18 |
 | Diagnostics | [`puppet-file`](https://creatoan.github.io/scenet/reference/diagnostics.html#puppet-file) |
+| In the gallery | [Two dressed puppets](https://creatoan.github.io/scenet/gallery.html#two-dressed-puppets) |
 <!-- /facts -->
 
 A shape's corners, in order, each `[x, y]` from its joint in the puppet's units, with y downward,
