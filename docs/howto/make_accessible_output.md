@@ -132,8 +132,8 @@ inside the SVG. So write the panel's words in `alt`: its description, a space, t
 order. You find them in the Panel Core, which `scenet build --core` writes, as `description` and as
 the `label` of each item.
 
-Scenet does not yet write EPUB 3 with a fixed layout, or the guided navigation of Readium. Both
-describe whole pages, and would contain this same SVG.
+Scenet does [not yet write EPUB 3 with a fixed layout](https://github.com/creatoan/scenet/issues/410),
+or the guided navigation of Readium. Both describe whole pages, and would contain this same SVG.
 
 ## Leave it out
 
