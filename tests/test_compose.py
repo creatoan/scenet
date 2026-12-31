@@ -258,9 +258,19 @@ panels:
     def test_shipped_sequence_example_parses(self):
         scene = load_scene(EXAMPLES / "gallery" / "12-sequence.scene.yaml")
         assert list(scene) == ["establishing", "reaction", "closer"]
-        # Only Bob's pose was overridden in the last panel; Alice is untouched.
-        assert scene["closer"].cast["bob"].pose == "hands_on_hips"
-        assert scene["closer"].cast["alice"].pose == scene["establishing"].cast["alice"].pose
+        first, second, last = scene.values()
+        # The second panel changes nobody: it has the cast and the staging of the first.
+        assert second.cast == first.cast
+        assert second.staging == first.staging
+        # The last panel changes Bob's pose and place, and Bob keeps everything else.
+        changed = {"pose", "at"}
+        assert last.cast["bob"].pose == "hands_on_hips"
+        assert last.cast["bob"].model_dump(exclude=changed) == first.cast["bob"].model_dump(
+            exclude=changed
+        )
+        # `alice: null` leaves Alice out, and `staging: []` leaves no relation.
+        assert list(last.cast) == ["bob"]
+        assert not last.staging
 
 
 def test_a_panel_over_null_is_built_as_one_that_writes_no_over(tmp_path: Path):
