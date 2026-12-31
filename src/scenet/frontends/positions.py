@@ -325,6 +325,14 @@ class Origins:
     panels: Mapping[str, Mapping[str, Any]] = field(default_factory=dict[str, Mapping[str, Any]])
     written: Mapping[str, Mapping[str, Any]] = field(default_factory=dict[str, Mapping[str, Any]])
     as_written: Callable[[tuple[str | int, ...]], tuple[str | int, ...]] = _as_read
+    #: What `writer` found, by path and panel, with how much of the path is written there: each
+    #: panel of a chain asks about the panels below it, and is told once.
+    _writers: dict[tuple[tuple[str | int, ...], bool], dict[str, tuple[str, int]]] = field(
+        default_factory=dict[tuple[tuple[str | int, ...], bool], dict[str, tuple[str, int]]],
+        init=False,
+        repr=False,
+        compare=False,
+    )
 
     def where(
         self, panel: tuple[str | int, ...], path: tuple[str | int, ...]
@@ -351,8 +359,8 @@ class Origins:
     def writer(self, name: str, path: tuple[str | int, ...]) -> str | None:
         """The panel that writes the value the panel `name` has at `path`; `None` for the top.
 
-        The nearest up its `over:` chain, itself first. A value nobody writes, such as a key
-        that is missing, is the panel's own.
+        The nearest up its `over:` chain, itself first. For a value nobody writes, such as a key
+        that is missing, the nearest that writes what it is missing from: the member, the line.
 
         Example:
             >>> from scenet.frontends.positions import Origins
@@ -360,34 +368,56 @@ class Origins:
             >>> origins = Origins(written=panels)
             >>> origins.writer("two", ("cast", "a", "pose")), origins.writer("two", ("script",))
             ('one', 'two')
+            >>> origins.writer("two", ("cast", "a", "reference"))
+            'one'
         """
-        if from_the_top(path, self.shared, self.panels.get(name, {})) and name in self.panels:
+        if name in self.panels and from_the_top(path, self.shared, self.panels[name]):
             return None
+        # Up the chain to a panel whose answer needs no other's, or is known; then back down it.
         # `over:` chains are read once they are known to end.
+        # A path to a key is equal to the path to a value of a key called `[key]`.
+        known = self._writers.setdefault((path, bool(path) and at_the_key(path[-1])), {})
+        chain: list[tuple[str, int]] = []
         current: object = name
+        best = (name, -1)
         while isinstance(current, str) and current in self.written:
+            if current in known:
+                best = known[current]
+                break
             own = self.written[current]
-            if has_path(own, path):
-                return current
-            if _replaces(own, path):
-                return name
+            depth, whole = _written_down_to(own, path)
+            chain.append((current, depth))
+            if whole:
+                break
             current = own.get("over")
-        return name
+        for panel, depth in reversed(chain):
+            # A tie is the nearer panel's, which wrote over the other.
+            if depth >= best[1]:
+                best = (panel, depth)
+            known[panel] = best
+        return best[0]
 
 
-def _replaces(own: Mapping[str, Any], path: tuple[str | int, ...]) -> bool:
-    """Whether a panel writes, above `path`, a value that holds none of what is under it.
+def _written_down_to(own: Mapping[str, Any], path: tuple[str | int, ...]) -> tuple[int, bool]:
+    """How many steps of `path` a panel writes, and whether nothing it is over has a say.
 
-    A `null`, a list or a word is taken whole over the one inherited; a mapping is merged.
+    That is so of a value it writes, and of a list, a `null` or a word above it: each is taken
+    whole over the one inherited, where a mapping is merged.
     """
     node: Any = own
-    for step in path:
-        if not isinstance(node, dict):
-            return True
-        if step not in node:
-            return False
-        node = node[step]
-    return False
+    whole = False
+    for depth, step in enumerate(path):
+        whole = whole or not isinstance(node, dict)
+        match node, step:
+            case dict(), _ if step in node:
+                node = node[step]
+            case list(), int() if 0 <= step < len(node):
+                node = node[step]
+            case _ if at_the_key(step):
+                continue
+            case _:
+                return depth, whole
+    return len(path), True
 
 
 def from_the_top(

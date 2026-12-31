@@ -4082,16 +4082,16 @@ def _validate(
             for item in dropped
         )
         combined, written = _off_panel(settled, name, draft, notes, source, written=written)
-        line_of = partial(line_written, panels, origins, name)
+        said_at = partial(line_written, panels, origins, name)
         try:
             result[name] = PanelIR.model_validate(normalise(combined))
         except PanelSyntaxError as exc:
             if refused is not None:
                 refused[name] = RefusedPanel(combined, written)
                 continue
-            line = line_of(exc.loc)
+            line, where = said_at(exc.loc)
             raise ScriptSyntaxError(
-                f"line {line}: in PANEL {name}: {exc.detail}",
+                f"line {line}: {where}: {exc.detail}",
                 source=source,
                 line=line,
                 rule=exc.rule,
@@ -4105,7 +4105,7 @@ def _validate(
             raise _first_fault(
                 exc,
                 name,
-                line_of,
+                said_at,
                 source,
                 written,
                 place=partial(origins.where, ("panels", name)),
@@ -4121,19 +4121,21 @@ class _HasLines(Protocol):
 
 def line_written(
     panels: Mapping[str, _HasLines], origins: Origins, name: str, loc: tuple[str | int, ...]
-) -> int:
-    """The line of the script that writes the value the panel `name` has at `loc`.
+) -> tuple[int, str]:
+    """The line of the script that writes the value the panel `name` has at `loc`, and whose.
 
     In the panel it is over, for a value that one writes; its own heading, for the front
-    matter's.
+    matter's. Then `in PANEL 2`, or `once in PANEL 2` where the line is of another panel, and
+    the value is at fault when `PANEL 2` takes it.
     """
-    return panels[origins.writer(name, loc) or name].line_of(loc)
+    writer = origins.writer(name, loc) or name
+    return panels[writer].line_of(loc), f"{'' if writer == name else 'once '}in PANEL {name}"
 
 
 def _first_fault(
     exc: ValidationError,
     name: str,
-    line_of: Callable[[tuple[str | int, ...]], int],
+    said_at: Callable[[tuple[str | int, ...]], tuple[int, str]],
     source: Path | None,
     staged: Sequence[int],
     *,
@@ -4147,20 +4149,19 @@ def _first_fault(
     wherever they were written. The rule is known (the frontend reads it exactly as
     `scenet check` reads a YAML document's), and so is the line each event and directive
     is on. One finding, the first in reading order, as the script frontend always gives:
-    fixing it shows the next. `line_of` gives the line a path in the panel is written on, and
-    `place` makes it a path in the script.
+    fixing it shows the next. `said_at` gives the line a path in the panel is written on and
+    names the panel, and `place` makes it a path in the script.
     """
-    faults: list[tuple[int, str, tuple[str | int, ...], str, dict[str, Any]]] = []
+    faults: list[tuple[tuple[int, str], str, tuple[str | int, ...], str, dict[str, Any]]] = []
     for error in errors_of(exc, model=PanelIR, staged=staged):
         rule, loc = rule_for_pydantic(error)
         message = str(error["msg"]).removeprefix("Value error, ")
-        faults.append((line_of(loc), rule, loc, message, said_by(error)))
+        faults.append((said_at(loc), rule, loc, message, said_by(error)))
     if not faults:  # pragma: no cover -- pydantic raises with at least one error
         return ScriptSyntaxError(f"in PANEL {name}: {summarise(exc, model=PanelIR)}", source=source)
-    line, rule, loc, message, said = min(faults, key=lambda fault: fault[0])
-    where = spelled_place(loc)
+    (line, where), rule, loc, message, said = min(faults, key=lambda fault: fault[0][0])
     refused = ScriptSyntaxError(
-        f"line {line}: in PANEL {name}, at {where}: {message}",
+        f"line {line}: {where}, at {spelled_place(loc)}: {message}",
         source=source,
         line=line,
         rule=rule,

@@ -3198,13 +3198,12 @@ class _ScriptReduced(_Reduced):
             if (rule, loc, message) in self.said:
                 return None
             self.said.add((rule, loc, message))
-        where = spelled_place(loc)
-        line = line_written(self.panels, self.origins, self.name, loc)
+        line, where = line_written(self.panels, self.origins, self.name, loc)
         finding = Diagnostic(
             rule=rule,
-            message=f"line {line}: in PANEL {self.name}, at {where}: {message}"
+            message=f"line {line}: {where}, at {spelled_place(loc)}: {message}"
             if at
-            else f"line {line}: in PANEL {self.name}: {message}",
+            else f"line {line}: {where}: {message}",
             path=loc if shared else ("panels", writer, *loc),
             panel=None if shared else self.name,
             source=self.source,
@@ -3287,7 +3286,7 @@ def _placed_in_script(
     writer = origins.writer(name, item.path)
     if item.source != source or writer is None:
         return item, name
-    line = line_written(document.lines, origins, name, item.path)
+    line, _ = line_written(document.lines, origins, name, item.path)
     placed = dataclasses.replace(
         item, path=("panels", writer, *item.path), region=whole_line(lines, line)
     )
@@ -3317,7 +3316,9 @@ def _script_front_matter(text: str) -> tuple[str, dict[str, Any]]:
 
 def _without_panel(message: str, panel: str) -> str:
     """A script panel's message without the `line N: in PANEL x, at loc:` it begins with."""
-    return re.sub(rf"^line \d+: in PANEL {re.escape(panel)}(?:, at [^:]+)?: ", "", message)
+    return re.sub(
+        rf"^line \d+: (?:once )?in PANEL {re.escape(panel)}(?:, at [^:]+)?: ", "", message
+    )
 
 
 def _met_in(item: Diagnostic, first: str | None, *, names: Sequence[str] = ()) -> Diagnostic:
@@ -3330,11 +3331,24 @@ def _met_in(item: Diagnostic, first: str | None, *, names: Sequence[str] = ()) -
     if first is None or item.path[:1] != ("panels",) or len(item.path) == 1:
         return item
     at = item.path[1]
-    if first != (names[at] if isinstance(at, int) else at):
-        said = item.message.startswith(f"in panel {echo(first)}: ")
-        if not said and _without_panel(item.message, first) == item.message:
-            item = dataclasses.replace(item, message=f"in panel {echo(first)}: {item.message}")
+    if first != (names[at] if isinstance(at, int) else at) and not _says_panel(item.message):
+        item = dataclasses.replace(item, message=f"{_in_panels([first])}: {item.message}")
     return dataclasses.replace(item, panel=first)
+
+
+def _says_panel(message: str) -> bool:
+    """Whether a message begins with the panel or panels that have the fault."""
+    return re.match(r"in panels? |line \d+: once in PANEL ", message) is not None
+
+
+def _in_panels(names: Sequence[str]) -> str:
+    """`in panel two`, `in panels two and three`: the first `_PANELS_SAID`, then how many more."""
+    shown = [echo(name) for name in names[:_PANELS_SAID]]
+    if len(names) > len(shown):
+        shown.append(f"{len(names) - len(shown)} more")
+    if len(shown) == 1:
+        return f"in panel {shown[0]}"
+    return f"in panels {', '.join(shown[:-1])} and {shown[-1]}"
 
 
 #: How many panels a fault in a default says the messages of, and in how many characters past
@@ -3406,9 +3420,14 @@ def _once_at_the_default(entries: Iterable[_Entry]) -> list[Diagnostic]:
         item, said = first[entry], told[entry]
         if len(said_by_all[entry]) > 1:
             item = dataclasses.replace(item, allowed=None, suggestion=None)
-        if len(said) > 1:
+        having = [panel for panels in said.values() for panel in panels]
+        own = next((panel for panel in having if item.path[:2] == ("panels", panel)), None)
+        # Where the panel that writes the value has the fault, putting it right there does so in
+        # the panels that take it. Where it has not, each that has the fault is said.
+        borrowed = own is None and item.path[:1] == ("panels",)
+        if len(said) > 1 or (borrowed and len(having) > 1):
             each = [
-                f"in panel {echo(panels[0])}: {message}"
+                f"{_in_panels(panels if borrowed else panels[:1])}: {message}"
                 for message, panels in list(said.items())[:_PANELS_SAID]
             ]
             while len(each) > 1 and sum(map(len, each)) > _PANELS_LENGTH:
@@ -3417,8 +3436,6 @@ def _once_at_the_default(entries: Iterable[_Entry]) -> list[Diagnostic]:
             if others:
                 each.append(f"and otherwise in {others} more panel{'' if others == 1 else 's'}")
             item = dataclasses.replace(item, message="; ".join(each))
-        having = [panel for panels in said.values() for panel in panels]
-        own = next((panel for panel in having if item.path[:2] == ("panels", panel)), None)
         merged.append(_met_in(item, own or having[0]))
         shared.add(item)
     return merged

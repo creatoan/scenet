@@ -65,8 +65,8 @@ class Diagnostic:
             `dataclasses.replace(found, path=...)` keeps the panel it had, so give
             `panel=None` with the new path to have it read again.
             A fault in a value a panel takes through `over:` is at the panel that writes it; when
-            only the one that takes it has the fault, `panel` is that one, and the message says
-            so.
+            only panels that take it have the fault, `panel` is the first of them, and the
+            message says which have it.
 
     Example:
         >>> import scenet
