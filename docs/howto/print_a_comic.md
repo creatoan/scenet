@@ -1,14 +1,15 @@
 # Print a comic
 
-A screen takes the SVG; a printer takes a PDF, cut to a size, with a bleed around it and the
-lettering on the black plate. `scenet build --pdf` writes one beside the SVGs, from the same
-drawing.
+A web page shows the SVG. A printer needs a PDF, with the exact size of the page and a little extra
+picture around it that will be cut off. `scenet build --pdf` writes one beside the SVGs, from the
+same drawing.
 
 ## Give the page its printed size
 
-A page unit prints as a tenth of a millimetre. Write the trim, the size the page is cut to, as
-`page.size`, and how far the printed sheet runs past it on every side as `page.bleed`, in the same
-units:
+You need two sizes. The trim is the size of the page after it is cut. The bleed is a strip around it
+that is printed and then cut off, so that no white line shows if the cut is slightly out of place.
+Write the trim as `page.size` and the bleed as `page.bleed`. Both are in units of a tenth of a
+millimetre:
 
 ```{code-block} yaml
 :caption: Part of a scene document
@@ -23,15 +24,18 @@ page: {size: [1682.75, 2603.5], bleed: 31.75, margin: 90, gutter: 30, tier_gutte
 | Tankōbon, B6, 128 × 182 mm | `[1280, 1820]` | ask the printer; `30` is 3 mm |
 | The default page, 200 × 300 mm | `[2000, 3000]` | `0` |
 
-The bleed is paper around the page: nothing on it moves, and a page without one prints at its
-trim. Ask the printer for both numbers; a Franco-Belgian album, for one, varies by publisher.
-A document with no pages prints each panel at its own size, at the same scale.
+Ask your printer for both numbers. They are not the same everywhere: for a Franco-Belgian album, for
+example, each publisher has its own.
 
-A panel whose art should run off the cut page says so on its placement: `bleed: true`, or the
-sides, `bleed: [top, left]`. Its frame then runs out to the bleed line with no border
-there, its cast is framed to the trim and its lettering kept inside the page margin, so the
-cutter takes nothing but art. Such a panel needs the page's `bleed`; without one it stops at the
-trim, and print notes it. See [the language reference](../reference/language/page.md#page-and-pages).
+The bleed goes around the page, so nothing on the page moves. A page with no bleed is printed at its
+trim size. If your document has no pages, each panel is printed at its own size, at the same scale.
+
+If the picture of a panel should reach the edge of the cut page, write `bleed: true` where you place
+that panel. To choose the sides, write for example `bleed: [top, left]`. The picture then goes out
+to the end of the bleed, with no border on those sides. Scenet places the characters inside the trim
+and the text inside the page's margin, so the printer cuts off only picture. The page needs a
+`bleed` too. Without one, the panel stops at the trim, and Scenet tells you in a note. See [the
+language reference](../reference/language/page.md#page-and-pages).
 
 ## Build it
 
@@ -39,13 +43,15 @@ trim, and print notes it. See [the language reference](../reference/language/pag
 scenet build examples/gallery/70-a-page-for-print.scene.yaml --pdf -o out/
 ```
 
-That writes `out/70-a-page-for-print.pdf` beside the SVGs: one PDF page per page of the
-document, or one per panel for a document with no pages. With pages, a panel on no page is not
-printed. `-o` still names the SVG, and a name ending in `.pdf` there is refused. In the
-[playground](https://creatoan.github.io/scenet/playground/), the Print tab shows the same PDF,
-and Download saves it.
+This writes `out/70-a-page-for-print.pdf` beside the SVGs. The PDF has one page for each page of the
+document. A panel that is on no page is not printed. If the document has no pages, the PDF has one
+page for each panel.
 
-From Python, `render_pdf` returns the bytes:
+`-o` gives the name of the SVG, so Scenet refuses a name ending in `.pdf` there. In the
+[playground](https://creatoan.github.io/scenet/playground/), the Print tab shows the same PDF, and
+Download saves it.
+
+From Python, `render_pdf` returns the contents of the PDF:
 
 ```python
 import scenet
@@ -63,110 +69,132 @@ assert pdf.startswith(b"%PDF-1.6")
 
 ## What it prints in which ink
 
-Print is told inks, not colours, and each mark is set by what it *is*:
+This section is for you if your printer asks questions about the file, or if you prepare files for
+print. A press prints with four inks: cyan, magenta, yellow and black, together called CMYK, where K
+is black. Each ink has its own printing plate. Scenet chooses the inks for each thing in the
+picture:
 
-- **Lettering, balloon borders and every line are 100% black and overprint.** A colour plate
-  drifting out of register cannot blur them, and they never cut a white hole in the art under
-  them.
-- **The paper knocks out**: a balloon, the panel's ground, letters reversed out of a dark caption.
-- **Greys are black tints**, at the K that prints their lightness under the same condition the
-  colours print under, below: black's own ramp, measured through the condition's profile. A grey
-  darker than black alone can print takes it all. Proof before a long run.
-- **The night foreground prints rich black**, C40 K100, for even, dense coverage within any
-  printer's ink limit. Small type stays 100% K.
-- **A tinted palette prints in colour**: each of its colours in its CMYK twin, below. `--mono`
-  prints the greys every colour was chosen against instead, as it draws them in the SVG.
-- **Supplied pictures go in with their pixels unchanged.** An RGB picture stays RGB, tagged
-  with the ICC's sRGB profile so the printer's RIP converts it from what a browser shows rather
-  than from a guess; a JPEG and most PNGs go in as the file's own data. A picture's own `gAMA`,
-  `iCCP` or `sRGB` chunk, or a JPEG's own profile, is not carried over: it is read as sRGB. A
-  grey picture prints on black alone, and a CMYK JPEG as it is.
-- **Every page blends in CMYK.** Rain at 85% and the veil's mask are live transparency, and each
-  page says to blend it in the inks it prints in, so no RIP blends a grey into four colours.
+- **Text, balloon borders and all lines are 100% black, printed over what is under them** (they
+  overprint). If the plates are slightly out of line, the text stays sharp and has no white edge.
+- **White areas leave the paper empty** (they knock out): balloons, the background of the panel, and
+  white letters on a dark caption.
+- **Greys are printed with black ink only.** Scenet chooses the percentage that gives the same
+  lightness on paper, using the profile described below. A grey that is darker than black ink alone
+  can print becomes 100% black.
+- **The dark foreground of a night scene uses two inks**, C40 K100, for a deep and even black. This
+  is within the ink limit of any printer. Small text stays 100% K.
+- **A tinted palette is printed in colour.** Each of its colours has a fixed equivalent in CMYK,
+  described below. With `--mono`, Scenet prints the greys that match the colours instead, as it
+  draws them in the SVG.
+- **Your own pictures are put in the file with their pixels unchanged.** An RGB picture stays RGB.
+  Scenet marks it with the ICC's sRGB profile, so that the printer's software converts the colours
+  that a browser shows. A grey picture is printed with black ink only, and a CMYK JPEG as it is.
+  JPEGs and most PNGs go in as the file's own data. Scenet does not keep a colour profile that is in
+  the picture (`gAMA`, `iCCP` or `sRGB` in a PNG, or the profile of a JPEG), and reads the picture
+  as sRGB.
+- **Transparent things are mixed in CMYK**, on every page. These are the rain, at 85%, and the fog.
+  Each page says so, so that the printer's software does not turn a grey into four inks.
 
-**The colours print as one printing condition's CMYK.** Every colour a tinted palette draws -- its
-twenty masses of the ladder, its veil and rain, the `warm` caption -- has a CMYK twin under
-CGATS21-2-CRPC6 (GRACoL 2013, coated #1 sheetfed), converted from its sRGB colour through that
-condition's profile with littleCMS: relative colorimetric, with black point compensation, which is
-how a layout program converts artwork. Lettering and every line stay 100% black over them,
-overprinting. A few things to know:
+**The colours are made for one way of printing**, called CGATS21-2-CRPC6 (GRACoL 2013, coated #1
+sheetfed). A tinted palette has twenty colours for the backdrop, one for the fog, one for the rain,
+and the `warm` caption. We converted each from sRGB to CMYK through the profile of that way of
+printing, with the program littleCMS. We used relative colorimetric conversion with black point
+compensation, as page-layout programs do. Text and lines stay 100% black over them.
 
-- **The tints, and black's ramp, were checked against the profile and on screen, never on
-  paper.** No print proof was made: proof before a long run.
-- **It is a US condition.** A printer on another one, FOGRA39 or FOGRA51 in Europe, re-separates
-  the file for its press, as it would any artwork; that is expected, not a fault.
-- **The darkest twin takes 310% ink** (the night foreground, C85 M73 Y55 K97): under GRACoL's
-  limit, above the 300% some comic printers ask for.
-- **Transparency blends in ink.** Rain at 85% and the veil's mask mix in CMYK on press, where the
-  screen mixes them in RGB, so a composite drifts slightly from the SVG.
+Before you print many copies, know that:
 
-**The fog and cloud print as the SVG draws them.** The veil is noise the SVG draws with a filter
-that PDF does not have, so print computes the same noise -- SVG 1.1's reference `feTurbulence`,
-with the seed and frequencies the compiler chose -- and lays it over the veil's ink as a soft
-mask, where the SVG puts it: above the masses behind the cast, below the ones in front, fading
-whatever is under it rather than darkening it. It is sampled once every two page units, 127 dpi,
-which prints no differently from twice as fine; a veiled panel grows by a few hundred kilobytes.
+- **We never checked the colours on paper**, only against the profile and on screen. The same is
+  true of the greys. Ask for a proof, a test print, first.
+- **This way of printing is a US one.** A European printer, who uses FOGRA39 or FOGRA51, converts
+  the file for their press, as they do with other files. This is normal.
+- **The darkest colour uses 310% ink** (the foreground at night, C85 M73 Y55 K97). This is under
+  GRACoL's limit, but above the 300% that some comic printers ask for.
+- **Transparent things look slightly different from the SVG**, because a press mixes inks and a
+  screen mixes RGB light.
 
-`scenet build` says, in its notes, what print leaves out or changes:
+**Fog and clouds look the same in print as in the SVG.** The SVG draws them with a filter,
+`feTurbulence`, that PDF does not have. For print, Scenet calculates the same pattern, with the
+formula of SVG 1.1 and the same seed and frequencies, and puts it in the PDF as a transparent layer.
+The layer is in the same place as in the SVG: in front of the backdrop behind the characters, and
+behind the backdrop in front of them. It makes what is under it paler, not darker. The pattern has
+one point every two page units, or 127 dpi. We compared this with a pattern twice as fine, and the
+print is the same. A panel with fog makes the file a few hundred kilobytes larger.
 
-- a **colour that is none of the palette's**, which only a hand-edited Panel Core can hold,
-  printed in its grey;
-- a **picture below 300 dpi** at its size on the page, which is soft in print;
-- with `--live-text`, a **face that may not be embedded**, whose lettering prints in outlines.
+`scenet build` tells you in its notes when the print differs from the SVG or may disappoint you:
+
+- **A colour that is not in the palette** is printed in grey. This happens only if you edited a
+  Panel Core by hand.
+- **A picture has less than 300 dpi** at its size on the page. It will look soft in print.
+- **A font may not be embedded**, with `--live-text`. Its text is then printed as outlines.
 
 ## Lettering as text
 
-`--live-text` letters the PDF in text rather than outlines, as it letters the SVG, so the
-words can be selected, searched and copied:
+Normally the letters in the PDF are shapes. With `--live-text`, they are real text, as in the SVG,
+so a reader can select, search and copy the words:
 
 ```sh
 scenet build comic.scene.yaml --pdf --live-text
 ```
 
-The letters do not move. Each face is embedded, as a subset of the glyphs it draws, and every
-glyph is set where its outline would be, at the advance and kerning the solver measured. Ink is
-the same 100% K, overprinting. Sound effects stay outlines: they are letters treated as picture.
+The letters look the same and stay in the same places, in the same 100% black. The PDF contains each
+font, reduced to the characters it uses. Sound effects stay shapes, because they are drawn like
+pictures.
 
-A face goes in only if its licence allows it, as the font itself says in its `OS/2` table
-(`fsType`). Installable, print-and-preview and editable faces are embedded, and one that may not
-be subset is embedded whole. A face with a restricted licence, or one whose bitmaps alone may go
-in, keeps its lettering in outlines, and a note names it. So does a CFF2 face, which a PDF 1.6 file
-cannot carry. Comic Neue, Bangers and Source Sans Pro, the faces Scenet ships, are under the SIL Open Font
-License, which lets a document embed them, whole or as a subset. What you build is yours, and so
-is the right to embed the bundled fonts in a comic you sell: see
-[Who owns what you build](../explanation/licensing.md).
+A font can go in the PDF only if its licence allows it. Scenet reads this in the font file itself
+(`fsType`, in its `OS/2` table):
 
-A PDF made in the playground uses its own build of fontTools, which may subset a face to
-slightly different bytes than the command line does: the same letters, in the same places.
+- If the font is marked as installable, for print and preview, or editable, it goes in. If it may
+  not be reduced, it goes in whole.
+- If its licence is restricted, or allows only its bitmaps, its text stays as shapes, and a note
+  names the font.
+- The same happens with a CFF2 font, which a PDF 1.6 file cannot contain.
+
+The fonts that come with Scenet are Comic Neue, Bangers and Source Sans Pro. Their licence, the SIL
+Open Font License, lets you put them in a document, whole or reduced. What you build belongs to you,
+and you may sell a comic that contains these fonts. See [Who owns what you
+build](../explanation/licensing.md).
+
+A PDF made in the playground may differ by a few bytes from one made on the command line, because
+the playground has its own build of fontTools, the library that reduces the fonts. The letters and
+their places are the same.
 
 ## What it does not do
 
-- **No PDF/X conformance is claimed.** No free tool can check PDF/X-4, and none was run, so
-  the file says nothing about it. It goes as far as it can without one: PDF 1.6, a TrimBox and a
-  BleedBox, CMYK vectors, every font embedded, RGB pictures tagged sRGB, every page blending in
-  CMYK, `/Trapped /False`, and an output intent naming GRACoL 2013, `CGATS21-2-CRPC6`, without
-  embedding its profile. What PDF/X-4 still needs is dates, XMP metadata with `GTS_PDFXVersion`,
-  and the condition's profile embedded. If the printer asks for PDF/X-4, convert it with Acrobat
-  Pro's Preflight ("Convert to PDF/X-4"), callas pdfToolbox or Enfocus PitStop, with GRACoL 2013
-  as the output condition, and let that tool's report, not Scenet, say it conforms. PDF/X-1a is
-  further: rain at 85% is live transparency, and pictures are RGB.
-  [PDF/X conformance and paper proofing](https://github.com/creatoan/scenet/issues/414) are tracked together.
-- **No crop marks.** The TrimBox and the BleedBox carry the trim; a printer's imposition adds the
-  marks.
-- **No tagged text.** With `--live-text` the words can be selected and searched, but the PDF has
-  no structure tree: it is not PDF/UA. Without it, lettering is outlines, as in the SVG, so no
-  font is embedded and none can be missing.
+**Scenet does not claim that the file is PDF/X**, the standard that some printers ask for. No free
+tool can check PDF/X-4, so we have not checked it, and the file does not say that it conforms.
+
+- What the file has: PDF 1.6, a TrimBox and a BleedBox, CMYK drawings, every font embedded, RGB
+  pictures marked as sRGB, every page mixed in CMYK, `/Trapped /False`, and an output intent that
+  names GRACoL 2013, `CGATS21-2-CRPC6`, without its profile.
+- What PDF/X-4 also needs: dates, XMP metadata with `GTS_PDFXVersion`, and the profile inside the
+  file.
+
+If your printer asks for PDF/X-4, convert the file with Acrobat Pro's Preflight ("Convert to
+PDF/X-4"), callas pdfToolbox or Enfocus PitStop. Choose GRACoL 2013 as the output condition. The
+report of that tool tells you whether the result conforms. PDF/X-1a is harder to reach, because it
+allows neither the transparent rain, at 85%, nor RGB pictures. We follow this work in [PDF/X
+conformance and paper proofing](https://github.com/creatoan/scenet/issues/414).
+
+**It adds no crop marks**, the small lines that show where to cut. The file gives the size of the
+cut page in its TrimBox and BleedBox, and the printer's software adds the marks.
+
+**The text has no structure for screen readers.** With `--live-text`, you can select and search the
+words, but the file is not PDF/UA. Without it, the letters are shapes, as in the SVG, so there is no
+font in the file and none can be missing.
 
 ## Check the plates
 
-Ghostscript separates a PDF as a press does, one TIFF per ink, with overprint honoured:
+You can see what each ink will print. Ghostscript separates the PDF as a press does, with
+overprinting, and writes one TIFF image for each ink:
 
 ```sh
 gs -dSAFER -dBATCH -dNOPAUSE -sDEVICE=tiffsep -sCompression=none -r254 \
    -sOutputFile=plates/page.tif out/70-a-page-for-print.pdf
 ```
 
-At 254 dpi a page unit is one pixel. `page(Black).tif` holds the lettering, every line and the
-rich black; `page(Cyan).tif` has no hole where lettering crosses the picture, because the
-lettering overprints. `qpdf --check` reads the file's structure. Both run in CI on every change
-(`tests/test_print_separations.py`), which uploads the plates as an artifact.
+At 254 dpi, one page unit is one pixel. `page(Black).tif` has the text, all the lines and the deep
+black of the night. In `page(Cyan).tif`, there is no hole where the text goes over the picture,
+because the text is printed over it.
+
+`qpdf --check` checks the structure of the file. Our CI runs both programs on every change
+(`tests/test_print_separations.py`), and keeps the images as an artifact.

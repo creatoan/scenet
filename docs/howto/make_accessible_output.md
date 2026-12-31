@@ -1,13 +1,16 @@
 # Make a panel a screen reader can read
 
-Every SVG Scenet writes can be read by somebody who cannot see it. Nothing needs turning on: each
-panel is an image named with what it shows and then everything said in it, in reading order.
-This page says what is in the file, how to give a panel your own words, how to embed the result
-so they reach the reader, and how to check it with a screen reader.
+A screen reader is a program that reads the screen aloud, for people who cannot see it. Every SVG
+that Scenet writes has words for it. It says what each panel shows, then everything that is said in
+the panel, in reading order. You do not have to turn anything on.
+
+This page explains what is in the file, how to write the description yourself, how to put the
+picture in a web page so that the words are read, and how to check the result.
 
 ## What is in the file
 
-A panel is one image, `role="img"`, named by one `<title>`, its first child:
+Each panel is one image, marked `role="img"`. Its words are in one `<title>`, the first thing inside
+it:
 
 ```xml
 <svg xmlns="http://www.w3.org/2000/svg" role="img">
@@ -16,49 +19,58 @@ A panel is one image, `role="img"`, named by one `<title>`, its first child:
 </svg>
 ```
 
-- **It starts with the panel's description**: yours, when you write one, or a comic script's
-  prose; otherwise generated from the shot, the place, the hour and the weather, and each figure
-  in reading order — left to right, or from the right in a comic read right to left — with its
-  pose, expression and marks and whom it looks at.
-  Each figure's place is its own: `left`, `centre` or `right` by thirds of the panel, and where
-  figures share a third, words that tell them apart — `far left` and `left of centre`, `centre
-  left` and `centre right`. The words describe the panel as drawn, in a comic read right to left
-  too; only the order they are read in mirrors. The description is also its own field,
-  `description`, in [Panel Core](../reference/panel_core.md#the-words), so nobody needs to read
-  it out of the `<title>`.
-- **Then everything said, in reading order**: every balloon, caption and sound effect, each
-  saying who and how — `Bob, whispering: I know.` — in the one order
-  [Panel Core](../reference/panel_core.md#the-words) keeps. A sound effect is in its place in that
-  order, though it is painted under every balloon.
+**It starts with the description of the panel.** You can write it yourself. In a comic script, it is
+the panel's prose. Otherwise Scenet generates it. It gives the shot, the place, the time of day and
+the weather. Then it names each character in reading order, with its place, its pose, its expression
+and marks, and whom it looks at.
 
-  A spoken caption names its speaker as a caption when that character is drawn in the panel:
-  `Maya, caption: Hello.` When the speaker is not drawn, the label says so:
-  `Maya, off panel: Hello.` A character is drawn when the panel stages them or they speak in
-  it: one only cued as `CAP/MAYA` is not. The SVG title, the playground's **Screen reader** tab and the
-  semantics export use this same label.
-- **All of it is the name, and nothing else.** A screen reader always reads an image's name, and
-  often does not read its description, so the words are not left to a description. Nor is
-  anything given as one as well: named through `aria-labelledby` by a `<title>` and a `<desc>`,
-  the panel was read by NVDA a second time, the `<desc>` as its description, every time a reader
-  moved to it graphic by graphic — see the results below.
-- **It needs no id**, so several Scenet SVGs inlined in one web page — where `getElementById`
-  finds the first match — cannot name one panel with another's words.
-- **Nothing inside the panel is named.** An image's children are presentational: a name on a
-  balloon in there would never be read. The panel is read whole, as one graphic.
-- **Lettering stays outlines.** The words are in the file as what the panel is named by, not as
-  `<text>`; with `--live-text`, the text is inside the image and so not read twice. A print PDF
-  built with `--live-text` carries its words as text that can be searched and copied, but no
-  structure tree: it is not a tagged, PDF/UA file.
-- **The title is also a tooltip.** A browser shows an SVG's `<title>` when the pointer rests on
-  it, so a sighted reader hovering a panel sees its words.
+The place is `left`, `centre` or `right`, each a third of the panel. When two characters are in the
+same third, Scenet uses words that tell them apart, such as `far left` and `left of centre`, or
+`centre left` and `centre right`. In a comic read right to left, Scenet names the characters from
+the right, but `left` still means the left of the picture.
 
-A [strip](compile_a_sequence.md#rendering-the-whole-thing) or a [page](compose_a_page.md) is a named
-group, `role="group"`, holding one such image per panel in reading order — insets included, read
-first when they say `read: before` — and its own shapes, the sheet and the rings round insets, are
-hidden. A page or strip read right to left is drawn from the right and still written in reading
-order, so a screen reader takes it in the order a reader of the page does. The screen-reader
-results below were recorded on pages read left to right; nothing a screen reader is given depends
-on which way the page is drawn. Debug overlays carry none of this: they are diagnostics, and their labels are live text.
+If you need the description by itself, take it from the field `description` of the [Panel
+Core](../reference/panel_core.md#the-words).
+
+**Then comes everything that is said, in reading order.** Every balloon, caption and sound effect
+says who speaks and how, as in `Bob, whispering: I know.` This is the order that the [Panel
+Core](../reference/panel_core.md#the-words) keeps. A sound effect is read in its place in the story,
+even though it is drawn behind the balloons.
+
+When a caption is somebody's speech, the words depend on whether that character is drawn in the
+panel. If so, it is `Maya, caption: Hello.` If not, it is `Maya, off panel: Hello.` A character is
+drawn when the panel stages them, or when they speak in it. A character who appears only in a
+`CAP/MAYA` line is not drawn. The playground's **Screen reader** tab and the semantics file for
+image models use the same words.
+
+Some details matter if you work with the SVG:
+
+- **All the words are in the image's name, the `<title>`.** Screen readers always read the name of
+  an image, and often skip its separate description. There is only one text on purpose: when we used
+  a `<title>` and a `<desc>` through `aria-labelledby`, the NVDA screen reader read the words twice.
+  See the results below.
+- **The `<title>` needs no id.** In a web page with several SVGs, `getElementById` finds only the
+  first element with an id. With ids, one panel could be read with the words of another.
+- **Nothing inside the panel has a name.** A screen reader does not look inside an image, so it
+  would never read the name of a balloon.
+- **The letters are still drawn as shapes.** With `--live-text`, they are text, but inside the
+  image, so they are not read a second time.
+- **A PDF made with `--live-text`** has text you can search and copy. It does not have the structure
+  that a tagged PDF, or PDF/UA, has.
+- **The words also appear as a tooltip.** A browser shows the `<title>` of an SVG when you hold the
+  pointer over it.
+
+A [strip](compile_a_sequence.md#rendering-the-whole-thing) or a [page](compose_a_page.md) is a group
+with a name, `role="group"`. It holds one image for each panel, in reading order. An inset is
+included, and is read first if it has `read: before`. The background sheet and the white borders
+around insets are hidden from the screen reader.
+
+A page or a strip read right to left is drawn from the right, but the file still lists the panels in
+reading order. So a screen reader reads them in the right order. We tested only pages read left to
+right with a screen reader, but what it receives does not depend on the direction.
+
+The debug overlay has none of these words. It is a tool for finding problems, and its labels are
+ordinary text.
 
 ```python
 from xml.etree import ElementTree
@@ -84,8 +96,8 @@ assert title.text.endswith("Alice: You forgot your umbrella! Bob, whispering: I 
 
 ## Write the description yourself
 
-A generated description says what is there; only you can say what is happening. Write it on the
-panel:
+The description that Scenet generates says what is in the picture. Only you can say what is
+happening. Write it in the panel:
 
 ```yaml
 cast:
@@ -94,31 +106,34 @@ cast:
 description: Alice tells Bob off on a rainy street corner. He will not meet her eye.
 ```
 
-In a comic script the panel's prose already is its description. Everything the prose says is
-read, a note to the artist included, so when the reader should hear something else write an
-`@description:` directive — see
-[Prose is never interpreted](write_a_comic_script.md#prose-is-never-interpreted). A description is
-never inherited: it describes one panel, and a panel drawn `over:` another is a different picture.
+In a comic script, the panel's prose is its description. All the prose is read aloud, even a note to
+the artist. If you want the reader to hear something else, write an `@description:` line; see [Prose
+is never interpreted](write_a_comic_script.md#prose-is-never-interpreted).
 
-Over a [picture of your own](letter_over_your_own_art.md) this matters most. The picture is part of
-the panel's one image and adds nothing to what is read, and a generated description cannot say what
-it shows — not the place, not the hour — only the weather Scenet drew on top of it.
+A panel never inherits a description. A panel drawn `over:` another is a different picture and needs
+its own.
 
-Generated text is **templated English**. A French script's prose is read in French, but the words
-round its dialogue — `Alice, whispering:` — are English, and the file does not say which language
-is which. Write descriptions yourself where that matters.
+Your own words matter most when the panel uses a [picture of yours](letter_over_your_own_art.md).
+Scenet cannot see what the picture shows. The description it generates says nothing about the place
+or the time of day, and mentions only the weather that Scenet drew on top.
+
+The text that Scenet generates is always in **English**, made from fixed phrases. In a French
+script, the prose and the dialogue are in French, but the words around the dialogue, such as `Alice,
+whispering:`, are in English. The file does not say which language each part is in. If this matters
+to you, write the descriptions yourself.
 
 ## Embed it so the words reach the reader
 
-**Inline the SVG** in your page, or open it as a document: that is where its role, title and desc
-are read. Several inlined panels are fine; their ids do not collide.
+**Put the SVG code itself in your web page**, or open the SVG as a document. The screen reader then
+finds its role and its title. You can put several panels in one page.
 
-**An `<img src="panel.svg">` exposes only its `alt`** — the SVG's own markup is not read. Give the
-`<img>` an `alt` holding the panel's name: its description, a space, and its labels in order,
-which are in Panel Core (`scenet build --core`) as `description` and each item's `label`.
+**If you use `<img src="panel.svg">`, the screen reader reads only the `alt` text**, and not what is
+inside the SVG. So write the panel's words in `alt`: its description, a space, then its labels in
+order. You find them in the Panel Core, which `scenet build --core` writes, as `description` and as
+the `label` of each item.
 
-EPUB 3 fixed layout and Readium's guided navigation package pages rather than panels, and are not
-written yet; what they embed is exactly this SVG.
+Scenet does not yet write EPUB 3 with a fixed layout, or the guided navigation of Readium. Both
+describe whole pages, and would contain this same SVG.
 
 ## Leave it out
 
@@ -126,35 +141,39 @@ written yet; what they embed is exactly this SVG.
 scenet build examples/gallery/01-two-characters.panel.yaml --no-aria
 ```
 
-writes the same file without any of it — no `role`, `<title>` or `aria-` attribute —
-for a pipeline that post-processes the SVG. It is otherwise byte-identical. From Python it is
-`render(core, aria=False)`, and the same on `render_strip`, `render_page` and `render_pages`; the
-MCP server's `render` tool takes `aria: false`.
+This writes the same file without the words: no `role`, no `<title>` and no `aria-` attribute.
+Everything else in it is identical, byte for byte. Use it if another program processes the SVG
+afterwards.
+
+From Python, use `render(core, aria=False)`. `render_strip`, `render_page` and `render_pages` take
+the same argument. With the MCP server, give `aria: false` to `render`.
 
 ## See what it says
 
-The [playground](https://creatoan.github.io/scenet/playground/)'s **Screen reader** tab shows what
-a screen reader is given: each image and group the output names, nested as they are, with the
-words of its `<title>`. It walks the SVG the Panel tab shows, skipping what is `aria-hidden` and
-never looking inside an image, as a screen reader does. It is what was emitted, not a recording
-of a screen reader reading it; that is the check below.
+In the [playground](https://creatoan.github.io/scenet/playground/), the **Screen reader** tab shows
+what a screen reader receives: each image and each group with a name, one inside the other as in the
+file, with the words of its `<title>`. It reads the SVG of the Panel tab as a screen reader does: it
+skips what is marked `aria-hidden`, and never looks inside an image. It shows the words, but not how
+a given screen reader says them. For that, follow the next section.
 
 ## Check it with a screen reader
 
-What a screen reader says cannot be golden-tested, so it is checked by hand — or by a script,
-as below: NVDA run as a portable copy with a silent synthesizer, its speech logged at the
-"input/output" level, while key presses are sent to the browser. To check:
+Our automatic tests cannot tell what a screen reader says, so we check it by hand, or with a script.
+The script ran a portable copy of NVDA with a silent voice, logged what it would say at the
+"input/output" level, and sent key presses to the browser.
 
-1. Build a panel and a page, and open an HTML page that inlines both.
-2. **NVDA** with Firefox or Chrome, browse mode: arrow onto the panel. Expect "graphic", then the
-   description and every line in order, read once — not the words a second time as a
-   description.
-3. Press `G` to move graphic by graphic through the page: one stop per panel, in reading order,
-   an inset read first where it says `read: before`.
-4. **VoiceOver** with Safari on macOS, `VO`-right through the page; on iOS, swipe through it and
-   touch a panel.
-5. Note anything read twice, cut short or out of order, with the screen reader's, the browser's
-   and the operating system's versions.
+To check by hand:
+
+1. Build a panel and a page. Make an HTML page that contains the code of both SVGs, and open it.
+2. With **NVDA** and Firefox or Chrome, in browse mode, use the arrow keys to go to the panel. You
+   should hear "graphic", then the description and every line in order, once. The words should not
+   come a second time as a description.
+3. Press `G` to go from one graphic to the next through the page. It should stop once at each panel,
+   in reading order. An inset with `read: before` should be read before its panel.
+4. With **VoiceOver** and Safari on macOS, go through the page with `VO`-right. On iOS, swipe
+   through it, and touch a panel.
+5. Write down anything that is read twice, cut short or out of order, with the versions of the
+   screen reader, the browser and the operating system.
 
 ### Recorded results
 

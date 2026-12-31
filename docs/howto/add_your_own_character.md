@@ -1,25 +1,25 @@
 # Add your own character
 
-A character in Scenet is not a picture. It is a skeleton plus parametric limbs, so a pose
-is a set of joint angles rather than a drawing — which avoids the combinatorial explosion
-of one image per pose per expression per facing direction.
+A character in Scenet is described in a text file, not drawn as a picture. The file gives a skeleton
+and the simple shapes that go on its bones, and Scenet draws the figure from them. A pose is a set
+of angles for the joints. So you describe the character once, and Scenet can draw it in any pose,
+with any expression, facing either way.
 
-That skeleton is declared in a `*.puppet.yaml` file. Scenet ships two, `alice` and `bob`.
-This page walks through a third, `pip`, which the gallery keeps beside its examples, and then
-through casting it: in a document, on the command line, in the playground, over MCP and from
-Python.
+We call this description a puppet. It is a file whose name ends in `.puppet.yaml`. Scenet comes with
+two, `alice` and `bob`. This page explains a third, `pip`, which is in the gallery. Then it shows
+how to use a puppet in a document, on the command line, in the playground, over MCP and from Python.
 
 ## The file
 
-`examples/gallery/puppets/pip.puppet.yaml`, in full:
+This is `examples/gallery/puppets/pip.puppet.yaml`, in full:
 
 ```{literalinclude} ../../examples/gallery/puppets/pip.puppet.yaml
 :language: yaml
 ```
 
-Your editor can check a puppet file as you write it, as it checks a panel: the
-[VS Code extension](editor_support.md#the-vs-code-extension) does for every `*.puppet.yaml`, and
-any editor with a YAML language server does with this on the first line:
+Your editor can check the file as you write it. The [VS Code
+extension](editor_support.md#the-vs-code-extension) does this for every `*.puppet.yaml`. In another
+editor that uses the YAML language server, put this on the first line:
 
 ```{code-block} yaml
 :caption: Part of puppets/pip.puppet.yaml
@@ -27,16 +27,19 @@ any editor with a YAML language server does with this on the first line:
 # yaml-language-server: $schema=https://creatoan.github.io/scenet/schemas/puppet.schema.json
 ```
 
-It completes every key, landmark, face feature and expression state, and flags a key misspelt,
-a landmark or `standing_neutral` missing, or a part that is not a whole bone, blob or shape. `scenet schema --puppet` prints the same schema. What it cannot see — landmarks out of
-order, a joint that does not exist — is the rest of the table below, which `scenet check`
-reports.
+The editor then suggests the keys, the landmarks, the features of the face and their states. It
+underlines a misspelt key, a missing landmark, a missing `standing_neutral`, and a part that is not
+a complete bone, blob or shape. `scenet schema --puppet` prints the schema it uses.
+
+Some mistakes your editor cannot see, such as landmarks in the wrong order or a joint that does not
+exist. `scenet check` finds those. The table further down lists them all.
 
 ## Section by section
 
-**`units_per_head`** sets the scale. Everything else is in native units where one head is
-100, and the camera converts between those and panel units. Height in head-heights is
-derived, not declared:
+**`units_per_head`** sets the scale. You write every size in the file in the puppet's own units,
+where one head is
+100. Scenet converts them to the size of the panel. You do not write the height of the character:
+     Scenet calculates it, in units and in heads.
 
 ```python
 from pathlib import Path
@@ -49,22 +52,27 @@ assert pip.heads_tall == 5.0
 assert default_library().get("alice").heads_tall == 7.5
 ```
 
-**`landmarks`** are the crop lines a shot type names, measured downward from the top of the
-head. All nine are required — not optional-with-defaults — because any shot type may crop
-at any of them, so a puppet missing one is a puppet that cannot be framed at some
-perfectly ordinary shot. `head_top` must be `0`, and the rest must increase downward.
+**`landmarks`** say how far down each part of the body is, measured from the top of the head. A shot
+uses them to know where to crop: a medium shot, for example, cuts at the waist. You must give all
+nine, because any shot may need any of them. `head_top` must be `0`, and the others must increase as
+you go down.
 
-**`joints`** form a tree, rooted at `root`, which sits at the landmark `root_landmark` names —
-the waist, unless you say otherwise. A joint's pose angle rotates the bone arriving at it
-*and* everything below it, which is the formulation that makes posing read naturally:
-bending `elbow_r` swings the upper arm and carries the forearm and hand with it. Positive
-angles swing toward screen left, before the figure is mirrored to face the other way.
+**`joints`** are the points where the skeleton bends. Each joint has a parent, except the first,
+called `root`. `root` is at the waist, unless you name another landmark in `root_landmark`.
 
-**`parts`** are what gets drawn — a capsule between two joints, or a blob at one, which may
-sit off its joint by an `offset`, as pip's knot of hair does. For hair, an ear or the hem of a
-coat, a part may be a shape instead: `at` a joint, with the `points` of its outline, and
-`smooth: true` to round them. Any part may name a `fill`, from `paper` to `ink`, and a `line`,
-from `none` to `bold`:
+The angle of a joint turns the bone that ends at it, and everything further along. If you bend
+`elbow_r`, the upper arm turns, and the forearm and the hand go with it. A positive angle turns
+toward the left of the screen. This is before Scenet mirrors the figure to make it face the other
+way.
+
+**`parts`** are what Scenet draws. A part is one of these:
+
+- a bone: a rounded bar between two joints;
+- a blob: a round shape at one joint, or beside it with an `offset`, like pip's knot of hair;
+- a shape, for hair, an ear or the hem of a coat: `at` a joint, with the `points` of its outline.
+  Add `smooth: true` to round it.
+
+Any part can have a `fill`, from `paper` to `ink`, and a `line`, from `none` to `bold`:
 
 ```{code-block} yaml
 :caption: Part of a puppet file
@@ -73,42 +81,48 @@ parts:
   - {at: head, points: [[-54, -10], [0, -70], [54, -10], [0, -34]], smooth: true, fill: dark, line: thin}
 ```
 
-In a panel drawn in `palette: tinted`, a part with a `hue` is in colour: `red`, `orange`,
-`yellow`, `green`, `blue`, `purple`, `pink` or `brown`, each as light as the part's `fill`. Skin is
-`brown`, with the fill for how light it is. Tell two characters apart by fill and silhouette, never
-by hue alone: in black and white, and to some readers in colour, two hues on one fill are the same.
+In a panel with `palette: tinted`, a part with a `hue` is drawn in colour. The hues are `red`,
+`orange`, `yellow`, `green`, `blue`, `purple`, `pink` and `brown`, and the part's `fill` says how
+light the colour is. For skin, use `brown` and choose the fill.
 
-They are the only place appearance enters. The solver sees them only as the outline around them, which staging
-spaces characters by and a balloon pays to cover; never as a drawing.
+Do not rely on hue alone to tell two characters apart. In black and white, two hues with the same
+fill look the same, and some readers see no difference in colour either. Give the characters
+different fills and different outlines.
 
-**`anchors`** are named attachment points. Two are load-bearing: `mouth`, where a balloon
-tail aims, and `eyes`, where a gaze starts. `head_top` and `feet` are where the figure begins
-and ends. Add whatever else you find useful.
+When Scenet places characters and balloons, it uses only the outline around the parts. It spaces the
+characters by that outline, and tries not to cover it with balloons.
 
-**`face`** is the disc no balloon may cover. A head is not a circle, but for layout purposes
-it is close enough and vastly cheaper — every "would this cover someone's face?" test
-becomes one distance comparison. Its `features` are what is drawn inside it: brows, eyes, a
-nose, a mouth, each riding a joint at an offset, with a size. Declare the ones your character
-has, in pairs where they come in pairs. See [faces](../reference/asset_contract.md#faces).
+**`anchors`** are points with a name. Scenet uses two of them for the layout: a balloon's tail aims
+at `mouth`, and a character's look starts from `eyes`. `head_top` and `feet` are where the figure
+begins and ends. You can add others for your own use.
 
-**`poses`** are named sets of joint angles. Joints you leave out keep their rest angle. Every
-puppet declares the [core vocabulary](../reference/language/puppet.md#the-core-vocabulary):
-for a person, `standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`, `walking`,
-`running`, `sitting`, `waving`, `shrugging` and `thinking`, so a document that keeps to those works
-with your puppet as with any other. A skeleton with the joints of the shipped puppets can start
-from their angles, then move a hand that has to meet the lap or the chin. Each pose should be told
-from the others with the figure filled black. Declare more of your own as you like.
+**`face`** is the circle that no balloon may cover. A head is not exactly round, but a circle is
+close enough, and much faster to check. Its `features` are what is drawn in it: brows, eyes, a nose,
+a mouth. Each one follows a joint, at an offset, and has a size. Give those your character has, and
+give both of a pair, such as the two eyes. See [faces](../reference/asset_contract.md#faces).
 
-**`expressions`** are named states of the face's features — a brow raised, eyes wide, a mouth
-open. Every puppet declares the core ones too: `neutral`, `happy`, `sad`, `angry`, `surprise`,
-`scared`, `bored`, `coy`, `laughing` and `shouting`, so a puppet has a face to move. A cast
-member that names none gets `neutral`. The states each feature can take are in the
-[asset contract](../reference/asset_contract.md#the-expression-vocabulary-is-a-drawing-convention).
+**`poses`** are sets of joint angles with a name. A joint you leave out keeps its angle at rest.
+Every puppet must have the [core poses](../reference/language/puppet.md#the-core-vocabulary), so
+that a document that uses only those works with any puppet. For a person, they are
+`standing_neutral`, `arms_crossed`, `hands_on_hips`, `pointing`, `walking`, `running`, `sitting`,
+`waving`, `shrugging` and `thinking`.
+
+If your skeleton has the same joints as alice and bob, start from their angles. Then correct any
+hand that has to touch something, such as the lap or the chin. To check a pose, imagine the figure
+filled in black: you should still be able to tell it from the others. You can add more poses of your
+own.
+
+**`expressions`** are states of the face with a name: a brow raised, eyes wide, a mouth open. Every
+puppet must have the core ones too, so it must have a face that can move: `neutral`, `happy`, `sad`,
+`angry`, `surprise`, `scared`, `bored`, `coy`, `laughing` and `shouting`. A character with no
+expression in the document gets `neutral`. The [asset
+contract](../reference/asset_contract.md#the-expression-vocabulary-is-a-drawing-convention) lists
+the states of each feature.
 
 ## Cast it in a document
 
-A cast member names a puppet file by its path, relative to the folder the document is in —
-exactly as a document names a [font](../reference/language/lettering.md#letteringfont) or a
+Write the path of the file as the character's `reference`. The path starts from the folder the
+document is in, as for a [font](../reference/language/lettering.md#letteringfont) or a
 [picture](../reference/language/setting.md#settingimage):
 
 ```{code-block} yaml
@@ -119,53 +133,57 @@ cast:
   pip:   {reference: puppets/pip.puppet.yaml, pose: waving, expression: happy}
 ```
 
-- **A reference that ends in `.puppet.yaml` is a file**; any other is the name of a shipped
-  puppet. A path is never a name, so `reference: alice` is always the shipped alice, whatever
-  sits beside the document.
-- **The path is read as a font's is**: relative to the document's folder, wherever `scenet` was
-  run from, with `/` between folders. An absolute path is refused, so a document and its
-  puppets travel together. `puppets/` is only a convention. `../puppets/pip.puppet.yaml` reads
-  a folder of characters several documents share, once an empty `scenet.toml` in a folder above
-  them all marks it as their root, or `--root` names that folder.
-- **Only what the cast names is read.** A file beside the document that nobody casts changes
-  nothing, and a file several members name is read once.
-- **The pose and expression are the puppet's own**: `pip` throws its arms up, and alice
-  cannot, because that file declares no `arms_up`. `scenet check` lists the ones it does.
-- **Panel Core records the reference as written**, `puppets/pip.puppet.yaml`, and the `name:`
-  inside the file is what a message calls the puppet.
+- **If the reference ends in `.puppet.yaml`, it is a file.** Otherwise it is the name of a puppet
+  that comes with Scenet. So `reference: alice` is always Scenet's own alice, whatever files are
+  beside the document.
+- **Write `/` between folders, and do not use an absolute path.** Scenet refuses an absolute path,
+  so that you can move the document and its puppets together. It does not matter which folder you
+  run `scenet` from. You do not have to call the folder `puppets/`.
+- **Several documents can share a folder of characters**, with a path such as
+  `../puppets/pip.puppet.yaml`. Scenet must then know the folder that contains them all. Put an
+  empty file named `scenet.toml` in it, or name the folder with `--root`.
+- **Scenet reads only the files that the cast names.** It ignores other puppet files beside the
+  document. If several characters use the same file, it reads it once.
+- **A character has only the poses and expressions of its own file.** `pip` can throw its arms up,
+  with `arms_up`. Alice cannot, because her file has no such pose. If you ask for one that does not
+  exist, `scenet check` lists those that do.
+- **The Panel Core, the compiled panel, records the reference as you wrote it**:
+  `puppets/pip.puppet.yaml`. Messages use the `name:` inside the file.
 
-The gallery's `69-a-puppet-of-your-own.scene.yaml` casts pip beside alice, in every pose and
-every expression it has: [open it in the playground](https://creatoan.github.io/scenet/playground/#example=a-puppet-of-your-own).
+The gallery's `69-a-puppet-of-your-own.scene.yaml` shows pip beside alice, in every pose and with
+every expression it has: [open it in the
+playground](https://creatoan.github.io/scenet/playground/#example=a-puppet-of-your-own).
 
 ### On the command line
 
-Nothing to add: `scenet check` and `scenet build` read the puppet beside the document, as they
-read its fonts and pictures, and `scenet build --watch` rebuilds when it changes.
+You have nothing to add. `scenet check` and `scenet build` read the puppet beside the document, as
+they read fonts and pictures. `scenet build --watch` builds again when the puppet changes.
 
 ```bash
 scenet check examples/gallery/69-a-puppet-of-your-own.scene.yaml
 scenet build examples/gallery/69-a-puppet-of-your-own.scene.yaml -o out/
 ```
 
-A puppet file is not itself a document: `scenet check puppets/pip.puppet.yaml` is refused. It is
-checked through a document that casts it.
+You cannot check a puppet file alone: `scenet check puppets/pip.puppet.yaml` is refused. Check a
+document that uses the puppet.
 
 ### In the playground
 
-**Puppet…** adds a `.puppet.yaml` file to the document's `puppets/` folder for as long as the
-tab is open, and says the `reference:` to write. The gallery's `pip` is there already, for any
-document to cast.
+**Puppet…** adds a `.puppet.yaml` file to the document's `puppets/` folder, and shows you the
+`reference:` to write. The playground keeps the file only while the tab is open. The gallery's `pip`
+is already there, and any document can use it.
 
 ### Over MCP
 
-Send the file in `files`, by the path the document writes, as a picture is sent. `validate`,
-`compile` and `render` read it from there, and `list_puppets` given the same `files` lists it
-after the shipped puppets, with its poses and expressions. See the [MCP server](../reference/mcp.md).
+Send the file in `files`, under the path the document writes, as you send a picture. `validate`,
+`compile` and `render` read it from there. If you give the same `files` to `list_puppets`, it lists
+your puppet after Scenet's own, with its poses and expressions. See the [MCP
+server](../reference/mcp.md).
 
 ### From Python
 
-A document compiled from text names its puppet the same way, with the file handed over by the
-path it writes — which is what the playground and the MCP server do:
+When you compile a document from text, give the puppet file in `base`, under the path the document
+writes. The playground and the MCP server do the same:
 
 ```python
 import scenet
@@ -179,8 +197,8 @@ result = scenet.compile_panel(
 assert result.core.actors[0].reference == "puppets/mine.puppet.yaml"
 ```
 
-A library of your own, looked up by name, still works too — one file at a time, a whole
-directory, or a mapping built by hand:
+You can also build a library of puppets and use them by name. Load one file, read a whole folder, or
+make the mapping yourself:
 
 ```python
 import scenet
@@ -198,13 +216,13 @@ assert result.core.actors[0].reference == "alice"
 ```
 
 {meth}`from_directory <scenet.assets.contract.PuppetLibrary.from_directory>` reads every
-`*.puppet.yaml` in a directory, and there the `name:` inside each file, not its filename, is
-what a cast member's `reference` matches.
+`*.puppet.yaml` file in a folder. In such a library, a character's `reference` is the `name:`
+written inside the file, and not the name of the file.
 
 ## Validation catches the mistakes you will actually make
 
-Puppet files are validated exhaustively when they are read, because a puppet that is subtly
-wrong produces a figure that is subtly wrong with nothing to point at:
+A small mistake in a puppet file would give a figure that looks slightly wrong, and you would not
+know why. So Scenet checks the whole file when it reads it:
 
 | Mistake | Caught as |
 |---|---|
@@ -215,25 +233,21 @@ wrong produces a figure that is subtly wrong with nothing to point at:
 | The root joint with a parent | "the root joint must have no parent" |
 | Another joint with none | "every joint but the root must name its `parent`" |
 | A joint naming a parent that does not exist | "names unknown parent" |
-| A joint cycle | "sits in a cycle" |
+| Joints whose parents go round in a circle | "sits in a cycle" |
 | A part, anchor, feature or pose naming a joint that does not exist | "references unknown joint" |
 | `gaze.origin` not among the anchors | "is not a declared anchor" |
 | A core pose or expression missing | "the puppet declares no 'pointing' of the poses every person declares" |
 | One of a pair of features without the other | "is declared without its pair" |
 | Expressions with no features to move | "declares expressions but no face features" |
-
 | A part written with the keys of two kinds, or of none | "a part is a bone, ... or a shape" |
 | A key misspelt, or written twice | "not a key a puppet has here", "appears twice" |
 | Two files in one directory declaring the same `name:` | "duplicate puppet name" |
 
-The cycle and orphan checks are not pedantry. Forward kinematics accumulates each joint's
-transform from its parent's, so a cycle would not terminate and an orphan would leave a
-limb with no defined position.
-
-In a document, each of these is the finding `puppet-file`, as is a path that is absolute or
-names no file. Checked as a file, `scenet check` reports it in the puppet file, at the key that
-is wrong — the file to open to fix it. Checked as text, in the playground or over MCP, it is
-reported on the line naming the puppet, with the puppet file's line in the message.
+`scenet check` reports each of these as `puppet-file`. It also reports a path that is absolute, or
+that leads to no file, in the same way. When you check a file, the finding is in the puppet file, at
+the key that is wrong. When you check text, as the playground and the MCP server do, the finding is
+on the line of the document that names the puppet, and its message gives the line of the puppet
+file.
 
 ```python
 import pydantic
@@ -255,23 +269,24 @@ with pytest.raises(pydantic.ValidationError, match="missing landmarks"):
 
 ## Make them different from each other
 
-The two shipped puppets have deliberately different builds — the same 7.5 heads, of a head
-4% larger for bob, with broader shoulders and heavier limbs. Pip is five heads tall. That is a
-testing decision as much as an artistic one: a bug in camera scaling cannot hide behind
-figures that happen to share a proportion, and neither can a bug in ground-sharing, which
-aligns feet rather than heads.
+If you add several characters, give them different builds. Readers tell them apart more easily, and
+you see layout problems that two identical figures would hide.
 
-If you add characters, make them differ. Identical puppets are a blindfold.
+Scenet's own puppets are different for that reason. Both are 7.5 heads tall, but bob's head is 4%
+larger, his shoulders are broader and his limbs are heavier. Pip is five heads tall. If the camera
+scaled a figure wrongly, or if heads were aligned instead of feet, these differences would show it.
 
-Then stand them together with `ground_shared_with`, as example 69 does with alice and pip. A
-figure in no such group is framed on its own, its head under the top of the panel, so a child
-beside an adult would float with its head level with hers; sharing a ground aligns their feet.
+When characters of different heights stand together, use `ground_shared_with`, as example 69 does
+with alice and pip. It puts their feet at the same level. Without it, Scenet frames each figure on
+its own, with its head near the top of the panel. A child beside an adult would then float, with
+both heads at the same height.
 
 ## What is not modelled
 
-No hands beyond the end of a capsule, no clothing, no props, and no hair beyond a blob like
-pip's knot. A face is a disc with brows, eyes, a nose and a mouth on it, and its expressions are
-states of those, from a closed vocabulary. The asset contract is the *geometric* contract —
-enough for the solver to place things and for the emitter to draw a legible figure. Real
-artwork would slot in behind the same contract without the solver noticing, which is the
-reason the boundary is drawn where it is.
+A puppet has no fingers: an arm ends where its last bone ends. It has no separate clothes and holds
+no objects. Hair is a blob or a shape you add as a part. The face is a circle with brows, eyes, a
+nose and a mouth, and its expressions use a fixed list of states.
+
+This is enough for Scenet to place the characters and draw figures that are easy to read. The part
+of Scenet that places things uses only outlines and points, and never the drawing. So more detailed
+artwork could later replace these figures without changing how the panels are laid out.

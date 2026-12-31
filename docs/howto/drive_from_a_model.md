@@ -1,12 +1,11 @@
 # Drive Scenet from a model
 
-No model knows Scenet from its training, and none will for a long time: a niche language is not
-in anybody's weights. That is not a gap to wait out. It is how every new library works with
-models today — you hand the model the language — and Scenet is built to be handed over.
+A language model can write Scenet documents for you. No model has learned the Scenet language in its
+training, because it is too new and too rarely used. So you give the model a description of the
+language, and Scenet provides one made for that.
 
-There are four ways in, each reaching a different kind of client. The first reaches the most
-clients; further down, the model can do more for itself. Use the lowest row your client
-supports.
+There are four ways to do it, depending on the program you use the model in. The lower in this
+table, the more the model can do alone. Use the lowest row that your program supports.
 
 | Your client | What to use | Can it check its own work? |
 |---|---|---|
@@ -15,55 +14,54 @@ supports.
 | An MCP client | [The MCP server](#an-mcp-client) | Yes, through tool calls |
 | An API with structured output | [The JSON Schema](#an-api-with-structured-output) | Shape only; still validate |
 
-Whichever you use, the model never writes a coordinate. It writes who is in the panel and what
-they say; the compiler decides where everything goes, and gives the same answer every time.
+In every case, the model writes who is in the panel and what they say. It never writes a coordinate.
+Scenet decides where everything goes, and gives the same result every time for the same document.
 
 ## A chat app that cannot run code
 
-NotebookLM, the Gemini app, ChatGPT without tools: anything you can give a document to but that
-cannot call out. This is where most people actually work, so it is the path most likely to be
-used.
+This is for apps such as NotebookLM, the Gemini app, or ChatGPT without tools. You can give them a
+document to read, but they cannot run a program. Most people use a model this way.
 
-**The agent core** is enough to write a first valid panel, in under 6,000 tokens — the loop,
-the finding format, every enumeration and key, one panel, one scene, one script, the shipped
-characters and what cannot be drawn. Give a model this first:
+Give the model **the agent core** first. In under 6,000 tokens, it has what is needed to write a
+first correct panel: the steps to follow, how to read a finding, every key and every fixed list of
+values, one panel, one scene, one script, the characters that come with Scenet, and what cannot be
+drawn.
 
 ```
 https://creatoan.github.io/scenet/scenet-core.md
 ```
 
-**The spec pack** is everything, in one file — the language reference, the comic-script
-format, the shipped characters, every diagnostic rule, the JSON Schema and the whole gallery —
-and over 100,000 tokens: reference to search, not to give a chat app to read through. Use it
-when the core is not enough:
+**The spec pack** has everything in one file: the reference of the language, the comic-script
+format, the characters, every diagnostic rule, the JSON Schema and the whole gallery. It is over
+100,000 tokens long, so it is something to search in, and too much for a chat app to read through.
+Use it when the core is not enough:
 
 ```
 https://creatoan.github.io/scenet/scenet-spec.md
 ```
 
-It is generated from the compiler's own sources, so it describes the language the compiler
-actually accepts — the latest release's, at that address. If you have an earlier release
-installed, take its own from under its minor version, as in
-`https://creatoan.github.io/scenet/v0.11/scenet-spec.md`; the one at `/dev/` describes `main`.
-The same goes for `scenet-core.md`. The copy inside the package, which `scenet mcp` serves, is
-always the installed version's.
+Scenet generates both files from its own source code, so they describe the language as Scenet really
+reads it. At these addresses, they are those of the latest release. If you have an earlier release,
+put its version in the address, as in `https://creatoan.github.io/scenet/v0.11/scenet-spec.md`. The
+files under `/dev/` describe the `main` branch. The copy inside the package, which `scenet mcp`
+gives to its clients, is always the one of the version you installed.
 
-**Ask for a comic script, not YAML.** A `.script` is the format comic writers already use —
-`PANEL 1`, `@shot:`, a character cue, the dialogue under it — which is far closer to what a model
-writes unprompted than a YAML document is, and it has no indentation to get wrong. Dark Horse's
-published format is accepted as written, as are French scripts — `PLANCHE 1`, `CASE 2`,
-`RÉCITATIF :` — so a model that learned either from published scripts needs no retraining.
-See [write a panel as a comic script](write_a_comic_script.md).
+**Ask for a comic script, not YAML.** A `.script` file is in the format comic writers already use:
+`PANEL 1`, `@shot:`, the name of a character, and the dialogue under it. Models write this more
+naturally than YAML, and there is no indentation to get wrong. Scenet accepts the format that Dark
+Horse publishes, and French scripts with `PLANCHE 1`, `CASE 2` and `RÉCITATIF :`. So a model that
+has seen published scripts already knows most of it. See [write a panel as a comic
+script](write_a_comic_script.md).
 
 ### NotebookLM
 
-As of 2026-08-25, NotebookLM has no code execution and no MCP client — the MCP servers built
-around it query NotebookLM, rather than letting it call out. So it can develop a scenario well,
-and cannot render any of it. The workflow:
+As of 2026-08-25, NotebookLM cannot run code and cannot connect to an MCP server. (The MCP servers
+made for it do the opposite: they let other programs ask NotebookLM questions.) So it can write your
+story, but it cannot check it or make the pictures. You do that part:
 
-1. Download `scenet-spec.md` and add it to a notebook as a source, alongside whatever you are
-   developing the story from.
-2. Ask for the scene as a Scenet comic script. Being specific about the constraints helps:
+1. Download `scenet-spec.md` and add it to a notebook as a source, with whatever you are developing
+   the story from.
+2. Ask for the scene as a Scenet comic script. It helps to say exactly what you want:
 
    ```
    Write this scene as a Scenet comic script (.script). Follow the spec pack exactly:
@@ -74,7 +72,7 @@ and cannot render any of it. The workflow:
    shot with @shot:. Do not describe positions in prose — the compiler ignores prose.
    ```
 
-3. Save the reply as `scene.script` and check it locally:
+3. Save the reply as `scene.script` and check it on your computer:
 
    <!--- skip: next -->
 
@@ -82,9 +80,9 @@ and cannot render any of it. The workflow:
    scenet check scene.script
    ```
 
-4. Paste anything it reports back into the chat. Each finding names its rule, its line and the
-   fix, which is what a model needs to correct its own output. Repeat until it prints `ok`.
-5. Compile:
+4. Paste what `scenet check` reports into the chat. Each finding gives its rule, its line and how to
+   correct it, so the model can correct its own text. Repeat until the command prints `ok`.
+5. Build the pictures:
 
    <!--- skip: next -->
 
@@ -92,56 +90,53 @@ and cannot render any of it. The workflow:
    scenet build scene.script --strip
    ```
 
-The same works in any chat app that accepts an uploaded file.
+The same steps work in any chat app that accepts a file.
 
 ### Discovery, for crawlers
 
-[`llms.txt`](https://creatoan.github.io/scenet/llms.txt) at the site root indexes the
-documentation for retrieval systems. It lists the agent core first, and describes the spec pack
-as reference to search.
-[llms.txt](https://llmstxt.org/) is a community convention, not a standard with a body behind
-it, so treat it as a distribution format rather than a protocol.
+[`llms.txt`](https://creatoan.github.io/scenet/llms.txt), at the top of the site, is a list of the
+documentation for programs that search the web for a model. It puts the agent core first, and
+presents the spec pack as a reference to search in. [llms.txt](https://llmstxt.org/) is a habit that
+many sites share, and not an official standard.
 
 ## An agent that loads skills
 
-[Agent Skills](https://agentskills.io/home) is an open format that many coding agents load: Claude
-Code, Codex, GitHub Copilot, Cursor, Antigravity CLI and more. A skill is a folder with a
-`SKILL.md` in it. Scenet's is
-[`skills/scenet`](https://github.com/creatoan/scenet/tree/main/skills/scenet) in the
-repository.
+A skill is a folder with instructions that an agent reads when it needs them. [Agent
+Skills](https://agentskills.io/home) is an open format for them, which many coding agents read:
+Claude Code, Codex, GitHub Copilot, Cursor, Antigravity CLI and others. Scenet's skill is the folder
+[`skills/scenet`](https://github.com/creatoan/scenet/tree/main/skills/scenet) in the repository.
 
-Only the skill's name and description are loaded up front; the rest is read when the skill is
-used, so it costs almost nothing to have installed. `SKILL.md` sends the agent to
-`references/core.md`, the agent core, first. The language reference, the characters and the
-diagnostic rules are in `references/` beside it, and the whole gallery is in `assets/`, read only
-when needed.
-
-Copy the folder into wherever your agent reads skills from. For Claude Code that is
-`~/.claude/skills/` for every project or `.claude/skills/` for one:
+Copy that folder to the place where your agent looks for skills. For Claude Code, this is
+`~/.claude/skills/` for all your projects, or `.claude/skills/` for one:
 
 ```bash
 git clone --depth 1 https://github.com/creatoan/scenet
 cp -r scenet/skills/scenet ~/.claude/skills/
 ```
 
-Other clients document their own location. Gemini CLI stopped working for individual accounts on
-2026-06-18; its successor, Antigravity CLI (`agy`), kept Agent Skills.
+For another agent, look in its documentation. Gemini CLI stopped working for individual accounts on
+2026-06-18. The program that replaced it, Antigravity CLI (`agy`), also reads Agent Skills.
 
-The skill runs `scenet check` and `scenet build` through the shell, so the agent needs the
-package:
+The skill runs `scenet check` and `scenet build`, so the agent needs Scenet installed:
 
 ```bash
 pip install scenet
 ```
 
+An installed skill costs almost nothing until it is used, because the agent first loads only its
+name and description. When the agent uses the skill, it reads `SKILL.md`, which tells it to read
+`references/core.md`, the agent core, first. The language reference, the characters and the
+diagnostic rules are in `references/` too, and the whole gallery is in `assets/`. The agent reads
+those only if it needs them.
+
 ## An MCP client
 
-The [MCP server](../reference/mcp.md) is the only way in that closes the loop with nobody in the
-middle: the model validates, reads its own errors, fixes them and renders, all through tool
-calls. It needs the optional extra.
+MCP is a protocol that lets a model call tools. With Scenet's [MCP server](../reference/mcp.md), the
+model can do everything without you: it checks its document, reads the errors, corrects them and
+makes the picture.
 
-Most clients that launch a local server take a command and arguments. With
-[uv](https://docs.astral.sh/uv/), nothing needs installing first:
+Most programs that start an MCP server ask for a command and its arguments. With
+[uv](https://docs.astral.sh/uv/), you do not have to install anything first:
 
 ```json
 {
@@ -160,92 +155,109 @@ In Claude Code:
 claude mcp add scenet -- uvx --from 'scenet[mcp]' scenet mcp
 ```
 
-Or install it and point the client at the command directly:
+You can also install Scenet with its optional MCP part, and give your program the command:
 
 ```bash
 pip install 'scenet[mcp]'
 scenet mcp
 ```
 
-For a remote client, serve Streamable HTTP and connect to `http://HOST:PORT/mcp`:
+If the program that uses the server is on another computer, use Streamable HTTP, and connect to
+`http://HOST:PORT/mcp`:
 
 ```bash
 scenet mcp --transport streamable-http --port 8765
 ```
 
-It binds to `127.0.0.1` and has no authentication. Put it behind something that provides both
-before exposing it further.
+The server listens on `127.0.0.1` only, so other computers cannot reach it, and it does not ask who
+is connecting. Before you make it available to others, put it behind something that handles the
+connections and checks who is allowed.
 
-A document that names a file — a [picture to letter over](letter_over_your_own_art.md), a
-lettering face — goes with it: the tools take `files`, the file's bytes in base64 by the path the
-document writes, and, unless the server was started with `--root`, never read a folder of the server's. A client with file access, such as an
-agent in your project, reads the picture and sends it; a model that only sees an image in a chat
-cannot, since it cannot reproduce the file's bytes.
+**If the document uses other files**, such as a [picture to letter
+over](letter_over_your_own_art.md) or a font, the model has to send them. The tools take them in
+`files`: the contents of each file in base64, under the path the document writes. An agent that can
+read your files, such as one working in your project, can do this. A model that only sees a picture
+in a chat cannot, because it does not have the contents of the file. Unless you use `--root`,
+described next, the server never reads a folder on its own computer.
 
-For that model, give the server the folder instead, once, when you configure the client: the
-`--root` folder is where the document's files are read from, and the `--output` folder is where
-the `build` tool writes the SVG and the print PDF, which it reports by path and size and never
-repeats.
+For a model that cannot send files, give the server two folders when you set it up:
+
+- `--root` is the folder the server reads the document's files from.
+- `--output` is the folder where the `build` tool writes the SVG and the PDF for print. The tool
+  tells the model the path and the size of each file, and does not send back what is in it.
 
 ```bash
 claude mcp add scenet -- uvx --from 'scenet[mcp]' scenet mcp --root ~/comics --output ~/comics/out
 ```
 
-The model then writes only the document, passes `folder` for the folder under the root the
-document is saved in, and tells you where the files are. It cannot list the folder, so tell it
-what the picture is called. Neither option works over Streamable HTTP. See
+The model then writes only the document. In `folder`, it says which folder under the root the
+document belongs to, and it tells you where the results are. It cannot see what is in the folder, so
+tell it the name of the picture. These two options do not work over Streamable HTTP. See
 [Folders](../reference/mcp.md#folders).
 
-To letter the people a picture already draws,
-the client sends the picture's artwork contract too — see
-[Letter the people in your own art](letter_the_figures_in_your_art.md#over-mcp).
+If the balloons are for people who are already in the picture, the model must also send the artwork
+contract, the file that says where they are. See [Letter the people in your own
+art](letter_the_figures_in_your_art.md#over-mcp).
 
 ## An API with structured output
 
-APIs that constrain a model's output to a JSON Schema — Gemini's `responseSchema`, for one —
-can take the panel schema directly, so the model emits a document with no formatting risk at
-all:
+Some APIs can force the model to answer in a form that you describe with a JSON Schema. Gemini's
+`responseSchema` is one example. Give such an API the schema of a panel, and the answer always has
+the right form:
 
 ```bash
 scenet schema -o panel.schema.json
 ```
 
-The schema describes the syntax people write, not an intermediate form, and the language reads
-JSON as well as YAML, [Scenet JSON](../reference/language/json.md): save the output as
-`name.panel.json` and it compiles as it is, `json.dumps` with tabs and escaped emoji included.
-Have the model write `cast` and `panels` as [lists](../reference/language/scene.md#panels), each
-item with its `id`, and no tool between it and Scenet that sorts keys can reorder the comic.
-`scenet convert name.panel.json --to yaml` gives a person the same document to edit.
+This schema describes what people write in a document. Scenet reads JSON as well as YAML (see
+[Scenet JSON](../reference/language/json.md)), so save the answer as `name.panel.json` and compile
+it as it is. What Python's `json.dumps` writes works too, with its tabs and its escaped emoji. If a
+person wants to edit the document, `scenet convert name.panel.json --to yaml` turns it into YAML.
 
-The published schema uses what an editor reads: conditions, patterns, bounds, a key a mapping may
-leave out. A structured-output mode takes a smaller subset, and each provider's is different, so
-for constrained decoding use the **strict schema** instead:
+Ask the model to write `cast` and `panels` as [lists](../reference/language/scene.md#panels), where
+each item has its `id`. Some tools sort the keys of a JSON file, which could change the order of
+your panels. A list keeps its order.
+
+That schema is made for editors, and uses conditions, patterns, limits and optional keys. The APIs
+accept fewer of these things, and each provider accepts a different set. So for structured output,
+use the **strict schema** instead:
 
 ```bash
 scenet schema --strict -o panel.strict.json
 scenet schema --strict --scene -o scene.strict.json
 ```
 
-It is the same language in the shape those modes decode: `cast` and `panels` as lists, each item
-with its `id`; every key of every object written, `null` where nothing is meant, which Scenet reads
-as a key not written; a staging relation, a font and a panel on a page in their mapping forms; text
-as a string; and no condition, pattern or bound. A strict scene writes each panel whole, with no
-defaults beside `panels` and no `over`, since a `null` on a key a panel inherits would take it
-away. It uses only what OpenAI's, Anthropic's and Gemini's pages say they take, read on
-2026-11-24 and recorded in [prior art](../explanation/prior_art.md#structured-outputs--what-openai-anthropic-and-gemini-take-of-json-schema).
+The strict schema describes the same language in a simpler form:
 
-The loop is then:
+- `cast` and `panels` are lists, and each item has its `id`.
+- Every object has all its keys. Where there is nothing to say, the value is `null`, and Scenet
+  treats the key as if it were not there.
+- A staging relation, a font and a panel on a page are written as mappings, with a name for each
+  value.
+- Text is always a string.
+- There are no conditions, patterns or limits.
+- In a scene, every panel is written in full, with no defaults beside `panels` and no `over`.
+  Otherwise, the `null` of an empty key would remove what the panel inherits.
 
-1. Give the model the strict schema as its response format, and the brief.
-2. Save what it decodes as `page.scene.json`.
-3. Run `scenet check page.scene.json`. Each finding names its rule, its place and the fix; give the
-   findings back to the model, and have it write the document again.
-4. When `check` is clean, `scenet build page.scene.json`.
+It uses only what the documentation of OpenAI, Anthropic and Gemini says they accept. We read those
+pages on 2026-11-24, and [prior
+art](../explanation/prior_art.md#structured-outputs--what-openai-anthropic-and-gemini-take-of-json-schema)
+records what they say.
 
-Two caveats. **Schema conformance is not validity**: no schema can say that every actor id in
-`staging` exists in `cast`, or that `left_of` does not loop, and those are exactly what a
-generator gets wrong; nor does the strict schema state the limits, the identifier grammar or
-which keys a cast member takes with a figure. Always run `scenet check`, or the `validate` tool, on
-the result. And whether a provider accepts a schema of this size is for that provider to say:
-Anthropic's page caps a request at 24 optional parameters and 16 with a union, which a whole panel
-exceeds. Measuring that is [an open issue](https://github.com/creatoan/scenet/issues/11).
+Then follow these steps:
+
+1. Give the model the strict schema as its response format, and tell it what you want in the comic.
+2. Save its answer as `page.scene.json`.
+3. Run `scenet check page.scene.json`. Each finding gives its rule, its place and how to correct it.
+   Give the findings to the model, and ask it to write the document again.
+4. When `check` finds nothing more, run `scenet build page.scene.json`.
+
+**Always check the answer**, with `scenet check` or the `validate` tool, even though it has the
+right form. No schema can say that every character in `staging` is also in `cast`, or that the
+`left_of` relations do not go round in a circle, and models often get these wrong. The strict schema
+also leaves out the limits on sizes, the rules for identifiers, and which keys are allowed for a
+character that is a figure in a picture.
+
+**The API may refuse the schema because it is too large.** This depends on the provider. Anthropic's
+documentation allows at most 24 optional parameters in a request, and 16 with a union type, and a
+whole panel has more. We have [not measured this yet](https://github.com/creatoan/scenet/issues/11).
