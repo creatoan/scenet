@@ -579,7 +579,7 @@ up the cap long before they use the memory. `tracemalloc`'s peak shows what one 
 `assets/contract.py` and `assets/artwork.py`, mutates only lines the tests cover, and runs mutants without the
 coverage floor, doctests or the documentation examples. To run one leg locally, narrow it
 first, as its job does, and restore `pyproject.toml`, and the source in which it marked
-definitions, after:
+definitions, after (`narrow` refuses a file that still carries those marks):
 
 ```bash
 uv run python scripts/mutation.py matrix          # every leg, its paths and threshold

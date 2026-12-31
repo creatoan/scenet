@@ -377,11 +377,19 @@ def narrow(root: Path, paths: list[str]) -> None:
 
     `pyproject.toml` takes the files, and a file of which only a part is asked for has the
     rest marked in it. Both change files git tracks: a job's checkout is thrown away after.
+
+    A file still marked by an earlier run, asked for whole or in part, is refused: mutmut
+    would mutate what the marks leave and try all of it, so the gate would not tell.
     """
     wanted: dict[str, list[str]] = {}
     for path in paths:
         file, _, part = path.partition("::")
         wanted.setdefault(file, []).append(part)
+    for file in wanted:
+        for source in root.glob(file):
+            if source.is_file() and NO_MUTATE in source.read_text(encoding="utf-8"):
+                name = source.relative_to(root).as_posix()
+                sys.exit(f"{name} still has the marks of an earlier `narrow`: restore it first")
     pyproject = root / "pyproject.toml"
     text = narrowed(pyproject.read_text(encoding="utf-8"), list(wanted))
     pyproject.write_text(text, encoding="utf-8", newline="\n")

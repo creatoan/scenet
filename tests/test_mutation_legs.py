@@ -395,6 +395,20 @@ class TestNarrowing:
         assert config["tool"]["mutmut"]["only_mutate"] == ["some.py"]
         assert (tmp_path / "some.py").read_text(encoding="utf-8") == _DEFINITIONS
 
+    @pytest.mark.parametrize("again", ["some.py", "some.py::..spread", "*.py"])
+    def test_a_source_still_marked_from_a_part_is_refused(
+        self, mutation: ModuleType, tmp_path: Path, again: str
+    ):
+        """It would be mutated in part with every mutant tried, so no gate would see it."""
+        before = '[tool.mutmut]\nonly_mutate = ["src/*"]\n'
+        (tmp_path / "pyproject.toml").write_text(before, encoding="utf-8")
+        marked = mutation.left_to(_DEFINITIONS, "spread..Kept")
+        (tmp_path / "some.py").write_text(marked, encoding="utf-8")
+        with pytest.raises(SystemExit, match=r"some\.py still has the marks .* restore it"):
+            mutation.narrow(tmp_path, [again])
+        assert (tmp_path / "pyproject.toml").read_text(encoding="utf-8") == before
+        assert (tmp_path / "some.py").read_text(encoding="utf-8") == marked
+
     @pytest.mark.parametrize(
         ("part", "why"),
         [
