@@ -4,6 +4,11 @@
 # sound. The file says who is in each panel, how they stand and what they say. Scenet works
 # out where each of them goes, so there is not one position in numbers.
 #
+# Alice and Bob wear clothes here. Each is drawn from a file in puppets/, beside this
+# document, and the cast names that file by its path. The hair, the raincoat and the boots
+# are shapes in that file, and they turn with the body. `cast:` beside `panels:` puts both in
+# every panel, and `bob: null` leaves Bob out of one.
+#
 # `setting:` beside `panels:` gives every panel the same rainy street at dusk. The last
 # panel changes only the time, and the page turns from orange to blue. The gutter of the
 # second tier leans, because the story speeds up there.
@@ -15,6 +20,10 @@ palette: tinted
 lettering: {size: 44}
 setting: {place: street, time: dusk, weather: rain}
 
+cast:
+  alice: {reference: puppets/alice-in-a-raincoat.puppet.yaml}
+  bob: {reference: puppets/bob-in-a-pullover.puppet.yaml}
+
 pages:
   - tiers:
       - panels: [{use: forgot, width: 1.8}, share]
@@ -24,8 +33,8 @@ panels:
   forgot:
     camera: {shot: long_shot}
     cast:
-      alice: {reference: alice, pose: pointing, expression: shouting, at: left_third}
-      bob:   {reference: bob, pose: shrugging, expression: happy, at: right_third, facing: left}
+      alice: {pose: pointing, expression: shouting, at: left_third}
+      bob:   {pose: shrugging, expression: happy, at: right_third, facing: left}
     staging:
       - alice left_of bob
       - alice looking_at bob
@@ -37,23 +46,25 @@ panels:
   share:
     camera: {shot: medium_close_up}
     cast:
-      bob: {reference: bob, expression: coy, facing: left}
+      alice: null
+      bob: {expression: coy, facing: left}
     script:
       - say: {by: bob, text: "We can share yours."}
 
   mine:
     camera: {shot: medium_close_up}
     cast:
-      alice: {reference: alice, expression: scared, marks: [plewds], facing: right}
+      alice: {expression: scared, marks: [plewds], facing: right}
+      bob: null
     script:
-      - say: {by: alice, text: "Mine?", kind: thought}
+      - say: {by: alice, text: "Mine?", kind: thought, prefer: bottom_left}
 
   dash:
     setting: {time: night}
     camera: {shot: long_shot}
     cast:
-      alice: {reference: alice, pose: running, expression: laughing, at: left_third}
-      bob:   {reference: bob, pose: running, expression: laughing, at: right_third}
+      alice: {pose: running, expression: laughing, at: left_third}
+      bob:   {pose: running, expression: laughing, at: right_third}
     staging:
       - alice left_of bob
       - alice ground_shared_with bob

@@ -720,3 +720,4 @@ examples:
     group: Pages and print
     summary: "A story of four panels with no picture file: Scenet draws the street, the rain, the people, the balloons and the thunder."
     doc: reference/language/index.md#the-layers
+    files: [puppets/alice-in-a-raincoat.puppet.yaml, puppets/bob-in-a-pullover.puppet.yaml]
