@@ -5955,8 +5955,11 @@ panels on a page and the files a document names, `scenet check` finds.
 A glyph can name other glyphs as its parts, and a CFF charstring can call subroutines, so a font
 file of two kilobytes can name a million million parts. A kerning table reaches its parts by
 offsets, and can name one of them thirty thousand times. A character map declares ranges of code
-points, and twelve bytes declare all of Unicode. A lettering face is held to more bounds,
-and one past any of them is refused under `font-file` as too large to letter with:
+points, and twelve bytes declare all of Unicode. A table says how many items it lists, and
+four bytes can say four thousand million; its names can all be the same bytes, and a web font's
+tables can be packed a thousand times smaller than they are. A lettering face is held to more
+bounds, and one past any of them is refused under `font-file` as too large to letter with, before
+room is made for what it says it holds:
 
 | Bound | Value | What it counts |
 |---|---|---|
@@ -5966,6 +5969,18 @@ and one past any of them is refused under `font-file` as too large to letter wit
 | A face's letters | 8 000 000 | The points and parts of each distinct glyph, added up over the letters the face is read with, those one panel writes in it, or those print embeds from it; a contour counts its points squared over 256 more |
 | A face's character maps | 500 000 | The code points each subtable of its `cmap`, and of a `DMAP` table, declares, used or not, a variation selector's ranges and mappings included; each subtable listed counts 256 more, and one more for each 16 of its bytes |
 | A face's kerning | 2 000 000 | The lookups its `kern` feature lists, and in them the glyphs a coverage or class definition names, the pairs, the class cells and the sizes of a hinting device, or a legacy `kern` table's pairs; each lookup and subtable counts 256, and each time a table is named counts again. A legacy subtable counts one more for every 256 bytes of its table |
+| A web font, unpacked | 67 108 864 | The bytes a `WOFF` or `WOFF2` unpacks to, its tables and its metadata together: as many as a font file may hold, so a host that lowers `FONT_BYTES` lowers both. The packed tables of a `WOFF` are no larger together than its file |
+| The contours of a `WOFF2` | 700 000 | `WOFF2` only: the bytes that give each contour's points, one for a contour of up to 252 |
+| The points of a `WOFF2` | 20 000 000 | `WOFF2` only: the points of all its glyphs |
+| The composite parts of a `WOFF2` | 1 048 576 | `WOFF2` only: the bytes of the parts its composite glyphs are made of, at least six for each |
+| The outlines of a `WOFF2` | 5 000 000 000 000 | `WOFF2` only: its glyphs, times the bytes copied to go through its packed outlines for each: its points, three times the moves between them, its boxes and its hints |
+| A composite glyph | 344 064 | The bytes of one TrueType composite glyph: 16 384 parts at their longest, and their hints |
+| A face's `CFF ` or `CFF2` table | 1 000 000 | Its glyphs, its subroutines, the bytes of its dictionaries, and what its variation store and its choice of dictionaries expand to, a part two dictionaries share counted for each; each font dictionary counts 256 more, and a private one's bytes count again for each region its variations may name |
+| A `CFF ` face's repeated names | 100 000 000 | How many of its glyphs have a name another has already, times its glyphs: telling them apart goes through every name each time. Those names spell out 4 194 304 bytes at most |
+| A face's names | 4 194 304 | The bytes the records of its `name` table spell out, those that name the same bytes counted each. The records times the bytes of the table are 4 294 967 296 at most |
+| A variable face's places | 500 000 | The places along its axes that its named instances and its glyphs share, each axis counted |
+| Places to spare | 1 024 | The places its `loca` table has past those its glyphs need |
+| Glyphs | 200 000 | The glyphs an extended face says it has: a classic one has 65 535 at most |
 
 The largest glyph of any face on a Mac counts 6 022 points and parts, the longest contour of any
 TrueType face there has 1 439 points, and the 10 000 heaviest characters of the heaviest Chinese,
@@ -5973,7 +5988,20 @@ Japanese or Korean face add up to about 6 000 000. The heaviest kerning found on
 and in its programs is a Calibri Light's, at about 470 000; the heaviest face Windows itself comes
 with, Gabriola, counts about 124 000. The widest character maps found on a Mac, a Hiragino Sans
 CNS's, count about 176 000. One font a Mac comes with is past this bound and is refused:
-LastResort, which maps every code point there is to a box that names its block.
+LastResort, which maps every code point there is to a box that names its block. Of 1 293 faces on
+that Mac, the fullest `CFF ` table, a Hiragino Sans GB's, counts 179 202, the longest names are
+53 234 bytes, and no `loca` has a place to spare. The longest composite glyph is 588 bytes, and
+the most places along its axes a face names are 1 772.
+
+A `WOFF2` has bounds of its own because its outlines are packed apart and must be rebuilt, which
+takes time that grows with the square of its contours, of its composite parts, and of its glyphs
+and points together. The same face as a TTF or an OTF file has nothing to rebuild, and is read.
+The most contours of any face on that Mac are STHeiti Light's, 350 670, which is also the most to
+copy, at 3 600 000 000 000 bytes; the most points are Xingkai SC's, 15 389 899. The most composite
+parts are DecoType Nastaleeq Urdu's, 6 792 552 bytes: it is past the bound, so as a `WOFF2`, which
+took 97 seconds to open, it is refused. The next, Arial Unicode's, are 237 920. A `WOFF2` near one
+of these bounds can still take a minute or two to open, once for each file. One is read only where
+Brotli is installed beside Scenet.
 
 A glyph at both of its bounds is drawn in up to about half a second on the computers it was
 timed on.
@@ -7479,7 +7507,7 @@ No document gives it on purpose. A call gives it, not a document: it is the rule
 | Keys | [`lettering.font`](https://creatoan.github.io/scenet/reference/language/lettering.html#letteringfont), [`lettering.font.bold_italic`](https://creatoan.github.io/scenet/reference/language/lettering.html#letteringfontbold_italic), [`lettering.font.display`](https://creatoan.github.io/scenet/reference/language/lettering.html#letteringfontdisplay), [`lettering.font.italic`](https://creatoan.github.io/scenet/reference/language/lettering.html#letteringfontitalic), [`lettering.font.regular`](https://creatoan.github.io/scenet/reference/language/lettering.html#letteringfontregular) |
 | Since | 0.11 |
 
-**Why it happens.** `lettering.font` names font files, read relative to the folder the document is in. Each must be a relative path, the file must be there, and it must be a TrueType or OpenType font with a Unicode character map, since lettering is measured against it. Its glyphs may expand only so far: a face is too large to letter with when a glyph of it has more than 16,384 points and parts, nests more than 64 deep or draws a contour of more than 3,000 points, or when the letters it is read with, or that print embeds, add up to more than 8,000,000 points and parts, when its character maps list more than 500,000 entries, or when its kerning tables expand to more than 2,000,000 entries. A face that draws letters from variable composites, with its `VARC` table, is refused too. So is one whose only outlines are in the `GLYF` table, where the installed fontTools is older than 4.68. A face with fewer outlines than glyphs, or whose table of where they are runs backwards or past their end, is damaged: a letter of it would be drawn as nothing. A face can read and still fail at a letter the document writes: each is drawn as the document is checked, after its glyphs are counted together against the same 8,000,000, and one that is too large, or damaged, is named. A document compiled from text with no file behind it has no folder, and so can name no font. In a comic script, a font a panel names in its own `@lettering:` directive is reported at that directive's line.
+**Why it happens.** `lettering.font` names font files, read relative to the folder the document is in. Each must be a relative path, the file must be there, and it must be a TrueType or OpenType font with a Unicode character map, since lettering is measured against it. Its glyphs may expand only so far: a face is too large to letter with when a glyph of it has more than 16,384 points and parts, nests more than 64 deep or draws a contour of more than 3,000 points, or when the letters it is read with, or that print embeds, add up to more than 8,000,000 points and parts, when its character maps list more than 500,000 entries, or when its kerning tables expand to more than 2,000,000 entries. What its tables say they hold, and what a web font unpacks to, are bounded too, before room is made for it. A face that draws letters from variable composites, with its `VARC` table, is refused too. So is one whose only outlines are in the `GLYF` table, where the installed fontTools is older than 4.68. A face with fewer outlines than glyphs, or whose table of where they are runs backwards or past their end, is damaged: a letter of it would be drawn as nothing. A face can read and still fail at a letter the document writes: each is drawn as the document is checked, after its glyphs are counted together against the same 8,000,000, and one that is too large, or damaged, is named. A document compiled from text with no file behind it has no folder, and so can name no font. In a comic script, a font a panel names in its own `@lettering:` directive is reported at that directive's line.
 
 **How to fix it.** Check the path against the document's folder, write it relative to that folder, or point it at a .ttf or .otf file. Where the finding names a letter, or says the letters add up to too much, write without that letter or letter in another face.
 

@@ -12,6 +12,7 @@ opposite of reproducible, and Panel Core names each face it was measured in by t
 of that file, so a drawing in any other is refused.
 """
 
+import contextlib
 import functools
 import hashlib
 import io
@@ -21,16 +22,19 @@ import re
 import struct
 import threading
 import unicodedata
+import zlib
+from collections import Counter
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from importlib.resources import files
 from pathlib import Path
 from typing import Any, NamedTuple, Protocol
 
+from fontTools import cffLib
 from fontTools.misc.psCharStrings import T2OutlineExtractor
 from fontTools.pens.basePen import BasePen, NullPen
 from fontTools.pens.svgPathPen import SVGPathPen
-from fontTools.ttLib import TTFont, getTableClass
+from fontTools.ttLib import TTFont, getTableClass, woff2
 from fontTools.ttLib.tables.DefaultTable import DefaultTable
 
 from scenet import limits
@@ -545,6 +549,17 @@ class _CmapWork(_Work):
         super().__init__(MAX_CMAP_WORK, "its character maps list more than")
 
 
+class _CffWork(_Work):
+    """What a face's `CFF ` or `CFF2` table holds.
+
+    The table says how many items each of its lists has, in up to four bytes, and fontTools
+    makes room for as many before it reads one. Its dictionaries may share their parts.
+    """
+
+    def __init__(self, tag: str) -> None:
+        super().__init__(MAX_CFF_WORK, f"its `{tag.strip()}` table holds more than")
+
+
 def _uint(data: bytes, at: int, size: int = 2) -> int:
     """An unsigned number of a table. One cut short is left for fontTools to refuse."""
     return int.from_bytes(data[at : at + size], "big")
@@ -813,6 +828,350 @@ _CMAP_FORMATS = {
 }
 
 
+def _count_cff(font: TTFont, tag: str) -> None:
+    """Count what a `CFF ` or a `CFF2` table holds before fontTools makes room for it.
+
+    Each list is counted from its own bytes, and where one is comes from the dictionary that
+    names it, read by fontTools once its size is counted. A table cut short, or one that
+    points outside itself, is left for fontTools to refuse.
+
+    Raises:
+        TooLargeError: The table is past the bound.
+    """
+    data = font.getTableData(tag)
+    work = _CffWork(tag)
+    if tag == "CFF2":
+        wide, start, subroutines = 4, data[2], data[2] + _uint(data, 3)
+        first = data[start:subroutines]
+    else:
+        # The names, the dictionaries, the strings, then the subroutines: each a list.
+        wide, start = 2, _index_end(data, data[2])
+        first = _first_item(data, start)
+        subroutines = _index_end(data, _index_end(data, start))
+    work.add(len(first))
+    work.add(_uint(data, subroutines, wide))
+    # Not through the table: opening its dictionary has fontTools read the glyphs' list.
+    reader = cffLib.TopDictDecompiler(_NoStrings())
+    reader.decompile(first)
+    held: dict[str, Any] = reader.getDict()
+    if "CharStrings" in held:
+        work.add(_uint(data, held["CharStrings"], wide))
+    regions = _count_store(data, held["VarStore"] + 2, work) if "VarStore" in held else 0
+    if "FDSelect" in held:
+        _count_selected(data, held["FDSelect"], work)
+    if "FDArray" in held:
+        at = held["FDArray"]
+        work.add(_SUBTABLE_WORK * _uint(data, at, wide))
+        work.add(sum(_item_sizes(data, at, wide)))
+    table: Any = font[tag]
+    if tag == "CFF " and held.get("charset", 0) > _LAST_SHARED_CHARSET:
+        _refuse_repeated_names(data, held, table.cff.strings)
+    top = table.cff[0]
+    for each in top.FDArray if "FDArray" in held else [top]:
+        if "Private" in each.rawDict:
+            size, at = each.rawDict["Private"]
+            # A `blend` in it makes a row of every number before it, as long as the regions.
+            work.add(size * (1 + regions))
+            private: dict[str, Any] = each.Private.rawDict
+            if "Subrs" in private:
+                work.add(_uint(data, at + private["Subrs"], wide))
+
+
+def _refuse_repeated_names(data: bytes, held: dict[str, Any], strings: Any) -> None:  # noqa: ANN401 -- fontTools builds these dynamically
+    """Refuse a `CFF ` table whose glyphs' names take too long to tell apart.
+
+    A name may be given to many glyphs. fontTools then makes each one after the first unique,
+    and goes through every name of the face to do it.
+
+    Raises:
+        TooLargeError: They do.
+    """
+    file = io.BytesIO(data)
+    file.seek(held["charset"] + 1)
+    form, glyphs, numbered = data[held["charset"]], _uint(data, held["CharStrings"]), "ROS" in held
+    if form == 0:
+        names = cffLib.parseCharset0(glyphs, file, strings, numbered)
+    else:
+        names = cffLib.parseCharset(glyphs, file, strings, numbered, form)
+    again = Counter(names)
+    again.subtract(again.keys())  # the first of each keeps its name
+    if again.total() * len(names) > MAX_NAME_WORK:
+        raise TooLargeError(
+            f"telling the repeated names of its {len(names):,} glyphs apart takes more than "
+            f"{MAX_NAME_WORK:,} steps"
+        )
+    if sum(len(name) * times for name, times in again.items()) > MAX_NAME_BYTES:
+        raise TooLargeError(
+            f"the repeated names of its glyphs spell out more than {MAX_NAME_BYTES:,} bytes"
+        )
+
+
+class _NoStrings:
+    """The strings of a `CFF ` table, for a dictionary read only for where its lists are."""
+
+    def __getitem__(self, _: int) -> str:
+        return ""
+
+
+def _index_bytes(data: bytes, at: int, wide: int = 2) -> int:
+    """How many bytes the items of a list of a `CFF ` or `CFF2` table are, together."""
+    count = _uint(data, at, wide)
+    if not count:
+        return 0
+    size = data[at + wide]
+    # Where each item starts, and the last one ends, from one byte before the first.
+    return _uint(data, at + wide + 1 + size * count, size) - 1
+
+
+def _item_sizes(data: bytes, at: int, wide: int) -> Iterator[int]:
+    """How many bytes each item of a list of a `CFF ` or `CFF2` table is.
+
+    Each from its own places: the last one may run back before the others.
+    """
+    size, first = data[at + wide], at + wide + 1
+    for place in range(first, first + size * _uint(data, at, wide), size):
+        yield max(0, _uint(data, place + size, size) - _uint(data, place, size))
+
+
+def _index_end(data: bytes, at: int) -> int:
+    """Where a list of a `CFF ` table ends: after its count when it is empty."""
+    count = _uint(data, at)
+    if not count:
+        return at + 2
+    return at + 3 + data[at + 2] * (count + 1) + _index_bytes(data, at)
+
+
+def _first_item(data: bytes, at: int) -> bytes:
+    """The first item of a list of a `CFF ` table that has one."""
+    size = data[at + 2]
+    items = at + 2 + size * (_uint(data, at) + 1)  # one byte before them
+    return data[items + _uint(data, at + 3, size) : items + _uint(data, at + 3 + size, size)]
+
+
+def _count_store(data: bytes, at: int, work: _CffWork) -> int:
+    """Count the regions of a variation store and every subtable it names, shared or not.
+
+    Returns:
+        The most regions one of the subtables names.
+    """
+    most = 0
+    regions = at + _uint(data, at + 2, 4)
+    work.add(_REGION_WORK * _uint(data, regions + 2) * (_uint(data, regions) + 1))
+    for place in range(at + 8, at + 8 + 4 * _uint(data, at + 6), 4):
+        subtable = at + _uint(data, place, 4)
+        items, named = _uint(data, subtable), _uint(data, subtable + 4)
+        work.add(1 + named + items * (named + 1))
+        most = max(most, named)
+    return most
+
+
+def _count_selected(data: bytes, at: int, work: _CffWork) -> None:
+    """Count the glyphs the ranges of an `FDSelect` go through, forwards or not."""
+    form = data[at]
+    if form not in (3, 4):
+        return
+    wide, step = (2, 3) if form == 3 else (4, 6)
+    ranges = _uint(data, at + 1, wide)
+    work.add(ranges)  # first, as it bounds the loop
+    start = at + 1 + wide
+    for place in range(start, start + step * ranges, step):
+        work.add(max(0, _uint(data, place + step, wide) - _uint(data, place, wide)))
+
+
+def _refuse_overfull(font: TTFont) -> None:
+    """Refuse a face whose tables hold more than fontTools should be asked to read.
+
+    Before anything asks for a glyph's name: that names every glyph the face says it has, and
+    can have fontTools read the maps, or the `CFF ` table.
+
+    Raises:
+        TooLargeError: One of them does.
+    """
+    _refuse_rebuilding(font)
+    if "MAXP" in font and _uint(font.getTableData("MAXP"), 4, 3) > MAX_GLYPHS:
+        raise TooLargeError(f"it has more than {MAX_GLYPHS:,} glyphs")
+    _refuse_variations(font)
+    for index, outlines in (("loca", "glyf"), ("LOCA", "GLYF")):
+        if index in font and outlines in font:
+            _refuse_long_composites(font, index, outlines)
+    if "name" in font:
+        _refuse_long_names(font.getTableData("name"))
+    work = _CmapWork()
+    for tag in ("cmap", "DMAP"):
+        if tag in font:
+            _count_cmap(font.getTableData(tag), work)
+    for tag in ("CFF ", "CFF2"):
+        if tag in font:
+            _count_cff(font, tag)
+
+
+def _refuse_variations(font: TTFont) -> None:
+    """Refuse a variable face whose places along its axes are more than :data:`MAX_PLACES`.
+
+    Those its named instances and its glyphs share are each read for every axis, as the face
+    is, though Scenet draws at none but the first.
+
+    Raises:
+        TooLargeError: They are.
+    """
+    places = 0
+    if "fvar" in font:
+        axes = font.getTableData("fvar")
+        places += _uint(axes, 8) * _uint(axes, 12)
+    for tag in ("gvar", "GVAR"):
+        if tag in font:
+            shared = font.getTableData(tag)
+            places += _uint(shared, 4) * _uint(shared, 6)
+    if places > MAX_PLACES:
+        raise TooLargeError(f"it names more than {MAX_PLACES:,} places along its axes")
+
+
+def _refuse_long_composites(font: TTFont, index: str, outlines: str) -> None:
+    """Refuse a face with a composite glyph too long to be read part by part.
+
+    fontTools copies all that follows a part to read the next, before any part is counted.
+
+    Raises:
+        TooLargeError: It has one.
+    """
+    head = font.getTableData("head")
+    kind, size = ("I", 4) if _uint(head, 50) else ("H", 2)
+    data, glyphs = font.getTableData(index), font.getTableData(outlines)
+    places = struct.unpack_from(f">{len(data) // size}{kind}", data)
+    # A short place is half of where the outline is. A composite has less than no contour.
+    longest = MAX_COMPOSITE_BYTES * size // 4
+    for start, end in itertools.pairwise(places):
+        at = start * 4 // size
+        if end - start > longest and _uint(glyphs, at, 1) >= _NEGATIVE:
+            raise TooLargeError(
+                f"a composite glyph of it is longer than {MAX_COMPOSITE_BYTES:,} bytes"
+            )
+
+
+def _refuse_long_names(data: bytes) -> None:
+    """Refuse a `name` table whose records spell out more than :data:`MAX_NAME_BYTES`.
+
+    Any number of them may name the same bytes, and fontTools copies them for each. It copies
+    what is left of the table for each as well, to read the next.
+
+    Raises:
+        TooLargeError: They do.
+    """
+    if _uint(data, 2) * len(data) > MAX_NAME_COPIED:
+        raise TooLargeError(
+            f"reading the records of its `name` table copies more than {MAX_NAME_COPIED:,} bytes"
+        )
+    lengths = (_uint(data, 14 + 12 * record) for record in range(_uint(data, 2)))
+    if sum(lengths) > MAX_NAME_BYTES:
+        raise TooLargeError(f"its `name` table spells out more than {MAX_NAME_BYTES:,} bytes")
+
+
+def _refuse_unpacked(data: bytes) -> None:
+    """Refuse a web font that unpacks to more than a font file may hold.
+
+    fontTools unpacks a table whole, and only then looks at how large it was said to be: 64
+    KiB may be 64 MiB. So the file is unpacked here first, a piece at a time and none kept.
+
+    Raises:
+        TooLargeError: It does.
+    """
+    if data[:4] == b"wOFF":
+        pieces = _woff_pieces(data)
+    elif data[:4] == b"wOF2" and woff2.haveBrotli:
+        pieces = _woff2_pieces(data)
+    else:
+        return
+    if any(total > limits.FONT_BYTES for total in itertools.accumulate(pieces)):
+        raise TooLargeError(f"it unpacks to more than {limits.FONT_BYTES:,} bytes")
+
+
+def _woff_pieces(data: bytes) -> Iterator[int]:
+    """How large each piece of a `WOFF` is, unpacked: its tables, then its metadata.
+
+    Raises:
+        TooLargeError: Its tables are more bytes together than the file, so that some share
+            theirs, and each of them would be unpacked apart.
+    """
+    left = len(data)
+    for entry in range(44, 44 + 20 * _uint(data, 12), 20):
+        at, size, whole = (_uint(data, entry + field, 4) for field in (4, 8, 12))
+        packed = data[at : at + size]
+        left -= len(packed)
+        if left < 0:
+            raise TooLargeError("its packed tables are larger together than the file is")
+        if size == whole:
+            yield len(packed)
+        else:
+            yield from _inflated(packed)
+    at, size = _uint(data, 24, 4), _uint(data, 28, 4)
+    yield from _inflated(data[at : at + size])
+
+
+def _woff2_pieces(data: bytes) -> Iterator[int]:
+    """How large each piece of a `WOFF2` is, unpacked: its tables are one, then its metadata."""
+    file = io.BytesIO(data)
+    file.seek(woff2.woff2DirectorySize)
+    for _ in range(_uint(data, 12)):
+        woff2.WOFF2DirectoryEntry().fromFile(file)  # each takes as many bytes as it needs
+    tables, at = file.tell(), _uint(data, 28, 4)
+    for packed in (data[tables : tables + _uint(data, 20, 4)], data[at : at + _uint(data, 32, 4)]):
+        yield from _unbrotlied(packed)
+
+
+def _refuse_rebuilding(font: TTFont) -> None:
+    """Refuse a `WOFF2` whose outlines fontTools would take too long to rebuild.
+
+    They are packed apart, all the points of the face in one list, all its contours' sizes in
+    another, and so on, and how long each list is comes first. fontTools rebuilds them for the
+    table of places as well, whether or not the outlines' own table says they are packed.
+
+    Raises:
+        TooLargeError: One of the lists, or the work of going through them, is past its bound.
+    """
+    reader: Any = font.reader
+    if not isinstance(reader, woff2.WOFF2Reader):
+        return
+    if not any(reader.tables[tag].transformed for tag in ("glyf", "loca") if tag in font):
+        return
+    outlines = reader.tables["glyf"].loadData(reader.transformBuffer)
+    # After the number of glyphs and the kind of places, how many bytes each list is.
+    glyphs = _uint(outlines, 4)
+    contours, points, moves, parts, boxes, hints = (
+        _uint(outlines, at, 4) for at in range(12, 36, 4)
+    )
+    copied = glyphs * (points + 3 * moves + boxes + hints)
+    for held, most, what in (
+        (contours, MAX_WOFF2_CONTOURS, "contours"),
+        (points, MAX_WOFF2_POINTS, "points"),
+        (parts, MAX_WOFF2_PART_BYTES, "bytes of composite parts"),
+        (copied, MAX_WOFF2_COPIED, "bytes to copy"),
+    ):
+        if held > most:
+            raise TooLargeError(
+                f"its outlines are packed as WOFF2 with more than {most:,} {what}, too many to "
+                "rebuild; use the same face as a TTF or an OTF file"
+            )
+
+
+def _inflated(packed: bytes) -> Iterator[int]:
+    """How large each piece of a table is as it is inflated, up to where it cannot be."""
+    unpack = zlib.decompressobj()
+    # One that cannot be is left for fontTools, which may never read it.
+    with contextlib.suppress(zlib.error):
+        while piece := len(unpack.decompress(packed, _UNPACKED_AT_ONCE)):
+            yield piece
+            packed = unpack.unconsumed_tail
+
+
+def _unbrotlied(packed: bytes) -> Iterator[int]:
+    """The same of what Brotli packed, which not every version of it can be told to stop."""
+    brotli: Any = woff2.brotli
+    unpack = brotli.Decompressor()
+    with contextlib.suppress(brotli.error):
+        for at in range(0, len(packed), _BROTLI_AT_ONCE):
+            yield len(unpack.process(packed[at : at + _BROTLI_AT_ONCE]))
+
+
 def _pair_table(subtable: Any) -> _PairTable | None:  # noqa: ANN401 -- fontTools builds these dynamically
     """One PairPos subtable, indexed for lookup by glyph name."""
     if subtable.Format == 1:
@@ -1000,6 +1359,80 @@ MAX_CMAP_WORK = 500_000
 #: How many bytes of a listed subtable count one of that: fontTools copies each.
 _CMAP_BYTES = 16
 
+#: The most a face's CFF or CFF2 table may hold before it is refused, counted before
+#: fontTools makes room for it: its glyphs, its subroutines, the bytes of its dictionaries, and
+#: what its variation store and its choice of dictionaries expand to. fontTools keeps up to 48
+#: bytes of each. The fullest of 327 such faces on a Mac, Hiragino Sans GB, comes to 179,202.
+MAX_CFF_WORK = 1_000_000
+
+#: The most steps making the names of a CFF face's glyphs unique may take, a step for every
+#: glyph each time a name is said again. A face of 10,000 glyphs may give them all one name.
+#: None of 318 such faces on a Mac repeats one.
+MAX_NAME_WORK = 100_000_000
+
+#: The last of the charsets every CFF face shares, which a table names by a number that
+#: would otherwise be a place.
+_LAST_SHARED_CHARSET = 2
+
+#: The most bytes fontTools may copy to read the records of a `name` table: what is left of the
+#: table, for each. The most of any face on a Mac is 77,419,552, an ADT Numeric's.
+MAX_NAME_COPIED = 4 * 2**30
+
+#: The most places along its axes a variable face may name, each axis counted: those of its
+#: named instances, and those its glyphs share. fontTools keeps some 80 bytes of each. The most
+#: of any face on a Mac is 1,772, an ADT Numeric's.
+MAX_PLACES = 500_000
+
+#: The most bytes one composite glyph may be: as many parts as a glyph may have, 17 bytes each
+#: at most, and the longest hints. The longest of any face on a Mac is 588.
+MAX_COMPOSITE_BYTES = MAX_GLYPH_WORK * 17 + 2**16
+
+#: The first byte of a number below zero.
+_NEGATIVE = 0x80
+
+#: What each axis of a variation store's region counts of that: fontTools makes an object of
+#: some 500 bytes for each.
+_REGION_WORK = 8
+
+#: The most glyphs a face may say it has: every character Unicode 17 gives a meaning is
+#: 159,801. A classic face says so in two bytes and has 65,535 at most; an extended one says
+#: it in three, and fontTools makes a name for each before it looks for one.
+MAX_GLYPHS = 200_000
+
+#: How many more places a `loca` table may have than its glyphs need. fontTools makes a glyph
+#: of each. None of the 965 TrueType faces of a Mac has one to spare.
+MAX_SPARE_PLACES = 1_024
+
+#: The most bytes the records of a face's `name` table may spell out together. The longest of
+#: 1,293 faces on a Mac, an ADT Numeric, spells out 53,234.
+MAX_NAME_BYTES = 4 * 2**20
+
+#: How much of a web font is unpacked at once to see how large it is.
+_UNPACKED_AT_ONCE = 2**20
+
+#: How many packed bytes of a `WOFF2` are unpacked at once. Six or so of them may be 16 MiB.
+_BROTLI_AT_ONCE = 16
+
+#: The most contours a `WOFF2` may have, counted by the bytes that give their points: one for a
+#: contour of up to 252. fontTools copies all the bytes after a contour's to read the next, so
+#: the time grows with their square: some 7 s at the bound. The fullest TrueType face of a Mac,
+#: STHeiti Light, has 350,670 contours.
+MAX_WOFF2_CONTOURS = 700_000
+
+#: The most points a `WOFF2` may have. fontTools keeps some 30 bytes of each as it rebuilds
+#: them. The most of any TrueType face on a Mac is Xingkai SC's, 15,389,899.
+MAX_WOFF2_POINTS = 20_000_000
+
+#: The most bytes fontTools may copy to go through the lists of a `WOFF2`'s outlines, of which
+#: it copies what is left for each glyph, some three times: some 90 s at the bound. The most
+#: of any TrueType face on a Mac is STHeiti Light's, 3,600,000,000,000.
+MAX_WOFF2_COPIED = 5 * 10**12
+
+#: The most bytes the parts of a `WOFF2`'s composite glyphs may be, at least six for each, read
+#: the same way: some 6 s at the bound. Of the faces of a Mac only DecoType Nastaleeq Urdu,
+#: 6.8 MB of them, is past it, and took fontTools 97 s; the next has 238 KB.
+MAX_WOFF2_PART_BYTES = 2**20
+
 #: The most pairs of glyphs a face keeps the kerning of. A face is kept across documents, and
 #: the pairs it can be asked about are the square of its glyphs. The pairs met first are
 #: kept and any other is looked up each time it is met, which in the shipped faces takes
@@ -1130,6 +1563,10 @@ def _misplaced_by(font: TTFont, index: str, outlines: str, counted: str) -> str 
     data = font.getTableData(index)
     # One place for each glyph, and where the last one ends.
     held = max(len(data) // size - 1, 0)
+    if held > glyphs + MAX_SPARE_PLACES:
+        raise TooLargeError(
+            f"its `{index}` table has more than {MAX_SPARE_PLACES:,} places to spare"
+        )
     if held < glyphs:
         return f"its `{index}` table places only {held:,} of its {glyphs:,} glyphs"
     places = struct.unpack_from(f">{glyphs + 1}{kind}", data)
@@ -1398,6 +1835,10 @@ class FontMetrics:
 
     def _open(self, data: bytes) -> None:
         """Parse the font and read the tables every measurement needs."""
+        try:
+            _refuse_unpacked(data)
+        except TooLargeError as exc:
+            raise self._too_large(exc.what) from exc
         self._font = TTFont(io.BytesIO(data), lazy=True)
         if "VARC" in self._font:
             raise VariableCompositesError(source=Path(self.path))
@@ -1407,14 +1848,10 @@ class FontMetrics:
             and not any(tag in self._font for tag in ("glyf", "CFF ", "CFF2"))
         ):
             raise ExtendedOutlinesError(source=Path(self.path))
-        # Before anything asks for a glyph's name, which can have fontTools read the maps.
-        work = _CmapWork()
-        for tag in ("cmap", "DMAP"):
-            if tag in self._font:
-                try:
-                    _count_cmap(self._font.getTableData(tag), work)
-                except TooLargeError as exc:
-                    raise self._too_large(exc.what) from exc
+        try:
+            _refuse_overfull(self._font)
+        except TooLargeError as exc:
+            raise self._too_large(exc.what) from exc
         # fontTools builds table objects dynamically, so `unitsPerEm` exists at runtime
         # but not in any stub. Both checkers are told, each in its own dialect.
         head = self._font["head"]
@@ -1433,7 +1870,10 @@ class FontMetrics:
             name: advance for name, (advance, _lsb) in self._font["hmtx"].metrics.items()
         }
         self._missing = self._widths.get(".notdef", 0)
-        misplaced = _misplaced(self._font)
+        try:
+            misplaced = _misplaced(self._font)
+        except TooLargeError as exc:
+            raise self._too_large(exc.what) from exc
         if misplaced is not None:
             raise DamagedOutlinesError(misplaced, source=Path(self.path))
         # fontTools fills this map in place when first asked for it, and `has` would take a
