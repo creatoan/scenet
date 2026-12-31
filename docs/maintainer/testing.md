@@ -669,17 +669,17 @@ gallery are what guard them.
 
 | Leg | Files | Mutants | Survivors | Score | Threshold | Run |
 |---|---|---|---|---|---|---|
-| `solve/balloons 1` | `solve/balloons.py`, up to `_half_base` | 1,351 | 16 | 98.8% | 97% | [`49476265604`](https://github.com/creatoan/scenet/actions/runs/49476265604) |
-| `solve/balloons 2` | `solve/balloons.py`, from `_half_base` up to `route_tail` | 1,351 | 16 | 98.8% | 97% | [`49476265604`](https://github.com/creatoan/scenet/actions/runs/49476265604) |
-| `solve/balloons 3` | `solve/balloons.py`, from `route_tail` up to `_Laid` | 1,351 | 16 | 98.8% | 97% | [`49476265604`](https://github.com/creatoan/scenet/actions/runs/49476265604) |
-| `solve/balloons 4` | `solve/balloons.py`, from `_Laid` up to `_Look` | 1,351 | 16 | 98.8% | 97% | [`49476265604`](https://github.com/creatoan/scenet/actions/runs/49476265604) |
-| `solve/balloons 5` | `solve/balloons.py`, from `_Look` up to `_gap_between` | 1,351 | 16 | 98.8% | 97% | [`49476265604`](https://github.com/creatoan/scenet/actions/runs/49476265604) |
-| `solve/balloons 6` | `solve/balloons.py`, from `_gap_between` | 1,351 | 16 | 98.8% | 97% | [`49476265604`](https://github.com/creatoan/scenet/actions/runs/49476265604) |
+| `solve/balloons 1` | `solve/balloons.py`, up to `_half_base` | 481 | 8 | 98.3% | 97% | [`52839534677`](https://github.com/creatoan/scenet/actions/runs/52839534677) |
+| `solve/balloons 2` | `solve/balloons.py`, from `_half_base` up to `route_tail` | 539 | 6 | 98.9% | 98% | [`52839534677`](https://github.com/creatoan/scenet/actions/runs/52839534677) |
+| `solve/balloons 3` | `solve/balloons.py`, from `route_tail` up to `_Laid` | 500 | 11 | 97.8% | 97% | [`52839534677`](https://github.com/creatoan/scenet/actions/runs/52839534677) |
+| `solve/balloons 4` | `solve/balloons.py`, from `_Laid` up to `_Look` | 430 | 6 | 98.6% | 98% | [`52839534677`](https://github.com/creatoan/scenet/actions/runs/52839534677) |
+| `solve/balloons 5` | `solve/balloons.py`, from `_Look` up to `_gap_between` | 394 | 6 | 98.5% | 97% | [`52839534677`](https://github.com/creatoan/scenet/actions/runs/52839534677) |
+| `solve/balloons 6` | `solve/balloons.py`, from `_gap_between` | 591 | 8 | 98.6% | 98% | [`52839534677`](https://github.com/creatoan/scenet/actions/runs/52839534677) |
 | `solve/backdrop` | `solve/backdrop.py` | 1,060 | 8 | 99.2% | 99% | [`49476265604`](https://github.com/creatoan/scenet/actions/runs/49476265604) |
-| `solve/text 1` | `solve/text.py`, up to `FontMetrics` | 839 | 86 | 89.7% | 89% | [`44108642164`](https://github.com/creatoan/scenet/actions/runs/44108642164) |
-| `solve/text 2` | `solve/text.py`, from `FontMetrics` up to `_summed` | 839 | 86 | 89.7% | 89% | [`44108642164`](https://github.com/creatoan/scenet/actions/runs/44108642164) |
-| `solve/text 3` | `solve/text.py`, from `_summed` up to `layout_text` | 839 | 86 | 89.7% | 89% | [`44108642164`](https://github.com/creatoan/scenet/actions/runs/44108642164) |
-| `solve/text 4` | `solve/text.py`, from `layout_text` | 839 | 86 | 89.7% | 89% | [`44108642164`](https://github.com/creatoan/scenet/actions/runs/44108642164) |
+| `solve/text 1` | `solve/text.py`, up to `FontMetrics` | 1,325 | 29 | 97.8% | 97% | [`52839534677`](https://github.com/creatoan/scenet/actions/runs/52839534677) |
+| `solve/text 2` | `solve/text.py`, from `FontMetrics` up to `_summed` | 639 | 29 | 95.5% | 94% | [`52839534677`](https://github.com/creatoan/scenet/actions/runs/52839534677) |
+| `solve/text 3` | `solve/text.py`, from `_summed` up to `layout_text` | 254 | 9 | 96.5% | 95% | [`52839534677`](https://github.com/creatoan/scenet/actions/runs/52839534677) |
+| `solve/text 4` | `solve/text.py`, from `layout_text` | 209 | 5 | 97.6% | 97% | [`52839534677`](https://github.com/creatoan/scenet/actions/runs/52839534677) |
 | `solve/staging` | `solve/__init__.py`, `solve/camera.py`, `solve/choice.py`, `solve/figures.py`, `solve/speakers.py`, `solve/staging.py` | 448 | 11 | 97.5% | 97% | [`44108642164`](https://github.com/creatoan/scenet/actions/runs/44108642164) |
 | `solve/page` | `solve/describe.py`, `solve/lines.py`, `solve/page.py`, `solve/sfx.py` | 1,414 | 46 | 96.7% | 96% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
 | `emit/pdf` | `emit/pdf.py` | 1,388 | 32 | 97.7% | 97% | [`43410981157`](https://github.com/creatoan/scenet/actions/runs/43410981157) |
@@ -740,6 +740,12 @@ and `solve/balloons` at 240 minutes, with 2,065 of 2,389 and 1,235 of 2,932 muta
 each, and a mutant of a function most of the suite reaches took a minute or more. So
 `balloons.py` is split into six legs and `text.py` into four, at the definitions that divide
 what that run measured about evenly.
+
+Run [`52839534677`](https://github.com/creatoan/scenet/actions/runs/52839534677) measured the
+ten, with the tests of [#458](https://github.com/creatoan/scenet/issues/458): none took more than
+151 minutes. Each new leg's threshold is its score rounded down, and one point less where the score
+is under half a point above that, so that a few new lines do not turn a Monday red; none is under
+the 97% and 89% of the two legs they replace.
 
 ### Baseline
 
