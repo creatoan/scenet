@@ -509,7 +509,8 @@ def read_bounded(path: Path, limit: int | None, *, what: str = "a file") -> byte
     Raises:
         NotRegularFileError: It is not a regular file. An `OSError`.
         FileTooLargeError: It is larger than `limit`. An `OSError`.
-        OSError: The system will not read it, or its name is one no system can hold.
+        FileReadError: Its name is one no system can hold. An `OSError`.
+        OSError: The system will not read it.
 
     Example:
         >>> from pathlib import Path
@@ -521,7 +522,7 @@ def read_bounded(path: Path, limit: int | None, *, what: str = "a file") -> byte
     """
     # Asked first: the system's own word for it is a `ValueError`.
     if not _spellable(path):
-        raise OSError(errno.EINVAL, UNSPELLABLE, str(path))
+        raise FileReadError(errno.EINVAL, UNSPELLABLE, str(path))
     try:
         status = path.stat()
     except OSError as exc:
