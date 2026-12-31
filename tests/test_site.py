@@ -506,6 +506,38 @@ class TestEarlierCoreSchemas:
                     f"https://creatoan.github.io/scenet/schemas/core/{version}/{kind}.schema.json"
                 )
 
+    #: The schemas of format 2.1, as 0.18.0 released them: the editor's while the format is
+    #: 2.1, and the copies under `scripts/schemas/core/2.1/` once it has moved.
+    RELEASED_2_1: ClassVar[dict[str, tuple[str, str]]] = {
+        "panel": (
+            "core.schema.json",
+            "1233345b44c2b831d643440176e9b1de0b5c128b6b59327750236304961e1361",
+        ),
+        "page": (
+            "page-core.schema.json",
+            "eb0f3345a1078f434cf114264335954fc8d57ccd5c8689bbcfa8df515a3f4534",
+        ),
+        "book": (
+            "book-core.schema.json",
+            "43af06ea32f1407a496f9fea21beb494e5cbcf7eb398d7cea4dd774bf43834ef",
+        ),
+    }
+
+    @pytest.mark.parametrize("kind", RELEASED_2_1)
+    def test_format_2_1_is_what_was_released(self, kind: str):
+        """Changing one of these in place would change what a Core already written names.
+
+        A change to what a Core holds moves the format's minor, and leaves these as they are.
+        """
+        build_site = _load("build_site")
+        shipped, digest = self.RELEASED_2_1[kind]
+        held = (
+            build_site.SCHEMAS / shipped
+            if (CORE_FORMAT_MAJOR, CORE_FORMAT_MINOR) == (2, 1)
+            else build_site.EARLIER_SCHEMAS / "core" / "2.1" / f"{kind}.schema.json"
+        )
+        assert hashlib.sha256(held.read_bytes()).hexdigest() == digest
+
     def _published(self, out: Path, address: str) -> Path:
         _load("build_site").publish_schemas(out, address)
         return out
