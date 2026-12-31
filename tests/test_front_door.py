@@ -252,33 +252,68 @@ class TestTheOtherPitches:
         assert PITCH in _flat(re.sub(r"</?[a-z][^>]*>", "", header))
 
 
-class TestTheScoreMetaphorIsGone:
-    """Scenet settles every coordinate and draws the page: it is not a score."""
+#: Words of music, which no text of Scenet has a use for; `orchestrator` is not one of them.
+_MUSIC = re.compile(
+    r"\b(music\w*|symphon\w*|melod\w*|orchestras?|orchestral|performers?|concertos?"
+    # "Score" compares Scenet with music only in these; a leg's score, or a cost's, is a number.
+    r"|scores? for (?:a )?comics?|has a score|is (?:not )?a score|transpos\w+ a score"
+    r"|score metaphor|score[- ]and[- ]performer)\b",
+    re.IGNORECASE,
+)
+
+#: The page that states the rule has to name what it forbids.
+_THE_RULE = "Never compare Scenet with music."
+
+
+def _texts() -> list[Path]:
+    """Every page, what the package ships as text or code, and the other front doors."""
+    return [
+        *_published(),
+        *(p for p in (ROOT / "src").rglob("*") if p.suffix in {".py", ".md", ".json", ".yaml"}),
+        *ROOT.glob("skills/**/*.md"),
+        *ROOT.glob("changelog.d/*.md"),
+        ROOT / "playground" / "index.html",
+        ROOT / "pyproject.toml",
+        CHANGELOG,
+    ]
+
+
+class TestNothingIsComparedWithMusic:
+    """Scenet draws comics, and every text says so directly."""
+
+    def test_no_text_does(self):
+        found = [
+            (path.relative_to(ROOT).as_posix(), match.group(0))
+            for path in _texts()
+            for match in _MUSIC.finditer(_flat(_read(path)).replace(_THE_RULE, ""))
+        ]
+        assert found == []
 
     @pytest.mark.parametrize(
-        "relative",
+        "text",
         [
-            "README.md",
-            "docs/index.md",
-            "docs/explanation/why.md",
-            "docs/explanation/index.md",
+            "A score for comics",
+            "Music has a score",
+            "the score-and-performer thesis",
+            "Retire the score metaphor",
+            "like transposing a score",
+            "The document is a score, and the renderer its performer",
         ],
     )
-    def test_the_front_pages_do_not_say_score(self, relative: str):
-        assert not re.search(r"\b(score|performer)", _read(ROOT / relative), re.IGNORECASE)
+    def test_the_comparison_is_found(self, text: str):
+        assert _MUSIC.search(text)
 
-    def test_no_page_calls_it_a_score(self):
-        pages = [
-            *_published(),
-            ROOT / "src" / "scenet" / "scenet-spec.md",
-            *ROOT.glob("skills/**/*.md"),
-            ROOT / "playground" / "index.html",
-            ROOT / "pyproject.toml",
-        ]
-        for path in pages:
-            said = _flat(_read(path)).lower()
-            for phrase in ("score for comics", "music has a score", "transposing a score"):
-                assert phrase not in said, (path, phrase)
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "A leg fails when its score falls below its threshold",
+            "splitting scores marginally better",
+            "`score < best_score`",
+            "the orchestrator's ledger",
+        ],
+    )
+    def test_the_ordinary_words_are_not(self, text: str):
+        assert not _MUSIC.search(text)
 
 
 # ---------------------------------------------------------------- the umbrella panel
@@ -567,7 +602,7 @@ class TestTheStory:
 
 #: Statements each said on one page, which every other page links instead of repeating.
 SAID_ONCE = {
-    "A notation is only worth having if it is not owned": "explanation/why.md",
+    "Anyone may write another program that reads these files": "explanation/why.md",
     "No wall-clock time, no unseeded randomness": "reference/language/index.md",
     "the exact wheel `uv build` produces": "howto/use_the_playground.md",
 }

@@ -1,59 +1,61 @@
 # About Scenet
 
-Why Scenet exists, what it does today, what changed in each release, and why its design is the
-way it is. None of this is needed to use Scenet; it is here because the decisions are the
-interesting part, and because a decision whose reasoning is lost gets reversed by accident later.
+These pages explain why Scenet exists, what it does today, what changed in each release, and why it
+is built the way it is. You do not need them to use Scenet.
 
 | | |
 |---|---|
-| [Why Scenet](why.md) | Why a panel is written as a document, who draws it, and what that buys |
+| [Why Scenet](why.md) | What Scenet is, who it is for, why you might use it, and what it does not do |
 | [What Scenet does today](status.md) | Every feature, with the release it arrived in |
-| [What's new](whats_new.md) | The CHANGELOG, release by release |
-| [Design decisions](design_decisions.md) | The load-bearing choices, by theme, and what each one costs |
-| [Security model](security_model.md) | What is safe with input from a stranger, what is not, and the test that holds each guarantee |
-| [Who owns what you build](licensing.md) | The pages you build are yours; the licences the package ships, in plain words |
-| [Lettering faces, side by side](lettering_faces.md) | The tour in three open-licence faces, mixed case and capitals, at page and thumbnail size, with licence and Latin coverage |
-| [Prior art](prior_art.md) | What already exists, what was taken from it, and what was deliberately not used |
-| [Design notes](design_notes/index.md) | Records of decisions being made, kept as they were |
+| [What's new](whats_new.md) | The changes in each release |
+| [Design decisions](design_decisions.md) | The important choices, by theme, with the reason for each and what it costs |
+| [Security model](security_model.md) | What is safe when a file comes from a stranger, what is not, and the test behind each guarantee |
+| [Who owns what you build](licensing.md) | The pages you build are yours. The licences of what Scenet ships, in plain words |
+| [Lettering faces, side by side](lettering_faces.md) | The same comic page lettered in three free fonts, to compare them |
+| [Prior art](prior_art.md) | Earlier work that Scenet learned from, and what it chose not to use |
+| [Design notes](design_notes/index.md) | Notes written while a decision was being made, kept as they were |
 
-## The three tiers, and why there are three
+## How Scenet works
+
+Scenet turns your file into a picture in three steps:
 
 ```
-*.panel.yaml  →  IR (scene graph)  →  Panel Core (.core.json)  →  SVG
-  authored         validated            resolved, numeric          emitted
+*.panel.yaml  →  checked description  →  layout (.core.json)  →  picture (.svg)
+ you write it      1. read                2. place                3. draw
 ```
 
-The frontend never computes a coordinate. The solver never touches artwork. The emitter
-never makes a layout decision.
+1. **Read.** Scenet reads your file and checks it for mistakes. Nothing has a position yet.
+2. **Place.** Scenet works out the position and size of everything. In this step it knows each
+   character only as a few shapes and points, such as an outline, a face and a mouth. It never looks
+   at a drawing.
+3. **Draw.** Scenet draws what the second step decided, and changes none of it.
 
-The middle tier is the unusual one, and it is borrowed from Vega-Lite, which compiles a
-high-level grammar into a lower-level one before emitting anything drawable. Panel Core is
-a real, writable format rather than a hidden data structure, which buys three things:
+The result of the second step is called **[Panel Core](../reference/panel_core.md)**. It is a file
+of numbers and names, which Scenet can write out for you. This has three uses:
 
-- **A layout can be inspected** without reading SVG.
-- **A layout can be hand-adjusted** and fed back in, so the compiler is a starting point
-  rather than an authority.
-- **Golden-file tests mean something.** Core changes only when the layout genuinely
-  changes; SVG text changes when an attribute is reordered.
+- **You can read the layout** without having to read SVG.
+- **You can adjust the layout by hand**, for example move one balloon, and have Scenet draw it again.
+- **The project's tests can compare layouts.** The numbers change only when something in the picture
+  really moves or changes size. The text of an SVG file also changes for reasons nobody can see.
 
-## What is deliberately not here
+The idea comes from Vega-Lite, a language for charts, which also translates a short description into
+a detailed one before it draws.
 
-- **No generative image model**, anywhere in the pipeline. Not as a fallback, not for
-  "polish". The whole claim of the project is that the output is explicable. The
-  [exports for image models](../howto/export_for_image_models.md) keep that true: each is one
-  more emitter reading Panel Core, as deterministic as the SVG, and what a reader feeds them to
-  afterwards is outside Scenet, as a tracing over the SVG would be.
-- **No A\* for balloon tails.** A tail is a short tapered stroke; grid pathfinding produces
-  a jointed path that looks nothing like one drawn by hand.
-- **No natural-language interpretation of prose.** A comic script's descriptions are
-  preserved and never parsed. Guessing at "a rainy street corner" would produce a compiler
-  whose output you cannot predict, which is the thing this is not.
-- **No TypeScript reimplementation of the compiler.** The browser playground runs the real
-  Python under WebAssembly; [Use the playground](../howto/use_the_playground.md#the-compiler-it-runs)
-  says how.
+## What Scenet leaves out on purpose
 
-Each of these is argued in full in [design decisions](design_decisions.md) and
-[prior art](prior_art.md).
+- **It uses no image model**, at any step. You can always find out why a picture looks as it does,
+  and an image model would end that. Scenet can
+  [export files for image models](../howto/export_for_image_models.md), but it never runs one.
+- **It does not interpret descriptions.** Scenet keeps the descriptions in a comic script and draws
+  nothing from them. If it guessed what "a rainy street corner" looks like, you could not predict
+  the picture.
+- **It does not search for a path for balloon tails.** Path-finding methods such as A\* give a line
+  with corners. A tail drawn by hand is one short stroke that gets thinner, so Scenet draws that.
+- **There is no second compiler for the browser.** The playground runs the same Python program as
+  the command line. [Use the playground](../howto/use_the_playground.md#the-compiler-it-runs) says
+  how.
+
+[Design decisions](design_decisions.md) and [Prior art](prior_art.md) give the full reasons.
 
 ```{toctree}
 :hidden:

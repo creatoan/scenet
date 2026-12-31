@@ -2,15 +2,16 @@
 
 ## Requirements
 
-Python **3.12 or newer**. No system libraries, no fonts to install, no configuration.
+You need Python **3.12 or newer**. There are no system libraries or fonts to install, and nothing to
+configure. Scenet does not support older versions of Python: see
+[why 3.12](../explanation/design_decisions.md#the-floor-is-python-312-so-forward-references-are-quoted).
 
-The 3.12 floor is not arbitrary — see [why 3.12](../explanation/design_decisions.md#the-floor-is-python-312-so-forward-references-are-quoted) if
-you are curious, but the short version is that a bug only reproducible on older Pythons
-made it worth testing against them.
+To try Scenet before you install it, open the
+[playground](https://creatoan.github.io/scenet/playground/) in your browser.
 
 ## As a tool
 
-To use the `scenet` command without adding it to a project:
+Choose this if you want to run the `scenet` command in a terminal:
 
 ```bash
 uv tool install scenet
@@ -22,9 +23,12 @@ or
 pipx install scenet
 ```
 
-Either puts `scenet` on your PATH in its own isolated environment.
+Both make the `scenet` command available everywhere, and keep it apart from your other Python
+packages.
 
 ## As a library
+
+Choose this if you want to use Scenet in a Python program of your own:
 
 ```bash
 uv add scenet
@@ -38,13 +42,13 @@ pip install scenet
 
 ## Extras
 
-Two features need a package the plain install leaves out. Ask for it as an extra, in square
-brackets, with any of the commands above:
+Two features need an additional package, which is not installed by default. To install it, add the
+name of the extra in square brackets to any of the commands above:
 
 | Extra | Adds | For |
 |---|---|---|
-| `mcp` | the `mcp` package | [`scenet mcp`](../reference/mcp.md), which serves the compiler to a model or an agent. Without it, the command says so and exits 2 |
-| `watch` | `watchfiles` | [`scenet build --watch`](../reference/cli.md#scenet-build), which rebuilds on every save. Without it, `--watch` still works, by polling |
+| `mcp` | the `mcp` package | [`scenet mcp`](../reference/mcp.md), which lets a language model or an AI agent use Scenet. Without the package, the command says that it is missing and exits with code 2 |
+| `watch` | `watchfiles` | [`scenet build --watch`](../reference/cli.md#scenet-build), which builds the picture again each time you save the file. Without the package, `--watch` still works, by looking at the file at regular intervals |
 
 ```bash
 uv tool install "scenet[mcp,watch]"
@@ -56,15 +60,17 @@ or, in a project:
 uv add "scenet[watch]"
 ```
 
-The quotation marks keep a shell from reading the brackets as a pattern.
+Keep the quotation marks: without them, some shells give the brackets a meaning of their own.
 
-## Verify
+## Check that it works
+
+In a terminal:
 
 ```bash
 scenet --version
 ```
 
-And from Python:
+Or from Python:
 
 ```python
 import scenet
@@ -75,9 +81,8 @@ assert "compile" in scenet.__all__
 
 ## Types
 
-Scenet ships a `py.typed` marker, so mypy, pyright, ty and basedpyright all read its
-annotations directly from the installed package. There is no separate stubs package to
-install and nothing to configure.
+If you check the types in your program with mypy, pyright, ty or basedpyright, they find Scenet's
+types in the installed package. There is nothing else to install or configure.
 
 ```python
 import scenet
@@ -89,27 +94,32 @@ assert result.core.actors[0].id == "a"
 
 ## What gets installed with it
 
-Scenet has six runtime dependencies, all under permissive licenses, all checked by a
-CI gate that fails if any dependency ever changes to a license outside the allowed set:
+Scenet uses six other packages, which are installed with it. All of them have permissive licences.
+An automatic check on every change to Scenet fails if one of them moves to a licence that is not on
+the allowed list.
 
 | Dependency | What for |
 |---|---|
-| `pydantic` | Validating the scene graph, and generating the JSON Schema |
-| `pyyaml` | The YAML surface syntax |
-| `kiwisolver` | The Cassowary constraint solver behind actor placement |
-| `shapely` | Polygon intersection for the balloon occlusion cost |
-| `fonttools` | Reading real font metrics, and extracting glyph outlines |
-| `numpy` | A transitive requirement of shapely |
+| `pydantic` | Checking your file for mistakes, and generating the JSON Schema that editors use |
+| `pyyaml` | Reading YAML |
+| `kiwisolver` | Working out where the characters stand |
+| `shapely` | Measuring how much of a character a balloon would cover |
+| `fonttools` | Measuring text in its font, and drawing its letters as shapes |
+| `numpy` | Needed by shapely |
 
-None of them supplies the lettering faces. Determinism requires that text measures identically
-everywhere, and a system font lookup cannot promise that, nor can a font package that may publish
-other glyphs: so the faces are files of Scenet's own package, Comic Neue for the text,
-Bangers for sound effects and Source Sans Pro, the text face up to 0.17, for the Panel Cores that name
-it, each with its licence beside it. They are under the SIL Open Font
-License, whose notice must travel with redistribution; see `THIRD_PARTY_NOTICES.md`.
+The fonts come with Scenet itself. If Scenet used the fonts on your computer, the same file could
+give different pictures on two machines. It includes three:
+
+- Comic Neue, for the text.
+- Bangers, for sound effects.
+- Source Sans Pro, which was the font for the text up to version 0.17. Layouts saved by those versions
+  still need it.
+
+The fonts are under the SIL Open Font License, and each has its licence beside it. If you pass the
+fonts on to others, you must include that licence: see `THIRD_PARTY_NOTICES.md`.
 
 ## Without installing anything
 
-The [playground](https://creatoan.github.io/scenet/playground/) runs the same compiler in
-your browser under WebAssembly; [Use the playground](use_the_playground.md) says what it can do,
-and why it cannot drift from what the command line does.
+The [playground](https://creatoan.github.io/scenet/playground/) runs Scenet in your
+browser, and gives the same pictures as the command line. [Use the playground](use_the_playground.md)
+explains what it can do.

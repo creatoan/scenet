@@ -36,7 +36,7 @@ accordingly.
 
 ## See it work
 
-You write what is in the panel, and no coordinates:
+You write what is in the panel. You never have to work out a position in numbers:
 
 ```yaml
 panel:
@@ -61,24 +61,24 @@ script:
 
 ![Alice points at Bob, saying "You forgot your umbrella!"; Bob, arms crossed, answers "I know."](https://raw.githubusercontent.com/creatoan/scenet/main/docs/images/gallery/01-two-characters.svg)
 
-The compiler decides how large each figure is for a medium shot, where they stand and which
-way they face, how big each balloon must be for its words, where it can sit without covering a
-face, and how its tail reaches the speaker's mouth.
-[Open it in the playground](https://creatoan.github.io/scenet/playground/#example=two-characters),
+Scenet decided how large to draw Alice and Bob for a medium shot, and where exactly they stand. It
+made each balloon large enough for its words, kept it off the faces, and pointed its tail at the
+mouth of the person speaking.
+[Open this panel in the playground](https://creatoan.github.io/scenet/playground/#example=two-characters)
 and change it.
 
 ## Where to start
 
-- **Discover**: [the gallery](https://creatoan.github.io/scenet/gallery.html), every example
-  drawn beside its source, and [what Scenet does today](https://creatoan.github.io/scenet/explanation/status.html).
+- **Discover**: [the gallery](https://creatoan.github.io/scenet/gallery.html) shows every example
+  next to the text it was made from. There is also a list of [what Scenet does today](https://creatoan.github.io/scenet/explanation/status.html).
 - **Write comics**: [the author's tour](https://creatoan.github.io/scenet/tutorial/index.html),
-  twelve chapters from a first panel to a printed page, then
-  [the language, key by key](https://creatoan.github.io/scenet/reference/language/index.html).
+  twelve chapters that go from a first panel to a printed page, then
+  [the language reference](https://creatoan.github.io/scenet/reference/language/index.html).
 - **Build with Python**: [Learn Scenet from Python](https://creatoan.github.io/scenet/tutorial/python/index.html),
   then [the Python API](https://creatoan.github.io/scenet/reference/api/index.html).
-- **Drive from a model**: [the spec pack, the Agent Skill and `scenet mcp`](https://creatoan.github.io/scenet/howto/drive_from_a_model.html).
-- **Compile documents from someone else**: [the security model](https://creatoan.github.io/scenet/explanation/security_model.html)
-  says what is safe, what is not, and what to add.
+- **Drive from a model**: [how to have a chat model or an AI agent write the panels](https://creatoan.github.io/scenet/howto/drive_from_a_model.html).
+- **Accept files from other people**: [the security model](https://creatoan.github.io/scenet/explanation/security_model.html)
+  says what is safe, what is not, and which precautions to take.
 - **Contribute**: [the contributor's guide](https://github.com/creatoan/scenet/blob/main/CONTRIBUTING.md)
   and [the maintainer's documentation](https://creatoan.github.io/scenet/maintainer/index.html).
 
@@ -88,23 +88,23 @@ and change it.
 pip install scenet
 ```
 
-Python 3.12 or newer, with no system libraries and no fonts to install.
-`pip install 'scenet[mcp]'` adds the MCP server; [the install guide](https://creatoan.github.io/scenet/howto/install.html)
-has the rest.
+You need Python 3.12 or newer. There are no system libraries and no fonts to install.
+[The install guide](https://creatoan.github.io/scenet/howto/install.html) covers the other ways to
+install Scenet, and its optional parts.
 
 <!-- mcp-name: io.github.creatoan/scenet -->
 
 ## Why
 
-A panel written as a document is a file you can keep, review and compile again:
-[Why Scenet](https://creatoan.github.io/scenet/explanation/why.html) says what that buys, and
-[what changed in each release](https://creatoan.github.io/scenet/explanation/whats_new.html)
-is on the site.
+[Why Scenet](https://creatoan.github.io/scenet/explanation/why.html) explains who Scenet is for,
+when to use it rather than a drawing program or an image model, and what it does not do.
+[What's new](https://creatoan.github.io/scenet/explanation/whats_new.html) lists the changes in
+each release.
 
 ## License
 
-[0BSD](https://github.com/creatoan/scenet/blob/main/LICENSE): use it for anything, with no
-notice to keep. The language is free to implement. Third-party components are listed in
+[0BSD](https://github.com/creatoan/scenet/blob/main/LICENSE): use Scenet for anything, with no
+notice to keep. Anyone may write another program that reads the same files. Third-party components are listed in
 [THIRD_PARTY_NOTICES.md](https://github.com/creatoan/scenet/blob/main/THIRD_PARTY_NOTICES.md).
 The pages you build are yours, to sell or print with no credit owed:
 [who owns what you build](https://creatoan.github.io/scenet/explanation/licensing.html).

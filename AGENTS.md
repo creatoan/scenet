@@ -36,6 +36,8 @@ artwork; the emitter never makes layout decisions.
 - **TypeScript, never plain JavaScript**, wherever JS appears — including glue and build scripts.
 - **Tests first.** Each module's tests land before its implementation.
 - **No personal information in committed files.** Attribute to "Scenet contributors".
+- **Write in plain language**, in documentation, messages, docstrings and comments alike:
+  `docs/maintainer/writing.md`.
 
 ## Check what a decision rests on
 

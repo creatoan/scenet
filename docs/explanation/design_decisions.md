@@ -21,11 +21,11 @@ for pages that teach lettering over a raster picture. An SVG can still contain a
 and enlarged raster backdrops had softened the examples on high-density screens.
 See [the presentation decision](https://github.com/creatoan/scenet/issues/391).
 
-### Retire the score metaphor
+### Scenet is presented as a comic compiler
 
-Present Scenet as a comic compiler. The score metaphor obscured that Scenet settles coordinates
-and draws complete, lettered pages. The frontend says what the panel depicts, and Scenet
-determines layout and draws it in its own style or letters supplied artwork.
+The front pages say what Scenet does: it reads a written description of a comic and draws finished,
+lettered pages. The author describes what each panel shows. Scenet decides where everything goes,
+then draws it in its own style or puts the lettering on pictures the author supplies.
 See [the front-page decision](https://github.com/creatoan/scenet/issues/395).
 
 ## The language

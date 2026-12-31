@@ -16,6 +16,7 @@ this guide says why, and what happens after.
 | [Credentials](secrets.md) | Which secrets exist (almost none), and why |
 | [Dependencies](dependencies.md) | Who looks at Dependabot alerts, how often, and what to do when Dependabot cannot fix one |
 | [Testing](testing.md) | The suite's layers: golden outputs, the reference as a contract, examples a reader can paste, properties, mutation testing |
+| [How we write](writing.md) | The rule for every text: documentation, messages, docstrings and comments |
 | [Agents](agents.md) | The skills, subagents and guard hook an AI coding agent works with, and how to read or disable them |
 
 ## The gates
@@ -371,6 +372,7 @@ secrets
 dependencies
 testing
 gallery_pictures
+writing
 agents
 best_practices
 ```

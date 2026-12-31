@@ -1056,7 +1056,7 @@ instead.
   playground, the gallery and the install guide, the AI-generated notice word for word, and a door
   for each reader: Discover, Write comics, Build with Python, Drive from a model, Contribute. The
   README is the PyPI page too, so every link in it is absolute and it stays under 120 lines; a
-  test holds it to both. About gains **Why Scenet**, the score-and-performer thesis rewritten for
+  test holds it to both. About gains **Why Scenet**, rewritten for
   what Scenet is now, with the style layer defined; **What Scenet does today**, a feature matrix in
   place of the phase log, whose every "since" is checked against the releases mined from the tags
   and the CHANGELOG, unreleased work marked; and **What's new**, this file. The navbar reads Learn,

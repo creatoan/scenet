@@ -1,17 +1,17 @@
 # Your first panel
 
-You will write a panel of two characters with dialogue, build it into a picture, check it,
-and read what the compiler decided on your behalf. Allow about fifteen minutes. Nothing is
-assumed except that you can type a file and run a command.
+In this chapter you write a panel in which two characters talk, turn it into a picture, and look at
+what Scenet decided for you. It takes about fifteen minutes. You only need to know how to edit a text
+file and run a command.
 
 ## Before you start
 
-You can follow the whole tour in your browser: the
-[playground](https://creatoan.github.io/scenet/playground/) runs the real compiler there,
-with nothing to install. Paste a document into its editor and the picture appears beside it.
+You can follow the whole tour in your browser, with nothing to install. Open the
+[playground](https://creatoan.github.io/scenet/playground/) and paste an example into its editor: the
+picture appears beside it.
 
-Or install the `scenet` command. It needs Python 3.12 or newer; [Install
-Scenet](../howto/install.md) has every way, and this one puts `scenet` on your `PATH`:
+Or you can install the `scenet` command. It needs Python 3.12 or newer. This is one way to install
+it, and [Install Scenet](../howto/install.md) lists the others:
 
 ```bash
 uv tool install scenet
@@ -23,21 +23,21 @@ Check that it worked:
 scenet --version
 ```
 
-Work in a folder of your own. Every file this tour writes is saved there, under the name
-above its block, and every command runs from there.
+Make a new folder for this tour. Save each example there, under the name written above it, and run
+every command from that folder.
 
 ## What you will make
 
 ![Medium shot. Alice, left, pointing, looking at Bob; Bob, right, arms crossed. Alice: You forgot your umbrella! Bob: I know.](../images/gallery/01-two-characters.svg)
 
-Alice points at Bob, who stands with his arms crossed. She tells him he forgot his
-umbrella; he knows. Nobody wrote a coordinate to get this: not where they stand, not how big
-they are drawn, not where the balloons go.
+Alice points at Bob, who stands with his arms crossed. She tells him that he forgot his umbrella,
+and he answers that he knows. To get this picture, you do not have to work out where they stand, how
+large they are or where the balloons go. Scenet does that.
 
 ## The smallest panel
 
-A panel needs a [`cast`](../reference/language/cast.md), the people in it. Nothing else is
-required: every other key has a default.
+A panel needs a [`cast`](../reference/language/cast.md): the people in it. You can leave out
+everything else, and Scenet uses its usual values.
 
 ```{code-block} yaml
 :caption: hello.panel.yaml
@@ -56,18 +56,22 @@ scenet build hello.panel.yaml
 wrote hello.svg
 ```
 
-Open `hello.svg` in a browser. One figure, centred, framed as a medium shot in a 1000 by
-1000 panel. You asked for none of that and got all of it, because every key has a default.
+Open `hello.svg` in a browser. You see one character, in the middle of a panel of 1000 by 1000,
+drawn from the waist up. You did not ask for any of that: these are the usual values.
 
-`alice` appears twice in that line, and the two mean different things. The key, `alice:`,
-is an {term}`actor` id: the name this panel uses for this person. `reference: alice` names the
-{term}`puppet` that is drawn, one of the two Scenet ships, `alice` and `bob`. They match here
-only for convenience. Two actors may be played by one puppet, `guard_left` and
-`guard_right` both by `bob`, and the panel still tells them apart.
+The word `alice` appears twice in that line, with two meanings:
+
+- The first, `alice:`, is the name you give this person in your panel. Scenet calls the person an
+  {term}`actor`, and the name is the actor's id. You can choose any name.
+- The second, `reference: alice`, says which character to draw. Scenet calls a character it can draw
+  a {term}`puppet`. It comes with two puppets, `alice` and `bob`.
+
+The two names do not have to be the same. You could have two actors called `guard_left` and
+`guard_right`, and draw both with the puppet `bob`.
 
 ## The whole panel
 
-Now write the panel at the top of this page. Replace what `hello.panel.yaml` holds with
+Now write the panel shown at the top of this page. Replace everything in `hello.panel.yaml` with
 this:
 
 ```{code-block} yaml
@@ -96,26 +100,27 @@ script:
   - say: {by: bob,   text: "I know."}
 ```
 
-Each block is one layer of the panel, and each has a page in the [language
+The file has five parts. Each has its own page in the [language
 reference](../reference/language/index.md):
 
-- [`panel`](../reference/language/panel.md) is the frame: its
-  [`size`](../reference/language/panel.md#panelsize), in panel units.
-- [`camera`](../reference/language/camera.md) says how the cast is framed. A
-  [`shot`](../reference/language/camera.md#camerashot) is named by where the frame cuts the
-  body: `medium_shot` cuts at the waist.
-- [`cast`](../reference/language/cast.md) says who is there. Each member names its puppet
-  with [`reference`](../reference/language/cast.md#castidreference), may take a
-  [`pose`](../reference/language/cast.md#castidpose) the puppet declares, would like to
-  stand [`at`](../reference/language/cast.md#castidat) a place along the panel's width, and
-  is [`facing`](../reference/language/cast.md#castidfacing) right unless told otherwise.
-- [`staging`](../reference/language/staging.md) says how the cast stand to each other, one
-  sentence per relation.
-- [`script`](../reference/language/script.md) is what is said, in the order it is read. A
-  [`say`](../reference/language/script.md#say) is a balloon:
-  [`by`](../reference/language/script.md#sayby) whom, its
-  [`text`](../reference/language/script.md#saytext), and the corner it would
-  [`prefer`](../reference/language/script.md#sayprefer).
+- [`panel`](../reference/language/panel.md) is the frame. Its
+  [`size`](../reference/language/panel.md#panelsize) is its width, then its height.
+- [`camera`](../reference/language/camera.md) says how much of the characters you
+  see. The [`shot`](../reference/language/camera.md#camerashot) tells Scenet where the bottom of the
+  frame cuts the body: `medium_shot` cuts it at the waist.
+- [`cast`](../reference/language/cast.md) says who is there. For each person,
+  [`reference`](../reference/language/cast.md#castidreference) is the puppet to draw,
+  [`pose`](../reference/language/cast.md#castidpose) is one of that puppet's poses, and
+  [`at`](../reference/language/cast.md#castidat) is where you would like the person to stand, from
+  left to right. People face right unless
+  [`facing`](../reference/language/cast.md#castidfacing) says otherwise.
+- [`staging`](../reference/language/staging.md) says how the people are placed in relation
+  to each other. Each line is a short sentence.
+- [`script`](../reference/language/script.md) is the dialogue, in the order it is read. Each
+  [`say`](../reference/language/script.md#say) is one balloon:
+  [`by`](../reference/language/script.md#sayby) is who speaks,
+  [`text`](../reference/language/script.md#saytext) is what they say, and
+  [`prefer`](../reference/language/script.md#sayprefer) is where you would like the balloon.
 
 Build it again:
 
@@ -130,9 +135,10 @@ hello.panel.yaml: note: camera-retreated: camera retreated to 93% of the request
 
 ## What the compiler decided
 
-The picture is the output, but it is not where the interesting information is. Between
-your document and the picture sits **Panel Core**: every position the compiler chose, as
-numbers, still carrying every name you wrote. Ask for it, and for the debug overlay:
+Scenet is a compiler: it translates the file you wrote into a picture. On the way, it writes down
+every position it chose, as numbers, next to the names you used. This list is called **Panel Core**.
+You can ask for it with `--core`. With `--debug`, you also get a picture that shows how Scenet
+placed things:
 
 ```bash
 scenet build hello.panel.yaml --core --debug
@@ -145,41 +151,43 @@ wrote hello.debug.svg
 hello.panel.yaml: note: camera-retreated: camera retreated to 93% of the requested 'medium_shot' framing so the cast would fit across the panel
 ```
 
-`hello.core.json` is readable, and diffable. `hello.debug.svg` draws over the panel the
-geometry the compiler worked against: each figure's outline, the disc of each face that no
-balloon may cover, each gaze and each tail. When a panel looks wrong, the overlay is nearly
-always where the reason shows. Here is what it shows of this one.
+`hello.core.json` is a text file that you can read. `hello.debug.svg` is your panel with lines drawn
+over it. They show the outline of each character, a circle around each face that no balloon may
+cover, the direction each person looks, and the tail of each balloon. When a panel looks wrong, this
+picture usually shows why.
 
-**The camera stepped back.** Two people side by side, each at a medium shot, do not fit
-across a panel 1000 wide. A camera operator would step back, so the compiler does: everyone
-is drawn smaller, by one factor, and a little more of each body is in view. The shot you ask
-for is the tightest the camera may go, not a promise. The note says so, and has an entry of
-its own in the catalogue,
-[`camera-retreated`](../reference/diagnostics.md#camera-retreated).
+Here is what Scenet decided for your panel.
 
-**One camera, one scale.** Alice and Bob are drawn at the same scale, so Bob, who is
-taller, stays taller. Framing each by their own waist would make them the same height and
-erase what tells them apart.
+**The camera stepped back.** At the size of a medium shot, two people side by side do not fit in a
+panel 1000 wide. So Scenet drew both of them smaller, and you see a little more of each body. Scenet
+may step back from the shot you ask for, but it never moves closer. The note in the output tells you
+that this happened, and [`camera-retreated`](../reference/diagnostics.md#camera-retreated) explains
+it.
 
-**Order is required; place is a wish.** `alice left_of bob` is a hard rule. `at:
-left_third` is a preference, and gives way first when the two disagree.
+**Everybody is drawn at the same scale.** Bob is taller than Alice, and he stays taller in the
+picture.
 
-**A gaze moves nobody.** `alice looking_at bob` turns her eyes toward him and makes the
-space in front of her expensive for a balloon, since a balloon in somebody's line of sight
-reads as an obstruction. Nobody's position changes.
+**The order is a rule, and the place is a wish.** `alice left_of bob` is always respected. `at:
+left_third` is what you would like. If the two disagree, Scenet keeps the order and changes the
+place.
 
-**One ground.** `alice ground_shared_with bob` puts their *feet* on one line. Their heads
-are not aligned: they are different heights.
+**Looking at somebody moves nobody.** `alice looking_at bob` turns Alice's eyes toward Bob. Scenet
+also tries to keep balloons out of the space between them, because a balloon there would seem to
+block her view.
 
-**The lines were broken for you.** You wrote each line as one string. Where it breaks was
-measured against the real font, and chosen as a letterer would: "I know." fits on one line,
-so it stays on one.
+**They stand on the same ground.** `alice ground_shared_with bob` puts their *feet* on the same
+line. Their heads are not on the same line, because they are not the same height.
 
-**Script order is reading order**, and that is a rule, not a preference: a balloon never
-sits above and to the left of one that comes before it. Swap the two `say` lines and the
-balloons swap places.
+**Scenet broke the text into lines.** You wrote each piece of dialogue on one line. Scenet measured
+the words in the font it draws them in, and chose where to break them. "I know." is short, so it
+stays on one line.
 
-In full, from the rule that never gives way to the one that gives way first:
+**The balloons are read in the order you wrote them.** This is a rule. A balloon is never both above
+and to the left of a balloon that comes before it in the script. If you swap the two `say` lines, Bob
+speaks first, and the balloons are placed to be read in that order.
+
+This table sorts these rules and wishes. When two of them disagree, Scenet gives up the one lower in
+the table:
 
 | Strength | What | Example |
 |---|---|---|
@@ -191,23 +199,22 @@ In full, from the rule that never gives way to the one that gives way first:
 
 ## Try it
 
-Open each example in the playground, change it, and watch what moves.
+Open each example in the playground, change something, and see what moves.
 
 - [Two characters](https://creatoan.github.io/scenet/playground/#example=two-characters)
-  is the panel you just wrote. Change `shot: medium_shot` to `shot: full_shot`: the camera
+  is the panel you just wrote. Change `shot: medium_shot` to `shot: full_shot`. The camera
   no longer needs to step back, and the note goes away.
 - [A complete panel](https://creatoan.github.io/scenet/playground/#example=a-complete-panel)
-  adds the one layer this chapter left out, a
+  adds a part that this chapter left out, the
   [`setting`](../reference/language/setting.md): the docks, at night, in the rain. Try
   `time: day`.
 - [A tour](https://creatoan.github.io/scenet/playground/#example=tour) is a
-  whole page, and everything the rest of this tour teaches, at once. Read it to see where
-  you are going.
+  whole page. It uses many of the things that the next chapters teach.
 
 ## Check it
 
-`scenet check` reads a document and reports everything wrong with it, all at once, without
-drawing anything. It is quick, and it is what to run after every change:
+`scenet check` reads your file and lists all its mistakes, without drawing anything. It is quick, so
+you can run it after every change:
 
 ```bash
 scenet check hello.panel.yaml
@@ -217,8 +224,8 @@ scenet check hello.panel.yaml
 hello.panel.yaml: ok
 ```
 
-A note is not a fault: the camera's retreat is a decision, not a mistake, and the document
-is still `ok`. Here is a mistake. Save this beside it:
+The result is `ok`, although the camera stepped back: a note tells you about a decision, and is not
+a mistake. Now try a file with a mistake. Save this in the same folder:
 
 ```{scenet-example}
 :file: typo.panel.yaml
@@ -236,29 +243,27 @@ scenet check typo.panel.yaml  # exits 1
 typo.panel.yaml:2:35: unknown-pose: puppet 'alice' has no pose 'pointng'; available: ['arms_crossed', 'hands_on_hips', 'pointing', 'running', 'shrugging', 'sitting', 'standing_neutral', 'thinking', 'walking', 'waving']
 ```
 
-Each finding gives the file, the line and column, a rule, and what is wrong. The rule is the
-finding's name, and never changes: every rule has an entry in the
-[diagnostics catalogue](../reference/diagnostics.md) saying why it happens and how to fix
-it. This one is [`unknown-pose`](../reference/diagnostics.md#unknown-pose).
+The message gives the file, the line and the column, then the name of the rule that was broken, then
+what is wrong. Here the rule is [`unknown-pose`](../reference/diagnostics.md#unknown-pose). The
+[list of messages](../reference/diagnostics.md) has an entry for every rule, which says why it happens
+and how to fix it.
 
 ## What you learned
 
-- A panel is written in layers: `panel`, `camera`, `cast`, `staging`, `script`. Each has a
-  default, so only the cast is required.
-- An actor id names a part; `reference` names the puppet who plays it.
-- You say who stands where relative to whom, and which way they look. The compiler finds
-  the coordinates.
-- Some rules are required and some are wishes. When they disagree, the weakest gives way,
-  and a note says when that changed what you asked for.
-- `scenet build` draws; `--core` and `--debug` show why. `scenet check` reports every
-  mistake, by a rule with an entry of its own.
+- The parts of a panel you met are `panel`, `camera`, `cast`, `staging` and `script`. Only the cast is
+  required.
+- You choose the name of each actor. `reference` says which puppet to draw.
+- You say who stands to the left of whom, and who looks at whom. Scenet works out the positions.
+- Some of what you write is a rule and some is a wish. When two disagree, Scenet gives up the
+  weaker one.
+- `scenet build` draws the picture. `--core` and `--debug` show what Scenet decided. `scenet check`
+  lists the mistakes in a file.
 
 ## Where to go next
 
-- The next chapter, [Camera and staging](camera_and_staging.md), takes the camera and the
-  staging apart.
-- [The language reference](../reference/language/index.md), a page per block, and
-  [All keys, A to Z](../reference/language/keys.md).
-- [Install Scenet](../howto/install.md), for the editor support and the other ways to run
-  it.
-- [Debug a layout](../howto/debug_a_layout.md), to read the overlay in depth.
+- The next chapter, [Camera and staging](camera_and_staging.md), explains the camera and
+  the staging in detail.
+- [The language reference](../reference/language/index.md), describes each part of a file, and
+  [All keys, A to Z](../reference/language/keys.md) lists every word you can use.
+- [Install Scenet](../howto/install.md), explains the other ways to install it.
+- [Debug a layout](../howto/debug_a_layout.md), explains the picture that `--debug` makes.

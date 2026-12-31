@@ -113,7 +113,7 @@ travels.
 Taken: gaze is a real geometric quantity, so it becomes a term in the balloon cost function.
 Balloons are drawn toward the gaze direction and penalised for blocking it. The rest — ideal/real
 verticality, modality — is about how a panel is drawn and what it means, which Scenet leaves to
-[whoever draws it](why.md#the-style-can-be-someone-elses).
+[whoever draws it](why.md#what-scenet-does-not-do).
 
 Not taken: **"given to new"** as a staging tiebreaker. This page used to say it broke ties when a
 script does not say who stands where, but no code ever did. Staging breaks a tie by the `at:`
