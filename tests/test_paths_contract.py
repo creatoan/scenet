@@ -27,6 +27,7 @@ from scenet.assets.contract import (
     load_puppet_file,
 )
 from scenet.errors import FileReadError, PanelSyntaxError, ScriptSyntaxError
+from scenet.findings import reported_path
 from scenet.frontends.positions import Position, Region
 from scenet.paths import (
     FileTooLargeError,
@@ -742,6 +743,23 @@ class TestANameNoSystemCanHold:
     def test_it_is_inside_no_folder(self, tmp_path: Path):
         assert not within(tmp_path / NUL, tmp_path)
         assert not within(tmp_path / "a", tmp_path / NUL)
+
+    def test_nor_where_resolve_takes_the_name(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ):
+        """Windows resolves a name with a NUL to itself, without an error."""
+
+        def as_is(path: Path) -> Path:
+            return path
+
+        monkeypatch.setattr(Path, "resolve", as_is)
+        assert not within(tmp_path / NUL, tmp_path)
+
+    @pytest.mark.parametrize("name", UNSPELLABLE)
+    def test_a_report_from_a_root_by_such_a_name_names_the_file(self, tmp_path: Path, name: str):
+        said = reported_path(tmp_path / "a.yaml", root=tmp_path / name)
+        assert said.endswith("a.yaml")
+        assert not Path(said).is_absolute()
 
     def test_a_folder_of_the_documents_files_by_such_a_name(self, tmp_path: Path):
         document = "lettering: {font: a.ttf}\ncast: {a: {reference: alice}}\n"

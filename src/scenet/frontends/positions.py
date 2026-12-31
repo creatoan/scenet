@@ -516,7 +516,7 @@ def _composed(text: str) -> _Tree | None:
         node = compose_json(text) if is_json(text) else _compose_yaml(text)
     # PyYAML's own reader, which only an escape libyaml refuses brings here, has no bound on
     # how deep it goes, and asks `chr` for any eight digits.
-    except (yaml.YAMLError, RecursionError, ValueError):
+    except (yaml.YAMLError, RecursionError, ValueError, OverflowError):
         return None
     return None if node is None else _Tree(node)
 

@@ -366,13 +366,15 @@ def within(path: Path, root: Path) -> bool:
         ... )
         (True, False)
     """
+    # Asked here too: Windows resolves a name with a NUL to itself, without an error.
+    if not (_spellable(path) and _spellable(root)):
+        return False
     if not _lexical(path).is_relative_to(_lexical(root)):
         return False
-    # A loop of links is `RuntimeError` on 3.12 and `OSError` later, and a name no system can
-    # hold is `ValueError`: none is a way in.
+    # A loop of links is `RuntimeError` on 3.12 and `OSError` later; either is no way in.
     try:
         return path.resolve().is_relative_to(root.resolve())
-    except (OSError, RuntimeError, ValueError):
+    except (OSError, RuntimeError):
         return False
 
 

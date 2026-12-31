@@ -129,8 +129,13 @@ class TestAnEscapeLibyamlRefuses:
 
     @pytest.mark.parametrize(
         "rest",
-        ['b: "\\U00110000"\n', "b: " + "[" * 100_000 + "]" * 100_000 + "\n"],
-        ids=["past-the-last-character", "nested-past-the-stack"],
+        [
+            'b: "\\U00110000"\n',
+            # Past what Python 3.12's `chr` takes as a number: an `OverflowError` there.
+            'b: "\\UFFFFFFFF"\n',
+            "b: " + "[" * 100_000 + "]" * 100_000 + "\n",
+        ],
+        ids=["past-the-last-character", "past-a-c-int", "nested-past-the-stack"],
     )
     def test_what_the_second_reader_cannot_compose_either_has_no_places(self, rest: str):
         assert locate('a: "\\ud800"\n' + rest, ("a",)) is None

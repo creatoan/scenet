@@ -4,6 +4,6 @@
   `load_*` function and `PuppetLibrary.from_directory`, as `base=` too; it is now a
   `FileReadError`, or a `PanelSyntaxError` where a document names a file in such a folder.
   Half of a pair written as an escape in a path a document writes is a `PanelSyntaxError` that
-  names the character. A YAML document with such an escape anywhere has its faults reported
+  names the character. A YAML document with such an escape in a value has its faults reported
   where they are written, where every one was at line 1. An escape past the last character,
-  `\U00110000`, is a syntax error, where it was a `ValueError`.
+  `\U00110000`, is a syntax error, where it was a Python error.

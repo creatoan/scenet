@@ -413,7 +413,8 @@ class _ProfileScanner(Reader, Scanner):
         """
         try:
             return super().scan_flow_scalar_non_spaces(double, start_mark)
-        except ValueError as exc:
+        # Python 3.12 says `OverflowError` for one past a C `int`, from `\U80000000` up.
+        except (ValueError, OverflowError) as exc:
             raise ScannerError(
                 "while scanning a double-quoted scalar",
                 start_mark,

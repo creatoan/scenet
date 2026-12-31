@@ -261,14 +261,14 @@ def reported_path(source: Path, *, root: Path | None) -> str:
     Returns:
         The path from the root of a file inside it, its links followed. For a file a link
         inside the root leads out to, the path of the link. For any other, its name in the
-        folder `outside_folder` gives. A path that cannot be looked up, one holding a NUL,
-        is its name.
+        folder `outside_folder` gives. A file whose path, or whose root, cannot be looked
+        up, one holding a NUL, is its name, or its path from `outside_folder`.
     """
     try:
         path = source.resolve()
+        base = (Path.cwd() if root is None else root).resolve()
     except ValueError:
         return source.name
-    base = (Path.cwd() if root is None else root).resolve()
     top = _spelled_as(base, path)
     if path.is_relative_to(top):
         return path.relative_to(top).as_posix()
