@@ -7,7 +7,7 @@
     effects stay in Bangers. To keep the old font, copy the Source Sans Pro files next to your
     document and name them:
     [Keep Source Sans Pro](https://creatoan.github.io/scenet/howto/letter_in_your_own_font.html#keep-source-sans-pro)
-    shows how. Greek, Cyrillic and Vietnamese work without any change. 24 rare characters of Source
+    shows how. Greek, Cyrillic and Vietnamese still work. 24 rare characters of Source
     Sans Pro, mostly phonetic ones, are not in Comic Neue and are refused as `missing-glyph`.
   - A Panel Core made by an earlier release still uses Source Sans Pro. Only its speech balloons
     have slightly squarer corners.

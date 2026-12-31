@@ -1,2 +1,1 @@
-- **Writing a key literally called `[key]` no longer crashes Scenet.** It is refused like any other
-  unknown key, on the right line.
+- **A key literally called `[key]` is now reported on the line where you wrote it.**
