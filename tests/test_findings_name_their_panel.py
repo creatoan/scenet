@@ -9,14 +9,20 @@ the catalogue without being held to this.
 import json
 import re
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 import scenet.cli
 import scenet.diagnostics
 from scenet.cli import main
-from scenet.diagnostics import RULES, diagnose_source
-from scenet.errors import PanelSyntaxError, ScenetError
+from scenet.diagnostics import RULES, Diagnostic, diagnose, diagnose_source
+from scenet.errors import (
+    PanelSyntaxError,
+    ScenetError,
+    UnknownPoseError,
+    UnknownPuppetError,
+)
 from scenet.frontends.positions import locate
 from scenet.frontends.yaml_front import parse_scene
 
@@ -304,16 +310,57 @@ class TestThePanelIsNamedOutsideTheMessage:
         assert built == f"scenet: {checked}"
 
 
-def test_a_failure_with_no_line_is_not_checked_again_unless_its_rule_needs_it(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-):
-    """`build` re-reads the text only for a rule `check` places better, not for a solver's."""
+class TestAFailureWithNoLineIsLookedUp:
+    """`build` says a fault the compile has no line for as the check finds it (#372)."""
 
-    def refuse(*args: object, **kwargs: object):
-        raise AssertionError("checked again")
+    DOCUMENT = Path("a.panel.yaml")
 
-    monkeypatch.setattr(scenet.diagnostics, "diagnose_file", refuse)
-    document = tmp_path / "a.panel.yaml"
-    document.write_text("panel: {size: [600, 600]}\n", encoding="utf-8")
-    exc = ScenetError("it will not fit", rule="layout")
-    assert scenet.cli._compile_failure(exc, document) == str(exc)
+    def _said(self, exc: ScenetError, text: str = "{}\n", root: Path | None = None) -> str:
+        return scenet.cli._compile_failure(exc, self.DOCUMENT, root, scenet.cli._Read(text, "yaml"))
+
+    @pytest.mark.parametrize(
+        "exc",
+        [
+            ScenetError("it will not fit", rule="layout"),
+            UnknownPoseError("puppet 'a' has no pose 'b'"),
+        ],
+        ids=["plain", "a-key-error-is-not-quoted"],
+    )
+    def test_one_the_check_does_not_find_keeps_its_own_words(self, exc: ScenetError):
+        assert self._said(exc) == exc.args[0]
+
+    def test_one_of_another_rule_is_not_taken_for_it(self):
+        exc = ScenetError("it will not fit", rule="layout")
+        assert self._said(exc, "cast: {a: {reference: nobody}}\n") == "it will not fit"
+
+    def test_one_of_its_rule_elsewhere_in_other_words_is_not_taken_for_it(self):
+        exc = UnknownPuppetError("unknown character 'b'", loc=("cast", "b", "reference"))
+        assert self._said(exc, "cast: {a: {reference: nobody}}\n") == "unknown character 'b'"
+
+    def test_a_check_that_cannot_be_made_leaves_its_own_words(self, tmp_path: Path):
+        """The document is outside the root, which the check refuses before it reads."""
+        exc = ScenetError("it will not fit", rule="layout")
+        assert self._said(exc, root=tmp_path) == "it will not fit"
+
+    def test_of_two_in_the_same_words_the_one_at_its_path_is_said(self):
+        text = "cast:\n  a: {reference: nobody}\n  b: {reference: nobody}\n"
+        words = diagnose_source(text)[0].message
+        for line, name in enumerate("ab", start=2):
+            exc = UnknownPuppetError(words, loc=("cast", name, "reference"))
+            assert self._said(exc, text) == f"a.panel.yaml:{line}:18: unknown-puppet: {words}"
+
+    def test_the_document_is_compiled_again_only_when_the_cheap_check_finds_nothing(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        asked: list[bool] = []
+
+        def noted(text: str, *, deep: bool, **kwargs: Any) -> list[Diagnostic]:
+            asked.append(deep)
+            return diagnose(text, deep=deep, **kwargs)
+
+        monkeypatch.setattr(scenet.diagnostics, "diagnose", noted)
+        text = "cast: {a: {reference: nobody}}\n"
+        self._said(UnknownPuppetError(diagnose_source(text)[0].message), text)
+        assert asked == [False]
+        self._said(ScenetError("it will not fit", rule="layout"))
+        assert asked == [False, False, True]

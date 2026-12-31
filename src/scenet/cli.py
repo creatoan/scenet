@@ -10,7 +10,7 @@ import posixpath
 import sys
 import traceback
 from collections.abc import Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -25,7 +25,6 @@ from scenet.compose import as_lists
 from scenet.core import PanelCore
 from scenet.errors import FileReadError, PanelSyntaxError, ScenetError
 from scenet.findings import Diagnostic
-from scenet.frontends.common import pointed_at
 from scenet.frontends.positions import DOCUMENT_START
 from scenet.frontends.registry import extensions, frontend_for, frontend_named
 from scenet.limits import LIMITS
@@ -812,10 +811,6 @@ def _finish(built: _Built, outputs: list["_Output"], *, quiet: bool) -> None:
             print(note, file=sys.stderr)
 
 
-#: Rules `build` finds without a line, and `check` places at the key that is wrong.
-_PLACED_BY_CHECK = frozenset({"conflicting-setting", "missing-glyph"})
-
-
 def _compile_failure(
     exc: ScenetError,
     source: Path | None = None,
@@ -827,53 +822,56 @@ def _compile_failure(
     Every ScenetError is "your panel cannot be compiled" rather than "scenet broke", so
     they all get a plain message instead of a traceback.
     """
-    # Read only on a failure, which is rare, and not at every start.
-    from scenet.diagnostics import diagnose  # noqa: PLC0415 -- loaded only by the command that needs it
-
     # A file that cannot be read is an `OSError` too, and says which and why as any other
     # file the system refuses does.
     if isinstance(exc, OSError):
         return describe_failure(exc)
-    # KeyError stringifies as repr(args[0]), which wraps the message in whichever quote
-    # style avoids escaping -- so a message containing an apostrophe comes out
-    # double-quoted. Reading args[0] directly sidesteps that entirely.
-    if isinstance(exc, KeyError) and exc.args:
-        return str(exc.args[0])
     # A failure that knows its line says it as `check` does, and a fault in a file the
     # document names is said in that file; one that knows neither keeps its message.
     first = exc.findings[0] if exc.findings else None
     if first is not None and first.source is not None and first.region is not None:
         return _located(first)
-    # A failure that knows no line is placed as `check --deep` places the same rule, which
-    # reads the text and so can: at the key that is wrong, in the panel that wrote it. Only
-    # for the rules that need it, so that a solver failure is not compiled twice; and when a
-    # document has two faults of the rule, the first is the one said.
-    if read is not None and exc.rule in _PLACED_BY_CHECK:
-        checked = diagnose(read.text, syntax=read.syntax, source=source, deep=True, root=root)
-        for item in checked:
-            if item.rule == exc.rule and item.level == "error":
-                return _located(item)
-    # A fault validation found in the document has its path but no line: it is placed
-    # where its frontend says the path is written, as `check` places the same fault.
-    placed = _placed(first, source, read) if first is not None else None
-    if placed is not None:
-        return _located(placed)
+    # Any other is said as `check` says it, which reads the text and so has its line.
+    checked = _as_checked(exc, source, root, read) if read is not None else None
+    if checked is not None:
+        return _located(checked)
+    # KeyError stringifies as repr(args[0]), which wraps the message in whichever quote
+    # style avoids escaping -- so a message containing an apostrophe comes out
+    # double-quoted. Reading args[0] directly sidesteps that entirely.
+    if isinstance(exc, KeyError) and exc.args:
+        return str(exc.args[0])
     return str(exc)
 
 
-def _placed(finding: Diagnostic, source: Path | None, read: _Read | None) -> Diagnostic | None:
-    """A finding in `source` with a path and no line, at the line its path is written on.
+def _as_checked(
+    exc: ScenetError, source: Path | None, root: Path | None, read: _Read
+) -> Diagnostic | None:
+    """What `scenet check` finds of the fault a compile stopped at; `None` for nothing.
 
-    `None` for one in another file, one with no path, or a document whose frontend cannot
-    place a path.
+    The same fault is one of the same rule, in the same words or at the same path: the check
+    may say more, as which panels have it, and may give a script's fault without its line.
     """
-    if read is None or finding.source != source or not finding.path:
-        return None
-    frontend = frontend_named(read.syntax)
-    if frontend.locate is None:
-        return None
-    region = frontend.locate(read.text, pointed_at(finding.rule, finding.path))
-    return replace(finding, region=region or DOCUMENT_START)
+    # Read only on a failure, which is rare, and not at every start.
+    from scenet.diagnostics import diagnose  # noqa: PLC0415 -- loaded only by the command that needs it
+
+    said = exc.findings[0]
+    # Without compiling again first: most faults need no more, and `scenet check` alone says
+    # them in these words.
+    for deep in (False, True):
+        try:
+            found = diagnose(read.text, syntax=read.syntax, source=source, deep=deep, root=root)
+        except ScenetError:
+            return None
+        alike = [
+            item
+            for item in found
+            if item.rule == said.rule
+            and (said.message in item.message or (said.path and item.path == said.path))
+        ]
+        if alike:
+            # Two members may have the same fault, in the same words.
+            return next((item for item in alike if item.path == said.path), alike[0])
+    return None
 
 
 def _write(path: Path, content: str | bytes) -> None:

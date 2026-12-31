@@ -331,10 +331,10 @@ only several sources raise:
 | 130 | Stopped by Ctrl-C; a `--watch` ends with 0 instead, since that is how it is meant to end |
 
 Every error the compiler raises inherits `ScenetError`, and all of them mean "your panel
-cannot be compiled" rather than "scenet broke". A failure the document gives a line for, such
-as a syntax error, prints as `scenet: file:line:column: rule: message`, the line
-[`check`](#scenet-check) prints for it, with the file as it was typed; one that has no line prints
-`scenet: message`. A YAML error's message is itself several lines, and stays so. A fault in a
+cannot be compiled" rather than "scenet broke". A failure [`check`](#scenet-check) gives a line
+for, such as a syntax error or a pose no puppet has, prints as `scenet: file:line:column: rule:
+message`, at the line `check` gives it, with the file as it was typed; one that has no line, such
+as a file that cannot be read, prints `scenet: message`. A YAML error's message is itself several lines, and stays so. A fault in a
 file the document names, a puppet file say, is reported the first way, at the line in that file
 that is wrong: `scenet: bad.puppet.yaml:2:1: puppet-file: message` from `build`, the same
 without `scenet: ` from `check`. Anything else is an internal error,

@@ -307,7 +307,7 @@ class TestErrors:
         bad = tmp_path / "bad.panel.yaml"
         bad.write_text("cast:\n  a: {reference: nobody}\n", encoding="utf-8")
         main(["build", str(bad)])
-        assert capsys.readouterr().err.startswith("scenet: unknown character")
+        assert ": unknown-puppet: unknown character" in capsys.readouterr().err
 
     def test_a_located_failure_names_the_file_as_it_was_typed(
         self, tmp_path: Path, capsys, monkeypatch: pytest.MonkeyPatch
@@ -331,16 +331,35 @@ class TestErrors:
         assert built.startswith(f"scenet: {bad}:1:")
         assert ": syntax: " in built
 
-    def test_a_failure_with_no_position_keeps_the_plain_message(self, tmp_path: Path, capsys):
-        """A rule the document gives no line for still says what is wrong, as it did."""
-        bad = tmp_path / "bad.panel.yaml"
-        bad.write_text("cast:\n  a: {reference: nobody}\n", encoding="utf-8")
+    @pytest.mark.parametrize(
+        ("name", "text", "at"),
+        [
+            ("bad.panel.yaml", "cast:\n  a: {reference: nobody}\n", "2:18: unknown-puppet"),
+            (
+                "bad.panel.yaml",
+                "cast:\n  a: {reference: alice, pose: flying}\n",
+                "2:31: unknown-pose",
+            ),
+            (
+                "bad.script",
+                "---\ncast: {A: {reference: alice}}\n---\nPANEL 1\n@panel: {size: [300, 200]}\n"
+                f"A\n{'word ' * 90}\n",
+                "4:1: balloon-placement",
+            ),
+        ],
+        ids=["puppet", "pose", "only-a-compile-finds-it"],
+    )
+    def test_a_failure_the_compile_has_no_line_for_is_at_the_checks(
+        self, name: str, text: str, at: str, tmp_path: Path, capsys
+    ):
+        """The compile meets it with the document read, and no line of it at hand."""
+        bad = tmp_path / name
+        bad.write_text(text, encoding="utf-8")
+        assert main(["check", "--deep", str(bad)]) == 1
+        checked = capsys.readouterr().err
         assert main(["build", str(bad)]) == 1
-        err = capsys.readouterr().err
-        assert err.startswith("scenet: unknown character")
-        assert "nobody" in err
-        assert f"{bad}:" not in err
-        assert "unknown-puppet" not in err
+        assert capsys.readouterr().err == f"scenet: {checked.splitlines()[-1]}\n"
+        assert checked.splitlines()[-1].startswith(f"{bad}:{at}: ")
 
 
 def _scene(tmp_path: Path, panels: str, pages: str = "") -> Path:

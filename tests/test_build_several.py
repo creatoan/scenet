@@ -345,22 +345,21 @@ class TestASourceThatFails:
         assert err.count("\n") == 1
 
     @pytest.mark.parametrize(
-        ("text", "named"),
-        [("cast: [\n", False), ("cast:\n  a: {reference: nobody}\n", True)],
-        ids=["with-a-line", "without"],
+        "text",
+        ["cast: [\n", "cast:\n  a: {reference: nobody}\n"],
+        ids=["found-reading-it", "found-compiling-it"],
     )
     def test_the_line_is_the_one_it_says_alone(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str], text: str, named: bool
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str], text: str
     ):
         """Named once: a line that starts with the document is said as it is alone."""
         (tmp_path / "bad.panel.yaml").write_text(text, encoding="utf-8")
         (tmp_path / "duel.panel.yaml").write_text(PANEL, encoding="utf-8")
         assert main(["build", "bad.panel.yaml"]) == 1
         alone = capsys.readouterr().err
-        assert alone.startswith("scenet: bad.panel.yaml:") is not named
+        assert alone.startswith("scenet: bad.panel.yaml:")
         assert main(["build", "duel.panel.yaml", "bad.panel.yaml", "--quiet"]) == 1
-        said = alone.replace("scenet: ", "scenet: bad.panel.yaml: ", 1) if named else alone
-        assert capsys.readouterr().err == said
+        assert capsys.readouterr().err == alone
 
     def test_a_wider_root_before_does_not_widen_the_next(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
@@ -391,9 +390,18 @@ class TestASourceThatFails:
         assert [line.split(":")[1] for line in err] == [" one.panel.yaml", " two.panel.yaml"]
 
     def test_a_failure_with_no_line_names_its_document(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+        self,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+        monkeypatch: pytest.MonkeyPatch,
     ):
-        """Alone, `scenet: unknown character ...`; among others it says which document."""
+        """Alone, `scenet: unknown character ...`; among others it says which document. The
+        check places every fault of a document, so here it is one that finds nothing."""
+
+        def nothing(*args: object, **kwargs: object) -> list[object]:
+            return []
+
+        monkeypatch.setattr("scenet.diagnostics.diagnose", nothing)
         (tmp_path / "bad.panel.yaml").write_text("cast:\n  a: {reference: nobody}\n", "utf-8")
         (tmp_path / "duel.panel.yaml").write_text(PANEL, encoding="utf-8")
         assert main(["build", "duel.panel.yaml", "bad.panel.yaml", "--quiet"]) == 1
