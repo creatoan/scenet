@@ -1171,7 +1171,7 @@ The frame everything else is measured against. A panel has a size and a margin, 
 panel units, and nothing in it is ever given a coordinate: the size says
 what a unit is, and the compiler works out the rest.
 
-![Alice and Bob in a medium close-up, their figures running off the panel's edges while both balloons keep inside its margin](https://creatoan.github.io/scenet/images/gallery/15-margin.svg)
+![Alice in a medium close-up, her arms cut by the sides of the panel, while the balloon and both captions stop at its margin](https://creatoan.github.io/scenet/images/gallery/15-margin.svg)
 
 On a [page](#page-and-pages), a panel is compiled at the size of its frame, and its own
 `size` is not used: the page decides how big the frame is and nothing about what goes in it.
@@ -1573,7 +1573,7 @@ integer painter's order `in_front_of` uses -- the three backdrop planes take neg
 a silhouetted doorway does. And it decides **value**: reading front to back, a mass never gets
 darker.
 
-![Alice and Bob outdoors at dusk, a dark mass on the foreground plane drawn over them like a doorway in silhouette](https://creatoan.github.io/scenet/images/gallery/47-in-front-of-the-cast.svg)
+![Alice and Bob outdoors at dusk, a dark building on the foreground plane drawn over Alice's arm](https://creatoan.github.io/scenet/images/gallery/47-in-front-of-the-cast.svg)
 
 Value comes from the plane and from **nothing else** -- not from the kind. That is what keeps the
 notan reading literal: masses at one distance read as one mass, and their arrangement is what
@@ -1755,7 +1755,7 @@ A picture drawn elsewhere, behind the cast: a PNG or JPEG file, relative to the 
 `image` names a picture drawn elsewhere -- painted, pencilled, photographed or rendered -- and the
 cast is drawn in front of it, lettered by the same rules as on any other backdrop.
 
-![Alice and Bob in front of a photograph of a harbour, supplied as a JPEG](https://creatoan.github.io/scenet/images/gallery/52-a-jpeg.svg)
+![Alice and Bob in front of a painted harbour, supplied as a JPEG](https://creatoan.github.io/scenet/images/gallery/52-a-jpeg.svg)
 
 - **The path is read as a font's is**: relative to the folder the document is in, wherever
   `scenet` was run from, with `/` between folders. An absolute path is refused. Text compiled with
@@ -2099,7 +2099,7 @@ Emanata drawn around the character -- `plewds`, `squeans`, `grawlixes`, `briffit
 Emanata are what a comic draws *around* a character rather than on them. The vocabulary is
 Mort Walker's, from *The Lexicon of Comicana*, and it is closed:
 
-![Alice and Bob in four panels with marks drawn round them: sweat, an oath, dizziness, and dust where one has gone](https://creatoan.github.io/scenet/images/gallery/23-emanata.strip.svg)
+![Alice and Bob in four panels with marks drawn round them: sweat, an oath, dizziness, and dust at Bob's feet](https://creatoan.github.io/scenet/images/gallery/23-emanata.strip.svg)
 
 | Mark | What is drawn | What it says |
 |---|---|---|
@@ -2132,8 +2132,8 @@ written in a balloon -- `"@#$%!"` -- is dialogue, and already works; `grawlixes`
 convention, the symbols over a head.
 
 ```yaml
-camera: {shot: medium_close_up}
-cast: {alice: {reference: alice, expression: angry, marks: [grawlixes, plewds]}}
+camera: {shot: medium_shot, angle: high}
+cast: {alice: {reference: alice, expression: angry, marks: [grawlixes]}}
 ```
 
 **See also:** [Emanata in the asset contract](https://creatoan.github.io/scenet/reference/asset_contract.html#emanata).
@@ -2613,7 +2613,7 @@ the margin and reading order override it freely, and a balloon is placed elsewhe
 cover a face to sit in its zone. Left out, a balloon sits where its speaker and the line before it
 leave room, which is usually high.
 
-![Alice in a full shot with four balloons, each in the corner it asked for: top left, top right, bottom left and bottom right](https://creatoan.github.io/scenet/images/gallery/05-placement-zones.svg)
+![Alice in a full shot with four balloons, which ask for the four corners and sit on either side of her](https://creatoan.github.io/scenet/images/gallery/05-placement-zones.svg)
 
 ```yaml
 cast: {alice: {reference: alice}}
@@ -2823,7 +2823,7 @@ The four kinds are the letterers' own vocabulary, taken from Blambot's *Comic Bo
 Tradition* rather than invented -- for the same reason the predicates were taken from Visual
 Genome. Note that "narration", the obvious guess, is not one of them.
 
-![Alice and Bob on the docks with four captions: a place and time, an inner voice, a line spoken off panel, and an editor's note](https://creatoan.github.io/scenet/images/gallery/16-captions.svg)
+![Alice and Bob with four captions: a place and time, an inner voice, a line spoken off panel, and an editor's note](https://creatoan.github.io/scenet/images/gallery/16-captions.svg)
 
 | Kind | What it is | How it is set |
 |---|---|---|
@@ -2860,7 +2860,7 @@ A caption box is opaque, so its lettering is never the thing at risk -- the text
 whatever is behind it. What a tone changes is whether the **box** reads. Against the value ladder
 the `setting` block produces, a white box on a noon sky is 1.16:1: legible, and invisible.
 
-![Alice in a field under a noon sky, with three captions in three corners: a white box that all but vanishes into the sky, a grey one, and a black one lettered in white](https://creatoan.github.io/scenet/images/gallery/22-caption-tones.svg)
+![Alice in a field under a noon sky, with three captions: a white box that all but vanishes into the sky, a grey one, and a black one lettered in white](https://creatoan.github.io/scenet/images/gallery/22-caption-tones.svg)
 
 | Tone | Fill | Where it comes from | Lettered in |
 |---|---|---|---|
@@ -3079,7 +3079,7 @@ Where the effect would like to sit, one of nine zones of the panel: on its own, 
 With no `from`, the zone the effect would like to sit in. With one, a pull: the effect stays near
 its source and leans toward the zone.
 
-![A sound placed by who makes it but pulled toward the zone it prefers, turned clockwise or the other way](https://creatoan.github.io/scenet/images/gallery/43-sound-pulled-to-a-zone.svg)
+![RING RING in large slanted letters across Bob's legs, and a small tap tap by Alice that slants the other way](https://creatoan.github.io/scenet/images/gallery/43-sound-pulled-to-a-zone.svg)
 
 ```yaml
 cast: {alice: {reference: alice}}
@@ -3187,7 +3187,7 @@ An open effect is all outline, in ink, and no fill, so the art behind shows thro
 what letterers draw for a sound that should not hide the picture.
 
 ```yaml
-setting: {place: street, time: night}
+setting: {place: field, time: day, horizon: low}
 cast: {alice: {reference: alice}}
 script:
   - sfx: {text: WHOOSH, hollow: true}
@@ -3263,7 +3263,7 @@ How the lettering is set: its size, and the face it is set in. Both are the auth
 and the compiler measures every line against exactly what was chosen, because a balloon's size
 decides where it can go.
 
-![A page of two panels of Alice and Bob in the rain, a long shot and a medium shot, every balloon and the caption lettered at the one type size the page sets](https://creatoan.github.io/scenet/images/gallery/29-type-size.page-1.svg)
+![A page of two panels of Alice and Bob, a long shot and a medium shot, every balloon and the caption lettered at the one type size the page sets](https://creatoan.github.io/scenet/images/gallery/29-type-size.page-1.svg)
 
 Set beside `panels:`, lettering is a default every panel inherits, which is how a whole page
 letters at one size you chose. Set on one panel, it letters that panel alone. In a comic script,
@@ -12202,7 +12202,7 @@ script:
 
 ## Placement zones
 
-A balloon may prefer one of nine zones, the weakest rule there is: the compiler overrules it before it covers a face.
+Four balloons ask for the four corners, but a balloon only leans toward its zone and stays near the person who speaks.
 
 `05-placement-zones.panel.yaml`
 
@@ -12337,7 +12337,7 @@ script:
 
 ## Depth and overlap
 
-One character drawn in front of another, the depth that lets two figures share space on purpose.
+Who is drawn in front of whom, and in which order people stand from left to right.
 
 It gives the note `camera-retreated`: no fault, since a note never stops a document.
 
@@ -12362,7 +12362,7 @@ camera:
   shot: medium_shot
 
 cast:
-  back:  {reference: alice, pose: hands_on_hips, at: left_third}
+  back:  {reference: alice, pose: hands_on_hips, at: left_edge}
   near:  {reference: bob,   pose: arms_crossed,  at: center, facing: left}
   far:   {reference: alice, pose: pointing,      at: right_third}
 
@@ -12508,6 +12508,9 @@ It gives the note `camera-retreated`: no fault, since a note never stops a docum
 # Mappings merge recursively; lists replace wholesale. Anything alongside `panels:` is
 # a default every panel inherits -- but the document's own keys at the top, which say
 # which language it is written in and that it is a scene.
+#
+# The last panel is Bob's alone: `alice: null` leaves Alice out, and `staging: []` empties
+# the list of relations, which all name her.
 
 scenet: 1
 kind: scene
@@ -12538,7 +12541,9 @@ panels:
     over: reaction
     camera: {shot: close_up, angle: low}
     cast:
-      bob: {pose: hands_on_hips}
+      alice: null
+      bob: {pose: hands_on_hips, at: center}
+    staging: []
     script:
       - say: {by: bob, text: "Fine. Talk.", kind: shout}
 ```
@@ -12558,6 +12563,7 @@ panel:
 cast:
   ALICE: {reference: alice, pose: pointing,     at: left_third}
   BOB:   {reference: bob,   pose: arms_crossed, at: right_third, facing: left}
+setting: {place: street, weather: rain}
 staging:
   - ALICE left_of BOB
   - ALICE looking_at BOB
@@ -12659,15 +12665,12 @@ camera:
   shot: medium_close_up
 
 cast:
-  alice: {reference: alice, at: left_edge}
-  bob:   {reference: bob,   at: right_edge, facing: left}
-
-staging:
-  - alice left_of bob
+  alice: {reference: alice, pose: shrugging, at: center}
 
 script:
-  - say: {by: alice, text: "Room enough?"}
-  - say: {by: bob,   text: "Only just."}
+  - caption: {text: "The words stop at the margin.", prefer: top_left}
+  - say: {by: alice, text: "My arms do not."}
+  - caption: {text: "Here too.", prefer: top_right}
 ```
 
 ## Captions
@@ -12966,7 +12969,7 @@ panels:
 
 ## Caption tones
 
-Three caption tones, over the pale noon sky that shows why a caption box needs one.
+The same caption box in white, grey and black: on a pale sky the white one is hard to see and the black one stands out.
 
 `22-caption-tones.panel.yaml`
 
@@ -14089,7 +14092,7 @@ keep_out:
 
 ## A yellow caption
 
-The yellow locale caption in a tinted panel: a pale yellow with the value of a grey, which is what it becomes in monochrome.
+The yellow caption that says where and when, which becomes a light grey in black and white.
 
 `39-warm-caption.panel.yaml`
 
@@ -14322,16 +14325,16 @@ panels:
 
 ## A sound pulled to a zone
 
-A sound placed by who makes it but pulled toward the zone it prefers, turned clockwise or the other way.
+A sound sits by the person who makes it, and leans a little toward the zone it prefers, turned to the left or to the right.
 
 `43-sound-pulled-to-a-zone.panel.yaml`
 
 ```yaml
 # A sound pulled toward a zone.
 #
-# A sound effect `from:` somebody is placed near them. Give it a `prefer:` too and the zone
-# pulls it: still by its source, but on the side you asked for. With no source at all,
-# `prefer:` alone says where it would like to sit.
+# A sound effect `from:` somebody is placed near them. Give it a `prefer:` too and it leans
+# a little toward that zone, still by its source. With no source at all, `prefer:` alone
+# says where it would like to sit.
 #
 # `rotate` turns it clockwise, in degrees from -45 to 45: positive leans its top to the
 # right, negative to the left. Like everything about a sound, it is applied to the letters'
@@ -14356,7 +14359,7 @@ script:
 
 ## The other five zones
 
-The five zones between the corners, from the top center to the bottom center, each still only a wish.
+Five balloons ask for the zones between the corners, and each one stays near the person who speaks.
 
 `44-the-other-zones.panel.yaml`
 
@@ -14367,8 +14370,8 @@ The five zones between the corners, from the top center to the bottom center, ea
 # right. The four corners have an example of their own; these are the five between them.
 #
 # A zone is still the weakest wish in the language. A balloon never covers a face, never
-# overlaps another balloon and never breaks reading order, and only then does it get as
-# close to its zone as it can.
+# overlaps another balloon and never breaks reading order. It also stays near the person who
+# speaks, so it leans toward its zone more than it reaches it.
 
 panel:
   size: [1200, 900]
@@ -14466,7 +14469,7 @@ script:
 
 ## In front of the cast
 
-A mass on the foreground plane, drawn over the cast like a doorway in silhouette, beside masses spanning the center and the full width.
+A mass on the foreground plane is drawn over the cast: here a dark building, with Alice's arm behind it.
 
 `47-in-front-of-the-cast.panel.yaml`
 
@@ -14475,8 +14478,8 @@ A mass on the foreground plane, drawn over the cast like a doorway in silhouette
 #
 # Masses on the `near`, `mid` and `far` planes stand behind everybody. One on `foreground`
 # is drawn over the cast, the way a doorway in silhouette is, and darkest of all: reading
-# front to back, a mass never gets darker. Here it is the edge of the door Alice is looking
-# out of.
+# front to back, a mass never gets darker. Here it is the corner of a
+# building, and Alice's arm goes behind it.
 #
 # `spans` says how much of the width a mass covers: `full`, the default, written out here,
 # `left`, `right`, or `center` -- the hill in the distance.
@@ -14494,10 +14497,10 @@ setting:
     - {kind: sky,        plane: far,        spans: full}
     - {kind: solid,      plane: far,        spans: center}
     - {kind: ground,     plane: near,       spans: full}
-    - {kind: structural, plane: foreground, spans: left}
+    - {kind: building,   plane: foreground, spans: left}
 
 cast:
-  alice: {reference: alice, at: center, facing: right}
+  alice: {reference: alice, at: left_third, facing: left, pose: pointing}
   bob:   {reference: bob,   at: right_third, facing: left}
 
 staging:
@@ -14732,7 +14735,7 @@ keep_out:
 
 ## A JPEG behind the cast
 
-A photograph supplied as a JPEG, told from a PNG by its first bytes; its size alone shapes the panel.
+A painted harbour, supplied as a JPEG file, behind Alice and Bob.
 
 `52-a-jpeg.panel.yaml`
 

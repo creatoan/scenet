@@ -4,6 +4,7 @@ panel:
 cast:
   ALICE: {reference: alice, pose: pointing,     at: left_third}
   BOB:   {reference: bob,   pose: arms_crossed, at: right_third, facing: left}
+setting: {place: street, weather: rain}
 staging:
   - ALICE left_of BOB
   - ALICE looking_at BOB

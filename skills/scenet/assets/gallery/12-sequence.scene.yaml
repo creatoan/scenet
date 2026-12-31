@@ -5,6 +5,9 @@
 # Mappings merge recursively; lists replace wholesale. Anything alongside `panels:` is
 # a default every panel inherits -- but the document's own keys at the top, which say
 # which language it is written in and that it is a scene.
+#
+# The last panel is Bob's alone: `alice: null` leaves Alice out, and `staging: []` empties
+# the list of relations, which all name her.
 
 scenet: 1
 kind: scene
@@ -35,6 +38,8 @@ panels:
     over: reaction
     camera: {shot: close_up, angle: low}
     cast:
-      bob: {pose: hands_on_hips}
+      alice: null
+      bob: {pose: hands_on_hips, at: center}
+    staging: []
     script:
       - say: {by: bob, text: "Fine. Talk.", kind: shout}

@@ -6,7 +6,7 @@ orphan: true
 
 # A yellow caption
 
-The yellow locale caption in a tinted panel: a pale yellow with the value of a grey, which is what it becomes in monochrome.
+The yellow caption that says where and when, which becomes a light grey in black and white.
 
 ![Long shot. The docks at night. Alice, left, pointing, looking at Bob; Bob, centre, arms crossed, looking at Alice. Caption: Midnight. The docks. Alice: You came. Bob: You called.](../images/gallery/39-warm-caption.svg)
 

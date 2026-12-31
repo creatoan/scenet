@@ -7,7 +7,7 @@ happens when two of your instructions disagree.
 
 ## What you will make
 
-![Medium shot. Back, left, hands on hips, behind Near; Near, centre, arms crossed, in front of Far; Far, right, pointing. Far: Move.](../images/gallery/09-depth.svg)
+![Medium shot. Back, left, hands on hips, behind Near; Near, centre left, arms crossed, in front of Far; Far, centre right, pointing. Far: Move.](../images/gallery/09-depth.svg)
 
 The panel has three people. The one in the middle stands in front of the one on the right, and the
 one on the left stands behind the one in the middle. You do not give any coordinates: you say who
@@ -223,7 +223,7 @@ camera:
   shot: medium_shot
 
 cast:
-  back:  {reference: alice, pose: hands_on_hips, at: left_third}
+  back:  {reference: alice, pose: hands_on_hips, at: left_edge}
   near:  {reference: bob,   pose: arms_crossed,  at: center, facing: left}
   far:   {reference: alice, pose: pointing,      at: right_third}
 

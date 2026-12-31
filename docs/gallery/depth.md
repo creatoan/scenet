@@ -6,9 +6,9 @@ orphan: true
 
 # Depth and overlap
 
-One character drawn in front of another, the depth that lets two figures share space on purpose.
+Who is drawn in front of whom, and in which order people stand from left to right.
 
-![Medium shot. Back, left, hands on hips, behind Near; Near, centre, arms crossed, in front of Far; Far, right, pointing. Far: Move.](../images/gallery/09-depth.svg)
+![Medium shot. Back, left, hands on hips, behind Near; Near, centre left, arms crossed, in front of Far; Far, centre right, pointing. Far: Move.](../images/gallery/09-depth.svg)
 
 [Open in the playground](https://creatoan.github.io/scenet/playground/#example=depth) · [Read about it](../reference/language/staging.md#staging) · [All examples](../gallery.md#depth-and-overlap)
 
@@ -33,7 +33,7 @@ camera:
   shot: medium_shot
 
 cast:
-  back:  {reference: alice, pose: hands_on_hips, at: left_third}
+  back:  {reference: alice, pose: hands_on_hips, at: left_edge}
   near:  {reference: bob,   pose: arms_crossed,  at: center, facing: left}
   far:   {reference: alice, pose: pointing,      at: right_third}
 

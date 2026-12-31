@@ -8,7 +8,7 @@ orphan: true
 
 Panels that follow one another, each written as what changes from the panel before.
 
-![A strip of 3 panels. Full shot. Alice, left, pointing; Bob, right, arms crossed. Alice: We need to talk. Medium close-up. Alice, left, pointing; Bob, right, arms crossed. Bob, whispering: Do we. Close-up, from a low angle. Alice, left, pointing; Bob, right, hands on hips. Bob, shouting: Fine. Talk.](../images/gallery/12-sequence.strip.svg)
+![A strip of 3 panels. Full shot. Alice, left, pointing; Bob, right, arms crossed. Alice: We need to talk. Medium close-up. Alice, left, pointing; Bob, right, arms crossed. Bob, whispering: Do we. Close-up, from a low angle. Bob, centre, hands on hips. Bob, shouting: Fine. Talk.](../images/gallery/12-sequence.strip.svg)
 
 [Open in the playground](https://creatoan.github.io/scenet/playground/#example=sequence) · [Read about it](../reference/language/scene.md#over) · [All examples](../gallery.md#a-sequence)
 
@@ -22,6 +22,9 @@ Panels that follow one another, each written as what changes from the panel befo
 # Mappings merge recursively; lists replace wholesale. Anything alongside `panels:` is
 # a default every panel inherits -- but the document's own keys at the top, which say
 # which language it is written in and that it is a scene.
+#
+# The last panel is Bob's alone: `alice: null` leaves Alice out, and `staging: []` empties
+# the list of relations, which all name her.
 
 scenet: 1
 kind: scene
@@ -52,7 +55,9 @@ panels:
     over: reaction
     camera: {shot: close_up, angle: low}
     cast:
-      bob: {pose: hands_on_hips}
+      alice: null
+      bob: {pose: hands_on_hips, at: center}
+    staging: []
     script:
       - say: {by: bob, text: "Fine. Talk.", kind: shout}
 ```

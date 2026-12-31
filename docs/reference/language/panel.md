@@ -16,7 +16,7 @@ The frame everything else is measured against. A panel has a size and a margin, 
 {term}`panel units <panel unit>`, and nothing in it is ever given a coordinate: the size says
 what a unit is, and the compiler works out the rest.
 
-![Alice and Bob in a medium close-up, their figures running off the panel's edges while both balloons keep inside its margin](../../images/gallery/15-margin.svg)
+![Alice in a medium close-up, her arms cut by the sides of the panel, while the balloon and both captions stop at its margin](../../images/gallery/15-margin.svg)
 
 On a [page](page.md#page-and-pages), a panel is compiled at the size of its frame, and its own
 `size` is not used: the page decides how big the frame is and nothing about what goes in it.

@@ -163,18 +163,15 @@ camera:
   shot: medium_close_up
 
 cast:
-  alice: {reference: alice, at: left_edge}
-  bob:   {reference: bob,   at: right_edge, facing: left}
-
-staging:
-  - alice left_of bob
+  alice: {reference: alice, pose: shrugging, at: center}
 
 script:
-  - say: {by: alice, text: "Room enough?"}
-  - say: {by: bob,   text: "Only just."}
+  - caption: {text: "The words stop at the margin.", prefer: top_left}
+  - say: {by: alice, text: "My arms do not."}
+  - caption: {text: "Here too.", prefer: top_right}
 ```
 
-![Medium close-up. Alice, left; Bob, right. Alice: Room enough? Bob: Only just.](../images/gallery/15-margin.svg)
+![Medium close-up. Alice, centre, shrugging. Caption: The words stop at the margin. Alice: My arms do not. Caption: Here too.](../images/gallery/15-margin.svg)
 
 ## Columns
 

@@ -16,7 +16,7 @@ How the lettering is set: its size, and the face it is set in. Both are the auth
 and the compiler measures every line against exactly what was chosen, because a balloon's size
 decides where it can go.
 
-![A page of two panels of Alice and Bob in the rain, a long shot and a medium shot, every balloon and the caption lettered at the one type size the page sets](../../images/gallery/29-type-size.page-1.svg)
+![A page of two panels of Alice and Bob, a long shot and a medium shot, every balloon and the caption lettered at the one type size the page sets](../../images/gallery/29-type-size.page-1.svg)
 
 Set beside `panels:`, lettering is a default every panel inherits, which is how a whole page
 letters at one size you chose. Set on one panel, it letters that panel alone. In a comic script,

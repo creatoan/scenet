@@ -6,7 +6,7 @@ orphan: true
 
 # A JPEG behind the cast
 
-A photograph supplied as a JPEG, told from a PNG by its first bytes; its size alone shapes the panel.
+A painted harbour, supplied as a JPEG file, behind Alice and Bob.
 
 ![Full shot. Alice, left, pointing, looking at Bob; Bob, centre. Alice: The first boat leaves at six. Bob: Then we have time for coffee.](../images/gallery/52-a-jpeg.svg)
 

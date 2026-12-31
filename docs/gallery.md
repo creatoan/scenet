@@ -62,9 +62,9 @@ Characters of different heights share a ground line, so their feet line up and t
 
 ### Depth and overlap
 
-[![Medium shot. Back, left, hands on hips, behind Near; Near, centre, arms crossed, in front of Far; Far, right, pointing. Far: Move.](images/gallery/09-depth.svg)](gallery/depth.md)
+[![Medium shot. Back, left, hands on hips, behind Near; Near, centre left, arms crossed, in front of Far; Far, centre right, pointing. Far: Move.](images/gallery/09-depth.svg)](gallery/depth.md)
 
-One character drawn in front of another, the depth that lets two figures share space on purpose.
+Who is drawn in front of whom, and in which order people stand from left to right.
 
 ### Poses and facing
 
@@ -92,7 +92,7 @@ Speech, whisper, shout and thought, each with the outline a letterer would give 
 
 [![Full shot. Alice, centre. Alice: Top left. Alice: Top right. Alice: Bottom left. Alice: Bottom right.](images/gallery/05-placement-zones.svg)](gallery/placement-zones.md)
 
-A balloon may prefer one of nine zones, the weakest rule there is: the compiler overrules it before it covers a face.
+Four balloons ask for the four corners, but a balloon only leans toward its zone and stays near the person who speaks.
 
 ### Reading order
 
@@ -110,7 +110,7 @@ Locale, monologue, spoken and editorial captions, placed like balloons but drawn
 
 [![Long shot. A field by day. Alice, centre. Caption: Noon. Nothing for miles. Caption, inner voice: She had walked since dawn. Editor's note: Continued next issue.](images/gallery/22-caption-tones.svg)](gallery/caption-tones.md)
 
-Three caption tones, over the pale noon sky that shows why a caption box needs one.
+The same caption box in white, grey and black: on a pale sky the white one is hard to see and the black one stands out.
 
 ### Off-panel speech
 
@@ -122,13 +122,13 @@ Speech from somebody nobody draws, with a tail that runs to the edge of the fram
 
 [![Long shot. The docks at night. Alice, left, pointing, looking at Bob; Bob, centre, arms crossed, looking at Alice. Caption: Midnight. The docks. Alice: You came. Bob: You called.](images/gallery/39-warm-caption.svg)](gallery/warm-caption.md)
 
-The yellow locale caption in a tinted panel: a pale yellow with the value of a grey, which is what it becomes in monochrome.
+The yellow caption that says where and when, which becomes a light grey in black and white.
 
 ### The other five zones
 
 [![Full shot. Alice, centre. Alice: Top center. Alice: Middle left. Alice: Middle center. Alice: Middle right. Alice: Bottom center.](images/gallery/44-the-other-zones.svg)](gallery/the-other-zones.md)
 
-The five zones between the corners, from the top center to the bottom center, each still only a wish.
+Five balloons ask for the zones between the corners, and each one stays near the person who speaks.
 
 ### A description
 
@@ -180,7 +180,7 @@ Lettering in a font you supply, Comic Neue: one file for every face, then a file
 
 [![Full shot. Alice, centre left; Bob, centre right, arms crossed. Sound effect, from Bob: RING RING. Alice: Your phone. Sound effect, from Alice: tap tap. Bob: Let it ring.](images/gallery/43-sound-pulled-to-a-zone.svg)](gallery/sound-pulled-to-a-zone.md)
 
-A sound placed by who makes it but pulled toward the zone it prefers, turned clockwise or the other way.
+A sound sits by the person who makes it, and leans a little toward the zone it prefers, turned to the left or to the right.
 
 ## Faces and marks
 
@@ -240,9 +240,9 @@ A page in colour whose middle panel writes palette: mono for itself, the way a c
 
 ### In front of the cast
 
-[![Full shot. Outdoors at dusk. Alice, centre left; Bob, centre right. Alice: Are you coming in? Bob: When the sun is down.](images/gallery/47-in-front-of-the-cast.svg)](gallery/in-front-of-the-cast.md)
+[![Full shot. Outdoors at dusk. Alice, centre left, pointing; Bob, centre right. Alice: Are you coming in? Bob: When the sun is down.](images/gallery/47-in-front-of-the-cast.svg)](gallery/in-front-of-the-cast.md)
 
-A mass on the foreground plane, drawn over the cast like a doorway in silhouette, beside masses spanning the center and the full width.
+A mass on the foreground plane is drawn over the cast: here a dark building, with Alice's arm behind it.
 
 ### Three horizons
 
@@ -262,7 +262,7 @@ Learn it in the tour: [Sequences](tutorial/sequences.md).
 
 ### A sequence
 
-[![A strip of 3 panels. Full shot. Alice, left, pointing; Bob, right, arms crossed. Alice: We need to talk. Medium close-up. Alice, left, pointing; Bob, right, arms crossed. Bob, whispering: Do we. Close-up, from a low angle. Alice, left, pointing; Bob, right, hands on hips. Bob, shouting: Fine. Talk.](images/gallery/12-sequence.strip.svg)](gallery/sequence.md)
+[![A strip of 3 panels. Full shot. Alice, left, pointing; Bob, right, arms crossed. Alice: We need to talk. Medium close-up. Alice, left, pointing; Bob, right, arms crossed. Bob, whispering: Do we. Close-up, from a low angle. Bob, centre, hands on hips. Bob, shouting: Fine. Talk.](images/gallery/12-sequence.strip.svg)](gallery/sequence.md)
 
 Panels that follow one another, each written as what changes from the panel before.
 
@@ -278,7 +278,7 @@ Learn it in the tour: [Pages and print](tutorial/pages_and_print.md).
 
 ### Margins and bleed
 
-[![Medium close-up. Alice, left; Bob, right. Alice: Room enough? Bob: Only just.](images/gallery/15-margin.svg)](gallery/margin.md)
+[![Medium close-up. Alice, centre, shrugging. Caption: The words stop at the margin. Alice: My arms do not. Caption: Here too.](images/gallery/15-margin.svg)](gallery/margin.md)
 
 A margin keeps the lettering in, while the actors may bleed off the edge.
 
@@ -420,7 +420,7 @@ Two puppets in a street, then the same two people drawn by a picture, the place,
 
 [![Full shot. Alice, left, pointing, looking at Bob; Bob, centre. Alice: The first boat leaves at six. Bob: Then we have time for coffee.](images/gallery/52-a-jpeg.svg)](gallery/a-jpeg.md)
 
-A photograph supplied as a JPEG, told from a PNG by its first bytes; its size alone shapes the panel.
+A painted harbour, supplied as a JPEG file, behind Alice and Bob.
 
 ### A puppet of your own
 

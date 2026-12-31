@@ -51,14 +51,14 @@
     <g id="p1-actor-bob" fill="#e8e6e1" stroke-width="3">
       <path d="M900 427.01 L900 624.8" fill="none" stroke="#111111" stroke-width="80.66"/>
       <path d="M900 427.01 L900 624.8" fill="none" stroke="#e8e6e1" stroke-width="74.66"/>
-      <path d="M940.33 432.77 L900.15 518.92" fill="none" stroke="#111111" stroke-width="28.81"/>
-      <path d="M940.33 432.77 L900.15 518.92" fill="none" stroke="#e8e6e1" stroke-width="22.81"/>
-      <path d="M900.15 518.92 L813.16 503.58" fill="none" stroke="#111111" stroke-width="24"/>
-      <path d="M900.15 518.92 L813.16 503.58" fill="none" stroke="#e8e6e1" stroke-width="18"/>
-      <path d="M859.67 432.77 L899.85 518.92" fill="none" stroke="#111111" stroke-width="28.81"/>
-      <path d="M859.67 432.77 L899.85 518.92" fill="none" stroke="#e8e6e1" stroke-width="22.81"/>
-      <path d="M899.85 518.92 L986.84 503.58" fill="none" stroke="#111111" stroke-width="24"/>
-      <path d="M899.85 518.92 L986.84 503.58" fill="none" stroke="#e8e6e1" stroke-width="18"/>
+      <path d="M940.33 432.77 L972.84 522.09" fill="none" stroke="#111111" stroke-width="28.81"/>
+      <path d="M940.33 432.77 L972.84 522.09" fill="none" stroke="#e8e6e1" stroke-width="22.81"/>
+      <path d="M972.84 522.09 L886.43 503.73" fill="none" stroke="#111111" stroke-width="24"/>
+      <path d="M972.84 522.09 L886.43 503.73" fill="none" stroke="#e8e6e1" stroke-width="18"/>
+      <path d="M859.67 432.77 L827.16 522.09" fill="none" stroke="#111111" stroke-width="28.81"/>
+      <path d="M859.67 432.77 L827.16 522.09" fill="none" stroke="#e8e6e1" stroke-width="22.81"/>
+      <path d="M827.16 522.09 L907.86 486.16" fill="none" stroke="#111111" stroke-width="24"/>
+      <path d="M827.16 522.09 L907.86 486.16" fill="none" stroke="#e8e6e1" stroke-width="18"/>
       <path d="M930.73 634.41 L930.73 855.25" fill="none" stroke="#111111" stroke-width="36.49"/>
       <path d="M930.73 634.41 L930.73 855.25" fill="none" stroke="#e8e6e1" stroke-width="30.49"/>
       <path d="M930.73 855.25 L930.73 1045.37" fill="none" stroke="#111111" stroke-width="29.77"/>

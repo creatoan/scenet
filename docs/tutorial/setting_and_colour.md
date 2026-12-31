@@ -267,8 +267,8 @@ edge of a doorway:
 #
 # Masses on the `near`, `mid` and `far` planes stand behind everybody. One on `foreground`
 # is drawn over the cast, the way a doorway in silhouette is, and darkest of all: reading
-# front to back, a mass never gets darker. Here it is the edge of the door Alice is looking
-# out of.
+# front to back, a mass never gets darker. Here it is the corner of a
+# building, and Alice's arm goes behind it.
 #
 # `spans` says how much of the width a mass covers: `full`, the default, written out here,
 # `left`, `right`, or `center` -- the hill in the distance.
@@ -286,10 +286,10 @@ setting:
     - {kind: sky,        plane: far,        spans: full}
     - {kind: solid,      plane: far,        spans: center}
     - {kind: ground,     plane: near,       spans: full}
-    - {kind: structural, plane: foreground, spans: left}
+    - {kind: building,   plane: foreground, spans: left}
 
 cast:
-  alice: {reference: alice, at: center, facing: right}
+  alice: {reference: alice, at: left_third, facing: left, pose: pointing}
   bob:   {reference: bob,   at: right_third, facing: left}
 
 staging:
@@ -300,7 +300,7 @@ script:
   - say: {by: bob, text: "When the sun is down."}
 ```
 
-![Full shot. Outdoors at dusk. Alice, centre left; Bob, centre right. Alice: Are you coming in? Bob: When the sun is down.](../images/gallery/47-in-front-of-the-cast.svg)
+![Full shot. Outdoors at dusk. Alice, centre left, pointing; Bob, centre right. Alice: Are you coming in? Bob: When the sun is down.](../images/gallery/47-in-front-of-the-cast.svg)
 
 ## Colour
 

@@ -7,7 +7,7 @@ this tour. This chapter explains how they work.
 
 ## What you will make
 
-![A strip of 3 panels. Full shot. Alice, left, pointing; Bob, right, arms crossed. Alice: We need to talk. Medium close-up. Alice, left, pointing; Bob, right, arms crossed. Bob, whispering: Do we. Close-up, from a low angle. Alice, left, pointing; Bob, right, hands on hips. Bob, shouting: Fine. Talk.](../images/gallery/12-sequence.strip.svg)
+![A strip of 3 panels. Full shot. Alice, left, pointing; Bob, right, arms crossed. Alice: We need to talk. Medium close-up. Alice, left, pointing; Bob, right, arms crossed. Bob, whispering: Do we. Close-up, from a low angle. Bob, centre, hands on hips. Bob, shouting: Fine. Talk.](../images/gallery/12-sequence.strip.svg)
 
 In each of the three panels, the camera is closer than in the one before. Alice says that they
 need to talk. In a medium close-up, Bob whispers "Do we." Then, in a close-up from a low angle, he
@@ -35,6 +35,9 @@ A panel can also inherit from another panel. Name that panel in
 # Mappings merge recursively; lists replace wholesale. Anything alongside `panels:` is
 # a default every panel inherits -- but the document's own keys at the top, which say
 # which language it is written in and that it is a scene.
+#
+# The last panel is Bob's alone: `alice: null` leaves Alice out, and `staging: []` empties
+# the list of relations, which all name her.
 
 scenet: 1
 kind: scene
@@ -65,7 +68,9 @@ panels:
     over: reaction
     camera: {shot: close_up, angle: low}
     cast:
-      bob: {pose: hands_on_hips}
+      alice: null
+      bob: {pose: hands_on_hips, at: center}
+    staging: []
     script:
       - say: {by: bob, text: "Fine. Talk.", kind: shout}
 ```
@@ -79,8 +84,7 @@ wrote talk.establishing.svg
 wrote talk.reaction.svg
 wrote talk.closer.svg
 wrote talk.strip.svg
-talk.scene.yaml:28:3: note: camera-retreated: [panel reaction] camera retreated to 56% of the requested 'medium_close_up' framing so the cast would fit across the panel
-talk.scene.yaml:34:3: note: camera-retreated: [panel closer] camera retreated to 31% of the requested 'close_up' framing so the cast would fit across the panel
+talk.scene.yaml:31:3: note: camera-retreated: [panel reaction] camera retreated to 56% of the requested 'medium_close_up' framing so the cast would fit across the panel
 ```
 
 Scenet writes one SVG for each panel. The name of the SVG is the name of the file, followed by the

@@ -6,7 +6,7 @@ orphan: true
 
 # Placement zones
 
-A balloon may prefer one of nine zones, the weakest rule there is: the compiler overrules it before it covers a face.
+Four balloons ask for the four corners, but a balloon only leans toward its zone and stays near the person who speaks.
 
 ![Full shot. Alice, centre. Alice: Top left. Alice: Top right. Alice: Bottom left. Alice: Bottom right.](../images/gallery/05-placement-zones.svg)
 

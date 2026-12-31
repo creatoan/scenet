@@ -157,7 +157,7 @@ examples:
     title: "Placement zones"
     kind: panel
     group: Balloons and captions
-    summary: "A balloon may prefer one of nine zones, the weakest rule there is: the compiler overrules it before it covers a face."
+    summary: "Four balloons ask for the four corners, but a balloon only leans toward its zone and stays near the person who speaks."
     doc: reference/language/script.md#sayprefer
   - id: reading-order
     file: 06-reading-order.panel.yaml
@@ -185,7 +185,7 @@ examples:
     title: "Depth and overlap"
     kind: panel
     group: Camera and staging
-    summary: "One character drawn in front of another, the depth that lets two figures share space on purpose."
+    summary: "Who is drawn in front of whom, and in which order people stand from left to right."
     doc: reference/language/staging.md#staging
     notes: [camera-retreated]
   - id: crowd-pullback
@@ -282,7 +282,7 @@ examples:
     title: "Caption tones"
     kind: panel
     group: Balloons and captions
-    summary: "Three caption tones, over the pale noon sky that shows why a caption box needs one."
+    summary: "The same caption box in white, grey and black: on a pale sky the white one is hard to see and the black one stands out."
     doc: reference/language/script.md#captiontone
   - id: emanata
     file: 23-emanata.scene.yaml
@@ -407,7 +407,7 @@ examples:
     title: "A yellow caption"
     kind: panel
     group: Balloons and captions
-    summary: "The yellow locale caption in a tinted panel: a pale yellow with the value of a grey, which is what it becomes in monochrome."
+    summary: "The yellow caption that says where and when, which becomes a light grey in black and white."
     doc: reference/language/script.md#captiontone
   - id: tinted-hours
     file: 40-tinted-hours.scene.yaml
@@ -436,14 +436,14 @@ examples:
     title: "A sound pulled to a zone"
     kind: panel
     group: Lettering and sound
-    summary: "A sound placed by who makes it but pulled toward the zone it prefers, turned clockwise or the other way."
+    summary: "A sound sits by the person who makes it, and leans a little toward the zone it prefers, turned to the left or to the right."
     doc: reference/language/script.md#sfxprefer
   - id: the-other-zones
     file: 44-the-other-zones.panel.yaml
     title: "The other five zones"
     kind: panel
     group: Balloons and captions
-    summary: "The five zones between the corners, from the top center to the bottom center, each still only a wish."
+    summary: "Five balloons ask for the zones between the corners, and each one stays near the person who speaks."
     doc: reference/language/script.md#sayprefer
   - id: a-description
     file: 45-a-description.panel.yaml
@@ -464,7 +464,7 @@ examples:
     title: "In front of the cast"
     kind: panel
     group: Setting and colour
-    summary: "A mass on the foreground plane, drawn over the cast like a doorway in silhouette, beside masses spanning the center and the full width."
+    summary: "A mass on the foreground plane is drawn over the cast: here a dark building, with Alice's arm behind it."
     doc: reference/language/setting.md#settingmassesplane
   - id: two-pages
     file: 48-two-pages.scene.yaml
@@ -500,7 +500,7 @@ examples:
     title: "A JPEG behind the cast"
     kind: panel
     group: Your own art and characters
-    summary: "A photograph supplied as a JPEG, told from a PNG by its first bytes; its size alone shapes the panel."
+    summary: "A painted harbour, supplied as a JPEG file, behind Alice and Bob."
     doc: reference/language/setting.md#settingimage
     files: [art/harbour.jpg]
   - id: too-many-words

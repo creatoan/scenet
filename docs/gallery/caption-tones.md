@@ -6,7 +6,7 @@ orphan: true
 
 # Caption tones
 
-Three caption tones, over the pale noon sky that shows why a caption box needs one.
+The same caption box in white, grey and black: on a pale sky the white one is hard to see and the black one stands out.
 
 ![Long shot. A field by day. Alice, centre. Caption: Noon. Nothing for miles. Caption, inner voice: She had walked since dawn. Editor's note: Continued next issue.](../images/gallery/22-caption-tones.svg)
 

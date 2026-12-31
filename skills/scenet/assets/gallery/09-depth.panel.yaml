@@ -16,7 +16,7 @@ camera:
   shot: medium_shot
 
 cast:
-  back:  {reference: alice, pose: hands_on_hips, at: left_third}
+  back:  {reference: alice, pose: hands_on_hips, at: left_edge}
   near:  {reference: bob,   pose: arms_crossed,  at: center, facing: left}
   far:   {reference: alice, pose: pointing,      at: right_third}
 

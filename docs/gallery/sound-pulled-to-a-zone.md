@@ -6,7 +6,7 @@ orphan: true
 
 # A sound pulled to a zone
 
-A sound placed by who makes it but pulled toward the zone it prefers, turned clockwise or the other way.
+A sound sits by the person who makes it, and leans a little toward the zone it prefers, turned to the left or to the right.
 
 ![Full shot. Alice, centre left; Bob, centre right, arms crossed. Sound effect, from Bob: RING RING. Alice: Your phone. Sound effect, from Alice: tap tap. Bob: Let it ring.](../images/gallery/43-sound-pulled-to-a-zone.svg)
 
@@ -17,9 +17,9 @@ A sound placed by who makes it but pulled toward the zone it prefers, turned clo
 ```yaml
 # A sound pulled toward a zone.
 #
-# A sound effect `from:` somebody is placed near them. Give it a `prefer:` too and the zone
-# pulls it: still by its source, but on the side you asked for. With no source at all,
-# `prefer:` alone says where it would like to sit.
+# A sound effect `from:` somebody is placed near them. Give it a `prefer:` too and it leans
+# a little toward that zone, still by its source. With no source at all, `prefer:` alone
+# says where it would like to sit.
 #
 # `rotate` turns it clockwise, in degrees from -45 to 45: positive leans its top to the
 # right, negative to the left. Like everything about a sound, it is applied to the letters'

@@ -6,7 +6,7 @@ orphan: true
 
 # The other five zones
 
-The five zones between the corners, from the top center to the bottom center, each still only a wish.
+Five balloons ask for the zones between the corners, and each one stays near the person who speaks.
 
 ![Full shot. Alice, centre. Alice: Top center. Alice: Middle left. Alice: Middle center. Alice: Middle right. Alice: Bottom center.](../images/gallery/44-the-other-zones.svg)
 
@@ -21,8 +21,8 @@ The five zones between the corners, from the top center to the bottom center, ea
 # right. The four corners have an example of their own; these are the five between them.
 #
 # A zone is still the weakest wish in the language. A balloon never covers a face, never
-# overlaps another balloon and never breaks reading order, and only then does it get as
-# close to its zone as it can.
+# overlaps another balloon and never breaks reading order. It also stays near the person who
+# speaks, so it leans toward its zone more than it reaches it.
 
 panel:
   size: [1200, 900]

@@ -264,7 +264,7 @@ Emanata drawn around the character -- `plewds`, `squeans`, `grawlixes`, `briffit
 {term}`Emanata` are what a comic draws *around* a character rather than on them. The vocabulary is
 Mort Walker's, from *The Lexicon of Comicana*, and it is closed:
 
-![Alice and Bob in four panels with marks drawn round them: sweat, an oath, dizziness, and dust where one has gone](../../images/gallery/23-emanata.strip.svg)
+![Alice and Bob in four panels with marks drawn round them: sweat, an oath, dizziness, and dust at Bob's feet](../../images/gallery/23-emanata.strip.svg)
 
 | Mark | What is drawn | What it says |
 |---|---|---|
@@ -297,8 +297,8 @@ written in a balloon -- `"@#$%!"` -- is dialogue, and already works; `grawlixes`
 convention, the symbols over a head.
 
 ```{scenet-example}
-camera: {shot: medium_close_up}
-cast: {alice: {reference: alice, expression: angry, marks: [grawlixes, plewds]}}
+camera: {shot: medium_shot, angle: high}
+cast: {alice: {reference: alice, expression: angry, marks: [grawlixes]}}
 ```
 
 **See also:** [Emanata in the asset contract](../asset_contract.md#emanata).

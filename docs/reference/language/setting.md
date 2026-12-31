@@ -215,7 +215,7 @@ integer painter's order `in_front_of` uses -- the three backdrop planes take neg
 a silhouetted doorway does. And it decides **value**: reading front to back, a mass never gets
 darker.
 
-![Alice and Bob outdoors at dusk, a dark mass on the foreground plane drawn over them like a doorway in silhouette](../../images/gallery/47-in-front-of-the-cast.svg)
+![Alice and Bob outdoors at dusk, a dark building on the foreground plane drawn over Alice's arm](../../images/gallery/47-in-front-of-the-cast.svg)
 
 Value comes from the plane and from **nothing else** -- not from the kind. That is what keeps the
 notan reading literal: masses at one distance read as one mass, and their arrangement is what
@@ -397,7 +397,7 @@ A picture drawn elsewhere, behind the cast: a PNG or JPEG file, relative to the 
 `image` names a picture drawn elsewhere -- painted, pencilled, photographed or rendered -- and the
 cast is drawn in front of it, lettered by the same rules as on any other backdrop.
 
-![Alice and Bob in front of a photograph of a harbour, supplied as a JPEG](../../images/gallery/52-a-jpeg.svg)
+![Alice and Bob in front of a painted harbour, supplied as a JPEG](../../images/gallery/52-a-jpeg.svg)
 
 - **The path is read as a font's is**: relative to the folder the document is in, wherever
   `scenet` was run from, with `/` between folders. An absolute path is refused. Text compiled with

@@ -6,9 +6,9 @@ orphan: true
 
 # In front of the cast
 
-A mass on the foreground plane, drawn over the cast like a doorway in silhouette, beside masses spanning the center and the full width.
+A mass on the foreground plane is drawn over the cast: here a dark building, with Alice's arm behind it.
 
-![Full shot. Outdoors at dusk. Alice, centre left; Bob, centre right. Alice: Are you coming in? Bob: When the sun is down.](../images/gallery/47-in-front-of-the-cast.svg)
+![Full shot. Outdoors at dusk. Alice, centre left, pointing; Bob, centre right. Alice: Are you coming in? Bob: When the sun is down.](../images/gallery/47-in-front-of-the-cast.svg)
 
 [Open in the playground](https://creatoan.github.io/scenet/playground/#example=in-front-of-the-cast) · [Read about it](../reference/language/setting.md#settingmassesplane) · [All examples](../gallery.md#in-front-of-the-cast)
 
@@ -19,8 +19,8 @@ A mass on the foreground plane, drawn over the cast like a doorway in silhouette
 #
 # Masses on the `near`, `mid` and `far` planes stand behind everybody. One on `foreground`
 # is drawn over the cast, the way a doorway in silhouette is, and darkest of all: reading
-# front to back, a mass never gets darker. Here it is the edge of the door Alice is looking
-# out of.
+# front to back, a mass never gets darker. Here it is the corner of a
+# building, and Alice's arm goes behind it.
 #
 # `spans` says how much of the width a mass covers: `full`, the default, written out here,
 # `left`, `right`, or `center` -- the hill in the distance.
@@ -38,10 +38,10 @@ setting:
     - {kind: sky,        plane: far,        spans: full}
     - {kind: solid,      plane: far,        spans: center}
     - {kind: ground,     plane: near,       spans: full}
-    - {kind: structural, plane: foreground, spans: left}
+    - {kind: building,   plane: foreground, spans: left}
 
 cast:
-  alice: {reference: alice, at: center, facing: right}
+  alice: {reference: alice, at: left_third, facing: left, pose: pointing}
   bob:   {reference: bob,   at: right_third, facing: left}
 
 staging:

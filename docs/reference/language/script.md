@@ -194,7 +194,7 @@ the margin and reading order override it freely, and a balloon is placed elsewhe
 cover a face to sit in its zone. Left out, a balloon sits where its speaker and the line before it
 leave room, which is usually high.
 
-![Alice in a full shot with four balloons, each in the corner it asked for: top left, top right, bottom left and bottom right](../../images/gallery/05-placement-zones.svg)
+![Alice in a full shot with four balloons, which ask for the four corners and sit on either side of her](../../images/gallery/05-placement-zones.svg)
 
 ```{scenet-example}
 cast: {alice: {reference: alice}}
@@ -404,7 +404,7 @@ The four kinds are the letterers' own vocabulary, taken from Blambot's *Comic Bo
 Tradition* rather than invented -- for the same reason the predicates were taken from Visual
 Genome. Note that "narration", the obvious guess, is not one of them.
 
-![Alice and Bob on the docks with four captions: a place and time, an inner voice, a line spoken off panel, and an editor's note](../../images/gallery/16-captions.svg)
+![Alice and Bob with four captions: a place and time, an inner voice, a line spoken off panel, and an editor's note](../../images/gallery/16-captions.svg)
 
 | Kind | What it is | How it is set |
 |---|---|---|
@@ -441,7 +441,7 @@ A caption box is opaque, so its lettering is never the thing at risk -- the text
 whatever is behind it. What a tone changes is whether the **box** reads. Against the value ladder
 the `setting` block produces, a white box on a noon sky is 1.16:1: legible, and invisible.
 
-![Alice in a field under a noon sky, with three captions in three corners: a white box that all but vanishes into the sky, a grey one, and a black one lettered in white](../../images/gallery/22-caption-tones.svg)
+![Alice in a field under a noon sky, with three captions: a white box that all but vanishes into the sky, a grey one, and a black one lettered in white](../../images/gallery/22-caption-tones.svg)
 
 | Tone | Fill | Where it comes from | Lettered in |
 |---|---|---|---|
@@ -660,7 +660,7 @@ Where the effect would like to sit, one of nine zones of the panel: on its own, 
 With no `from`, the zone the effect would like to sit in. With one, a pull: the effect stays near
 its source and leans toward the zone.
 
-![A sound placed by who makes it but pulled toward the zone it prefers, turned clockwise or the other way](../../images/gallery/43-sound-pulled-to-a-zone.svg)
+![RING RING in large slanted letters across Bob's legs, and a small tap tap by Alice that slants the other way](../../images/gallery/43-sound-pulled-to-a-zone.svg)
 
 ```{scenet-example}
 cast: {alice: {reference: alice}}
@@ -768,7 +768,7 @@ An open effect is all outline, in ink, and no fill, so the art behind shows thro
 what letterers draw for a sound that should not hide the picture.
 
 ```{scenet-example}
-setting: {place: street, time: night}
+setting: {place: field, time: day, horizon: low}
 cast: {alice: {reference: alice}}
 script:
   - sfx: {text: WHOOSH, hollow: true}

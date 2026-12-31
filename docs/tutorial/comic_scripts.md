@@ -27,6 +27,7 @@ panel:
 cast:
   ALICE: {reference: alice, pose: pointing,     at: left_third}
   BOB:   {reference: bob,   pose: arms_crossed, at: right_third, facing: left}
+setting: {place: street, weather: rain}
 staging:
   - ALICE left_of BOB
   - ALICE looking_at BOB
@@ -64,7 +65,7 @@ scenet build umbrella.script
 wrote umbrella.1.svg
 wrote umbrella.2.svg
 wrote umbrella.page-1.svg
-umbrella.script:25:1: note: camera-retreated: [panel 2] camera retreated to 59% of the requested 'medium_close_up' framing so the cast would fit across the panel
+umbrella.script:26:1: note: camera-retreated: [panel 2] camera retreated to 59% of the requested 'medium_close_up' framing so the cast would fit across the panel
 ```
 
 The panels are named after their numbers, `1` and `2`. You see these names in the files and in the

@@ -4,8 +4,8 @@
 # right. The four corners have an example of their own; these are the five between them.
 #
 # A zone is still the weakest wish in the language. A balloon never covers a face, never
-# overlaps another balloon and never breaks reading order, and only then does it get as
-# close to its zone as it can.
+# overlaps another balloon and never breaks reading order. It also stays near the person who
+# speaks, so it leans toward its zone more than it reaches it.
 
 panel:
   size: [1200, 900]

@@ -839,7 +839,7 @@ The frame everything else is measured against. A panel has a size and a margin, 
 panel units, and nothing in it is ever given a coordinate: the size says
 what a unit is, and the compiler works out the rest.
 
-![Alice and Bob in a medium close-up, their figures running off the panel's edges while both balloons keep inside its margin](https://creatoan.github.io/scenet/images/gallery/15-margin.svg)
+![Alice in a medium close-up, her arms cut by the sides of the panel, while the balloon and both captions stop at its margin](https://creatoan.github.io/scenet/images/gallery/15-margin.svg)
 
 On a [page](#page-and-pages), a panel is compiled at the size of its frame, and its own
 `size` is not used: the page decides how big the frame is and nothing about what goes in it.
@@ -1241,7 +1241,7 @@ integer painter's order `in_front_of` uses -- the three backdrop planes take neg
 a silhouetted doorway does. And it decides **value**: reading front to back, a mass never gets
 darker.
 
-![Alice and Bob outdoors at dusk, a dark mass on the foreground plane drawn over them like a doorway in silhouette](https://creatoan.github.io/scenet/images/gallery/47-in-front-of-the-cast.svg)
+![Alice and Bob outdoors at dusk, a dark building on the foreground plane drawn over Alice's arm](https://creatoan.github.io/scenet/images/gallery/47-in-front-of-the-cast.svg)
 
 Value comes from the plane and from **nothing else** -- not from the kind. That is what keeps the
 notan reading literal: masses at one distance read as one mass, and their arrangement is what
@@ -1423,7 +1423,7 @@ A picture drawn elsewhere, behind the cast: a PNG or JPEG file, relative to the 
 `image` names a picture drawn elsewhere -- painted, pencilled, photographed or rendered -- and the
 cast is drawn in front of it, lettered by the same rules as on any other backdrop.
 
-![Alice and Bob in front of a photograph of a harbour, supplied as a JPEG](https://creatoan.github.io/scenet/images/gallery/52-a-jpeg.svg)
+![Alice and Bob in front of a painted harbour, supplied as a JPEG](https://creatoan.github.io/scenet/images/gallery/52-a-jpeg.svg)
 
 - **The path is read as a font's is**: relative to the folder the document is in, wherever
   `scenet` was run from, with `/` between folders. An absolute path is refused. Text compiled with
@@ -1767,7 +1767,7 @@ Emanata drawn around the character -- `plewds`, `squeans`, `grawlixes`, `briffit
 Emanata are what a comic draws *around* a character rather than on them. The vocabulary is
 Mort Walker's, from *The Lexicon of Comicana*, and it is closed:
 
-![Alice and Bob in four panels with marks drawn round them: sweat, an oath, dizziness, and dust where one has gone](https://creatoan.github.io/scenet/images/gallery/23-emanata.strip.svg)
+![Alice and Bob in four panels with marks drawn round them: sweat, an oath, dizziness, and dust at Bob's feet](https://creatoan.github.io/scenet/images/gallery/23-emanata.strip.svg)
 
 | Mark | What is drawn | What it says |
 |---|---|---|
@@ -1800,8 +1800,8 @@ written in a balloon -- `"@#$%!"` -- is dialogue, and already works; `grawlixes`
 convention, the symbols over a head.
 
 ```yaml
-camera: {shot: medium_close_up}
-cast: {alice: {reference: alice, expression: angry, marks: [grawlixes, plewds]}}
+camera: {shot: medium_shot, angle: high}
+cast: {alice: {reference: alice, expression: angry, marks: [grawlixes]}}
 ```
 
 **See also:** [Emanata in the asset contract](https://creatoan.github.io/scenet/reference/asset_contract.html#emanata).
@@ -2281,7 +2281,7 @@ the margin and reading order override it freely, and a balloon is placed elsewhe
 cover a face to sit in its zone. Left out, a balloon sits where its speaker and the line before it
 leave room, which is usually high.
 
-![Alice in a full shot with four balloons, each in the corner it asked for: top left, top right, bottom left and bottom right](https://creatoan.github.io/scenet/images/gallery/05-placement-zones.svg)
+![Alice in a full shot with four balloons, which ask for the four corners and sit on either side of her](https://creatoan.github.io/scenet/images/gallery/05-placement-zones.svg)
 
 ```yaml
 cast: {alice: {reference: alice}}
@@ -2491,7 +2491,7 @@ The four kinds are the letterers' own vocabulary, taken from Blambot's *Comic Bo
 Tradition* rather than invented -- for the same reason the predicates were taken from Visual
 Genome. Note that "narration", the obvious guess, is not one of them.
 
-![Alice and Bob on the docks with four captions: a place and time, an inner voice, a line spoken off panel, and an editor's note](https://creatoan.github.io/scenet/images/gallery/16-captions.svg)
+![Alice and Bob with four captions: a place and time, an inner voice, a line spoken off panel, and an editor's note](https://creatoan.github.io/scenet/images/gallery/16-captions.svg)
 
 | Kind | What it is | How it is set |
 |---|---|---|
@@ -2528,7 +2528,7 @@ A caption box is opaque, so its lettering is never the thing at risk -- the text
 whatever is behind it. What a tone changes is whether the **box** reads. Against the value ladder
 the `setting` block produces, a white box on a noon sky is 1.16:1: legible, and invisible.
 
-![Alice in a field under a noon sky, with three captions in three corners: a white box that all but vanishes into the sky, a grey one, and a black one lettered in white](https://creatoan.github.io/scenet/images/gallery/22-caption-tones.svg)
+![Alice in a field under a noon sky, with three captions: a white box that all but vanishes into the sky, a grey one, and a black one lettered in white](https://creatoan.github.io/scenet/images/gallery/22-caption-tones.svg)
 
 | Tone | Fill | Where it comes from | Lettered in |
 |---|---|---|---|
@@ -2747,7 +2747,7 @@ Where the effect would like to sit, one of nine zones of the panel: on its own, 
 With no `from`, the zone the effect would like to sit in. With one, a pull: the effect stays near
 its source and leans toward the zone.
 
-![A sound placed by who makes it but pulled toward the zone it prefers, turned clockwise or the other way](https://creatoan.github.io/scenet/images/gallery/43-sound-pulled-to-a-zone.svg)
+![RING RING in large slanted letters across Bob's legs, and a small tap tap by Alice that slants the other way](https://creatoan.github.io/scenet/images/gallery/43-sound-pulled-to-a-zone.svg)
 
 ```yaml
 cast: {alice: {reference: alice}}
@@ -2855,7 +2855,7 @@ An open effect is all outline, in ink, and no fill, so the art behind shows thro
 what letterers draw for a sound that should not hide the picture.
 
 ```yaml
-setting: {place: street, time: night}
+setting: {place: field, time: day, horizon: low}
 cast: {alice: {reference: alice}}
 script:
   - sfx: {text: WHOOSH, hollow: true}
@@ -2931,7 +2931,7 @@ How the lettering is set: its size, and the face it is set in. Both are the auth
 and the compiler measures every line against exactly what was chosen, because a balloon's size
 decides where it can go.
 
-![A page of two panels of Alice and Bob in the rain, a long shot and a medium shot, every balloon and the caption lettered at the one type size the page sets](https://creatoan.github.io/scenet/images/gallery/29-type-size.page-1.svg)
+![A page of two panels of Alice and Bob, a long shot and a medium shot, every balloon and the caption lettered at the one type size the page sets](https://creatoan.github.io/scenet/images/gallery/29-type-size.page-1.svg)
 
 Set beside `panels:`, lettering is a default every panel inherits, which is how a whole page
 letters at one size you chose. Set on one panel, it letters that panel alone. In a comic script,
