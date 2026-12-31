@@ -40,6 +40,13 @@ const CORPUS: readonly Expected[] = [
   { file: "page-layout.scene.yaml", rule: "scenet/page-layout", range: [5, 22, 5, 27] },
 ];
 
+/**
+ * The page a rule is linked to: in the documentation of the Scenet that ran, `v0.18/`, or of
+ * the latest release for a release candidate.
+ */
+const REFERENCE =
+  /^https:\/\/creatoan\.github\.io\/scenet\/(?:v\d+\.\d+\/)?reference\/diagnostics\.html#[a-z-]+$/;
+
 function repository(): string {
   const folder = vscode.workspace.workspaceFolders?.[0];
   assert.ok(folder, "the repository is open as the workspace");
@@ -106,10 +113,9 @@ for (const expected of CORPUS) {
     assert.equal(finding.severity, vscode.DiagnosticSeverity.Error);
     assert.ok(typeof finding.code === "object", "the rule is linked");
     assert.equal(finding.code.value, expected.rule);
-    assert.equal(
-      finding.code.target.toString(),
-      `https://creatoan.github.io/scenet/reference/diagnostics.html#${expected.rule.slice("scenet/".length)}`,
-    );
+    const link = finding.code.target.toString();
+    assert.match(link, REFERENCE);
+    assert.equal(link.split("#")[1], expected.rule.slice("scenet/".length));
   });
 }
 
