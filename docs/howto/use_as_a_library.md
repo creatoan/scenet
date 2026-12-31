@@ -196,12 +196,13 @@ Each error is also one of Python's own: `SourceError` is a `ValueError`, `Unknow
 `KeyError`, and `MissingFileError` is a `FileNotFoundError`. So a program that already catches those
 goes on working. These errors are not about the text of the document:
 
-| You have | Call |
-|---|---|
-| Any document, as a string or a `Path` | {func}`scenet.compile <scenet.pipeline.compile>`, which returns a {class}`Book <scenet.pipeline.Book>` |
-| A comic script, as a string | `scenet.compile(text, syntax="script")` |
-| A document of one panel, and you want that panel | {func}`compile_panel <scenet.pipeline.compile_panel>` |
-| An already-validated `PanelIR` | {func}`compile_ir <scenet.pipeline.compile_ir>` |
+| Error | Raised when | Also a |
+|---|---|---|
+| `FileReadError`, `MissingFileError` | A file a call names cannot be read, or is not there | `OSError`, `FileNotFoundError` |
+| `MalformedAssetError` | A puppet or font file is there and is not one | `ValueError` |
+| `RenderError` | A renderer is not handed a font, a picture's bytes, or a panel a page places | `ValueError` |
+| `UnknownActorError` | `PanelCore.actor` or `.speaker` is asked for an id the panel lacks | `KeyError` |
+| `CoreSyntaxError` | `PanelCore.from_json` or `PageCore.from_json` is given text that is not one | `ValueError` |
 
 If you create a model yourself, such as `PanelIR(...)`, a wrong value raises the `ValidationError`
 of pydantic, the library that the models are made with. In the reference, the entry of each function
@@ -351,15 +352,16 @@ A wrong value raises pydantic's `ValidationError`. In a document, the same mista
 A Panel Core is an object that contains other objects, and you cannot change them once they are
 created. These are the parts you will use most:
 
-| Renderer | Draws | Returns |
+| Read | Type | What it holds |
 |---|---|---|
-| {func}`render <scenet.emit.svg.render>` | One panel | SVG text |
-| {func}`render_debug <scenet.emit.debug_svg.render_debug>` | One panel's geometry: hulls, face zones, anchors, gaze, tail routes | SVG text |
-| {func}`render_strip <scenet.emit.strip.render_strip>` | Several panels side by side, in reading order | SVG text |
-| {func}`render_page <scenet.emit.page.render_page>` | One page, each panel at its frame | SVG text |
-| {func}`render_pages <scenet.emit.page.render_pages>` | Every page, side by side | SVG text |
-| {func}`render_pdf <scenet.emit.pdf.render_pdf>` | Every page, for print | PDF bytes |
-| {func}`render_conditioning <scenet.emit.export.render_conditioning>` | The staging, for image models: pose, boxes, depth, mask, semantics | A {class}`Conditioning <scenet.emit.export.Conditioning>` |
+| `core.width`, `core.height` | `float` | The panel's size, in panel units |
+| `core.actors` | `CoreActor` | Each character: transform, anchors, face, hull, pose, depth |
+| `core.figures` | `CoreFigure` | Each figure a supplied picture draws |
+| `core.balloons` | `CoreBalloon` | Each balloon: box, lines as broken, font size, tail |
+| `core.captions` | `CoreCaption` | Each caption box |
+| `core.sfx` | `CoreSfx` | Each sound effect, its glyphs placed |
+| `core.backdrop` | `CoreBackdrop` | The setting, resolved: masses, atmosphere, a picture |
+| `core.camera` | `CoreCamera` | The shot asked for, and what the camera made of it |
 
 [The Panel Core types](../reference/api/public/core-types.md) lists every type, and [the format's
 reference](../reference/panel_core.md) every field. To use a type in an annotation, import it from

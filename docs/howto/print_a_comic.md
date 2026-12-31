@@ -95,11 +95,11 @@ picture:
 - **Transparent things are mixed in CMYK**, on every page. These are the rain, at 85%, and the fog.
   Each page says so, so that the printer's software does not turn a grey into four inks.
 
-**The colours are made for one way of printing**, called CGATS21-2-CRPC6 (GRACoL 2013, coated #1
-sheetfed). A tinted palette has twenty colours for the backdrop, one for the fog, one for the rain,
-and the `warm` caption. We converted each from sRGB to CMYK through the profile of that way of
-printing, with the program littleCMS. We used relative colorimetric conversion with black point
-compensation, as page-layout programs do. Text and lines stay 100% black over them.
+**The colours are made for one way of printing**, called CGATS21-2-CRPC6 (GRACoL 2013,
+coated #1 sheetfed). A tinted palette has twenty colours for the backdrop, one for the fog, one for
+the rain, and the `warm` caption. We converted each from sRGB to CMYK through the profile of that
+way of printing, with the program littleCMS. We used relative colorimetric conversion with black
+point compensation, as page-layout programs do. Text and lines stay 100% black over them.
 
 Before you print many copies, know that:
 
