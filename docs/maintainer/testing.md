@@ -1730,8 +1730,9 @@ took the leg to 97.3% (run [`53176835039`](https://github.com/creatoan/scenet/ac
 by, the key an error's finding says was meant, the file of a `panels:` that is no panels. Seven more
 went with code that decided nothing: a step into a list in `_written_down_to`, a start below zero in
 `writer`, and the two `if defaults` of `_validate_panels`, 95 and 102 above. These 8 are accepted,
-numbered as mutmut numbers the code after that change. The last three are 8, 11 and 136 of the table
-above:
+numbered as in run
+[`53198814190`](https://github.com/creatoan/scenet/actions/runs/53198814190), which measured 99.2%
+(8 survivors of 1,007). The last three are 8, 11 and 136 of the table above:
 
 | Mutants | Change | Why it cannot change an output |
 |---|---|---|
@@ -1740,8 +1741,8 @@ above:
 | `_written_down_to` 2 | `whole` starts as `None`, not `False` | The first step sets it, and a path with no step gives `True` without reading it. |
 | `_written_down_to` 14 | `continue` as `break` after a step to a key | That step is always the last of its path. |
 | `_written_down_to` 15 | a path written to its end does not say it is whole | The search then goes on to the panels below, and none can write more of the path than all of it. The nearer panel wins a tie. |
-| `as_written` 9 | `and` as `or` | As 8 above. |
-| `as_written` 12 | a name no item answers to becomes `None` | As 11 above. |
+| `as_written` 8 | `and` as `or` | As above. |
+| `as_written` 11 | a name no item answers to becomes `None` | As above. |
 | `_validate_panels` 150 | a finding's file given as `None` | As 136 above. |
 
 #### `safe_yaml.py`
