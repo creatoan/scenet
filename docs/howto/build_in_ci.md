@@ -33,7 +33,7 @@ jobs:
 
       - name: Install Scenet
         id: install
-        run: python -m pip install "scenet==0.17.0"
+        run: python -m pip install "scenet==0.18.0"
 
       - name: Check source
         id: check
@@ -164,5 +164,5 @@ may contain breaking changes, so change the version only when you decide to upgr
 If you check documents from a Python program of your own, see [Outputs, batch and
 CI](../tutorial/python/outputs_batch_and_ci.md).
 
-*Last checked with Scenet 0.17.0. The documentation test suite runs Python and bash examples, but
+*Last checked with Scenet 0.18.0. The documentation test suite runs Python and bash examples, but
 does not execute this GitHub Actions workflow.*

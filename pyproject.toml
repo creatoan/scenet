@@ -1,6 +1,6 @@
 [project]
 name = "scenet"
-version = "0.17.0"
+version = "0.18.0"
 description = "The comic compiler. Script in, lettered pages out. Write what is in a comic panel. Scenet works out where everything goes, and draws it."
 readme = "README.md"
 requires-python = ">=3.12"

@@ -12,6 +12,461 @@ below 1.0 means.
 
 Entries not yet released are in [`changelog.d/`](https://github.com/creatoan/scenet/tree/main/changelog.d), and gathered in the development site's [What's new](https://creatoan.github.io/scenet/dev/explanation/whats_new.html).
 
+## [0.18.0] - 2027-01-01
+
+**Scenet 0.18.0 draws your comics differently.** If you did not choose a font, the lettering is now
+larger and in Comic Neue. The camera now frames characters in the pose they take. Some documents and
+comic scripts that 0.17 accepted are now read differently, or refused.
+
+Before you replace a finished page, run `scenet check --deep` on your documents and compare the new
+drawings with your old ones. If you need a drawing to stay exactly as it is, keep its SVG file, or
+stay on 0.17.
+
+**What you can now do**
+
+- **Give a character ten poses.** `walking`, `running`, `sitting`, `waving`, `shrugging` and
+  `thinking` are new.
+- **Say what language your comic is in, and who made it.** A screen reader then pronounces the words
+  correctly, and a PDF reader shows the title.
+- **Find your mistakes faster.** Error messages say what to write instead, and more of them, from
+  `scenet build` too, point at the line to fix. A program can read them with `scenet check --format json`.
+- **Draw your own puppets in more detail,** with hair, ears or clothes as shapes, each with its own
+  colour and outline.
+- **Learn it more easily.** The first pages and the guides are rewritten in plain words, and the
+  gallery pictures are clearer. The playground now opens on
+  [An umbrella for two](https://creatoan.github.io/scenet/playground/#example=umbrella-for-two), a
+  story of four panels that Scenet draws with no picture file.
+
+**Coming from 0.17**
+
+**Your own puppet of a person is now refused until it has all ten poses.** Add the six new ones under
+`poses:`. [Add your own character](https://creatoan.github.io/scenet/howto/add_your_own_character.html)
+shows how. Animal puppets need no change. Puppets also have new size limits: for example, at most
+200 parts.
+
+**Lettering.** Balloons are bigger, so some move, and some use smaller type. A note tells you when
+this happens. A few very full panels are now refused: write fewer words, or make the panel wider.
+The new font still has the Greek, Cyrillic and Vietnamese letters. To keep the
+old font, see
+[Keep Source Sans Pro](https://creatoan.github.io/scenet/howto/letter_in_your_own_font.html#keep-source-sans-pro).
+
+**Framing.** A character who sits, bows or lies down is drawn at another size or height. The arms of
+`arms_crossed` and `hands_on_hips` are redrawn.
+
+**Documents.** `meta:` now accepts only `title`, `rights`, `identifier`, `creators` and `date`. If
+you keep your own information there, start its name with `x-`, for example `x-tool: draft`.
+
+**Comic scripts.** More lines are now understood. For example, `NARRATION:` makes a caption, `FX:`
+makes a sound effect, and `PAGE 1, PANEL 2` starts a new panel. Some scripts that used to work are
+now refused, and each message names the line to fix.
+
+**Command line.** The notes of `scenet build` are now printed on the error output (stderr).
+
+**AI assistants (MCP).** For its longest parts, `get_spec` now returns a list of headings. Ask again
+with a `heading` to read one.
+
+**Python programs.**
+
+| In 0.17 you wrote | Now write |
+|---|---|
+| a note from `CompileResult.notes` as text | `note.message` |
+| `compile_notes`, `lettering_notes`, `CompileNote` | `notes`, `Diagnostic` |
+| `compile_ir(..., lettering_height=...)` and other page arguments | a document with `pages:`, then `scenet.compile` |
+| `PuppetSpec.crop_landmark`, `PuppetSpec.crop_line` | removed; see `PuppetSpec.landmarks` |
+| `bounds.centre.x` | `bounds.x + bounds.width / 2` |
+| `Box.of(...)`, `Disc.of(...)` | `Box(...)`, `Disc(...)` with numbers |
+| `scenet.PLACES[...] = ...` | `places = dict(scenet.PLACES)`, then change `places` |
+
+**If you open files other people send**
+
+Some files could make Scenet use all of your computer's memory, or run for hours. Scenet now stops
+at a limit and says which one: for fonts that are too big or damaged, and for puppet files and
+picture contracts with values that are too large. Error messages no longer repeat what is inside a
+file your document names. If you use Scenet on files from other people, upgrade.
+
+### Added
+
+- **What is wrong with a document, as data**
+  ([#372](https://github.com/creatoan/scenet/issues/372)), for a program, an agent or a model
+  that wants findings without reading prose or SARIF.
+  - `scenet check --format json` writes a list with one flat object a finding: `rule`, `level`,
+    `message`, `panel`, `path`, `file`, `line`, `column`, `end_line`, `end_column`, `allowed`
+    and `suggestion`. `scenet schema --findings` writes its JSON Schema, which
+    [the site serves too](https://creatoan.github.io/scenet/schemas/findings.schema.json). A
+    later release may add a key: ignore one you do not know.
+  - `scenet.check(source)` returns the same findings in Python, from a text or a `Path`, as
+    `Diagnostic`s. A fault in the document is returned, never raised. It takes the arguments of
+    `scenet.compile`, `font` and `limits` included: what passes compiles with the same ones.
+  - `-` as a file name reads the document from standard input, for `scenet check` and
+    `scenet build`. `--stdin-kind script` says it is a comic script. The files it names are
+    read from the current directory, and `build` needs `-o`, to say where to write.
+  - `scenet check --deep` also reports what the compiler decided -- a camera that retreated, a
+    tail that bent -- as notes, as the MCP tool `validate` does with `deep`. Notes never fail a
+    check, so no exit status changes; a SARIF report made with `--deep` can hold more results.
+  - A document that `scenet check` cannot read, or that is too large, is a `file-read` finding,
+    in every format, and no longer hides the findings of the other documents.
+- **You can say what language your comic is in, and who made it**
+  ([#453](https://github.com/creatoan/scenet/issues/453)).
+  - Write `language: fr` at the top of a panel, a scene or a script. A screen reader then pronounces
+    the words in French.
+  - `title`, `creators`, `rights`, `identifier` and `date` under `meta:` are saved in the SVG and
+    the PDF. A PDF reader shows the title instead of the file name. No date is ever taken from your
+    computer's clock.
+  - In Python, `Book` has `language` and `meta`, and a Core has `language` since format 2.1. A Book
+    Core from 0.17 that already had one of these five keys now shows it too.
+- **Panel Core is now format 2.1** (#462). It can describe a figure made of shapes: capsules, discs
+  and polygons, each with a fill, a colour and a line width. It can also say that a character is an
+  animal (`body_plan`), and the OpenPose export then leaves all its points empty. Only a puppet that
+  draws its own shapes, fills or lines uses the new drawing, and only an animal puppet has
+  `body_plan`. A 2.0 Core can still be read and is saved as 2.1. An older Scenet can read a 2.1
+  Core, ignores the new parts and says so. The 2.0 schemas stay online. New Python types in
+  `scenet.core`: `CoreParts`, `PartCapsule`, `PartDisc`, `PartPolygon`.
+- **You can draw your own puppets in more detail** (#462). In a `*.puppet.yaml` file, a part can now
+  be a closed shape at a joint, such as hair, an ear or the hem of a coat: give its `points`, and
+  `smooth: true` to round it.
+  - Each part can have a `fill` (from `paper` to `ink`) and a `line` (from `none` to `bold`). In a
+    tinted panel, a `hue` such as `red` or `blue` colours the fill. These change the look only,
+    never where things are placed.
+  - A puppet can have at most 200 parts, a shape at most 200 points, and all the shapes of a puppet
+    2,000 points together. **A puppet with more than 200 parts, which loaded before, is now
+    refused.**
+  - A Scenet older than 0.18 does not draw the new shapes.
+  - **An animal puppet's Core now says it is an animal, and its OpenPose export, which used to show
+    a human skeleton, is empty.**
+- **The copy of Comic Neue that comes with Scenet has been completed** (#389), in regular, italic and
+  bold italic. The published font lacks many letters. Ours writes 66 alphabets: 58 that use Latin
+  letters, Greek, and the Cyrillic of Russian, Ukrainian, Bulgarian, Serbian, Belarusian, Macedonian
+  and Montenegrin. It also has fractions, currencies, arrows, hearts and the ♪ sign. Three wrong
+  characters are fixed: `ţ`, `ð` and `¾`. The added letters come from Comic Neue itself and from
+  Playpen Sans, Shantell Sans and Comic Relief, all under the SIL Open Font License 1.1. The download
+  is about 0.4 MB larger.
+- **Two new examples in the gallery, with dressed characters** (#391).
+  [An umbrella for two](https://creatoan.github.io/scenet/playground/#example=umbrella-for-two) is a
+  story of four panels that Scenet draws with no picture file. It is now the first picture on the
+  README and on the home page, and it stays sharp at any size.
+  [Two dressed puppets](https://creatoan.github.io/scenet/playground/#example=dressed-puppets) shows
+  its Alice and Bob in every pose and expression. You can copy their two puppet files to start a
+  character of your own.
+
+### Changed (breaking)
+
+- **Changes to the Python API** ([#348](https://github.com/creatoan/scenet/issues/348)). Your
+  drawings do not change.
+  - `CompileResult.notes` used to be a list of sentences. It is now a list of `Diagnostic` objects.
+    If you used a note as text, write `note.message`.
+  - `CompileResult.compile_notes`, `CompileResult.lettering_notes` and `CompileNote` are gone. Read
+    `notes` instead. Each note has a `rule` and a `message`, and also says which panel and which
+    file it comes from (`panel`, `path`, `source`). So the same note in two panels now counts as two
+    notes.
+  - `compile_ir` now takes only `library`, `font`, `base` and `root`. The other arguments were for
+    laying out pages. To lay out a page, write a document with `pages:` and call `scenet.compile`.
+  - You can no longer change `scenet.PLACES`: writing to it raises `TypeError`. Make your own copy
+    with `dict(scenet.PLACES)`, or describe your own place under `setting:` with `masses:`. The same
+    copy trick is needed to pickle or copy `PLACES`, `RULES` or `COMPILE_NOTES`.
+- **Some mistakes made through the Python API now raise a clear error.** Before, they passed without
+  a word or ended in a Python error. A few calls behave differently:
+  - `scenet mcp` without the `mcp` extra tells you how to install it.
+  - A broken character (half of a surrogate pair) in a document raises `PanelSyntaxError` and says
+    where it is.
+  - `Limits` refuses a value that is not a number, such as `float("nan")`, which used to switch the
+    limit off. It also refuses a count that is not a whole number, such as `1.5`.
+  - `PuppetLibrary.from_directory` raises `MissingFileError` for a folder that does not exist, and
+    `FileReadError` for one it cannot read. Before, you got an empty library.
+  - `PuppetLibrary` keeps its own copy of what you give it, so changing your dictionary later
+    changes nothing. It refuses a value that is not a `PuppetSpec`.
+  - `render_strip` refuses two panels with the same name.
+- **Comic scripts now read more lines as you meant them**
+  ([#358](https://github.com/creatoan/scenet/issues/358)). Before, these lines were silently taken
+  as description or lettered in a balloon. **Some scripts you already have will be drawn
+  differently.**
+  - `NARRATION: Midnight.` is a caption. `FX: BLAM` and `Sound: a bell` are sound effects. This does
+    not apply if your cast has a member with that name.
+  - `(whispering)` under a cue, or at the start of the speech, as in
+    `MAYA: (whispering) Come closer.`, sets how the line is said. It is no longer lettered.
+    `(wearily)` is left to the artist, and `(beat)`, `(pause)` or `(un temps)` is never lettered.
+  - `NO COPY`, `SILENT` or `MUETTE` marks a panel that has no words on purpose.
+  - When Scenet still cannot read something, a note points at the line, for example for
+    `MAYA (angrily)`, `I *told* you.` or `MAYA & THEO`.
+  - A few scripts that were accepted are now refused, because a line that was description is now
+    read as a line of speech.
+- **Comic scripts now read more headings** ([#358](https://github.com/creatoan/scenet/issues/358)).
+  Before, a heading Scenet did not know was silently taken as description, and its panel was mixed
+  with the one before. **Some scripts you already have will be drawn differently, and some are now
+  refused.** Run `scenet check` on your scripts: each message names the line to fix.
+  - `PAGE 1, PANEL 2` opens the page and the panel. `PANEL 1 (wide)` and `PANEL TWENTY ONE` are
+    panel headings. `PAGES 2-3` or `PLANCHES 2-3` opens a new page, drawn as one page for now.
+  - The most common errors are a panel number used twice (give the second its own number), a line
+    between `PAGES 2-3` and its first `PANEL` heading (write the heading above it), a speaker who is
+    not in the cast (add them to `cast:`, or write `(OP)` if they are off panel), and an `@tiers:`
+    that no longer matches the number of panels.
+  - A heading in lower case, such as `panel two.`, needs a blank line above it. Without one it is
+    now treated as text, and a note tells you.
+  - `Page turn.` and `Panel borders.` stay ordinary text. A panel or page name made of a word must
+    be in capitals, as in `PAGE ALPHA`.
+  - `PAGE TWO-THREE` is now page `2-3`, so its first panel is `2-3-1`. Update any command that used
+    the old name. `PAGE 4-9` is one page: if you mean six pages, give each one a heading.
+  - A line that only looks like a heading or a direction, such as `PANEL 2 Maya climbs.`, stays
+    text, and a note names it.
+  - English shot and angle names can be written in any way, such as `Close Up` or `close-up`.
+- **The Python types that describe a Core have changed**
+  ([#366](https://github.com/creatoan/scenet/issues/366)). Your drawings do not change.
+  - `bounds` is now a `scenet.core.Box` with `x`, `y`, `width`, `height`, `right` and `bottom`. For
+    the old `bounds.centre.x`, write `bounds.x + bounds.width / 2`. The other geometry methods are
+    gone.
+  - `Box.of`, `Box.as_bbox`, `Disc.of` and `Disc.as_circle` are gone. Build a `Box` or a `Disc` from
+    its numbers.
+  - `scenet.core.__all__` no longer lists the internal names `CoreModel`, `PRECISION`,
+    `lettered_faces`, `point_pair`, `round_pairs` and `vector_pair`.
+  - You can now write `from scenet import DocumentIR`, the type that `parse_scene_document` returns.
+- **The camera frames a character in the pose they take**
+  ([#388](https://github.com/creatoan/scenet/issues/388)). Before, it framed everyone as if they
+  were standing: a seated person floated above the bottom of the panel, and someone bowing had empty
+  space above their head.
+  - A pose of your own that moves the head or the feet is now drawn at another size or height. A
+    pose that moves only the arms looks as before, apart from the two cases below. The ten core
+    poses also redraw two poses of the built-in characters and keep raised hands inside the frame.
+  - When characters of different heights share the ground, the shorter ones are now shown at least
+    to the chest, not only to the chin. A `medium_shot` of an adult and a child or a dog is a little
+    wider.
+  - When the camera has to step far back to fit everyone, the characters now stand at the bottom of
+    the panel.
+  - If both feet should touch the floor, draw them at the same height in the pose.
+  - For a seated person, `medium_full_shot` and `full_shot` now give the same picture.
+    [A figure in a pose](https://creatoan.github.io/scenet/reference/shot_types.html#a-figure-in-a-pose)
+    explains the rules.
+- **A person now has ten poses.** `alice` and `bob` can be `walking`, `running`, `sitting`,
+  `waving`, `shrugging` and `thinking`, as well as `standing_neutral`, `arms_crossed`,
+  `hands_on_hips` and `pointing`. This list will not change.
+  - **If you wrote your own person puppet, Scenet now refuses it until it has all ten poses.** Add
+    the six new ones under `poses:`, as shown in
+    [Add your own character](https://creatoan.github.io/scenet/howto/add_your_own_character.html).
+    If your puppet has the same joints as `alice`, you can copy her angles. An animal puppet
+    (`body_plan: quadruped`) needs no change.
+  - `arms_crossed` and `hands_on_hips` are redrawn so that they read at a glance. Panels that use
+    them look different.
+  - Raised hands and the ends of legs now stay a little inside the frame, so a few characters are
+    drawn slightly smaller or higher.
+  - Two characters who are both seated, walking or running are now drawn as large as two who stand.
+- **`scenet build` prints its notes on stderr, and all of them.** It says every note
+  `scenet check --deep` does, a balloon over the word limit among them, in the same words:
+  `FILE:LINE:COLUMN: note: RULE: MESSAGE`, without the line and column where a note has no one
+  place. Before, it printed `note: MESSAGE` on stdout, for the compiler's notes and a comic
+  script's alone. What it says of the files it wrote, a picture
+  copied beside the SVG say, is still `note: MESSAGE`, on stderr too. A script that read the
+  notes from stdout reads stderr, or takes them as data from
+  `scenet check --deep --format json`. Exit statuses and `--quiet` do not change.
+- **The default lettering is now Comic Neue, larger, and it stays inside its balloon**
+  ([#458](https://github.com/creatoan/scenet/issues/458),
+  [#389](https://github.com/creatoan/scenet/issues/389),
+  [#387](https://github.com/creatoan/scenet/issues/387)). Every panel with a balloon or a caption,
+  where you did not choose a font, is drawn differently.
+  - *Font.* Speech uses Comic Neue, captions its italic, stressed words its bold italic. Sound
+    effects stay in Bangers. To keep the old font, copy the Source Sans Pro files next to your
+    document and name them:
+    [Keep Source Sans Pro](https://creatoan.github.io/scenet/howto/letter_in_your_own_font.html#keep-source-sans-pro)
+    shows how. Greek, Cyrillic and Vietnamese still work. 24 rare characters of Source
+    Sans Pro, mostly phonetic ones, are not in Comic Neue and are refused as `missing-glyph`.
+  - A Panel Core made by an earlier release still uses Source Sans Pro. Only its speech balloons
+    have slightly squarer corners.
+  - *Size.* Speech is 3.5% of the panel's height (or of the page row), between 6 and 10 points in
+    print. A `lettering.size` you wrote is used as before.
+  - *Fitting.* Thought and shout balloons are now big enough for their shape, and letters no longer
+    touch the edge. Since balloons are bigger, Scenet may break lines differently, pack them closer,
+    or use smaller type for the whole panel (never under 4.5 points). A `crowded-lettering` note
+    tells you. A size you wrote yourself is never reduced.
+  - Most panels that had no room before now work. A few, mostly with shouts, are refused as
+    `balloon-placement`: use fewer words, a wider panel or a smaller size.
+  - *Placement.* A balloon that would hide a character, or cross another balloon's words, moves to a
+    free spot near its speaker when there is one.
+  - *Accents.* An accented letter typed as two characters, as macOS does in file names, is now drawn
+    as one letter.
+- **`meta:` takes five keys and no other** ([#453](https://github.com/creatoan/scenet/issues/453)):
+  `title`, `rights`, `identifier`, `creators` (a list of `{name, role}`) and `date` (`2024`,
+  `2024-05` or `2024-05-31`). Until now it took anything, so a document that keeps keys of its
+  own there is now refused as `unknown-key`; start each such key with `x-`, as in
+  `meta: {x-tool: draft}`, and Scenet ignores it as before. Puppet files and artwork contracts
+  too.
+- **Numbers and lists in puppet files and picture contracts now have limits.** Huge values could
+  crash Scenet or keep it busy for minutes. These are now refused:
+  - in a puppet file: a length above 100,000 units, or one below 0.001 that must be more than zero;
+    a pose that turns a joint by more than 360 degrees (write 90 instead of 450); more than 200
+    joints, anchors, poses, expressions, or joints turned by one pose; and a joint without a
+    `parent` that is not the root;
+  - in a picture contract: a side or a face radius above 200,000,000 pixels, a radius below 0.001,
+    more than 200 figures or `keep_out` regions, an outline of more than 2,000 corners, or more than
+    100,000 corners in total.
+
+  Each message tells you the limit.
+- **Over MCP, `get_spec` answers a long part of the spec with its contents, not its text.**
+  `language`, `gallery` and `diagnostics` no longer come in one answer: each lists its headings,
+  and `heading` reads one. The language part had grown to where one more addition would have had
+  `get_spec` refuse it. From Python, `scenet.spec_pack.part("language")` is still the whole text. An
+  answer of the MCP tool `get_spec` that is contents begins with `**Contents only, not the text
+  of`, and no other does. A `heading` that is not there is answered with the headings that hold
+  the word, or mention it most, instead of every heading of the part.
+
+### Changed
+
+- **A value the language does not take is said in Scenet's words.** Messages such as
+  `Field required`, `Input should be a valid tuple` or a list of enum values in quotes are
+  gone: each now names the key, says what to write (`'size' takes a list, as in
+  'size: [1000, 800]'`), and for a value from a closed set lists the set and suggests the
+  nearest (`did you mean 'close_up'?`), which a finding also carries as `allowed` and
+  `suggestion` in SARIF and over MCP. Rules, paths, fingerprints and exit codes do not
+  change.
+- **`scenet build` says the line of every fault `scenet check` can place**
+  ([#372](https://github.com/creatoan/scenet/issues/372)). For a pose, an expression or a puppet
+  that does not exist, a balloon with no legal place, and a font, picture, puppet or contract that
+  a comic script names, it gave the message alone. It now prints what `check` prints of the same
+  fault, `scenet: duel.panel.yaml:3:31: unknown-pose: ...`, and so does the editor's preview. A
+  build that fails reads the document again to find the line; one that succeeds is as fast as
+  before.
+- **A fault inside a puppet file or an artwork contract is the same finding from
+  `scenet.compile` as from `scenet check`**
+  ([#372](https://github.com/creatoan/scenet/issues/372)). For a document on disk, the `findings`
+  of the error now name the puppet or the contract as `source`, and the place in it as `region`.
+  The error's own `loc` and `source` still say where the document names the file. Such a finding
+  has an empty `path`, where `scenet.check` used to give the keys of that file: its line is still
+  there, and the error `scenet.compile` raises keeps those keys as `inner`. No fingerprint changes.
+- **One mistake in a value that panels share is reported once**
+  ([#372](https://github.com/creatoan/scenet/issues/372)). This is about a value a panel takes from
+  another panel through `over:`. Before, `scenet check` repeated it for every panel. Now it reports
+  it once, on the line where you wrote the value, and names the panels it affects. If you keep a
+  list of known findings, this one will appear as new.
+- **An error points at the line where you wrote the wrong value**
+  ([#372](https://github.com/creatoan/scenet/issues/372)). For example, if every panel uses a pose
+  written once at the top of the scene, `scenet.compile` now points at `cast.a.pose`, not at the
+  first panel. In a list, it points at the item, as `cast.0.pose`. A program that reads the error's
+  `loc` or `findings[0].path` will see new values, and `findings[0].panel` is `None` for a value
+  every panel uses.
+- **A finding links to the documentation of the Scenet that wrote it**
+  ([#372](https://github.com/creatoan/scenet/issues/372)). SARIF's `helpUri`, `help_uri` over MCP
+  and `scenet.diagnostics.help_uri` give
+  `https://creatoan.github.io/scenet/v0.18/reference/diagnostics.html#unknown-key`, and no longer
+  the page of the latest release, which may have moved on. A release candidate still links that
+  one.
+- **The front pages say the same thing everywhere.** The README, the documentation, PyPI and the
+  playground open with the same two lines, "The comic compiler. Script in, lettered pages out." and
+  "Write what is in a comic panel. Scenet works out where everything goes, and draws it." The note
+  that the project is AI-generated uses the same words everywhere.
+- **A panel full of words compiles, or is refused, sooner**: its texts are broken into lines once
+  for each type size, however many ways of setting them are tried. The slowest panels gain most,
+  a hundred long captions with the same words going from 31 seconds to 1.3. No output changes.
+- **Clearer pictures in the gallery** (#391). Many examples now have a setting, colours and
+  poses that show what the example is about, and the strips of shots, angles and places name
+  each panel in a caption. The supplied pictures are drawn again at a higher resolution, so they
+  stay sharp. Their summaries say that somebody drew them outside Scenet, which adds the people or
+  the lettering.
+- **A message about a panel with an invalid name no longer shows that name in brackets**, as in
+  `[bad name]` ([#617](https://github.com/creatoan/scenet/issues/617)). This now works the same way
+  for both ways of writing a scene.
+- **The playground opens on [An umbrella for two](https://creatoan.github.io/scenet/playground/#example=umbrella-for-two)** (#391),
+  the page the README shows, instead of the tour. The example menu and the gallery page list
+  it first, under "Your first panel".
+- **Error messages no longer repeat what is inside a file your document names.** If a puppet file or
+  picture contract has no such pose, expression or figure, the message tells you where to look. For
+  the built-in puppets, and files you send with a document, the message still lists the names.
+- **A SARIF report of many findings is written far faster.** Each file is now looked up once, and
+  no longer twice for every finding in it, which asked the system about every folder above the
+  file each time. The report is the same to the byte, fingerprints included.
+- **A message about a panel in a comic script now names the panel**, for example `[panel 1]`
+  ([#617](https://github.com/creatoan/scenet/issues/617)). This applies to text output, SARIF and
+  MCP. Errors also give their position more precisely. If you keep a list of known findings, those
+  in script panels will appear as new once.
+
+### Removed
+
+- **`PuppetSpec.crop_landmark` and `PuppetSpec.crop_line` are gone**
+  ([#388](https://github.com/creatoan/scenet/issues/388)): where a shot cuts a figure now depends
+  on its pose, which a puppet alone does not say. `PuppetSpec.landmarks` still holds the lines a
+  puppet declares, which are those of `standing_neutral`.
+- **The gallery no longer has "A tour of Scenet"** (#391). An old `#example=tour` link to the
+  playground opens the first example and says that the tour is not there.
+
+### Fixed
+
+- **Paths and escapes that name nothing get Scenet's own errors, at their lines**
+  ([#348](https://github.com/creatoan/scenet/issues/348)). A path with a NUL or with half of a
+  surrogate pair was a `ValueError` or a `UnicodeEncodeError` from `compile`, `check`, every
+  `load_*` function and `PuppetLibrary.from_directory`, as `base=` too; it is now a
+  `FileReadError`, or a `PanelSyntaxError` where a document names a file in such a folder.
+  Half of a pair written as an escape in a path a document writes is a `PanelSyntaxError` that
+  names the character. A YAML document with such an escape in a value has its faults reported
+  where they are written, where every one was at line 1. An escape past the last character,
+  `\U00110000`, is a syntax error, where it was a Python error.
+- **A fault in a font written as one file, `font: comic.ttf`, is at `lettering.font` in the error
+  `scenet.compile` raises**, where `scenet check` reports it, and no longer at
+  `lettering.font.regular`, a key the document does not have
+  ([#372](https://github.com/creatoan/scenet/issues/372)).
+- **`scenet check --deep` no longer says one fault of a paged scene twice** when it is in a `cast`
+  or another collection written as a list, or in one of the document's own keys such as `meta:`
+  ([#372](https://github.com/creatoan/scenet/issues/372)).
+- **`scenet check` places a font of a script's `@lettering:` at the face that names it**,
+  `lettering.font.regular`, and no longer at `lettering.font`
+  ([#372](https://github.com/creatoan/scenet/issues/372)).
+- **A very small font file can no longer use up your computer's memory.** A 456-byte file could ask
+  for 31 GiB. Scenet now checks how much a font says it contains before loading it, and refuses one
+  that goes over the [limits](https://creatoan.github.io/scenet/reference/language/limits.html), as
+  `font-file`. A large WOFF2 font that is refused can still be used as TTF or OTF.
+- **A damaged font no longer loses a letter in silence.** A font whose table of outlines stops
+  short of its glyphs (`loca`, or the outlines of `CFF2`) was read, and a letter past the end took
+  its room in the balloon and was drawn as nothing. It is now refused as `font-file`, at the face
+  that names it, saying which table is wrong and by how much; one whose `loca` runs backwards or
+  past the outlines, refused before as no font at all, now says so too.
+- **A key literally called `[key]` is now reported on the line where you wrote it.**
+- **A font file whose name reads as a number is named alone too**: `font: 1000`, `font: 1.50` and
+  `font: true` mean what `font: {regular: 1000}` means, the file of that name. They were refused
+  with "'font' takes a mapping", in `lettering` and in the published schemas.
+- **`scenet check` is no longer slow on a document with a fault in many of its panels**: its time
+  grew with the square of their number, in a list, a mapping or a comic script, and now grows with
+  the document. What it reports does not change.
+- **`scenet check` no longer reports problems that are not in your document.** With some fonts, it
+  reported a missing letter from a placeholder caption of its own. It also now counts every
+  character in your cast, even when one of them has a mistake.
+- **A font whose character map lists more than 500,000 entries is refused**, as `font-file`,
+  too large to letter with, before the map is read: a file of a few hundred bytes could make a
+  long-running process hold hundreds of megabytes. No font found that letters text is near the
+  bound. Apple's LastResort, which draws only placeholder boxes, is past it and now refused.
+- **A long-running process no longer grows with every new character and pair of letters it
+  sets**: watch mode and the MCP server keep a font between documents, and what a font
+  remembers of them is now bounded. No output changes.
+- **Fonts that carry both kinds of outline tables (`glyf` and `GLYF`) work again** with fontTools
+  older than 4.68, which the playground uses. A font with only `GLYF` still needs fontTools 4.68 or
+  later, and the message now says so.
+- **A font's kerning can no longer hang a compile.** A kerning table of a few kilobytes could
+  name the same pairs, classes or glyphs millions of times, and reading the font then ran for
+  hours. A face whose kerning tables expand to more than 2,000,000 entries is now refused, as
+  `font-file`, before they are read. The heaviest real face tried counts about 470,000.
+- **A finding in a list of panels names the panel by its `id`**
+  ([#370](https://github.com/creatoan/scenet/issues/370)): `[panel two]`, where `scenet check`,
+  SARIF and MCP said `[panel 1]`, the panel's place in the list. An item whose `id` is missing,
+  already used by another panel, or not an identifier names no panel. `Diagnostic.panel` can be
+  given when a finding is built, and is no part of what two findings are compared by. Paths, lines
+  and fingerprints do not change.
+- **The playground's Print tab no longer shows the PDF of an earlier document** for a moment when
+  you open it again.
+- **A long-running process keeps less of the documents it has checked**: to say where a fault is
+  written, Scenet kept what it had read of the last eight documents or files, up to about 2 GiB for
+  one of 8 MiB. It now keeps two. A document is still read once however many findings it has, and no
+  message changes.
+- **The VS Code preview of a document that cannot be built shows what Scenet said**, with the line
+  and column where it gives them, and no longer the whole command that was run, temporary file
+  names and all.
+- **Checking a scene drawn over a picture is several times faster** when many panels share a large
+  picture contract. Three mistakes in a puppet file now get a clear message (a joint without a
+  `parent`, a root joint with one, and a `head_top` that is not 0). A mistake in a puppet file or
+  picture contract is reported at its own line, not at line 1.
+- **Error messages use everyday words for the kind of a value**, such as `text`, `a number` or
+  `a list`, and no longer Python's names, such as `str`.
+- **A letter Scenet cannot draw is now found by `scenet check`.** Before, a damaged or oversized
+  letter passed the check and then crashed the build. It is now reported as `font-file`, at the line
+  that names the font. Two things that used to work are refused: an SVG with `--live-text` for a
+  document with such a letter, and a panel whose letters are together too large for the font's
+  limit.
+- **`scenet schema --scene --strict` gives a panel on a page as its mapping only**: `{use: name}`,
+  in a tier and in a stacked column. It still offered the bare name beside the mapping, so a model
+  could answer in either form.
+
 ## [0.17.0] - 2026-12-26
 
 **Upgrading from 0.16.0.** The language, the Python names in `scenet.__all__` and the Core format
@@ -3056,7 +3511,8 @@ or has drifted out of step with the code fails the build.
 - `long_shot` and `full_shot` crop at the same landmark, so with no environment to show
   they can differ only by headroom.
 
-[Unreleased]: https://github.com/creatoan/scenet/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/creatoan/scenet/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/creatoan/scenet/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/creatoan/scenet/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/creatoan/scenet/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/creatoan/scenet/compare/v0.14.0...v0.15.0
