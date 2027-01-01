@@ -26,12 +26,6 @@ A story of four panels with no picture file: Scenet draws the street, the rain, 
 
 The umbrella panel, which every page starts from: two actors, who stands where, who looks at whom, and two lines of dialogue.
 
-### A tour of Scenet
-
-[![A page of 3 panels. Long shot. In the rain. Alice, left, pointing, sweating, looking at Bob; Bob, centre, arms crossed. Caption: Eight o'clock. Still raining. Sound effect: VROOM. Alice: That was our bus! Bob: Then we take the train. Medium close-up. Alice, centre, scared. Alice, thinking: We'll never make it. Ana, left; Ben, centre. Caption: Platform 4. Ten past nine. Ana: Is it always this late? Ben: Only when it rains somewhere else.](images/gallery/38-tour.page-1.svg)](gallery/tour.md)
-
-One page lettered over pictures somebody painted, which are small, so its backgrounds look soft when you enlarge the page.
-
 ### A complete panel
 
 [![Medium shot. The docks at night, in the rain. Alice, left, pointing, looking at Bob; Bob, right, arms crossed. Alice: You forgot your umbrella! Bob: I know.](images/gallery/71-a-complete-panel.svg)](gallery/a-complete-panel.md)

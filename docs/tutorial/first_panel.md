@@ -211,8 +211,6 @@ Open each example in the playground, change something, and see what moves.
   adds a part that this chapter left out, the
   [`setting`](../reference/language/setting.md): the docks, at night, in the rain. Try
   `time: day`.
-- [A tour](https://creatoan.github.io/scenet/playground/#example=tour) is a
-  whole page. It uses many of the things that the next chapters teach.
 
 ## Check it
 

@@ -517,6 +517,7 @@ async function main(): Promise<void> {
     outlineHost.hidden = view !== "outline";
     filesHost.hidden = view !== "files";
     printHost.hidden = view !== "print";
+    if (view !== "print") forgetPrint();
     // The files are there before anything compiles: the gallery's are written at start.
     if (view === "files") {
       showFiles();
@@ -543,6 +544,13 @@ async function main(): Promise<void> {
 
   /** The address of the PDF shown, let go of when the next one replaces it. */
   let printUrl: string | undefined;
+
+  /** A PDF left behind would show for a moment, over another document, when the tab reopens. */
+  const forgetPrint = (): void => {
+    printNotes.replaceChildren();
+    printFrame.removeAttribute("src");
+    printOpen.removeAttribute("href");
+  };
 
   /**
    * The print PDF, in the browser's own viewer, with what print leaves out under it.

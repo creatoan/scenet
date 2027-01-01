@@ -31,6 +31,7 @@ from scenet.emit.svg import typeface_of
 from scenet.pipeline import Book
 from tests.cores import book_of
 from tests.pdf_files import face
+from tests.tour_page import TOUR_PAGE
 
 ROOT = Path(__file__).parent.parent
 GALLERY = ROOT / "examples" / "gallery"
@@ -116,7 +117,7 @@ def test_every_glyph_lands_where_its_outline_would(name: str):
 
 
 def test_balloons_and_captions_are_text_and_sound_effects_outlines():
-    book = _book("38-tour.scene.yaml")
+    book = _book(TOUR_PAGE)
     core = book.panels["street"].core
     drawn = marks(core, typeface_of(core, resources=book.resources), live_text=True)
     lettered = [mark for mark in drawn if mark.owner.startswith(("balloon-", "caption-"))]

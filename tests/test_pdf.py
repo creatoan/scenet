@@ -40,6 +40,7 @@ from scenet.ir import Fit
 from scenet.pipeline import Book
 from tests.borrowed_faces import OTHER_REGULAR
 from tests.cores import book_of
+from tests.tour_page import TOUR_PAGE
 
 ROOT = Path(__file__).parent.parent
 GALLERY = ROOT / "examples" / "gallery"
@@ -259,14 +260,14 @@ def test_the_pdf_paints_weather_faint_and_before_the_lettering(name: str, live_t
             for i, owner in enumerate(owners)
             if owner.startswith(("sfx-", "balloon-", "caption-"))
         )
-    if name in {"21-atmosphere.scene.yaml", "38-tour.scene.yaml"}:
+    if name in {"21-atmosphere.scene.yaml"}:
         assert seen
 
 
 @pytest.mark.parametrize("live_text", [False, True])
 def test_rain_is_faint_in_the_pdf_file_and_comes_before_its_lettering(live_text: bool) -> None:
     """In the file itself: the weather's translucent states are set before any lettering."""
-    book = _book("38-tour.scene.yaml")
+    book = _book(TOUR_PAGE)
     street = book.panels["street"].core
     data = render_pdf(
         book_of([], {"street": street}),

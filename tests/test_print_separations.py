@@ -41,6 +41,7 @@ from tests.pdf_files import face as face_file
 from tests.pdf_files import page
 from tests.test_page_bleeding import PLAIN
 from tests.test_page_bleeding import SCENE as BLEEDING
+from tests.tour_page import TOUR_PAGE
 
 GALLERY = Path(__file__).parent.parent / "examples" / "gallery"
 ENTRIES = yaml.safe_load((GALLERY / "manifest.yaml").read_text(encoding="utf-8"))["examples"]
@@ -158,8 +159,8 @@ def _alone(book: Book, panel: str) -> tuple[PanelCore, bytes]:
 @needs_ghostscript
 class TestThePlates:
     def test_a_balloon_over_a_picture_is_paper_lettered_in_black(self, tmp_path: Path):
-        core, pdf = _alone(_book("38-tour.scene.yaml"), "worry")
-        plates = _separate(pdf, _folder(tmp_path, "38-tour-worry"))
+        core, pdf = _alone(_book(TOUR_PAGE), "worry")
+        plates = _separate(pdf, _folder(tmp_path, "tour-worry"))
         assert core.balloons
         for balloon in core.balloons:
             # The middle half of its box is inside a balloon of any shape.
@@ -174,8 +175,8 @@ class TestThePlates:
             assert 255 in {k for *_, k in inside}
 
     def test_ink_overprints_the_colour_under_it(self, tmp_path: Path):
-        _, pdf = _alone(_book("38-tour.scene.yaml"), "worry")
-        printed = _separate(pdf, _folder(tmp_path, "38-tour-worry"))
+        _, pdf = _alone(_book(TOUR_PAGE), "worry")
+        printed = _separate(pdf, _folder(tmp_path, "tour-worry"))
         knocked = _separate(pdf, tmp_path / "knockout", overprint=False)
         differing = [
             (over, out)

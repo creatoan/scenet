@@ -24,6 +24,7 @@ from scenet.pipeline import Book
 from tests.cores import book_of
 from tests.images import PNG_SIGNATURE, chunk
 from tests.test_pdf_images import _jpeg
+from tests.tour_page import TOUR_PAGE
 
 GALLERY = Path(__file__).parent.parent / "examples" / "gallery"
 PROFILE = Path(__file__).parent.parent / "src" / "scenet" / "profiles" / "sRGB2014.icc"
@@ -37,7 +38,7 @@ def _pdf(book: Book) -> bytes:
     return render_pdf(book_of(book.pages, cores), resources=book.resources)
 
 
-def _gallery(name: str) -> bytes:
+def _gallery(name: str | Path) -> bytes:
     return _pdf(scenet.compile(GALLERY / name))
 
 
@@ -162,7 +163,7 @@ class TestPictures:
         assert b"/DeviceRGB /BitsPerComponent" not in data
 
     def test_the_profile_is_written_once(self):
-        data = _gallery("38-tour.scene.yaml")
+        data = _gallery(TOUR_PAGE)
         assert len(_images(data)) > 1
         assert _profiles(data) == 1
 
@@ -196,7 +197,7 @@ class TestPictures:
         assert _profiles(_gallery("24-page.scene.yaml")) == 0
 
     def test_it_prints_the_same_twice(self):
-        assert _gallery("38-tour.scene.yaml") == _gallery("38-tour.scene.yaml")
+        assert _gallery(TOUR_PAGE) == _gallery(TOUR_PAGE)
 
 
 def test_a_picture_with_alpha_points_at_the_profile(tmp_path: Path):

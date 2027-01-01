@@ -120,7 +120,8 @@ legacy:
   - a-panel-with-nobody-in-it
 
 # Ids given up, which no example may take again.
-retired: []
+retired:
+  - tour
 
 examples:
   - id: two-characters
@@ -394,14 +395,6 @@ examples:
     group: Right to left
     summary: "The right-to-left page read the other way, figure for figure, to compare the two."
     doc: reference/language/direction.md#direction
-  - id: tour
-    file: 38-tour.scene.yaml
-    title: "A tour of Scenet"
-    kind: scene
-    group: Your first panel
-    summary: "One page lettered over pictures somebody painted, which are small, so its backgrounds look soft when you enlarge the page."
-    doc: reference/language/index.md#the-layers
-    files: [art/street.png, art/figures.png, art/figures.art.yaml]
   - id: warm-caption
     file: 39-warm-caption.panel.yaml
     title: "A yellow caption"

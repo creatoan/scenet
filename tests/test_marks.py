@@ -44,6 +44,7 @@ from scenet.solve.lines import set_lines
 from scenet.solve.text import Typeface, load_metrics
 from tests.cores import book_of
 from tests.invariants import assert_weather_is_under_lettering
+from tests.tour_page import TOUR_PAGE
 
 ROOT = Path(__file__).parent.parent
 GALLERY = ROOT / "examples" / "gallery"
@@ -396,7 +397,7 @@ def test_a_tinted_mark_keeps_its_grey_as_the_core_does(name: str):
 
 
 def test_rain_strokes_are_thin_and_translucent() -> None:
-    book = _book("38-tour.scene.yaml")
+    book = _book(TOUR_PAGE)
     street = book.panels["street"].core
     svg = ET.fromstring(render(street, resources=book.resources, embed_images=True))
     weather = svg.find(f".//{SVG}g[@id='weather']")

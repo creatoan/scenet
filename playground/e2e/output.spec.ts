@@ -85,6 +85,16 @@ test("each output tab shows content", async ({ page }) => {
   });
 });
 
+test("the Print tab keeps no PDF once it is left", async ({ page }) => {
+  // Or it would show the last document's pages for a moment when it is opened again.
+  await open(page);
+  await select(page, "tab-print");
+  await expect(page.locator("#print-frame")).toHaveAttribute("src", /^blob:/);
+  await select(page, "tab-panel");
+  await expect(page.locator("#print-frame")).not.toHaveAttribute("src");
+  await expect(page.locator("#print-notes li")).toHaveCount(0);
+});
+
 test("the Files tab lists the files beside the document", async ({ page }) => {
   const entry = gallery().entries.find((candidate) => candidate.files.length > 0);
   if (entry === undefined) throw new Error("no gallery entry ships files beside its document");

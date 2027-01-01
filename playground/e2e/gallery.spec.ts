@@ -18,6 +18,17 @@ test("the page loads and compiles the opening example", async ({ page }) => {
   await expect(page.locator("#stage svg").first()).toBeVisible();
 });
 
+test("a link to an example that has left the gallery opens the opening one, and says so", async ({
+  page,
+}) => {
+  // The tour's id is retired; links to it are out in the world.
+  await open(page, "./#example=tour");
+  await expect(page.locator("#status")).toHaveText(
+    "The gallery has no example called tour, so this opened instead.",
+  );
+  await expect(page.locator("#summary")).toHaveText(opening().summary);
+});
+
 test("every gallery example compiles", async ({ page }) => {
   // One compile each, in a page that has booted once.
   test.setTimeout(20 * 60_000);

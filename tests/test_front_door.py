@@ -382,10 +382,10 @@ class TestItsPicturesAreSharp:
     @pytest.mark.parametrize(
         "text",
         [
-            "![The tour](images/gallery/38-tour.page-1.svg)",
-            f"![The tour]({RAW}docs/images/gallery/38-tour.page-1.svg)",
-            '<img alt="The tour" src="images/gallery/38-tour.page-1.svg">',
-            "```{image} images/gallery/38-tour.page-1.svg",
+            "![A page](images/gallery/34-supplied-art.strip.svg)",
+            f"![A page]({RAW}docs/images/gallery/34-supplied-art.strip.svg)",
+            '<img alt="A page" src="images/gallery/34-supplied-art.strip.svg">',
+            "```{image} images/gallery/34-supplied-art.strip.svg",
             "![A painting](../examples/gallery/art/street.png)",
         ],
     )

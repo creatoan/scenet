@@ -73,8 +73,6 @@
   "examples/gallery/36-right-to-left.scene.yaml --deep": [],
   "examples/gallery/37-left-to-right.scene.yaml": [],
   "examples/gallery/37-left-to-right.scene.yaml --deep": [],
-  "examples/gallery/38-tour.scene.yaml": [],
-  "examples/gallery/38-tour.scene.yaml --deep": [],
   "examples/gallery/39-warm-caption.panel.yaml": [],
   "examples/gallery/39-warm-caption.panel.yaml --deep": [],
   "examples/gallery/40-tinted-hours.scene.yaml": [],

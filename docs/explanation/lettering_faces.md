@@ -9,7 +9,7 @@ emphasis, and it is the default since. [Design decisions](design_decisions.md) s
 was left out of the choice: capitals, and the "I" with a crossbar. To letter in Source Sans Pro
 again, [name its files](../howto/letter_in_your_own_font.md#keep-source-sans-pro).
 
-The page is [the tour](../gallery/tour.md), as `scenet build` draws it, three times over:
+The page is [An umbrella for two](../gallery/umbrella-for-two.md), as `scenet build` draws it, three times over:
 
 - **Source Sans Pro**, the default up to 0.17: regular for speech, italic for captions, bold italic for
   emphasis.
@@ -22,9 +22,9 @@ Bangers, which Scenet ships as the display face for sound effects, stays that an
 here: it is drawn in capitals only and has no italic, so it is not a candidate for body
 lettering.
 
-Each is set in mixed case, as the tour is written, and in capitals, which is the tour's text
+Each is set in mixed case, as the page is written, and in capitals, which is the page's text
 uppercased by the script that makes these pictures: Scenet applies no case change. Click any
-picture to open it at its full size, 1500 × 2250.
+picture to open it at its full size, 1500 × 1480.
 
 ## At page size
 
@@ -37,7 +37,7 @@ Mixed case on the left, capitals on the right.
 
 :::{grid-item}
 ```{image} ../images/lettering/source-sans-mixed.svg
-:alt: The tour page lettered in Source Sans Pro, mixed case.
+:alt: The page lettered in Source Sans Pro, mixed case.
 :width: 100%
 :target: ../images/lettering/source-sans-mixed.svg
 ```
@@ -45,7 +45,7 @@ Mixed case on the left, capitals on the right.
 
 :::{grid-item}
 ```{image} ../images/lettering/source-sans-caps.svg
-:alt: The tour page lettered in Source Sans Pro, capitals.
+:alt: The page lettered in Source Sans Pro, capitals.
 :width: 100%
 :target: ../images/lettering/source-sans-caps.svg
 ```
@@ -60,7 +60,7 @@ Mixed case on the left, capitals on the right.
 
 :::{grid-item}
 ```{image} ../images/lettering/comic-neue-regular-mixed.svg
-:alt: The tour page lettered in Comic Neue Regular, mixed case.
+:alt: The page lettered in Comic Neue Regular, mixed case.
 :width: 100%
 :target: ../images/lettering/comic-neue-regular-mixed.svg
 ```
@@ -68,7 +68,7 @@ Mixed case on the left, capitals on the right.
 
 :::{grid-item}
 ```{image} ../images/lettering/comic-neue-regular-caps.svg
-:alt: The tour page lettered in Comic Neue Regular, capitals.
+:alt: The page lettered in Comic Neue Regular, capitals.
 :width: 100%
 :target: ../images/lettering/comic-neue-regular-caps.svg
 ```
@@ -83,7 +83,7 @@ Mixed case on the left, capitals on the right.
 
 :::{grid-item}
 ```{image} ../images/lettering/comic-neue-bold-mixed.svg
-:alt: The tour page lettered in Comic Neue Bold, mixed case.
+:alt: The page lettered in Comic Neue Bold, mixed case.
 :width: 100%
 :target: ../images/lettering/comic-neue-bold-mixed.svg
 ```
@@ -91,7 +91,7 @@ Mixed case on the left, capitals on the right.
 
 :::{grid-item}
 ```{image} ../images/lettering/comic-neue-bold-caps.svg
-:alt: The tour page lettered in Comic Neue Bold, capitals.
+:alt: The page lettered in Comic Neue Bold, capitals.
 :width: 100%
 :target: ../images/lettering/comic-neue-bold-caps.svg
 ```
@@ -112,7 +112,7 @@ column capitals.
 
 :::{grid-item}
 ```{image} ../images/lettering/source-sans-mixed.svg
-:alt: The tour page lettered in Source Sans Pro, mixed case.
+:alt: The page lettered in Source Sans Pro, mixed case.
 :width: 160px
 :target: ../images/lettering/source-sans-mixed.svg
 ```
@@ -120,7 +120,7 @@ column capitals.
 
 :::{grid-item}
 ```{image} ../images/lettering/source-sans-caps.svg
-:alt: The tour page lettered in Source Sans Pro, capitals.
+:alt: The page lettered in Source Sans Pro, capitals.
 :width: 160px
 :target: ../images/lettering/source-sans-caps.svg
 ```
@@ -135,7 +135,7 @@ column capitals.
 
 :::{grid-item}
 ```{image} ../images/lettering/comic-neue-regular-mixed.svg
-:alt: The tour page lettered in Comic Neue Regular, mixed case.
+:alt: The page lettered in Comic Neue Regular, mixed case.
 :width: 160px
 :target: ../images/lettering/comic-neue-regular-mixed.svg
 ```
@@ -143,7 +143,7 @@ column capitals.
 
 :::{grid-item}
 ```{image} ../images/lettering/comic-neue-regular-caps.svg
-:alt: The tour page lettered in Comic Neue Regular, capitals.
+:alt: The page lettered in Comic Neue Regular, capitals.
 :width: 160px
 :target: ../images/lettering/comic-neue-regular-caps.svg
 ```
@@ -158,7 +158,7 @@ column capitals.
 
 :::{grid-item}
 ```{image} ../images/lettering/comic-neue-bold-mixed.svg
-:alt: The tour page lettered in Comic Neue Bold, mixed case.
+:alt: The page lettered in Comic Neue Bold, mixed case.
 :width: 160px
 :target: ../images/lettering/comic-neue-bold-mixed.svg
 ```
@@ -166,7 +166,7 @@ column capitals.
 
 :::{grid-item}
 ```{image} ../images/lettering/comic-neue-bold-caps.svg
-:alt: The tour page lettered in Comic Neue Bold, capitals.
+:alt: The page lettered in Comic Neue Bold, capitals.
 :width: 160px
 :target: ../images/lettering/comic-neue-bold-caps.svg
 ```
@@ -222,8 +222,8 @@ all of which Source Sans Pro draws.
 - **Does the page still look like a page at thumbnail size,** or does the lettering turn to grey?
 - **Regular or bold?** The same design at two weights: how much does the heavier one cost in
   balloon size, and does the lighter one hold up at thumbnail size?
-- **Capitals.** Scenet does not uppercase text, and applies no glyph substitution, so the pronoun "I"
-  has no crossbar in any of the capitals pictures
+- **Capitals.** Scenet does not uppercase text, and applies no glyph substitution, so the pronoun "I",
+  which this page does not use, would have no crossbar in capitals
   ([Capitals are yours to set](../reference/language/lettering.md#capitals-are-yours-to-set)).
   What to do about that is a separate decision.
 
