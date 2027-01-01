@@ -572,8 +572,8 @@ def _validate_panels(
 
     result: dict[str, PanelIR] = {}
     for name, document in composed.items():
-        merged = merge(defaults, document) if defaults else document
-        beneath = merge(defaults, standing[name]) if defaults else standing[name]
+        merged = merge(defaults, document)
+        beneath = merge(defaults, standing[name])
         try:
             result[name] = _validate_panel(
                 merged,

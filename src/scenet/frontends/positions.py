@@ -380,7 +380,7 @@ class Origins:
         known = self._writers.setdefault((path, bool(path) and at_the_key(path[-1])), {})
         chain: list[tuple[str, int]] = []
         current: object = name
-        best = (name, -1)
+        best = (name, 0)
         while isinstance(current, str) and current in self.written:
             if current in known:
                 best = known[current]
@@ -412,11 +412,11 @@ def _written_down_to(own: Mapping[str, Any], path: tuple[str | int, ...]) -> tup
         match node, step:
             case dict(), _ if step in node:
                 node = node[step]
-            case list(), int() if 0 <= step < len(node):
-                node = node[step]
             case _ if at_the_key(step):
                 continue
             case _:
+                # A list ends the walk too: the panel that writes one writes all of it, so
+                # `whole` is true by then, and how far into it the path goes decides nothing.
                 return depth, whole
     return len(path), True
 
