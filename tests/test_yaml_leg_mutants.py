@@ -14,7 +14,7 @@ import yaml
 
 from scenet.checks import checked
 from scenet.compose import lowered
-from scenet.diagnostics import Diagnostic
+from scenet.diagnostics import Diagnostic, diagnose_source
 from scenet.errors import CompositionError, PanelSyntaxError
 from scenet.frontends.positions import (
     DOCUMENT_START,
@@ -325,3 +325,72 @@ class TestTheMetaOfAScene:
         (found,) = _refused("meta: {titel: x}\npanels: {one: {}}\n").findings
         assert found.allowed == ("title", "rights", "identifier", "creators", "date")
         assert found.suggestion == "title"
+
+
+_MISPLACED = "cast: [{id: a, reference: alice, at: x}]"
+
+
+def _refused(text: str) -> PanelSyntaxError:
+    with pytest.raises(PanelSyntaxError) as caught:
+        parse_scene_document(text, source=Path("scene.yaml"))
+    return caught.value
+
+
+class TestWhichPanelAFaultIsNamedBy:
+    def test_one_taken_through_over_keeps_the_panel_it_was_found_in(self) -> None:
+        # A panel may be called as a key is: `cast` here is the panel, and not the step after it.
+        text = _HEAD + f"panels:\n  cast: {{over: one}}\n  one: {{{_MISPLACED}}}\n"
+        (found,) = _refused(text).findings
+        assert found.path == ("panels", "one", "cast", 0, "at")
+        assert found.panel == "cast"
+
+    def test_a_name_no_panel_can_have_is_not_given_as_the_panel(self) -> None:
+        text = (
+            _HEAD + f"panels:\n  - {{id: old man, {_MISPLACED}}}\n  - {{id: two, over: old man}}\n"
+        )
+        named = {item.path: item.panel for item in diagnose_source(text)}
+        assert named == {
+            ("panels", 0, "id"): None,
+            ("panels", 0, "cast", 0, "at"): None,
+        }
+
+
+class TestWhatAnErrorsFindingSaysOfAnUnknownKey:
+    def test_it_says_the_key_meant(self) -> None:
+        (found,) = _refused(_HEAD + "panels: {one: {cmaera: {}}}\n").findings
+        assert found.message == "unknown key 'cmaera'; did you mean 'camera'?"
+        assert found.suggestion == "camera"
+
+    def test_in_a_scene_s_panel_it_knows_the_keys_only_such_a_panel_takes(self) -> None:
+        (found,) = _refused(_HEAD + "panels: {one: {ovr: two}}\n").findings
+        assert found.suggestion == "over"
+
+    def test_beside_panels_it_knows_the_keys_the_top_of_a_scene_takes(self) -> None:
+        (found,) = _refused(_HEAD + "pag: {}\npanels: {one: {}}\n").findings
+        assert found.suggestion == "page"
+
+
+class TestPanelsThatAreNoPanels:
+    def test_the_error_says_what_they_must_be_and_in_which_file(self) -> None:
+        error = _refused(_HEAD + "panels: 3\n")
+        said = "'panels' must be a mapping of name to panel, or a list of panels each with its `id`"
+        assert str(error) == f"scene.yaml: {said}"
+        (found,) = error.findings
+        assert (found.message, found.path) == (said, ("panels",))
+        assert found.source == Path("scene.yaml")
+
+
+class TestWhoWritesWhatNoPanelWrites:
+    def test_each_panel_asked_is_the_one_it_is_missing_from(self) -> None:
+        # The panel that takes the other's values is asked first: its answer is not the other's.
+        origins = Origins(written={"two": {"over": "one"}, "one": {"cast": {}}})
+        assert origins.writer("two", ("script",)) == "two"
+        assert origins.writer("one", ("script",)) == "one"
+
+
+class TestANameRefusedOverAKeyCalledKey:
+    def test_it_is_found_at_the_name_and_not_at_that_key(self) -> None:
+        text = _HEAD + 'cast: {"old man": {reference: alice, "[key]": 1}}\n'
+        (found,) = (item for item in diagnose_source(text) if item.rule == "invalid-identifier")
+        assert found.region is not None
+        assert found.region.start == Position(line=2, column=8)
