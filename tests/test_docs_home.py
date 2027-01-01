@@ -3,7 +3,7 @@
 The example is the gallery's first entry, the umbrella panel every page starts from (see
 `tests/test_front_door.py`), so three things must stay one document: the YAML on the page, the
 picture under it, and the share link the "Open this panel in the playground" button carries.
-(The playground itself opens on the gallery's tour, which the manifest names as its `start:`.)
+(The playground itself opens on another example, which the manifest names as its `start:`.)
 Each is checked against the gallery file, and the picture against the golden digest of that
 file's build -- so it cannot drift from what the compiler draws today.
 `scripts/update_golden.py` rewrites the picture with the goldens.

@@ -6,7 +6,8 @@ install anything, and nothing you type leaves the page.
 
 ## Open an example
 
-The playground opens on a tour of what Scenet can do. The **Example** menu has every example of the
+The playground opens on a page of four panels, [An umbrella for two](../gallery.md#an-umbrella-for-two),
+which Scenet draws without any picture file. The **Example** menu has every example of the
 [gallery](../gallery.md), in the same groups as the [author's tour](../tutorial/index.md). Use the
 arrows **Previous example** and **Next example** to go through them in order. Under the editor, a
 sentence says what the example shows and links to the page that explains it.

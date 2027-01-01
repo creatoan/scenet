@@ -62,6 +62,8 @@ LEGACY_SIZE = 74
 LEGACY_TOUR = 37  # 38-tour was the thirty-eighth entry
 TOUR = "38-tour.scene.yaml"
 TOUR_ID = "tour"
+#: The page the playground opens on, which the README and the home page show too.
+START_ID = "umbrella-for-two"
 
 #: The longest title the gallery's menu shows whole, at a phone's width as at a desk.
 MAX_TITLE = 28
@@ -174,7 +176,7 @@ class TestExamplesHaveStableIds:
 
 
 class TestTheGalleryIsGuided:
-    """The playground walks the gallery as a tutorial (#237): by theme, from a tour, with a
+    """The playground walks the gallery as a tutorial (#237): by theme, with a
     sentence on each example and a link to the page that explains it."""
 
     def test_the_groups_are_named_once_each(self):
@@ -191,9 +193,9 @@ class TestTheGalleryIsGuided:
         used = {entry["group"] for entry in ENTRIES}
         assert [group for group in MANIFEST["groups"] if group not in used] == []
 
-    def test_the_gallery_starts_on_the_tour(self):
+    def test_the_gallery_starts_on_the_umbrella_page(self):
         """The playground opens on it and lists it first: first in the first group."""
-        assert MANIFEST["start"] == TOUR_ID
+        assert MANIFEST["start"] == START_ID
         (start,) = [entry for entry in ENTRIES if entry["id"] == MANIFEST["start"]]
         assert start["group"] == MANIFEST["groups"][0]
 
@@ -245,7 +247,7 @@ class TestTheGalleryIsGuided:
 
 
 class TestTheTour:
-    """The example the playground opens on shows, on one page and in colour, what Scenet
+    """The tour shows, on one page and in colour, what Scenet
     letters: a picture behind posed puppets, the figures a picture draws, and every kind of
     thing it letters. And it says nothing it would then have to explain."""
 

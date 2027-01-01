@@ -15,8 +15,8 @@ The language reference's complete example: a frame, a camera, a setting, a cast,
 ## Source
 
 ```yaml
-# A complete panel: every layer of the language at once. It is the umbrella panel, the
-# gallery's first example, given a setting.
+# A complete panel: every layer of the language at once. It is the gallery's example
+# `two-characters`, the panel with one umbrella, given a setting.
 #
 # This is the complete example in docs/reference/language/index.md, and a test keeps the two
 # identical, so the reference shows what it compiles to. Each block is one layer:

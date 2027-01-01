@@ -794,8 +794,6 @@ panels:
   the Print tab, and download the PDF.
 - [Panels that bleed](https://creatoan.github.io/scenet/playground/#example=panels-that-bleed):
   give the last panel `bleed: true`.
-- [An umbrella for two](https://creatoan.github.io/scenet/playground/#example=umbrella-for-two):
-  change what Alice thinks in the third panel.
 
 ## Check it
 

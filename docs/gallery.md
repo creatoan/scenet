@@ -14,17 +14,23 @@ and open it in the playground to change it.
 
 Learn it in the tour: [Your first panel](tutorial/first_panel.md).
 
-### A tour of Scenet
+### An umbrella for two
 
-[![A page of 3 panels. Long shot. In the rain. Alice, left, pointing, sweating, looking at Bob; Bob, centre, arms crossed. Caption: Eight o'clock. Still raining. Sound effect: VROOM. Alice: That was our bus! Bob: Then we take the train. Medium close-up. Alice, centre, scared. Alice, thinking: We'll never make it. Ana, left; Ben, centre. Caption: Platform 4. Ten past nine. Ana: Is it always this late? Ben: Only when it rains somewhere else.](images/gallery/38-tour.page-1.svg)](gallery/tour.md)
+[![A page of 4 panels. Long shot. A street at dusk, in the rain. Alice, left, pointing, shouting, looking at Bob; Bob, centre, shrugging, happy. Caption: 8 p.m. Alice: You forgot your umbrella! Medium close-up. A street at dusk, in the rain. Bob, centre, coy. Bob: We can share yours. Medium close-up. A street at dusk, in the rain. Alice, centre, scared, sweating. Alice, thinking: Mine? Long shot. A street at night, in the rain. Alice, left, running, laughing; Bob, right, running, laughing. Sound effect: KRAKOOM. Bob, shouting: RUN!](images/gallery/80-umbrella-for-two.page-1.svg)](gallery/umbrella-for-two.md)
 
-One page lettered over pictures somebody painted, which are small, so its backgrounds look soft when you enlarge the page.
+A story of four panels with no picture file: Scenet draws the street, the rain, the people, the balloons and the thunder.
 
 ### Two characters
 
 [![Medium shot. Alice, left, pointing, looking at Bob; Bob, right, arms crossed. Alice: You forgot your umbrella! Bob: I know.](images/gallery/01-two-characters.svg)](gallery/two-characters.md)
 
 The umbrella panel, which every page starts from: two actors, who stands where, who looks at whom, and two lines of dialogue.
+
+### A tour of Scenet
+
+[![A page of 3 panels. Long shot. In the rain. Alice, left, pointing, sweating, looking at Bob; Bob, centre, arms crossed. Caption: Eight o'clock. Still raining. Sound effect: VROOM. Alice: That was our bus! Bob: Then we take the train. Medium close-up. Alice, centre, scared. Alice, thinking: We'll never make it. Ana, left; Ben, centre. Caption: Platform 4. Ten past nine. Ana: Is it always this late? Ben: Only when it rains somewhere else.](images/gallery/38-tour.page-1.svg)](gallery/tour.md)
+
+One page lettered over pictures somebody painted, which are small, so its backgrounds look soft when you enlarge the page.
 
 ### A complete panel
 
@@ -329,12 +335,6 @@ Frames that run past the trim to the bleed line, with no border there: every edg
 [![Le dernier train, 1/2 Alice et Bob, face à face, se demandent où est leur train. Alice: Où est passé le train ? Bob: Déjà parti. Désolé !](images/gallery/79-in-its-own-language.page-1.svg)](gallery/in-its-own-language.md)
 
 A French page that says it is French, and whose it is: the language a screen reader pronounces it in, and its title, makers and rights in the page and the PDF.
-
-### An umbrella for two
-
-[![A page of 4 panels. Long shot. A street at dusk, in the rain. Alice, left, pointing, shouting, looking at Bob; Bob, centre, shrugging, happy. Caption: 8 p.m. Alice: You forgot your umbrella! Medium close-up. A street at dusk, in the rain. Bob, centre, coy. Bob: We can share yours. Medium close-up. A street at dusk, in the rain. Alice, centre, scared, sweating. Alice, thinking: Mine? Long shot. A street at night, in the rain. Alice, left, running, laughing; Bob, right, running, laughing. Sound effect: KRAKOOM. Bob, shouting: RUN!](images/gallery/80-umbrella-for-two.page-1.svg)](gallery/umbrella-for-two.md)
-
-A story of four panels with no picture file: Scenet draws the street, the rain, the people, the balloons and the thunder.
 
 ## Comic scripts
 

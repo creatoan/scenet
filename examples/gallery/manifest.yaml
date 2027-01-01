@@ -39,7 +39,7 @@ groups:
   - Right to left
   - What Scenet tells you
 
-start: tour
+start: umbrella-for-two
 
 # What a draft saved before ids remembered: the example's position in this manifest as it
 # stood then, which the ids below stand in for. Frozen -- never edited, never reordered.
@@ -717,7 +717,7 @@ examples:
     file: 80-umbrella-for-two.scene.yaml
     title: "An umbrella for two"
     kind: scene
-    group: Pages and print
+    group: Your first panel
     summary: "A story of four panels with no picture file: Scenet draws the street, the rain, the people, the balloons and the thunder."
     doc: reference/language/index.md#the-layers
     files: [puppets/alice-in-a-raincoat.puppet.yaml, puppets/bob-in-a-pullover.puppet.yaml]

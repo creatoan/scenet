@@ -12,8 +12,8 @@ people, where a mouth is, where each balloon is, and how its text was broken int
 write the Core to a file, move a balloon in it, read it back and draw it. At the end, you check
 that compiling a document twice gives exactly the same bytes.
 
-Save this panel as `talk.panel.yaml`, in the same folder as your scripts. It is the [first example
-of the gallery](../../gallery.md#two-characters):
+Save this panel as `talk.panel.yaml`, in the same folder as your scripts. It is the gallery's example
+[Two characters](../../gallery.md#two-characters):
 
 ```{code-block} yaml
 :caption: talk.panel.yaml

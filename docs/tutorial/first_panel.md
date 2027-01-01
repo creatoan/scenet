@@ -201,6 +201,9 @@ the table:
 
 Open each example in the playground, change something, and see what moves.
 
+- [An umbrella for two](https://creatoan.github.io/scenet/playground/#example=umbrella-for-two)
+  is a whole story on one page, with no picture file. The playground opens on it. Change what
+  Alice thinks in `mine`.
 - [Two characters](https://creatoan.github.io/scenet/playground/#example=two-characters)
   is the panel you just wrote. Change `shot: medium_shot` to `shot: full_shot`. The camera
   no longer needs to step back, and the note goes away.
