@@ -330,7 +330,7 @@ class TestTheMetaOfAScene:
 _MISPLACED = "cast: [{id: a, reference: alice, at: x}]"
 
 
-def _refused(text: str) -> PanelSyntaxError:
+def _refused_in_a_file(text: str) -> PanelSyntaxError:
     with pytest.raises(PanelSyntaxError) as caught:
         parse_scene_document(text, source=Path("scene.yaml"))
     return caught.value
@@ -340,7 +340,7 @@ class TestWhichPanelAFaultIsNamedBy:
     def test_one_taken_through_over_keeps_the_panel_it_was_found_in(self) -> None:
         # A panel may be called as a key is: `cast` here is the panel, and not the step after it.
         text = _HEAD + f"panels:\n  cast: {{over: one}}\n  one: {{{_MISPLACED}}}\n"
-        (found,) = _refused(text).findings
+        (found,) = _refused_in_a_file(text).findings
         assert found.path == ("panels", "one", "cast", 0, "at")
         assert found.panel == "cast"
 
@@ -357,22 +357,22 @@ class TestWhichPanelAFaultIsNamedBy:
 
 class TestWhatAnErrorsFindingSaysOfAnUnknownKey:
     def test_it_says_the_key_meant(self) -> None:
-        (found,) = _refused(_HEAD + "panels: {one: {cmaera: {}}}\n").findings
+        (found,) = _refused_in_a_file(_HEAD + "panels: {one: {cmaera: {}}}\n").findings
         assert found.message == "unknown key 'cmaera'; did you mean 'camera'?"
         assert found.suggestion == "camera"
 
     def test_in_a_scene_s_panel_it_knows_the_keys_only_such_a_panel_takes(self) -> None:
-        (found,) = _refused(_HEAD + "panels: {one: {ovr: two}}\n").findings
+        (found,) = _refused_in_a_file(_HEAD + "panels: {one: {ovr: two}}\n").findings
         assert found.suggestion == "over"
 
     def test_beside_panels_it_knows_the_keys_the_top_of_a_scene_takes(self) -> None:
-        (found,) = _refused(_HEAD + "pag: {}\npanels: {one: {}}\n").findings
+        (found,) = _refused_in_a_file(_HEAD + "pag: {}\npanels: {one: {}}\n").findings
         assert found.suggestion == "page"
 
 
 class TestPanelsThatAreNoPanels:
     def test_the_error_says_what_they_must_be_and_in_which_file(self) -> None:
-        error = _refused(_HEAD + "panels: 3\n")
+        error = _refused_in_a_file(_HEAD + "panels: 3\n")
         said = "'panels' must be a mapping of name to panel, or a list of panels each with its `id`"
         assert str(error) == f"scene.yaml: {said}"
         (found,) = error.findings
@@ -386,6 +386,33 @@ class TestWhoWritesWhatNoPanelWrites:
         origins = Origins(written={"two": {"over": "one"}, "one": {"cast": {}}})
         assert origins.writer("two", ("script",)) == "two"
         assert origins.writer("one", ("script",)) == "one"
+
+    def test_a_mapping_over_a_list_is_found_where_the_mapping_is_written(self) -> None:
+        # Each panel has a fault of its own in `script`, and neither is moved to the other.
+        text = _HEAD + (
+            "panels:\n"
+            "  one:\n"
+            "    cast: {a: {reference: alice}}\n"
+            "    script: [{say: {by: zed, text: hi}}]\n"
+            "  two:\n"
+            "    over: one\n"
+            "    script: {say: {by: a, text: hi}}\n"
+        )
+        found = [
+            (item.path, item.panel, item.region and item.region.start.line)
+            for item in diagnose_source(text)
+        ]
+        assert found == [
+            (("panels", "one", "script", 0, "say", "by"), "one", 5),
+            (("panels", "two", "script"), "two", 8),
+        ]
+
+    def test_a_path_into_a_list_is_not_taken_past_a_mapping_written_over_it(self) -> None:
+        origins = Origins(
+            written={"two": {"over": "one", "script": {}}, "one": {"script": [{"say": {}}]}}
+        )
+        assert origins.writer("two", ("script", 0, "say")) == "two"
+        assert origins.writer("one", ("script", 0, "say")) == "one"
 
 
 class TestANameRefusedOverAKeyCalledKey:

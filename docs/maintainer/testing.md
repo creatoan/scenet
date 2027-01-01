@@ -1724,6 +1724,26 @@ shared cast and the panel lists a cast of its own. These 5 are accepted, numbere
 | `as_written` 8 | `and` as `or`: an item is looked for by name in what is no list, or by an index | An entry of a mapping is a pair of nodes and a character of a scalar is text, so neither is the item looked for; a name is never equal to an index. The step stays as given. |
 | `as_written` 11 | a name no item answers to becomes `None`, not itself | `_step` finds no item under either, and the path given back is then read from `path`, not from the step. |
 
+Errors placed where the wrong value is written ([#372](https://github.com/creatoan/scenet/issues/372))
+took the leg to 97.3% (run [`53176835039`](https://github.com/creatoan/scenet/actions/runs/53176835039):
+27 survivors of 1,017). `tests/test_yaml_leg_mutants.py` kills 12 of them: the panel a fault is named
+by, the key an error's finding says was meant, the file of a `panels:` that is no panels. Seven more
+went with code that decided nothing: a step into a list in `_written_down_to`, a start below zero in
+`writer`, and the two `if defaults` of `_validate_panels`, 95 and 102 above. These 8 are accepted,
+numbered as mutmut numbers the code after that change. The last three are 8, 11 and 136 of the table
+above:
+
+| Mutants | Change | Why it cannot change an output |
+|---|---|---|
+| `Origins.where` 11 | the panel's name read at index 1, not last | A panel is at `("panels", name)`, or at `()`, which the line before has answered: its second step is its last. |
+| `Origins.where` 17 | the steps before the name taken as the first one, not all but the last | The same two steps: the first is all but the last. |
+| `_written_down_to` 2 | `whole` starts as `None`, not `False` | The first step sets it, and a path with no step gives `True` without reading it. |
+| `_written_down_to` 14 | `continue` as `break` after a step to a key | That step is always the last of its path. |
+| `_written_down_to` 15 | a path written to its end does not say it is whole | The search then goes on to the panels below, and none can write more of the path than all of it. The nearer panel wins a tie. |
+| `as_written` 9 | `and` as `or` | As 8 above. |
+| `as_written` 12 | a name no item answers to becomes `None` | As 11 above. |
+| `_validate_panels` 150 | a finding's file given as `None` | As 136 above. |
+
 #### `safe_yaml.py`
 
 The diagnostics work of December ([#368](https://github.com/creatoan/scenet/issues/368), [#462](https://github.com/creatoan/scenet/issues/462), [#651](https://github.com/creatoan/scenet/issues/651)) grew the module's hints from 628 mutants to about 1,550, and `safe_yaml` measured 83.2%, under its 89% ([#579](https://github.com/creatoan/scenet/issues/579), run `50801750862`: 259 survivors). The substring checks of `tests/test_safe_yaml.py` let a hint's code change without its words changing, so three files now hold it:
